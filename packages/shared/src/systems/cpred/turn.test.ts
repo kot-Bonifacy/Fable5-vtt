@@ -16,6 +16,7 @@ import {
   cpredTurnBlockReason,
   cpredTurnPhaseRan,
   cpredTurnBudget,
+  cpredTurnUntouched,
   forceCpredTurn,
   freshCpredTurn,
   settleCpredDeathSave,
@@ -59,6 +60,19 @@ describe('cpred turn budget', () => {
     expect(state.moveMax).toBe(1);
     expect(state.moveUsed).toBe(0);
     expect(state.action).toBeNull();
+  });
+
+  it('knows a turn nothing was spent from yet („Mistrz prostej”, 21.11)', () => {
+    expect(cpredTurnUntouched(freshCpredTurn())).toBe(true);
+    expect(cpredTurnUntouched(spendAll(freshCpredTurn(), [{ kind: 'move' }]))).toBe(false);
+    expect(
+      cpredTurnUntouched(
+        spendAll(freshCpredTurn(), [{ kind: 'action', actionId: CPRED_ACTION_RELOAD }]),
+      ),
+    ).toBe(false);
+    expect(cpredTurnUntouched(cpredMarkRammed(freshCpredTurn()))).toBe(false);
+    // A refusal carried from the last turn is not something spent.
+    expect(cpredTurnUntouched(freshCpredTurn(null, { noAction: 'Uraz' }))).toBe(true);
   });
 
   it('spends the Move Action once and refuses a second', () => {

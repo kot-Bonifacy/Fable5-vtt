@@ -590,3 +590,87 @@ describe('etap 72c: kierowcy bez pełnej karty i Nomada z Moto (NOM-02, NOM-03)'
     expect(JSON.parse(card.payload!)).toMatchObject({ outcome: { label: 'Wyścig' } });
   });
 });
+
+describe('„Mistrz prostej” (21.11): tura oddana za brak Wyścigu w następnej rundzie', () => {
+  it('kierowca jedzie prosto, oddaje turę, a w następnej rundzie nie rzuca', async () => {
+    const gm = await connect(gmCookie);
+    const owner = await connect(ownerCookie);
+    const scene = await chaseScene(gm, owner, 'Prosta');
+    // Słaby kierowca: REF 4 + Prowadzenie 2 — w Wyścigu ryzykuje utratę kontroli.
+    const lis = await sheetWith(gm, 'Lis', ownerId, (sheet) => ({
+      ...withStats(sheet, { ref: 4 }),
+      skills: { driving: 2 },
+    }));
+    const ours = await place(gm, scene.id, (await car(gm, lis.id)).id, 1200, 750);
+    const first = await place(gm, scene.id, (await car(gm)).id, 1500, 1050);
+    const second = await place(gm, scene.id, (await car(gm)).id, 900, 1050);
+    const lisToken = await figure(gm, scene.id, 'Lis', { ownerId, characterId: lis.id });
+    const wolt = await figure(gm, scene.id, 'Wolt');
+    const szpak = await figure(gm, scene.id, 'Szpak');
+    await seat(owner, lisToken.id, ours.id);
+    await seat(gm, wolt.id, first.id);
+    await seat(gm, szpak.id, second.id);
+
+    scriptDice([3, 4]);
+    await startCombat(gm, scene.id, [lisToken.id, wolt.id, szpak.id]);
+    const callId = rowOf((await raceCard()).entry, ours.id).callMessageId!;
+    scriptDice([9]);
+    expect((await rollFromCup(owner, lis.id, callId)).ok).toBe(true);
+    const lisRow = await built.prisma.combatant.findFirstOrThrow({
+      where: { tokenId: lisToken.id },
+    });
+    expect((await combatOf(scene.id)).activeCombatantId).toBe(lisRow.id);
+
+    // Wydana Akcja Ruchu zamyka drogę do „Mistrza prostej”.
+    const fresh = lisRow.turnState!;
+    await built.prisma.combatant.update({
+      where: { id: lisRow.id },
+      data: { turnState: JSON.stringify({ ...JSON.parse(fresh), moveUsed: 1 }) },
+    });
+    expect(await emitAck(owner, 'vehicle:straight', { sceneVehicleId: ours.id })).toMatchObject({
+      ok: false,
+      error: 'STRAIGHT_TURN_SPENT',
+    });
+    await built.prisma.combatant.update({ where: { id: lisRow.id }, data: { turnState: fresh } });
+    // Cudze auto — nie.
+    expect((await emitAck(owner, 'vehicle:straight', { sceneVehicleId: first.id })).ok).toBe(false);
+
+    const before = await vehicleRow(ours.id);
+    const declared = data(
+      await emitAck<{ vehicle: SceneVehicleView }>(owner, 'vehicle:straight', {
+        sceneVehicleId: ours.id,
+      }),
+      'vehicle:straight',
+    );
+    expect(declared.vehicle).toMatchObject({ moved: true, straightNext: true });
+    const after = await vehicleRow(ours.id);
+    // Prosto, bez pedału i bez zmiany pasa: ta sama prędkość i ten sam tor; zryw doliczony.
+    expect(after).toMatchObject({ speed: before.speed, y: before.y, straightRound: 2 });
+    expect(after.x).toBeGreaterThan(before.x);
+    // Tura przeszła na Wolta.
+    const woltRow = await built.prisma.combatant.findFirstOrThrow({ where: { tokenId: wolt.id } });
+    expect((await combatOf(scene.id)).activeCombatantId).toBe(woltRow.id);
+    expect(
+      await built.prisma.chatMessage.findFirst({
+        where: { campaignId, kind: 'action', text: 'Mistrz prostej' },
+      }),
+    ).not.toBeNull();
+
+    // Runda 2: rzucają tylko NPC-e, runda nie czeka na kubek Lisa.
+    data(await emitAck<CombatView>(gm, 'combat:next'), 'combat:next to Szpak');
+    scriptDice([5, 7]);
+    const round2 = data(await emitAck<CombatView>(gm, 'combat:next'), 'combat:next round 2');
+    expect(round2).toMatchObject({ round: 2, activeCombatantId: lisRow.id });
+    const { entry } = await raceCard();
+    expect(entry).toMatchObject({ round: 2, status: 'done', solo: false });
+    const mine = rowOf(entry, ours.id);
+    expect(mine).toMatchObject({ straight: true, bonus: 0, lostControl: false });
+    expect(mine.total).toBeUndefined();
+    expect(mine.callMessageId).toBeUndefined();
+    // Zryw reszty liczy się bez niego: 7 − 5 = 2 → 1 kratka.
+    expect(rowOf(entry, second.id)).toMatchObject({ total: 7, bonus: 1 });
+    expect(await vehicleRow(ours.id)).toMatchObject({ raceBonus: 0, lostControl: false });
+    expect((await emitAck(gm, 'combat:end')).ok).toBe(true);
+    expect(await vehicleRow(ours.id)).toMatchObject({ straightRound: 0 });
+  });
+});

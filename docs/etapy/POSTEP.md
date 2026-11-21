@@ -53,7 +53,7 @@ MG ma ten sam kokpit przy zaznaczonym kierowcy-NPC-u. **Na mapie** (umowa na gó
 widzi ducha auta po „Jedź”, pas docelowy i miarkę do celu (`chaseStore.ghost`, tylko u niego),
 każde auto ma prędkość drugą linią podpisu, przeszkoda — „N m · za N tur” od auta patrzącego
 (`chase-map-notes.ts`), a auta, figury w fotelach, przeszkody i droga dojeżdżają płynnie
-(~0,6 s, najazd kadru ~0,8 s). Za kierownicą w walce belka chowa portret (MG, 900 px).
+(~0,6 s, najazd kadru ~0,8 s). Za kierownicą w walce belka chowa portret (MG, 900 px). Obok „Jedź” stoi **„Mistrz prostej”** (zasada domowa 21.11: cała tura za brak Wyścigu w następnej rundzie, `vehicle:straight`).
 **Auta NPC-ów jadą same z zamiarem** (`realtime/chase-autopilot.ts`, umowa na górze `mapa`):
 MG wybiera w menu auta „Zamiar” (Ręcznie, Uciekaj, Goń / Trzymaj dystans / Taranuj / Blokuj
 auto X), w turze kierowcy-NPC-a kokpit MG ma plan autopilota wybrany z góry („Autopilot”
@@ -92,7 +92,7 @@ Parafraza zdań podręcznika w reszcie kodu — **etap 73** (plik do napisania).
 65–72f3, sceny przykładowe 66–66e, Sieć 70, zaległości 03–18.11. Przed wdrożeniem porównaj
 `git log` na VPS z `main`. **Migracje listopada** (które już są na VPS — sprawdzić; od 72d1
 także `20261120200000_chase_swerve_round`, od 72e `20261120230000_chase_intent_gap`, od 72f2
-`20261121100000_chase_start_speed`):
+`20261121100000_chase_start_speed`, od „Mistrza prostej” `20261121220000_chase_straight_round`):
 `20261102120000_chase_car_ambience`, `20261102200000_merchant_assortment`,
 `20261103210000_chase_vehicle_blocking`, `20261105180000_chase_vehicle_momentum`,
 `20261113180000_net_scene_installations`, `20261119200000_chase_speed_lanes`. **Nowe
@@ -144,7 +144,7 @@ a nie do tego pliku.
 
 | obszar      | co obejmuje                                                    | umów | pułapek |
 | ----------- | -------------------------------------------------------------- | ---- | ------- |
-| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka tylko przeciągnięciem, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`) | 109  | 33      |
+| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka tylko przeciągnięciem, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`) | 110  | 33      |
 | `czat`      | rodzaje wierszy, `visibleTo`, filtr, `seq`, `gmrecovery`, „to dotyczy mnie”, grupy kart, kolor gracza, czyszczenie, gęsta karta rzutu, przebieg ataku, `/jako` za NPC-a, karta rzutu bez konta, karta Wyścigu (`chaserace`), karta planu rund tylko dla MG (`chaseplan`) | 19   | 3       |
 | `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety | 27   | 21      |
 | `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach” | 46   | 16      |
@@ -167,6 +167,27 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 21.11 (dwunasta) — zlecenie MG: „Mistrz prostej” — tura kierowcy za brak Wyścigu w następnej rundzie
+
+**Zrobione (migracja `20261121220000_chase_straight_round`; niewdrożone):**
+
+- **„Mistrz prostej”** (zasada domowa, decyzje MG z pytań): przycisk z ikoną drogi **obok „Jedź”,
+  w miejscu napisu „za darmo”** (koszt jazdy prosto mówi teraz tylko dymek). Kierowca — gracz albo
+  NPC ręką MG, autopilot nie — który w turze nic jeszcze nie wydał i nie jechał, oddaje całą turę:
+  auto jedzie od razu prosto (bez pedału i pasa), tura przechodzi dalej, a w następnej rundzie
+  **nie rzuca Wyścigu — zryw 0, bez ryzyka utraty kontroli**. Stoi poza Wyścigiem (reszta liczy
+  zryw bez niego; jeden pozostały kierowca = brak Wyścigu). Manewrów przed przeszkodą ani na
+  wezwanie MG nie zwalnia — przy nich przycisk odmawia, tak samo przy wybranym pedale/pasie.
+  Karta Wyścigu ma jego wiersz „Mistrz prostej — bez rzutu, bez zrywu”, kokpit dopisek
+  „w następnej rundzie bez Wyścigu”. Opis: `decyzje-i-uproszczenia.md` (pod Wyścigiem), umowa
+  na górze `mapa`.
+- Przy okazji `resetChaseCombat` zeruje też `swerveRound` (stary znacznik skrętu z poprzedniej
+  walki mógł trafić w rundę nowej).
+- Testy: `shared` 3281/3281, serwer 1902/1902 (nowy przypadek w `chase-race.test.ts`, zdarzenie
+  w macierzy `campaign-isolation`), klient 527/527, `tsc` i ESLint czyste. Nowy E2E
+  `48-poscig/t72h-mistrz-prostej` 2/2 — oglądane w **Firefoksie** (zrzuty kokpitu przed, z gazem
+  i po ogłoszeniu). Reszty `48-poscig` nie puszczano.
 
 ### Sesja 21.11 (jedenasta) — zlecenie MG: ostrzeżenie przy wysiadce z jadącego auta, jedno spójne ostrzeżenie MG, plan „Reklamacji” rzadziej
 
@@ -191,33 +212,3 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
 - Testy: serwer 1900/1901 (jedno migotanie pingu z etapu 35, osobno 52/52), E2E `t72g-reklamacja`
   5/5 (pierwszy przebieg padł w rundzie 1 na etykiecie kubka, powtórka zielona), `tsc` i ESLint
   czyste. Paska nie oglądano w przeglądarce (tekst i przyciski z istniejącego `notifyChoice`).
-
-### Sesja 21.11 (dziesiąta) — zlecenie MG: furgon „Reklamacji” jedzie 50 mil/h, póki go nie zaatakują; cywil nie jest kombi; Wyścig tylko na kubku
-
-**Zrobione (bez migracji; czeka na wdrożenie):**
-
-- **Nowy zamiar autopilota „Jedź spokojnie” (`cruise`):** auto trzyma swoją prędkość (omija
-  przeszkody zmianą pasa), a pierwszy atak na nie albo na kogoś w jego fotelu — strzał, granat,
-  taran — sam przełącza zamiar na „Uciekaj”; w następnej turze kierowcy autopilot wciska gaz.
-  Pozycja w liście „Zamiar” menu auta, z podpowiedzią. Umowa na górze `mapa`.
-- **„Reklamacja”:** furgon Militechu startuje z 50 mil/h (`startSpeed: 10`) z zamiarem „Jedź
-  spokojnie”; kombi zyskuje na nim 2,5 m na rundę, dopóki drużyna nie zaatakuje. Teksty MG
-  (opis, „O co chodzi”, R1, wstęp, okrzyk Kamienia) poprawione; notatki zmieszczone w 2000 znaków.
-  Istniejące kopie sceny w kampaniach zostają przy starym zamiarze.
-- **Auto cywilne nie wygląda jak auto ze sceny:** grafika ruchu ulicznego losuje się z puli
-  bez wyglądów aut ustawionych na scenie (`trafficArt`), a do puli doszedł „Rdzawiec” (stary
-  pickup). W „Reklamacji” cywil to więc taksówka, „Ranczer”, „Rdzawiec” albo „Graty” — nigdy
-  „Włóczęga” drużyny. Test w `chase-obstacles.test.ts`; zrzut E2E: rdzawy pickup przed furgonem.
-- **Wezwanie do Wyścigu tylko na kubku:** gracz nie dostaje karty wezwania w czacie ani okna
-  rzutu — chwyt kubka od razu potrząsa (Szczęście w menu kubka), etykieta „Wyścig: Prowadzenie
-  pojazdów (REF)”. Zamiast stuku kubka gra głos z `turn.wav`, jak na początku tury. MG dalej
-  widzi kartę z „Rzuć za…”. Umowa na górze `kosci`. E2E `48-poscig` 39/39 (`t72c` i `t72g`
-  rzucają teraz samym kubkiem, w Firefoksie), klient 527/527, `tsc` i ESLint czyste. Głosu nie
-  odsłuchano — ten sam plik i ta sama droga co sygnał tury.
-
-Testy: `shared` 3279/3279 (dwa nowe przypadki „Jedź spokojnie”), serwer 1900/1900 (strzał
-w auto `cruise` → `flee` w `chase-combat.test.ts`, wzorzec w `scene-templates.test.ts`), `tsc`
-i ESLint czyste. E2E `48-poscig/t72g-reklamacja` 5/5 — spec przełącza furgon na „Uciekaj” ręką
-MG w rundzie 1 (Wektor zauważa ogon przy kolczatce) i sprawdza 50 → 100 mil/h. Nowej pozycji
-listy „Zamiar” nie oglądano w przeglądarce (zwykła `<option>`).
-

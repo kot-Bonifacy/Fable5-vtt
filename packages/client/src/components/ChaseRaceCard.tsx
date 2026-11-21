@@ -1,5 +1,5 @@
 import type { ChaseRaceLogEntry, ChaseRaceRow, ChatMessageView } from '@vtt/shared';
-import { ROLE_GM, chaseRacePending } from '@vtt/shared';
+import { CPRED_STRAIGHT_MASTER, ROLE_GM, chaseRacePending } from '@vtt/shared';
 import { notifyRefusal } from '../notices.js';
 import { rollChaseRaceFor, skipChaseRace } from '../socket.js';
 import { useAuthStore } from '../stores/authStore.js';
@@ -76,12 +76,13 @@ export function ChaseRaceSummary({ entry }: { entry: ChaseRaceLogEntry }) {
 
 function raceRowClass(row: ChaseRaceRow): string {
   if (row.lostControl) return 'chat-attack-check--pinned';
-  if (row.skipped || row.total === undefined) return 'chat-race-row--pending';
+  if (row.skipped || row.straight || row.total === undefined) return 'chat-race-row--pending';
   return '';
 }
 
 function raceRowResult(row: ChaseRaceRow, entry: ChaseRaceLogEntry): string {
   if (row.skipped) return 'pominięty, bez zrywu';
+  if (row.straight) return `${CPRED_STRAIGHT_MASTER} — bez rzutu, bez zrywu`;
   if (row.total === undefined) {
     return entry.status === 'waiting' ? 'czeka na kubek' : 'nie rzucił';
   }
@@ -106,7 +107,12 @@ function raceRowTitle(row: ChaseRaceRow): string {
       row.by === 'player' ? 'Rzucał kubkiem' : row.by === 'gm' ? 'Rzucił MG za gracza' : 'Rzut MG',
     );
   }
-  if (row.weak) lines.push('Słaby kierowca: ten rzut jest też Testem zwykłej jazdy (PT 10).');
+  if (row.straight) {
+    lines.push(
+      'W poprzedniej rundzie oddał turę za jazdę prosto — nie rzuca i nie traci kontroli.',
+    );
+  } else if (row.weak)
+    lines.push('Słaby kierowca: ten rzut jest też Testem zwykłej jazdy (PT 10).');
   return lines.join('\n');
 }
 

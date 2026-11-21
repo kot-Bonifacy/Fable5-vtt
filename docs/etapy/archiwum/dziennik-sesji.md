@@ -1,5 +1,34 @@
 # Dziennik sesji — archiwum
 
+### Sesja 21.11 (dziesiąta) — zlecenie MG: furgon „Reklamacji” jedzie 50 mil/h, póki go nie zaatakują; cywil nie jest kombi; Wyścig tylko na kubku
+
+**Zrobione (bez migracji; czeka na wdrożenie):**
+
+- **Nowy zamiar autopilota „Jedź spokojnie” (`cruise`):** auto trzyma swoją prędkość (omija
+  przeszkody zmianą pasa), a pierwszy atak na nie albo na kogoś w jego fotelu — strzał, granat,
+  taran — sam przełącza zamiar na „Uciekaj”; w następnej turze kierowcy autopilot wciska gaz.
+  Pozycja w liście „Zamiar” menu auta, z podpowiedzią. Umowa na górze `mapa`.
+- **„Reklamacja”:** furgon Militechu startuje z 50 mil/h (`startSpeed: 10`) z zamiarem „Jedź
+  spokojnie”; kombi zyskuje na nim 2,5 m na rundę, dopóki drużyna nie zaatakuje. Teksty MG
+  (opis, „O co chodzi”, R1, wstęp, okrzyk Kamienia) poprawione; notatki zmieszczone w 2000 znaków.
+  Istniejące kopie sceny w kampaniach zostają przy starym zamiarze.
+- **Auto cywilne nie wygląda jak auto ze sceny:** grafika ruchu ulicznego losuje się z puli
+  bez wyglądów aut ustawionych na scenie (`trafficArt`), a do puli doszedł „Rdzawiec” (stary
+  pickup). W „Reklamacji” cywil to więc taksówka, „Ranczer”, „Rdzawiec” albo „Graty” — nigdy
+  „Włóczęga” drużyny. Test w `chase-obstacles.test.ts`; zrzut E2E: rdzawy pickup przed furgonem.
+- **Wezwanie do Wyścigu tylko na kubku:** gracz nie dostaje karty wezwania w czacie ani okna
+  rzutu — chwyt kubka od razu potrząsa (Szczęście w menu kubka), etykieta „Wyścig: Prowadzenie
+  pojazdów (REF)”. Zamiast stuku kubka gra głos z `turn.wav`, jak na początku tury. MG dalej
+  widzi kartę z „Rzuć za…”. Umowa na górze `kosci`. E2E `48-poscig` 39/39 (`t72c` i `t72g`
+  rzucają teraz samym kubkiem, w Firefoksie), klient 527/527, `tsc` i ESLint czyste. Głosu nie
+  odsłuchano — ten sam plik i ta sama droga co sygnał tury.
+
+Testy: `shared` 3279/3279 (dwa nowe przypadki „Jedź spokojnie”), serwer 1900/1900 (strzał
+w auto `cruise` → `flee` w `chase-combat.test.ts`, wzorzec w `scene-templates.test.ts`), `tsc`
+i ESLint czyste. E2E `48-poscig/t72g-reklamacja` 5/5 — spec przełącza furgon na „Uciekaj” ręką
+MG w rundzie 1 (Wektor zauważa ogon przy kolczatce) i sprawdza 50 → 100 mil/h. Nowej pozycji
+listy „Zamiar” nie oglądano w przeglądarce (zwykła `<option>`).
+
 ### Sesja 21.11 (dziewiąta) — zlecenie MG: pościg klika jak zwykła scena (karta dwuklikiem, menu auta z PPM)
 
 **Zrobione (bez migracji; wdrożone na VPS 21.11, commit `c9e56049`):**

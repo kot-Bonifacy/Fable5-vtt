@@ -2,6 +2,7 @@ import type {
   ChaseLaneDelta,
   CombatActionLogEntry,
   ScenePoint,
+  SceneVehicleView,
   SessionUser,
   TurnPointer,
   VehicleDriveContact,
@@ -12,6 +13,7 @@ import type {
 import {
   CPRED_ACTION_MOVE,
   CPRED_ACTION_NITRO,
+  CPRED_STRAIGHT_MASTER,
   ROLE_GM,
   chaseAnchorShift,
   chaseAnchorVehicle,
@@ -35,6 +37,8 @@ import {
   cpredPedalSpeed,
   cpredSlowBehindSpeed,
   cpredStartSpeed,
+  cpredStraightRound,
+  cpredTurnUntouched,
   cpredVehicleWrecked,
   isCpredPedal,
   nextTurn,
@@ -63,6 +67,7 @@ import {
 } from './chase.js';
 import { crossSpikes, driftObstaclesRound, obstaclePendingFor } from './chase-obstacles.js';
 import { autopilotPlan } from './chase-autopilot.js';
+import { handTurnOn } from './chase-handoff.js';
 import { firstChaseContact, obstacleBoxId, pushVehicleBehind, resolveRam } from './chase-ram.js';
 import {
   applyTurnPointer,
@@ -512,6 +517,64 @@ async function lostControlDrive(
   );
 }
 
+// ───────────────────────── vehicle:straight ─────────────────────────
+
+/**
+ * `vehicle:straight` — „Mistrz prostej” (zasada domowa MG z 21.11): kierowca,
+ * który w tej turze jeszcze nic nie wydał i nie jechał, oddaje całą turę —
+ * auto jedzie od razu prosto, bez pedału i bez zmiany pasa (jak koniec tury
+ * bez „Jedź”, ale bez planu autopilota), a tura przechodzi dalej. W następnej
+ * rundzie kierowca nie rzuca Wyścigu: zryw 0, kontroli nie traci
+ * (`startChaseRace`). Manewrów przed przeszkodą i na wezwanie nie zwalnia.
+ */
+export const vehicleStraightEvent = defineEvent<
+  { sceneVehicleId: string },
+  { vehicle: SceneVehicleView }
+>({
+  name: 'vehicle:straight',
+  handler: async ({ deps, socket, user, payload }) => {
+    const campaignId = requireChaseCampaignId(socket.data);
+    const prisma = deps.ctx.prisma;
+    const { placed, round, found } = await requireDrivingTurn(
+      prisma,
+      campaignId,
+      payload?.sceneVehicleId,
+      user,
+    );
+    if (!cpredTurnUntouched(readCpredTurn(found.combatant.turnState))) {
+      throw new RealtimeError('STRAIGHT_TURN_SPENT');
+    }
+    // Decyzje, które czekają na kierowcę, są przed nim — najpierw odpowiedź.
+    if (await obstaclePendingFor(prisma, placed.id)) throw new RealtimeError('OBSTACLE_PENDING');
+    if (placed.maneuverCall) throw new RealtimeError('MANEUVER_CALL_PENDING');
+
+    await prisma.sceneVehicle.update({
+      where: { id: placed.id },
+      data: { straightRound: cpredStraightRound(round) },
+    });
+    await logSpentAction(deps, campaignId, user, {
+      combatantId: found.combatant.id,
+      actorName: placed.vehicle.name,
+      actionId: 'chase-straight',
+      actionName: CPRED_STRAIGHT_MASTER,
+      note: `jedzie prosto i oddaje turę — w rundzie ${cpredStraightRound(round)} bez Wyścigu`,
+    });
+    const plan = await planDrive(prisma, placed, { pedal: null, laneDelta: 0, mode: 'auto' });
+    await executeDrive(
+      deps,
+      campaignId,
+      user,
+      placed,
+      plan,
+      contactDecision(plan, 'auto', undefined),
+      round,
+    );
+    const view = await placedView(prisma, placed.sceneId, placed.id);
+    await handTurnOn(deps, campaignId, placed.sceneId, user);
+    return { vehicle: view };
+  },
+});
+
 // ───────────────────────── vehicle:drive ─────────────────────────
 
 function readPedal(raw: unknown): CpredPedal | null {
@@ -539,33 +602,53 @@ function readContactChoice(raw: unknown): VehicleDriveContact | undefined {
  * jako pytanie (`moved: false`). Gaz, hamulec i zmiana pasa kosztują Akcję
  * Ruchu, jazda prosto nic. MG prowadzi tak każde auto z kierowcą w jego turze.
  */
+/**
+ * Kierowca w swojej turze może ruszyć autem: scena pościgu w walce, auto
+ * jedzie, kierowca zdolny i w kolejce, jego tura trwa, auto panuje nad sobą
+ * i w tej rundzie jeszcze nie jechało. MG prowadzi tak każde auto z kierowcą.
+ */
+async function requireDrivingTurn(
+  prisma: PrismaClient,
+  campaignId: string,
+  sceneVehicleId: unknown,
+  user: SessionUser,
+) {
+  const placed = await requirePlaced(prisma, campaignId, sceneVehicleId);
+  if (placed.scene.kind !== 'chase') throw new RealtimeError('NOT_A_CHASE');
+  if (placed.status !== 'racing') throw new RealtimeError('VEHICLE_NOT_RACING');
+  const round = chaseRoundOf(placed.scene);
+  const combat = await loadCombat(prisma, placed.sceneId);
+  if (!combat || round === null) throw new RealtimeError('DRIVE_COMBAT_ONLY');
+  const driver =
+    user.role === ROLE_GM
+      ? await driverOf(prisma, placed.id)
+      : await requireOwnDriver(prisma, placed, user);
+  if (!driver) throw new RealtimeError('NOT_DRIVER');
+  if (!driverCapable(driver)) throw new RealtimeError('DRIVER_INCAPABLE');
+  const found = await findCombatantForToken(prisma, placed.sceneId, driver.id);
+  if (!found) throw new RealtimeError('DRIVER_NOT_IN_COMBAT');
+  if (found.combat.activeCombatantId !== found.combatant.id) {
+    throw new RealtimeError('NOT_YOUR_TURN');
+  }
+  requireControllable(placed);
+  if (placed.movedRound >= round) throw new RealtimeError('ALREADY_DROVE');
+  return { placed, round, driver, found };
+}
+
 export const vehicleDriveEvent = defineEvent<VehicleDrivePayload, VehicleDriveResult>({
   name: 'vehicle:drive',
   handler: async ({ deps, socket, user, payload }) => {
     const campaignId = requireChaseCampaignId(socket.data);
     const prisma = deps.ctx.prisma;
-    const placed = await requirePlaced(prisma, campaignId, payload?.sceneVehicleId);
     const pedal = readPedal(payload?.pedal);
     const laneDelta = readLaneDelta(payload?.laneDelta);
     const chosen = readContactChoice(payload?.onContact);
-    if (placed.scene.kind !== 'chase') throw new RealtimeError('NOT_A_CHASE');
-    if (placed.status !== 'racing') throw new RealtimeError('VEHICLE_NOT_RACING');
-    const round = chaseRoundOf(placed.scene);
-    const combat = await loadCombat(prisma, placed.sceneId);
-    if (!combat || round === null) throw new RealtimeError('DRIVE_COMBAT_ONLY');
-    const driver =
-      user.role === ROLE_GM
-        ? await driverOf(prisma, placed.id)
-        : await requireOwnDriver(prisma, placed, user);
-    if (!driver) throw new RealtimeError('NOT_DRIVER');
-    if (!driverCapable(driver)) throw new RealtimeError('DRIVER_INCAPABLE');
-    const found = await findCombatantForToken(prisma, placed.sceneId, driver.id);
-    if (!found) throw new RealtimeError('DRIVER_NOT_IN_COMBAT');
-    if (found.combat.activeCombatantId !== found.combatant.id) {
-      throw new RealtimeError('NOT_YOUR_TURN');
-    }
-    requireControllable(placed);
-    if (placed.movedRound >= round) throw new RealtimeError('ALREADY_DROVE');
+    const { placed, round, driver, found } = await requireDrivingTurn(
+      prisma,
+      campaignId,
+      payload?.sceneVehicleId,
+      user,
+    );
     // Dwa pasy naraz tylko po udanym Gwałtownym skręcie w tej rundzie (etap 72d).
     if (Math.abs(laneDelta) === 2 && placed.swerveRound !== round) {
       throw new RealtimeError('SWERVE_NEEDED');

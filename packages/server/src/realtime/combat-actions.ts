@@ -83,6 +83,7 @@ import { playNetFoeTurn } from './net-defense.js';
 import { liftNetFoesToTop } from './net-encounter.js';
 import { chaseRacePaused, resetChaseCombat } from './chase-offstage.js';
 import { cancelChaseRace, provideRaceResume, skipChaseRace } from './chase-race.js';
+import { provideStraightHandOff } from './chase-handoff.js';
 import { cancelChasePlanCards } from './chase-plan.js';
 
 /**
@@ -703,6 +704,16 @@ async function resumeAfterChaseRace(
 }
 
 provideRaceResume(resumeAfterChaseRace);
+
+// „Mistrz prostej” (21.11) oddaje turę jak „Kończę turę” — tymi samymi krokami.
+provideStraightHandOff(async (deps, campaignId, sceneId, user) => {
+  const scene = await deps.ctx.prisma.scene.findUnique({ where: { id: sceneId } });
+  const combat = scene ? await loadCombat(deps.ctx.prisma, scene.id) : null;
+  if (!scene || !combat) return;
+  await stepTurn(deps, campaignId, scene, combat, user);
+  await passForfeitedTurns(deps, campaignId, scene, user);
+  await emitReloadedFor(deps, campaignId, scene, combat.id, null);
+});
 
 /** One step of the queue — what „następna tura" does, minus the permissions. */
 async function stepTurn(

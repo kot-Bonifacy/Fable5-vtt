@@ -7,6 +7,7 @@ import {
   cpredPedalProblem,
   cpredPedalSpeed,
   cpredSpeedMph,
+  CPRED_STRAIGHT_MASTER,
   formatMetres,
   ROLE_GM,
   tokenHpShareOf,
@@ -15,6 +16,7 @@ import {
   type ScenePoint,
   type SceneVehicleView,
   type TokenView,
+  type TurnBudgetView,
   type VehicleDriveContact,
   type VehicleDriveContactInfo,
 } from '@vtt/shared';
@@ -22,6 +24,7 @@ import { takeFigure } from '../hud.js';
 import { hpRingTone } from '../map/token-ring.js';
 import { clearNotices, notifyRefusal } from '../notices.js';
 import {
+  declareStraightMaster,
   driveVehicle,
   dropVehicleSpikes,
   fireVehicleNitro,
@@ -180,12 +183,50 @@ function DriveGo({
       {...tip}
     >
       <span className="hud-drive-go-label">Jedź</span>
-      <span className="hud-slot-cost">
-        {costs && <span className="hud-cost hud-cost--move" aria-hidden />}
-        <span>{costs ? 'Akcja Ruchu' : 'za darmo'}</span>
-      </span>
+      {/* Jazda prosto nic nie kosztuje — mówi to dymek, a miejsce po prawej
+          zajmuje „Mistrz prostej” (MG 21.11). */}
+      {costs && (
+        <span className="hud-slot-cost">
+          <span className="hud-cost hud-cost--move" aria-hidden />
+          <span>Akcja Ruchu</span>
+        </span>
+      )}
     </button>
   );
+}
+
+/**
+ * „Mistrz prostej” (zasada domowa MG z 21.11) obok „Jedź”: cała tura za brak
+ * Wyścigu w następnej rundzie. Odmowa nie wyłącza przycisku — klik mówi powód.
+ */
+function StraightMaster({ refusal, onDeclare }: { refusal: string | null; onDeclare: () => void }) {
+  const tip = useHudTip({
+    title: CPRED_STRAIGHT_MASTER,
+    cost: 'cała tura',
+    body: 'Auto jedzie od razu prosto, bez pedału i zmiany pasa, a tura przechodzi dalej — bez Akcji, Manewru i ataku. W następnej rundzie nie rzucasz Wyścigu: bez zrywu, ale i bez ryzyka utraty kontroli.',
+    refusal,
+  });
+  return (
+    <button
+      type="button"
+      className={`hud-drive-straight${refusal ? ' hud-drive-go--refused' : ''}`}
+      data-testid="straight-master"
+      onClick={() => {
+        if (refusal) notifyRefusal('chase', refusal);
+        else onDeclare();
+      }}
+      {...tip}
+    >
+      <HudIcon name="road" className="hud-drive-straight-icon" />
+      <span className="hud-drive-straight-label">{CPRED_STRAIGHT_MASTER}</span>
+    </button>
+  );
+}
+
+/** Tura, z której jeszcze nic nie poszło — „Mistrz prostej” tylko wtedy. */
+function turnUntouched(turn: TurnBudgetView | null): boolean {
+  if (!turn) return false;
+  return turn.resources.every((resource) => resource.used === 0) && !turn.onceUsed?.length;
 }
 
 /** Kafel auta: grafika modelu, nazwa, prędkość przed i po pedale, PUK. */
@@ -461,11 +502,14 @@ export function HudVehicle({
   token,
   vehicle,
   turnRefusal,
+  turn,
 }: {
   token: TokenView;
   vehicle: SceneVehicleView;
   /** Odmowa całej belki („nie twoja tura”) albo `null`. */
   turnRefusal: string | null;
+  /** Budżet tury kierowcy — „Mistrz prostej” tylko przy nietkniętym. */
+  turn: TurnBudgetView | null;
 }) {
   const scene = useSceneStore((s) => s.scene);
   const chase = scene?.chase;
@@ -759,6 +803,15 @@ export function HudVehicle({
       : vehicle.control === 'lost'
         ? chaseErrorText('VEHICLE_OUT_OF_CONTROL')
         : null);
+  const straightRefusal =
+    refusal ??
+    (vehicle.maneuverCall
+      ? chaseErrorText('MANEUVER_CALL_PENDING')
+      : !turnUntouched(turn)
+        ? chaseErrorText('STRAIGHT_TURN_SPENT')
+        : pedal !== null || laneDelta !== 0
+          ? '„Mistrz prostej” jedzie prosto — zdejmij pedał i zmianę pasa.'
+          : null);
   const nitroRefusal =
     drivenRefusal ??
     (vehicle.moved
@@ -772,6 +825,12 @@ export function HudVehicle({
       <h3 className="hud-group-title">Pojazd</h3>
       <VehicleTile vehicle={vehicle} direction={chase.direction} after={after} />
       {decisions}
+      {vehicle.straightNext && (
+        <p className="hud-armed hud-vehicle-straight">
+          <span className="hud-armed-tag">{CPRED_STRAIGHT_MASTER}</span>
+          <span className="hud-armed-aim">w następnej rundzie bez Wyścigu</span>
+        </p>
+      )}
       {!vehicle.moved && (
         <p className="hud-armed hud-vehicle-after">
           {/* Plan autopilota, którego MG nie ruszył: bez „Jedź” auto pojedzie tak samo. */}
@@ -811,7 +870,13 @@ export function HudVehicle({
           </span>
         ))}
       </div>
-      <DriveGo costs={pedal !== null || laneDelta !== 0} refusal={refusal} onGo={() => drive()} />
+      <div className="hud-drive-row">
+        <DriveGo costs={pedal !== null || laneDelta !== 0} refusal={refusal} onGo={() => drive()} />
+        <StraightMaster
+          refusal={straightRefusal}
+          onDeclare={() => act(() => declareStraightMaster(vehicle.id))}
+        />
+      </div>
       <div className="hud-slots hud-slots--small hud-vehicle-tools" role="group" aria-label="Auto">
         {(vehicle.nitroLeft > 0 || vehicle.nitroArmed) && (
           <ToolSlot

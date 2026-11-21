@@ -1470,6 +1470,64 @@ body:has(.dice-cup--moved) .hud-foot {
   cursor: not-allowed;
 }
 
+/* „Jedź” i obok „Mistrz prostej” (21.11) — w miejscu dawnego „za darmo”. */
+.hud-drive-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.25rem;
+}
+
+.hud-drive-row .hud-drive-go {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.hud-drive-straight {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0.25rem 0.4rem;
+  border: none;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 0.78rem;
+  line-height: 1.1;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease-out,
+    color 120ms ease-out;
+}
+
+.hud-drive-straight-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: 0 0 auto;
+}
+
+.hud-drive-straight-label {
+  max-width: 4.5rem;
+}
+
+.hud-drive-straight:hover:not(.hud-drive-go--refused) {
+  color: var(--accent-ink);
+  background: var(--hud-hover);
+}
+
+.hud-drive-straight:active:not(.hud-drive-go--refused) {
+  background: var(--hud-press);
+}
+
+.hud-drive-straight:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 /* Etap 72d: dystans do celu w „Po ruchu” stoi w drugiej linii. */
 .hud-vehicle-gap {
   flex-basis: 100%;

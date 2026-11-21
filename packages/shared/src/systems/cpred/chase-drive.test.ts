@@ -16,7 +16,9 @@ import {
   cpredRaceBonuses,
   cpredRaceFullSheet,
   cpredRaceRollMode,
+  cpredRaceEntrants,
   cpredRaceRollers,
+  cpredStraightRound,
   cpredRaceWeakDriver,
   cpredRoadSquaresPerRound,
   cpredSheetWeakDriver,
@@ -196,6 +198,22 @@ describe('Wyścig — kto rzuca', () => {
       lostControl: true,
     });
     expect(cpredRaceRollers([])).toEqual([]);
+  });
+
+  it('„Mistrz prostej” nie rzuca i nie liczy się do Wyścigu (MG 21.11)', () => {
+    const drivers = [
+      { id: 'a', weak: true, straight: true },
+      { id: 'b', weak: false },
+      { id: 'c', weak: false },
+    ];
+    expect(cpredRaceRollers(drivers).map((d) => d.id)).toEqual(['b', 'c']);
+    // Z dwóch aut jedno ogłosiło — drugie jedzie samo: rzuca tylko słaby kierowca.
+    expect(cpredRaceRollers([drivers[0]!, drivers[1]!])).toEqual([]);
+    expect(cpredRaceRollers([drivers[0]!, { id: 'w', weak: true }]).map((d) => d.id)).toEqual([
+      'w',
+    ]);
+    expect(cpredRaceEntrants(drivers)).toHaveLength(2);
+    expect(cpredStraightRound(3)).toBe(4);
   });
 });
 

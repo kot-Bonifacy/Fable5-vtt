@@ -3614,6 +3614,9 @@ export const setVehicleEngine = (sceneVehicleId: string, on: boolean) =>
 /** Etap 72: ruch auta w turze kierowcy — pedał, pas i wybór przy zderzeniu. */
 export const driveVehicle = (payload: VehicleDrivePayload) =>
   emitSceneAck<VehicleDriveResult>('vehicle:drive', payload);
+/** „Mistrz prostej” (21.11): auto jedzie prosto, tura przechodzi dalej, w następnej rundzie bez Wyścigu. */
+export const declareStraightMaster = (sceneVehicleId: string) =>
+  emitSceneAck<{ vehicle: SceneVehicleView }>('vehicle:straight', { sceneVehicleId });
 export const fireVehicleNitro = (sceneVehicleId: string) =>
   emitSceneAck<SceneVehicleView>('vehicle:nitro', { sceneVehicleId });
 /** MG (03.11): pełne zbiorniki Nitro i pełna wyrzutnia kolczatki. */

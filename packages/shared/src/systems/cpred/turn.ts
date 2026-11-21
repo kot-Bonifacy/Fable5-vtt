@@ -924,6 +924,21 @@ export function readCpredTurn(raw: unknown): CpredTurnState {
   };
 }
 
+/**
+ * Nothing of this turn has been spent yet — no Move Action, no metres, no
+ * Action, no ram. „Mistrz prostej” (21.11.2026) may be declared only then: the
+ * driver gives the whole turn away for not rolling the next Race.
+ */
+export function cpredTurnUntouched(state: CpredTurnState): boolean {
+  return (
+    state.moveUsed === 0 &&
+    state.metresUsed === 0 &&
+    state.action === null &&
+    state.overspent === 0 &&
+    state.rammed !== true
+  );
+}
+
 /** The turn in which the driver rammed — a second ram waits for the next turn. */
 export function cpredMarkRammed(state: CpredTurnState): CpredTurnState {
   return { ...state, rammed: true };

@@ -219,13 +219,36 @@ export interface CpredRaceResult {
 }
 
 /**
- * Kto rzuca na początku rundy: przy co najmniej dwóch kierowcach w kadrze —
- * wszyscy (Wyścig), przy jednym — tylko słaby kierowca z pełną kartą, a jego
- * rzut jest samym Testem zwykłej jazdy bez zrywu (decyzja MG z 19.11: reguła
- * s. 192 działa także w samotnym aucie). Kolejność wejścia zostaje.
+ * „Mistrz prostej” (zasada domowa MG z 21.11): kierowca, który w swojej turze
+ * nie zrobił nic poza jazdą prosto, w **następnej** rundzie nie rzuca Wyścigu —
+ * zrywu nie dostaje, ale też nie może stracić kontroli (słaby kierowca). Stoi
+ * poza Wyścigiem: zryw reszty liczy się bez niego, a gdy w kadrze zostaje
+ * jeden ścigający się kierowca, Wyścigu nie ma.
  */
-export function cpredRaceRollers<T extends { weak: boolean }>(drivers: readonly T[]): T[] {
-  return drivers.length >= 2 ? [...drivers] : drivers.filter((driver) => driver.weak);
+export const CPRED_STRAIGHT_MASTER = 'Mistrz prostej';
+
+/** Runda, w której kierowca nie rzuca Wyścigu po ogłoszeniu „Mistrza prostej” w rundzie `round`. */
+export function cpredStraightRound(round: number): number {
+  return round + 1;
+}
+
+/** Kierowcy, którzy biorą udział w Wyścigu rundy — bez „Mistrzów prostej”. */
+export function cpredRaceEntrants<T extends { straight?: boolean }>(drivers: readonly T[]): T[] {
+  return drivers.filter((driver) => driver.straight !== true);
+}
+
+/**
+ * Kto rzuca na początku rundy: przy co najmniej dwóch kierowcach w Wyścigu —
+ * wszyscy, przy jednym — tylko słaby kierowca z pełną kartą, a jego rzut jest
+ * samym Testem zwykłej jazdy bez zrywu (decyzja MG z 19.11: reguła s. 192
+ * działa także w samotnym aucie). „Mistrz prostej” nie rzuca nigdy
+ * (`cpredRaceEntrants`). Kolejność wejścia zostaje.
+ */
+export function cpredRaceRollers<T extends { weak: boolean; straight?: boolean }>(
+  drivers: readonly T[],
+): T[] {
+  const entrants = cpredRaceEntrants(drivers);
+  return entrants.length >= 2 ? entrants : entrants.filter((driver) => driver.weak);
 }
 
 /**

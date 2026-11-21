@@ -95,6 +95,10 @@ export function chaseErrorText(code: string | undefined): string {
       return 'Gaz, hamulec i pasy działają w walce — poza nią szyk ustawia MG.';
     case 'DRIVER_NOT_IN_COMBAT':
       return 'Kierowcy nie ma w kolejce — auto jedzie samo na początku rundy.';
+    case 'STRAIGHT_TURN_SPENT':
+      return '„Mistrz prostej” tylko na początku tury — zanim wydasz Akcję albo Akcję Ruchu.';
+    case 'MANEUVER_CALL_PENDING':
+      return 'MG wzywa do Manewru — najpierw go wykonaj.';
     case 'ALREADY_DROVE':
       return 'Auto przejechało już w tej rundzie.';
     case 'AT_MAX_SPEED':

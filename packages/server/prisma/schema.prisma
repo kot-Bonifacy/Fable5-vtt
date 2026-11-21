@@ -873,6 +873,11 @@ model SceneVehicle {
    * może zmienić pas o dwa naraz. 0 — nigdy.
    */
   swerveRound    Int     @default(0)
+  /**
+   * Runda walki, w której kierowca nie rzuca Wyścigu („Mistrz prostej”,
+   * 21.11): ogłoszenie w rundzie N zapisuje N + 1. 0 — nigdy.
+   */
+  straightRound  Int     @default(0)
   createdAt DateTime @default(now())
 
   scene      Scene   @relation(fields: [sceneId], references: [id], onDelete: Cascade)

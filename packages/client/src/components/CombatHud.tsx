@@ -1259,7 +1259,12 @@ export function CombatHud() {
             )}
 
             {cockpit && (
-              <HudVehicle token={token} vehicle={cockpit} turnRefusal={context.refusal} />
+              <HudVehicle
+                token={token}
+                vehicle={cockpit}
+                turnRefusal={context.refusal}
+                turn={context.turn}
+              />
             )}
 
             {context.device && (context.device.verbs.length > 0 || context.device.move) && (

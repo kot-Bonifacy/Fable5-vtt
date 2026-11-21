@@ -11,6 +11,7 @@ import {
   chaseRacePending,
   cpredLostControlSpeed,
   cpredRaceBonuses,
+  cpredRaceEntrants,
   cpredRaceRollMode,
   cpredRaceRollers,
   cpredRaceWeakDriver,
@@ -226,6 +227,8 @@ export async function startChaseRace(
       driverName: token.hidden ? '' : tokenTableName(token, character?.name ?? token.name),
       ownerId: playerOwned ? character!.ownerId : null,
       weak: data ? cpredRaceWeakDriver(data, deps.ctx.cpred, stats.kind, playerOwned) : false,
+      // „Mistrz prostej” z poprzedniej rundy (21.11) — bez rzutu, zryw 0.
+      ...(row.straightRound === round ? { straight: true } : {}),
       token,
       skillId: cpredVehicleSkillId(stats.kind),
       mode,
@@ -234,10 +237,16 @@ export async function startChaseRace(
   }
   const rollers = cpredRaceRollers(drivers);
   if (rollers.length === 0) return false;
-  const solo = drivers.length < 2;
+  const solo = cpredRaceEntrants(drivers).length < 2;
 
   const rows: ChaseRaceRow[] = [];
   const calls: { row: ChaseRaceRow; characterId: string; skillId: string }[] = [];
+  // „Mistrzowie prostej” stoją na karcie bez rzutu — stół widzi, czemu nie rzucają.
+  for (const driver of drivers) {
+    if (!driver.straight) continue;
+    const { token: _token, skillId: _skill, mode: _mode, playerOwned: _owned, ...row } = driver;
+    rows.push({ ...row, bonus: 0, lostControl: false });
+  }
   for (const driver of rollers) {
     const { token, skillId, mode, playerOwned, ...row } = driver;
     if (playerOwned && token.characterId) {

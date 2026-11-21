@@ -75,6 +75,15 @@ tylko Testami i Manewrami (s. 191–192); liczby niżej to VTT.
   decyzja MG 20.11); jego rzut Wyścigu jest Testem zwykłej jazdy (PT 10, zdaje się powyżej),
   porażka to utrata kontroli od razu (prędkość −10), ruch automatem 1k6 na koniec jego tury.
   Test zwykłej jazdy przy „Jedź” zniknął.
+- **„Mistrz prostej” (zasada domowa MG z 21.11, poza podręcznikiem)** — kierowca (gracz albo
+  NPC ręką MG; autopilot sam z tego nie korzysta), który w swojej turze nic jeszcze nie wydał
+  i nie jechał, może oddać całą turę: auto jedzie od razu prosto (bez pedału i zmiany pasa;
+  zderzenie jak bez „Jedź” — zwolnij, a gdy się nie da, taran), tura przechodzi dalej, a w tej
+  turze nie ma już Akcji, Manewru ani ataku. **W następnej rundzie kierowca nie rzuca Wyścigu:**
+  zryw 0, utraty kontroli z Wyścigu (słaby kierowca) nie ma. Stoi poza Wyścigiem — zryw reszty
+  liczy się bez niego, a gdy w kadrze zostaje jeden ścigający się kierowca, Wyścigu nie ma
+  (rzuca tylko słaby). Nie zwalnia z Manewru przed przeszkodą ani z Manewru na wezwanie MG;
+  ogłoszenie czeka, aż kierowca odpowie na przeszkodę albo wezwanie. Można go ogłaszać co rundę.
 - **Autopilot aut NPC-ów (72e, decyzje MG z 15.11 i 20.11)** — MG nadaje autowi NPC-a zamiar
   w menu auta: Ręcznie, Uciekaj, Goń X, Trzymaj dystans do X, Taranuj X, Blokuj X. W turze
   kierowcy-NPC-a serwer liczy plan (pedał i pas o najwyżej jeden), MG widzi go w kokpicie

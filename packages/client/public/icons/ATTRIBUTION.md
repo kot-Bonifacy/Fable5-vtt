@@ -138,3 +138,4 @@ Licencja: CC BY 3.0.
 | `hud/steering-wheel.svg`   | Steering wheel   | Delapouite | Manewr (szuflada Manewrów)  |
 | `hud/spikes.svg`           | Caltrops         | Delapouite | Zrzuć kolczatkę             |
 | `hud/engine.svg`           | Car key          | Delapouite | Uruchom / Zgaś silnik       |
+| `hud/road.svg`             | Road             | Delapouite | Mistrz prostej              |

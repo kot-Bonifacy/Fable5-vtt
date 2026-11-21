@@ -163,6 +163,7 @@ function toSceneVehicleView(
     raceBonus: row.raceBonus,
     moved: round !== null && row.movedRound >= round,
     swerveReady: round !== null && row.swerveRound === round && row.movedRound < round,
+    straightNext: round !== null && row.straightRound > round,
     nitroArmed: false,
     nitroLeft: Math.max(0, derived.nitroTanks - row.nitroUsed),
     spikesLeft: cpredVehicleSpikesLeft(stats, row.spikesUsed),

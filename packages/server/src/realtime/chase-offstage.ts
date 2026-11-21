@@ -51,7 +51,16 @@ export async function seatedOffstage(
 export async function resetChaseCombat(prisma: PrismaClient, sceneId: string): Promise<void> {
   await prisma.sceneVehicle.updateMany({
     where: { sceneId },
-    data: { speed: 0, movedRound: 0, raceBonus: 0, lostControl: false },
+    // Rundy liczą się z każdą walką od 1 — stare znaczniki skrętu i „Mistrza
+    // prostej” trafiłyby w rundę nowej walki.
+    data: {
+      speed: 0,
+      movedRound: 0,
+      raceBonus: 0,
+      lostControl: false,
+      swerveRound: 0,
+      straightRound: 0,
+    },
   });
   await prisma.scene.updateMany({
     where: { id: sceneId, kind: 'chase' },

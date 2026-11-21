@@ -158,6 +158,11 @@ export interface ChaseRaceRow {
   breakdown?: RollBreakdownEntry[];
   /** MG pominął rzut (gracz odszedł od stołu) — bez zrywu, bez utraty kontroli. */
   skipped?: boolean;
+  /**
+   * „Mistrz prostej” z poprzedniej rundy (21.11): kierowca nie rzuca, zryw 0,
+   * kontroli nie traci. Wiersz stoi na karcie tylko dla stołu.
+   */
+  straight?: boolean;
   /** Po rozstrzygnięciu: zryw w kratkach i utrata kontroli słabego kierowcy. */
   bonus?: number;
   lostControl?: boolean;
@@ -182,7 +187,9 @@ export interface ChaseRaceLogEntry {
 
 /** Kierowcy, na których kubek Wyścig jeszcze czeka. */
 export function chaseRacePending(entry: Pick<ChaseRaceLogEntry, 'rows'>): ChaseRaceRow[] {
-  return entry.rows.filter((row) => row.total === undefined && row.skipped !== true);
+  return entry.rows.filter(
+    (row) => row.total === undefined && row.skipped !== true && row.straight !== true,
+  );
 }
 
 /**
@@ -754,6 +761,11 @@ export interface SceneVehicleView {
    * „Jedź” może zmienić pas o dwa naraz.
    */
   swerveReady: boolean;
+  /**
+   * Kierowca ogłosił w tej rundzie „Mistrza prostej” (21.11): w następnej
+   * nie rzuca Wyścigu.
+   */
+  straightNext: boolean;
   /**
    * Kierowca odpalił Nitro w trwającej turze, a auto jeszcze nie jechało
    * (etap 72d): „Jedź” doliczy `Ruch / 4` kratek.

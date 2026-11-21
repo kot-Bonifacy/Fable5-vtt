@@ -251,7 +251,7 @@ import {
   vehicleNitroEvent,
   vehicleRefillEvent,
 } from './chase-driving.js';
-import { vehicleDriveEvent } from './chase-drive.js';
+import { vehicleDriveEvent, vehicleStraightEvent } from './chase-drive.js';
 import { chaseAutopilotEvent, chaseIntentEvent } from './chase-autopilot.js';
 import { chaseRaceRollEvent, chaseRaceSkipEvent } from './chase-race.js';
 import { chasePlanAnswerEvent, chasePlanEvent } from './chase-plan.js';
@@ -467,6 +467,7 @@ export const EVENTS: RealtimeEvent<never, unknown>[] = [
   chasePlaceEvent,
   chaseMoveEvent,
   vehicleDriveEvent,
+  vehicleStraightEvent,
   chaseIntentEvent,
   chaseAutopilotEvent,
   chaseRaceRollEvent,
