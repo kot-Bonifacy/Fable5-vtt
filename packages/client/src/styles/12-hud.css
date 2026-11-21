@@ -1482,11 +1482,13 @@ body:has(.dice-cup--moved) .hud-foot {
   min-width: 0;
 }
 
+/* Ten sam napis tuszem z kreską co „Jedź”, tylko ciszej: mniejszy, przygaszony,
+   kreska szara — zapala się na czerwono dopiero pod kursorem. */
 .hud-drive-straight {
   display: flex;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  max-width: 5.5rem;
   align-items: center;
-  gap: 0.3rem;
   min-height: 2.75rem;
   margin: 0;
   padding: 0.25rem 0.4rem;
@@ -1495,28 +1497,41 @@ body:has(.dice-cup--moved) .hud-foot {
   background: transparent;
   color: var(--text-dim);
   font: inherit;
-  font-size: 0.78rem;
-  line-height: 1.1;
-  text-align: left;
   cursor: pointer;
   transition:
     background-color 120ms ease-out,
     color 120ms ease-out;
 }
 
-.hud-drive-straight-icon {
-  width: 1.15rem;
-  height: 1.15rem;
-  flex: 0 0 auto;
+.hud-drive-straight-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-family: var(--font-ui-head);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.05;
+  text-align: left;
 }
 
-.hud-drive-straight-label {
-  max-width: 4.5rem;
+.hud-drive-straight-label::after {
+  content: '';
+  width: 3rem;
+  height: 5px;
+  background: currentColor;
+  -webkit-mask: var(--hud-stroke) center / 100% 100% no-repeat;
+  mask: var(--hud-stroke) center / 100% 100% no-repeat;
 }
 
 .hud-drive-straight:hover:not(.hud-drive-go--refused) {
   color: var(--accent-ink);
   background: var(--hud-hover);
+}
+
+.hud-drive-straight:hover:not(.hud-drive-go--refused) .hud-drive-straight-label::after {
+  background: var(--accent);
 }
 
 .hud-drive-straight:active:not(.hud-drive-go--refused) {

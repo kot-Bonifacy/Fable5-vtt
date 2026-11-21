@@ -217,7 +217,6 @@ function StraightMaster({ refusal, onDeclare }: { refusal: string | null; onDecl
       }}
       {...tip}
     >
-      <HudIcon name="road" className="hud-drive-straight-icon" />
       <span className="hud-drive-straight-label">{CPRED_STRAIGHT_MASTER}</span>
     </button>
   );
