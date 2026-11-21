@@ -53,7 +53,7 @@ MG ma ten sam kokpit przy zaznaczonym kierowcy-NPC-u. **Na mapie** (umowa na gó
 widzi ducha auta po „Jedź”, pas docelowy i miarkę do celu (`chaseStore.ghost`, tylko u niego),
 każde auto ma prędkość drugą linią podpisu, przeszkoda — „N m · za N tur” od auta patrzącego
 (`chase-map-notes.ts`), a auta, figury w fotelach, przeszkody i droga dojeżdżają płynnie
-(~0,6 s, najazd kadru ~0,8 s). Za kierownicą w walce belka chowa portret (MG, 900 px). Obok „Jedź” stoi **„Mistrz prostej”** (zasada domowa 21.11: cała tura za brak Wyścigu w następnej rundzie, `vehicle:straight`).
+(~0,6 s, najazd kadru ~0,8 s). Za kierownicą w walce belka chowa portret (MG, 900 px). Obok „Jedź” stoi **„Mistrz prostej”** (zasada domowa 21.11: cała tura za brak Wyścigu w następnej rundzie, `vehicle:straight`). Kierowca jadącego auta bez złącz strzela i rzuca z karą −1 (jednoręczna) / −4 (dwuręczna), wręcz i broń pokładowa bez kary (zasada domowa 21.11, `decyzje-i-uproszczenia.md`).
 **Auta NPC-ów jadą same z zamiarem** (`realtime/chase-autopilot.ts`, umowa na górze `mapa`):
 MG wybiera w menu auta „Zamiar” (Ręcznie, Uciekaj, Goń / Trzymaj dystans / Taranuj / Blokuj
 auto X), w turze kierowcy-NPC-a kokpit MG ma plan autopilota wybrany z góry („Autopilot”
@@ -168,6 +168,23 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
+### Sesja 21.11 (trzynasta) — zlecenie MG: kara do trafienia dla kierowcy jadącego auta
+
+**Zrobione (bez migracji; niewdrożone):**
+
+- **Kara za kierownicą** (zasada domowa, decyzje MG z pytań): kierowca auta o prędkości powyżej 0
+  bez złącz interfejsu płaci przy ataku bronią dystansową w ręku i przy rzucie (granat, nóż)
+  **−1 za broń jednoręczną** („Za kierownicą”) i **−4 za dwuręczną** („Za kierownicą, broń
+  dwuręczna”) — nazwany wiersz w rozbiciu rzutu. **Odmowa broni dwuręcznej (`WHEEL_TWO_HANDED`)
+  zniknęła.** Auto, które stoi (0 mil/h), kary nie daje; złącza zdejmują całą karę; wręcz i broń
+  pokładowa bez kary. `shared`: `CpredAttackContext.drivingMoving`, `cpredDrivingAttackModifier`,
+  stałe `CPRED_DRIVING_*_PENALTY`; serwer: `drivesMovingByHand` (`chase-budget.ts`). Opis
+  w `decyzje-i-uproszczenia.md` (pościg), umowa `mapa` poprawiona.
+- Testy: `shared` 3285/3285 (nowy blok w `attacks.test.ts`), serwer `chase.test.ts`
+  + `attacks.test.ts` 102/102 (nowy przypadek prędkość / złącza / fotel), `tsc` trzech pakietów
+  i ESLint czyste. Pełnej suity serwera ani E2E nie puszczano; w przeglądarce nie oglądano (zmiana
+  bez UI — wiersz kary pokazuje istniejące rozbicie rzutu na czacie).
+
 ### Sesja 21.11 (dwunasta) — zlecenie MG: „Mistrz prostej” — tura kierowcy za brak Wyścigu w następnej rundzie
 
 **Zrobione (migracja `20261121220000_chase_straight_round`; niewdrożone):**
@@ -189,26 +206,3 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
   `48-poscig/t72h-mistrz-prostej` 2/2 — oglądane w **Firefoksie** (zrzuty kokpitu przed, z gazem
   i po ogłoszeniu). Reszty `48-poscig` nie puszczano.
 
-### Sesja 21.11 (jedenasta) — zlecenie MG: ostrzeżenie przy wysiadce z jadącego auta, jedno spójne ostrzeżenie MG, plan „Reklamacji” rzadziej
-
-**Zrobione (bez migracji; niewdrożone):**
-
-- **Pasek „Poza zasadami”** (MG przy stole wyjął figury z jadącego radiowozu NCPD): przeciągnięcie
-  figury z fotela jadącego auta na jezdnię najpierw pyta MG („Radiowóz NCPD jedzie 50 mil/h —
-  wysiadka w biegu jest poza zasadami pościgu. Wykonać mimo to?”). Na prośbę MG o spójność ten sam
-  pasek (tytuł „Poza zasadami”, przycisk „Wykonaj mimo to”, dawniej „Poza budżetem tury” /
-  „Wykonaj poza budżetem”) pyta też przy przekroczeniu budżetu i **przy Akcji NPC-a MG poza jego
-  turą** (np. strzał) — dotąd przechodziła po cichu. Ruch poza turą nie pyta (przestawianie NPC-ów).
-  Umowa na górze `tura`.
-- **Plan rund „Reklamacji” rozciągnięty** (decyzje MG): rundy 2, 3, 4, 5, 6 → 2, 5, 7, 10, 12, 14
-  (radiowóz w rundzie 5, kolczatka 7, wtrysk Piotrówny 10, roboty drogowe na górnym pasie 12,
-  **barykada 14 przez środkowy i dolny pas** — dwa wpisy planu w tej samej rundzie, bez `gapSq`,
-  więc obie części stają w jednej linii przy przedniej krawędzi; wolny zostaje tylko górny pas).
-  Notatki MG (także „Przebieg rund” — trzyma limit 2000 znaków notatki, inaczej wzorzec odpada
-  z `TEMPLATE_NOT_FOUND`), opis sceny, `etap-72g-reklamacja.md` i E2E `t72g` (przechodzi rundy 3–4
-  bez planu) poprawione.
-  Działa dla nowych scen z wzorca — scena już założona w kampanii ma stary plan (okno „Pościg” →
-  Plan rund albo założenie sceny od nowa).
-- Testy: serwer 1900/1901 (jedno migotanie pingu z etapu 35, osobno 52/52), E2E `t72g-reklamacja`
-  5/5 (pierwszy przebieg padł w rundzie 1 na etykiecie kubka, powtórka zielona), `tsc` i ESLint
-  czyste. Paska nie oglądano w przeglądarce (tekst i przyciski z istniejącego `notifyChoice`).

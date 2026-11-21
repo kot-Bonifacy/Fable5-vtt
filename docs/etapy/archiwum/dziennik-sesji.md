@@ -1,5 +1,29 @@
 # Dziennik sesji — archiwum
 
+### Sesja 21.11 (jedenasta) — zlecenie MG: ostrzeżenie przy wysiadce z jadącego auta, jedno spójne ostrzeżenie MG, plan „Reklamacji” rzadziej
+
+**Zrobione (bez migracji; niewdrożone):**
+
+- **Pasek „Poza zasadami”** (MG przy stole wyjął figury z jadącego radiowozu NCPD): przeciągnięcie
+  figury z fotela jadącego auta na jezdnię najpierw pyta MG („Radiowóz NCPD jedzie 50 mil/h —
+  wysiadka w biegu jest poza zasadami pościgu. Wykonać mimo to?”). Na prośbę MG o spójność ten sam
+  pasek (tytuł „Poza zasadami”, przycisk „Wykonaj mimo to”, dawniej „Poza budżetem tury” /
+  „Wykonaj poza budżetem”) pyta też przy przekroczeniu budżetu i **przy Akcji NPC-a MG poza jego
+  turą** (np. strzał) — dotąd przechodziła po cichu. Ruch poza turą nie pyta (przestawianie NPC-ów).
+  Umowa na górze `tura`.
+- **Plan rund „Reklamacji” rozciągnięty** (decyzje MG): rundy 2, 3, 4, 5, 6 → 2, 5, 7, 10, 12, 14
+  (radiowóz w rundzie 5, kolczatka 7, wtrysk Piotrówny 10, roboty drogowe na górnym pasie 12,
+  **barykada 14 przez środkowy i dolny pas** — dwa wpisy planu w tej samej rundzie, bez `gapSq`,
+  więc obie części stają w jednej linii przy przedniej krawędzi; wolny zostaje tylko górny pas).
+  Notatki MG (także „Przebieg rund” — trzyma limit 2000 znaków notatki, inaczej wzorzec odpada
+  z `TEMPLATE_NOT_FOUND`), opis sceny, `etap-72g-reklamacja.md` i E2E `t72g` (przechodzi rundy 3–4
+  bez planu) poprawione.
+  Działa dla nowych scen z wzorca — scena już założona w kampanii ma stary plan (okno „Pościg” →
+  Plan rund albo założenie sceny od nowa).
+- Testy: serwer 1900/1901 (jedno migotanie pingu z etapu 35, osobno 52/52), E2E `t72g-reklamacja`
+  5/5 (pierwszy przebieg padł w rundzie 1 na etykiecie kubka, powtórka zielona), `tsc` i ESLint
+  czyste. Paska nie oglądano w przeglądarce (tekst i przyciski z istniejącego `notifyChoice`).
+
 ### Sesja 21.11 (dziesiąta) — zlecenie MG: furgon „Reklamacji” jedzie 50 mil/h, póki go nie zaatakują; cywil nie jest kombi; Wyścig tylko na kubku
 
 **Zrobione (bez migracji; czeka na wdrożenie):**

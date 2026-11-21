@@ -3,6 +3,8 @@ import { formatRollNotation } from '../../dice.js';
 import { cpredBarrierModifiers } from './environment.js';
 import {
   CPRED_ATTACK_PROBLEM_MESSAGES,
+  CPRED_DRIVING_ONE_HANDED_PENALTY,
+  CPRED_DRIVING_TWO_HANDED_PENALTY,
   CPRED_BURST_AMMO_COST,
   CPRED_EVERYDAY_DV,
   CPRED_HOLSTERED_REFUSAL,
@@ -1745,6 +1747,45 @@ describe('tarcza w ręce zajmuje rękę (s. 183, 10.10.2026)', () => {
 
   it('ma zdanie, które gracz zobaczy', () => {
     expect(CPRED_ATTACK_PROBLEM_MESSAGES.SHIELD_TWO_HANDED).toContain('Tarcza');
+  });
+});
+
+describe('kierowca jadącego auta (zasada domowa, 21.11.2026)', () => {
+  const driving: CpredAttackContext = { drivingMoving: true };
+  const rows = (result: ReturnType<typeof plan>) => {
+    if (!result.ok) throw new Error(result.error);
+    return result.plan.breakdown.filter((entry) => entry.label.startsWith('Za kierownicą'));
+  };
+
+  it('broń jednoręczna płaci małą karę', () => {
+    expect(rows(plan({}, { context: driving }))).toEqual([
+      { label: 'Za kierownicą', value: CPRED_DRIVING_ONE_HANDED_PENALTY, kind: 'situational' },
+    ]);
+    expect(CPRED_DRIVING_ONE_HANDED_PENALTY).toBe(-1);
+  });
+
+  it('broń dwuręczna jest dozwolona, ale płaci znaczącą karę', () => {
+    const result = plan({}, { context: driving, resolved: { ...rifle, hands: 2 } });
+    expect(rows(result)).toEqual([
+      {
+        label: 'Za kierownicą, broń dwuręczna',
+        value: CPRED_DRIVING_TWO_HANDED_PENALTY,
+        kind: 'situational',
+      },
+    ]);
+    expect(CPRED_DRIVING_TWO_HANDED_PENALTY).toBe(-4);
+  });
+
+  it('rzut z okna płaci karę, atak wręcz nie', () => {
+    const thrown = throwPlan({}, { context: driving });
+    if (!thrown.ok) throw new Error(thrown.error);
+    expect(thrown.plan.breakdown.some((e) => e.label === 'Za kierownicą')).toBe(true);
+    const data = sheet({ weapons: [weaponRow()], skills: { 'melee-weapon': 6 } });
+    expect(rows(plan({}, { data, resolved: blade, metres: 1, context: driving }))).toEqual([]);
+  });
+
+  it('auto, które stoi, nie daje kary', () => {
+    expect(rows(plan({}, { resolved: { ...rifle, hands: 2 } }))).toEqual([]);
   });
 });
 

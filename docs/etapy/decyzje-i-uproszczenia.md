@@ -898,8 +898,13 @@ Rozstrzygnięcia bez pytań z projektu etapu (nr 3, 5 i 6) i drobniejsze z sesji
   kierowca, który nie rusza auta, nie rzuca. Od 03.11 w ramach Akcji Ruchu (wpis na górze).
   Bez Szczęścia. Porażka to utrata kontroli do następnej rundy (auto prowadzi MG); zderzenia
   i taranowanie dochodzą w 65d.
-- **Ręka na kierownicy odmawia broni dwuręcznej** (`WHEEL_TWO_HANDED`); świadome „zdjęcie ręki”
-  z utratą kontroli na początku następnej tury (s. 191) nie ma osobnego gestu.
+- **Kierowca jadącego auta strzela z karą zamiast odmowy broni dwuręcznej (zasada domowa MG
+  z 21.11.2026, zastępuje odmowę `WHEEL_TWO_HANDED` z 65c)** — za kierownicą auta o prędkości
+  powyżej 0 (także rozpędzonego ze zgaszonym silnikiem) atak bronią dystansową w ręku i rzut
+  (granat, nóż) płacą wiersz „Za kierownicą” −1 przy broni jednoręcznej i „Za kierownicą, broń
+  dwuręczna” −4 przy dwuręcznej. Auto, które stanęło (0 mil/h), kary nie daje. Złącza interfejsu
+  zdejmują całą karę; atak wręcz i broń pokładowa jej nie płacą. Utraty kontroli za „zdjęcie
+  ręki” z kierownicy (s. 191) nie ma — kara ją zastępuje.
 - **Nitro: zbiornik na pościg, nie na dobę** — liczy go auto na scenie (`SceneVehicle.nitroUsed`),
   a nie zegar świata; nowe postawienie auta napełnia zbiorniki. **Od 03.11 (decyzja MG)** „raz
   dziennie” rozstrzyga MG przyciskiem „Uzupełnij Nitro i kolczatki” w menu auta

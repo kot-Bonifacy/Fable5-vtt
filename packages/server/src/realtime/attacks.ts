@@ -1,5 +1,5 @@
 import { alertCruisingVehicles } from './chase-autopilot.js';
-import { drivesWithOneHand } from './chase-budget.js';
+import { drivesMovingByHand } from './chase-budget.js';
 import { withPresentation } from './presentation.js';
 import type {
   AttackEvadePayload,
@@ -1353,14 +1353,15 @@ export async function performAttackRoll(
             ...cpredSmokeModifiers(await smokeModifiersAt(deps, scene, origin)),
           ],
           ...(attackerGrapple.grappled ? { grappled: true } : {}),
-          // Broń pokładowa siedzi na aucie — ręka na kierownicy jej nie blokuje.
+          // Kierowca jadącego auta płaci karę za strzał i rzut (zasada domowa
+          // 21.11.2026); broń pokładowa siedzi na aucie, więc jej nie płaci.
           ...(!mounted &&
-          (await drivesWithOneHand(
+          (await drivesMovingByHand(
             deps.ctx.prisma,
             attacker,
             data.cyberware.map((piece) => piece.name),
           ))
-            ? { wheelHand: true }
+            ? { drivingMoving: true }
             : {}),
           lineOfFire,
           ...(reachBlocked ? { reachBlocked: true } : {}),

@@ -30,11 +30,13 @@ export async function drivingMoveBudget(
 }
 
 /**
- * Czy figura trzyma kierownicę ręką (s. 191, etap 65c): siedzi za kierownicą
- * uruchomionego auta w kadrze i nie ma złącz interfejsu. Wtedy broń dwuręczna
- * odpada (`WHEEL_TWO_HANDED` w planie ataku).
+ * Czy figura prowadzi jadące auto bez złącz interfejsu (zasada domowa MG
+ * z 21.11.2026, zastępuje odmowę broni dwuręcznej z etapu 65c): siedzi za
+ * kierownicą auta w kadrze, które ma prędkość powyżej 0 — także rozpędzonego
+ * ze zgaszonym silnikiem. Wtedy strzał i rzut płacą karę
+ * (`CpredAttackContext.drivingMoving`); auto, które stanęło, kary nie daje.
  */
-export async function drivesWithOneHand(
+export async function drivesMovingByHand(
   prisma: PrismaClient,
   token: Pick<Token, 'sceneVehicleId' | 'vehicleSeat'>,
   cyberware: readonly string[],
@@ -43,7 +45,7 @@ export async function drivesWithOneHand(
   if (hasRequiredCyberware([CPRED_INTERFACE_PLUGS_NAME], cyberware)) return false;
   const placed = await prisma.sceneVehicle.findUnique({
     where: { id: token.sceneVehicleId },
-    select: { started: true, status: true },
+    select: { speed: true, status: true },
   });
-  return placed !== null && placed.started && placed.status === 'racing';
+  return placed !== null && placed.speed > 0 && placed.status === 'racing';
 }

@@ -18,6 +18,7 @@ import type {
   VehicleView,
 } from '@vtt/shared';
 import {
+  CPRED_INTERFACE_PLUGS_NAME,
   GM_OVER_BUDGET,
   chaseRoadByUrl,
   chaseRoadPatch,
@@ -31,6 +32,7 @@ import { joinUrl } from './test-join.js';
 import { exportCampaign } from './archive.js';
 import { importCampaign } from './archive-campaign.js';
 import { loadCpredRegistry } from './cpred.js';
+import { drivesMovingByHand } from './realtime/chase-budget.js';
 import { reseatChasePassengers, snapChaseVehiclesToLanes } from './realtime/chase.js';
 
 /**
@@ -435,6 +437,23 @@ describe('etap 65b: scena pościgu, auta i fotele', () => {
       ).ok,
     ).toBe(true);
     expect((await tokenRow(riderToken.id)).vehicleSeat).toBe(0);
+  });
+
+  it('kara za kierownicą tylko w jadącym aucie i bez złącz interfejsu (21.11)', async () => {
+    const driver = await tokenRow(riderToken.id);
+    expect(driver.vehicleSeat).toBe(0);
+    const at = (speed: number) =>
+      built.prisma.sceneVehicle.update({ where: { id: car.id }, data: { speed } });
+    const before = await built.prisma.sceneVehicle.findUniqueOrThrow({ where: { id: car.id } });
+    await at(0);
+    expect(await drivesMovingByHand(built.prisma, driver, [])).toBe(false);
+    await at(60);
+    expect(await drivesMovingByHand(built.prisma, driver, [])).toBe(true);
+    expect(await drivesMovingByHand(built.prisma, driver, [CPRED_INTERFACE_PLUGS_NAME])).toBe(
+      false,
+    );
+    expect(await drivesMovingByHand(built.prisma, { ...driver, vehicleSeat: 1 }, [])).toBe(false);
+    await at(before.speed);
   });
 
   it('figura w fotelu nie chodzi — ani krokiem, ani marszem', async () => {

@@ -368,7 +368,6 @@ export type CpredAttackProblem =
   | 'RANGED_WEAPON_IN_MELEE'
   | 'NOT_ENOUGH_AMMO'
   | 'GRAPPLE_TWO_HANDED'
-  | 'WHEEL_TWO_HANDED'
   | 'SHIELD_TWO_HANDED'
   | 'NO_LINE_OF_FIRE'
   | 'TARGET_BEHIND_COVER'
@@ -555,6 +554,25 @@ export interface CpredAttackPlan {
   attack: CpredAttackMeta;
 }
 
+/** Kierowca jadącego auta strzela bronią jednoręczną (zasada domowa, 21.11.2026). */
+export const CPRED_DRIVING_ONE_HANDED_PENALTY = -1;
+/** Kierowca jadącego auta strzela bronią dwuręczną (zasada domowa, 21.11.2026). */
+export const CPRED_DRIVING_TWO_HANDED_PENALTY = -4;
+
+/**
+ * The named row a driver's ranged or thrown attack pays while the car moves
+ * (`CpredAttackContext.drivingMoving`).
+ */
+export function cpredDrivingAttackModifier(hands: 1 | 2): RollBreakdownEntry {
+  return hands === 2
+    ? {
+        label: 'Za kierownicą, broń dwuręczna',
+        value: CPRED_DRIVING_TWO_HANDED_PENALTY,
+        kind: 'situational',
+      }
+    : { label: 'Za kierownicą', value: CPRED_DRIVING_ONE_HANDED_PENALTY, kind: 'situational' };
+}
+
 /**
  * What the attacker's situation adds to the roll, and what it forbids
  * (stage 14d). Both halves come from combat state the server owns.
@@ -569,11 +587,14 @@ export interface CpredAttackContext {
    */
   grappled?: boolean;
   /**
-   * The attacker drives a running vehicle without interface plugs: „jedną rękę
-   * musisz trzymać na kierownicy i w czasie jazdy nie możesz jej wykorzystać do
-   * niczego innego” (s. 191, etap 65c) — two-handed weapons are out.
+   * The attacker sits behind the wheel of a moving vehicle (speed above 0) and
+   * has no interface plugs (zasada domowa MG z 21.11.2026, zastępuje odmowę
+   * broni dwuręcznej z etapu 65c): a ranged or thrown attack pays
+   * `CPRED_DRIVING_ONE_HANDED_PENALTY` with a one-handed weapon and
+   * `CPRED_DRIVING_TWO_HANDED_PENALTY` with a two-handed one. Melee pays
+   * nothing. The server leaves it out for a mounted weapon.
    */
-  wheelHand?: boolean;
+  drivingMoving?: boolean;
   /**
    * Is the straight line to the target free of walls, shut doors and — from
    * stage 16c — cover (stage 16b)?
@@ -863,9 +884,6 @@ export function planCpredAttack(
   if (context.grappled === true && resolved?.hands === 2) {
     return { ok: false, error: 'GRAPPLE_TWO_HANDED' };
   }
-  if (context.wheelHand === true && resolved?.hands === 2) {
-    return { ok: false, error: 'WHEEL_TWO_HANDED' };
-  }
 
   // What is *in* the gun outranks what is in front of it: „naboje … należy
   // dopasować do rodzaju używanej broni" (s. 344), and a round that does not fit
@@ -1091,6 +1109,12 @@ export function planCpredAttack(
     const obscures = entry.kind === CPRED_OBSCUREMENT_KIND && entry.value < 0;
     if (seesThroughObscurement && obscures) continue;
     breakdown.push({ ...entry });
+  }
+  // Zasada domowa MG z 21.11.2026: strzał i rzut zza kierownicy jadącego auta.
+  // Ręka zdjęta z kierownicy do broni dwuręcznej kosztuje dużo, jedna ręka na
+  // pistolecie — mało. Wręcz bez kary (MG wyłączył ją wprost).
+  if (context.drivingMoving === true && !melee) {
+    breakdown.push(cpredDrivingAttackModifier(resolved?.hands ?? 1));
   }
   // What is bolted to the gun, when this shot earns it: the smartgun's flat +1
   // (chrome permitting) and the scope's conditional one. Both are decided here
@@ -1406,8 +1430,6 @@ export const CPRED_ATTACK_PROBLEM_MESSAGES: Record<CpredAttackProblem, string> =
   RANGED_WEAPON_IN_MELEE: 'Tej broni nie użyjesz w zwarciu.',
   NOT_ENOUGH_AMMO: 'Za mało amunicji — przeładuj broń.',
   GRAPPLE_TWO_HANDED: 'W Trzymaniu nie można używać broni dwuręcznych.',
-  WHEEL_TWO_HANDED:
-    'Jedna ręka trzyma kierownicę — broni dwuręcznej nie użyjesz bez złącz interfejsu.',
   SHIELD_TWO_HANDED: CPRED_SHIELD_TWO_HANDED_REFUSAL,
   NO_LINE_OF_FIRE: 'Cel za przeszkodą — nie masz linii strzału.',
   TARGET_BEHIND_COVER: 'Cel jest za osłoną — ostrzelaj osłonę albo strzelaj mimo niej.',
