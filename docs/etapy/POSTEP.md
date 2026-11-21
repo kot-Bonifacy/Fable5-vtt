@@ -87,17 +87,10 @@ kontrolę. Testy z dwoma kierowcami, które nie są o Wyścigu, pomijają go dru
 `decyzje-i-uproszczenia.md` („Role po weryfikacji”). Testy Zdolności: `52-role/t71-<rola>`.
 Parafraza zdań podręcznika w reszcie kodu — **etap 73** (plik do napisania).
 
-**Na VPS czeka dużo (ostatnie pełne opisy zmian: `archiwum/od-czego-zaczac.md`, „Stan na
-20.11”).** Prawie wszystko od początku listopada jest „zrobione, czeka na wdrożenie”: etapy
-65–72f3, sceny przykładowe 66–66e, Sieć 70, zaległości 03–18.11. Przed wdrożeniem porównaj
-`git log` na VPS z `main`. **Migracje listopada** (które już są na VPS — sprawdzić; od 72d1
-także `20261120200000_chase_swerve_round`, od 72e `20261120230000_chase_intent_gap`, od 72f2
-`20261121100000_chase_start_speed`, od „Mistrza prostej” `20261121220000_chase_straight_round`):
-`20261102120000_chase_car_ambience`, `20261102200000_merchant_assortment`,
-`20261103210000_chase_vehicle_blocking`, `20261105180000_chase_vehicle_momentum`,
-`20261113180000_net_scene_installations`, `20261119200000_chase_speed_lanes`. **Nowe
-pliki danych z repo:** `data/public/scenes/` (wzorce 66b, 66e i „Reklamacja”; 66c/66d skasowane 21.11), `data/public/cpred/vehicle-models.json`
-i grafiki aut. Po `./deploy.sh` sprawdzić `"linked": true` kopii (lista na końcu `docs/DEPLOY.md`).
+**Na VPS stoi cały `main` (trzecie wdrożenie 21.11, `d59d2e28`, 109 migracji, ostatnia
+`20261121220000_chase_straight_round`; kopia `"linked": true`).** Etapy 65–72 i sceny przykładowe
+66–66e czekają już tylko na stół MG. Przed kolejnym wdrożeniem porównaj `git log` na VPS z `main`
+i po `./deploy.sh` sprawdź `"linked": true` najnowszej kopii (lista na końcu `docs/DEPLOY.md`).
 Z etapu 28 zostało: test odtworzenia na VPS, fail2ban, unattended-upgrades, monitoring; potem T10 → T11.
 Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyżej.
 
@@ -170,7 +163,7 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
 ### Sesja 21.11 (trzynasta) — zlecenie MG: kara do trafienia dla kierowcy jadącego auta
 
-**Zrobione (bez migracji; niewdrożone):**
+**Zrobione (bez migracji; wdrożone 21.11):**
 
 - **Kara za kierownicą** (zasada domowa, decyzje MG z pytań): kierowca auta o prędkości powyżej 0
   bez złącz interfejsu płaci przy ataku bronią dystansową w ręku i przy rzucie (granat, nóż)
@@ -187,7 +180,7 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
 ### Sesja 21.11 (dwunasta) — zlecenie MG: „Mistrz prostej” — tura kierowcy za brak Wyścigu w następnej rundzie
 
-**Zrobione (migracja `20261121220000_chase_straight_round`; niewdrożone):**
+**Zrobione (migracja `20261121220000_chase_straight_round`; wdrożone 21.11):**
 
 - **„Mistrz prostej”** (zasada domowa, decyzje MG z pytań): przycisk z ikoną drogi **obok „Jedź”,
   w miejscu napisu „za darmo”** (koszt jazdy prosto mówi teraz tylko dymek). Kierowca — gracz albo
