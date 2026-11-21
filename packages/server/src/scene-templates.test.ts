@@ -493,7 +493,8 @@ describe('etap 72g: „Reklamacja” — scena przykładowa pościgu w modelu pr
       { id: 'r7-kolczatka', round: 7, kind: 'note' },
       { id: 'r10-tlok', round: 10, kind: 'note' },
       { id: 'r12-roboty', round: 12, kind: 'obstacle', obstacle: 'roadwork', lane: 0 },
-      { id: 'r12-barykada', round: 12, kind: 'obstacle', obstacle: 'barricade', lane: 2 },
+      { id: 'r14-barykada-srodek', round: 14, kind: 'obstacle', obstacle: 'barricade', lane: 1 },
+      { id: 'r14-barykada-dol', round: 14, kind: 'obstacle', obstacle: 'barricade', lane: 2 },
     ]);
 
     const tokens = await built.prisma.token.findMany({ where: { sceneId: scene.id } });

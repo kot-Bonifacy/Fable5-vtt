@@ -73,7 +73,8 @@ Odstęp na starcie: 6,5 m zderzak do zderzaka. Furgon ucieka, gdy straci kombi o
 | 5     | posiłki: radiowóz od tyłu na dolny pas, **200 mil/h**                      |
 | 7     | notatka: Wektor zrzuca kolczatkę, gdy kombi jedzie za nim na jego pasie   |
 | 10    | notatka: Tłok zrywa kabel wtrysku — MG wpisuje furgonowi 50 mil/h w oknie  |
-| 12    | roboty drogowe na górnym i barykada na dolnym pasie — został środkowy      |
+| 12    | roboty drogowe na górnym pasie                                             |
+| 14    | betonowa barykada przez środkowy i dolny pas (dwie części) — został górny  |
 
 ## Postacie niezależne
 
