@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "Reklamacja",
   "category": "examples",
-  "description": "Pościg na 2 graczy na Neonowej ulicy w nowym modelu jazdy: prędkości, pasy, Wyścig co rundę, autopilot aut NPC-ów i plan rund. Drużyna kombi z dziupli goni furgon Militechu, który wiezie skutą Piotrównę — córkę nieżyjącego Piotra, która po ojcu przejęła dziuplę, handel bronią i kradziony sprzęt Militechu w przerabianych autach. Furgon jedzie spokojnie 50 mil/h i przyspiesza dopiero po pierwszym ataku. Kompakt na kompakt: dystans zmienia Wyścig, Nitro, przeszkody i kolczatka. W rundzie 3 od tyłu wjeżdża radiowóz NCPD opłacony przez Militech.",
+  "description": "Pościg na 2 graczy na Neonowej ulicy w nowym modelu jazdy: prędkości, pasy, Wyścig co rundę, autopilot aut NPC-ów i plan rund. Drużyna kombi z dziupli goni furgon Militechu, który wiezie skutą Piotrównę — córkę nieżyjącego Piotra, która po ojcu przejęła dziuplę, handel bronią i kradziony sprzęt Militechu w przerabianych autach. Furgon jedzie spokojnie 50 mil/h i przyspiesza dopiero po pierwszym ataku. Kompakt na kompakt: dystans zmienia Wyścig, Nitro, przeszkody i kolczatka. W rundzie 5 od tyłu wjeżdża radiowóz NCPD opłacony przez Militech.",
   "scene": {
     "kind": "chase",
     "backgroundUrl": "/art/roads/neon-street.webp",
@@ -40,8 +40,8 @@
           "text": "Auto cywilne na środkowym pasie. Wektor zjeżdża sam (autopilot), kombi za nim trafi na nie rundę później."
         },
         {
-          "id": "r3-ncpd",
-          "round": 3,
+          "id": "r5-ncpd",
+          "round": 5,
           "kind": "reinforce",
           "vehicleId": "radiowoz",
           "lane": 2,
@@ -50,20 +50,20 @@
           "text": "Syreny. Gil przez megafon: „NCPD! Kombi, do krawężnika!” Zamiar radiowozu: Blokuj kombi."
         },
         {
-          "id": "r4-kolczatka",
-          "round": 4,
+          "id": "r7-kolczatka",
+          "round": 7,
           "kind": "note",
           "text": "Kolczatka: gdy kombi jedzie za furgonem na jego pasie, zaznacz Wektora i odpal Kolczatkę z kokpitu (Akcja). Kombi: Prowadzenie PT 17 albo 4k6 w słaby punkt."
         },
         {
-          "id": "r5-tlok",
-          "round": 5,
+          "id": "r10-tlok",
+          "round": 10,
           "kind": "note",
           "text": "Piotrówna zrywa skutymi rękami kabel wtrysku, który sama zakładała. W oknie „Pościg” zbij prędkość furgonu do 50 mil/h. Kamień w tej turze bije Piotrównę zamiast strzelać."
         },
         {
-          "id": "r6-roboty",
-          "round": 6,
+          "id": "r12-roboty",
+          "round": 12,
           "kind": "obstacle",
           "obstacle": "roadwork",
           "lane": 0,
@@ -72,8 +72,8 @@
           "text": "Roboty drogowe na górnym pasie."
         },
         {
-          "id": "r6-barykada",
-          "round": 6,
+          "id": "r12-barykada",
+          "round": 12,
           "kind": "obstacle",
           "obstacle": "barricade",
           "lane": 2,
@@ -299,13 +299,13 @@
       "x": 3,
       "y": 20,
       "icon": "📌",
-      "text": "REKLAMACJA — o co chodzi\n\nPiotrówna prowadzi dziuplę samochodową po ojcu, a na zapleczu handluje bronią. Sprzęt Militechu z kradzionych transportów (pancerne płyty, wtryskiwacze, szyby, celowniki) wstawiał do przerabianych aut jeszcze Piotr; córka przejęła po nim kontakty, długi i ten proceder. Piotra zastrzelono lata temu na progu zakładu. Sprawców nie znaleziono, ale w dziupli mówi się, że to też była „reklamacja”. Militech namierzył numery seryjne w trzech autach z dziupli i nie poszedł na policję. Dziś rano furgon konwojowy zabrał Piotrównę z warsztatu — skutą, „do wyjaśnienia”. Jej ludzie dzwonią do drużyny (dopasuj do kampanii: dług, stały klient, zlecenie).\n\nWygrana: furgon stoi (kierowca padł, wrak, zderzenie, utrata kontroli na przeszkodzie), a Piotrówna żyje.\nPorażka: kombi jest wrakiem albo zostaje w tyle — furgon wyjeżdża przednią (lewą) krawędzią kadru. Zegara nie ma.\n\nObsada (karty NPC-ów w kampanii, statystyki wymyślone):\n• Furgon Militechu (zamiar: Jedź spokojnie, po ataku Uciekaj) — Wektor (kierowca, REF + Prowadzenie 13, ciężki pistolet), Kamień (ochroniarz w pierwszym rzędzie, pistolet maszynowy i ciężki pistolet), Piotrówna (skuta w tylnym rzędzie).\n• Radiowóz NCPD (w rezerwie, wjeżdża z planu w rundzie 3, zamiar: Blokuj kombi) — sierżant Gil (kierowca, ciężki pistolet), posterunkowy Szpak (strzelba). Militech zapłacił im za „eskortę”.\n\nKompakt na kompakt: oba jadą najwyżej 100 mil/h. Kombi startuje ze 100, furgon z 50 i przyspiesza po pierwszym ataku (R1). Potem gaz niczego nie da — dystans zmieniają Wyścig na początku każdej rundy (zryw do 5 m dla lepszego kierowcy), Nitro (po jednym zbiorniku), przeszkody, kolczatka, utrata kontroli i radiowóz (200 mil/h).\n\nHaczyk: furgon ma opancerzony kadłub i kuloodporne szyby. Strzał w kadłub nic nie daje, granat trafi też Piotrównę. Drogi do celu: rozbić szybę i zdjąć Wektora, taranować Pługiem (każdy w furgonie, także Piotrówna, ryzykuje Ranę krytyczną) albo zepchnąć furgon na przeszkodę."
+      "text": "REKLAMACJA — o co chodzi\n\nPiotrówna prowadzi dziuplę samochodową po ojcu, a na zapleczu handluje bronią. Sprzęt Militechu z kradzionych transportów (pancerne płyty, wtryskiwacze, szyby, celowniki) wstawiał do przerabianych aut jeszcze Piotr; córka przejęła po nim kontakty, długi i ten proceder. Piotra zastrzelono lata temu na progu zakładu. Sprawców nie znaleziono, ale w dziupli mówi się, że to też była „reklamacja”. Militech namierzył numery seryjne w trzech autach z dziupli i nie poszedł na policję. Dziś rano furgon konwojowy zabrał Piotrównę z warsztatu — skutą, „do wyjaśnienia”. Jej ludzie dzwonią do drużyny (dopasuj do kampanii: dług, stały klient, zlecenie).\n\nWygrana: furgon stoi (kierowca padł, wrak, zderzenie, utrata kontroli na przeszkodzie), a Piotrówna żyje.\nPorażka: kombi jest wrakiem albo zostaje w tyle — furgon wyjeżdża przednią (lewą) krawędzią kadru. Zegara nie ma.\n\nObsada (karty NPC-ów w kampanii, statystyki wymyślone):\n• Furgon Militechu (zamiar: Jedź spokojnie, po ataku Uciekaj) — Wektor (kierowca, REF + Prowadzenie 13, ciężki pistolet), Kamień (ochroniarz w pierwszym rzędzie, pistolet maszynowy i ciężki pistolet), Piotrówna (skuta w tylnym rzędzie).\n• Radiowóz NCPD (w rezerwie, wjeżdża z planu w rundzie 5, zamiar: Blokuj kombi) — sierżant Gil (kierowca, ciężki pistolet), posterunkowy Szpak (strzelba). Militech zapłacił im za „eskortę”.\n\nKompakt na kompakt: oba jadą najwyżej 100 mil/h. Kombi startuje ze 100, furgon z 50 i przyspiesza po pierwszym ataku (R1). Potem gaz niczego nie da — dystans zmieniają Wyścig na początku każdej rundy (zryw do 5 m dla lepszego kierowcy), Nitro (po jednym zbiorniku), przeszkody, kolczatka, utrata kontroli i radiowóz (200 mil/h).\n\nHaczyk: furgon ma opancerzony kadłub i kuloodporne szyby. Strzał w kadłub nic nie daje, granat trafi też Piotrównę. Drogi do celu: rozbić szybę i zdjąć Wektora, taranować Pługiem (każdy w furgonie, także Piotrówna, ryzykuje Ranę krytyczną) albo zepchnąć furgon na przeszkodę."
     },
     {
       "x": 9,
       "y": 20,
       "icon": "❓",
-      "text": "ZANIM RUSZYCIE\n\n1. Skalowanie. 2 postacie — bez zmian. Mocna drużyna (pancerze) — daj Kamieniowi na karcie karabin szturmowy (5k6). 3 postacie — w oknie „Pościg” → Plan rund przenieś posiłki na rundę 2, a furgonowi dołóż Wzmocnioną konstrukcję (okno pojazdu → Ulepszenia). 2 postacie + bot — bot w tylnym fotelu kombi, posiłki w rundzie 2.\n2. Kierowca drużyny decyduje o scenie: Wyścig to REF + Prowadzenie (+ Moto Nomady) + 1k10 przeciw 13 + 1k10 Wektora. Kierowca z 15+ dogania furgon w 3–4 rundy, z 13 trzyma dystans, z 10 traci 1–2 m na rundę. Nomada z Moto 3–4 (17+) wygrywa Wyścig prawie co rundę i zdaje kolczatkę — chcesz trudniej, daj Wektorowi Prowadzenie 8 (Wyścig 15). Słaby kierowca (≤ 9) traci kontrolę już na Wyścigu — wtedy dołóż drużynie drugi zbiornik Nitro.\n3. Własny kompakt drużyny? Zdejmij „Kombi z dziupli”, postaw swoje auto przez „Na drogę” na środkowym pasie i dołóż mu w oknie pojazdu Pług i Nitro z dziupli Piotrówny.\n4. Aktywuj scenę i przeciągnij postacie na dolny pas za kombi (miejsce startu). Gracze klikają wolne fotele. Kierownicę daje MG: menu kombi → „Może prowadzić” przy figurze kierowcy, potem ten gracz klika fotel kierowcy.\n5. Piotrówna jest Unieruchomiona (skuta) i nie wchodzi do kolejki. Jej jedyna pomoc przychodzi z planu (R5). Stan zdejmij, gdy ktoś zdejmie kajdanki.\n6. Radiowóz stoi w rezerwie (gracze go nie widzą). Plan rund zapyta o niego w rundzie 3 w panelu decyzji: „Wypuść” wprowadza auto od tyłu na dolny pas z prędkością 200 mil/h; dopisz Gila i Szpaka do walki.\n7. Włącz tryb turowy i w Walka → „Dołącz do walki” dodaj drużynę, Wektora i Kamienia (bez Piotrówny, Gila i Szpaka). Na początku każdej rundy kierowcy rzucają Wyścig — gracz kubkiem z wezwania, NPC-e od serwera.\n8. Okno „Pościg” (prędkościomierz na pasku narzędzi): prędkości, pasy, dystanse do kadru, przeszkody na pas i plan rund. Autopilot jedzie furgonem i radiowozem sam na koniec tury NPC-a; strzał MG pada przed ruchem."
+      "text": "ZANIM RUSZYCIE\n\n1. Skalowanie. 2 postacie — bez zmian. Mocna drużyna (pancerze) — daj Kamieniowi na karcie karabin szturmowy (5k6). 3 postacie — w oknie „Pościg” → Plan rund przenieś posiłki na rundę 3, a furgonowi dołóż Wzmocnioną konstrukcję (okno pojazdu → Ulepszenia). 2 postacie + bot — bot w tylnym fotelu kombi, posiłki w rundzie 3.\n2. Kierowca drużyny decyduje o scenie: Wyścig to REF + Prowadzenie (+ Moto Nomady) + 1k10 przeciw 13 + 1k10 Wektora. Kierowca z 15+ dogania furgon w 3–4 rundy, z 13 trzyma dystans, z 10 traci 1–2 m na rundę. Nomada z Moto 3–4 (17+) wygrywa Wyścig prawie co rundę i zdaje kolczatkę — chcesz trudniej, daj Wektorowi Prowadzenie 8 (Wyścig 15). Słaby kierowca (≤ 9) traci kontrolę już na Wyścigu — wtedy dołóż drużynie drugi zbiornik Nitro.\n3. Własny kompakt drużyny? Zdejmij „Kombi z dziupli”, postaw swoje auto przez „Na drogę” na środkowym pasie i dołóż mu w oknie pojazdu Pług i Nitro z dziupli Piotrówny.\n4. Aktywuj scenę i przeciągnij postacie na dolny pas za kombi (miejsce startu). Gracze klikają wolne fotele. Kierownicę daje MG: menu kombi → „Może prowadzić” przy figurze kierowcy, potem ten gracz klika fotel kierowcy.\n5. Piotrówna jest Unieruchomiona (skuta) i nie wchodzi do kolejki. Jej jedyna pomoc przychodzi z planu (R10). Stan zdejmij, gdy ktoś zdejmie kajdanki.\n6. Radiowóz stoi w rezerwie (gracze go nie widzą). Plan rund zapyta o niego w rundzie 5 w panelu decyzji: „Wypuść” wprowadza auto od tyłu na dolny pas z prędkością 200 mil/h; dopisz Gila i Szpaka do walki.\n7. Włącz tryb turowy i w Walka → „Dołącz do walki” dodaj drużynę, Wektora i Kamienia (bez Piotrówny, Gila i Szpaka). Na początku każdej rundy kierowcy rzucają Wyścig — gracz kubkiem z wezwania, NPC-e od serwera.\n8. Okno „Pościg” (prędkościomierz na pasku narzędzi): prędkości, pasy, dystanse do kadru, przeszkody na pas i plan rund. Autopilot jedzie furgonem i radiowozem sam na koniec tury NPC-a; strzał MG pada przed ruchem."
     },
     {
       "x": 15,
@@ -317,7 +317,7 @@
       "x": 21,
       "y": 20,
       "icon": "💬",
-      "text": "WSTĘP I OKRZYKI\n\nWstęp (przeczytaj przed rundą 1):\n„Dziupla Piotrówny pachnie spawem i spalonym olejem. Na podnośniku wisi kombi z otwartą maską, w kanale leży wyrwana z zawiasów brama. Młody mechanik z rozciętym łukiem brwiowym mówi szybko: »Biały furgon, Militech. Skuli szefową przy wszystkich i wywieźli arterią na wschód. Szukali numerów na płytach.« Kopie zderzak kombi z przyspawanym pługiem. »Bierzcie. Pod tylnym siedzeniem jest butla. Tylko nie rozwalcie furgonu — ona siedzi z tyłu. Starego już nam zabrali.« Pięć minut później arteria tnie dzielnicę jak neonowa blizna: trzy pasy mokrego asfaltu, za barierami chodniki pod magentowymi i cyjanowymi szyldami. Przed wami, w smugach neonu, biała pancerka toczy się równo, pięćdziesiąt na godzinę — jak ktoś, kto nie spodziewa się ogona.”\n\nOkrzyki (wiadomość MG na czacie albo na głos):\n• Kamień, po pierwszym ataku: „Ogon. Kombi z naszym pługiem. Gaz do dechy, zdejmę ich.”\n• Wektor przez radio: „Baza, mamy towar i reklamację. Dwadzieścia minut.”\n• Piotrówna, gdy padnie tylna szyba: „Ten pług to mój! Celujcie w kabinę, nie w pakę!”\n• Gil przez megafon, runda 3: „NCPD! Kombi, zjechać do krawężnika, natychmiast!”\n• Szpak, celując w koła: „Celuję w opony!”\n• Piotrówna, runda 5: „Sama ci ten wtrysk zakładałam, kolego…”\n• Kamień do Piotrówny, gdy kombi się zbliża: „Tatuś też liczył, że ktoś po niego przyjedzie.”\n• Kamień, gdy furgon stanie: „Jeszcze krok i wasza szefowa ma dziurę w głowie!”\n• Gil, gdy odpuszcza: „To nie nasza wojna. Wracamy.”"
+      "text": "WSTĘP I OKRZYKI\n\nWstęp (przeczytaj przed rundą 1):\n„Dziupla Piotrówny pachnie spawem i spalonym olejem. Na podnośniku wisi kombi z otwartą maską, w kanale leży wyrwana z zawiasów brama. Młody mechanik z rozciętym łukiem brwiowym mówi szybko: »Biały furgon, Militech. Skuli szefową przy wszystkich i wywieźli arterią na wschód. Szukali numerów na płytach.« Kopie zderzak kombi z przyspawanym pługiem. »Bierzcie. Pod tylnym siedzeniem jest butla. Tylko nie rozwalcie furgonu — ona siedzi z tyłu. Starego już nam zabrali.« Pięć minut później arteria tnie dzielnicę jak neonowa blizna: trzy pasy mokrego asfaltu, za barierami chodniki pod magentowymi i cyjanowymi szyldami. Przed wami, w smugach neonu, biała pancerka toczy się równo, pięćdziesiąt na godzinę — jak ktoś, kto nie spodziewa się ogona.”\n\nOkrzyki (wiadomość MG na czacie albo na głos):\n• Kamień, po pierwszym ataku: „Ogon. Kombi z naszym pługiem. Gaz do dechy, zdejmę ich.”\n• Wektor przez radio: „Baza, mamy towar i reklamację. Dwadzieścia minut.”\n• Piotrówna, gdy padnie tylna szyba: „Ten pług to mój! Celujcie w kabinę, nie w pakę!”\n• Gil przez megafon, runda 5: „NCPD! Kombi, zjechać do krawężnika, natychmiast!”\n• Szpak, celując w koła: „Celuję w opony!”\n• Piotrówna, runda 10: „Sama ci ten wtrysk zakładałam, kolego…”\n• Kamień do Piotrówny, gdy kombi się zbliża: „Tatuś też liczył, że ktoś po niego przyjedzie.”\n• Kamień, gdy furgon stanie: „Jeszcze krok i wasza szefowa ma dziurę w głowie!”\n• Gil, gdy odpuszcza: „To nie nasza wojna. Wracamy.”"
     },
     {
       "x": 32,

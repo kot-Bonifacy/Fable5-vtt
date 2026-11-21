@@ -9,6 +9,7 @@ import type {
   CampaignSummary,
   CharacterView,
   ChaseSyncBroadcast,
+  CombatOverspendAsk,
   SceneVehicleView,
   SceneView,
   SocketAck,
@@ -17,6 +18,7 @@ import type {
   VehicleView,
 } from '@vtt/shared';
 import {
+  GM_OVER_BUDGET,
   chaseRoadByUrl,
   chaseRoadPatch,
   parseChasePlan,
@@ -539,6 +541,33 @@ describe('etap 65b: scena pościgu, auta i fotele', () => {
       ).ok,
     ).toBe(true);
     expect(await tokenRow(heroToken.id)).toMatchObject({ sceneVehicleId: null, vehicleSeat: null });
+  });
+
+  it('wysiadka z jadącego auta na jezdnię najpierw pyta MG (21.11)', async () => {
+    const seat = vehicleSeatCentre(npcCar, npcCar, 1, 'right', 100)!;
+    const corner = seatedTokenPosition(seat, 1, 100);
+    const drop = (x: number, y: number) =>
+      emitAck(gm, 'token:move', { tokenId: heroToken.id, x, y, final: true, dragged: true });
+    expect((await drop(corner.x, corner.y)).ok).toBe(true);
+    expect(await tokenRow(heroToken.id)).toMatchObject({ sceneVehicleId: npcCar.id });
+    // Walka pościgu: prędkość auta to `SceneVehicle.speed` (10 = 50 mil/h).
+    await built.prisma.scene.update({ where: { id: scene.id }, data: { chasePursuitSpeed: 10 } });
+    await built.prisma.sceneVehicle.update({ where: { id: npcCar.id }, data: { speed: 10 } });
+    try {
+      const asked = waitForMatch<CombatOverspendAsk>(gm, 'combat:overspend-ask', () => true);
+      expect(await drop(100, 100)).toEqual({ ok: false, error: GM_OVER_BUDGET });
+      const ask = await asked;
+      expect(ask.reason).toContain('jedzie 50 mil/h');
+      expect(await tokenRow(heroToken.id)).toMatchObject({ sceneVehicleId: npcCar.id });
+      expect((await emitAck(gm, 'combat:overspend', { askId: ask.askId })).ok).toBe(true);
+      expect(await tokenRow(heroToken.id)).toMatchObject({ sceneVehicleId: null });
+    } finally {
+      await built.prisma.scene.update({
+        where: { id: scene.id },
+        data: { chasePursuitSpeed: null },
+      });
+      await built.prisma.sceneVehicle.update({ where: { id: npcCar.id }, data: { speed: 0 } });
+    }
   });
 
   it('portret upuszczony z panelu na wolny fotel sadza nową figurę (21.11)', async () => {

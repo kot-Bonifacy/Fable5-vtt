@@ -1,4 +1,4 @@
-import { settleSeatAfterGmDrop } from './chase.js';
+import { movingVehicleExitReason, settleSeatAfterGmDrop } from './chase.js';
 import { offstageVehicleIds, seatedOffstage } from './chase-offstage.js';
 import { refreshChaseForDriver } from './chase-crew.js';
 import { deferView } from './presentation.js';
@@ -78,7 +78,13 @@ import {
   type LinkedSheet,
   type SheetRegistry,
 } from '../sheets.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import {
+  OverspendAsk,
+  RealtimeError,
+  asksBeforeOverspend,
+  defineEvent,
+  type RealtimeDeps,
+} from './registry.js';
 import { requireOwnUploadUrl } from '../campaign-uploads.js';
 import { campaignRoom, emitToCampaignUser, gmRoom, sceneRoom } from './state.js';
 import { fetchFogState } from './fog-io.js';
@@ -2364,6 +2370,13 @@ export async function performTokenMove(
       // (bez `dragged`) i bot na koncie MG (bez `hand`) płacą jak dotąd.
       const gmHand = isGm && options.hand === true && payload.dragged === true;
       try {
+        // 21.11.2026 (MG): wysiadka z jadącego auta na jezdnię to ręka MG poza
+        // zasadami pościgu — ten sam pasek „Poza zasadami”, co przekroczenie
+        // budżetu tury, a „Wykonaj mimo to” powtarza lądowanie bez pytania.
+        if (gmHand && asksBeforeOverspend(user)) {
+          const reason = await movingVehicleExitReason(deps.ctx.prisma, scene, token, { x, y });
+          if (reason) throw new OverspendAsk({ actorName: token.name, reason });
+        }
         if (!judged && !gmHand)
           await validateTokenMove(deps, campaignId, user, {
             scene,

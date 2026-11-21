@@ -1493,20 +1493,22 @@ export function connectSocket(userId: string): Socket {
     }),
   );
   // Etap 56: wróg zauważony w trwającej walce dołączył sam (tylko MG).
-  // Wydatek MG poza budżetem tury czeka na potwierdzenie (19.10.2026).
+  // Ręka MG poza zasadami czeka na potwierdzenie — jeden pasek dla budżetu
+  // tury (19.10.2026), działania poza turą i wysiadki z jadącego auta (21.11).
   onPresented('combat:overspend-ask', (ask: CombatOverspendAsk) => {
     notifyChoice(
       'overspend',
       `${ask.actorName}: ${ask.reason} Wykonać mimo to?`,
       [
         {
-          label: 'Wykonaj poza budżetem',
-          title: 'Przekroczenie zostanie policzone w trackerze i oznaczone na czacie',
+          label: 'Wykonaj mimo to',
+          title:
+            'MG nie jest związany zasadami — to tylko ostrzeżenie przed przypadkowym kliknięciem',
           run: () => confirmOverspend(ask.askId),
         },
         { label: 'Anuluj', run: () => undefined },
       ],
-      { title: 'Poza budżetem tury' },
+      { title: 'Poza zasadami' },
     );
   });
   // 20.10: MG przyznał PD postaci tego gracza, a gracz jest przy stole.
@@ -3882,7 +3884,7 @@ export const spendCombatAction = (actionId: string, note?: string, combatantId?:
     ...(combatantId ? { combatantId } : {}),
   });
 
-/** „Wykonaj poza budżetem” — serwer powtarza wstrzymaną intencję MG. */
+/** „Wykonaj mimo to” — serwer powtarza wstrzymaną intencję MG. */
 function confirmOverspend(askId: string): void {
   void emitSceneAck('combat:overspend', { askId }).then((ack) => {
     noteAck('overspend', ack, combatErrorText);
@@ -4142,7 +4144,7 @@ export function combatErrorText(code: string): string {
     case 'MOVE_REFUSED':
       return 'Ruch odrzucony — szczegóły na karcie odmowy.';
     case GM_OVER_BUDGET:
-      return 'Poza budżetem tury — zdecyduj na pasku nad mapą.';
+      return 'Poza zasadami — zdecyduj na pasku nad mapą.';
     case 'OVERSPEND_EXPIRED':
       return 'To pytanie już wygasło — wykonaj akcję jeszcze raz.';
     // Etap 45: „Ruch graczy: Stop” w górnym pasku MG.

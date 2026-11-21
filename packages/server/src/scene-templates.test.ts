@@ -489,11 +489,11 @@ describe('etap 72g: „Reklamacja” — scena przykładowa pościgu w modelu pr
     expect(parseChasePlan(scene.chasePlan)).toMatchObject([
       { id: 'r2-cywil', round: 2, kind: 'obstacle', obstacle: 'civilian-car', beforeId: van.id },
       // Posiłki z 200 mil/h — z prędkością pościgu zostawały za kadrem (rozegranie 21.11).
-      { id: 'r3-ncpd', round: 3, kind: 'reinforce', vehicleId: police.id, lane: 2, speed: 40 },
-      { id: 'r4-kolczatka', round: 4, kind: 'note' },
-      { id: 'r5-tlok', round: 5, kind: 'note' },
-      { id: 'r6-roboty', round: 6, kind: 'obstacle', obstacle: 'roadwork', lane: 0 },
-      { id: 'r6-barykada', round: 6, kind: 'obstacle', obstacle: 'barricade', lane: 2 },
+      { id: 'r5-ncpd', round: 5, kind: 'reinforce', vehicleId: police.id, lane: 2, speed: 40 },
+      { id: 'r7-kolczatka', round: 7, kind: 'note' },
+      { id: 'r10-tlok', round: 10, kind: 'note' },
+      { id: 'r12-roboty', round: 12, kind: 'obstacle', obstacle: 'roadwork', lane: 0 },
+      { id: 'r12-barykada', round: 12, kind: 'obstacle', obstacle: 'barricade', lane: 2 },
     ]);
 
     const tokens = await built.prisma.token.findMany({ where: { sceneId: scene.id } });

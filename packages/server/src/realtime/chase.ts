@@ -16,6 +16,7 @@ import {
   ROLE_GM,
   VEHICLE_LAYOUTS,
   cpredDriverIncapable,
+  cpredSpeedMph,
   cpredStartSpeed,
   cpredVehicleDerived,
   cpredVehicleHasPlow,
@@ -1077,4 +1078,43 @@ export async function settleSeatAfterGmDrop(
     data: { sceneVehicleId: null, vehicleSeat: null },
   });
   await emitTokensById(deps, campaignId, [token.id]);
+}
+
+/**
+ * Zdanie ostrzeżenia, gdy MG wysadza figurę z jadącego auta na jezdnię (21.11,
+ * zlecenie MG) — `null`, gdy auto stoi albo figura ląduje na kadłubie auta
+ * (fotel albo powrót na swój rozstrzyga `settleSeatAfterGmDrop`). Pyta
+ * `performTokenMove` przed zapisem lądowania, tym samym paskiem „Poza
+ * zasadami”, co przekroczenie budżetu tury.
+ */
+export async function movingVehicleExitReason(
+  prisma: PrismaClient,
+  scene: Scene,
+  token: Pick<Token, 'sceneVehicleId' | 'size'>,
+  landing: ScenePoint,
+): Promise<string | null> {
+  if (scene.kind !== 'chase' || token.sceneVehicleId === null) return null;
+  const centre = {
+    x: landing.x + (token.size * scene.gridSizePx) / 2,
+    y: landing.y + (token.size * scene.gridSizePx) / 2,
+  };
+  const { settings } = chaseGeometry(scene);
+  const placedAll = await placedOnScene(prisma, scene.id);
+  const onBody = placedAll.some((placed) =>
+    chaseBodyContains(
+      placed,
+      chaseBodyOf(placed.vehicle),
+      settings.direction,
+      scene.gridSizePx,
+      centre,
+    ),
+  );
+  if (onBody) return null;
+  const own = placedAll.find((row) => row.id === token.sceneVehicleId);
+  if (!own) return null;
+  const seated = await seatedOnScene(prisma, [own]);
+  const { speed } = vehicleMotion(own, seated, scene);
+  const mph = cpredSpeedMph(speed);
+  if (mph <= 0) return null;
+  return `${own.vehicle.name} jedzie ${mph} mil/h — wysiadka w biegu jest poza zasadami pościgu.`;
 }

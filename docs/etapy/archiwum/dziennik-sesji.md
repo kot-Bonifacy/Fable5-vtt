@@ -1,5 +1,29 @@
 # Dziennik sesji — archiwum
 
+### Sesja 21.11 (dziewiąta) — zlecenie MG: pościg klika jak zwykła scena (karta dwuklikiem, menu auta z PPM)
+
+**Zrobione (bez migracji; wdrożone na VPS 21.11, commit `c9e56049`):**
+
+- **Wdrożenie 21.11 (`deploy.sh`, bez trwającej sesji):** razem z sesjami siódmą i ósmą,
+  migracja `20261121200000_sample_portrait_34_gm_only` przeszła (kopia bazy sprzed:
+  `backups/snapshot-2026-11-21-1758`).
+- **Lewy przycisk w aucie pościgu już nie otwiera menu auta** (decyzje MG z pytań, dwie rundy):
+  LPM w figurę w fotelu ją zaznacza, dwuklik otwiera kartę postaci, PPM w figurę daje menu
+  figury, a **menu auta jest tylko pod PPM w kadłub** (`vehicleMenuAt`, jak od 04.11). LPM
+  w kadłub nic nie robi (klik zużyty, bez marszu na pole auta); wolny fotel dalej sadza, broń
+  w ręku dalej strzela w auto. Przyczyna zgłoszenia: klik w figurę w fotelu szedł też do
+  `onMapClick` → `vehicleClickAt` i otwierał menu auta, którego tło zjadało drugi klik
+  dwukliku. Pierwsza próba (menu z opóźnieniem 350 ms, commit `9687a28e`) odrzucona przez MG:
+  pojedynczy LPM ma zaznaczać, jak na innych scenach. W rendererze została flaga
+  `tokenActivateSpent`: puszczenie dwukliku na figurze nie jest klikiem w mapę (żyje jeden gest).
+  Umowa na górze `mapa`.
+
+Testy: klient 527/527; `tsc` klienta, ESLint i Prettier czyste. **Oglądano w czystym Chromium
+(Playwright)** na scenie „Oględziny 12.09”, kombi drużyny: LPM w Kosę zaznacza bez menu,
+dwuklik — jej karta, PPM w kadłub — menu „Kombi drużyny”, PPM w Kosę — menu figury.
+**Firefox z Playwright nie wstał** (timeout uruchomienia, jak przy otwartym Firefoksie MG).
+Oględziny w Firefoksie do dołożenia.
+
 ### Sesja 21.11 (ósma) — zlecenie MG: Piotrówna zamiast Tłoka, Avatar 34 tylko dla MG
 
 **Zrobione (migracja danych `20261121200000_sample_portrait_34_gm_only`; wdrożone 21.11):**

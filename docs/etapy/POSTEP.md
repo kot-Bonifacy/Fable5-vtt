@@ -149,7 +149,7 @@ a nie do tego pliku.
 | `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety | 27   | 21      |
 | `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach” | 46   | 16      |
 | `kosci`     | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG, wezwanie Wyścigu | 26   | 2       |
-| `tura`      | budżet Akcji i metrów, kolejka, trasa, ruch przez ściany, skok, walka z zauważenia, inicjatywa rzucona we własnej turze, pytanie MG o przekroczenie, Percepcja w drodze (z linią wzroku), ukryte figury, skradanie, kropki ataków, kierowca bez Biegu, Test jazdy w Akcji Ruchu, darmowa ręka MG, napis wiersza Akcji, taran raz na turę, spóźniona inicjatywa rundy 1, krok planera w jednym oku, „Następna tura” z widzianą turą, kierowca: Akcja Ruchu w `vehicle:drive` i hak końca tury, runda bez tury (Wyścig), kierowca bez metrów | 46   | 9       |
+| `tura`      | budżet Akcji i metrów, kolejka, trasa, ruch przez ściany, skok, walka z zauważenia, inicjatywa rzucona we własnej turze, pytanie MG o przekroczenie, Percepcja w drodze (z linią wzroku), ukryte figury, skradanie, kropki ataków, kierowca bez Biegu, Test jazdy w Akcji Ruchu, darmowa ręka MG, napis wiersza Akcji, taran raz na turę, spóźniona inicjatywa rundy 1, krok planera w jednym oku, „Następna tura” z widzianą turą, kierowca: Akcja Ruchu w `vehicle:drive` i hak końca tury, runda bez tury (Wyścig), kierowca bez metrów, pasek „Poza zasadami” (budżet, poza turą, wysiadka z jadącego auta) | 47   | 9       |
 | `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy | 57   | 8       |
 | `statysta`  | figura z kartą, `statBlock`, Wartość bojowa, `token:stat` (tylko zmienione grupy), wzorce, pełna karta bez sześciu pól, rany każdej karty na żetonie | 20   | 3       |
 | `karta`     | strony i zakładki, panele, `sheet.css`, walidacja list, usuwanie przedmiotu, „Używane” i „Plecak”, czekanie na autozapis (`characterSaved`) | 13   | 12      |
@@ -167,6 +167,26 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 21.11 (jedenasta) — zlecenie MG: ostrzeżenie przy wysiadce z jadącego auta, jedno spójne ostrzeżenie MG, plan „Reklamacji” rzadziej
+
+**Zrobione (bez migracji; niewdrożone):**
+
+- **Pasek „Poza zasadami”** (MG przy stole wyjął figury z jadącego radiowozu NCPD): przeciągnięcie
+  figury z fotela jadącego auta na jezdnię najpierw pyta MG („Radiowóz NCPD jedzie 50 mil/h —
+  wysiadka w biegu jest poza zasadami pościgu. Wykonać mimo to?”). Na prośbę MG o spójność ten sam
+  pasek (tytuł „Poza zasadami”, przycisk „Wykonaj mimo to”, dawniej „Poza budżetem tury” /
+  „Wykonaj poza budżetem”) pyta też przy przekroczeniu budżetu i **przy Akcji NPC-a MG poza jego
+  turą** (np. strzał) — dotąd przechodziła po cichu. Ruch poza turą nie pyta (przestawianie NPC-ów).
+  Umowa na górze `tura`.
+- **Plan rund „Reklamacji” rozciągnięty** (decyzja MG): rundy 2, 3, 4, 5, 6 → 2, 5, 7, 10, 12
+  (radiowóz w rundzie 5, kolczatka 7, wtrysk Piotrówny 10, roboty i barykada 12); notatki MG, opis
+  sceny, `etap-72g-reklamacja.md` i E2E `t72g` (przechodzi rundy 3–4 bez planu) poprawione.
+  Działa dla nowych scen z wzorca — scena już założona w kampanii ma stary plan (okno „Pościg” →
+  Plan rund albo założenie sceny od nowa).
+- Testy: serwer 1900/1901 (jedno migotanie pingu z etapu 35, osobno 52/52), E2E `t72g-reklamacja`
+  5/5 (pierwszy przebieg padł w rundzie 1 na etykiecie kubka, powtórka zielona), `tsc` i ESLint
+  czyste. Paska nie oglądano w przeglądarce (tekst i przyciski z istniejącego `notifyChoice`).
 
 ### Sesja 21.11 (dziesiąta) — zlecenie MG: furgon „Reklamacji” jedzie 50 mil/h, póki go nie zaatakują; cywil nie jest kombi; Wyścig tylko na kubku
 
@@ -197,26 +217,3 @@ i ESLint czyste. E2E `48-poscig/t72g-reklamacja` 5/5 — spec przełącza furgon
 MG w rundzie 1 (Wektor zauważa ogon przy kolczatce) i sprawdza 50 → 100 mil/h. Nowej pozycji
 listy „Zamiar” nie oglądano w przeglądarce (zwykła `<option>`).
 
-### Sesja 21.11 (dziewiąta) — zlecenie MG: pościg klika jak zwykła scena (karta dwuklikiem, menu auta z PPM)
-
-**Zrobione (bez migracji; wdrożone na VPS 21.11, commit `c9e56049`):**
-
-- **Wdrożenie 21.11 (`deploy.sh`, bez trwającej sesji):** razem z sesjami siódmą i ósmą,
-  migracja `20261121200000_sample_portrait_34_gm_only` przeszła (kopia bazy sprzed:
-  `backups/snapshot-2026-11-21-1758`).
-- **Lewy przycisk w aucie pościgu już nie otwiera menu auta** (decyzje MG z pytań, dwie rundy):
-  LPM w figurę w fotelu ją zaznacza, dwuklik otwiera kartę postaci, PPM w figurę daje menu
-  figury, a **menu auta jest tylko pod PPM w kadłub** (`vehicleMenuAt`, jak od 04.11). LPM
-  w kadłub nic nie robi (klik zużyty, bez marszu na pole auta); wolny fotel dalej sadza, broń
-  w ręku dalej strzela w auto. Przyczyna zgłoszenia: klik w figurę w fotelu szedł też do
-  `onMapClick` → `vehicleClickAt` i otwierał menu auta, którego tło zjadało drugi klik
-  dwukliku. Pierwsza próba (menu z opóźnieniem 350 ms, commit `9687a28e`) odrzucona przez MG:
-  pojedynczy LPM ma zaznaczać, jak na innych scenach. W rendererze została flaga
-  `tokenActivateSpent`: puszczenie dwukliku na figurze nie jest klikiem w mapę (żyje jeden gest).
-  Umowa na górze `mapa`.
-
-Testy: klient 527/527; `tsc` klienta, ESLint i Prettier czyste. **Oglądano w czystym Chromium
-(Playwright)** na scenie „Oględziny 12.09”, kombi drużyny: LPM w Kosę zaznacza bez menu,
-dwuklik — jej karta, PPM w kadłub — menu „Kombi drużyny”, PPM w Kosę — menu figury.
-**Firefox z Playwright nie wstał** (timeout uruchomienia, jak przy otwartym Firefoksie MG).
-Oględziny w Firefoksie do dołożenia.

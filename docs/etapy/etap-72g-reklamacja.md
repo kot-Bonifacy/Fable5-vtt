@@ -42,7 +42,7 @@ w łupie podpowiadają, że to też była „reklamacja” Militechu. Militech n
 i nie poszedł na policję: dziś rano furgon konwojowy zabrał Piotrównę z warsztatu, skutą, „do
 wyjaśnienia”. Drużyna (dwie postacie) rusza za furgonem kombi z dziupli, z pługiem i butlą nitro.
 W kabinie furgonu jadą kierowca **Wektor** i ochroniarz **Kamień** z pistoletem maszynowym,
-z tyłu skuta Piotrówna. W rundzie 3 od tyłu wjeżdża radiowóz NCPD (sierżant **Gil**, posterunkowy
+z tyłu skuta Piotrówna. W rundzie 5 od tyłu wjeżdża radiowóz NCPD (sierżant **Gil**, posterunkowy
 **Szpak**), któremu Militech zapłacił za „eskortę”.
 
 **Co pokazuje z etapu 72:** kompakt na kompakt (oba najwyżej 100 mil/h; furgon startuje z 50 i przyspiesza po pierwszym ataku — od 21.11, MG),
@@ -65,15 +65,15 @@ w lewo, **Drużyna goni** (kombi w kadrze 30% od tylnej krawędzi), **prędkoś�
 Odstęp na starcie: 6,5 m zderzak do zderzaka. Furgon ucieka, gdy straci kombi o ok. 15 kratek
 (cały za przednią krawędzią).
 
-**Plan rund** (`chase.plan`):
+**Plan rund** (`chase.plan`; od 21.11 rozciągnięty co 2–3 rundy, decyzja MG — wcześniej rundy 2–6 po kolei):
 
 | runda | zdarzenie                                                                  |
 | ----- | -------------------------------------------------------------------------- |
 | 2     | auto cywilne na środkowym pasie przy przedniej krawędzi (przed furgonem)  |
-| 3     | posiłki: radiowóz od tyłu na dolny pas, **200 mil/h**                      |
-| 4     | notatka: Wektor zrzuca kolczatkę, gdy kombi jedzie za nim na jego pasie   |
-| 5     | notatka: Tłok zrywa kabel wtrysku — MG wpisuje furgonowi 50 mil/h w oknie  |
-| 6     | roboty drogowe na górnym i barykada na dolnym pasie — został środkowy      |
+| 5     | posiłki: radiowóz od tyłu na dolny pas, **200 mil/h**                      |
+| 7     | notatka: Wektor zrzuca kolczatkę, gdy kombi jedzie za nim na jego pasie   |
+| 10    | notatka: Tłok zrywa kabel wtrysku — MG wpisuje furgonowi 50 mil/h w oknie  |
+| 12    | roboty drogowe na górnym i barykada na dolnym pasie — został środkowy      |
 
 ## Postacie niezależne
 

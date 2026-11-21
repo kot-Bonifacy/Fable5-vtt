@@ -907,7 +907,8 @@ export type TurnSpendProblem = SheetTurnProblem | 'NOT_YOUR_TURN' | 'STATUS_BLOC
  *  3. **The GM is never blocked.** Their own NPCs go past the budget with the
  *     overspend counted, so the tracker says so out loud (stage decision).
  *     Since 19.10.2026 the GM at the table is asked first (`OverspendAsk`),
- *     so a stray click does not go past the budget unnoticed.
+ *     so a stray click does not go past the budget unnoticed — and since
+ *     21.11.2026 also before an NPC acts outside its own turn.
  */
 async function applySpend(
   deps: RealtimeDeps,
@@ -959,8 +960,17 @@ async function applySpend(
   // budżetem” powtarza zdarzenie bez pytania. Figura gracza w ręku MG to
   // sędziowanie (odłączenie netrunnera, odwołane wezwanie) — bez pytania,
   // jak dotąd. Na sucho nie pyta nikt.
+  // 21.11.2026 (MG): poza turą figury pyta ten sam pasek — gracz dostałby
+  // tu odmowę `NOT_YOUR_TURN`, MG słyszy, że wychodzi poza zasady. Ruch nie
+  // pyta: MG przestawia NPC-y w cudzej turze, a przeciągnięcie i tak jest darmowe.
   const gmFigure = !combatant.token?.ownerId;
   if (isGm && gmFigure && !bypassed && !dryRun && asksBeforeOverspend(user)) {
+    if (spend.kind !== 'move' && combat.activeCombatantId !== combatant.id) {
+      throw new OverspendAsk({
+        actorName: combatantTableName(combatant),
+        reason: 'To nie jest tura tej figury.',
+      });
+    }
     const judgedSpend = spendTurnState(judged, spend, false);
     if (!judgedSpend.ok) {
       throw new OverspendAsk({

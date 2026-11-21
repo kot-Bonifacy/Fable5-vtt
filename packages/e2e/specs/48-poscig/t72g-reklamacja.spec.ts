@@ -32,7 +32,8 @@ import { scriptDice } from '../../instance/instance.ts';
  *   na nią i rzuca Prowadzenie PT 17 — z Moto;
  * - runda 2: plan wypuszcza auto cywilne na środkowym pasie przed furgonem,
  *   a autopilot „Uciekaj” sam zjeżdża z tego pasa na koniec tury Wektora;
- * - runda 3: plan wypuszcza radiowóz NCPD od tyłu na dolny pas z 200 mil/h;
+ * - runda 5 (plan rozciągnięty 21.11, MG): plan wypuszcza radiowóz NCPD od
+ *   tyłu na dolny pas z 200 mil/h; rundy 3 i 4 mijają bez planu;
  *   gracz widzi go dopiero wtedy i nie dostaje ani planu, ani zamiarów.
  *
  * Liczby jazdy sprawdzają testy `shared` i serwera; tu — że wzorzec gra się na
@@ -321,11 +322,23 @@ test.describe
     await mg.page.screenshot({ path: test.info().outputPath('reklamacja-autopilot.png') });
   });
 
-  test('runda 3: plan wpuszcza radiowóz od tyłu z 200 mil/h; gracz bez planu i zamiarów (Firefox)', async () => {
+  test('runda 5: plan wpuszcza radiowóz od tyłu z 200 mil/h; gracz bez planu i zamiarów (Firefox)', async () => {
     expect(await vehicle(damian, police.id)).toBeUndefined();
-    scriptDice([5]); // Wyścig rundy 3: Wektor
-    const view = await next(); // tura Kamienia → runda 3 (czeka na Wyścig)
-    expect(view.round).toBe(3);
+    // Rundy 3 i 4 nie mają nic w planie: tury idą „Następną turą” MG, a Wyścig
+    // każdej rundy Wektor rzuca od serwera (5), Koleiny MG pomija.
+    let round = (await combatOf(mg))!.round;
+    while (round < 5) {
+      scriptDice([5]);
+      const view = await next();
+      if (view.round !== round) {
+        round = view.round;
+        if (round < 5) {
+          await next(); // MG pomija Wyścig
+          await closeNotices(mg.page);
+        }
+      }
+    }
+    expect(round).toBe(5);
     await next(); // MG pomija Wyścig
     await closeNotices(mg.page);
     await expect(decision()).toContainText('Radiowóz NCPD');

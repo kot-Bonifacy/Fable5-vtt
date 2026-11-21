@@ -665,11 +665,18 @@ describe('grappling', () => {
     // „Nie można nimi zasłaniać się … przed atakami dystansowymi wycelowanymi
     // w twoją głowę" (s. 178) — the shield is at chest height, and the −8 of an
     // aimed shot is what it costs to shoot over it.
-    const ack = await emitAck<{ blocked?: unknown }>(gm, 'attack:roll', {
+    // It is Vex's turn: the GM is asked first (21.11.2026) and confirms.
+    const asked = waitFor<CombatOverspendAsk>(gm, 'combat:overspend-ask');
+    const refused = await emitAck(gm, 'attack:roll', {
       characterId: thugCharacterId,
       attackerTokenId: thugTokenId,
       targetTokenId: vexTokenId,
       request: { weaponRowId: 'w-pistol', mode: 'single', aimedAt: 'head' },
+    });
+    expect(refused).toEqual({ ok: false, error: GM_OVER_BUDGET });
+    expect((await asked).reason).toBe('To nie jest tura tej figury.');
+    const ack = await emitAck<{ blocked?: unknown }>(gm, 'combat:overspend', {
+      askId: (await asked).askId,
     });
     expect(ack.ok).toBe(true);
     expect(ack.ok && ack.data?.blocked).toBeUndefined();
