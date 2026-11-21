@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { io as ioClient, type Socket as ClientSocket } from 'socket.io-client';
 import type {
   CampaignSummary,
@@ -420,6 +420,17 @@ describe('etap 65e: przeszkody, ruch uliczny i kolczatka', () => {
       }),
     ).toMatchObject({ ok: false });
 
+    // Ruch uliczny nie wygląda jak auto, które już jedzie w scenie (21.11):
+    // auto A ma grafikę taksówki, więc pierwsza z puli to „Ranczer”.
+    const carRow = await built.prisma.sceneVehicle.findUniqueOrThrow({ where: { id: carA.id } });
+    const previousImage = (
+      await built.prisma.vehicle.findUniqueOrThrow({ where: { id: carRow.vehicleId } })
+    ).imageUrl;
+    await built.prisma.vehicle.update({
+      where: { id: carRow.vehicleId },
+      data: { imageUrl: '/art/vehicles/taksowka.webp' },
+    });
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     const spawned = data(
       await emitAck<ChaseObstacleView>(gm, 'chase:obstacle-spawn', {
         sceneId: scene.id,
@@ -430,6 +441,12 @@ describe('etap 65e: przeszkody, ruch uliczny i kolczatka', () => {
       }),
       'chase:obstacle-spawn',
     );
+    random.mockRestore();
+    await built.prisma.vehicle.update({
+      where: { id: carRow.vehicleId },
+      data: { imageUrl: previousImage },
+    });
+    expect(spawned.imageUrl).toBe('/art/vehicles/ranczer.webp');
     // Przy przedniej krawędzi, na pasie spod kursora.
     expect(spawned).toMatchObject({
       kind: 'civilian-car',

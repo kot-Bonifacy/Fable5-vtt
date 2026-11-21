@@ -99,6 +99,23 @@ async function driverOf(prisma: PrismaClient, sceneVehicleId: string): Promise<T
  * Grafika własnej przeszkody MG: wbudowana z `/art/` albo grafika z biblioteki
  * „Grafik” tej kampanii. Inny adres odpada po cichu — przeszkoda dostaje bryłę.
  */
+/** Losowa grafika ruchu ulicznego — bez wyglądów aut ustawionych na tej scenie. */
+async function trafficArt(
+  prisma: PrismaClient,
+  sceneId: string,
+  art: readonly string[],
+): Promise<string | null> {
+  if (art.length <= 1) return art[0] ?? null;
+  const placed = await prisma.sceneVehicle.findMany({
+    where: { sceneId },
+    select: { vehicle: { select: { imageUrl: true } } },
+  });
+  const taken = new Set(placed.map((row) => row.vehicle.imageUrl));
+  const free = art.filter((url) => !taken.has(url));
+  const pool = free.length > 0 ? free : art;
+  return pool[Math.floor(Math.random() * pool.length)] ?? null;
+}
+
 async function obstacleImage(
   prisma: PrismaClient,
   campaignId: string,
@@ -189,8 +206,9 @@ export async function spawnObstacleOnLane(
   const name = readChaseObstacleName(payload.name) ?? preset.label;
   const hp = payload.kind === 'spikes' ? 0 : (readChaseObstacleHp(payload.hp) ?? preset.hp);
   const own = await obstacleImage(prisma, campaignId, payload.imageUrl);
-  // Kilka grafik (ruch uliczny) — byle jaka z nich; nic na tym nie polega.
-  const art = own ?? preset.art[Math.floor(Math.random() * preset.art.length)] ?? null;
+  // Kilka grafik (ruch uliczny) — byle jaka z nich, ale nie wygląd auta, które
+  // już jedzie w tej scenie (MG 21.11: cywil nie może być kombi drużyny).
+  const art = own ?? (await trafficArt(prisma, scene.id, preset.art));
   const centre = chaseObstacleDropCentre({
     lane,
     lanes: settings.lanes,

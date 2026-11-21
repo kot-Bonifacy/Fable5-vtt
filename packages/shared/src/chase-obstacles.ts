@@ -40,7 +40,10 @@ export interface ChaseObstaclePreset {
   lengthSq: number;
   /** PW przeszkody jako osłony przy taranowaniu; 0 — nie zatrzymuje (kolczatka). */
   hp: number;
-  /** Grafiki rysowane przodem do góry (jak auta); kilka — serwer wybiera jedną. */
+  /**
+   * Grafiki rysowane przodem do góry (jak auta); kilka — serwer wybiera jedną,
+   * pomijając wygląd aut ustawionych na scenie (`trafficArt`, 21.11).
+   */
   art: readonly string[];
   /** Grafika szara jak wrak (65d1). */
   wreckTint?: true;
@@ -65,6 +68,7 @@ export const CHASE_OBSTACLE_PRESETS: Record<ChaseObstacleKind, ChaseObstaclePres
     art: [
       '/art/vehicles/taksowka.webp',
       '/art/vehicles/ranczer.webp',
+      '/art/vehicles/rdzawiec.webp',
       '/art/vehicles/wloczega.webp',
       '/art/vehicles/graty.webp',
     ],
