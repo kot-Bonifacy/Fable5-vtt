@@ -1,3 +1,4 @@
+import { alertCruisingVehicles } from './chase-autopilot.js';
 import { drivesWithOneHand } from './chase-budget.js';
 import { withPresentation } from './presentation.js';
 import type {
@@ -1545,6 +1546,19 @@ export async function performAttackRoll(
         );
         // Atak zdradza skradającego się (decyzja MG 5) — po karcie, jak huk.
         if (sneakAttack) await endSneak(deps, campaignId, scene, attacker, 'attack');
+        // Auto, które „Jechało spokojnie”, po ataku ucieka (MG 21.11).
+        if (scene.kind === 'chase') {
+          await alertCruisingVehicles(deps, campaignId, scene.id, {
+            vehicleIds: vehicleTarget ? [vehicleTarget.placed.id] : [],
+            tokenIds: [
+              ...(target ? [target.id] : []),
+              ...(result.attack.area?.targets ?? []).flatMap((row) =>
+                row.tokenId ? [row.tokenId] : [],
+              ),
+            ],
+            attackerVehicleId: attacker.sceneVehicleId,
+          });
+        }
         // Unik obrońcy po huku — kości lecą, gdy kości ataku już leżą (etap 63b).
         await runAutoEvasions(deps, campaignId, view.id, autoEvasions);
         return { messageId: view.id };

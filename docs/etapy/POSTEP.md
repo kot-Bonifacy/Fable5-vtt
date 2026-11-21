@@ -144,7 +144,7 @@ a nie do tego pliku.
 
 | obszar      | co obejmuje                                                    | umów | pułapek |
 | ----------- | -------------------------------------------------------------- | ---- | ------- |
-| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka tylko przeciągnięciem, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`) | 107  | 33      |
+| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka tylko przeciągnięciem, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`) | 108  | 33      |
 | `czat`      | rodzaje wierszy, `visibleTo`, filtr, `seq`, `gmrecovery`, „to dotyczy mnie”, grupy kart, kolor gracza, czyszczenie, gęsta karta rzutu, przebieg ataku, `/jako` za NPC-a, karta rzutu bez konta, karta Wyścigu (`chaserace`), karta planu rund tylko dla MG (`chaseplan`) | 19   | 3       |
 | `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety | 27   | 21      |
 | `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach” | 46   | 16      |
@@ -167,6 +167,25 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 21.11 (dziesiąta) — zlecenie MG: furgon „Reklamacji” jedzie 50 mil/h, póki go nie zaatakują
+
+**Zrobione (bez migracji; czeka na wdrożenie):**
+
+- **Nowy zamiar autopilota „Jedź spokojnie” (`cruise`):** auto trzyma swoją prędkość (omija
+  przeszkody zmianą pasa), a pierwszy atak na nie albo na kogoś w jego fotelu — strzał, granat,
+  taran — sam przełącza zamiar na „Uciekaj”; w następnej turze kierowcy autopilot wciska gaz.
+  Pozycja w liście „Zamiar” menu auta, z podpowiedzią. Umowa na górze `mapa`.
+- **„Reklamacja”:** furgon Militechu startuje z 50 mil/h (`startSpeed: 10`) z zamiarem „Jedź
+  spokojnie”; kombi zyskuje na nim 2,5 m na rundę, dopóki drużyna nie zaatakuje. Teksty MG
+  (opis, „O co chodzi”, R1, wstęp, okrzyk Kamienia) poprawione; notatki zmieszczone w 2000 znaków.
+  Istniejące kopie sceny w kampaniach zostają przy starym zamiarze.
+
+Testy: `shared` 3279/3279 (dwa nowe przypadki „Jedź spokojnie”), serwer 1900/1900 (strzał
+w auto `cruise` → `flee` w `chase-combat.test.ts`, wzorzec w `scene-templates.test.ts`), `tsc`
+i ESLint czyste. E2E `48-poscig/t72g-reklamacja` 5/5 — spec przełącza furgon na „Uciekaj” ręką
+MG w rundzie 1 (Wektor zauważa ogon przy kolczatce) i sprawdza 50 → 100 mil/h. Nowej pozycji
+listy „Zamiar” nie oglądano w przeglądarce (zwykła `<option>`).
 
 ### Sesja 21.11 (dziewiąta) — zlecenie MG: pościg klika jak zwykła scena (karta dwuklikiem, menu auta z PPM)
 
@@ -191,26 +210,3 @@ Testy: klient 527/527; `tsc` klienta, ESLint i Prettier czyste. **Oglądano w cz
 dwuklik — jej karta, PPM w kadłub — menu „Kombi drużyny”, PPM w Kosę — menu figury.
 **Firefox z Playwright nie wstał** (timeout uruchomienia, jak przy otwartym Firefoksie MG).
 Oględziny w Firefoksie do dołożenia.
-
-### Sesja 21.11 (ósma) — zlecenie MG: Piotrówna zamiast Tłoka, Avatar 34 tylko dla MG
-
-**Zrobione (migracja danych `20261121200000_sample_portrait_34_gm_only`; wdrożone 21.11):**
-
-- **„Reklamacja”: Tłok → Piotrówna** (decyzje MG z pytań): córka zastrzelonego lata temu Piotra,
-  która po ojcu przejęła dziuplę, długi, kontakty i proceder z kradzionym sprzętem Militechu.
-  Wszystkie teksty wzorca w rodzaju żeńskim; śmierć Piotra jako hak bez zmiany przebiegu —
-  zdanie w „O co chodzi”, mechanik („Starego już nam zabrali”), nowy okrzyk Kamienia („Tatuś też
-  liczył, że ktoś po niego przyjedzie”) i dziupla Piotra na liście „reklamacji” w łupie. Punkt
-  o portretach zniknął z „Zanim ruszycie” (notatka miała 2106 znaków przy limicie 2000 —
-  pułapka z 72), reszta przenumerowana. `etap-72g-reklamacja.md` poprawiony.
-- **Avatar 34 tylko dla MG, z kadrem „głowa i ramiona”** (x 0,465, y 0,19, przybliżenie 1,9;
-  dobrany podglądem krążka): `GM_ONLY` i nowe `CROPS` w `tools/art/sample-portraits.py`, `crop`
-  w `manifest.json` (pliki WebP nietknięte), kadr przy zakładaniu puli i przy kopii z wzorca,
-  a stare kampanie — migracją (umowa `serwer` zaktualizowana). Na dev.db: 11 kampanii, 10 z nowym
-  kadrem, w jednej został ręczny kadr MG.
-
-Testy: serwer 1899/1899 (`sample-portraits.test.ts` 4/4 z nowym testem migracji);
-`shared` szablony 28/28; `tsc` serwera, ruff i Prettier czyste. **Oglądano w czystym Chromium
-(Playwright):** biblioteka portretów MG — Avatar 34 w „NPC — tylko MG (12)”, zniknął z „Dla
-graczy”. Firefox nadal niesprawdzony (patrz sesja niżej); kadru na żetonie nie oglądano
-w przeglądarce — tylko podgląd tym samym rachunkiem co `portraitCropPlacement`.

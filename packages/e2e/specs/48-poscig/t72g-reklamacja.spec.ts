@@ -27,7 +27,8 @@ import { scriptDice } from '../../instance/instance.ts';
  *
  * - runda 1: Wyścig — Wektor od serwera, Koleina kubkiem; **Moto 4 w rozkładzie**
  *   i zryw w ruchu kombi; Gwałtowny skręt z szuflady też liczy Moto (NOM-02);
- * - Wektor zrzuca kolczatkę z kokpitu MG, a na początku rundy 2 kombi wjeżdża
+ * - furgon startuje spokojnie z 50 mil/h; MG przełącza go na „Uciekaj”
+ *   (autopilot wciska gaz do 100), Wektor zrzuca kolczatkę z kokpitu MG, a na początku rundy 2 kombi wjeżdża
  *   na nią i rzuca Prowadzenie PT 17 — z Moto;
  * - runda 2: plan wypuszcza auto cywilne na środkowym pasie przed furgonem,
  *   a autopilot „Uciekaj” sam zjeżdża z tego pasa na koniec tury Wektora;
@@ -263,12 +264,21 @@ test.describe
   test('kolczatka z kokpitu MG: na początku rundy 2 kombi rzuca Prowadzenie PT 17 z Moto', async () => {
     const turn = await next(); // tura Wektora
     expect(turn.activeCombatantId).toBe(combatants[wektor]);
+    // Furgon jedzie spokojnie 50 mil/h (MG 21.11), póki nikt go nie zaatakuje.
+    // Tu Wektor sam zauważa ogon: MG przełącza zamiar na „Uciekaj” i zrzuca kolczatkę.
+    expect(await vehicle(mg, van.id)).toMatchObject({ speed: 10 });
+    dataOf(
+      await emitAck(gm, 'chase:intent', { sceneVehicleId: van.id, intent: 'flee' }),
+      'chase:intent',
+    );
     dataOf(await emitAck(gm, 'vehicle:spikes', { sceneVehicleId: van.id }), 'vehicle:spikes');
     // Kolczatka jest jawna dla stołu.
     await expect
       .poll(async () => (await chase(damian)).obstacles.some((row) => row.kind === 'spikes'))
       .toBe(true);
     await next(); // koniec tury Wektora (autopilot) — tura Kamienia
+    // Autopilot „Uciekaj” wcisnął gaz: 50 → 100 mil/h.
+    expect(await vehicle(mg, van.id)).toMatchObject({ speed: 20 });
     const since = lastMessageId();
     // Kolczatka: 17 + 8 = 25 > PT 17 (bez obrażeń); Wyścig rundy 2: Wektor 13 + 8 —
     // ta sama ścianka, żeby kolejność rzutów w haku rundy nie miała znaczenia.

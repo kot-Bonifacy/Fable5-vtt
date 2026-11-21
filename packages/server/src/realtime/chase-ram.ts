@@ -43,6 +43,7 @@ import { INCLUDE_CHAT_NAMES, deliverRollMessage, toChatMessageView } from './cha
 import { applyDamageRollTo, giveCriticalInjury } from './damage.js';
 import { emitVehicleUpsert } from './vehicles.js';
 import type { RealtimeDeps } from './registry.js';
+import { alertCruisingVehicles } from './chase-autopilot.js';
 
 /**
  * Taranowanie na scenie pościgu (etap 65d2, s. 192; Pług bojowy s. 164).
@@ -292,6 +293,14 @@ export async function resolveRam(
     note: outcome.rammerDamage ? `wjeżdża w: ${struckName}` : `wjeżdża pługiem w: ${struckName}`,
   };
   await logSpentAction(deps, campaignId, user, line);
+  // Taran to też atak — auto, które „Jechało spokojnie”, ucieka (MG 21.11).
+  if (obstacle.kind !== 'obstacle') {
+    await alertCruisingVehicles(deps, campaignId, scene.id, {
+      vehicleIds: obstacle.kind === 'vehicle' ? [obstacle.id] : [],
+      tokenIds: obstacle.kind === 'token' ? [obstacle.id] : [],
+      attackerVehicleId: rammer.id,
+    });
+  }
 
   // „…pieszy musi wykonać udany Test ZW + Unik + 1k10 przeciw PT 13” — serwer
   // rzuca za niego od razu, jak auto-unik (63b): auto nie czeka na decyzję.

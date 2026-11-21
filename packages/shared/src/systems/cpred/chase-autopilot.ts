@@ -66,7 +66,7 @@ export interface CpredAutopilotInput {
   pursuitSpeed: number;
   /** Liczba pasów jezdni. */
   lanes: number;
-  /** Cel zamiaru; `null` przy „Uciekaj” (albo gdy cel zniknął z kadru). */
+  /** Cel zamiaru; `null` przy „Uciekaj” i „Jedź spokojnie” (albo gdy cel zniknął z kadru). */
   target: CpredPilotBody | null;
   /** „Trzymaj dystans” — zapamiętany odstęp środków (to auto − cel) w kratkach. */
   keepGapSq: number | null;
@@ -144,6 +144,8 @@ interface SimState {
  */
 function placeCost(input: CpredAutopilotInput, lane: number, state: SimState): number {
   const { self, target } = input;
+  // „Jedź spokojnie” trzyma prędkość — hamuje albo zjeżdża tylko przed przeszkodą.
+  if (input.intent === 'cruise') return Math.abs(state.speed - self.speed) / CPRED_MOVE_PER_SQUARE;
   if (input.intent === 'flee' || !target) return -(state.self - self.along);
   const at = state.bodies[0]!;
   const laneGap = Math.abs(lane - target.lane);
@@ -268,7 +270,7 @@ function lookahead(
  * potrzebuje celu, a celu nie ma.
  */
 export function cpredChaseAutopilot(input: CpredAutopilotInput): ChaseAutopilotPlan | null {
-  if (input.intent !== 'flee' && !input.target) return null;
+  if (input.intent !== 'flee' && input.intent !== 'cruise' && !input.target) return null;
   const { self } = input;
   const bodies: CpredPilotBody[] = input.target
     ? [input.target, ...input.others]

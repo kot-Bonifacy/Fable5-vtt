@@ -469,7 +469,12 @@ describe('etap 72g: „Reklamacja” — scena przykładowa pościgu w modelu pr
       'nitro',
     ]);
     // Zamiary: furgon ucieka, radiowóz blokuje kombi; auto drużyny prowadzi gracz.
-    expect(van).toMatchObject({ status: 'racing', intent: 'flee', intentTargetId: null });
+    expect(van).toMatchObject({
+      status: 'racing',
+      intent: 'cruise',
+      intentTargetId: null,
+      startSpeed: 10,
+    });
     expect(party).toMatchObject({ status: 'racing', intent: 'manual' });
     expect(police).toMatchObject({ status: 'behind', intent: 'block', intentTargetId: party.id });
     // Furgon z przodu (jazda w lewo) na środkowym pasie, kombi w miejscu kadru

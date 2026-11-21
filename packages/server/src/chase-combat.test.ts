@@ -353,7 +353,12 @@ describe('etap 65d1: ostrzał auta i pasażera', () => {
   });
 
   it('szyba przyjmuje obrażenia osobno — kadłub nietknięty', async () => {
+    // Auto „Jedzie spokojnie” (MG 21.11): strzał w nie przełącza je na „Uciekaj”.
+    await built.prisma.sceneVehicle.update({ where: { id: car.id }, data: { intent: 'cruise' } });
     const shot = await shoot({ targetVehicleId: car.id, targetWindow: 'rear' });
+    expect(
+      (await built.prisma.sceneVehicle.findUniqueOrThrow({ where: { id: car.id } })).intent,
+    ).toBe('flee');
     expect(shot.card).toMatchObject({ hit: true, targetVehicleId: car.id, targetWindow: 'rear' });
     // Auto nie robi uników — obrażenia nie czekają na nikogo.
     expect(shot.card?.evasionPending).toBeUndefined();

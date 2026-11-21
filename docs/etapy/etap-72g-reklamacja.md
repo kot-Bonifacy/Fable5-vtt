@@ -45,9 +45,9 @@ W kabinie furgonu jadą kierowca **Wektor** i ochroniarz **Kamień** z pistolete
 z tyłu skuta Piotrówna. W rundzie 3 od tyłu wjeżdża radiowóz NCPD (sierżant **Gil**, posterunkowy
 **Szpak**), któremu Militech zapłacił za „eskortę”.
 
-**Co pokazuje z etapu 72:** kompakt na kompakt (oba 100 mil/h od startu, gaz niczego nie daje),
+**Co pokazuje z etapu 72:** kompakt na kompakt (oba najwyżej 100 mil/h; furgon startuje z 50 i przyspiesza po pierwszym ataku — od 21.11, MG),
 więc dystans zmieniają **Wyścig** co rundę, Nitro, taran, kolczatka i przeszkody na pasach;
-**autopilot** furgonu („Uciekaj”) sam omija przeszkody, radiowóz ma zamiar „Blokuj kombi”;
+**autopilot** furgonu („Jedź spokojnie”, po ataku „Uciekaj”) sam omija przeszkody, radiowóz ma zamiar „Blokuj kombi”;
 **plan rund** pyta MG o każde zdarzenie w panelu decyzji.
 
 ## Mapa i ustawienia
@@ -58,7 +58,7 @@ w lewo, **Drużyna goni** (kombi w kadrze 30% od tylnej krawędzi), **prędkoś�
 
 | auto             | środek (x, y) | stan       | zamiar           | ulepszenia                                    |
 | ---------------- | ------------- | ---------- | ---------------- | --------------------------------------------- |
-| Furgon Militechu | 12, 12        | w pościgu  | Uciekaj          | opancerzony kadłub, kuloodporne szyby, Nitro, kolczatka |
+| Furgon Militechu | 12, 12        | w pościgu  | Jedź spokojnie (50 mil/h) → Uciekaj po ataku | opancerzony kadłub, kuloodporne szyby, Nitro, kolczatka |
 | Kombi z dziupli  | 24,5, 12      | w pościgu  | — (gracz)        | Pług, Nitro                                   |
 | Radiowóz NCPD    | 32,5, 8       | w rezerwie | Blokuj kombi     | —                                             |
 

@@ -467,6 +467,12 @@ export function VehicleIntent({
         }}
       >
         <option value="manual">{CHASE_INTENT_LABELS.manual}</option>
+        <option
+          value="cruise"
+          title="Trzyma prędkość i omija przeszkody. Pierwszy atak na auto albo jadących przełącza na „Uciekaj”."
+        >
+          {CHASE_INTENT_LABELS.cruise}
+        </option>
         <option value="flee">{CHASE_INTENT_LABELS.flee}</option>
         {targets.flatMap((target) =>
           (['pursue', 'keep', 'ram', 'block'] as const).map((intent) => (

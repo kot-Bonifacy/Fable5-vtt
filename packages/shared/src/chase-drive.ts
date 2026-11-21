@@ -473,8 +473,20 @@ export function chaseEntryCentre(input: {
  * Zamiar auta NPC-a (etap 72e, decyzja MG 10): `manual` — MG prowadzi sam
  * kokpitem, reszta — autopilot dobiera pedał i pas w turze kierowcy. Zamiar
  * jest tajemnicą MG: do graczy nie jedzie (`SceneVehicleView.intent`).
+ *
+ * `cruise` (MG 21.11) — auto jedzie spokojnie swoją prędkością, omija tylko
+ * to, co stoi na drodze. Pierwszy atak na auto albo kogoś w jego fotelu
+ * przełącza zamiar na `flee` (`alertCruisingVehicles` na serwerze).
  */
-export const CHASE_INTENTS = ['manual', 'flee', 'pursue', 'keep', 'ram', 'block'] as const;
+export const CHASE_INTENTS = [
+  'manual',
+  'cruise',
+  'flee',
+  'pursue',
+  'keep',
+  'ram',
+  'block',
+] as const;
 export type ChaseIntent = (typeof CHASE_INTENTS)[number];
 
 export function isChaseIntent(value: unknown): value is ChaseIntent {
@@ -483,6 +495,7 @@ export function isChaseIntent(value: unknown): value is ChaseIntent {
 
 export const CHASE_INTENT_LABELS: Record<ChaseIntent, string> = {
   manual: 'Ręcznie',
+  cruise: 'Jedź spokojnie',
   flee: 'Uciekaj',
   pursue: 'Goń',
   keep: 'Trzymaj dystans',
@@ -492,7 +505,7 @@ export const CHASE_INTENT_LABELS: Record<ChaseIntent, string> = {
 
 /** Zamiary, które jadą względem innego auta (`targetId`). */
 export function chaseIntentNeedsTarget(intent: ChaseIntent): boolean {
-  return intent !== 'manual' && intent !== 'flee';
+  return intent !== 'manual' && intent !== 'cruise' && intent !== 'flee';
 }
 
 /** Podpis zamiaru: „Goń: Włóczęga”, „Uciekaj”. */

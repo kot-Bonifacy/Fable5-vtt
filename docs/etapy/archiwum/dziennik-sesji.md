@@ -1,5 +1,28 @@
 # Dziennik sesji — archiwum
 
+### Sesja 21.11 (ósma) — zlecenie MG: Piotrówna zamiast Tłoka, Avatar 34 tylko dla MG
+
+**Zrobione (migracja danych `20261121200000_sample_portrait_34_gm_only`; wdrożone 21.11):**
+
+- **„Reklamacja”: Tłok → Piotrówna** (decyzje MG z pytań): córka zastrzelonego lata temu Piotra,
+  która po ojcu przejęła dziuplę, długi, kontakty i proceder z kradzionym sprzętem Militechu.
+  Wszystkie teksty wzorca w rodzaju żeńskim; śmierć Piotra jako hak bez zmiany przebiegu —
+  zdanie w „O co chodzi”, mechanik („Starego już nam zabrali”), nowy okrzyk Kamienia („Tatuś też
+  liczył, że ktoś po niego przyjedzie”) i dziupla Piotra na liście „reklamacji” w łupie. Punkt
+  o portretach zniknął z „Zanim ruszycie” (notatka miała 2106 znaków przy limicie 2000 —
+  pułapka z 72), reszta przenumerowana. `etap-72g-reklamacja.md` poprawiony.
+- **Avatar 34 tylko dla MG, z kadrem „głowa i ramiona”** (x 0,465, y 0,19, przybliżenie 1,9;
+  dobrany podglądem krążka): `GM_ONLY` i nowe `CROPS` w `tools/art/sample-portraits.py`, `crop`
+  w `manifest.json` (pliki WebP nietknięte), kadr przy zakładaniu puli i przy kopii z wzorca,
+  a stare kampanie — migracją (umowa `serwer` zaktualizowana). Na dev.db: 11 kampanii, 10 z nowym
+  kadrem, w jednej został ręczny kadr MG.
+
+Testy: serwer 1899/1899 (`sample-portraits.test.ts` 4/4 z nowym testem migracji);
+`shared` szablony 28/28; `tsc` serwera, ruff i Prettier czyste. **Oglądano w czystym Chromium
+(Playwright):** biblioteka portretów MG — Avatar 34 w „NPC — tylko MG (12)”, zniknął z „Dla
+graczy”. Firefox nadal niesprawdzony (patrz sesja niżej); kadru na żetonie nie oglądano
+w przeglądarce — tylko podgląd tym samym rachunkiem co `portraitCropPlacement`.
+
 ### Sesja 21.11 (siódma) — zlecenie MG: portrety NPC-ów „Reklamacji” i lista NPC sceny
 
 **Zrobione (bez migracji; czeka na wdrożenie):**

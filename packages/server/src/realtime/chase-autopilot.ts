@@ -35,7 +35,7 @@ import {
 } from './chase.js';
 import { obstaclePendingFor } from './chase-obstacles.js';
 import { chaseObstaclesFor } from './chase-ram.js';
-import { RealtimeError, defineEvent } from './registry.js';
+import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { emitSceneView, requireCampaignScene } from './scenes.js';
 
 /**
@@ -256,6 +256,41 @@ export const chaseIntentEvent = defineEvent<ChaseIntentPayload, { ok: true }>({
     return { ok: true };
   },
 });
+
+/**
+ * Atak budzi auto, które „Jedzie spokojnie” (MG 21.11): trafiony czy nie,
+ * kto strzela w auto albo w kogoś w jego fotelu, przełącza jego zamiar na
+ * „Uciekaj” — w następnej turze kierowcy autopilot wciska gaz. Atak z fotela
+ * tego samego auta go nie budzi (atakujący sam wie, że jest pościg).
+ */
+export async function alertCruisingVehicles(
+  deps: RealtimeDeps,
+  campaignId: string,
+  sceneId: string,
+  hit: {
+    vehicleIds: readonly string[];
+    tokenIds: readonly string[];
+    attackerVehicleId: string | null;
+  },
+): Promise<void> {
+  const prisma = deps.ctx.prisma;
+  const seated =
+    hit.tokenIds.length > 0
+      ? await prisma.token.findMany({
+          where: { id: { in: [...hit.tokenIds] }, sceneVehicleId: { not: null } },
+          select: { sceneVehicleId: true },
+        })
+      : [];
+  const ids = [
+    ...new Set([...hit.vehicleIds, ...seated.map((token) => token.sceneVehicleId!)]),
+  ].filter((id) => id !== hit.attackerVehicleId);
+  if (ids.length === 0) return;
+  const { count } = await prisma.sceneVehicle.updateMany({
+    where: { id: { in: ids }, sceneId, intent: 'cruise' },
+    data: { intent: 'flee', intentTargetId: null, intentGapSq: null },
+  });
+  if (count > 0) await emitChase(deps, campaignId, sceneId);
+}
 
 /** MG: `chase:autopilot` — hamulec autopilota całej sceny. */
 export const chaseAutopilotEvent = defineEvent<ChaseAutopilotPayload, { ok: true }>({

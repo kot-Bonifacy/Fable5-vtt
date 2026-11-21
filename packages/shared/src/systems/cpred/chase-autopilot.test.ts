@@ -214,3 +214,20 @@ describe('cpredChaseAutopilot — inne auta na drodze', () => {
     expect(plan?.laneDelta).not.toBe(0);
   });
 });
+
+describe('cpredChaseAutopilot — Jedź spokojnie', () => {
+  it('trzyma prędkość poniżej maksimum, bez gazu', () => {
+    expect(cpredChaseAutopilot(input({ intent: 'cruise', self: self({ speed: 10 }) }))).toEqual({
+      pedal: null,
+      laneDelta: 0,
+    });
+  });
+
+  it('omija przeszkodę zmianą pasa, zamiast hamować', () => {
+    const plan = cpredChaseAutopilot(
+      input({ intent: 'cruise', self: self({ speed: 40 }), others: [obstacle('barykada', 12, 1)] }),
+    );
+    expect(plan?.pedal).toBeNull();
+    expect(plan?.laneDelta).not.toBe(0);
+  });
+});
