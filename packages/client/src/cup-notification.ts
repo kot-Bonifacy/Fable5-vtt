@@ -22,8 +22,11 @@ const samples = new Map<string, Promise<AudioBuffer>>();
 export function audioContext(): AudioContext {
   return (context ??= new AudioContext());
 }
-export async function playCupNotification(stillCurrent: () => boolean = () => true) {
-  return playNaturalNotification('cup-ready', stillCurrent);
+export async function playCupNotification(
+  stillCurrent: () => boolean = () => true,
+  file = 'cup-ready',
+) {
+  return playNaturalNotification(file, stillCurrent);
 }
 export async function playNaturalNotification(
   file: string,
@@ -64,9 +67,16 @@ export async function playNaturalNotification(
     /* Visual cup remains usable when audio is unavailable. */
   }
 }
-export function useCupNotification(key: string | null, campaignId: string | null) {
+/** `file` — próbka z `public/notifications/` (domyślnie stuk kubka). */
+export function useCupNotification(
+  key: string | null,
+  campaignId: string | null,
+  file = 'cup-ready',
+) {
   const gate = useRef(new CupNotificationGate());
   const current = useRef(key);
+  const sample = useRef(file);
+  sample.current = file;
   const waiting = useRef<string | null>(null);
   const previousCampaign = useRef<string | null>(null);
   current.current = key;
@@ -77,7 +87,8 @@ export function useCupNotification(key: string | null, campaignId: string | null
       waiting.current = null;
     }
     if (!gate.current.activate(key)) return;
-    if (context?.state === 'running') void playCupNotification(() => current.current === key);
+    if (context?.state === 'running')
+      void playCupNotification(() => current.current === key, sample.current);
     else waiting.current = key;
   }, [key, campaignId]);
   useEffect(() => {
@@ -88,7 +99,7 @@ export function useCupNotification(key: string | null, campaignId: string | null
           const pending = waiting.current;
           waiting.current = null;
           if (pending && pending === current.current)
-            void playCupNotification(() => current.current === pending);
+            void playCupNotification(() => current.current === pending, sample.current);
         })
         .catch(() => undefined);
     };

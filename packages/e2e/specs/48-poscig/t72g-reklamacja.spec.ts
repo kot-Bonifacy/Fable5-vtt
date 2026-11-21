@@ -208,15 +208,16 @@ test.describe
     );
     const page = damian.page;
     await page.getByRole('button', { name: /^Czat/ }).first().click();
-    const call = page.locator('.chat-message.chat-check').last();
-    await expect(call).toContainText('Wyścig — runda 1');
+    // Wezwanie żyje tylko na kubku (MG 21.11) — bez karty w czacie i bez okna rzutu.
+    const label = page.locator('.dice-cup-label');
+    await expect(label).toContainText('Wyścig: ');
+    await expect(page.locator('.chat-message.chat-check')).toHaveCount(0);
     // Koleina nie jest słabym kierowcą — bez PT 10.
-    await expect(call).not.toContainText('PT 10');
+    await expect(label).not.toContainText('PT 10');
     // 7 + 6 + Moto 4 + 5 = 22; zryw ⌊(22 − 16) / 2⌋ = 3.
     scriptDice([5]);
-    await call.getByRole('button', { name: 'Rzuć' }).click();
-    await page.locator('.dialog').last().getByRole('button', { name: 'Weź kubek' }).click();
     await shakeCup(page);
+    await expect(page.locator('.dialog')).toHaveCount(0);
     const card = page.getByTestId('chase-race').last();
     await expect(card).toHaveAttribute('data-status', 'done', { timeout: 30_000 });
     await expect(card).toContainText('Furgon Militechu');

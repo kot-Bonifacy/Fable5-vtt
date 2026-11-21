@@ -56,6 +56,7 @@ import { IconNewspaper } from './UiIcons.js';
 import { OpposedRow } from './GrappleControls.js';
 import { DamageApplyControls, DamageRow } from './DamageControls.js';
 import { CheckCallRow } from './CheckCall.js';
+import { isChaseRaceCall } from './DiceCup.js';
 import { ChaseRaceRowCard } from './ChaseRaceCard.js';
 import { ChasePlanRowCard } from './ChasePlanCard.js';
 import { CheckRequestRow } from './CheckRequest.js';
@@ -1284,6 +1285,17 @@ export function ChatPanel() {
       run = [];
     };
     for (const item of threads.items) {
+      // Wezwanie do Wyścigu żyje u gracza tylko na kubku (MG 21.11); stan
+      // Wyścigu i tak pokazuje karta `chaserace`. MG widzi je, by rzucić za gracza.
+      if (
+        !isGm &&
+        item.type === 'message' &&
+        item.message.kind === 'check' &&
+        item.message.check &&
+        isChaseRaceCall(item.message.check)
+      ) {
+        continue;
+      }
       const category = item.type === 'note' ? 'table' : chatCategoryOf(item.message.kind);
       const involvement = item.type === 'note' ? null : rowInvolvements.get(item.message.id);
       // Notatka lokalna powstała wyłącznie na tym ekranie, więc z definicji jest

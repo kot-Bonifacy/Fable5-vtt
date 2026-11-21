@@ -223,6 +223,8 @@ function luckSheetOf(mode: CupMode): string | null {
       return mode.pending.characterId;
     case 'dodge':
       return mode.call.pending.characterId;
+    case 'call':
+      return isChaseRaceCall(mode.entry) ? mode.entry.characterId : null;
     default:
       return null;
   }
@@ -296,8 +298,33 @@ export function openCallDialog(messageId: number, entry: CheckCallEntry): void {
   });
 }
 
+/**
+ * Wezwanie do Wyścigu rundy pościgu (72c). Od 21.11 (MG) żyje wyłącznie na
+ * kubku: bez okna rzutu i bez karty w czacie gracza — chwyt od razu potrząsa,
+ * a Szczęście nastawia się w menu kubka jak przy ataku.
+ */
+export function isChaseRaceCall(entry: Pick<CheckCallEntry, 'system'>): boolean {
+  return typeof entry.system === 'object' && entry.system !== null && 'chaseRace' in entry.system;
+}
+
+/** Rzut na wezwanie Wyścigu — to samo żądanie, które zbudowałoby okno rzutu. */
+function raceCallRequest(entry: CheckCallEntry, luck: number): CpredRollRequest {
+  const request = entry.system as unknown as CpredRollRequest;
+  return {
+    kind: request.kind === 'stat' ? 'stat' : 'skill',
+    ...(request.skillId ? { skillId: request.skillId } : {}),
+    ...(request.statId ? { statId: request.statId } : {}),
+    modifier: entry.modifier ?? 0,
+    luckSpent: luck,
+  };
+}
+
 /** Etykieta czekającego wezwania, np. `Wezwanie: Percepcja (INT) · PT 15`. */
 function callLabel(entry: CheckCallEntry): string {
+  // Wyścig nie ma progu — tylko słaby kierowca rzuca też na PT 10 (panowanie nad autem).
+  if (isChaseRaceCall(entry)) {
+    return `Wyścig: ${entry.rollLabel}${entry.dv !== undefined ? ` · PT ${entry.dv}` : ''}`;
+  }
   return `Wezwanie: ${entry.rollLabel} · ${checkCallTargetText(entry)}`;
 }
 
@@ -460,7 +487,15 @@ export function DiceCup() {
                   : mode.kind === 'roll' || mode.kind === 'randtable'
                     ? mode.kind
                     : null;
-  useCupNotification(synced && campaign ? notificationKey : null, campaign?.id ?? null);
+  // Wezwanie do Wyścigu woła głosem, jak początek własnej tury (MG 21.11) —
+  // okna rzutu nie ma, więc sam stuk kubka łatwo przegapić.
+  const notificationSample =
+    mode.kind === 'call' && isChaseRaceCall(mode.entry) ? 'turn' : 'cup-ready';
+  useCupNotification(
+    synced && campaign ? notificationKey : null,
+    campaign?.id ?? null,
+    notificationSample,
+  );
 
   // Esc puts a loaded check back on the shelf (as long as we are not mid-shake).
   const damageCallId = mode.kind === 'damage' ? mode.messageId : null;
@@ -615,6 +650,20 @@ export function DiceCup() {
             gesture,
             loaded.attackerTokenId,
             loaded.call?.messageId,
+          );
+        });
+      } else if (current.kind === 'call' && isChaseRaceCall(current.entry)) {
+        const { entry, messageId } = current;
+        lastFunNotation = '1d10';
+        useRollStore.getState().clearCup();
+        void digestSamples(samples).then((entropy) => {
+          sendCharacterRoll(
+            entry.characterId,
+            raceCallRequest(entry, luck),
+            entry.visibility,
+            { entropy, strength, toss },
+            undefined,
+            messageId,
           );
         });
       } else if (current.kind === 'initiative') {
@@ -823,7 +872,7 @@ export function DiceCup() {
     // Kubek z wezwaniem nie potrząsa się od razu: najpierw okno rzutu, w którym
     // gracz widzi rozbicie i decyduje o Szczęściu. Dopiero „Weź kubek" ładuje
     // Test i drugi chwyt jest tym prawdziwym (ta sama droga, co rzut z karty).
-    if (mode.kind === 'call') {
+    if (mode.kind === 'call' && !isChaseRaceCall(mode.entry)) {
       openCallDialog(mode.messageId, mode.entry);
       return;
     }
@@ -869,7 +918,9 @@ export function DiceCup() {
   }${unlocked ? ' dice-cup--unlocked' : ''}`;
   const modeTitle =
     mode.kind === 'call'
-      ? `Wezwanie od ${mode.entry.calledByName}: ${callLabel(mode.entry)} — kliknij, żeby wziąć kubek`
+      ? isChaseRaceCall(mode.entry)
+        ? `Wyścig! Potrząśnij i rzuć: ${mode.entry.characterName} — ${mode.entry.rollLabel} · Szczęście w menu kubka (prawy przycisk)`
+        : `Wezwanie od ${mode.entry.calledByName}: ${callLabel(mode.entry)} — kliknij, żeby wziąć kubek`
       : mode.kind === 'dodge'
         ? `Atak na ${mode.call.defenderName}! Potrząśnij i rzuć ${
             mode.call.area === 'blast' ? 'Odskok' : 'Unik'

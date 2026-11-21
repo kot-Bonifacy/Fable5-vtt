@@ -189,15 +189,16 @@ test.describe.serial('@szybkie T72c Wyścig: kubek gracza, NPC od serwera, runda
 
   test('Ola rzuca kubkiem: zryw +5 i runda rusza od niej; „Jedź” jedzie o zryw (Firefox)', async () => {
     const page = ola.page;
-    const call = page.locator('.chat-message.chat-check').last();
-    await expect(call).toContainText('Wyścig — runda 1');
+    // Wezwanie do Wyścigu żyje tylko na kubku (MG 21.11): bez karty w czacie i bez okna.
+    const label = page.locator('.dice-cup-label');
+    await expect(label).toContainText('Wyścig: ');
+    await expect(page.locator('.chat-message.chat-check')).toHaveCount(0);
     // Iskra: REF 7 + Prowadzenie 0 = 7 ≤ 9 — słaby kierowca, wezwanie z PT 10.
-    await expect(call).toContainText('PT 10');
+    await expect(label).toContainText('PT 10');
     // 7 + 0 + 9 = 16 > PT 10; zryw ⌊(16 − 3) / 2⌋ = 6 → sufit 5.
     scriptDice([9]);
-    await call.getByRole('button', { name: 'Rzuć' }).click();
-    await page.locator('.dialog').last().getByRole('button', { name: 'Weź kubek' }).click();
     await shakeCup(page);
+    await expect(page.locator('.dialog')).toHaveCount(0);
     const card = page.getByTestId('chase-race').last();
     await expect(card).toHaveAttribute('data-status', 'done', { timeout: 30_000 });
     await expect(card).toContainText('16 · zryw +5 kr.');
@@ -227,6 +228,7 @@ test.describe.serial('@szybkie T72c Wyścig: kubek gracza, NPC od serwera, runda
     const card = ola.page.getByTestId('chase-race').last();
     await expect(card).toHaveAttribute('data-status', 'done');
     await expect(card).toContainText('pominięty, bez zrywu');
-    await expect(ola.page.locator('.chat-message.chat-check').last()).toContainText('Odwołane');
+    // Odwołane wezwanie schodzi z kubka gracza.
+    await expect(ola.page.locator('.dice-cup-label', { hasText: 'Wyścig' })).toHaveCount(0);
   });
 });

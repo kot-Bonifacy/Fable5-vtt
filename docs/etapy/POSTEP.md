@@ -148,7 +148,7 @@ a nie do tego pliku.
 | `czat`      | rodzaje wierszy, `visibleTo`, filtr, `seq`, `gmrecovery`, „to dotyczy mnie”, grupy kart, kolor gracza, czyszczenie, gęsta karta rzutu, przebieg ataku, `/jako` za NPC-a, karta rzutu bez konta, karta Wyścigu (`chaserace`), karta planu rund tylko dla MG (`chaseplan`) | 19   | 3       |
 | `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety | 27   | 21      |
 | `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach” | 46   | 16      |
-| `kosci`     | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG, wezwanie Wyścigu | 25   | 2       |
+| `kosci`     | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG, wezwanie Wyścigu | 26   | 2       |
 | `tura`      | budżet Akcji i metrów, kolejka, trasa, ruch przez ściany, skok, walka z zauważenia, inicjatywa rzucona we własnej turze, pytanie MG o przekroczenie, Percepcja w drodze (z linią wzroku), ukryte figury, skradanie, kropki ataków, kierowca bez Biegu, Test jazdy w Akcji Ruchu, darmowa ręka MG, napis wiersza Akcji, taran raz na turę, spóźniona inicjatywa rundy 1, krok planera w jednym oku, „Następna tura” z widzianą turą, kierowca: Akcja Ruchu w `vehicle:drive` i hak końca tury, runda bez tury (Wyścig), kierowca bez metrów | 46   | 9       |
 | `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy | 57   | 8       |
 | `statysta`  | figura z kartą, `statBlock`, Wartość bojowa, `token:stat` (tylko zmienione grupy), wzorce, pełna karta bez sześciu pól, rany każdej karty na żetonie | 20   | 3       |
@@ -168,7 +168,7 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
-### Sesja 21.11 (dziesiąta) — zlecenie MG: furgon „Reklamacji” jedzie 50 mil/h, póki go nie zaatakują; cywil nie jest kombi
+### Sesja 21.11 (dziesiąta) — zlecenie MG: furgon „Reklamacji” jedzie 50 mil/h, póki go nie zaatakują; cywil nie jest kombi; Wyścig tylko na kubku
 
 **Zrobione (bez migracji; czeka na wdrożenie):**
 
@@ -184,6 +184,12 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
   bez wyglądów aut ustawionych na scenie (`trafficArt`), a do puli doszedł „Rdzawiec” (stary
   pickup). W „Reklamacji” cywil to więc taksówka, „Ranczer”, „Rdzawiec” albo „Graty” — nigdy
   „Włóczęga” drużyny. Test w `chase-obstacles.test.ts`; zrzut E2E: rdzawy pickup przed furgonem.
+- **Wezwanie do Wyścigu tylko na kubku:** gracz nie dostaje karty wezwania w czacie ani okna
+  rzutu — chwyt kubka od razu potrząsa (Szczęście w menu kubka), etykieta „Wyścig: Prowadzenie
+  pojazdów (REF)”. Zamiast stuku kubka gra głos z `turn.wav`, jak na początku tury. MG dalej
+  widzi kartę z „Rzuć za…”. Umowa na górze `kosci`. E2E `48-poscig` 39/39 (`t72c` i `t72g`
+  rzucają teraz samym kubkiem, w Firefoksie), klient 527/527, `tsc` i ESLint czyste. Głosu nie
+  odsłuchano — ten sam plik i ta sama droga co sygnał tury.
 
 Testy: `shared` 3279/3279 (dwa nowe przypadki „Jedź spokojnie”), serwer 1900/1900 (strzał
 w auto `cruise` → `flee` w `chase-combat.test.ts`, wzorzec w `scene-templates.test.ts`), `tsc`
