@@ -409,6 +409,12 @@ export interface CpredVehicleStats {
    * brak wpisu znaczy pełny magazynek (`cpredMountWeaponRows`).
    */
   mountAmmo: Record<string, number>;
+  /**
+   * Przestrzelone koła (zasada domowa 24.11, zlecenie MG) — każde zabiera
+   * autu 50 mil/h z prędkości maksymalnej (`cpredVehicleTopSpeed`); 0…liczba
+   * kół (`cpredVehicleWheels`). Zwykła naprawa wymienia opony.
+   */
+  wheelsShot: number;
 }
 
 /** Gdy katalogu nie ma (próbka, plik bez wpisu): kompakt z tabeli s. 190. */
@@ -471,6 +477,7 @@ export function readCpredVehicle(raw: unknown): CpredVehicleStats {
     notes: typeof input.notes === 'string' ? input.notes.slice(0, CPRED_VEHICLE_NOTES_MAX) : '',
     windows: {},
     mountAmmo: {},
+    wheelsShot: clampInt(input.wheelsShot, 0, cpredVehicleWheels(kind), 0),
   };
   // Bieżące PUK liczy się od sufitu z ulepszeniami — Wzmocniona konstrukcja to +20.
   const derived = cpredVehicleDerived(stats);
@@ -765,6 +772,10 @@ export function cpredVehiclePatch(
     ...('windows' in patch && typeof patch.windows === 'object' && patch.windows !== null
       ? { windows: patch.windows }
       : {}),
+    // Koła (24.11): MG wymienia opony łatą `wheelsShot: 0`.
+    ...('wheelsShot' in patch && typeof patch.wheelsShot === 'number'
+      ? { wheelsShot: patch.wheelsShot }
+      : {}),
     upgrades,
   });
   const problem = cpredVehicleUpgradesProblem(next.kind, next.upgrades);
@@ -891,6 +902,79 @@ export const CPRED_VEHICLE_MOVING_MELEE_DV = 13;
 export const CPRED_VEHICLE_WEAK_SPOT_LABEL = 'Słaby punkt pojazdu';
 /** Ulepszone zespolenie: kierowca z REF 8+ unika za siebie, pasażera i motocykl (s. 165). */
 export const CPRED_INTERFACE_LINK_MIN_REF = 8;
+
+// ───────────────────────── Koła (zasada domowa 24.11) ─────────────────────────
+
+/**
+ * Celowanie w koło — zasada domowa (zlecenie MG 24.11): pojedynczy strzał albo
+ * cios bronią białą w auto z karą jak każde Celowanie (s. 170). Trafienie
+ * przestrzeliwuje jedno koło bez względu na OB kadłuba: auto od razu zwalnia
+ * o 50 mil/h i na stałe traci 50 mil/h z prędkości maksymalnej. Kadłub nie
+ * traci PUK.
+ */
+export const CPRED_VEHICLE_WHEEL_PENALTY = -8;
+export const CPRED_VEHICLE_WHEEL_LABEL = 'Celowanie w koło';
+/** Ile punktów Ruchu (×5 mil/h) zabiera przestrzelone koło: 10 = 50 mil/h. */
+export const CPRED_VEHICLE_WHEEL_SPEED_LOSS = 10;
+
+/** Ile kół ma pojazd danego rodzaju; 0 — nie ma w co celować (łódź, żyrokopter…). */
+export function cpredVehicleWheels(kind: CpredVehicleKind): number {
+  if (kind === 'car') return 4;
+  if (kind === 'motorcycle') return 2;
+  return 0;
+}
+
+/** Koła, które jeszcze można przestrzelić. */
+export function cpredVehicleWheelsLeft(
+  stats: Pick<CpredVehicleStats, 'kind' | 'wheelsShot'>,
+): number {
+  return Math.max(0, cpredVehicleWheels(stats.kind) - stats.wheelsShot);
+}
+
+/**
+ * Prędkość maksymalna auta w punktach Ruchu: Ruch pojazdu minus 10 za każde
+ * przestrzelone koło, najniżej 0. Każdy sufit prędkości w pościgu (gaz,
+ * autopilot, Nitro, poprawka MG, prędkość startowa) czyta tę funkcję, nie `move`.
+ */
+export function cpredVehicleTopSpeed(
+  stats: Pick<CpredVehicleStats, 'move' | 'wheelsShot'>,
+): number {
+  return Math.max(0, stats.move - CPRED_VEHICLE_WHEEL_SPEED_LOSS * stats.wheelsShot);
+}
+
+export interface CpredVehicleWheelHitResult {
+  wheelsBefore: number;
+  wheelsAfter: number;
+  /** Wszystkie koła pojazdu. */
+  wheels: number;
+  speedBefore: number;
+  /** Prędkość po trafieniu: −10 Ruchu, najwyżej nowa prędkość maksymalna. */
+  speedAfter: number;
+  /** Prędkość maksymalna po trafieniu. */
+  topSpeed: number;
+}
+
+/**
+ * Trafienie w koło: jedno koło więcej przestrzelone, prędkość −50 mil/h
+ * i nie wyżej niż nowa maksymalna. `null` — nie ma już kół do przestrzelenia.
+ */
+export function cpredVehicleWheelHit(
+  stats: Pick<CpredVehicleStats, 'kind' | 'move' | 'wheelsShot'>,
+  speed: number,
+): CpredVehicleWheelHitResult | null {
+  if (cpredVehicleWheelsLeft(stats) <= 0) return null;
+  const wheelsAfter = stats.wheelsShot + 1;
+  const topSpeed = cpredVehicleTopSpeed({ move: stats.move, wheelsShot: wheelsAfter });
+  const before = Math.max(0, speed);
+  return {
+    wheelsBefore: stats.wheelsShot,
+    wheelsAfter,
+    wheels: cpredVehicleWheels(stats.kind),
+    speedBefore: before,
+    speedAfter: Math.min(topSpeed, Math.max(0, before - CPRED_VEHICLE_WHEEL_SPEED_LOSS)),
+    topSpeed,
+  };
+}
 
 /** Szyby każdej burty z bieżącymi PW; `null`, gdy szyby nie są osłoną (bez kuloodpornych). */
 export function cpredVehicleWindows(

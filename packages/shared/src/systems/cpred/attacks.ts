@@ -66,6 +66,8 @@ import { hasCyberarm } from './cyberware.js';
 import type { VehicleWindowSide } from '../../chase.js';
 import {
   CPRED_VEHICLE_MOVING_MELEE_DV,
+  CPRED_VEHICLE_WHEEL_LABEL,
+  CPRED_VEHICLE_WHEEL_PENALTY,
   CPRED_VEHICLE_WEAK_SPOT_LABEL,
   CPRED_VEHICLE_WEAK_SPOT_PENALTY,
 } from './vehicles.js';
@@ -307,6 +309,13 @@ export interface CpredAttackRequest {
    * celem pole przepada po cichu, jak Celowanie w osłonę.
    */
   weakSpot?: boolean;
+  /**
+   * Celowanie w koło auta (zasada domowa 24.11): jak słaby punkt — pojedynczy
+   * strzał albo cios bronią białą, −8 — ale trafienie przestrzeliwuje koło
+   * zamiast bić w kadłub. Przepada po cichu, gdy auto nie ma już kół do
+   * przestrzelenia albo cel to nie auto; wygrywa ze słabym punktem.
+   */
+  wheel?: boolean;
 }
 
 /** The target's side, as the server measured and read it. */
@@ -350,7 +359,7 @@ export interface CpredAttackTarget {
    * punkt, a cios bronią białą zależy od tego, czy auto jedzie: w jadące
    * PT 13, w stojące trafia zawsze.
    */
-  vehicle?: { moving: boolean; window?: boolean };
+  vehicle?: { moving: boolean; window?: boolean; wheelsLeft?: number };
 }
 
 export type CpredAttackProblem =
@@ -434,6 +443,8 @@ export interface CpredAttackMeta {
   targetWindow?: VehicleWindowSide;
   /** Celowanie w słaby punkt pojazdu (s. 191): −8 w rzucie, obrażenia po OB ×2. */
   vehicleWeakSpot?: true;
+  /** Celowanie w koło (24.11): −8 w rzucie, trafienie przestrzeliwuje koło. */
+  vehicleWheel?: true;
   metres: number;
   /** „13–25 m", or null for melee and suppressive fire. */
   rangeLabel: string | null;
@@ -1002,13 +1013,15 @@ export function planCpredAttack(
       : undefined;
   // Słaby punkt pojazdu (s. 191): „pojedynczy strzał lub atak bronią białą”,
   // nie szyba i nie śrut (`noAim`). Poza tym pole przepada po cichu, jak wyżej.
-  const weakSpot =
-    request.weakSpot === true &&
+  const aimsAtCar =
     target.vehicle !== undefined &&
     target.vehicle.window !== true &&
     canAimInMode(mode) &&
     ammo?.noAim !== true;
-  const aimed = aimedAt !== undefined || weakSpot;
+  // Koło (24.11) — ta sama brama co słaby punkt, plus koło do przestrzelenia.
+  const wheel = request.wheel === true && aimsAtCar && (target.vehicle?.wheelsLeft ?? 0) > 0;
+  const weakSpot = request.weakSpot === true && aimsAtCar && !wheel;
+  const aimed = aimedAt !== undefined || weakSpot || wheel;
   const location: CpredHitLocation = aimedAt ? hitLocationForAim(aimedAt) : 'body';
 
   // „każdy … otrzymuje 3k6 obrażeń" — a shell's damage is the shell's, not the
@@ -1167,6 +1180,13 @@ export function planCpredAttack(
       kind: 'situational',
     });
   }
+  if (wheel) {
+    breakdown.push({
+      label: CPRED_VEHICLE_WHEEL_LABEL,
+      value: CPRED_VEHICLE_WHEEL_PENALTY,
+      kind: 'situational',
+    });
+  }
   if (modifier !== 0) {
     breakdown.push({ label: 'Modyfikator sytuacyjny', value: modifier, kind: 'situational' });
   }
@@ -1230,6 +1250,7 @@ export function planCpredAttack(
         ...(target.vehicleId !== undefined ? { targetVehicleId: target.vehicleId } : {}),
         ...(target.vehicleId !== undefined && target.window ? { targetWindow: target.window } : {}),
         ...(weakSpot ? { vehicleWeakSpot: true as const } : {}),
+        ...(wheel ? { vehicleWheel: true as const } : {}),
         metres: target.metres,
         rangeLabel: band ? rangeBandLabel(band) : null,
         dv: dvResult.dv,

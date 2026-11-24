@@ -248,6 +248,27 @@ describe('attackThreadSummary', () => {
     ]);
   });
 
+  it('strzał w koło (24.11): bez „pancerz zatrzymał cios”, skutek w plakietce', () => {
+    const summary = attackThreadSummary(attack(1, { damageRollId: 2 }), [
+      applied(3, {
+        sourceMessageId: 2,
+        targetName: 'Furgon',
+        targetVehicleId: 'sv1',
+        locationLabel: 'koło',
+        damageThrough: 0,
+        hpLost: 0,
+        woundLabel: 'Koło przestrzelone (1 z 4) — 0 mil/h, maks. 50 mil/h',
+      }),
+    ]);
+    expect(summary.effects).toEqual([
+      {
+        name: 'Furgon',
+        text: 'strzał w koło',
+        badges: ['Koło przestrzelone (1 z 4) — 0 mil/h, maks. 50 mil/h'],
+      },
+    ]);
+  });
+
   it('wybuch wylicza tych, którzy odskoczyli; ogień zaporowy — przygwożdżonych', () => {
     const blast = attackThreadSummary(
       attack(1, {

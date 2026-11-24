@@ -599,6 +599,14 @@ function VehicleHull({ vehicle, isGm }: { vehicle: SceneVehicleView; isGm: boole
           ).join(' · ')}
         </p>
       )}
+      {vehicle.wheels && vehicle.wheels.shot > 0 && (
+        <p
+          className="chase-menu-state chase-menu-warning"
+          title="Każde przestrzelone koło zabiera 50 mil/h z prędkości maksymalnej; naprawa wymienia opony"
+        >
+          Przestrzelone koła: {vehicle.wheels.shot} z {vehicle.wheels.total}
+        </p>
+      )}
       {vehicle.upgrades.length > 0 && (
         <p className="chase-menu-state">
           {vehicle.upgrades.join(', ')}

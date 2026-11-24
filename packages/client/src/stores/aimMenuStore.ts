@@ -28,13 +28,15 @@ export interface AimOffer {
   intent: AttackIntent;
   /**
    * W co mierzy strzał: figura (głowa, ręka, noga) albo auto na scenie
-   * pościgu (etap 65d1) — wtedy jedyną lokacją jest słaby punkt (s. 191).
+   * pościgu (etap 65d1) — wtedy słaby punkt (s. 191) albo koło (24.11).
    */
   target: AttackTargetRef;
   /** Punkt już wybrany dla tego strzału; brak znaczy zwykły strzał w korpus. */
   aimedAt?: CpredAimPoint;
   /** Słaby punkt pojazdu już wybrany dla tego strzału (65d1). */
   weakSpot?: boolean;
+  /** Koło auta już wybrane dla tego strzału (24.11). */
+  wheel?: boolean;
   /** Współrzędne klienta: okno staje przy kursorze, nie przy mapie. */
   x: number;
   y: number;

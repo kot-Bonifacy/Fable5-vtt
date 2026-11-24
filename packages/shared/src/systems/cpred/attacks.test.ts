@@ -773,6 +773,51 @@ describe('planCpredAttack — auto na scenie pościgu (etap 65d1)', () => {
     expect(person.ok && person.plan.attack.vehicleWeakSpot).toBeFalsy();
   });
 
+  it('koło (24.11): −8, cała Akcja, znacznik na karcie; wygrywa ze słabym punktem', () => {
+    const plain = planCpredAttack(
+      data,
+      registry,
+      { weaponRowId: weaponRow().id, mode: 'single' },
+      { row: weaponRow(), resolved: pistol },
+      moving,
+    );
+    const shot = planCpredAttack(
+      data,
+      registry,
+      { weaponRowId: weaponRow().id, mode: 'single', wheel: true, weakSpot: true },
+      { row: weaponRow(), resolved: pistol },
+      { ...moving, vehicle: { moving: true, wheelsLeft: 4 } },
+    );
+    expect(shot.ok && plain.ok).toBe(true);
+    if (!shot.ok || !plain.ok) return;
+    expect(shot.plan.modifierTotal).toBe(plain.plan.modifierTotal - 8);
+    expect(shot.plan.breakdown.some((row) => row.label === 'Celowanie w koło')).toBe(true);
+    expect(shot.plan.attack.vehicleWheel).toBe(true);
+    expect(shot.plan.attack.vehicleWeakSpot).toBeUndefined();
+    expect(shot.plan.attack.aimed).toBe(true);
+  });
+
+  it('koło przepada bez kół do przestrzelenia, przy szybie i ogniu ciągłym', () => {
+    const request = { weaponRowId: weaponRow().id, mode: 'single' as const, wheel: true };
+    const flat = planCpredAttack(
+      data,
+      registry,
+      request,
+      { row: weaponRow(), resolved: pistol },
+      { ...moving, vehicle: { moving: true, wheelsLeft: 0 } },
+    );
+    expect(flat.ok && flat.plan.attack.vehicleWheel).toBeFalsy();
+    expect(flat.ok && flat.plan.attack.aimed).toBe(false);
+    const pane = planCpredAttack(
+      data,
+      registry,
+      request,
+      { row: weaponRow(), resolved: pistol },
+      { ...moving, window: 'left', vehicle: { moving: true, window: true, wheelsLeft: 4 } },
+    );
+    expect(pane.ok && pane.plan.attack.vehicleWheel).toBeFalsy();
+  });
+
   it('cios bronią białą: w jadące auto PT 13, w stojące trafia zawsze (s. 191)', () => {
     const swing = (still: boolean) =>
       planCpredAttack(

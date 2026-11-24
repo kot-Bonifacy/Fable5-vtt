@@ -230,6 +230,22 @@ export interface DamageLogEntry {
   targetVehicleId?: string;
   /** Burta, której szyba oberwała zamiast kadłuba (65d1). */
   targetWindow?: string;
+  /**
+   * Trafienie w koło (zasada domowa 24.11): ile kół było i jest przestrzelonych
+   * i prędkość auta sprzed trafienia — „Cofnij” oddaje jedno i drugie. Kadłub
+   * nie traci wtedy PUK, więc wpis nie ma `hp`.
+   */
+  vehicleWheel?: {
+    before: number;
+    after: number;
+    total: number;
+    speedBefore: number;
+    /**
+     * Trafienie przed walką: prędkość startowa auta sprzed trafienia
+     * (`SceneVehicle.startSpeed`, `null` — ze sceny). Brak pola — w walce.
+     */
+    startSpeedBefore?: number | null;
+  };
   targetName: string;
   /** Sheet that took the damage; absent for statists and for redacted views. */
   characterId?: string | null;

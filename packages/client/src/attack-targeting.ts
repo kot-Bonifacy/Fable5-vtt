@@ -93,6 +93,8 @@ export interface AttackIntent {
   aimedAt?: CpredAimPoint;
   /** Celowanie w słaby punkt pojazdu (s. 191, etap 65d1). */
   weakSpot?: boolean;
+  /** Celowanie w koło auta (zasada domowa 24.11). */
+  wheel?: boolean;
   modifier?: number;
   /**
    * The table ruled that the target leaned out from behind the car (stage 16c).
@@ -227,6 +229,7 @@ export function planAttackPreview(
     mode: intent.mode,
     ...(intent.aimedAt ? { aimedAt: intent.aimedAt } : {}),
     ...(intent.weakSpot ? { weakSpot: true } : {}),
+    ...(intent.wheel ? { wheel: true } : {}),
     ...(intent.modifier ? { modifier: intent.modifier } : {}),
     ...(intent.ignoreCover ? { ignoreCover: true } : {}),
     ...(intent.thrown ? { thrown: true } : {}),
@@ -459,7 +462,11 @@ function vehicleAim(
       vehicleId: vehicle.id,
       ...(ref.window ? { window: ref.window } : {}),
       metres: metresForRules(metresBetween(origin, point, scene)),
-      vehicle: { moving, ...(ref.window ? { window: true } : {}) },
+      vehicle: {
+        moving,
+        ...(ref.window ? { window: true } : {}),
+        wheelsLeft: vehicle.wheels ? Math.max(0, vehicle.wheels.total - vehicle.wheels.shot) : 0,
+      },
     },
     point,
   };
@@ -586,6 +593,7 @@ export function loadAttackFor(intent: AttackIntent, target: string | AttackTarge
       intent,
       target: ref,
       ...(intent.weakSpot ? { weakSpot: true } : {}),
+      ...(intent.wheel ? { wheel: true } : {}),
     });
   }
 }

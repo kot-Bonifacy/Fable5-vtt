@@ -209,6 +209,7 @@ function repairDetail(vehicle: VehicleView): string {
   return [
     hp,
     quote.windows > 0 ? `szyby do wymiany: ${quote.windows}` : null,
+    quote.wheels > 0 ? `opony do wymiany: ${quote.wheels}` : null,
     `${band.label} (${band.time})`,
   ]
     .filter(Boolean)

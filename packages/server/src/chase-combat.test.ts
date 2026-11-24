@@ -422,6 +422,66 @@ describe('etap 65d1: ostrzał auta i pasażera', () => {
     expect((await repaired).vehicles.find((row) => row.id === car.id)?.status).toBe('racing');
   });
 
+  it('koło (24.11): przed walką −50 mil/h prędkości startowej i maksimum, „Cofnij” oddaje', async () => {
+    data(
+      await emitAck(gm, 'vehicle:update', { vehicleId: vehicle.id, patch: { system: { hp: 45 } } }),
+      'vehicle:update hp',
+    );
+    const before = await vehicleStats();
+    await built.prisma.sceneVehicle.update({ where: { id: car.id }, data: { startSpeed: 20 } });
+    const shot = await shoot({ targetVehicleId: car.id }, { wheel: true });
+    expect(shot.card).toMatchObject({ hit: true, targetVehicleId: car.id });
+    expect(shot.card?.system).toMatchObject({ vehicleWheel: true, aimed: true });
+    expect(shot.card?.system).not.toHaveProperty('vehicleWeakSpot');
+    const flat = waitForMatch<ChaseSyncBroadcast>(gm, 'chase:sync', (payload) =>
+      payload.vehicles.some((row) => row.id === car.id && row.wheels?.shot === 1),
+    );
+    const { entry, id } = await damage(shot.messageId!);
+    expect(entry).toMatchObject({
+      locationLabel: 'koło',
+      hpLost: 0,
+      vehicleWheel: { before: 0, after: 1, total: 4, speedBefore: 20, startSpeedBefore: 20 },
+    });
+    expect(entry.woundLabel).toMatch(/^Koło przestrzelone \(1 z 4\) — 50 mil\/h/);
+    expect(await vehicleStats()).toMatchObject({ hp: 45, wheelsShot: 1 });
+    const row = await built.prisma.sceneVehicle.findUniqueOrThrow({ where: { id: car.id } });
+    expect(row.startSpeed).toBe(10);
+    const view = (await flat).vehicles.find((entry) => entry.id === car.id)!;
+    expect(view.maxSpeed).toBe(before.move - 10);
+    expect(view.wheels).toEqual({ shot: 1, total: 4 });
+
+    const fixed = waitForMatch<ChaseSyncBroadcast>(gm, 'chase:sync', (payload) =>
+      payload.vehicles.some((entry) => entry.id === car.id && entry.wheels?.shot === 0),
+    );
+    expect((await emitAck(gm, 'damage:undo', { messageId: id })).ok).toBe(true);
+    expect((await fixed).vehicles.find((entry) => entry.id === car.id)?.maxSpeed).toBe(before.move);
+    expect(
+      (await built.prisma.sceneVehicle.findUniqueOrThrow({ where: { id: car.id } })).startSpeed,
+    ).toBe(20);
+  });
+
+  it('koło w walce: −50 mil/h prędkości trwałej, nie ponad nowe maksimum', async () => {
+    await built.prisma.scene.update({
+      where: { id: car.sceneId },
+      data: { chasePursuitSpeed: 20 },
+    });
+    await built.prisma.sceneVehicle.update({ where: { id: car.id }, data: { speed: 20 } });
+    const shot = await shoot({ targetVehicleId: car.id }, { wheel: true });
+    const { entry, id } = await damage(shot.messageId!);
+    expect(entry.vehicleWheel).toEqual({ before: 0, after: 1, total: 4, speedBefore: 20 });
+    expect(
+      (await built.prisma.sceneVehicle.findUniqueOrThrow({ where: { id: car.id } })).speed,
+    ).toBe(10);
+    expect((await emitAck(gm, 'damage:undo', { messageId: id })).ok).toBe(true);
+    expect(
+      (await built.prisma.sceneVehicle.findUniqueOrThrow({ where: { id: car.id } })).speed,
+    ).toBe(20);
+    await built.prisma.scene.update({
+      where: { id: car.sceneId },
+      data: { chasePursuitSpeed: null },
+    });
+  });
+
   it('własnego auta się nie ostrzeliwuje, a auta spoza pościgu gracz nie celuje', async () => {
     expect(
       (await emitAck(gm, 'vehicle:seat', { tokenId: shooterId, sceneVehicleId: car.id, seat: 2 }))

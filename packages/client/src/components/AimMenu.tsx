@@ -3,6 +3,7 @@ import {
   CPRED_AIMED_SHOT_PENALTY,
   CPRED_VEHICLE_WEAK_SPOT_LABEL,
   CPRED_VEHICLE_WEAK_SPOT_PENALTY,
+  CPRED_VEHICLE_WHEEL_PENALTY,
   CPRED_AIM_BODY_ICON,
   CPRED_AIM_POINTS,
   CPRED_AIM_POINT_ICONS,
@@ -11,6 +12,7 @@ import {
 } from '@vtt/shared';
 import { loadAttackFor } from '../attack-targeting.js';
 import { useAimMenuStore } from '../stores/aimMenuStore.js';
+import { useChaseStore } from '../stores/chaseStore.js';
 import { useRollStore } from '../stores/rollStore.js';
 import { HudIcon } from './HudIcon.js';
 
@@ -47,6 +49,11 @@ export function AimMenu() {
   // celować — okno schodzi razem z ładunkiem, bez własnego sprzątania.
   const loaded = useRollStore((s) => s.attack);
   const ref = useRef<HTMLDivElement | null>(null);
+  // Koła auta-celu (24.11): przycisk „Koło” tylko, gdy jest jeszcze co przestrzelić.
+  const targetCarId = offer?.target.kind === 'vehicle' ? offer.target.sceneVehicleId : null;
+  const wheels = useChaseStore((s) =>
+    targetCarId ? s.vehicles.find((entry) => entry.id === targetCarId)?.wheels : undefined,
+  );
 
   useEffect(() => {
     if (!offer) return;
@@ -105,15 +112,23 @@ export function AimMenu() {
     if (!point) close();
   }
 
-  /** Auto (65d1): słaby punkt albo zwykły strzał w kadłub. */
-  function aimVehicle(weakSpot: boolean) {
-    if (weakSpot === (shot.weakSpot === true)) {
+  /** Auto (65d1, 24.11): zwykły strzał w kadłub, słaby punkt albo koło. */
+  function aimVehicle(part: 'hull' | 'weakSpot' | 'wheel') {
+    const current = shot.wheel === true ? 'wheel' : shot.weakSpot === true ? 'weakSpot' : 'hull';
+    if (part === current) {
       close();
       return;
     }
-    const { weakSpot: _previous, ...bare } = shot.intent;
-    loadAttackFor(weakSpot ? { ...bare, weakSpot: true } : bare, shot.target);
-    if (!weakSpot) close();
+    const { weakSpot: _weak, wheel: _wheel, ...bare } = shot.intent;
+    loadAttackFor(
+      part === 'weakSpot'
+        ? { ...bare, weakSpot: true }
+        : part === 'wheel'
+          ? { ...bare, wheel: true }
+          : bare,
+      shot.target,
+    );
+    if (part === 'hull') close();
   }
 
   const left = Math.max(8, Math.min(offer.x + OFFSET, window.innerWidth - ESTIMATED_WIDTH));
@@ -126,29 +141,43 @@ export function AimMenu() {
       : Math.max(8, Math.min(offer.y + OFFSET, window.innerHeight - ESTIMATED_HEIGHT));
 
   if (shot.target.kind === 'vehicle') {
-    const on = shot.weakSpot === true;
+    const wheel = shot.wheel === true;
+    const weak = !wheel && shot.weakSpot === true;
+    const wheelsLeft = wheels ? wheels.total - wheels.shot : 0;
     return (
       <div ref={ref} className="aim-menu" style={{ left, top }}>
         <button
           type="button"
-          className={`aim-menu-point${on ? '' : ' is-on'}`}
-          aria-pressed={!on}
+          className={`aim-menu-point${weak || wheel ? '' : ' is-on'}`}
+          aria-pressed={!weak && !wheel}
           title="Bez celowania — strzał w kadłub, obrażenia minus OB kadłuba"
           aria-label="Bez celowania"
-          onClick={() => aimVehicle(false)}
+          onClick={() => aimVehicle('hull')}
         >
           <HudIcon name={CPRED_AIM_BODY_ICON} className="aim-menu-icon" />
         </button>
         <button
           type="button"
-          className={`aim-menu-point${on ? ' is-on' : ''}`}
-          aria-pressed={on}
-          title={`${CPRED_VEHICLE_WEAK_SPOT_LABEL} (${CPRED_VEHICLE_WEAK_SPOT_PENALTY}, cała Akcja) — opony, silnik, wlew paliwa: obrażenia, które przejdą przez OB, liczą się podwójnie`}
+          className={`aim-menu-point${weak ? ' is-on' : ''}`}
+          aria-pressed={weak}
+          title={`${CPRED_VEHICLE_WEAK_SPOT_LABEL} (${CPRED_VEHICLE_WEAK_SPOT_PENALTY}, cała Akcja) — silnik, wlew paliwa: obrażenia, które przejdą przez OB, liczą się podwójnie`}
           aria-label={CPRED_VEHICLE_WEAK_SPOT_LABEL}
-          onClick={() => aimVehicle(true)}
+          onClick={() => aimVehicle('weakSpot')}
         >
           <HudIcon name="aim-weak-spot" className="aim-menu-icon" />
         </button>
+        {(wheelsLeft > 0 || wheel) && (
+          <button
+            type="button"
+            className={`aim-menu-point${wheel ? ' is-on' : ''}`}
+            aria-pressed={wheel}
+            title={`Koło (${CPRED_VEHICLE_WHEEL_PENALTY}, cała Akcja) — trafienie przestrzeliwuje koło: auto zwalnia o 50 mil/h i traci 50 mil/h prędkości maksymalnej. Kadłub bez obrażeń`}
+            aria-label="Koło"
+            onClick={() => aimVehicle('wheel')}
+          >
+            <HudIcon name="aim-wheel" className="aim-menu-icon" />
+          </button>
+        )}
       </div>
     );
   }

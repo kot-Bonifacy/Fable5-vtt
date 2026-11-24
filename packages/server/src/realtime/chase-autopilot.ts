@@ -20,6 +20,7 @@ import {
   cpredVehicleWrecked,
   isChaseIntent,
   readCpredVehicle,
+  cpredVehicleTopSpeed,
   type CpredPilotBody,
 } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
@@ -196,7 +197,7 @@ export async function autopilotPlan(
       lengthSq: placed.vehicle.lengthSq,
       lane: chaseLaneOf(placed, settings.lanes, settings, frame),
       speed: Math.max(0, placed.speed),
-      maxSpeed: Math.max(0, stats.move),
+      maxSpeed: cpredVehicleTopSpeed(stats),
       raceBonus: placed.raceBonus,
       nitroMove,
     },

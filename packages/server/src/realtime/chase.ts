@@ -22,6 +22,7 @@ import {
   cpredVehicleDerived,
   cpredVehicleHasPlow,
   cpredVehicleUpgradeNames,
+  cpredVehicleWheels,
   cpredVehicleWindows,
   cpredVehicleWrecked,
   cpredManeuversFor,
@@ -30,6 +31,7 @@ import {
   cpredVehicleSpikesLeft,
   isChaseObstacleKind,
   readCpredVehicle,
+  cpredVehicleTopSpeed,
   readCpredTurn,
   CPRED_ACTION_NITRO,
   chaseBodyContains,
@@ -163,7 +165,7 @@ function toSceneVehicleView(
     started: row.started,
     control: motion.control,
     lane: chaseLaneOf(row, settings.lanes, settings, frame),
-    maxSpeed: Math.max(0, stats.move),
+    maxSpeed: cpredVehicleTopSpeed(stats),
     raceBonus: row.raceBonus,
     moved: round !== null && row.movedRound >= round,
     swerveReady: round !== null && row.swerveRound === round && row.movedRound < round,
@@ -178,6 +180,9 @@ function toSceneVehicleView(
     hpMax: derived.hpMax,
     armorSp: derived.hullSp,
     windows: cpredVehicleWindows(stats),
+    ...(cpredVehicleWheels(stats.kind) > 0
+      ? { wheels: { shot: stats.wheelsShot, total: cpredVehicleWheels(stats.kind) } }
+      : {}),
     upgrades: cpredVehicleUpgradeNames(stats),
     ramPlow: cpredVehicleHasPlow(stats),
     maneuvers: cpredManeuversFor(stats.kind).map(maneuverOption),
@@ -268,7 +273,7 @@ export function vehicleMotion(
   const speed =
     scene.chasePursuitSpeed !== null
       ? Math.max(0, row.speed)
-      : cpredStartSpeed(stats.move, row.startSpeed ?? scene.chaseTempo, {
+      : cpredStartSpeed(cpredVehicleTopSpeed(stats), row.startSpeed ?? scene.chaseTempo, {
           started: row.started,
           driven: control !== 'none',
           wrecked: cpredVehicleWrecked(stats),
@@ -332,7 +337,7 @@ export async function placedViews(
     ? await autopilotPlan(
         prisma,
         { ...pilotRow, scene },
-        active?.nitro ? Math.max(0, readCpredVehicle(pilotRow.vehicle.system).move) : 0,
+        active?.nitro ? cpredVehicleTopSpeed(readCpredVehicle(pilotRow.vehicle.system)) : 0,
       )
     : null;
   return rows.map((row) => {

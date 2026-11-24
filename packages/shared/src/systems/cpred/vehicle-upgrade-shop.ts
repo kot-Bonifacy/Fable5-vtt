@@ -159,6 +159,8 @@ export interface CpredVehicleRepairQuote {
   missingHp: number;
   /** Burty z utłuczoną szybą kuloodporną. */
   windows: number;
+  /** Przestrzelone koła (24.11) — opony w cenie, jak szyby. */
+  wheels: number;
   damage: CpredVehicleDamage;
   /** Cena przed targiem: katalogu albo lady (z mnożnikiem handlarza). */
   listed: number;
@@ -177,20 +179,27 @@ export function cpredVehicleRepairQuote(
 ): CpredVehicleRepairQuote | null {
   const missingHp = Math.max(0, cpredVehicleDerived(stats).hpMax - stats.hp);
   const windows = Object.keys(stats.windows).length;
-  if (missingHp === 0 && windows === 0) return null;
+  const wheels = stats.wheelsShot;
+  if (missingHp === 0 && windows === 0 && wheels === 0) return null;
   const catalog = CPRED_VEHICLE_REPAIR_PER_HP * Math.max(1, missingHp);
   const listed =
     options.priceMul === undefined ? catalog : Math.round((catalog * options.priceMul) / 100);
   return {
     missingHp,
     windows,
+    wheels,
     damage: cpredVehicleDamage(stats),
     listed,
     price: cpredHaggledPrice(listed, options.discount ?? 0),
   };
 }
 
-/** Auto po naprawie: pełne PUK (z ulepszeniami) i całe szyby. */
+/** Auto po naprawie: pełne PUK (z ulepszeniami), całe szyby i nowe opony. */
 export function cpredVehicleRepaired(stats: CpredVehicleStats): CpredVehicleStats {
-  return readCpredVehicle({ ...stats, hp: cpredVehicleDerived(stats).hpMax, windows: {} });
+  return readCpredVehicle({
+    ...stats,
+    hp: cpredVehicleDerived(stats).hpMax,
+    windows: {},
+    wheelsShot: 0,
+  });
 }

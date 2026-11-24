@@ -1,5 +1,22 @@
 # Dziennik sesji — archiwum
 
+### Sesja 21.11 (trzynasta) — zlecenie MG: kara do trafienia dla kierowcy jadącego auta
+
+**Zrobione (bez migracji; wdrożone 21.11):**
+
+- **Kara za kierownicą** (zasada domowa, decyzje MG z pytań): kierowca auta o prędkości powyżej 0
+  bez złącz interfejsu płaci przy ataku bronią dystansową w ręku i przy rzucie (granat, nóż)
+  **−1 za broń jednoręczną** („Za kierownicą”) i **−4 za dwuręczną** („Za kierownicą, broń
+  dwuręczna”) — nazwany wiersz w rozbiciu rzutu. **Odmowa broni dwuręcznej (`WHEEL_TWO_HANDED`)
+  zniknęła.** Auto, które stoi (0 mil/h), kary nie daje; złącza zdejmują całą karę; wręcz i broń
+  pokładowa bez kary. `shared`: `CpredAttackContext.drivingMoving`, `cpredDrivingAttackModifier`,
+  stałe `CPRED_DRIVING_*_PENALTY`; serwer: `drivesMovingByHand` (`chase-budget.ts`). Opis
+  w `decyzje-i-uproszczenia.md` (pościg), umowa `mapa` poprawiona.
+- Testy: `shared` 3285/3285 (nowy blok w `attacks.test.ts`), serwer `chase.test.ts`
+  + `attacks.test.ts` 102/102 (nowy przypadek prędkość / złącza / fotel), `tsc` trzech pakietów
+  i ESLint czyste. Pełnej suity serwera ani E2E nie puszczano; w przeglądarce nie oglądano (zmiana
+  bez UI — wiersz kary pokazuje istniejące rozbicie rzutu na czacie).
+
 ### Sesja 21.11 (dwunasta) — zlecenie MG: „Mistrz prostej” — tura kierowcy za brak Wyścigu w następnej rundzie
 
 **Zrobione (migracja `20261121220000_chase_straight_round`; wdrożone 21.11):**

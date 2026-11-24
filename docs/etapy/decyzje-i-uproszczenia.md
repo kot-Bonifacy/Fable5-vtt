@@ -9,6 +9,24 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Strzał w koło auta (24.11.2026, zlecenie MG — zasada domowa)
+
+Podręcznik koła zna tylko jako jeden z przykładów słabego punktu (s. 191: obrażenia po OB ×2).
+Od 24.11 koło jest osobnym celem w oknie Celowania przy aucie („Koło”, obok słabego punktu):
+
+- **Celowanie jak każde:** pojedynczy strzał albo cios bronią białą, −8 („Celowanie w koło”),
+  cała Akcja; nie przez szybę i nie śrutem. Cios w jadące auto — PT 13 jak przy słabym punkcie.
+- **Trafienie przestrzeliwuje jedno koło bez względu na OB i kości obrażeń** — kadłub nie
+  traci PUK. Kości obrażeń rzuca się z rozpędu (kubek woła je jak zawsze), ale nic nie liczą.
+- **Skutek:** auto od razu zwalnia o 50 mil/h (prędkość trwała w walce, prędkość startowa przed
+  walką) i na stałe traci 50 mil/h prędkości maksymalnej (najniżej 0). Kompakt (100 mil/h)
+  po dwóch kołach stoi.
+- **Koła:** samochód 4, motocykl 2; łódź, żyrokopter i statek powietrzny — żadnych (przycisku
+  nie ma). Ostatnie koło przestrzelone — przycisk znika.
+- **Naprawa** w warsztacie wymienia opony (w cenie jak szyby: same opony kosztują jak jeden PUK);
+  „Cofnij” na karcie obrażeń oddaje koło i prędkość. Słaby punkt nie wymienia już opon
+  w dymku — zostały silnik i wlew paliwa.
+
 ## Jazda w pościgu: prędkość, pasy i kadr (etap 72b1, 19.11.2026 — zastępuje tempo, dryf i budżet z 65c)
 
 Zasada domowa (decyzje MG z 15.11, projekt `etap-72-poscig-kokpit.md`). Podręcznik opisuje pościg

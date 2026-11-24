@@ -211,10 +211,20 @@ function hpText(entry: DamageLogEntry): string {
   return 'bez utraty PW';
 }
 
+/**
+ * Strzał w koło auta (zasada domowa 24.11): kości obrażeń o niczym nie
+ * decydują, kadłub nie traci PUK — skutek niesie sama plakietka `woundLabel`.
+ */
+export function isWheelShotEntry(entry: DamageLogEntry): boolean {
+  return entry.targetVehicleId !== undefined && entry.locationLabel === 'koło';
+}
+
 function effectOf(entry: DamageLogEntry): ThreadEffect {
   const stopped = entry.damageThrough === 0 && entry.bonusDamage === 0;
   const parts: string[] = [];
-  if (entry.ammo && entry.damageRolled === 0) {
+  if (isWheelShotEntry(entry)) {
+    parts.push('strzał w koło');
+  } else if (entry.ammo && entry.damageRolled === 0) {
     parts.push(entry.ammo.name);
   } else if (stopped) {
     parts.push(
@@ -225,7 +235,9 @@ function effectOf(entry: DamageLogEntry): ThreadEffect {
   } else {
     parts.push(`przebicie ${entry.damageThrough}`);
   }
-  if (!stopped || entry.hpLost > 0 || entry.hp) parts.push(hpText(entry));
+  if (!isWheelShotEntry(entry) && (!stopped || entry.hpLost > 0 || entry.hp)) {
+    parts.push(hpText(entry));
+  }
   const badges: string[] = [];
   if (entry.woundLabel) badges.push(entry.woundLabel);
   for (const injury of [entry.injury, entry.injuryExtra, entry.injuryMortal, entry.injuryAimed]) {

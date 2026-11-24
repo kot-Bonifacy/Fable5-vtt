@@ -44,6 +44,7 @@ import {
   nextTurn,
   readCpredTurn,
   readCpredVehicle,
+  cpredVehicleTopSpeed,
   sortCombatants,
   type CpredPedal,
 } from '@vtt/shared';
@@ -336,7 +337,7 @@ async function planDrive(
   order: DriveOrder,
 ): Promise<DrivePlan> {
   const stats = readCpredVehicle(placed.vehicle.system);
-  const maxSpeed = Math.max(0, stats.move);
+  const maxSpeed = cpredVehicleTopSpeed(stats);
   const { settings, frame } = chaseGeometry(placed.scene);
   const from = { x: placed.x, y: placed.y };
   const lane = chaseLaneOf(from, settings.lanes, settings, frame);
@@ -657,7 +658,7 @@ export const vehicleDriveEvent = defineEvent<VehicleDrivePayload, VehicleDriveRe
     if (await obstaclePendingFor(prisma, placed.id)) throw new RealtimeError('OBSTACLE_PENDING');
     const stats = readCpredVehicle(placed.vehicle.system);
     if (pedal) {
-      const problem = cpredPedalProblem(placed.speed, stats.move, pedal);
+      const problem = cpredPedalProblem(placed.speed, cpredVehicleTopSpeed(stats), pedal);
       if (problem) throw new RealtimeError(problem);
     }
 
@@ -754,7 +755,7 @@ export async function chaseTurnEnd(
   const pilot = await autopilotPlan(
     prisma,
     placed,
-    nitro ? Math.max(0, readCpredVehicle(placed.vehicle.system).move) : 0,
+    nitro ? cpredVehicleTopSpeed(readCpredVehicle(placed.vehicle.system)) : 0,
   );
   const order: DriveOrder = pilot
     ? {
@@ -885,7 +886,7 @@ export async function startChaseRound(
     if (wreck) wrecked.add(row.id);
     const control = motions.get(row.id)!.control;
     const speed = first
-      ? cpredStartSpeed(stats.move, row.startSpeed ?? scene.chaseTempo, {
+      ? cpredStartSpeed(cpredVehicleTopSpeed(stats), row.startSpeed ?? scene.chaseTempo, {
           started: row.started,
           driven: control !== 'none',
           wrecked: wreck,
@@ -894,7 +895,7 @@ export async function startChaseRound(
         ? 0
         : !row.started || control === 'none'
           ? cpredCoastSpeed(row.speed)
-          : Math.min(Math.max(0, stats.move), Math.max(0, row.speed));
+          : Math.min(cpredVehicleTopSpeed(stats), Math.max(0, row.speed));
     speeds.set(row.id, speed);
   }
 

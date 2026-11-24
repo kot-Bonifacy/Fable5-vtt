@@ -115,9 +115,8 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (21.11, 72g2: `shared` 3277 — 5 mniej niż
-  w 72f3, bo usunięto testy martwego kodu starej jazdy — serwer 1894, klient 527). Sumy
-  w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
+- Liczby testów — w notatce ostatniej sesji niżej (24.11 druga: `shared` 3299, serwer 1908,
+  klient 528). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
 
@@ -143,7 +142,7 @@ a nie do tego pliku.
 | `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach” | 46   | 16      |
 | `kosci`     | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG, wezwanie Wyścigu | 26   | 2       |
 | `tura`      | budżet Akcji i metrów, kolejka, trasa, ruch przez ściany, skok, walka z zauważenia, inicjatywa rzucona we własnej turze, pytanie MG o przekroczenie, Percepcja w drodze (z linią wzroku), ukryte figury, skradanie, kropki ataków, kierowca bez Biegu, Test jazdy w Akcji Ruchu, darmowa ręka MG, napis wiersza Akcji, taran raz na turę, spóźniona inicjatywa rundy 1, krok planera w jednym oku, „Następna tura” z widzianą turą, kierowca: Akcja Ruchu w `vehicle:drive` i hak końca tury, runda bez tury (Wyścig), kierowca bez metrów, pasek „Poza zasadami” (budżet, poza turą, wysiadka z jadącego auta) | 48   | 9       |
-| `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy | 57   | 8       |
+| `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy, strzał w koło i sufit prędkości (`cpredVehicleTopSpeed`) | 58   | 8       |
 | `statysta`  | figura z kartą, `statBlock`, Wartość bojowa, `token:stat` (tylko zmienione grupy), wzorce, pełna karta bez sześciu pól, rany każdej karty na żetonie | 20   | 3       |
 | `karta`     | strony i zakładki, panele, `sheet.css`, walidacja list, usuwanie przedmiotu, „Używane” i „Plecak”, czekanie na autozapis (`characterSaved`) | 13   | 12      |
 | `postac`    | kreator, PD i awanse, koszyk i cofanie awansów, Role i Zdolności, cyborgizacje, chrom zmieniający liczby, ekonomia, Test montażu gracza, pojazdy i Tabor, Tabor jako stan auta (`fleet.ts`), naprawa i montaż Technikiem (`repair-work.ts`), skutki Ulepszania na wierszu (`itemupgrade.ts`), Praca Twórcy (`fabrication.ts`), kriopompa (`cryo.ts`), Lojalność na zamknięciu sesji (`teamloyalty.ts`), zasoby narracyjne Ról (`role-records.ts`: fani, Pogłoski, publikacje, wezwania), pakiet Krawędziarza (`edgerunnerKits`, `kitPicks`), wybór Farmaceutyków (`pharmaPicks`), zamiana Roli MG (`gmSwap`), testy Ról w `52-role` | 69   | 3       |
@@ -160,6 +159,25 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 24.11 (druga) — zlecenie MG: strzał w koło auta
+
+**Zrobione (bez migracji — stan w `Vehicle.system.wheelsShot`; niewdrożone):**
+
+- **Celowanie w koło** (zasada domowa, `decyzje-i-uproszczenia.md` na górze): w oknie Celowania
+  przy aucie trzeci przycisk „Koło” (−8, cała Akcja). Trafienie przestrzeliwuje koło bez względu
+  na OB — kadłub bez PUK, auto od razu −50 mil/h (w walce prędkość trwała, przed walką prędkość
+  startowa) i −50 mil/h prędkości maksymalnej. Auto 4 koła, motocykl 2, reszta żadnych.
+  Menu auta: „Przestrzelone koła: N z M”; karta czatu „strzał w koło” z plakietką „Koło
+  przestrzelone (1 z 4) — 0 mil/h, maks. 50 mil/h”; „Cofnij” oddaje koło i prędkość; naprawa
+  w warsztacie wymienia opony. Umowa na górze `atak` (sufit prędkości tylko przez
+  `cpredVehicleTopSpeed`).
+- **Ikony:** koło dostało dawną sylwetkę opony (`hud/aim-wheel.svg`), słaby punkt — kanister
+  z game-icons.net (Delapouite, CC BY 3.0, `ATTRIBUTION.md`).
+- Testy: `shared` 3299, serwer 1908 (+2 w `chase-combat.test.ts`: przed walką i w walce), klient
+  528; `tsc` trzech pakietów czyste. Obejrzane w **Firefoksie** (gracz) tymczasowym E2E
+  `99-kolo` (nie w repo) na „Reklamacji”: okno z trzema przyciskami, trafienie w furgon 50 → 0 mil/h
+  (maks. 100 → 50), karta i menu auta, konsola bez błędów. Pełnej suity E2E nie puszczano.
 
 ### Sesja 24.11 — zlecenie MG: pościg po walce, wysiadka i zatrzymane auto zostające w tyle
 
@@ -188,20 +206,3 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
   E2E `48-poscig`: 36 zielonych + znany migający `t72g` (kubek „Inicjatywa +7”, pada też na
   `main` — `zaleglosci.md`); `t72g` osobno 2/2. Oglądane w **Firefoksie** (gracz) i Chromium (MG)
   zrzutami z E2E; płynności dojazdu na żywo nikt nie oglądał.
-
-### Sesja 21.11 (trzynasta) — zlecenie MG: kara do trafienia dla kierowcy jadącego auta
-
-**Zrobione (bez migracji; wdrożone 21.11):**
-
-- **Kara za kierownicą** (zasada domowa, decyzje MG z pytań): kierowca auta o prędkości powyżej 0
-  bez złącz interfejsu płaci przy ataku bronią dystansową w ręku i przy rzucie (granat, nóż)
-  **−1 za broń jednoręczną** („Za kierownicą”) i **−4 za dwuręczną** („Za kierownicą, broń
-  dwuręczna”) — nazwany wiersz w rozbiciu rzutu. **Odmowa broni dwuręcznej (`WHEEL_TWO_HANDED`)
-  zniknęła.** Auto, które stoi (0 mil/h), kary nie daje; złącza zdejmują całą karę; wręcz i broń
-  pokładowa bez kary. `shared`: `CpredAttackContext.drivingMoving`, `cpredDrivingAttackModifier`,
-  stałe `CPRED_DRIVING_*_PENALTY`; serwer: `drivesMovingByHand` (`chase-budget.ts`). Opis
-  w `decyzje-i-uproszczenia.md` (pościg), umowa `mapa` poprawiona.
-- Testy: `shared` 3285/3285 (nowy blok w `attacks.test.ts`), serwer `chase.test.ts`
-  + `attacks.test.ts` 102/102 (nowy przypadek prędkość / złącza / fotel), `tsc` trzech pakietów
-  i ESLint czyste. Pełnej suity serwera ani E2E nie puszczano; w przeglądarce nie oglądano (zmiana
-  bez UI — wiersz kary pokazuje istniejące rozbicie rzutu na czacie).

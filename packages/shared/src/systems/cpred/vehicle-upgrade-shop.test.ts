@@ -158,4 +158,10 @@ describe('naprawa w warsztacie', () => {
     const onlyGlass = readCpredVehicle({ ...fixed, windows: { front: 0 } });
     expect(cpredVehicleRepairQuote(onlyGlass)).toMatchObject({ missingHp: 0, listed: 50 });
   });
+
+  it('przestrzelone koła (24.11): opony kosztują jak jeden PUK, naprawa je wymienia', () => {
+    const flat = readCpredVehicle({ ...compact(), wheelsShot: 2 });
+    expect(cpredVehicleRepairQuote(flat)).toMatchObject({ missingHp: 0, wheels: 2, listed: 50 });
+    expect(cpredVehicleRepaired(flat).wheelsShot).toBe(0);
+  });
 });

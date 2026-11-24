@@ -836,6 +836,11 @@ export interface SceneVehicleView {
   armorSp: number;
   /** Szyby, które są osłoną (kuloodporne) — PW każdej burty; `null` = szyby nie chronią. */
   windows: Record<VehicleWindowSide, { hp: number; max: number }> | null;
+  /**
+   * Koła (zasada domowa 24.11): ile przestrzelonych z ilu — jawne jak PUK.
+   * Brak pola — pojazd bez kół (łódź, żyrokopter); w co celować, mówi `shot < total`.
+   */
+  wheels?: { shot: number; total: number };
   /** Nazwy ulepszeń do panelu auta — system liczy, rdzeń wypisuje. */
   upgrades: string[];
   /**

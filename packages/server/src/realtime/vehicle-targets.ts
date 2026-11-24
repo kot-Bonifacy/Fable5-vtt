@@ -5,6 +5,7 @@ import {
   chaseBodyNearestPoint,
   cpredEffectiveStats,
   cpredInterfaceLinkDodges,
+  cpredVehicleWheelsLeft,
   cpredVehicleWindows,
   isVehicleWindowSide,
   parseCharacterData,
@@ -100,7 +101,11 @@ export function vehicleAttackTarget(
     vehicleId: placed.id,
     ...(window ? { window } : {}),
     metres,
-    vehicle: { moving, ...(window ? { window: true } : {}) },
+    vehicle: {
+      moving,
+      ...(window ? { window: true } : {}),
+      wheelsLeft: cpredVehicleWheelsLeft(readCpredVehicle(placed.vehicle.system)),
+    },
   };
 }
 

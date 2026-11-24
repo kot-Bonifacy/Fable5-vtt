@@ -6,6 +6,7 @@ import {
   CPRED_HIT_LOCATION_LABELS,
   isCpredHitLocation,
 } from '@vtt/shared';
+import { isWheelShotEntry } from '../chat-attack-thread.js';
 import { applyDamage, expireTimedEffect, undoDamage } from '../socket.js';
 import { useTokenStore } from '../stores/tokenStore.js';
 import { useCoverStore } from '../stores/coverStore.js';
@@ -223,6 +224,8 @@ export function DamageRow({
   // obrażeń dają zawsze co najmniej 1, więc zero rzutu znaczy „nie rzucano”.
   const injuryOnly =
     entry.injury !== undefined && entry.damageRolled === 0 && entry.armorSp === 0 && !entry.armor;
+  // Strzał w koło auta (24.11): skutek mówi plakietka („Koło przestrzelone (1 z 4) — …”).
+  const wheelShot = isWheelShotEntry(entry);
   return (
     <div className={`chat-message chat-damage${entry.undone ? ' chat-damage--undone' : ''}`}>
       <div className="chat-message-meta">
@@ -247,19 +250,21 @@ export function DamageRow({
       </div>
       <div className="chat-damage-body">
         <span className="chat-damage-headline">
-          {injuryOnly
-            ? 'Rana krytyczna bez obrażeń'
-            : stopped
-              ? entry.barrierSp !== undefined && entry.barrierSp >= entry.damageRolled
-                ? `Bariera zatrzymała cios (${entry.damageRolled} obr., bariera OB ${entry.barrierSp})`
-                : `Pancerz zatrzymał cios (${entry.damageRolled} obr., ${
-                    entry.barrierSp ? `bariera OB ${entry.barrierSp}, ` : ''
-                  }OB ${entry.armorSp})`
-              : `Przebicie: ${entry.damageThrough} obr.${
-                  entry.doubled ? ` (×${entry.headMultiplier ?? 2} w głowę)` : ''
-                }`}
+          {wheelShot
+            ? 'Strzał w koło'
+            : injuryOnly
+              ? 'Rana krytyczna bez obrażeń'
+              : stopped
+                ? entry.barrierSp !== undefined && entry.barrierSp >= entry.damageRolled
+                  ? `Bariera zatrzymała cios (${entry.damageRolled} obr., bariera OB ${entry.barrierSp})`
+                  : `Pancerz zatrzymał cios (${entry.damageRolled} obr., ${
+                      entry.barrierSp ? `bariera OB ${entry.barrierSp}, ` : ''
+                    }OB ${entry.armorSp})`
+                : `Przebicie: ${entry.damageThrough} obr.${
+                    entry.doubled ? ` (×${entry.headMultiplier ?? 2} w głowę)` : ''
+                  }`}
         </span>
-        {!injuryOnly && (
+        {!injuryOnly && !wheelShot && (
           <span className="chat-damage-detail">
             rzut {entry.damageRolled}
             {/* Zasada domowa etapu 42b: siatka odejmuje swoje OB przed pancerzem

@@ -30,6 +30,7 @@ import {
   cpredVehicleSkillId,
   cpredVehicleWrecked,
   readCpredVehicle,
+  cpredVehicleTopSpeed,
 } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import type { Scene } from '../generated/prisma/client.js';
@@ -327,7 +328,7 @@ export async function restoreToChase(
   // W walce auto wjeżdża z prędkością: z pola okna albo prędkością pościgu
   // (trzyma się kadru) — bez tego rezerwa ze wzorca miałaby 0 i odpadła od razu.
   const pursuit = scene.chasePursuitSpeed;
-  const max = Math.max(0, readCpredVehicle(row.vehicle.system).move);
+  const max = cpredVehicleTopSpeed(readCpredVehicle(row.vehicle.system));
   const speed =
     pursuit === null
       ? undefined
@@ -369,7 +370,7 @@ export const chaseSetSpeedEvent = defineEvent<ChaseSetSpeedPayload, SceneVehicle
     if (placed.scene.chasePursuitSpeed !== null) {
       if (payload?.speed === null) throw new RealtimeError('BAD_REQUEST');
       if (cpredVehicleWrecked(stats)) throw new RealtimeError('VEHICLE_WRECKED');
-      const speed = Math.min(Math.max(0, stats.move), readSpeed(payload?.speed));
+      const speed = Math.min(cpredVehicleTopSpeed(stats), readSpeed(payload?.speed));
       await prisma.sceneVehicle.update({ where: { id: placed.id }, data: { speed } });
     } else {
       const startSpeed =

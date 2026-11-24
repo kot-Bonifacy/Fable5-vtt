@@ -24,6 +24,10 @@ import {
   cpredVehicleWindowHit,
   cpredVehicleWindows,
   cpredVehicleWrecked,
+  cpredVehicleTopSpeed,
+  cpredVehicleWheelHit,
+  cpredVehicleWheels,
+  cpredVehicleWheelsLeft,
 } from './vehicles.js';
 import {
   VEHICLE_ART,
@@ -395,6 +399,56 @@ describe('pojazd w pościgu (65c)', () => {
     expect(cpredDriverIncapable(['mortally-wounded'])).toBe(true);
     expect(cpredDriverIncapable(['unconscious'])).toBe(true);
     expect(cpredDriverIncapable(['prone'])).toBe(false);
+  });
+});
+
+describe('koła (zasada domowa 24.11)', () => {
+  it('auto ma 4 koła, motocykl 2, łódź i żyrokopter żadnych', () => {
+    expect(cpredVehicleWheels('car')).toBe(4);
+    expect(cpredVehicleWheels('motorcycle')).toBe(2);
+    expect(cpredVehicleWheels('boat')).toBe(0);
+    expect(cpredVehicleWheels('gyro')).toBe(0);
+  });
+
+  it('zapis przycina przestrzelone koła do liczby kół, brak pola to 0', () => {
+    expect(readCpredVehicle({ kind: 'car' }).wheelsShot).toBe(0);
+    expect(readCpredVehicle({ kind: 'car', wheelsShot: 9 }).wheelsShot).toBe(4);
+    expect(readCpredVehicle({ kind: 'motorcycle', wheelsShot: 3 }).wheelsShot).toBe(2);
+    expect(readCpredVehicle({ kind: 'boat', wheelsShot: 1 }).wheelsShot).toBe(0);
+  });
+
+  it('każde koło zabiera 50 mil/h (10 Ruchu) z prędkości maksymalnej, najniżej 0', () => {
+    expect(cpredVehicleTopSpeed({ move: 40, wheelsShot: 0 })).toBe(40);
+    expect(cpredVehicleTopSpeed({ move: 40, wheelsShot: 1 })).toBe(30);
+    expect(cpredVehicleTopSpeed({ move: 20, wheelsShot: 3 })).toBe(0);
+  });
+
+  it('trafienie: koło przestrzelone, prędkość −50 mil/h i nie ponad nową maksymalną', () => {
+    const car = readCpredVehicle({ kind: 'car', move: 40 });
+    expect(cpredVehicleWheelHit(car, 30)).toMatchObject({
+      wheelsBefore: 0,
+      wheelsAfter: 1,
+      wheels: 4,
+      speedBefore: 30,
+      speedAfter: 20,
+      topSpeed: 30,
+    });
+    // Pełny gaz: 40 − 10 = 30, sufit też 30.
+    expect(cpredVehicleWheelHit(car, 40)?.speedAfter).toBe(30);
+    // Wolno jadące auto staje, a nie cofa się.
+    expect(cpredVehicleWheelHit(car, 5)?.speedAfter).toBe(0);
+    const shredded = readCpredVehicle({ kind: 'car', move: 40, wheelsShot: 3 });
+    expect(cpredVehicleWheelHit(shredded, 10)).toMatchObject({ speedAfter: 0, topSpeed: 0 });
+    // Ostatnie koło przestrzelone — nie ma już w co celować.
+    const flat = readCpredVehicle({ kind: 'car', move: 40, wheelsShot: 4 });
+    expect(cpredVehicleWheelsLeft(flat)).toBe(0);
+    expect(cpredVehicleWheelHit(flat, 0)).toBeNull();
+  });
+
+  it('łata MG wymienia opony', () => {
+    const car = readCpredVehicle({ kind: 'car', wheelsShot: 2 });
+    const patched = cpredVehiclePatch(car, { wheelsShot: 0 });
+    expect(patched.ok && patched.stats.wheelsShot).toBe(0);
   });
 });
 
