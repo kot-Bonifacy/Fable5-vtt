@@ -10,6 +10,7 @@ import {
   cpredTemplateNetProgramIds,
   cpredTemplateNpcFinish,
   cpredTemplateProblems,
+  readCpredTemplateAssortment,
   readCpredTemplateContainer,
   readCpredTemplateNets,
   readCpredTemplateNpcExtras,
@@ -286,6 +287,50 @@ describe('część CP RED wzorca mapy (etap 66b)', () => {
   });
 });
 
+describe('format wzorca: sklep na karcie figury (24.11, „Hacienda Malcolma”)', () => {
+  const withShop = (figure: Record<string, unknown>) => {
+    const raw = mapTemplate();
+    raw.figures = [...raw.figures, figure as never];
+    return raw;
+  };
+  const shop = {
+    name: 'Handlarka',
+    x: 8.5,
+    y: 2.5,
+    merchant: { sign: 'Apteka', open: true, access: 'reach', priceMul: 120 },
+    system: { assortment: { base: 0, categories: { chems: 4 } } },
+  };
+
+  it('figura niesie ustawienia sklepu, a moduł CP RED — asortyment z kompendium', () => {
+    const template = readSceneTemplate(withShop(shop), 'hala')!;
+    const figure = template.figures.find((row) => row.name === 'Handlarka')!;
+    expect(figure.merchant).toEqual({ sign: 'Apteka', open: true, access: 'reach', priceMul: 120 });
+    expect(readCpredTemplateAssortment(figure.system)).toEqual({
+      base: 0,
+      categories: { chems: 4 },
+    });
+    expect(template.figures.find((row) => row.name === 'Strażnik')!.merchant).toBeNull();
+    expect(cpredTemplateProblems(template)).toEqual([]);
+  });
+
+  it('zły sklep albo sklep na figurze urządzenia odrzuca cały wzorzec', () => {
+    expect(readSceneTemplate(withShop({ ...shop, merchant: { priceMul: 0 } }), 'hala')).toBeNull();
+    expect(readSceneTemplate(withShop({ ...shop, merchant: 'tak' }), 'hala')).toBeNull();
+    expect(readSceneTemplate(withShop({ ...shop, glyph: 'turret' }), 'hala')).toBeNull();
+  });
+
+  it('krzywy asortyment i asortyment bez sklepu to problemy wzorca z repo', () => {
+    const bad = readSceneTemplate(
+      withShop({ ...shop, system: { assortment: { base: 9 } } }),
+      'hala',
+    )!;
+    expect(readCpredTemplateAssortment(bad.figures.at(-1)!.system)).toBeNull();
+    expect(cpredTemplateProblems(bad)).toEqual(['figura Handlarka: zły asortyment']);
+    const lonely = readSceneTemplate(withShop({ ...shop, merchant: undefined }), 'hala')!;
+    expect(cpredTemplateProblems(lonely)).toEqual(['figura Handlarka: asortyment bez sklepu']);
+  });
+});
+
 describe('wzorce map w data/public/scenes (etap 66b)', () => {
   const root = resolve(import.meta.dirname, '../../../data/public/scenes');
   const ids = readdirSync(root, { withFileTypes: true })
@@ -389,6 +434,52 @@ describe('wzorce map w data/public/scenes (etap 66b)', () => {
       net!.floors[at]!.devices.map((device) => device.zone ?? device.wall ?? device.figure);
     expect(wired(2)).toEqual(['wiezyczka']);
     expect(wired(3)).toEqual(['podloga', 'drzwi-gabinetu']);
+  });
+
+  it('hacienda Malcolma: 46 odcinków ze sceny MG, sklep Jannet, obrona za LOD-em na PT 12, haki tylko z komputera', () => {
+    const raw: unknown = JSON.parse(
+      readFileSync(join(root, 'hacienda-malcolma', 'scene.json'), 'utf8'),
+    );
+    const template = readSceneTemplate(raw, 'hacienda-malcolma')!;
+    expect(template.scene).toMatchObject({ dark: true, playerMove: 'explore' });
+    expect(template.walls).toHaveLength(46);
+    const count = (kind: string) => template.walls.filter((wall) => wall.kind === kind).length;
+    expect([count('wall'), count('door'), count('window'), count('barrier')]).toEqual([
+      19, 6, 7, 14,
+    ]);
+    // Jannet bez cyfry w imieniu, ze sklepem; Malcolm — Fixer bez sklepu.
+    const jannet = template.figures.find((figure) => figure.key === 'jannet')!;
+    expect(jannet.name).toBe('Jannet');
+    expect(jannet.merchant).toMatchObject({ open: true, access: 'reach' });
+    expect(readCpredTemplateAssortment(jannet.system)).toEqual({
+      base: 0,
+      categories: { chems: 4 },
+    });
+    const malcolm = template.figures.find((figure) => figure.key === 'malcolm')!;
+    expect(malcolm.merchant).toBeNull();
+    expect(template.figures.every((figure) => figure.disposition === 'neutral')).toBe(true);
+
+    const [house, computer] = readCpredTemplateNets(template.system);
+    // Kamery na PT 8 dla każdego netrunnera, obrona dopiero za Czarnym LOD-em na PT 12.
+    const ice = house!.floors.findIndex((floor) => floor.kind === 'ice');
+    expect(house!.floors.slice(0, ice).every((floor) => floor.dv === 8)).toBe(true);
+    expect(house!.floors.slice(ice + 1).every((floor) => floor.dv === 12)).toBe(true);
+    const offAtStart = house!.floors.flatMap((floor) =>
+      floor.devices.filter((device) => !device.on).map((device) => device.figure),
+    );
+    expect(offAtStart).toHaveLength(6);
+    expect(offAtStart).not.toContain('wiez-gabinet');
+    // Haki: plik z podwójnymi księgami tylko w Sieci komputera, za hasłem i LOD-em.
+    expect(computer!.floors.map((floor) => floor.kind)).toEqual([
+      'password',
+      'ice',
+      'file',
+      'file',
+    ]);
+    expect(computer!.floors[2]!.notes).toMatch(/Valentinos/);
+    expect(
+      template.accessPoints.filter((point) => point.net === 'komputer').map((point) => point.name),
+    ).toEqual(['Komputer Malcolma']);
   });
 });
 

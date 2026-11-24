@@ -837,3 +837,125 @@ describe('etap 66e: „Po zamknięciu” — światła, zamki, strefa w Sieci, p
     expect(sync.notes).toEqual([]);
   });
 });
+
+describe('24.11: „Hacienda Malcolma” — fixer, sklep Jannet, dwie Sieci i wieżyczki w trybie gościa', () => {
+  it('staje na próbce bez braków: Jannet ma sklep z lekami i dragami, wieżyczki fasady śpią, gracz nie widzi haków', async () => {
+    const gm = await connect(gmCookie);
+    const shops = waitForMatch(gm, 'merchant:shops', () => true);
+    const result = data(
+      await emitAck<SceneTemplateCreateResult>(gm, 'scene:from-template', {
+        templateId: 'hacienda-malcolma',
+      }),
+      'from-template',
+    );
+    expect(result.missing).toEqual([]);
+    // Nowy sklep idzie od razu na listę sklepów kampanii.
+    await shops;
+    const sceneId = result.sceneId;
+
+    // Ściany 1:1 ze sceny MG na VPS (19 ścian, 6 drzwi, 7 okien, 14 barier mebli), cztery zamki.
+    const walls = await built.prisma.wall.findMany({ where: { sceneId } });
+    expect(walls).toHaveLength(46);
+    const locked = walls.filter((wall) => wall.locked);
+    expect(locked.map((wall) => (JSON.parse(wall.lockRule!) as { dv: number }).dv).sort()).toEqual([
+      13, 13, 15, 17,
+    ]);
+    expect(locked.every((wall) => wall.netControlled && !wall.open)).toBe(true);
+
+    const tokens = await built.prisma.token.findMany({
+      where: { sceneId },
+      include: { character: true },
+    });
+    const jannet = tokens.find((token) => token.name === 'Jannet')!;
+    const merchant = await built.prisma.merchant.findUniqueOrThrow({
+      where: { characterId: jannet.characterId! },
+    });
+    expect(merchant).toMatchObject({
+      campaignId,
+      sign: 'Apteczka Jannet',
+      open: true,
+      access: 'reach',
+      priceMul: 100,
+      buyBackPct: 50,
+      cashInfinite: false,
+    });
+    expect(JSON.parse(merchant.assortment!)).toEqual({ base: 0, categories: { chems: 4 } });
+    // Malcolm daje zlecenia, ale nie handluje.
+    const malcolm = tokens.find((token) => token.name === 'Malcolm')!;
+    expect(
+      await built.prisma.merchant.count({ where: { characterId: malcolm.characterId! } }),
+    ).toBe(0);
+    expect(tokens.every((token) => token.disposition !== 'hostile')).toBe(true);
+
+    // Dwie Sieci: domowa (domofon i kuchnia) i komputer Malcolma (tylko biurko).
+    const points = await built.prisma.netAccessPoint.findMany({ where: { sceneId } });
+    expect(points.map((point) => point.name).sort()).toEqual([
+      'Domofon przy wejściu',
+      'Komputer Malcolma',
+      'Terminal w kuchni',
+    ]);
+    const computer = points.find((point) => point.name === 'Komputer Malcolma')!;
+    const home = points.find((point) => point.name === 'Domofon przy wejściu')!;
+    expect(computer.architectureId).not.toBe(home.architectureId);
+    const house = await built.prisma.netArchitecture.findUniqueOrThrow({
+      where: { id: home.architectureId! },
+    });
+    // Tryb gościa: sześć wieżyczek fasady wyłączonych w Sieci, sufitowa w gabinecie włączona.
+    const runtime = JSON.parse(house.runtime) as { devices: { deviceId: string; on: boolean }[] };
+    const off = runtime.devices.filter((device) => !device.on).map((device) => device.deviceId);
+    expect(off).toHaveLength(6);
+    expect(off).not.toContain('tpl-wiez-gabinet');
+    const floors = (
+      JSON.parse(house.data) as {
+        branches: { floors: { kind: string; label: string; dv?: number }[] }[];
+      }
+    ).branches[0]!.floors;
+    expect(floors.filter((floor) => floor.dv === 12).map((floor) => floor.label)).toEqual([
+      'Hasło: tryb obronny',
+      'Obrona: podjazd',
+      'Obrona: taras',
+      'Gabinet',
+      'Instalacje',
+    ]);
+
+    // Obszary straży: siedem, PW na figurach wieżyczek; gabinet ukryty.
+    const zones = await built.prisma.defenseZone.findMany({ where: { sceneId } });
+    expect(zones).toHaveLength(7);
+    expect(zones.every((zone) => zone.tokenId !== null && zone.armed)).toBe(true);
+    expect(zones.find((zone) => zone.name === 'Straż gabinetu')!.hidden).toBe(true);
+
+    // Sejf w gabinecie: klucz w plecaku Malcolma.
+    const sheetOf = (name: string) =>
+      JSON.parse(
+        tokens.find((token) => token.name === name)!.character!.data,
+      ) as CpredCharacterData;
+    const safe = sheetOf('Sejf Malcolma');
+    expect(safe.container).toMatchObject({ lock: 'locked', dv: 17 });
+    expect(safe.eddies).toBe(3000);
+    expect(sheetOf('Malcolm').gear.find((row) => row.key)).toMatchObject({
+      key: safe.container!.keyId,
+    });
+
+    // Kanarek: gracz nie dostaje haków, ukrytych urządzeń, sejfu ani notatek MG.
+    const player = await connect(playerCookie);
+    const activated = waitForMatch(player, 'scene:activate', () => true);
+    await emitAck(gm, 'scene:activate', { sceneId });
+    await activated;
+    const { sync } = await connectWithSync(playerCookie);
+    expect(sync.scene?.id).toBe(sceneId);
+    const seen = JSON.stringify(sync);
+    for (const secret of [
+      'Wieżyczka sufitowa',
+      'Kamera — gabinet',
+      'Straż gabinetu',
+      'Sejf Malcolma',
+      'Terminal w kuchni',
+      'podwójne księgi',
+      'Valentinos',
+      'lockRule',
+    ]) {
+      expect(seen.includes(secret), secret).toBe(false);
+    }
+    expect(sync.notes).toEqual([]);
+  });
+});

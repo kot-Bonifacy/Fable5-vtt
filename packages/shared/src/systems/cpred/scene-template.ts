@@ -20,6 +20,7 @@ import {
   type CpredVehicleUpgradeId,
 } from './vehicles.js';
 import type { VehicleEntry } from './compendium.js';
+import { readCpredAssortmentPatch, type CpredMerchantAssortment } from './assortment.js';
 import { CHECK_CALL_DV_MAX, CHECK_CALL_DV_MIN } from '../../checks.js';
 import { isContainerLock, type ContainerLock } from '../../containers.js';
 import type { SceneTemplate } from '../../scene-templates.js';
@@ -262,6 +263,21 @@ export function cpredTemplateNpcFinish(
     statBlock,
     ...(extras.eddies > 0 ? { eddies: extras.eddies } : {}),
   };
+}
+
+/* ───────────── NPC: asortyment sklepu (24.11, „Hacienda Malcolma”) ───────────── */
+
+/**
+ * Asortyment z kompendium sklepu figury (`system.assortment`, zapis jak
+ * `merchant:config` — `{ base, categories }`). Sam sklep (szyld, otwarty,
+ * zasięg, ceny) to rdzeniowe `figures[].merchant`; bez niego asortyment nic
+ * nie znaczy. Brak albo zły kształt — `null` (półka to sama karta); ścisłości
+ * pilnuje {@link cpredTemplateProblems}.
+ */
+export function readCpredTemplateAssortment(raw: unknown): CpredMerchantAssortment | null {
+  const input = isObj(raw) ? raw : {};
+  if (input.assortment === undefined || input.assortment === null) return null;
+  return readCpredAssortmentPatch(input.assortment) ?? null;
 }
 
 /* ───────────────────────── Sieć (etap 66b) ───────────────────────── */
@@ -726,6 +742,15 @@ export function cpredTemplateProblems(template: SceneTemplate): string[] {
         problems.push(`${where}: obszar straży podpięty do węzła jako urządzenie`);
       }
     }
+  }
+  for (const figure of template.figures) {
+    const raw = isObj(figure.system) ? figure.system : {};
+    if (raw.assortment === undefined) continue;
+    const where = `figura ${figure.key ?? figure.name}`;
+    if (raw.assortment !== null && readCpredAssortmentPatch(raw.assortment) === undefined) {
+      problems.push(`${where}: zły asortyment`);
+    }
+    if (figure.merchant === null) problems.push(`${where}: asortyment bez sklepu`);
   }
   for (const container of template.containers) {
     const where = `pojemnik ${container.name}`;

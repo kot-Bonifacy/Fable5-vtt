@@ -1,0 +1,1821 @@
+{
+  "schemaVersion": 1,
+  "name": "Hacienda Malcolma",
+  "category": "examples",
+  "description": "Willa fixera Malcolma nocą: tu drużyna dostaje zlecenia, a Jannet, jego żona, sprzedaje leki i dragi przy jacuzzi. Na komputerze w gabinecie leżą dowody, że Malcolm okrada Valentinos — gotowy szantaż. Obrona to wyłącznie automaty: wieżyczki w trybie gościa, sufitowa w gabinecie i kamery, wszystko w Sieci; kamery zgasi każdy netrunner, obronę i gabinet — tylko zaawansowany (PT 12 za Czarnym LOD-em).",
+  "scene": {
+    "kind": "map",
+    "backgroundUrl": "/public/scenes/hacienda-malcolma/map.webp",
+    "backgroundWidth": 1470,
+    "backgroundHeight": 1070,
+    "width": 1470,
+    "height": 1070,
+    "gridSizePx": 44.545455,
+    "gridOffsetX": 0,
+    "gridOffsetY": 0,
+    "gridVisible": true,
+    "gridPlayers": false,
+    "metersPerSquare": 2,
+    "visibility": "dynamic",
+    "dark": true,
+    "darkSightM": 4,
+    "explore": true,
+    "partySight": false,
+    "playerMove": "explore",
+    "ambience": "none",
+    "spawn": {
+      "x": 6.5,
+      "y": 23.5
+    }
+  },
+  "figures": [
+    {
+      "key": "malcolm",
+      "name": "Malcolm",
+      "x": 10.5,
+      "y": 12.5,
+      "facing": 45,
+      "disposition": "neutral",
+      "portrait": "16.webp",
+      "system": {
+        "roleId": "fixer",
+        "roleRank": 4,
+        "stats": {
+          "int": 8,
+          "ref": 6,
+          "dex": 6,
+          "tech": 3,
+          "cool": 6,
+          "will": 5,
+          "luck": 8,
+          "move": 7,
+          "body": 5,
+          "emp": 6
+        },
+        "hpMax": 35,
+        "skills": {
+          "athletics": 4,
+          "brawling": 3,
+          "concentration": 2,
+          "conversation": 6,
+          "education": 2,
+          "evasion": 4,
+          "first-aid": 2,
+          "human-perception": 6,
+          "language": 4,
+          "local-expert": 5,
+          "perception": 2,
+          "persuasion": 2,
+          "stealth": 2,
+          "bribery": 6,
+          "business": 6,
+          "forgery": 6,
+          "handgun": 6,
+          "pick-lock": 6,
+          "streetwise": 6,
+          "trading": 6
+        },
+        "weapons": [
+          [
+            "weapon.very-heavy-pistol",
+            "weapon.zgrzyt-9"
+          ],
+          [
+            "weapon.heavy-pistol",
+            "weapon.zgrzyt-9"
+          ],
+          [
+            "weapon.light-melee",
+            "weapon.szpon"
+          ]
+        ],
+        "armorBody": [
+          "armor.light-armorjack",
+          "armor.kurtka-warsztatowa"
+        ],
+        "eddies": 600,
+        "gear": [
+          {
+            "name": "Zegarek z przyciskiem paniki",
+            "notes": "Jedna Akcja Malcolma: willa przechodzi w tryb obronny (MG włącza wieżyczki „⏻ Włącz w Sieci”, zamyka drzwi). Zdjęty z ręki albo zhakowany — nic nie robi."
+          },
+          {
+            "name": "Agent z kontaktami",
+            "notes": "Lista ludzi, którym Malcolm daje robotę, i numery do Valentinos. Bez dostępu do kont — ten jest tylko na komputerze w gabinecie."
+          }
+        ]
+      }
+    },
+    {
+      "key": "jannet",
+      "name": "Jannet",
+      "x": 30.5,
+      "y": 12.5,
+      "facing": 180,
+      "disposition": "neutral",
+      "portrait": "47.webp",
+      "merchant": {
+        "sign": "Apteczka Jannet",
+        "open": true,
+        "access": "reach",
+        "betweenSessions": false,
+        "priceMul": 100,
+        "buyBackPct": 50,
+        "cashInfinite": false
+      },
+      "system": {
+        "roleId": "medtech",
+        "roleRank": 3,
+        "stats": {
+          "int": 6,
+          "ref": 5,
+          "dex": 6,
+          "tech": 7,
+          "cool": 6,
+          "will": 5,
+          "luck": 5,
+          "move": 6,
+          "body": 5,
+          "emp": 7
+        },
+        "hpMax": 35,
+        "skills": {
+          "first-aid": 6,
+          "paramedic": 5,
+          "human-perception": 6,
+          "conversation": 5,
+          "persuasion": 5,
+          "trading": 6,
+          "streetwise": 5,
+          "business": 4,
+          "education": 5,
+          "perception": 5,
+          "evasion": 4,
+          "handgun": 4,
+          "resist-torture-drugs": 6,
+          "wardrobe-style": 6
+        },
+        "eddies": 4500,
+        "assortment": {
+          "base": 0,
+          "categories": {
+            "chems": 4
+          }
+        }
+      }
+    },
+    {
+      "key": "wiez-front-l",
+      "name": "Wieżyczka — wejście, lewa",
+      "x": 12.6,
+      "y": 19.6,
+      "glyph": "turret",
+      "facing": 180,
+      "disposition": "neutral",
+      "hidden": false,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 6,
+          "dex": 6,
+          "tech": 3,
+          "cool": 6,
+          "will": 4,
+          "luck": 0,
+          "move": 1,
+          "body": 5,
+          "emp": 1
+        },
+        "hpMax": 25,
+        "skills": {
+          "perception": 5
+        },
+        "statBlock": {
+          "combatValue": 14
+        },
+        "weapons": [
+          [
+            "weapon.submachine-gun",
+            "weapon.zardzewiak"
+          ]
+        ],
+        "armorBody": [
+          "armor.light-armorjack",
+          "armor.kurtka-warsztatowa"
+        ]
+      }
+    },
+    {
+      "key": "wiez-front-p",
+      "name": "Wieżyczka — wejście, prawa",
+      "x": 16.4,
+      "y": 19.6,
+      "glyph": "turret",
+      "facing": 180,
+      "disposition": "neutral",
+      "hidden": false,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 6,
+          "dex": 6,
+          "tech": 3,
+          "cool": 6,
+          "will": 4,
+          "luck": 0,
+          "move": 1,
+          "body": 5,
+          "emp": 1
+        },
+        "hpMax": 25,
+        "skills": {
+          "perception": 5
+        },
+        "statBlock": {
+          "combatValue": 14
+        },
+        "weapons": [
+          [
+            "weapon.submachine-gun",
+            "weapon.zardzewiak"
+          ]
+        ],
+        "armorBody": [
+          "armor.light-armorjack",
+          "armor.kurtka-warsztatowa"
+        ]
+      }
+    },
+    {
+      "key": "wiez-ne",
+      "name": "Wieżyczka — narożnik północny",
+      "x": 24.3,
+      "y": 2.6,
+      "glyph": "turret",
+      "facing": 45,
+      "disposition": "neutral",
+      "hidden": false,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 6,
+          "dex": 6,
+          "tech": 3,
+          "cool": 6,
+          "will": 4,
+          "luck": 0,
+          "move": 1,
+          "body": 5,
+          "emp": 1
+        },
+        "hpMax": 25,
+        "skills": {
+          "perception": 5
+        },
+        "statBlock": {
+          "combatValue": 14
+        },
+        "weapons": [
+          [
+            "weapon.submachine-gun",
+            "weapon.zardzewiak"
+          ]
+        ],
+        "armorBody": [
+          "armor.light-armorjack",
+          "armor.kurtka-warsztatowa"
+        ]
+      }
+    },
+    {
+      "key": "wiez-taras-w",
+      "name": "Wieżyczka — taras, zachód",
+      "x": 2.7,
+      "y": 4.6,
+      "glyph": "turret",
+      "facing": 315,
+      "disposition": "neutral",
+      "hidden": false,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 6,
+          "dex": 6,
+          "tech": 3,
+          "cool": 6,
+          "will": 4,
+          "luck": 0,
+          "move": 1,
+          "body": 5,
+          "emp": 1
+        },
+        "hpMax": 25,
+        "skills": {
+          "perception": 5
+        },
+        "statBlock": {
+          "combatValue": 14
+        },
+        "weapons": [
+          [
+            "weapon.submachine-gun",
+            "weapon.zardzewiak"
+          ]
+        ],
+        "armorBody": [
+          "armor.light-armorjack",
+          "armor.kurtka-warsztatowa"
+        ]
+      }
+    },
+    {
+      "key": "wiez-taras-s",
+      "name": "Wieżyczka — taras, środek",
+      "x": 6.1,
+      "y": 4.5,
+      "glyph": "turret",
+      "facing": 0,
+      "disposition": "neutral",
+      "hidden": false,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 6,
+          "dex": 6,
+          "tech": 3,
+          "cool": 6,
+          "will": 4,
+          "luck": 0,
+          "move": 1,
+          "body": 5,
+          "emp": 1
+        },
+        "hpMax": 25,
+        "skills": {
+          "perception": 5
+        },
+        "statBlock": {
+          "combatValue": 14
+        },
+        "weapons": [
+          [
+            "weapon.submachine-gun",
+            "weapon.zardzewiak"
+          ]
+        ],
+        "armorBody": [
+          "armor.light-armorjack",
+          "armor.kurtka-warsztatowa"
+        ]
+      }
+    },
+    {
+      "key": "wiez-taras-e",
+      "name": "Wieżyczka — taras, wschód",
+      "x": 9.6,
+      "y": 4.5,
+      "glyph": "turret",
+      "facing": 0,
+      "disposition": "neutral",
+      "hidden": false,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 6,
+          "dex": 6,
+          "tech": 3,
+          "cool": 6,
+          "will": 4,
+          "luck": 0,
+          "move": 1,
+          "body": 5,
+          "emp": 1
+        },
+        "hpMax": 25,
+        "skills": {
+          "perception": 5
+        },
+        "statBlock": {
+          "combatValue": 14
+        },
+        "weapons": [
+          [
+            "weapon.submachine-gun",
+            "weapon.zardzewiak"
+          ]
+        ],
+        "armorBody": [
+          "armor.light-armorjack",
+          "armor.kurtka-warsztatowa"
+        ]
+      }
+    },
+    {
+      "key": "wiez-gabinet",
+      "name": "Wieżyczka sufitowa — gabinet",
+      "x": 24.6,
+      "y": 3.6,
+      "glyph": "turret",
+      "facing": 135,
+      "disposition": "neutral",
+      "hidden": true,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 6,
+          "dex": 6,
+          "tech": 3,
+          "cool": 6,
+          "will": 4,
+          "luck": 0,
+          "move": 1,
+          "body": 5,
+          "emp": 1
+        },
+        "hpMax": 25,
+        "skills": {
+          "perception": 5,
+          "stealth": 9
+        },
+        "statBlock": {
+          "combatValue": 14
+        },
+        "weapons": [
+          [
+            "weapon.assault-rifle",
+            "weapon.grzechotnik"
+          ]
+        ],
+        "armorBody": [
+          "armor.light-armorjack",
+          "armor.kurtka-warsztatowa"
+        ]
+      }
+    },
+    {
+      "key": "dron",
+      "name": "Dron naziemny",
+      "x": 18.3,
+      "y": 6.7,
+      "glyph": "drone",
+      "facing": 270,
+      "disposition": "neutral",
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 6,
+          "dex": 6,
+          "tech": 3,
+          "cool": 5,
+          "will": 4,
+          "luck": 0,
+          "move": 4,
+          "body": 6,
+          "emp": 1
+        },
+        "hpMax": 30,
+        "skills": {
+          "perception": 6
+        },
+        "statBlock": {
+          "combatValue": 12
+        },
+        "weapons": [
+          [
+            "weapon.heavy-submachine-gun",
+            "weapon.zardzewiak"
+          ]
+        ]
+      }
+    },
+    {
+      "key": "kam-front",
+      "name": "Kamera — wejście",
+      "x": 13.5,
+      "y": 19.4,
+      "glyph": "camera",
+      "facing": 180,
+      "visionRange": 20,
+      "disposition": "neutral",
+      "hidden": true,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 1,
+          "dex": 2,
+          "tech": 1,
+          "cool": 1,
+          "will": 1,
+          "luck": 0,
+          "move": 1,
+          "body": 1,
+          "emp": 1
+        },
+        "hpMax": 5,
+        "skills": {
+          "perception": 6,
+          "stealth": 8
+        }
+      }
+    },
+    {
+      "key": "kam-taras",
+      "name": "Kamera — taras",
+      "x": 17.6,
+      "y": 4.6,
+      "glyph": "camera",
+      "facing": 300,
+      "visionRange": 24,
+      "disposition": "neutral",
+      "hidden": false,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 1,
+          "dex": 2,
+          "tech": 1,
+          "cool": 1,
+          "will": 1,
+          "luck": 0,
+          "move": 1,
+          "body": 1,
+          "emp": 1
+        },
+        "hpMax": 5,
+        "skills": {
+          "perception": 6,
+          "stealth": 6
+        }
+      }
+    },
+    {
+      "key": "kam-zachod",
+      "name": "Kamera — narożnik zachodni",
+      "x": 2.8,
+      "y": 18.7,
+      "glyph": "camera",
+      "facing": 225,
+      "visionRange": 16,
+      "disposition": "neutral",
+      "hidden": false,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 1,
+          "dex": 2,
+          "tech": 1,
+          "cool": 1,
+          "will": 1,
+          "luck": 0,
+          "move": 1,
+          "body": 1,
+          "emp": 1
+        },
+        "hpMax": 5,
+        "skills": {
+          "perception": 6,
+          "stealth": 6
+        }
+      }
+    },
+    {
+      "key": "kam-jacuzzi",
+      "name": "Kamera — jacuzzi",
+      "x": 31.7,
+      "y": 10.3,
+      "glyph": "camera",
+      "facing": 160,
+      "visionRange": 16,
+      "disposition": "neutral",
+      "hidden": false,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 1,
+          "dex": 2,
+          "tech": 1,
+          "cool": 1,
+          "will": 1,
+          "luck": 0,
+          "move": 1,
+          "body": 1,
+          "emp": 1
+        },
+        "hpMax": 5,
+        "skills": {
+          "perception": 6,
+          "stealth": 6
+        }
+      }
+    },
+    {
+      "key": "kam-salon",
+      "name": "Kamera — salon",
+      "x": 3.6,
+      "y": 5.6,
+      "glyph": "camera",
+      "facing": 135,
+      "visionRange": 30,
+      "disposition": "neutral",
+      "hidden": true,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 1,
+          "dex": 2,
+          "tech": 1,
+          "cool": 1,
+          "will": 1,
+          "luck": 0,
+          "move": 1,
+          "body": 1,
+          "emp": 1
+        },
+        "hpMax": 5,
+        "skills": {
+          "perception": 6,
+          "stealth": 9
+        }
+      }
+    },
+    {
+      "key": "kam-gabinet",
+      "name": "Kamera — gabinet",
+      "x": 31.4,
+      "y": 3.6,
+      "glyph": "camera",
+      "facing": 225,
+      "visionRange": 16,
+      "disposition": "neutral",
+      "hidden": true,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 1,
+          "dex": 2,
+          "tech": 1,
+          "cool": 1,
+          "will": 1,
+          "luck": 0,
+          "move": 1,
+          "body": 1,
+          "emp": 1
+        },
+        "hpMax": 5,
+        "skills": {
+          "perception": 6,
+          "stealth": 10
+        }
+      }
+    }
+  ],
+  "walls": [
+    {
+      "points": [
+        [
+          21.0,
+          19.0
+        ],
+        [
+          16.0,
+          19.0
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          14.0,
+          19.0
+        ],
+        [
+          3.0,
+          19.0
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          3.0,
+          19.0
+        ],
+        [
+          3.0,
+          12.0
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          19.0,
+          5.0
+        ],
+        [
+          24.0,
+          5.0
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          24.0,
+          5.0
+        ],
+        [
+          24.0,
+          3.0
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          32.0,
+          3.0
+        ],
+        [
+          32.0,
+          10.0
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          32.0,
+          10.0
+        ],
+        [
+          28.0,
+          10.0
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          28.0,
+          10.0
+        ],
+        [
+          28.0,
+          12.0
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          28.0,
+          12.0
+        ],
+        [
+          27.0,
+          12.0
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          25.0,
+          12.0
+        ],
+        [
+          23.0,
+          12.0
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          24.0,
+          5.0
+        ],
+        [
+          24.0,
+          12.0
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          21.0,
+          10.0
+        ],
+        [
+          24.0,
+          10.0
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          21.0,
+          10.0
+        ],
+        [
+          21.0,
+          12.0
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          21.0,
+          12.0
+        ],
+        [
+          22.0,
+          12.0
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          21.0,
+          12.0
+        ],
+        [
+          18.0,
+          12.0
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          18.0,
+          12.0
+        ],
+        [
+          18.0,
+          8.0
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          18.0,
+          8.0
+        ],
+        [
+          19.0,
+          8.0
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          19.0,
+          8.0
+        ],
+        [
+          19.0,
+          7.0
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          19.0,
+          6.0
+        ],
+        [
+          19.0,
+          5.0
+        ]
+      ]
+    },
+    {
+      "kind": "door",
+      "key": "drzwi-wejscie",
+      "points": [
+        [
+          14.0,
+          19.0
+        ],
+        [
+          16.0,
+          19.0
+        ]
+      ],
+      "open": false,
+      "playerToggle": true,
+      "locked": true,
+      "lockRule": {
+        "dv": 15,
+        "skills": [
+          "pick-lock",
+          "electronics-security"
+        ]
+      },
+      "netControlled": true
+    },
+    {
+      "kind": "door",
+      "key": "drzwi-wschod",
+      "points": [
+        [
+          28.0,
+          15.0
+        ],
+        [
+          28.0,
+          13.0
+        ]
+      ],
+      "open": false,
+      "playerToggle": true,
+      "locked": true,
+      "lockRule": {
+        "dv": 13,
+        "skills": [
+          "pick-lock",
+          "electronics-security"
+        ]
+      },
+      "netControlled": true
+    },
+    {
+      "kind": "door",
+      "key": "drzwi-gabinetu",
+      "points": [
+        [
+          27.0,
+          12.0
+        ],
+        [
+          25.0,
+          12.0
+        ]
+      ],
+      "open": false,
+      "playerToggle": true,
+      "locked": true,
+      "lockRule": {
+        "dv": 17,
+        "skills": [
+          "pick-lock",
+          "electronics-security"
+        ]
+      },
+      "netControlled": true
+    },
+    {
+      "kind": "door",
+      "points": [
+        [
+          23.0,
+          12.0
+        ],
+        [
+          22.0,
+          12.0
+        ]
+      ],
+      "open": false,
+      "playerToggle": true
+    },
+    {
+      "kind": "door",
+      "points": [
+        [
+          19.0,
+          7.0
+        ],
+        [
+          19.0,
+          6.0
+        ]
+      ],
+      "open": true,
+      "playerToggle": true
+    },
+    {
+      "kind": "window",
+      "points": [
+        [
+          21.0,
+          19.0
+        ],
+        [
+          28.0,
+          19.0
+        ]
+      ],
+      "open": false,
+      "playerToggle": false
+    },
+    {
+      "kind": "window",
+      "points": [
+        [
+          28.0,
+          19.0
+        ],
+        [
+          28.0,
+          15.0
+        ]
+      ],
+      "open": false,
+      "playerToggle": false
+    },
+    {
+      "kind": "window",
+      "points": [
+        [
+          28.0,
+          12.0
+        ],
+        [
+          28.0,
+          13.0
+        ]
+      ],
+      "open": false,
+      "playerToggle": false
+    },
+    {
+      "kind": "window",
+      "points": [
+        [
+          32.0,
+          3.0
+        ],
+        [
+          24.0,
+          3.0
+        ]
+      ],
+      "open": false,
+      "playerToggle": false
+    },
+    {
+      "kind": "window",
+      "points": [
+        [
+          19.0,
+          5.0
+        ],
+        [
+          9.0,
+          5.0
+        ]
+      ],
+      "open": false,
+      "playerToggle": false
+    },
+    {
+      "kind": "window",
+      "points": [
+        [
+          7.0,
+          5.0
+        ],
+        [
+          3.0,
+          5.0
+        ]
+      ],
+      "open": false,
+      "playerToggle": false
+    },
+    {
+      "kind": "window",
+      "points": [
+        [
+          3.0,
+          5.0
+        ],
+        [
+          3.0,
+          12.0
+        ]
+      ],
+      "open": false,
+      "playerToggle": false
+    },
+    {
+      "kind": "door",
+      "key": "drzwi-taras",
+      "points": [
+        [
+          7.0,
+          5.0
+        ],
+        [
+          9.0,
+          5.0
+        ]
+      ],
+      "open": false,
+      "playerToggle": true,
+      "locked": true,
+      "lockRule": {
+        "dv": 13,
+        "skills": [
+          "pick-lock",
+          "electronics-security"
+        ]
+      },
+      "netControlled": true
+    },
+    {
+      "kind": "barrier",
+      "points": [
+        [
+          14.0,
+          13.0
+        ],
+        [
+          15.0,
+          14.0
+        ]
+      ]
+    },
+    {
+      "kind": "barrier",
+      "points": [
+        [
+          15.0,
+          12.0
+        ],
+        [
+          14.0,
+          12.0
+        ]
+      ]
+    },
+    {
+      "kind": "barrier",
+      "points": [
+        [
+          14.0,
+          12.0
+        ],
+        [
+          14.0,
+          9.0
+        ]
+      ]
+    },
+    {
+      "kind": "barrier",
+      "points": [
+        [
+          14.0,
+          9.0
+        ],
+        [
+          15.0,
+          9.0
+        ]
+      ]
+    },
+    {
+      "kind": "barrier",
+      "points": [
+        [
+          10.0,
+          11.0
+        ],
+        [
+          12.0,
+          13.0
+        ]
+      ]
+    },
+    {
+      "kind": "barrier",
+      "points": [
+        [
+          12.0,
+          13.0
+        ],
+        [
+          13.0,
+          12.0
+        ]
+      ]
+    },
+    {
+      "kind": "barrier",
+      "points": [
+        [
+          13.0,
+          12.0
+        ],
+        [
+          13.0,
+          11.0
+        ]
+      ]
+    },
+    {
+      "kind": "barrier",
+      "points": [
+        [
+          13.0,
+          11.0
+        ],
+        [
+          13.0,
+          10.0
+        ]
+      ]
+    },
+    {
+      "kind": "barrier",
+      "points": [
+        [
+          13.0,
+          10.0
+        ],
+        [
+          12.0,
+          9.0
+        ]
+      ]
+    },
+    {
+      "kind": "barrier",
+      "points": [
+        [
+          12.0,
+          9.0
+        ],
+        [
+          10.0,
+          11.0
+        ]
+      ]
+    },
+    {
+      "kind": "barrier",
+      "points": [
+        [
+          5.0,
+          10.0
+        ],
+        [
+          8.0,
+          8.0
+        ]
+      ]
+    },
+    {
+      "kind": "barrier",
+      "points": [
+        [
+          8.0,
+          8.0
+        ],
+        [
+          7.0,
+          7.0
+        ]
+      ]
+    },
+    {
+      "kind": "barrier",
+      "points": [
+        [
+          7.0,
+          7.0
+        ],
+        [
+          4.0,
+          9.0
+        ]
+      ]
+    },
+    {
+      "kind": "barrier",
+      "points": [
+        [
+          5.0,
+          10.0
+        ],
+        [
+          4.0,
+          9.0
+        ]
+      ]
+    }
+  ],
+  "covers": [
+    {
+      "name": "Auto Malcolma",
+      "x": 5.0,
+      "y": 20.0,
+      "width": 5.0,
+      "height": 2.0,
+      "hp": 40
+    },
+    {
+      "name": "Fontanna",
+      "x": 12.2,
+      "y": 2.1,
+      "width": 1.7,
+      "height": 1.7,
+      "hp": 40
+    },
+    {
+      "name": "Bar",
+      "x": 3.1,
+      "y": 16.05,
+      "width": 1.0,
+      "height": 2.85,
+      "hp": 30
+    },
+    {
+      "name": "Sofa w salonie",
+      "x": 23.8,
+      "y": 18.0,
+      "width": 2.9,
+      "height": 0.9,
+      "hp": 15
+    },
+    {
+      "name": "Biurko Malcolma",
+      "x": 28.85,
+      "y": 9.1,
+      "width": 3.05,
+      "height": 0.8,
+      "hp": 20
+    }
+  ],
+  "lights": [
+    {
+      "x": 10.5,
+      "y": 11.5,
+      "brightM": 3,
+      "dimM": 7,
+      "color": "#ffd9a0"
+    },
+    {
+      "x": 25.0,
+      "y": 16.0,
+      "brightM": 3,
+      "dimM": 7,
+      "color": "#ffd9a0"
+    },
+    {
+      "x": 7.0,
+      "y": 8.0,
+      "brightM": 2,
+      "dimM": 6,
+      "color": "#ffd9a0"
+    },
+    {
+      "x": 21.5,
+      "y": 8.5,
+      "brightM": 2,
+      "dimM": 5,
+      "color": "#e8f4ff"
+    },
+    {
+      "x": 30.5,
+      "y": 11.8,
+      "brightM": 2,
+      "dimM": 6,
+      "color": "#5fe0ff"
+    },
+    {
+      "x": 15.0,
+      "y": 19.8,
+      "brightM": 2,
+      "dimM": 6,
+      "color": "#ffd9a0"
+    },
+    {
+      "x": 13.0,
+      "y": 3.0,
+      "brightM": 1,
+      "dimM": 4,
+      "color": "#5fe0ff"
+    },
+    {
+      "x": 3.8,
+      "y": 17.5,
+      "brightM": 1,
+      "dimM": 4,
+      "color": "#ff4fd8",
+      "flicker": true
+    },
+    {
+      "x": 28.5,
+      "y": 6.5,
+      "brightM": 3,
+      "dimM": 6,
+      "color": "#ffd9a0",
+      "enabled": false
+    },
+    {
+      "x": 22.5,
+      "y": 11.0,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#e8f4ff",
+      "enabled": false
+    }
+  ],
+  "zones": [
+    {
+      "key": "straz-front-l",
+      "figure": "wiez-front-l",
+      "name": "Podjazd — lewa",
+      "x": 8.0,
+      "y": 19.2,
+      "width": 7.0,
+      "height": 4.8,
+      "hidden": true,
+      "notes": "Wieżyczka strzela sama do postaci gracza, która tu stanie — ale tylko włączona. Na starcie (tryb gościa) jest wyłączona w Sieci; alarm = MG „⏻ Włącz w Sieci” w menu figury.",
+      "system": {
+        "entryIds": [
+          "defense.automatyczna-wiezyczka",
+          "defense.grzechot"
+        ]
+      }
+    },
+    {
+      "key": "straz-front-p",
+      "figure": "wiez-front-p",
+      "name": "Podjazd — prawa",
+      "x": 14.0,
+      "y": 19.2,
+      "width": 7.0,
+      "height": 4.8,
+      "hidden": true,
+      "notes": "Wieżyczka strzela sama do postaci gracza, która tu stanie — ale tylko włączona. Na starcie (tryb gościa) jest wyłączona w Sieci; alarm = MG „⏻ Włącz w Sieci” w menu figury.",
+      "system": {
+        "entryIds": [
+          "defense.automatyczna-wiezyczka",
+          "defense.grzechot"
+        ]
+      }
+    },
+    {
+      "key": "straz-ne",
+      "figure": "wiez-ne",
+      "name": "Trawnik północny",
+      "x": 19.0,
+      "y": 0.0,
+      "width": 14.0,
+      "height": 3.0,
+      "hidden": true,
+      "notes": "Wieżyczka strzela sama do postaci gracza, która tu stanie — ale tylko włączona. Na starcie (tryb gościa) jest wyłączona w Sieci; alarm = MG „⏻ Włącz w Sieci” w menu figury.",
+      "system": {
+        "entryIds": [
+          "defense.automatyczna-wiezyczka",
+          "defense.grzechot"
+        ]
+      }
+    },
+    {
+      "key": "straz-taras-w",
+      "figure": "wiez-taras-w",
+      "name": "Taras — zachód",
+      "x": 0.0,
+      "y": 0.5,
+      "width": 5.5,
+      "height": 4.5,
+      "hidden": true,
+      "notes": "Wieżyczka strzela sama do postaci gracza, która tu stanie — ale tylko włączona. Na starcie (tryb gościa) jest wyłączona w Sieci; alarm = MG „⏻ Włącz w Sieci” w menu figury.",
+      "system": {
+        "entryIds": [
+          "defense.automatyczna-wiezyczka",
+          "defense.grzechot"
+        ]
+      }
+    },
+    {
+      "key": "straz-taras-s",
+      "figure": "wiez-taras-s",
+      "name": "Taras — środek",
+      "x": 3.0,
+      "y": 0.5,
+      "width": 7.0,
+      "height": 4.5,
+      "hidden": true,
+      "notes": "Wieżyczka strzela sama do postaci gracza, która tu stanie — ale tylko włączona. Na starcie (tryb gościa) jest wyłączona w Sieci; alarm = MG „⏻ Włącz w Sieci” w menu figury.",
+      "system": {
+        "entryIds": [
+          "defense.automatyczna-wiezyczka",
+          "defense.grzechot"
+        ]
+      }
+    },
+    {
+      "key": "straz-taras-e",
+      "figure": "wiez-taras-e",
+      "name": "Taras — wschód",
+      "x": 8.0,
+      "y": 0.5,
+      "width": 11.0,
+      "height": 4.5,
+      "hidden": true,
+      "notes": "Wieżyczka strzela sama do postaci gracza, która tu stanie — ale tylko włączona. Na starcie (tryb gościa) jest wyłączona w Sieci; alarm = MG „⏻ Włącz w Sieci” w menu figury.",
+      "system": {
+        "entryIds": [
+          "defense.automatyczna-wiezyczka",
+          "defense.grzechot"
+        ]
+      }
+    },
+    {
+      "key": "straz-gabinet",
+      "figure": "wiez-gabinet",
+      "name": "Straż gabinetu",
+      "x": 24.0,
+      "y": 3.0,
+      "width": 8.0,
+      "height": 7.0,
+      "hidden": true,
+      "notes": "Cały gabinet. Wieżyczka sufitowa jest WŁĄCZONA od startu i strzela sama do postaci gracza, która tu wejdzie. Milczy, gdy netrunner wyłączy albo przejmie ją w węźle „Gabinet” Sieci Haciendy.",
+      "system": {
+        "entryIds": [
+          "defense.automatyczna-wiezyczka",
+          "defense.grzechot"
+        ]
+      }
+    }
+  ],
+  "containers": [
+    {
+      "key": "sejf",
+      "name": "Sejf Malcolma",
+      "x": 31.5,
+      "y": 5.6,
+      "preset": "stash",
+      "hidden": true,
+      "system": {
+        "lock": "locked",
+        "dv": 17,
+        "skills": [
+          "pick-lock",
+          "electronics-security"
+        ],
+        "keyHolder": "malcolm",
+        "items": [
+          {
+            "ids": [
+              "weapon.very-heavy-pistol",
+              "weapon.zgrzyt-9"
+            ]
+          }
+        ],
+        "eddies": 3000
+      }
+    }
+  ],
+  "accessPoints": [
+    {
+      "name": "Domofon przy wejściu",
+      "x": 17.7,
+      "y": 19.5,
+      "hidden": false,
+      "net": "hacienda",
+      "notes": "Panel domofonu na fasadzie, na prawo od drzwi. Widać go z podjazdu — ale stoi w polu kamery nad wejściem i w obszarze straży obu wieżyczek frontowych (w trybie gościa wyłączonych)."
+    },
+    {
+      "name": "Terminal w kuchni",
+      "x": 23.5,
+      "y": 6.6,
+      "hidden": true,
+      "net": "hacienda",
+      "notes": "Panel sterowania domem przy lodówce. Ciche miejsce w środku willi — dla gościa, który „idzie do łazienki”."
+    },
+    {
+      "name": "Komputer Malcolma",
+      "x": 30.2,
+      "y": 9.4,
+      "hidden": false,
+      "net": "komputer",
+      "notes": "Stacja robocza na biurku w gabinecie. Osobna Sieć, bez połączenia z domową — dostęp tylko stąd."
+    }
+  ],
+  "notes": [
+    {
+      "x": 7.0,
+      "y": 23.0,
+      "icon": "📌",
+      "text": "HACIENDA MALCOLMA — o co chodzi\n\nWilla Malcolma, fixera drużyny, na obrzeżach miasta. Tu gracze dostają zlecenia, odbierają zapłatę i kupują u Jannet, żony Malcolma, leki i dragi.\n\nMalcolm jest człowiekiem Valentinos w dzielnicy: oni dają mu ochronę i klientów, on oddaje im działkę z każdej roboty. Od dwóch lat ich okrada — dowody leżą na jego komputerze w gabinecie (Sieć „Komputer Malcolma”, plik „podwójne księgi”). To główny hak sceny: szantaż.\n\nOchrona to wyłącznie automaty: 6 wieżyczek na fasadzie (w trybie gościa WYŁĄCZONE), sufitowa wieżyczka w gabinecie (WŁĄCZONA), dron naziemny i 6 kamer. Żywej ochrony nie ma.\n\nStart: drużyna zajeżdża na podjazd (miejsce startu). Drzwi wejściowe są zamknięte na zamek (PT 15) — Malcolm wpuszcza gości, czyli MG otwiera drzwi."
+    },
+    {
+      "x": 10.5,
+      "y": 14.0,
+      "icon": "💬",
+      "text": "MALCOLM — fixer (Ranga 4)\n\nPrzyjmuje gości przy fortepianie. Uprzejmy, gadatliwy, zawsze z drinkiem; o pieniądzach mówi jak o pogodzie. Daje zlecenia (dopasuj do kampanii), płaci po robocie, targuje się twardo (Operator). Nie handluje sprzętem — od tego jest Jannet.\n\nDo gabinetu nikogo nie wpuszcza. Gdy rozmowa robi się groźna albo ktoś sięga po broń — jedna Akcja: przycisk paniki w zegarku (alarm, notatka przy salonie) i ucieka do gabinetu, gdzie chroni go wieżyczka sufitowa.\n\nSzantażowany: najpierw udaje, że nie wie, o co chodzi, potem płaci (5 000–10 000 ed albo lepsze zlecenia i wyższe stawki dla drużyny). Za plecami szuka ekipy, która odzyska plik i uciszy szantażystów — hak na kolejną sesję."
+    },
+    {
+      "x": 30.5,
+      "y": 13.5,
+      "icon": "💰",
+      "text": "JANNET — sklep „Apteczka Jannet”\n\nŻona Malcolma, Medyk (Ranga 3). Siedzi na brzegu jacuzzi z drinkiem. Sklep jest otwarty, na wyciągnięcie ręki (pole tuż pod nią, od strony podjazdu): leki i dragi z kompendium aż po czarny rynek (Używki i leki, poziom 4), nic poza tym. Skupuje tylko to, co sama sprzedaje (50% ceny).\n\nJannet nie wie o podwójnych księgach („J. nie może się dowiedzieć” w pliku). Pokazany plik może ją obrócić przeciw mężowi — albo skłonić do telefonu do Valentinos. Decyzja MG.\n\nW razie strzelaniny chowa się w wodzie i nie walczy — broni nie nosi (towar z karty stałby na półce sklepu obok leków)."
+    },
+    {
+      "x": 20.0,
+      "y": 15.5,
+      "icon": "🔥",
+      "text": "ALARM I OBRONA WILLI\n\nAlarm włącza: przycisk paniki Malcolma (jego Akcja), kamera, która widzi wyciągniętą broń albo włamanie, albo strzały. Wtedy MG:\n• włącza wieżyczki, które widzą drużynę — menu figury → „⏻ Włącz w Sieci” (wszystkie naraz to za dużo na drużynę Rangi 4; zacznij od 2),\n• zamyka drzwi (zamki działają same),\n• rusza dronem naziemnym z kuchni.\n\nPo 1k6 + 3 rundach przyjeżdża auto Valentinos (4 gangerów — z kompendium MG, poza wzorcem).\n\nNetrunner z węzłami „Obrona” w ręku może wieżyczki wyłączyć albo przejąć i strzelać nimi, a z „Instalacji” otwierać i zamykać drzwi. Kamery w „Monitoringu” wyłączone = MG nie dostaje z nich alarmu."
+    },
+    {
+      "x": 26.0,
+      "y": 13.0,
+      "icon": "⚠️",
+      "text": "GABINET — komputer, sejf, obrona\n\n• Drzwi: zamek PT 17, sterowane z Sieci (węzeł „Gabinet” Sieci Haciendy otwiera mimo zamka).\n• Wieżyczka sufitowa (ukryta, karabin szturmowy) jest WŁĄCZONA i strzela sama do każdej postaci gracza w gabinecie. Wyłącza ją albo przejmuje węzeł „Gabinet” — PT 12 za Czarnym LOD-em, czyli zaawansowany netrunner (Interfejs 6+) z domofonu albo terminalu w kuchni.\n• Ukryta kamera w rogu (Skradanie 10): w węźle „Gabinet” — podgląd pokoju przed wejściem.\n• Sejf (ukryty, PT 17, klucz u Malcolma): 3000 ed i zapasowy bardzo ciężki pistolet.\n• Komputer Malcolma: osobna Sieć, gniazdo tylko na biurku. Hasło PT 12, Czarny LOD (Lisz), pliki: podwójne księgi (PT 12) i kontakty (PT 10).\n\nPlan, który działa: netrunner gasi wieżyczkę i otwiera drzwi z Sieci domowej, ktoś zajmuje Malcolma przy fortepianie, netrunner wchodzi do gabinetu i kopiuje plik z komputera."
+    },
+    {
+      "x": 18.5,
+      "y": 21.0,
+      "icon": "👁️",
+      "text": "SIEĆ HACIENDY — gniazda i piętra\n\nGniazda: domofon na fasadzie (widoczny, w polu kamery nad wejściem) i terminal w kuchni (ukryty, Skaner). Oba prowadzą do tej samej Sieci.\n\n1. Hasło: sieć domowa (PT 8)\n2. Monitoring (PT 8): 5 kamer — wejście, taras, narożnik zachodni, jacuzzi, salon\n3. Czarny LOD: Piekielny ogar\n4. Hasło: tryb obronny (PT 12)\n5. Obrona: podjazd (PT 12) — 2 wieżyczki frontowe, wieżyczka północna, dron\n6. Obrona: taras (PT 12) — 3 wieżyczki tarasu\n7. Gabinet (PT 12) — wieżyczka sufitowa, kamera gabinetu, zamek gabinetu\n8. Instalacje (PT 12) — drzwi wejściowe, na taras, do jacuzzi\n\nKażdy netrunner zgasi kamery; obronę rusza tylko zaawansowany. Komputer Malcolma to osobna Sieć (notatka przy gabinecie)."
+    },
+    {
+      "x": 2.0,
+      "y": 21.5,
+      "icon": "❓",
+      "text": "SKALOWANIE\n\n• Bez netrunnera albo z początkującym: wieżyczka w gabinecie startuje wyłączona (MG „⏻”), a zamek gabinetu PT 15. Haki da się wtedy zdobyć tylko na miejscu, z komputera.\n• 1–2 postacie: przy alarmie włączaj najwyżej jedną wieżyczkę naraz; Valentinos nie przyjeżdżają.\n• Silna drużyna (Ranga 6+): Valentinos po 1k6 rundach, a Malcolm ma w gabinecie drugi przycisk, który włącza wszystkie wieżyczki tarasu.\n• Wszystkie figury (Malcolm, Jannet, urządzenia) są Neutralne — wrogie od razu zakładałyby walkę z zauważenia, ledwie goście staną na podjeździe. Zmień nastawienie, gdy zaczyna się strzelanina."
+    }
+  ],
+  "system": {
+    "net": [
+      {
+        "key": "hacienda",
+        "name": "Sieć Haciendy",
+        "difficulty": "high",
+        "notes": "Sieć domowa willi: monitoring na wierzchu (PT 8), pod Czarnym LOD-em i drugim hasłem obrona (PT 12) — wieżyczki, dron, gabinet i zamki. Wieżyczki startują wyłączone (tryb gościa). Węzły wg rodzaju: w walce strzał wieżyczki i zamek to dwa węzły.",
+        "floors": [
+          {
+            "kind": "password",
+            "label": "Hasło: sieć domowa",
+            "dv": 8
+          },
+          {
+            "kind": "controlNode",
+            "label": "Monitoring",
+            "dv": 8,
+            "devices": [
+              {
+                "figure": "kam-front"
+              },
+              {
+                "figure": "kam-taras"
+              },
+              {
+                "figure": "kam-zachod"
+              },
+              {
+                "figure": "kam-jacuzzi"
+              },
+              {
+                "figure": "kam-salon"
+              }
+            ]
+          },
+          {
+            "kind": "ice",
+            "label": "Czarny LOD",
+            "programs": [
+              [
+                "program.piekielny-ogar",
+                "program.osa"
+              ]
+            ]
+          },
+          {
+            "kind": "password",
+            "label": "Hasło: tryb obronny",
+            "dv": 12
+          },
+          {
+            "kind": "controlNode",
+            "label": "Obrona: podjazd",
+            "dv": 12,
+            "devices": [
+              {
+                "figure": "wiez-front-l",
+                "on": false
+              },
+              {
+                "figure": "wiez-front-p",
+                "on": false
+              },
+              {
+                "figure": "wiez-ne",
+                "on": false
+              },
+              {
+                "figure": "dron"
+              }
+            ]
+          },
+          {
+            "kind": "controlNode",
+            "label": "Obrona: taras",
+            "dv": 12,
+            "devices": [
+              {
+                "figure": "wiez-taras-w",
+                "on": false
+              },
+              {
+                "figure": "wiez-taras-s",
+                "on": false
+              },
+              {
+                "figure": "wiez-taras-e",
+                "on": false
+              }
+            ]
+          },
+          {
+            "kind": "controlNode",
+            "label": "Gabinet",
+            "dv": 12,
+            "devices": [
+              {
+                "figure": "wiez-gabinet"
+              },
+              {
+                "figure": "kam-gabinet"
+              },
+              {
+                "wall": "drzwi-gabinetu",
+                "name": "Zamek gabinetu"
+              }
+            ]
+          },
+          {
+            "kind": "controlNode",
+            "label": "Instalacje",
+            "dv": 12,
+            "devices": [
+              {
+                "wall": "drzwi-wejscie",
+                "name": "Drzwi wejściowe"
+              },
+              {
+                "wall": "drzwi-taras",
+                "name": "Drzwi na taras"
+              },
+              {
+                "wall": "drzwi-wschod",
+                "name": "Drzwi do jacuzzi"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "komputer",
+        "name": "Komputer Malcolma",
+        "difficulty": "advanced",
+        "notes": "Stacja robocza fixera, odcięta od sieci domowej. Haki na Malcolma i jego kontakty.",
+        "floors": [
+          {
+            "kind": "password",
+            "label": "Hasło: Malcolm",
+            "dv": 12
+          },
+          {
+            "kind": "ice",
+            "label": "Czarny LOD",
+            "programs": [
+              [
+                "program.lisz",
+                "program.osa"
+              ]
+            ]
+          },
+          {
+            "kind": "file",
+            "label": "Plik: podwójne księgi",
+            "dv": 12,
+            "notes": "Podwójne księgi Malcolma. Od dwóch lat zaniża Valentinos ich działkę z każdej roboty puszczonej przez jego ręce: oficjalnie oddaje 30%, naprawdę liczy od kwot o połowę mniejszych. Różnica (ok. 180 000 ed) płynie na konto firmy-wydmuszki „Sol y Sombra Imports”. W pliku: prawdziwe i „oficjalne” stawki z ostatnich 40 zleceń, przelewy na wydmuszkę i notatka „J. nie może się dowiedzieć”. Skopiowany plik to gotowy szantaż: Valentinos zabiliby Malcolma bez pytań."
+          },
+          {
+            "kind": "file",
+            "label": "Plik: kontakty i zlecenia",
+            "dv": 10,
+            "notes": "Kontakty i zlecenia: 6 otwartych robót z kwotami, numery do ludzi Valentinos i do dwóch korpo-pośredników. Kopia pozwala podebrać Malcolmowi robotę albo sprawdzić, ile naprawdę płaci zleceniodawca."
+          }
+        ]
+      }
+    ]
+  }
+}

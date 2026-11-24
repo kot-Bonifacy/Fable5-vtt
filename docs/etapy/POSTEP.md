@@ -21,7 +21,7 @@ w plikach obok — czytaj je **na żądanie, nigdy rutynowo**:
 
 | stan         | etapy                                                                                          |
 | ------------ | ---------------------------------------------------------------------------------------------- |
-| ⬜ otwarty   | **72** Przebudowa pościgu: prędkość, pasy ruchu i kokpit kierowcy (🟨 projekt 15.11, `etap-72-poscig-kokpit.md`; **72a ✅ 19.11** rdzeń w `shared`, **72b1 ✅ 19.11** serwer nowej jazdy z migracją `20261119200000_chase_speed_lanes`, **72b2 ✅ 20.11** grupa „Pojazd” w belce i bieżnia, **72c ✅ 20.11** Wyścig, **72d1 ✅ 20.11** belka w pełnym kształcie z migracją `20261120200000_chase_swerve_round`, **72d2 ✅ 20.11** mapa kokpitu, **72e ✅ 20.11** autopilot aut NPC-ów z migracją `20261120230000_chase_intent_gap`, **72f1 ✅ 20.11** kreator: pasy, prędkość startowa, goni / ucieka, zamiar, wzorzec i paczki, **72f2 ✅ 21.11** okno „Pościg” z migracją `20261121100000_chase_start_speed`, **72f3 ✅ 21.11** plan rund (bez migracji), **72g1 ✅ 21.11** nowa scena przykładowa pościgu „Reklamacja” (`etap-72g-reklamacja.md`) rozegrana w przeglądarce, **72g2 ✅ 21.11** stały E2E `t72g-reklamacja`, sprzątanie starego kodu jazdy, decyzje MG z rozegrania — **wszystkie podetapy zrobione, wdrożone 21.11, czeka na stół MG**); **73** Parafraza zdań podręcznika w reszcie kodu (⬜ decyzja MG 18.11, ~535 ciągów, plik etapu do napisania); **70** Przebudowa netrunningu: okno jednego piętra i przejęte urządzenia na mapie (🟨 zrobione 12–14.11, `etap-70-siec-przebudowa.md`: **70a** okno jednego piętra, **70b** przejęta wieżyczka i kamera, **70c** dron, oczy, pasek, **70d** obszar straży, Sieć ze sceny wg rodzaju, okienko strefy, **70e** automat LOD-u i Demona z hamulcem, **70f ✅ 14.11** wzorce 66b/66e pod nowe reguły i rozegranie; czeka na wdrożenie (70d z migracją `20261113180000_net_scene_installations`) i stół MG); **69** Lewa belka bez ramek (🟨 zrobione 11.11, czeka na wdrożenie i oględziny MG przy stole); **68** Warsztat: ulepszenia auta za ed i naprawa (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **67** Zakup pojazdu (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **66e** Scena przykładowa „Po zamknięciu” (🟨 zrobione 07.11, obejrzane w Firefoksie; rozegrana w przeglądarce do końca 07.11 — znaleziska w `zaleglosci.md` (27; pkt 18 i 19 nie, decyzja MG; 13 naprawionych 07.11); czeka na naprawę reszty, stół MG i wdrożenie); **66** Sceny przykładowe (🟨 zrobione 31.10, czeka na oględziny MG przy stole i wdrożenie; **66b** „Fabryka dronów” 🟨 zrobione 31.10, tak samo (netrunner obejrzany w przeglądarce 07.11, poprawki czekają na wdrożenie)); **65** Scena pościgu i walka pojazdów (🟨 65a–65e ✅ 30–31.10, czeka na oględziny MG przy stole); **62** Sieć ze sceny (🟨 zrobione, czeka na oględziny MG na VPS po wdrożeniu); **61** Skradanie się (🟨 zrobione, czeka na słowo MG o rozstrzygnięciach); **28** Wdrożenie na VPS (🟨 działa na `https://vtt.tatanga.eu` z botami od 18.10; zostały off-site, utwardzenie, monitoring); **43b**, **43c** (UI walki); **60** Czytelny czat (zlecenie MG z 24.10; 🟨 60a–60c ✅, czeka na oględziny MG z pierwszego kryterium); T10; refaktoryzacja odłożona (MG 18.10) |
+| ⬜ otwarty   | **72** Przebudowa pościgu: prędkość, pasy ruchu i kokpit kierowcy (🟨 projekt 15.11, `etap-72-poscig-kokpit.md`; **72a ✅ 19.11** rdzeń w `shared`, **72b1 ✅ 19.11** serwer nowej jazdy z migracją `20261119200000_chase_speed_lanes`, **72b2 ✅ 20.11** grupa „Pojazd” w belce i bieżnia, **72c ✅ 20.11** Wyścig, **72d1 ✅ 20.11** belka w pełnym kształcie z migracją `20261120200000_chase_swerve_round`, **72d2 ✅ 20.11** mapa kokpitu, **72e ✅ 20.11** autopilot aut NPC-ów z migracją `20261120230000_chase_intent_gap`, **72f1 ✅ 20.11** kreator: pasy, prędkość startowa, goni / ucieka, zamiar, wzorzec i paczki, **72f2 ✅ 21.11** okno „Pościg” z migracją `20261121100000_chase_start_speed`, **72f3 ✅ 21.11** plan rund (bez migracji), **72g1 ✅ 21.11** nowa scena przykładowa pościgu „Reklamacja” (`etap-72g-reklamacja.md`) rozegrana w przeglądarce, **72g2 ✅ 21.11** stały E2E `t72g-reklamacja`, sprzątanie starego kodu jazdy, decyzje MG z rozegrania — **wszystkie podetapy zrobione, wdrożone 21.11, czeka na stół MG**); **73** Parafraza zdań podręcznika w reszcie kodu (⬜ decyzja MG 18.11, ~535 ciągów, plik etapu do napisania); **70** Przebudowa netrunningu: okno jednego piętra i przejęte urządzenia na mapie (🟨 zrobione 12–14.11, `etap-70-siec-przebudowa.md`: **70a** okno jednego piętra, **70b** przejęta wieżyczka i kamera, **70c** dron, oczy, pasek, **70d** obszar straży, Sieć ze sceny wg rodzaju, okienko strefy, **70e** automat LOD-u i Demona z hamulcem, **70f ✅ 14.11** wzorce 66b/66e pod nowe reguły i rozegranie; czeka na wdrożenie (70d z migracją `20261113180000_net_scene_installations`) i stół MG); **69** Lewa belka bez ramek (🟨 zrobione 11.11, czeka na wdrożenie i oględziny MG przy stole); **68** Warsztat: ulepszenia auta za ed i naprawa (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **67** Zakup pojazdu (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **66f** Scena przykładowa „Hacienda Malcolma” (🟨 zrobione 24.11, `etap-66f-hacienda-malcolma.md`, czeka na wdrożenie i stół MG); **66e** Scena przykładowa „Po zamknięciu” (🟨 zrobione 07.11, obejrzane w Firefoksie; rozegrana w przeglądarce do końca 07.11 — znaleziska w `zaleglosci.md` (27; pkt 18 i 19 nie, decyzja MG; 13 naprawionych 07.11); czeka na naprawę reszty, stół MG i wdrożenie); **66** Sceny przykładowe (🟨 zrobione 31.10, czeka na oględziny MG przy stole i wdrożenie; **66b** „Fabryka dronów” 🟨 zrobione 31.10, tak samo (netrunner obejrzany w przeglądarce 07.11, poprawki czekają na wdrożenie)); **65** Scena pościgu i walka pojazdów (🟨 65a–65e ✅ 30–31.10, czeka na oględziny MG przy stole); **62** Sieć ze sceny (🟨 zrobione, czeka na oględziny MG na VPS po wdrożeniu); **61** Skradanie się (🟨 zrobione, czeka na słowo MG o rozstrzygnięciach); **28** Wdrożenie na VPS (🟨 działa na `https://vtt.tatanga.eu` z botami od 18.10; zostały off-site, utwardzenie, monitoring); **43b**, **43c** (UI walki); **60** Czytelny czat (zlecenie MG z 24.10; 🟨 60a–60c ✅, czeka na oględziny MG z pierwszego kryterium); T10; refaktoryzacja odłożona (MG 18.10) |
 | ✅ ukończone | 01–11, 13–20b, 23a–27f, 27h–27l, 29a–30d, 31–35, 37–42c, 43a, 44a–44d, 45, 46a1, 46a2, 46c1, 46c2, 46b1, 46b2, 47a, 47b, 48a, 48b, 48c, 49a, 49b, 50a, 50b, 50c, 51, 52, 53, 54, 55, 56, 57 (57a–57c), 58 (58a–58d), 59 (59a–59c), 63 (63a–63b; 63c wycofane 29.10), 64 (64a–64c), 71 (71a–71h2) (ostatni zamknięty: 71, 2026-11-18) |
 | ⛔ wycofane  | 12, 21, 22 (głos), 27g (wydajność), 36 (makra), 66c i 66d (wzorce pościgu skasowane 21.11, MG — zastąpiła je „Reklamacja” z 72g1); 27, 29, 30, 38 rozdzielone na etapy literowane |
 
@@ -115,7 +115,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (24.11 druga: `shared` 3299, serwer 1908,
+- Liczby testów — w notatce ostatniej sesji niżej (24.11 trzecia: `shared` 3310, serwer 1912,
   klient 528). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
@@ -136,7 +136,7 @@ a nie do tego pliku.
 
 | obszar      | co obejmuje                                                    | umów | pułapek |
 | ----------- | -------------------------------------------------------------- | ---- | ------- |
-| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`) | 112  | 33      |
+| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`) | 113  | 33      |
 | `czat`      | rodzaje wierszy, `visibleTo`, filtr, `seq`, `gmrecovery`, „to dotyczy mnie”, grupy kart, kolor gracza, czyszczenie, gęsta karta rzutu, przebieg ataku, `/jako` za NPC-a, karta rzutu bez konta, karta Wyścigu (`chaserace`), karta planu rund tylko dla MG (`chaseplan`) | 19   | 3       |
 | `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety | 27   | 21      |
 | `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach” | 46   | 16      |
@@ -160,6 +160,32 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
+### Sesja 24.11 (trzecia) — zlecenie MG: scena przykładowa „Hacienda Malcolma” (66f)
+
+**Zrobione (bez migracji; niewdrożone):** plik `etap-66f-hacienda-malcolma.md`.
+
+- **Źródło:** scena „Hacienda Malcolma” z kampanii „Ulice Night City - test” (`mg_primo`) czytana
+  z VPS `sqlite3 -readonly`; 46 odcinków ścian 1:1, mapa do repo (WebP q80, 215 KB), portrety
+  z zestawu (16, 47). Decyzje MG z pytań: sklep tylko Jannet (leki i dragi), haki = podwójne
+  księgi (Malcolm okrada Valentinos), obrona PT 12 za Czarnym LOD-em, tylko automaty, 2–4 graczy R4.
+- **Format wzorca:** sklep na karcie figury — `figures[].merchant` (rdzeń, `readMerchantSettingsPatch`)
+  + `system.assortment` (CP RED); `Merchant` w transakcji wzorca, `emitMerchantShops`. Umowa na
+  górze `mapa`.
+- **Wzorzec `hacienda-malcolma`:** Malcolm (Fixer R4, bez sklepu), Jannet (bez cyfry, Medyk R3,
+  „Apteczka Jannet”: Używki i leki poziom 4, nic poza tym); 6 wieżyczek fasady wyłączonych w Sieci
+  (tryb gościa, alarm = MG „⏻ Włącz w Sieci”), ukryta sufitowa w gabinecie włączona; dron, 6 kamer,
+  4 zamki „Sterowane z Sieci”, sejf. **Dwie Sieci:** domowa (domofon, terminal w kuchni; kamery
+  PT 8, za Ogarem PT 12: obrona, gabinet, instalacje) i komputer Malcolma (tylko z biurka; Lisz,
+  plik „podwójne księgi”). 7 notatek MG. Wszystkie figury Neutralne, obszary straży ukryte.
+- **Oględziny** tymczasowym E2E `99-hacienda` (nie w repo, katalog został — usunięcie zablokowane):
+  MG w Chromium, Iskra (Ola) w **Firefoksie**, 6/6. Bez braków kompendium; sklep Jannet 15 pozycji
+  w zasięgu; domofon → hasło → Monitoring (5 kamer w „Oczach”) → wykrycie przez Ogara zakłada
+  starcie (spec odwołał je ręką MG z hamulcem) → hasło PT 12 → „Gabinet” przejęty (wieżyczka
+  `net-seized`) → komputer → plik z hakami rozpoznany. Poprawione po oględzinach: obrysy straży
+  widoczne graczowi, pistolet Jannet na półce, „Za daleko” do Jannet, domofon pod figurą wieżyczki.
+- Testy: `shared` 3310, serwer 1912 (pełne przebiegi przed ostatnimi poprawkami wzorca; potem
+  testy wzorców i izolacji zielone), `tsc` trzech pakietów czyste.
+
 ### Sesja 24.11 (druga) — zlecenie MG: strzał w koło auta
 
 **Zrobione (bez migracji — stan w `Vehicle.system.wheelsShot`; niewdrożone):**
@@ -178,31 +204,3 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
   528; `tsc` trzech pakietów czyste. Obejrzane w **Firefoksie** (gracz) tymczasowym E2E
   `99-kolo` (nie w repo) na „Reklamacji”: okno z trzema przyciskami, trafienie w furgon 50 → 0 mil/h
   (maks. 100 → 50), karta i menu auta, konsola bez błędów. Pełnej suity E2E nie puszczano.
-
-### Sesja 24.11 — zlecenie MG: pościg po walce, wysiadka i zatrzymane auto zostające w tyle
-
-**Zrobione (bez migracji; niewdrożone):**
-
-- **Sprawdzenie MG:** po końcu walki na „Reklamacji” i wysiadce graczy z jadącego auta (pasek
-  „Poza zasadami”) i z zatrzymanego (bez pytania) da się dalej grać jazdę bez walki: gracze sami
-  wracają do foteli, odpalają silnik, kierowca ciągnie auto. Tymczasowy E2E (nie w repo).
-- **Błąd naprawiony** (`d27eb0a4`): ręka MG sadzająca albo wysadzająca figurę nie rozsyłała aut —
-  po wysiadce kierowcy stół do przeładowania widział auto prowadzone i jadące 100 mil/h.
-- **Zatrzymane auto zostaje w tyle za autem graczy** (decyzje MG): poza walką, gdy auto graczy
-  jedzie, auto o prędkości 0 jedzie z asfaltem w tył (~5 kratek na 3 s przy 100 mil/h) i za tylną
-  krawędzią odpada („Zostaje w tyle”, na „Reklamacji” ~16 s). **Bez jadącego auta graczy (wszyscy
-  wysiedli albo jeszcze nie wsiedli) droga stoi.** Umowa na górze `mapa`.
-- **Gracz sam wysiada ze stojącego auta** (zlecenie MG, ten sam dzień): w menu auta pod fotelami
-  „Wysiądź” (MG: „Wysadź: <imię>”), wyszarzone, gdy auto jedzie. Zdarzenie `vehicle:exit`: figura
-  staje na jezdni obok burty swojego fotela (potem druga burta, tył, przód — `vehicleExitCentres`
-  w `shared`), w walce za Akcję Ruchu; odmowy `VEHICLE_MOVING`, `EXIT_BLOCKED`. Z jadącego auta
-  dalej wysadza tylko ręka MG. Obejrzane w **Firefoksie** (gracz) tymczasowym E2E.
-- **Fotele kosztują Akcje także z ręki MG** (zlecenie MG, ten sam dzień): w walce przesiadka
-  w aucie i wysiadka — Akcja Ruchu, wejście — Akcja „Wejście do pojazdu”, czy sadza gracz, czy MG
-  (menu auta i przeciągnięcie; `chargeGmSeatDrop`, umowa na górze `tura`). NPC poza turą albo
-  ponad budżet — pasek „Poza zasadami”. Serwer 1907/1907, E2E `48-poscig` 41/41; w przeglądarce
-  nie oglądano (klient tylko nie dubluje komunikatu przy pasku).
-- Testy: `shared` 3285, serwer 1905 (dwa nowe w `chase.test.ts`), `tsc` trzech pakietów czyste.
-  E2E `48-poscig`: 36 zielonych + znany migający `t72g` (kubek „Inicjatywa +7”, pada też na
-  `main` — `zaleglosci.md`); `t72g` osobno 2/2. Oglądane w **Firefoksie** (gracz) i Chromium (MG)
-  zrzutami z E2E; płynności dojazdu na żywo nikt nie oglądał.

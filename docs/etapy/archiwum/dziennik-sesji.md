@@ -1,5 +1,33 @@
 # Dziennik sesji — archiwum
 
+### Sesja 24.11 — zlecenie MG: pościg po walce, wysiadka i zatrzymane auto zostające w tyle
+
+**Zrobione (bez migracji; niewdrożone):**
+
+- **Sprawdzenie MG:** po końcu walki na „Reklamacji” i wysiadce graczy z jadącego auta (pasek
+  „Poza zasadami”) i z zatrzymanego (bez pytania) da się dalej grać jazdę bez walki: gracze sami
+  wracają do foteli, odpalają silnik, kierowca ciągnie auto. Tymczasowy E2E (nie w repo).
+- **Błąd naprawiony** (`d27eb0a4`): ręka MG sadzająca albo wysadzająca figurę nie rozsyłała aut —
+  po wysiadce kierowcy stół do przeładowania widział auto prowadzone i jadące 100 mil/h.
+- **Zatrzymane auto zostaje w tyle za autem graczy** (decyzje MG): poza walką, gdy auto graczy
+  jedzie, auto o prędkości 0 jedzie z asfaltem w tył (~5 kratek na 3 s przy 100 mil/h) i za tylną
+  krawędzią odpada („Zostaje w tyle”, na „Reklamacji” ~16 s). **Bez jadącego auta graczy (wszyscy
+  wysiedli albo jeszcze nie wsiedli) droga stoi.** Umowa na górze `mapa`.
+- **Gracz sam wysiada ze stojącego auta** (zlecenie MG, ten sam dzień): w menu auta pod fotelami
+  „Wysiądź” (MG: „Wysadź: <imię>”), wyszarzone, gdy auto jedzie. Zdarzenie `vehicle:exit`: figura
+  staje na jezdni obok burty swojego fotela (potem druga burta, tył, przód — `vehicleExitCentres`
+  w `shared`), w walce za Akcję Ruchu; odmowy `VEHICLE_MOVING`, `EXIT_BLOCKED`. Z jadącego auta
+  dalej wysadza tylko ręka MG. Obejrzane w **Firefoksie** (gracz) tymczasowym E2E.
+- **Fotele kosztują Akcje także z ręki MG** (zlecenie MG, ten sam dzień): w walce przesiadka
+  w aucie i wysiadka — Akcja Ruchu, wejście — Akcja „Wejście do pojazdu”, czy sadza gracz, czy MG
+  (menu auta i przeciągnięcie; `chargeGmSeatDrop`, umowa na górze `tura`). NPC poza turą albo
+  ponad budżet — pasek „Poza zasadami”. Serwer 1907/1907, E2E `48-poscig` 41/41; w przeglądarce
+  nie oglądano (klient tylko nie dubluje komunikatu przy pasku).
+- Testy: `shared` 3285, serwer 1905 (dwa nowe w `chase.test.ts`), `tsc` trzech pakietów czyste.
+  E2E `48-poscig`: 36 zielonych + znany migający `t72g` (kubek „Inicjatywa +7”, pada też na
+  `main` — `zaleglosci.md`); `t72g` osobno 2/2. Oglądane w **Firefoksie** (gracz) i Chromium (MG)
+  zrzutami z E2E; płynności dojazdu na żywo nikt nie oglądał.
+
 ### Sesja 21.11 (trzynasta) — zlecenie MG: kara do trafienia dla kierowcy jadącego auta
 
 **Zrobione (bez migracji; wdrożone 21.11):**

@@ -29,6 +29,7 @@ import {
   netDifficultyDv,
   netrunningDataOf,
   purchasedSheetRow,
+  readCpredTemplateAssortment,
   readCpredTemplateContainer,
   readCpredTemplateNets,
   readCpredTemplateNpc,
@@ -56,6 +57,7 @@ import { chaseBodyOf, chaseGeometry } from './chase.js';
 import { chaseKeepGapSq } from './chase-autopilot.js';
 import { campaignEntry } from './compendium.js';
 import { nextRowId } from './economy.js';
+import { emitMerchantShops } from './merchant.js';
 import { emitList as emitNetList } from './netrunning.js';
 import { refreshNetCameraSight } from './netrun-io.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
@@ -113,6 +115,7 @@ export const sceneFromTemplateEvent = defineEvent<
       // „Wyłączony” od razu, a nie przy pierwszym podłączeniu (70f).
       await refreshNetCameraSight(deps, campaignId);
     }
+    if (created.merchants > 0) await emitMerchantShops(deps, campaignId);
     return { sceneId: created.scene.id, missing: created.missing };
   },
 });
@@ -150,6 +153,8 @@ export async function instantiateSceneTemplate(
   characters: Character[];
   /** Ile Architektur Sieci założono (biblioteka MG do odświeżenia). */
   architectures: number;
+  /** Ile sklepów założono na kartach figur (lista sklepów do odświeżenia). */
+  merchants: number;
   missing: string[];
 }> {
   const prisma = deps.ctx.prisma;
@@ -393,6 +398,7 @@ export async function instantiateSceneTemplate(
     }
 
     const characters: Character[] = [];
+    let merchants = 0;
     const placedFigures = new Map<string, CpredTemplatePlacedFigure>();
     for (const [index, figure] of template.figures.entries()) {
       const portraitUrl = (figure.portrait && portraits.urls.get(figure.portrait)) ?? null;
@@ -406,6 +412,20 @@ export async function instantiateSceneTemplate(
         },
       });
       characters.push(character);
+      // Sklep figury (24.11, „Hacienda Malcolma”): wiersz jak po `merchant:config`
+      // MG, asortyment z kompendium w zapisie systemu.
+      if (figure.merchant) {
+        const assortment = readCpredTemplateAssortment(figure.system);
+        await tx.merchant.create({
+          data: {
+            campaignId,
+            characterId: character.id,
+            ...figure.merchant,
+            assortment: assortment ? JSON.stringify(assortment) : null,
+          },
+        });
+        merchants += 1;
+      }
       const car = figure.vehicle ? placed.get(figure.vehicle.key) : undefined;
       const seatCentre =
         car && figure.vehicle
@@ -642,7 +662,7 @@ export async function instantiateSceneTemplate(
         data: { sceneId: scene.id, ...point(note), icon: note.icon, text: note.text },
       });
     }
-    return { scene, vehicles, characters, architectures: architectureIds.size };
+    return { scene, vehicles, characters, architectures: architectureIds.size, merchants };
   });
 
   return { ...result, missing: [...missing] };

@@ -45,6 +45,7 @@ import {
   sortChasePlan,
   type ChasePlanEvent,
 } from './chase-plan.js';
+import { readMerchantSettingsPatch, type MerchantSettings } from './merchants.js';
 import { CHASE_AMBIENCE, isAmbiencePreset, type AmbiencePreset } from './music.js';
 import { NOTE_ICONS, NOTE_TEXT_MAX_LENGTH, type NoteIcon } from './notes.js';
 import {
@@ -245,6 +246,13 @@ export interface SceneTemplateFigure {
    * go tam nie ma, dokłada kopię; bez zestawu figura staje bez portretu.
    */
   portrait: string | null;
+  /**
+   * Sklep na karcie figury (`Merchant`, etap 46a; we wzorcu od 24.11.2026,
+   * „Hacienda Malcolma”) — ustawienia jak z `merchant:config`, brakujące pola
+   * biorą domyślne bazy. Asortyment z kompendium czyta moduł systemu z `system`.
+   * `null` — figura nie handluje.
+   */
+  merchant: Partial<MerchantSettings> | null;
   /** Statblok karty NPC-a — czyta moduł systemu. */
   system: unknown;
 }
@@ -648,6 +656,12 @@ function readFigure(raw: unknown, vehicleKeys: ReadonlySet<string>): SceneTempla
     }
     portrait = raw.portrait;
   }
+  let merchant: Partial<MerchantSettings> | null = null;
+  if (raw.merchant !== undefined && raw.merchant !== null) {
+    merchant = readMerchantSettingsPatch(raw.merchant);
+    // Sklep w fotelu auta albo na figurze urządzenia nie ma sensu przy stole.
+    if (!merchant || vehicle || glyph) return null;
+  }
   return {
     key,
     name,
@@ -661,6 +675,7 @@ function readFigure(raw: unknown, vehicleKeys: ReadonlySet<string>): SceneTempla
     visionRange,
     statuses,
     portrait,
+    merchant,
     system: raw.system ?? null,
   };
 }
