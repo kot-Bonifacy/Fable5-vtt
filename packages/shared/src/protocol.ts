@@ -568,6 +568,8 @@ export interface CpredItemViewWire {
   compendiumId?: string;
   /** Lokacja pancerza: tarcza ma inną miniaturę niż kurtka. */
   armorLocation?: 'head' | 'body' | 'shield';
+  /** Kurtka z kapturem (24.11.2026). */
+  coversHead?: true;
   /** W użyciu na karcie (03.11.2026): w rękach, na sobie, zapalone/podłączone. */
   equipped?: 'hands' | 'worn' | 'in-use';
 }

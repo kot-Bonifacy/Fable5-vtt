@@ -13,6 +13,7 @@ import {
   ROLE_RANK_MAX,
   ROLE_RANK_MIN,
   SKILL_LEVEL_MAX,
+  armorFitsHeadAndBody,
   createDefaultNpcInput,
   isArmorEntry,
   isWeaponEntry,
@@ -137,6 +138,9 @@ function NpcCreateWindowBody() {
         .sort(byName),
     };
   }, [entries, order]);
+
+  const bodyArmor = armor.find((entry) => entry.id === input.armorBodyId);
+  const bodyHooded = bodyArmor !== undefined && armorFitsHeadAndBody(bodyArmor.locations);
 
   const skills = useMemo(
     () => [...registry.skills].sort((a, b) => a.name.localeCompare(b.name, 'pl')),
@@ -398,6 +402,8 @@ function NpcCreateWindowBody() {
 
             <fieldset className="npc-create-gear">
               <legend>Pancerz i broń (z Kompendium)</legend>
+              {/* Zasada domowa MG z 24.11.2026: pancerz na głowę i korpus to
+                  jedna sztuka z kapturem — wybrany na tułów chroni i głowę. */}
               {(['head', 'body'] as const).map((location) => {
                 const key = location === 'head' ? 'armorHeadId' : 'armorBodyId';
                 return (
@@ -409,7 +415,11 @@ function NpcCreateWindowBody() {
                         setInput((current) => ({ ...current, [key]: event.target.value || null }))
                       }
                     >
-                      <option value="">— bez pancerza —</option>
+                      <option value="">
+                        {location === 'head' && bodyHooded
+                          ? '— kaptur pancerza z tułowia —'
+                          : '— bez pancerza —'}
+                      </option>
                       {armor.map((entry) => (
                         <option key={entry.id} value={entry.id}>
                           {entry.name} (OB {entry.sp})

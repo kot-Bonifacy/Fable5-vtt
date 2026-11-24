@@ -168,9 +168,12 @@ describe('cpredAttachmentIcon', () => {
 });
 
 describe('cpredArmorIcon', () => {
-  it('tarcza ma swoją sylwetkę, reszta — kamizelkę', () => {
+  it('tarcza ma swoją sylwetkę, głowa i korpus — kaptur, reszta — kamizelkę', () => {
     expect(cpredArmorIcon(['shield'])).toBe('shield');
-    expect(cpredArmorIcon(['head', 'body'])).toBe('armor');
+    expect(cpredArmorIcon(['head', 'body'])).toBe('armor-hood');
+    expect(cpredArmorIcon(['body'])).toBe('armor');
+    expect(cpredArmorIcon('body', true)).toBe('armor-hood');
+    expect(cpredArmorIcon('body')).toBe('armor');
     expect(cpredArmorIcon('shield')).toBe('shield');
     expect(cpredArmorIcon(undefined)).toBe('armor');
   });

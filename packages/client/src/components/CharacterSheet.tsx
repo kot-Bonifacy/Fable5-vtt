@@ -81,6 +81,7 @@ import {
   cyberdeckSlotsFree,
   cyberdeckSlotsUsed,
   ARMOR_LOCATIONS,
+  ARMOR_HEAD_AND_BODY_LABEL,
   armorPieceName,
   ARMOR_LOCATION_LABELS,
   describeCpredTimer,
@@ -2755,6 +2756,9 @@ function WeaponCatalogPicker({
   );
 }
 
+/** Wartość listy lokacji dla kurtki z kapturem (24.11.2026) — nie jest `ArmorLocation`. */
+const ARMOR_HOOD_OPTION = 'head+body';
+
 /**
  * Pancerz jak na wydruku: trzy wiersze — Głowa, Ciało, Tarcza (etap 27b).
  *
@@ -3008,20 +3012,34 @@ function ArmorStrip({
                 <tr key={row.id} className={row.equipped === false ? 'armor-row--stowed' : ''}>
                   <td className="armor-slot-cell">
                     <select
-                      value={row.location}
+                      value={row.coversHead ? ARMOR_HOOD_OPTION : row.location}
                       onChange={(e) => {
-                        const location = e.target.value as ArmorLocation;
-                        // Wersja na głowę nosi „(głowa)” w nazwie (24.11.2026) —
-                        // przenosiny ją dokładają albo zdejmują. Wiersz spoza
-                        // katalogu zostaje z nazwą, którą wpisał MG.
+                        // „Głowa i korpus” (24.11.2026) to kurtka z kapturem:
+                        // stoi na korpusie i chroni też głowę jednym OB.
+                        const hood = e.target.value === ARMOR_HOOD_OPTION;
+                        const location = hood ? 'body' : (e.target.value as ArmorLocation);
+                        // Kurtka przeniesiona na samą głowę nosi „(głowa)” w nazwie
+                        // (24.11.2026) — przenosiny ją dokładają albo zdejmują.
+                        // Wiersz spoza katalogu zostaje z nazwą, którą wpisał MG.
                         const entry = row.compendiumId
                           ? compendiumEntries[row.compendiumId]
                           : undefined;
                         const fits = entry?.category === 'armor' ? entry.locations : undefined;
-                        update(row.id, {
-                          location,
-                          ...(fits ? { name: armorPieceName(row.name, location, fits) } : {}),
-                        });
+                        const { coversHead: _hood, ...rest } = row;
+                        write(
+                          data.armor.map((other) =>
+                            other.id === row.id
+                              ? {
+                                  ...rest,
+                                  location,
+                                  ...(hood ? { coversHead: true as const } : {}),
+                                  ...(fits
+                                    ? { name: armorPieceName(row.name, location, fits) }
+                                    : {}),
+                                }
+                              : other,
+                          ),
+                        );
                       }}
                       aria-label="Lokacja pancerza"
                     >
@@ -3030,6 +3048,7 @@ function ArmorStrip({
                           {ARMOR_LOCATION_LABELS[id]}
                         </option>
                       ))}
+                      <option value={ARMOR_HOOD_OPTION}>{ARMOR_HEAD_AND_BODY_LABEL}</option>
                     </select>
                     <span className="item-name-cell">
                       <MapDropHandle

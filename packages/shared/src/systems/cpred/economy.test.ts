@@ -195,6 +195,7 @@ describe('purchasedSheetRow', () => {
         sp: 11,
         spCurrent: 11,
         location: 'body',
+        coversHead: true,
         penalty: -2,
       },
     });

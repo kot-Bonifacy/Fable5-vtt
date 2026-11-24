@@ -432,6 +432,7 @@ export function merchantViewFor(
     stackable: row.stackable,
     ...(row.compendiumId ? { compendiumId: row.compendiumId } : {}),
     ...(row.armorLocation ? { armorLocation: row.armorLocation } : {}),
+    ...(row.coversHead ? { coversHead: true as const } : {}),
     price: row.price,
     infinite: row.infinite,
     ...(isGm ? { hidden: row.hidden } : {}),

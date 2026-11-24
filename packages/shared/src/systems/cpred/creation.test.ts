@@ -1442,7 +1442,7 @@ describe('etap 71g1 — pakiet Roli Krawędziarza (G33)', () => {
     ).toEqual({});
   });
 
-  it('podsumowanie kładzie pakiet na kartę: dwie kurtki, broń, granaty, sprzęt z licznikiem, strój', () => {
+  it('podsumowanie kładzie pakiet na kartę: kurtkę z kapturem za dwie, broń, granaty, sprzęt z licznikiem, strój', () => {
     const outcome = creationOutcome(
       finished({ kitPicks: { 1: 1 } }),
       kitData,
@@ -1451,10 +1451,10 @@ describe('etap 71g1 — pakiet Roli Krawędziarza (G33)', () => {
       { weaponTypeById: types },
       true,
     );
-    expect(outcome.sheet.armor.map((row) => [row.compendiumId, row.location])).toEqual([
-      ['armor.kurtka-2', 'body'],
-      ['armor.kurtka-2', 'head'],
-    ]);
+    // Para z pakietu (korpus + głowa) to od 24.11.2026 jedna kurtka z kapturem.
+    expect(
+      outcome.sheet.armor.map((row) => [row.compendiumId, row.location, row.coversHead]),
+    ).toEqual([['armor.kurtka-2', 'body', true]]);
     expect(outcome.sheet.weapons.map((row) => row.compendiumId)).toContain('weapon.noz');
     expect(outcome.sheet.gear.map((row) => [row.compendiumId, row.qty])).toEqual([
       ['ammo.dymny', 2],

@@ -31,6 +31,7 @@ import {
   CPRED_HEAD_DAMAGE_MULTIPLIER,
   CPRED_HEAD_DAMAGE_MULTIPLIER_MAX,
   CPRED_HIT_LOCATION_LABELS,
+  armorCovers,
   type ArmorLocation,
   type CpredHitLocation,
 } from './locations.js';
@@ -335,7 +336,8 @@ export function effectiveArmor(
 ): CpredArmorRow | null {
   let best: CpredArmorRow | null = null;
   for (const row of armor) {
-    if (row.location !== location) continue;
+    // Kurtka z kapturem (24.11.2026) stoi na korpusie i bierze też głowę.
+    if (!armorCovers(row, location)) continue;
     if (row.equipped === false) continue;
     if (!best || row.spCurrent > best.spCurrent) best = row;
   }

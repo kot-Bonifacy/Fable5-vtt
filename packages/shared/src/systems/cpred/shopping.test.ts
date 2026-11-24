@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { CpredArmorRow } from './character.js';
 import type { CompendiumEntry } from './compendium.js';
+import { effectiveArmor } from './damage.js';
 import { armorPieceName, armorWornOnLabel } from './locations.js';
-import { purchasedArmorLocation, purchasedSheetRow } from './shopping.js';
+import { cpredHoodedArmorRows, purchasedArmorLocation, purchasedSheetRow } from './shopping.js';
 
 // Invented catalogue row — the real armor list lives in data/private.
 const jacket = {
@@ -25,26 +26,39 @@ function worn(location: CpredArmorRow['location'], equipped?: boolean): CpredArm
   };
 }
 
-function locationOf(armor: CpredArmorRow[]) {
-  const built = purchasedSheetRow(jacket, null, 'new', armor);
+// Sztuki bez pary głowa + korpus — te dalej szukają gołego miejsca.
+const vest = { ...jacket, id: 'armor.test-vest', locations: ['body'] } as CompendiumEntry;
+const helmet = { ...jacket, id: 'armor.test-helmet', locations: ['head'] } as CompendiumEntry;
+const either = {
+  ...jacket,
+  id: 'armor.test-either',
+  locations: ['head', 'shield'],
+} as CompendiumEntry;
+
+function locationOf(armor: CpredArmorRow[], entry: CompendiumEntry = either) {
+  const built = purchasedSheetRow(entry, null, 'new', armor);
   return built?.list === 'armor' ? built.row.location : null;
 }
 
-describe('purchased armor location (one piece covers one spot)', () => {
-  it('puts the first piece on the body', () => {
-    expect(locationOf([])).toBe('body');
+describe('purchased armor location', () => {
+  it('puts a piece that fits several spots on the first bare one', () => {
+    expect(locationOf([])).toBe('head');
+    expect(locationOf([worn('head')])).toBe('shield');
   });
 
-  it('puts the second piece on the bare head', () => {
-    expect(locationOf([worn('body')])).toBe('head');
+  it('counts a hooded jacket as covering the head', () => {
+    const hooded = { ...worn('body'), coversHead: true as const };
+    expect(locationOf([hooded])).toBe('shield');
   });
 
   it('ignores a piece that is carried, not worn', () => {
-    expect(locationOf([worn('body', false)])).toBe('body');
+    expect(locationOf([worn('head', false)])).toBe('head');
   });
 
-  it('falls back to the body when both spots are covered', () => {
-    expect(locationOf([worn('body'), worn('head')])).toBe('body');
+  it('falls back to the first spot when every one is covered', () => {
+    expect(locationOf([worn('head'), worn('shield')])).toBe('head');
+    expect(locationOf([], vest)).toBe('body');
+    expect(locationOf([worn('head')], helmet)).toBe('head');
   });
 
   it('keeps a shield in hand whatever is worn', () => {
@@ -59,12 +73,13 @@ describe('purchased armor location (one piece covers one spot)', () => {
 });
 
 describe('armorWornOnLabel', () => {
-  it('reads several locations as a choice, not a sum', () => {
-    const label = armorWornOnLabel(['body', 'head']);
-    expect(label).toMatch(/^głowę albo korpus/);
-    expect(label).toContain('wersja na głowę to osobny zakup');
-    // Not „buy two jackets" — the head piece is a version, not a second copy.
-    expect(label).not.toMatch(/dwie|dwa/);
+  it('reads head and body as one piece covering both (house rule 24.11.2026)', () => {
+    expect(armorWornOnLabel(['body', 'head'])).toBe('głowę i korpus');
+    expect(armorWornOnLabel(['head', 'body', 'shield'])).toBe('głowę i korpus albo rękę (tarcza)');
+  });
+
+  it('reads other lists as a choice, not a sum', () => {
+    expect(armorWornOnLabel(['head', 'shield'])).toBe('głowę albo rękę (tarcza)');
   });
 
   it('names a single location plainly', () => {
@@ -73,20 +88,78 @@ describe('armorWornOnLabel', () => {
   });
 });
 
-describe('armorPieceName — the head version of a head-or-body piece (24.11.2026)', () => {
-  it('names the second jacket bought as its head version', () => {
-    const first = purchasedSheetRow(jacket, null, 'a', []);
-    const second = purchasedSheetRow(jacket, null, 'b', [worn('body')]);
-    expect(first?.list === 'armor' && [first.row.name, first.row.location]).toEqual([
-      'Kurtka testowa',
-      'body',
+describe('hooded jacket — one piece for head and body (house rule 24.11.2026)', () => {
+  it('buys a head-and-body piece as one hooded row on the body', () => {
+    const built = purchasedSheetRow(jacket, null, 'a', [worn('body')]);
+    expect(built?.list === 'armor' && built.row).toMatchObject({
+      name: 'Kurtka testowa',
+      location: 'body',
+      coversHead: true,
+    });
+  });
+
+  it('protects the head with the same row, so a head hit ablates the shared SP', () => {
+    const built = purchasedSheetRow(jacket, null, 'a', []);
+    const armor = built?.list === 'armor' ? [built.row] : [];
+    expect(effectiveArmor(armor, 'head')?.id).toBe('a');
+    expect(effectiveArmor(armor, 'body')?.id).toBe('a');
+    const { coversHead: _hood, ...bare } = armor[0]!;
+    expect(effectiveArmor([bare], 'head')).toBeNull();
+  });
+});
+
+describe('cpredHoodedArmorRows — old sheets merged (24.11.2026)', () => {
+  const fits = (id: string) => id === jacket.id;
+  const row = (
+    id: string,
+    location: CpredArmorRow['location'],
+    extra: Partial<CpredArmorRow> = {},
+  ): CpredArmorRow => ({
+    ...worn(location),
+    id,
+    name: 'Kurtka testowa',
+    compendiumId: jacket.id,
+    ...extra,
+  });
+
+  it('merges a body row and its head version into one hooded row with the lower SP', () => {
+    const merged = cpredHoodedArmorRows(
+      [
+        row('b', 'body', { spCurrent: 6 }),
+        row('h', 'head', { name: 'Kurtka testowa (głowa)', spCurrent: 4 }),
+      ],
+      fits,
+    );
+    expect(merged).toEqual([row('b', 'body', { spCurrent: 4, coversHead: true })]);
+  });
+
+  it('hoods a lone body row and moves a lone head row to the body', () => {
+    expect(cpredHoodedArmorRows([row('b', 'body')], fits)).toEqual([
+      row('b', 'body', { coversHead: true }),
     ]);
-    expect(second?.list === 'armor' && [second.row.name, second.row.location]).toEqual([
-      'Kurtka testowa (głowa)',
-      'head',
+    expect(
+      cpredHoodedArmorRows([row('h', 'head', { name: 'Kurtka testowa (głowa)' })], fits),
+    ).toEqual([row('h', 'body', { coversHead: true })]);
+  });
+
+  it('keeps a worn head row apart from a body row in the pack', () => {
+    const merged = cpredHoodedArmorRows(
+      [row('b', 'body', { equipped: false }), row('h', 'head')],
+      fits,
+    );
+    expect(merged?.map((r) => [r.id, r.location, r.equipped, r.coversHead])).toEqual([
+      ['b', 'body', false, true],
+      ['h', 'body', undefined, true],
     ]);
   });
 
+  it('leaves rows without a head-and-body entry alone and says so with null', () => {
+    expect(cpredHoodedArmorRows([worn('head'), worn('body')], fits)).toBeNull();
+    expect(cpredHoodedArmorRows([row('b', 'body', { coversHead: true })], fits)).toBeNull();
+  });
+});
+
+describe('armorPieceName — a head-only copy of a head-and-body piece (24.11.2026)', () => {
   it('leaves a head-only piece and every non-head spot alone', () => {
     expect(armorPieceName('Hełm', 'head', ['head'])).toBe('Hełm');
     expect(armorPieceName('Kurtka', 'body', ['head', 'body'])).toBe('Kurtka');

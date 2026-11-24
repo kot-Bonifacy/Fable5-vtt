@@ -1,6 +1,11 @@
 import type { CompendiumEntry, ResolvedWeapon } from './compendium.js';
 import type { CpredArmorRow, CpredGearRow, CpredWeaponRow } from './character.js';
-import { armorPieceName, type ArmorLocation } from './locations.js';
+import {
+  armorCovers,
+  armorFitsHeadAndBody,
+  armorPieceName,
+  type ArmorLocation,
+} from './locations.js';
 import { cpredPharmaOfEntryId } from './pharma.js';
 
 /**
@@ -27,7 +32,7 @@ export function purchasedArmorLocation(
 ): ArmorLocation {
   const ordered = ARMOR_FILL_ORDER.filter((location) => fits.includes(location));
   const bare = ordered.find(
-    (location) => !wornArmor.some((row) => row.location === location && row.equipped !== false),
+    (location) => !wornArmor.some((row) => armorCovers(row, location) && row.equipped !== false),
   );
   return bare ?? ordered[0] ?? 'body';
 }
@@ -78,10 +83,11 @@ export function purchasedSheetRow(
       };
     case 'armor': {
       // Fresh armor is undamaged and worn where the catalogue says it sits
-      // (stage 15). One piece covers one spot („osobno na głowę i ciało"),
-      // so a piece that fits several goes to the first one left bare —
-      // body first — and the second one bought is its head version.
-      const location = purchasedArmorLocation(entry.locations, wornArmor);
+      // (stage 15). A piece that fits head and body is one hooded piece that
+      // covers both (house rule of 24.11.2026); any other goes to the first
+      // spot it fits that is left bare — body first.
+      const hooded = armorFitsHeadAndBody(entry.locations);
+      const location = hooded ? 'body' : purchasedArmorLocation(entry.locations, wornArmor);
       return {
         list: 'armor',
         row: {
@@ -91,6 +97,7 @@ export function purchasedSheetRow(
           sp: entry.sp,
           spCurrent: entry.sp,
           location,
+          ...(hooded ? { coversHead: true as const } : {}),
           // Stage 14c: heavy armor slows its wearer, and the turn budget reads
           // the number off the row — so it is copied like SP, not looked up.
           ...(entry.penalty ? { penalty: entry.penalty } : {}),
@@ -120,4 +127,56 @@ export function purchasedSheetRow(
     default:
       return null;
   }
+}
+
+/**
+ * Karta sprzed zasady domowej z 24.11.2026 — sztuki na głowę i korpus po nowemu
+ * (decyzja MG: scalić automatycznie).
+ *
+ * Wiersz katalogowej sztuki, która pasuje na obie lokacje (`fitsHeadAndBody`
+ * mówi to po id wpisu, bo katalog należy do wołającego):
+ *  - na korpusie dostaje kaptur (`coversHead`);
+ *  - na głowie łączy się z wierszem korpusu tej samej sztuki i tak samo
+ *    założonym — zostaje wiersz korpusu z niższym z dwóch bieżących OB (kaptur
+ *    nie naprawia kurtki); bez pary sam przechodzi na korpus z kapturem.
+ * Tarcza i wiersze bez wpisu zostają nietknięte. `null`, gdy nie ma czego zmieniać.
+ */
+export function cpredHoodedArmorRows(
+  armor: readonly CpredArmorRow[],
+  fitsHeadAndBody: (compendiumId: string) => boolean,
+): CpredArmorRow[] | null {
+  const hoodable = (row: CpredArmorRow): boolean =>
+    row.compendiumId !== undefined &&
+    row.location !== 'shield' &&
+    fitsHeadAndBody(row.compendiumId);
+  const bodyName = (row: CpredArmorRow): string => armorPieceName(row.name, 'body', ['body']);
+  const result: CpredArmorRow[] = armor.map((row) =>
+    hoodable(row) && row.location === 'body' && row.coversHead !== true
+      ? { ...row, coversHead: true }
+      : row,
+  );
+  const partnered = new Set<string>();
+  const dropped = new Set<string>();
+  for (const head of armor) {
+    if (!hoodable(head) || head.location !== 'head') continue;
+    const index = result.findIndex(
+      (row) =>
+        row.location === 'body' &&
+        row.compendiumId === head.compendiumId &&
+        (row.equipped === false) === (head.equipped === false) &&
+        !partnered.has(row.id),
+    );
+    const at = result.findIndex((row) => row.id === head.id);
+    if (index >= 0) {
+      const body = result[index]!;
+      partnered.add(body.id);
+      dropped.add(head.id);
+      result[index] = { ...body, spCurrent: Math.min(body.spCurrent, head.spCurrent) };
+    } else {
+      result[at] = { ...head, name: bodyName(head), location: 'body', coversHead: true };
+    }
+  }
+  const next = result.filter((row) => !dropped.has(row.id));
+  const changed = next.length !== armor.length || next.some((row, index) => row !== armor[index]);
+  return changed ? next : null;
 }

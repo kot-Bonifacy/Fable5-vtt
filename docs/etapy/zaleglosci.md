@@ -6,6 +6,12 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**24.11.2026 — kurtka z kapturem: kopia kampanii sprzed zasady i oględziny w Firefoksie.**
+(1) Wczytanie kopii kampanii (`archive-campaign.ts`) z kartami sprzed 24.11 zostawia stare pary
+pancerza (korpus + „(głowa)”) — migracja `armor-hood.ts` biegnie raz, przy starcie. Jeśli MG
+wczytuje stare kopie, podpiąć `withHoodedArmor` pod import. (2) Ikonę `armor-hood` oglądano
+tylko w Chromium (Playwright): Firefox MCP nie wystartował (timeout, Firefox MG otwarty).
+
 **24.11.2026 — `48-poscig` w pełnym przebiegu: kubek gracza „Inicjatywa +7” zamiast „Wyścig: …”.**
 Cały `pnpm test:e2e packages/e2e/specs/48-poscig` padł trzy razy z rzędu na jednym teście Wyścigu
 (raz `t72c` „Ola rzuca kubkiem…”, dwa razy `t72g` „runda 1: Wyścig…”): `.dice-cup-label` u gracza

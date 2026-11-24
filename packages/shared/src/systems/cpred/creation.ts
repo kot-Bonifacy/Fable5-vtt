@@ -41,6 +41,7 @@ import { entryPrice, type CpredLifestyle } from './economy.js';
 import { formatEddies } from './pricing.js';
 import { CPRED_TEAMWORK_ABILITY } from './roleability.js';
 import { cpredFitDeckFromGear } from './cyberdeck.js';
+import { armorFitsHeadAndBody } from './locations.js';
 import { purchasedSheetRow, type PurchasedRow } from './shopping.js';
 import { creationShopRefusalText, creationShopVerdict, type CreationShopRules } from './shop.js';
 import { sanitizeTokenImageUrl } from '../../tokens.js';
@@ -1179,7 +1180,7 @@ export function creationKitEntryIds(
 /**
  * Wiersze karty z wyposażenia Roli — jedno źródło dla `creationOutcome`
  * i `creation:finish`, tak jak `purchasedSheetRow` dla koszyka. Broń i pancerz
- * idą sztuka po sztuce (dwie kurtki: ciało, potem głowa), sprzęt jednym
+ * idą sztuka po sztuce (dwie kurtki to od 24.11.2026 jedna z kapturem), sprzęt jednym
  * wierszem z licznikiem, amunicja pudełkiem paczek (etap 71g1).
  */
 export function creationKitSheetRows(
@@ -1202,7 +1203,15 @@ export function creationKitSheetRows(
       continue;
     }
     const resolved = entry.category === 'weapon' ? resolveWeapon(entry, compendium) : null;
-    const copies = entry.category === 'weapon' || entry.category === 'armor' ? line.qty : 1;
+    // Pakiet z podręcznika daje kurtkę „×2” — na korpus i na głowę. Od zasady
+    // domowej z 24.11.2026 to jedna sztuka z kapturem, więc para to jeden wiersz.
+    const hooded = entry.category === 'armor' && armorFitsHeadAndBody(entry.locations);
+    const copies =
+      entry.category === 'weapon' || entry.category === 'armor'
+        ? hooded
+          ? Math.ceil(line.qty / 2)
+          : line.qty
+        : 1;
     for (let copy = 0; copy < copies; copy += 1) {
       const worn = rows.flatMap((done) => (done.list === 'armor' ? [done.row] : []));
       const row = purchasedSheetRow(entry, resolved, nextRowId(), worn);

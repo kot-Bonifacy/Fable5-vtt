@@ -3,6 +3,7 @@ import {
   CPRED_PERCEPTION_SKILL_ID,
   CPRED_SIGHTING_BARE_HEAD,
   cpredArmorIcon,
+  cpredHeadIsArmored,
   type CpredSighting,
   type SightingLogEntry,
 } from '@vtt/shared';
@@ -134,7 +135,7 @@ export function SightingWindow() {
               <ul className="sighting-list">
                 {sighting.armor.map((row, index) => (
                   <li key={`${row.location}-${index}`}>
-                    <ItemIcon icon={cpredArmorIcon(row.location)} />
+                    <ItemIcon icon={cpredArmorIcon(row.location, row.coversHead === true)} />
                     <span className="sighting-where">{row.locationLabel}</span>
                     <span className="sighting-what">
                       {row.name}
@@ -149,7 +150,7 @@ export function SightingWindow() {
                 ))}
                 {/* Goła głowa jest osobnym zdaniem, a nie brakiem wiersza:
                     „nie ma hełmu" to informacja, po którą przyszedł cały etap. */}
-                {!sighting.armor.some((row) => row.location === 'head') && (
+                {!cpredHeadIsArmored(sighting) && (
                   <li className="sighting-bare">
                     <span className="sighting-where">Głowa</span>
                     <span className="sighting-what">bez ochrony</span>

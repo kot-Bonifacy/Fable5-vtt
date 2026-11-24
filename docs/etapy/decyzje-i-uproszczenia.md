@@ -9,6 +9,28 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Kurtka z kapturem: jeden pancerz na głowę i korpus (24.11.2026, zlecenie MG — zasada domowa)
+
+Podręcznik każe kupować pancerz osobno na głowę i na ciało (rozdz. 6 i 10). MG uznał to za
+nieintuicyjne: zdanie „na obie kupujesz dwie” i dwa wiersze „Lekka kurtka kuloodporna” w karcie
+czytały się jak błąd. Od 24.11:
+
+- **Sztuka, której wpis pasuje i na głowę, i na korpus** (każda kurtka, kamizelka, kombinezon),
+  jest jedną sztuką z kapturem — jeden zakup, jedna cena, jeden wiersz karty (`location: 'body'`
+  + `coversHead: true`). Chroni obie lokacje **jednym OB**: trafienie w głowę i w korpus zbija tę
+  samą liczbę, jedna naprawa przywraca całość (`armorCovers` w `locations.ts`, czyta je
+  `effectiveArmor`).
+- **Ikona `armor-hood`** (rysunek MG) zastępuje zdanie w kompendium i kreatorze, stoi przy
+  wierszu w karcie (w obu slotach: Głowa i Korpus), w oknach wymiany i łupu oraz w oględzinach.
+- **Pakiet Roli „kurtka ×2”** daje jedną kurtkę z kapturem. NPC z okna: kurtka na tułowiu
+  chroni głowę, a ta sama sztuka wybrana na głowę nie robi drugiego wiersza.
+- **MG może odpiąć kaptur** listą lokacji w „Pod spodem”/plecaku (Głowa / Korpus / Tarcza /
+  Głowa i korpus). Kurtka przeniesiona na samą głowę nosi „(głowa)” w nazwie.
+- **Stare karty scaliła jednorazowa migracja przy starcie serwera** (`armor-hood.ts`, znacznik
+  `migration:armor-hood-2026-11-24` w `ServerSetting`). Para korpus + głowa tej samej sztuki to
+  teraz jeden wiersz z **niższym** z dwóch bieżących OB. Sama kurtka na korpusie dostała kaptur,
+  a sama na głowie przeszła na korpus z kapturem. Kopie kampanii wczytane później nie są scalane.
+
 ## Strzał w koło auta (24.11.2026, zlecenie MG — zasada domowa)
 
 Podręcznik koła zna tylko jako jeden z przykładów słabego punktu (s. 191: obrażenia po OB ×2).

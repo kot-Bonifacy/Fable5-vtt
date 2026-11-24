@@ -15,6 +15,7 @@ import { TEMPORARY_PASSWORD_ROUTES } from './auth/guards.js';
 import { ensureAdminUser, ensureGmUser } from './auth/seed.js';
 import { dropBottomlessAmmo } from './ammo-sweep.js';
 import { backfillFleetVehicles } from './vehicles.js';
+import { hoodHeadAndBodyArmor } from './armor-hood.js';
 import { backfillPortraitAssetsInBackground } from './portrait-backfill.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerJoinRoutes } from './routes/join.js';
@@ -284,6 +285,9 @@ export async function buildApp(
   // Etap 65a (decyzja MG 10 z 30.10): wiersze „Pojazd” Taboru sprzed etapu
   // dostają prawdziwe pojazdy — raz, przed pierwszym żądaniem.
   await backfillFleetVehicles(prisma, ctx.compendium, ctx.cpred, app.log);
+  // Zasada domowa MG z 24.11.2026: pancerz na głowę i korpus to jedna kurtka
+  // z kapturem — stare pary wierszy scalają się raz, przed pierwszym żądaniem.
+  await hoodHeadAndBodyArmor(prisma, ctx.compendium, app.log);
   // Figury w fotelach aut na drogach według bieżącego układu foteli (06.11:
   // furgony za kabiną) — stojące auto nie przesadzi ich samo.
   // Etap 72: auta stoją środkiem na środku pasa — stare sceny przyciąga do najbliższego.

@@ -56,6 +56,7 @@ Obowiązuje na nie ta sama licencja co na kod repozytorium, a nie CC BY 3.0; w t
 | `hud/aim-wheel.svg`         | Car wheel            | Delapouite    | Celowanie: koło auta (24.11)             |
 | `hud/ammo.svg`              | Machine gun magazine | Delapouite    | zapas amunicji (rezerwa etapu 27i)       |
 | `hud/armor.svg`             | Kevlar vest          | Skoll         | chip SP w panelu postaci                 |
+| `hud/armor-hood.svg`        | rysunek MG (24.11)   | MG            | pancerz na głowę i korpus (kurtka z kapturem) |
 | `hud/bow.svg`               | Bow arrow            | Delapouite    | slot broni: łuk                          |
 | `hud/backup.svg`            | Police officer head  | Delapouite    | akcja „Wezwanie Wsparcia” (30c)          |
 | `hud/broadsword.svg`        | Broadsword           | Lorc          | slot broni: duża broń biała              |
@@ -115,7 +116,9 @@ czarne tło usunięte jak w reszcie katalogu. Licencja: CC BY 3.0.
 | `hud/shield.svg`       | Riot shield      | Lorc       | pancerz: tarcza                                  |
 | `hud/swap-bag.svg`     | Swap bag         | Lorc       | kafel okna „Wymiana” bez sylwetki rodzaju (64b)  |
 
-Magazynki (wydłużony, bębnowy) używają `hud/ammo.svg`, pancerz poza tarczą — `hud/armor.svg`.
+Magazynki (wydłużony, bębnowy) używają `hud/ammo.svg`, pancerz poza tarczą — `hud/armor.svg`,
+a pancerz na głowę i korpus naraz (zasada domowa MG z 24.11.2026) — `hud/armor-hood.svg`, rysunek
+dostarczony przez MG, a nie z game-icons.
 
 ## Filtry czatu (25.09.2026)
 

@@ -858,6 +858,13 @@
   font-size: 0.85rem;
 }
 
+/* Kurtka z kapturem przy „Zakładasz na" (24.11.2026). */
+.compendium-stat-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
 .compendium-range-wrap {
   /* The DV table has eight columns; in a narrow panel it scrolls on its own
      instead of pushing a scrollbar onto the whole side panel. */

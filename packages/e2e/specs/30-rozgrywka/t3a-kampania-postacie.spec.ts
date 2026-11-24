@@ -573,8 +573,9 @@ test.describe.serial('T3a: kampania, gracze, zgody i oba kreatory', () => {
   test('3.8 pakiet Roli Kowala z kreatora (G33); MG przebiera go do scenariusza, Iskrze chrom z wyposażenia (47b)', async () => {
     test.setTimeout(3 * 60_000);
     // Etap 71g1 (G33): pakiet Roli Krawędziarza położył kreator — broń z wyborem,
-    // dwie kurtki (ciało, głowa), Agent; chrom (sprzęg, Sandevistan) czeka na MG.
-    type Row = { name: string; location?: string };
+    // kurtka z kapturem (para z pakietu, zasada domowa z 24.11.2026), Agent;
+    // chrom (sprzęg, Sandevistan) czeka na MG.
+    type Row = { name: string; location?: string; coversHead?: boolean };
     const kit = sheetOf('Kowal') as { weapons: Row[]; armor: Row[]; gear: Row[]; eddies: number };
     expect(kit.weapons.map((w) => w.name)).toEqual([
       'Karabin szturmowy',
@@ -582,9 +583,8 @@ test.describe.serial('T3a: kampania, gracze, zgody i oba kreatory', () => {
       'Duża broń biała',
       'Bijatyka',
     ]);
-    expect(kit.armor.map((a) => [a.name, a.location])).toEqual([
-      ['Lekka kurtka kuloodporna', 'body'],
-      ['Lekka kurtka kuloodporna (głowa)', 'head'],
+    expect(kit.armor.map((a) => [a.name, a.location, a.coversHead])).toEqual([
+      ['Lekka kurtka kuloodporna', 'body', true],
     ]);
     expect(kit.gear.map((g) => g.name)).toEqual(['Agent']);
     expect(kit.eddies).toBe(500);

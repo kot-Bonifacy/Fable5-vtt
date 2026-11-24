@@ -43,7 +43,7 @@ import {
   CYBERWARE_TYPE_LABELS,
   type CyberwareType,
 } from './cyberware.js';
-import { ARMOR_LOCATION_LABELS, type ArmorLocation } from './locations.js';
+import { armorCovers, armorPlacementLabel, type ArmorLocation } from './locations.js';
 
 /**
  * Rodziny chromu, które widać z zewnątrz — i to **rodzina** o tym rozstrzyga,
@@ -78,6 +78,9 @@ const GLANCE_ARMOR_NAMES: Record<ArmorLocation, string> = {
   shield: 'Tarcza',
 };
 
+/** Rzut oka na kurtkę z kapturem (24.11.2026) — chroni i głowę, i korpus. */
+const GLANCE_HOODED_ARMOR_NAME = 'Pancerz na głowie i korpusie';
+
 /** Czego rzut oka nie potrafi nazwać: broń bez wpisu katalogu. */
 const GLANCE_WEAPON_UNKNOWN = 'Coś w rękach';
 
@@ -86,6 +89,8 @@ export const CPRED_SIGHTING_BARE_HEAD = 'Głowa bez ochrony';
 
 export interface CpredSightingArmor {
   location: ArmorLocation;
+  /** Sztuka z kapturem (24.11.2026) — na korpusie i na głowie naraz. */
+  coversHead?: true;
   locationLabel: string;
   /** „Ochrona głowy" przy rzucie oka, „Hełm bojowy" po zdanym Teście. */
   name: string;
@@ -163,10 +168,16 @@ export interface CpredSightingOptions {
 const ARMOR_ORDER: readonly ArmorLocation[] = ['head', 'body', 'shield'];
 
 function armorSighting(row: CpredArmorRow, detailed: boolean): CpredSightingArmor {
+  const hooded = row.location === 'body' && row.coversHead === true;
   return {
     location: row.location,
-    locationLabel: ARMOR_LOCATION_LABELS[row.location],
-    name: detailed ? row.name : GLANCE_ARMOR_NAMES[row.location],
+    ...(hooded ? { coversHead: true as const } : {}),
+    locationLabel: armorPlacementLabel(row),
+    name: detailed
+      ? row.name
+      : hooded
+        ? GLANCE_HOODED_ARMOR_NAME
+        : GLANCE_ARMOR_NAMES[row.location],
     ...(detailed ? { sp: row.sp, spCurrent: row.spCurrent } : {}),
   };
 }
@@ -247,7 +258,7 @@ export function cpredSighting(
  * oględzin), a wołający nie mają po co znać kształtu listy pancerza.
  */
 export function cpredHeadIsArmored(sighting: CpredSighting): boolean {
-  return sighting.armor.some((row) => row.location === 'head');
+  return sighting.armor.some((row) => armorCovers(row, 'head'));
 }
 
 /**
@@ -258,7 +269,7 @@ export function cpredHeadIsArmored(sighting: CpredSighting): boolean {
  * czy jest w co celować na głowie i co ten ktoś trzyma. Reszta czeka w oknie.
  */
 export function cpredSightingLine(sighting: CpredSighting): string {
-  const head = sighting.armor.find((row) => row.location === 'head');
+  const head = sighting.armor.find((row) => armorCovers(row, 'head'));
   const headText = head
     ? sighting.detailed
       ? `${head.name} OB ${head.spCurrent}`

@@ -25,43 +25,70 @@ const ARMOR_LOCATION_TARGETS: Record<ArmorLocation, string> = {
 };
 
 /**
- * Where one catalogue piece may be worn, phrased for a reader (02.11.2026).
+ * Zasada domowa MG z 24.11.2026: pancerz, który pasuje i na głowę, i na korpus
+ * (w CP RED każda kurtka, kamizelka i kombinezon), to **jedna sztuka z kapturem**
+ * — jeden zakup chroni obie lokacje i ma jedno OB, które zbijają trafienia
+ * w każdą z nich.
  *
- * A catalogue entry lists **every** location the piece fits, but one bought
- * piece covers exactly one of them: „Pancerz należy kupować osobno na głowę
- * i ciało" (rozdz. 6) and „Pancerz można kupić albo na głowę, albo na ciało"
- * (rozdz. 10). Printing the list as „Chroni: Głowa, Korpus" made a player
- * expect one jacket to cover the head too, and the sheet's honest 0 on the
- * head looked like a bug — so the list reads as a choice, not a sum.
- *
- * The tail speaks of „the head version", never of „two pieces" (24.11.2026):
- * „na obie kupujesz dwie" next to a name like „Lekka kurtka kuloodporna" read
- * as „buy a second jacket and wear it on your head".
+ * Podręcznik każe kupować wersję na głowę osobno („Pancerz należy kupować
+ * osobno na głowę i ciało", rozdz. 6). Dwa razy tłumaczyliśmy przez to, czemu
+ * kurtka nie chroni głowy, aż MG uznał regułę za nieintuicyjną i ją zniósł.
  */
-export function armorWornOnLabel(locations: readonly ArmorLocation[]): string {
-  const targets = ARMOR_LOCATIONS.filter((location) => locations.includes(location)).map(
-    (location) => ARMOR_LOCATION_TARGETS[location],
-  );
-  if (targets.length <= 1) return targets[0] ?? '—';
-  const tail = locations.includes('head')
-    ? 'wersja na głowę to osobny zakup'
-    : 'każde miejsce to osobny zakup';
-  return `${targets.join(' albo ')} — ${tail}`;
+export function armorFitsHeadAndBody(locations: readonly ArmorLocation[]): boolean {
+  return locations.includes('head') && locations.includes('body');
 }
 
-/** What a head version of a head-or-body piece carries after its name. */
+/** Co z wiersza karty mówi, gdzie chroni — wiersz albo jego widok. */
+export interface ArmorPlacement {
+  location: ArmorLocation;
+  /** Sztuka z kapturem (24.11.2026): stoi na korpusie i chroni też głowę. */
+  coversHead?: true | undefined;
+}
+
+/** Czy noszony wiersz chroni tę lokację — jedyne miejsce, które to rozstrzyga. */
+export function armorCovers(row: ArmorPlacement, location: ArmorLocation): boolean {
+  return (
+    row.location === location ||
+    (location === 'head' && row.location === 'body' && row.coversHead === true)
+  );
+}
+
+/** Lokacja wiersza na karcie i w podglądzie: „Głowa i korpus" dla sztuki z kapturem. */
+export function armorPlacementLabel(row: ArmorPlacement): string {
+  return row.location === 'body' && row.coversHead === true
+    ? ARMOR_HEAD_AND_BODY_LABEL
+    : ARMOR_LOCATION_LABELS[row.location];
+}
+
+export const ARMOR_HEAD_AND_BODY_LABEL = 'Głowa i korpus';
+
+/**
+ * Where one catalogue piece may be worn, phrased for a reader (02.11.2026).
+ *
+ * A piece that fits head and body covers both at once (house rule of
+ * 24.11.2026) — „głowę i korpus"; any other list is a choice of one spot.
+ */
+export function armorWornOnLabel(locations: readonly ArmorLocation[]): string {
+  const both = armorFitsHeadAndBody(locations);
+  const targets = ARMOR_LOCATIONS.filter((location) => locations.includes(location))
+    .filter((location) => !(both && location === 'head'))
+    .map((location) =>
+      both && location === 'body' ? 'głowę i korpus' : ARMOR_LOCATION_TARGETS[location],
+    );
+  return targets.length === 0 ? '—' : targets.join(' albo ');
+}
+
+/** What a head-only copy of a head-and-body piece carries after its name. */
 export const ARMOR_HEAD_VERSION_SUFFIX = ' (głowa)';
 
 /**
  * The name a sheet row of this piece carries where it is worn (24.11.2026).
  *
- * The rulebook has no helmets: every armor type comes in a head version and a
- * body version bought separately (rozdz. 6 i 10), and its generic name is the
- * body one — so the head row of a light armorjack read „Lekka kurtka
- * kuloodporna", and the GM took a sheet with two such rows for a sheet with
- * no head protection. A piece that fits both spots gets „(głowa)" on its head
- * version; a head-only piece (a helmet) is named for the head already and
- * stays as it is. Idempotent: the suffix is taken off before it is decided.
+ * Od zasady domowej z 24.11 sztuka na głowę i korpus to jeden wiersz z kapturem,
+ * więc „(głowa)" dostaje już tylko taka sztuka, którą MG przeniósł na samą
+ * głowę — bez przyrostka dwa wiersze „Lekka kurtka kuloodporna" wyglądałyby jak
+ * karta bez osłony głowy. Sztuka tylko na głowę (hełm) ma nazwę od głowy
+ * i zostaje, jak jest. Idempotentne: przyrostek schodzi przed decyzją.
  */
 export function armorPieceName(
   name: string,

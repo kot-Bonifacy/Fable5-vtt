@@ -92,6 +92,8 @@ export interface CpredItemView {
   compendiumId?: string;
   /** Gdzie siedzi pancerz — tarcza ma inną miniaturę niż kurtka. */
   armorLocation?: ArmorLocation;
+  /** Kurtka z kapturem (24.11.2026) — miniatura kaptura zamiast kurtki. */
+  coversHead?: true;
   /** Etap 46c: kształt naboju w pudełku — miniatura pudełka bez wpisu. */
   ammo?: Pick<CpredGearAmmo, 'pattern'>;
   /** W użyciu na karcie (03.11.2026) — tylko z `cpredInventoryView`. */
@@ -151,6 +153,7 @@ export function cpredItemView(list: CpredItemList, row: CpredItemRow): CpredItem
         stackable: false,
         ...source,
         armorLocation: armor.location,
+        ...(armor.coversHead ? { coversHead: true as const } : {}),
       };
     }
     case 'gear': {

@@ -665,6 +665,11 @@ export interface CpredArmorRow extends CpredItemRow {
   fieldRepairSpent?: true;
   /** Where it is worn — decides which hit it stops (stage 15). */
   location: ArmorLocation;
+  /**
+   * Sztuka z kapturem (zasada domowa MG z 24.11.2026, `armorFitsHeadAndBody`):
+   * stoi na korpusie i chroni też głowę jednym OB. Tylko przy `location: 'body'`.
+   */
+  coversHead?: true;
   /** Carried but not worn armor protects nothing; absent means worn. */
   equipped?: boolean;
   /**
@@ -2405,6 +2410,7 @@ function collectCharacterDataPatch(
           : {}),
         ...(row.fieldRepairSpent === true ? { fieldRepairSpent: true as const } : {}),
         location,
+        ...(row.coversHead === true && location === 'body' ? { coversHead: true as const } : {}),
         ...(row.equipped === false ? { equipped: false } : {}),
         ...(isInteger(penalty) && penalty < 0 ? { penalty } : {}),
       };

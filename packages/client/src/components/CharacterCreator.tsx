@@ -6,6 +6,7 @@ import {
   useState,
   type ChangeEvent,
   type KeyboardEvent,
+  type ReactNode,
 } from 'react';
 import type {
   CampaignDetail,
@@ -30,7 +31,8 @@ import type {
   PortraitAssetView,
 } from '@vtt/shared';
 import {
-  ARMOR_LOCATION_LABELS,
+  armorFitsHeadAndBody,
+  armorPlacementLabel,
   armorWornOnLabel,
   NET_PROGRAM_CLASS_LABELS,
   cyberdeckSlotsUsed,
@@ -2596,7 +2598,7 @@ function CreatorShopDetails({
   const weaponTypeById = useCompendiumStore((s) => s.weaponTypeById);
   const shopRules = useCreationShopRules();
   const availability = shopTierVerdict(entry, shopRules);
-  const facts: { label: string; value: string }[] = [];
+  const facts: { label: string; value: ReactNode }[] = [];
 
   if (entry.category === 'weapon') {
     const weapon = resolveWeapon(entry, {
@@ -2617,9 +2619,17 @@ function CreatorShopDetails({
     if (skill) facts.push({ label: 'Umiejętność', value: skill });
   } else if (entry.category === 'armor') {
     facts.push({ label: 'OB', value: String(entry.sp) });
+    // Zasada domowa MG z 24.11.2026: głowa i korpus to jedna sztuka z kapturem.
     facts.push({
       label: 'Zakładasz na',
-      value: armorWornOnLabel(entry.locations),
+      value: armorFitsHeadAndBody(entry.locations) ? (
+        <span className="compendium-stat-icon">
+          <ItemIcon icon="armor-hood" />
+          {armorWornOnLabel(entry.locations)}
+        </span>
+      ) : (
+        armorWornOnLabel(entry.locations)
+      ),
     });
     facts.push({
       label: 'Kara',
@@ -3043,7 +3053,7 @@ function SummaryGear({
             <li key={row.id}>
               <span className="creator-summary-kind">Pancerz</span> {row.name}
               <span className="creator-hint">
-                {` · OB ${row.sp} · ${ARMOR_LOCATION_LABELS[row.location]}`}
+                {` · OB ${row.sp} · ${armorPlacementLabel(row)}`}
               </span>
             </li>
           ))}

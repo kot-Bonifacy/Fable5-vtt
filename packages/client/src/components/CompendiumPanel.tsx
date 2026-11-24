@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type {
   CompendiumEntry,
   CyberwareSurgeon,
@@ -20,6 +20,7 @@ import {
   NET_PROGRAM_TARGET_LABELS,
   describeNetProgramEffects,
   netProgramSlots,
+  armorFitsHeadAndBody,
   armorWornOnLabel,
   cpredBladeToxinOfRow,
   cpredDrugOfRow,
@@ -819,11 +820,27 @@ function EntryCard({
               value={String(entry.sp)}
               hint="Ile obrażeń zatrzymuje pancerz — na karcie postaci pole OB."
             />
+            {/* Zasada domowa MG z 24.11.2026: sztuka na głowę i korpus chroni
+                obie naraz — mówi to sylwetka kurtki z kapturem, a nie zdanie
+                o kupowaniu dwóch. */}
             <Stat
               label="Zakładasz na"
-              value={armorWornOnLabel(entry.locations)}
-              wide={entry.locations.length > 1}
-              hint="Ten sam pancerz ma wersję na głowę i na korpus. Każdą kupuje się osobno, a w karcie stoją jako dwa wiersze: jeden w slocie Głowa, drugi w slocie Korpus."
+              value={
+                armorFitsHeadAndBody(entry.locations) ? (
+                  <span className="compendium-stat-icon">
+                    <ItemIcon icon="armor-hood" />
+                    {armorWornOnLabel(entry.locations)}
+                  </span>
+                ) : (
+                  armorWornOnLabel(entry.locations)
+                )
+              }
+              wide={entry.locations.length > 2}
+              hint={
+                armorFitsHeadAndBody(entry.locations)
+                  ? 'Jedna sztuka chroni głowę i korpus, a w karcie stoi w obu slotach. Trafienie w którąkolwiek lokację zbija to samo OB.'
+                  : 'Gdzie sztuka chroni po założeniu.'
+              }
             />
             {entry.penalty ? (
               <Stat
@@ -1548,7 +1565,7 @@ function Stat({
   wide = false,
 }: {
   label: string;
-  value: string;
+  value: ReactNode;
   hint?: string;
   /** Zdanie zamiast liczby — cała szerokość karty. */
   wide?: boolean;

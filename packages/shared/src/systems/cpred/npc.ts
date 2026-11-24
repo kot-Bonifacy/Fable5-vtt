@@ -41,7 +41,7 @@ import {
 } from './compendium.js';
 import { creationTemplateStat, type CpredCreationData } from './creation.js';
 import { purchasedSheetRow } from './shopping.js';
-import { armorPieceName } from './locations.js';
+import { armorFitsHeadAndBody, armorPieceName } from './locations.js';
 import { CPRED_STATBLOCK_HP_MAX, cpredSheetHpMax, sanitizeStatBlock } from './statblock.js';
 import { STATIST_DEFAULT_STAT, STATIST_SKILL_MAX } from './statist.js';
 
@@ -199,12 +199,19 @@ export function cpredNpcSheet(
     const found = entry(id);
     if (!found || !isArmorEntry(found)) continue;
     if (location === 'shield' && !found.locations.includes('shield')) continue;
+    // Kurtka z kapturem na korpusie (24.11.2026) chroni już głowę — ta sama
+    // sztuka wybrana jeszcze raz na głowę byłaby drugą kurtką.
+    if (location === 'head' && id === input.armorBodyId && armorFitsHeadAndBody(found.locations)) {
+      continue;
+    }
     const built = purchasedSheetRow(found, null, nextRowId());
     if (built?.list === 'armor') {
+      const { coversHead: _hood, ...row } = built.row;
       armor.push({
-        ...built.row,
-        name: armorPieceName(built.row.name, location, found.locations),
+        ...row,
+        name: armorPieceName(row.name, location, found.locations),
         location,
+        ...(location === 'body' && built.row.coversHead ? { coversHead: true as const } : {}),
       });
     }
   }

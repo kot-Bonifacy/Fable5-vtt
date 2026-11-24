@@ -22,7 +22,7 @@ import type { CompendiumEntry, CompendiumRegistry, WeaponEntry } from './compend
 import { resolveWeapon } from './compendium.js';
 import { cpredWeaponIcon, cpredWeaponTypeIcon, cpredWeaponTypeRank } from './hotbar.js';
 import type { CpredItemList } from './inventory.js';
-import type { ArmorLocation } from './locations.js';
+import { armorFitsHeadAndBody, type ArmorLocation } from './locations.js';
 import { CPRED_WEAPON_ICONS, isCpredWeaponIcon, type CpredWeaponIcon } from './weaponicons.js';
 
 /** Sylwetki spoza broni — amunicja, dodatki, pancerz. */
@@ -39,6 +39,7 @@ export const CPRED_GEAR_ICONS = [
   'scope',
   'attachment',
   'armor',
+  'armor-hood',
   'shield',
 ] as const;
 
@@ -92,12 +93,23 @@ export function cpredAttachmentIcon(attachment: CpredAttachmentEffect): CpredIte
   return 'attachment';
 }
 
-/** Pancerz: tarcza albo reszta — hełm i kurtka to w CP RED ten sam wpis. */
+/**
+ * Pancerz: tarcza, kurtka z kapturem albo reszta.
+ *
+ * Kaptur (24.11.2026, zasada domowa MG) rysuje sztukę, która chroni głowę
+ * i korpus jednym zakupem — wpis pasujący na obie lokacje albo wiersz karty
+ * z `coversHead`. Sylwetka zastąpiła zdanie „na obie kupujesz dwie".
+ */
 export function cpredArmorIcon(
   locations: ArmorLocation | readonly ArmorLocation[] | undefined,
+  coversHead = false,
 ): CpredItemIcon {
   const list = typeof locations === 'string' ? [locations] : (locations ?? []);
-  return list.length > 0 && list.every((location) => location === 'shield') ? 'shield' : 'armor';
+  if (list.length > 0 && list.every((location) => location === 'shield')) return 'shield';
+  if (coversHead || (typeof locations !== 'string' && armorFitsHeadAndBody(list))) {
+    return 'armor-hood';
+  }
+  return 'armor';
 }
 
 /** Miniatura wpisu kompendium; `null` dla kategorii, które jej nie mają. */
@@ -122,8 +134,14 @@ export function cpredEntryIcon(
 /** Co o wierszu ekwipunku wiadomo bez całej karty — wiersz albo jego widok. */
 export interface CpredItemIconSource {
   compendiumId?: string | undefined;
-  /** Pancerz wpisany ręcznie nie ma wpisu, ale wie, gdzie siedzi. */
+  /**
+   * Gdzie siedzi wiersz pancerza. Od 24.11.2026 miniatura pancerza idzie za
+   * wierszem, a nie za wpisem: kurtka przeniesiona przez MG na samą głowę
+   * nie ma już kaptura.
+   */
   armorLocation?: ArmorLocation | undefined;
+  /** Kurtka z kapturem na karcie (`CpredArmorRow.coversHead`). */
+  coversHead?: true | undefined;
   /**
    * Etap 46c: pudełko amunicji rysuje kształt **swojego** naboju — wpis
    * „Amunicja zwykła” pasuje do kul, śrutu i strzał, a pudełko ma jedno.
@@ -146,6 +164,9 @@ export function cpredItemRowIcon(
   registry: Pick<CompendiumRegistry, 'weaponTypeById'>,
 ): CpredItemIcon | null {
   if (list === 'gear' && row.ammo) return cpredAmmoIcon([row.ammo.pattern]);
+  if (list === 'armor' && row.armorLocation) {
+    return cpredArmorIcon(row.armorLocation, row.coversHead === true);
+  }
   const entry = row.compendiumId ? lookup(row.compendiumId) : undefined;
   const byEntry = entry ? cpredEntryIcon(entry, registry) : null;
   if (byEntry) return byEntry;

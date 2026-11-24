@@ -280,3 +280,21 @@ describe('jedna linijka do dymka pod celownikiem', () => {
     expect(cpredSightingLine(view)).toBe('Hełm bojowy OB 7 · Puste ręce');
   });
 });
+
+describe('kurtka z kapturem (zasada domowa MG z 24.11.2026)', () => {
+  const hooded = armor({ location: 'body', name: 'Kurtka', coversHead: true });
+
+  it('chroni głowę — ani okno, ani dymek nie mówią o gołej głowie', () => {
+    const view = cpredSighting(sheet({ armor: [hooded], drawnWeaponRowIds: [] }));
+    expect(cpredHeadIsArmored(view)).toBe(true);
+    expect(view.armor).toEqual([
+      {
+        location: 'body',
+        coversHead: true,
+        locationLabel: 'Głowa i korpus',
+        name: 'Pancerz na głowie i korpusie',
+      },
+    ]);
+    expect(cpredSightingLine(view)).toBe('Pancerz na głowie i korpusie · Puste ręce');
+  });
+});
