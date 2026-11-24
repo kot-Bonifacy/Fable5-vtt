@@ -41,7 +41,7 @@ import {
   updateVehicle,
   answerChaseVehicle,
 } from '../socket.js';
-import { clearNotices, notifyChoice, notifyRefusal } from '../notices.js';
+import { clearNotices, noteAck, notifyChoice, notifyRefusal } from '../notices.js';
 import { useMenuEscape, useMenuTop } from './TokenContextMenu.js';
 import { missingMountWeaponsText } from '../chase-mounts.js';
 import { chaseRamText } from '../chase-ram.js';
@@ -248,9 +248,10 @@ export function ChaseVehicleMenu() {
 
   const sit = (seat: number) => {
     if (!figure) return;
-    void seatInVehicle({ tokenId: figure.id, sceneVehicleId: vehicle.id, seat }).then((ack) => {
-      if (!ack.ok) notifyRefusal('chase', chaseErrorText(ack.error));
-    });
+    // NPC w ręku MG poza turą albo budżetem: pytanie stoi na pasku „Poza zasadami”.
+    void seatInVehicle({ tokenId: figure.id, sceneVehicleId: vehicle.id, seat }).then((ack) =>
+      noteAck('chase', ack, chaseErrorText),
+    );
     close();
   };
 
@@ -259,9 +260,8 @@ export function ChaseVehicleMenu() {
   const stopped = cpredSpeedMph(vehicle.speed) <= 0;
   const leave = () => {
     if (!figure) return;
-    void exitVehicle({ tokenId: figure.id }).then((ack) => {
-      if (!ack.ok) notifyRefusal('chase', chaseErrorText(ack.error));
-    });
+    // NPC w ręku MG poza turą albo budżetem: pytanie stoi na pasku „Poza zasadami”.
+    void exitVehicle({ tokenId: figure.id }).then((ack) => noteAck('chase', ack, chaseErrorText));
     close();
   };
 

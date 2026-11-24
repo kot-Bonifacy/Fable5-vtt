@@ -943,6 +943,15 @@ async function seatTaken(
 }
 
 /**
+ * Czym figura płaci za fotel w aucie `sceneVehicleId`: przesiadka w tym samym
+ * aucie to Akcja Ruchu, wejście z jezdni (albo z innego auta, co umie tylko MG)
+ * to Akcja „Wejście do pojazdu” (s. 191).
+ */
+function seatActionId(token: Pick<Token, 'sceneVehicleId'>, sceneVehicleId: string): string {
+  return token.sceneVehicleId === sceneVehicleId ? CPRED_ACTION_MOVE : CPRED_ACTION_VEHICLE_ENTER;
+}
+
+/**
  * Figura siada w fotelu. Gracz: własna, jawna figura, wolny fotel tego auta,
  * w którym już siedzi, albo dowolnego, gdy stoi na drodze; kierownica tylko
  * z `mayTakeWheel`. MG: każda figura, każdy fotel.
@@ -981,20 +990,20 @@ export const vehicleSeatEvent = defineEvent<VehicleSeatPayload, void>({
     if (seat === 0 && !(await mayTakeWheel(deps.ctx.prisma, placed, token, user))) {
       throw new RealtimeError('DRIVER_SEAT_FORBIDDEN');
     }
-    // Etap 65c: w walce gracz płaci za fotel — przesiadka w aucie to Akcja
+    // Etap 65c: w walce figura płaci za fotel — przesiadka w aucie to Akcja
     // Ruchu, wejście z jezdni to Akcja („Wejście do pojazdu”, s. 191).
-    if (!isGm) {
-      const switching = token.sceneVehicleId === placed.id;
-      await requireTurnSpend(
-        deps,
-        campaignId,
-        scene,
-        token.id,
-        { kind: 'action', actionId: switching ? CPRED_ACTION_MOVE : CPRED_ACTION_VEHICLE_ENTER },
-        user,
-        switching ? CPRED_ACTION_MOVE : CPRED_ACTION_VEHICLE_ENTER,
-      );
-    }
+    // 24.11.2026 (MG): także wtedy, gdy sadza MG — jego NPC płaci jak gracz,
+    // a poza turą albo ponad budżet pyta pasek „Poza zasadami”.
+    const actionId = seatActionId(token, placed.id);
+    await requireTurnSpend(
+      deps,
+      campaignId,
+      scene,
+      token.id,
+      { kind: 'action', actionId },
+      user,
+      actionId,
+    );
     await seatToken(deps.ctx.prisma, scene, placed, token, seat);
     await emitTokensById(deps, campaignId, [token.id], { moved: true });
     await emitChase(deps, campaignId, scene.id);
@@ -1099,17 +1108,16 @@ export const vehicleExitEvent = defineEvent<VehicleExitPayload, void>({
     }
     const at = exitPosition(scene, placedAll, own, token);
     if (!at) throw new RealtimeError('EXIT_BLOCKED');
-    if (!isGm) {
-      await requireTurnSpend(
-        deps,
-        campaignId,
-        scene,
-        token.id,
-        { kind: 'action', actionId: CPRED_ACTION_MOVE },
-        user,
-        CPRED_ACTION_MOVE,
-      );
-    }
+    // 24.11.2026 (MG): wysadzenie z menu przez MG też kosztuje figurę Akcję Ruchu.
+    await requireTurnSpend(
+      deps,
+      campaignId,
+      scene,
+      token.id,
+      { kind: 'action', actionId: CPRED_ACTION_MOVE },
+      user,
+      CPRED_ACTION_MOVE,
+    );
     await deps.ctx.prisma.token.update({
       where: { id: token.id },
       data: { sceneVehicleId: null, vehicleSeat: null, x: at.x, y: at.y },
@@ -1164,6 +1172,98 @@ export const vehicleAllowDriverEvent = defineEvent<VehicleAllowDriverPayload, Sc
   },
 });
 
+/** Co zrobi upuszczenie figury przez MG na scenie pościgu (`gmDropOutcome`). */
+type GmDropOutcome =
+  | { kind: 'seat'; placed: PlacedVehicle; seat: number }
+  | { kind: 'back'; placed: PlacedVehicle; seat: number }
+  | { kind: 'exit' }
+  | { kind: 'none' };
+
+/**
+ * Rozstrzyga upuszczenie z ręki MG (65b): na wolnym fotelu — figura siada
+ * (także w innym aucie), na kadłubie bez wolnego fotela — wraca na swój, poza
+ * autem — wysiada. Czyta to i opłata przed zapisem lądowania
+ * (`chargeGmSeatDrop`), i rozsadzenie po nim (`settleSeatAfterGmDrop`).
+ */
+async function gmDropOutcome(
+  prisma: PrismaClient,
+  campaignId: string,
+  scene: Scene,
+  token: Token,
+  centre: ScenePoint,
+): Promise<GmDropOutcome> {
+  const { settings } = chaseGeometry(scene);
+  const placedAll = await placedOnScene(prisma, scene.id);
+  let onBody = false;
+  for (const placed of placedAll) {
+    const body = chaseBodyOf(placed.vehicle);
+    if (!chaseBodyContains(placed, body, settings.direction, scene.gridSizePx, centre)) continue;
+    onBody = true;
+    const seat = seatAtPoint(placed, body, settings.direction, scene.gridSizePx, centre);
+    if (seat === null || (await seatTaken(prisma, placed, seat, token.id))) continue;
+    if (seat === 0 && (await isBotFigure(prisma, campaignId, token))) continue;
+    return { kind: 'seat', placed, seat };
+  }
+  if (token.sceneVehicleId === null) return { kind: 'none' };
+  const own = placedAll.find((row) => row.id === token.sceneVehicleId);
+  if (onBody && own && token.vehicleSeat !== null) {
+    return { kind: 'back', placed: own, seat: token.vehicleSeat };
+  }
+  return { kind: 'exit' };
+}
+
+/** Środek figury stojącej lewym górnym rogiem w `at`. */
+function tokenCentreAt(scene: Scene, token: Pick<Token, 'size'>, at: ScenePoint): ScenePoint {
+  return {
+    x: at.x + (token.size * scene.gridSizePx) / 2,
+    y: at.y + (token.size * scene.gridSizePx) / 2,
+  };
+}
+
+/**
+ * Ręka MG na fotelach płaci jak gracz (24.11.2026, zlecenie MG: „przesiadanie
+ * NPC-ów powinno kosztować akcje, również jak robi to MG”). Przeciągnięcie
+ * zostaje darmowe w metrach (`TokenMovePayload.dragged`), ale w trwającej walce
+ * przesiadka w tym samym aucie i wysiadka na jezdnię kosztują figurę Akcję
+ * Ruchu, a wejście z jezdni albo z innego auta — Akcję „Wejście do pojazdu”.
+ * NPC poza swoją turą albo ponad budżet pyta paskiem „Poza zasadami”
+ * (`applySpend`); powrót na swój fotel nic nie kosztuje. Woła `performTokenMove`
+ * **przed** zapisem lądowania — odmowa albo pytanie cofa figurę.
+ */
+export async function chargeGmSeatDrop(
+  deps: RealtimeDeps,
+  campaignId: string,
+  scene: Scene,
+  token: Token,
+  landing: ScenePoint,
+  user: SessionUser,
+): Promise<void> {
+  if (scene.kind !== 'chase') return;
+  const outcome = await gmDropOutcome(
+    deps.ctx.prisma,
+    campaignId,
+    scene,
+    token,
+    tokenCentreAt(scene, token, landing),
+  );
+  const actionId =
+    outcome.kind === 'seat'
+      ? seatActionId(token, outcome.placed.id)
+      : outcome.kind === 'exit'
+        ? CPRED_ACTION_MOVE
+        : null;
+  if (!actionId) return;
+  await requireTurnSpend(
+    deps,
+    campaignId,
+    scene,
+    token.id,
+    { kind: 'action', actionId },
+    user,
+    actionId,
+  );
+}
+
 /**
  * MG upuścił figurę na scenie pościgu (65b): na wolnym fotelu — figura siada
  * (także w innym aucie), poza fotelem — wysiada na jezdnię tam, gdzie stanęła.
@@ -1182,33 +1282,21 @@ export async function settleSeatAfterGmDrop(
   if (!token) return;
   // Nowa figura z panelu (21.11): fotel liczy się z punktu upuszczenia, nie z pola
   // po przyciągnięciu do kratki — fotele nie leżą na kratkach.
-  const centre = dropCentre ?? {
-    x: token.x + (token.size * scene.gridSizePx) / 2,
-    y: token.y + (token.size * scene.gridSizePx) / 2,
-  };
-  const { settings } = chaseGeometry(scene);
-  const placedAll = await placedOnScene(deps.ctx.prisma, scene.id);
-  let onBody = false;
-  for (const placed of placedAll) {
-    const body = chaseBodyOf(placed.vehicle);
-    if (!chaseBodyContains(placed, body, settings.direction, scene.gridSizePx, centre)) continue;
-    onBody = true;
-    const seat = seatAtPoint(placed, body, settings.direction, scene.gridSizePx, centre);
-    if (seat === null || (await seatTaken(deps.ctx.prisma, placed, seat, token.id))) continue;
-    if (seat === 0 && (await isBotFigure(deps.ctx.prisma, campaignId, token))) continue;
-    await seatToken(deps.ctx.prisma, scene, placed, token, seat);
+  const centre = dropCentre ?? tokenCentreAt(scene, token, token);
+  const outcome = await gmDropOutcome(deps.ctx.prisma, campaignId, scene, token, centre);
+  if (outcome.kind === 'none') return;
+  if (outcome.kind === 'seat') {
+    await seatToken(deps.ctx.prisma, scene, outcome.placed, token, outcome.seat);
     await emitTokensById(deps, campaignId, [token.id], { moved: true });
     // Kierowca, drużyna i prędkość auta zależą od foteli (`vehicleMotion`) —
     // `emitTokensById` z `moved` nie odświeża aut, a z ręki MG nikt inny tego nie zrobi.
     await emitChase(deps, campaignId, scene.id);
     return;
   }
-  if (token.sceneVehicleId === null) return;
   // Upuszczona na auto, ale nie na wolny fotel — wraca na swój. Wysiada tylko
   // ta, którą MG postawił na jezdni.
-  const own = placedAll.find((row) => row.id === token.sceneVehicleId);
-  if (onBody && own && token.vehicleSeat !== null) {
-    await seatToken(deps.ctx.prisma, scene, own, token, token.vehicleSeat);
+  if (outcome.kind === 'back') {
+    await seatToken(deps.ctx.prisma, scene, outcome.placed, token, outcome.seat);
     await emitTokensById(deps, campaignId, [token.id], { moved: true });
     return;
   }

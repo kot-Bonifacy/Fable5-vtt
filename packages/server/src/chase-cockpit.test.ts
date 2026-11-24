@@ -17,6 +17,7 @@ import type {
   TokenView,
   VehicleView,
 } from '@vtt/shared';
+import { GM_OVER_BUDGET, seatedTokenPosition, vehicleSeatCentre } from '@vtt/shared';
 import type { ServerConfig } from './config.js';
 import { buildApp, type BuiltApp } from './app.js';
 import { joinUrl } from './test-join.js';
@@ -447,5 +448,40 @@ describe('etap 72d: Nagłe zatrzymanie, skręt o dwa pasy, kierowca bez metrów'
     expect(drove.moved).toBe(true);
     expect(drove.vehicle).toMatchObject({ lane: 2, swerveReady: false, moved: true });
     expect((await placedRow(carA.id)).y).toBe(1500);
+  });
+
+  it('przesiadka NPC-a ręką MG kosztuje Akcję Ruchu, poza turą pyta „Poza zasadami” (24.11)', async () => {
+    // Runda 4, tura Vex — Ganger (kierowca auta gangu) nie ma tury.
+    const seatOf = async () =>
+      (await built.prisma.token.findUniqueOrThrow({ where: { id: gangerToken.id } })).vehicleSeat;
+    const toSeat = (seat: number) =>
+      emitAck(gm, 'vehicle:seat', { tokenId: gangerToken.id, sceneVehicleId: carB.id, seat });
+    expect(await toSeat(1)).toEqual({ ok: false, error: GM_OVER_BUDGET });
+    expect(await seatOf()).toBe(0);
+
+    const view = await next('tura Gangera');
+    expect(view.activeCombatantId).toBe(
+      view.combatants.find((row) => row.tokenId === gangerToken.id)!.id,
+    );
+    expect((await toSeat(1)).ok).toBe(true);
+    expect(await seatOf()).toBe(1);
+
+    // Akcja Ruchu wydana — przeciągnięcie z powrotem za kierownicę pyta, figura zostaje.
+    const row = await placedRow(carB.id);
+    const wheel = vehicleSeatCentre({ x: row.x, y: row.y }, carB, 0, 'right', 100)!;
+    const corner = seatedTokenPosition(wheel, gangerToken.size, 100);
+    const asked = waitFor(gm, 'combat:overspend-ask') as Promise<{ askId: string }>;
+    expect(
+      await emitAck(gm, 'token:move', {
+        tokenId: gangerToken.id,
+        x: corner.x,
+        y: corner.y,
+        final: true,
+        dragged: true,
+      }),
+    ).toEqual({ ok: false, error: GM_OVER_BUDGET });
+    expect(await seatOf()).toBe(1);
+    expect((await emitAck(gm, 'combat:overspend', { askId: (await asked).askId })).ok).toBe(true);
+    expect(await seatOf()).toBe(0);
   });
 });

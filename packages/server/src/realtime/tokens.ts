@@ -1,4 +1,4 @@
-import { movingVehicleExitReason, settleSeatAfterGmDrop } from './chase.js';
+import { chargeGmSeatDrop, movingVehicleExitReason, settleSeatAfterGmDrop } from './chase.js';
 import { offstageVehicleIds, seatedOffstage } from './chase-offstage.js';
 import { refreshChaseForDriver } from './chase-crew.js';
 import { deferView } from './presentation.js';
@@ -2376,6 +2376,10 @@ export async function performTokenMove(
         if (gmHand && asksBeforeOverspend(user)) {
           const reason = await movingVehicleExitReason(deps.ctx.prisma, scene, token, { x, y });
           if (reason) throw new OverspendAsk({ actorName: token.name, reason });
+        }
+        // 24.11.2026 (MG): fotel z ręki MG kosztuje figurę Akcję jak gracza.
+        if (isGm && options.hand === true) {
+          await chargeGmSeatDrop(deps, campaignId, scene, token, { x, y }, user);
         }
         if (!judged && !gmHand)
           await validateTokenMove(deps, campaignId, user, {

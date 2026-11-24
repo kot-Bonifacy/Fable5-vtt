@@ -142,7 +142,7 @@ a nie do tego pliku.
 | `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety | 27   | 21      |
 | `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach” | 46   | 16      |
 | `kosci`     | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG, wezwanie Wyścigu | 26   | 2       |
-| `tura`      | budżet Akcji i metrów, kolejka, trasa, ruch przez ściany, skok, walka z zauważenia, inicjatywa rzucona we własnej turze, pytanie MG o przekroczenie, Percepcja w drodze (z linią wzroku), ukryte figury, skradanie, kropki ataków, kierowca bez Biegu, Test jazdy w Akcji Ruchu, darmowa ręka MG, napis wiersza Akcji, taran raz na turę, spóźniona inicjatywa rundy 1, krok planera w jednym oku, „Następna tura” z widzianą turą, kierowca: Akcja Ruchu w `vehicle:drive` i hak końca tury, runda bez tury (Wyścig), kierowca bez metrów, pasek „Poza zasadami” (budżet, poza turą, wysiadka z jadącego auta) | 47   | 9       |
+| `tura`      | budżet Akcji i metrów, kolejka, trasa, ruch przez ściany, skok, walka z zauważenia, inicjatywa rzucona we własnej turze, pytanie MG o przekroczenie, Percepcja w drodze (z linią wzroku), ukryte figury, skradanie, kropki ataków, kierowca bez Biegu, Test jazdy w Akcji Ruchu, darmowa ręka MG, napis wiersza Akcji, taran raz na turę, spóźniona inicjatywa rundy 1, krok planera w jednym oku, „Następna tura” z widzianą turą, kierowca: Akcja Ruchu w `vehicle:drive` i hak końca tury, runda bez tury (Wyścig), kierowca bez metrów, pasek „Poza zasadami” (budżet, poza turą, wysiadka z jadącego auta) | 48   | 9       |
 | `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy | 57   | 8       |
 | `statysta`  | figura z kartą, `statBlock`, Wartość bojowa, `token:stat` (tylko zmienione grupy), wzorce, pełna karta bez sześciu pól, rany każdej karty na żetonie | 20   | 3       |
 | `karta`     | strony i zakładki, panele, `sheet.css`, walidacja list, usuwanie przedmiotu, „Używane” i „Plecak”, czekanie na autozapis (`characterSaved`) | 13   | 12      |
@@ -179,6 +179,11 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
   staje na jezdni obok burty swojego fotela (potem druga burta, tył, przód — `vehicleExitCentres`
   w `shared`), w walce za Akcję Ruchu; odmowy `VEHICLE_MOVING`, `EXIT_BLOCKED`. Z jadącego auta
   dalej wysadza tylko ręka MG. Obejrzane w **Firefoksie** (gracz) tymczasowym E2E.
+- **Fotele kosztują Akcje także z ręki MG** (zlecenie MG, ten sam dzień): w walce przesiadka
+  w aucie i wysiadka — Akcja Ruchu, wejście — Akcja „Wejście do pojazdu”, czy sadza gracz, czy MG
+  (menu auta i przeciągnięcie; `chargeGmSeatDrop`, umowa na górze `tura`). NPC poza turą albo
+  ponad budżet — pasek „Poza zasadami”. Serwer 1907/1907, E2E `48-poscig` 41/41; w przeglądarce
+  nie oglądano (klient tylko nie dubluje komunikatu przy pasku).
 - Testy: `shared` 3285, serwer 1905 (dwa nowe w `chase.test.ts`), `tsc` trzech pakietów czyste.
   E2E `48-poscig`: 36 zielonych + znany migający `t72g` (kubek „Inicjatywa +7”, pada też na
   `main` — `zaleglosci.md`); `t72g` osobno 2/2. Oglądane w **Firefoksie** (gracz) i Chromium (MG)
