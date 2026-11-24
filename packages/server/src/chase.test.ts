@@ -589,6 +589,41 @@ describe('etap 65b: scena pościgu, auta i fotele', () => {
     }
   });
 
+  it('ręka MG sadza kierowcę i wysadza go na jezdnię — stół dostaje nowy widok aut (24.11)', async () => {
+    // Bez `chase:sync` stół do przeładowania widział auto prowadzone i jadące
+    // po wysiadce kierowcy, a bieżnię przewijaną jego dawną prędkością.
+    const wheel = vehicleSeatCentre(npcCar, npcCar, 0, 'right', 100)!;
+    const corner = seatedTokenPosition(wheel, 1, 100);
+    const driven = waitForMatch<ChaseSyncBroadcast>(rider, 'chase:sync', (sync) =>
+      sync.vehicles.some((row) => row.id === npcCar.id && row.control === 'driver'),
+    );
+    const drop = (x: number, y: number) =>
+      emitAck(gm, 'token:move', { tokenId: heroToken.id, x, y, final: true, dragged: true });
+    expect((await drop(corner.x, corner.y)).ok).toBe(true);
+    expect(await tokenRow(heroToken.id)).toMatchObject({
+      sceneVehicleId: npcCar.id,
+      vehicleSeat: 0,
+    });
+    await driven;
+
+    const empty = waitForMatch<ChaseSyncBroadcast>(rider, 'chase:sync', (sync) =>
+      sync.vehicles.some((row) => row.id === npcCar.id && row.control === 'none'),
+    );
+    const asked = waitForMatch<CombatOverspendAsk>(gm, 'combat:overspend-ask', () => true);
+    const out = await drop(100, 100);
+    if (!out.ok) {
+      // Auto jedzie (poza walką prędkość startowa) — MG potwierdza wysiadkę w biegu.
+      expect(out).toEqual({ ok: false, error: GM_OVER_BUDGET });
+      expect((await emitAck(gm, 'combat:overspend', { askId: (await asked).askId })).ok).toBe(true);
+    }
+    expect(await tokenRow(heroToken.id)).toMatchObject({ sceneVehicleId: null });
+    const sync = await empty;
+    expect(sync.vehicles.find((row) => row.id === npcCar.id)).toMatchObject({
+      control: 'none',
+      speed: 0,
+    });
+  });
+
   it('portret upuszczony z panelu na wolny fotel sadza nową figurę (21.11)', async () => {
     // Fotel nie leży na kratce: z samego przyciągnięcia do kratki figura
     // stawała obok auta i nie siadała.

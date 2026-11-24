@@ -1063,6 +1063,9 @@ export async function settleSeatAfterGmDrop(
     if (seat === 0 && (await isBotFigure(deps.ctx.prisma, campaignId, token))) continue;
     await seatToken(deps.ctx.prisma, scene, placed, token, seat);
     await emitTokensById(deps, campaignId, [token.id], { moved: true });
+    // Kierowca, drużyna i prędkość auta zależą od foteli (`vehicleMotion`) —
+    // `emitTokensById` z `moved` nie odświeża aut, a z ręki MG nikt inny tego nie zrobi.
+    await emitChase(deps, campaignId, scene.id);
     return;
   }
   if (token.sceneVehicleId === null) return;
@@ -1079,6 +1082,9 @@ export async function settleSeatAfterGmDrop(
     data: { sceneVehicleId: null, vehicleSeat: null },
   });
   await emitTokensById(deps, campaignId, [token.id]);
+  // 24.11.2026: bez tego po wysiadce kierowcy stół do przeładowania widział auto
+  // prowadzone i jadące, a bieżnię przewijaną jego dawną prędkością.
+  await emitChase(deps, campaignId, scene.id);
 }
 
 /**
