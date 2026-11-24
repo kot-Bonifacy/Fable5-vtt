@@ -456,6 +456,48 @@ describe('etap 65b: scena pościgu, auta i fotele', () => {
     await at(before.speed);
   });
 
+  it('gracz sam wysiada ze stojącego auta obok swojego fotela (24.11)', async () => {
+    expect(await tokenRow(heroToken.id)).toMatchObject({ sceneVehicleId: car.id, vehicleSeat: 2 });
+    const before = await built.prisma.sceneVehicle.findUniqueOrThrow({ where: { id: car.id } });
+    const engine = (started: boolean) =>
+      built.prisma.sceneVehicle.update({ where: { id: car.id }, data: { started } });
+
+    // Auto z kierowcą i zapalonym silnikiem jedzie — wysiadka tylko ręką MG.
+    await engine(true);
+    expect(await emitAck(owner, 'vehicle:exit', { tokenId: heroToken.id })).toMatchObject({
+      ok: false,
+      error: 'VEHICLE_MOVING',
+    });
+    await engine(false);
+    expect(await emitAck(rider, 'vehicle:exit', { tokenId: heroToken.id })).toMatchObject({
+      ok: false,
+      error: 'FORBIDDEN',
+    });
+    expect((await emitAck(owner, 'vehicle:exit', { tokenId: heroToken.id })).ok).toBe(true);
+    const out = await tokenRow(heroToken.id);
+    expect(out).toMatchObject({ sceneVehicleId: null, vehicleSeat: null });
+    // Fotel 3 (lewy tylny) przy jeździe w prawo: lewa burta u góry. Bryła 3 × 5
+    // kratek o środku (900, 750) — figura staje nad nią, przy jej górnej krawędzi.
+    expect(out.y + 100).toBeLessThanOrEqual(600);
+    expect(out.y).toBeGreaterThanOrEqual(500);
+    expect(Math.abs(out.x + 50 - 900)).toBeLessThanOrEqual(250);
+    expect(await emitAck(owner, 'vehicle:exit', { tokenId: heroToken.id })).toMatchObject({
+      ok: false,
+      error: 'NOT_IN_VEHICLE',
+    });
+
+    expect(
+      (
+        await emitAck(owner, 'vehicle:seat', {
+          tokenId: heroToken.id,
+          sceneVehicleId: car.id,
+          seat: 2,
+        })
+      ).ok,
+    ).toBe(true);
+    await engine(before.started);
+  });
+
   it('figura w fotelu nie chodzi — ani krokiem, ani marszem', async () => {
     await emitAck(gm, 'scene:update', { sceneId: scene.id, patch: { playerMove: 'explore' } });
     expect(

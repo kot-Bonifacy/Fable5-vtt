@@ -338,6 +338,7 @@ import type {
   SceneTemplateSummary,
   SceneVehicleView,
   VehicleAllowDriverPayload,
+  VehicleExitPayload,
   VehicleSeatPayload,
   VehicleDrivePayload,
   VehicleDriveResult,
@@ -3605,6 +3606,7 @@ export const removeChaseVehicle = (sceneVehicleId: string) =>
   emitSceneAck('chase:remove', { sceneVehicleId });
 /** Figura siada w fotelu (gracz własną, MG każdą). */
 export const seatInVehicle = (payload: VehicleSeatPayload) => emitSceneAck('vehicle:seat', payload);
+export const exitVehicle = (payload: VehicleExitPayload) => emitSceneAck('vehicle:exit', payload);
 /** Właściciel auta (albo MG) daje karcie kierownicę albo ją odbiera. */
 export const allowVehicleDriver = (payload: VehicleAllowDriverPayload) =>
   emitSceneAck<SceneVehicleView>('vehicle:allow-driver', payload);

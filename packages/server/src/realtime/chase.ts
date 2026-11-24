@@ -7,6 +7,7 @@ import type {
   SceneVehicleView,
   SessionUser,
   VehicleAllowDriverPayload,
+  VehicleExitPayload,
   VehicleSeatPayload,
 } from '@vtt/shared';
 import {
@@ -40,7 +41,10 @@ import {
   isVehicleLayoutId,
   seatAtPoint,
   seatedTokenPosition,
+  vehicleExitCentres,
   vehicleSeatCentre,
+  chaseBodyHalfExtents,
+  snapTokenPosition,
   type ChaseBody,
   type ChaseControl,
   type ScenePoint,
@@ -57,7 +61,7 @@ import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { chaseSettingsOf, requireCampaignScene } from './scenes.js';
 import { campaignRoom, gmRoom } from './state.js';
 import { provideChaseEmitter } from './chase-crew.js';
-import { emitTokensById, requireCampaignToken } from './tokens.js';
+import { emitTokensById, requireCampaignToken, toSnapScene } from './tokens.js';
 import { requireTurnSpend } from './combat-actions.js';
 import { autopilotPlan, intentViewOf, playerVehicleView } from './chase-autopilot.js';
 
@@ -993,6 +997,125 @@ export const vehicleSeatEvent = defineEvent<VehicleSeatPayload, void>({
     }
     await seatToken(deps.ctx.prisma, scene, placed, token, seat);
     await emitTokensById(deps, campaignId, [token.id], { moved: true });
+    await emitChase(deps, campaignId, scene.id);
+  },
+});
+
+/**
+ * Lewy górny róg pola, na które figura wysiądzie z fotela: pierwsze
+ * z `vehicleExitCentres` po przyciągnięciu do kratki, które leży w całości
+ * na scenie i nie nachodzi na żadne auto. `null` — auto obstawione ze
+ * wszystkich stron (wysadzi ją MG ręką).
+ */
+function exitPosition(
+  scene: Scene,
+  placedAll: readonly PlacedVehicle[],
+  own: PlacedVehicle,
+  token: Pick<Token, 'size' | 'vehicleSeat'>,
+): ScenePoint | null {
+  if (token.vehicleSeat === null) return null;
+  const { settings } = chaseGeometry(scene);
+  const grid = scene.gridSizePx;
+  const extent = token.size * grid;
+  const snapScene = toSnapScene(scene);
+  const centres = vehicleExitCentres(
+    own,
+    chaseBodyOf(own.vehicle),
+    token.vehicleSeat,
+    settings.direction,
+    grid,
+    token.size,
+  );
+  const overlapsCar = (x: number, y: number): boolean =>
+    placedAll.some((placed) => {
+      const { hx, hy } = chaseBodyHalfExtents(
+        chaseBodyOf(placed.vehicle),
+        settings.direction,
+        grid,
+      );
+      // Pół piksela luzu: figura stykająca się z burtą nie nachodzi na auto.
+      return (
+        x < placed.x + hx - 0.5 &&
+        x + extent > placed.x - hx + 0.5 &&
+        y < placed.y + hy - 0.5 &&
+        y + extent > placed.y - hy + 0.5
+      );
+    });
+  for (const centre of centres) {
+    const raw = { x: centre.x - extent / 2, y: centre.y - extent / 2 };
+    if (raw.x < 0 || raw.y < 0 || raw.x + extent > scene.width || raw.y + extent > scene.height) {
+      continue;
+    }
+    const snapped = snapTokenPosition(raw.x, raw.y, token.size, snapScene);
+    if (!overlapsCar(snapped.x, snapped.y)) return snapped;
+    // Kratka przyciągnęła figurę na burtę — o kratkę dalej od auta.
+    const awayX = Math.sign(raw.x + extent / 2 - own.x);
+    const awayY = Math.sign(raw.y + extent / 2 - own.y);
+    const horizontalStep =
+      Math.abs(raw.x + extent / 2 - own.x) > Math.abs(raw.y + extent / 2 - own.y);
+    const pushed = snapTokenPosition(
+      snapped.x + (horizontalStep ? awayX * grid : 0),
+      snapped.y + (horizontalStep ? 0 : awayY * grid),
+      token.size,
+      snapScene,
+    );
+    if (!overlapsCar(pushed.x, pushed.y)) return pushed;
+  }
+  return null;
+}
+
+/**
+ * Figura wysiada ze stojącego auta na jezdnię obok swojego fotela (24.11.2026,
+ * zlecenie MG: gracze wysiadają sami, gdy auto stoi). Gracz: własna, jawna
+ * figura; w walce płaci Akcją Ruchu („Opuszczenie pojazdu jest częścią Akcji
+ * Ruchu”, s. 191). Z jadącego auta wysadza tylko ręka MG, przeciągnięciem
+ * z paskiem „Poza zasadami” (`movingVehicleExitReason`).
+ */
+export const vehicleExitEvent = defineEvent<VehicleExitPayload, void>({
+  name: 'vehicle:exit',
+  handler: async ({ deps, socket, user, payload }) => {
+    const campaignId = requireChaseCampaignId(socket.data);
+    const { token, scene } = await requireCampaignToken(
+      deps.ctx.prisma,
+      campaignId,
+      payload?.tokenId,
+    );
+    const isGm = user.role === ROLE_GM;
+    if (!isGm && token.hidden) throw new RealtimeError('TOKEN_NOT_FOUND');
+    if (!isGm && token.ownerId !== user.id) throw new RealtimeError('FORBIDDEN');
+    if (scene.kind !== 'chase' || token.sceneVehicleId === null) {
+      throw new RealtimeError('NOT_IN_VEHICLE');
+    }
+    const placedAll = await placedOnScene(deps.ctx.prisma, scene.id);
+    const own = placedAll.find((row) => row.id === token.sceneVehicleId);
+    if (!own) throw new RealtimeError('NOT_IN_VEHICLE');
+    // Auto poza kadrem (zostało w tyle, uciekło) — jego załogi nie ma na drodze.
+    if (own.status !== 'racing' && own.status !== 'wrecked') {
+      throw new RealtimeError('VEHICLE_NOT_RACING');
+    }
+    const seated = await seatedOnScene(deps.ctx.prisma, [own]);
+    if (cpredSpeedMph(vehicleMotion(own, seated, scene).speed) > 0) {
+      throw new RealtimeError('VEHICLE_MOVING');
+    }
+    const at = exitPosition(scene, placedAll, own, token);
+    if (!at) throw new RealtimeError('EXIT_BLOCKED');
+    if (!isGm) {
+      await requireTurnSpend(
+        deps,
+        campaignId,
+        scene,
+        token.id,
+        { kind: 'action', actionId: CPRED_ACTION_MOVE },
+        user,
+        CPRED_ACTION_MOVE,
+      );
+    }
+    await deps.ctx.prisma.token.update({
+      where: { id: token.id },
+      data: { sceneVehicleId: null, vehicleSeat: null, x: at.x, y: at.y },
+    });
+    await emitTokensById(deps, campaignId, [token.id], { moved: true });
+    // Kierowca, drużyna i prędkość auta zależą od foteli (`vehicleMotion`).
     await emitChase(deps, campaignId, scene.id);
   },
 });

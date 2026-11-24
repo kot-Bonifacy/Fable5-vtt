@@ -335,6 +335,43 @@ export function seatedTokenPosition(
   return { x: seatCentre.x - half, y: seatCentre.y - half };
 }
 
+/**
+ * Środki pól, na które figura może wysiąść z fotela stojącego auta (24.11.2026,
+ * zlecenie MG): najpierw obok swojej burty, na wysokości fotela, potem obok
+ * drugiej, za tyłem i przed przodem. Kolejność to preferencja — co z nich
+ * wolne (inne auta, krawędź sceny, kratka), rozstrzyga wołający.
+ */
+export function vehicleExitCentres(
+  centre: ScenePoint,
+  body: ChaseBody,
+  seat: number,
+  direction: ChaseDirection,
+  gridSizePx: number,
+  size: number,
+): ScenePoint[] {
+  const at = vehicleSeatCentre(centre, body, seat, direction, gridSizePx);
+  if (!at) return [];
+  const half = (size * gridSizePx) / 2;
+  const { hx, hy } = chaseBodyHalfExtents(body, direction, gridSizePx);
+  const horizontal = chaseIsHorizontal(direction);
+  // Oś poprzeczna: y przy jeździe poziomej. Burta fotela to strona, po której
+  // leży jego środek względem środka bryły.
+  const acrossSeat = horizontal ? at.y - centre.y : at.x - centre.x;
+  const sideSign = acrossSeat < 0 ? -1 : 1;
+  const acrossReach = (horizontal ? hy : hx) + half;
+  const alongReach = (horizontal ? hx : hy) + half;
+  const forward = direction === 'right' || direction === 'down' ? 1 : -1;
+  const across = (sign: number): ScenePoint =>
+    horizontal
+      ? { x: at.x, y: centre.y + sign * acrossReach }
+      : { x: centre.x + sign * acrossReach, y: at.y };
+  const along = (sign: number): ScenePoint =>
+    horizontal
+      ? { x: centre.x + sign * alongReach, y: at.y }
+      : { x: at.x, y: centre.y + sign * alongReach };
+  return [across(sideSign), across(-sideSign), along(-forward), along(forward)];
+}
+
 /** Pas jezdni w pikselach wzdłuż osi poprzecznej (y przy jeździe poziomej). */
 export function chaseRoadSpanPx(
   settings: Pick<ChaseSettings, 'direction' | 'road'>,
@@ -1104,6 +1141,14 @@ export interface VehicleSeatPayload {
   tokenId: string;
   sceneVehicleId: string;
   seat: number;
+}
+
+/**
+ * `vehicle:exit` — figura wysiada ze stojącego auta na jezdnię obok swojego
+ * fotela (gracz własną, MG każdą; w walce za Akcję Ruchu).
+ */
+export interface VehicleExitPayload {
+  tokenId: string;
 }
 
 /**

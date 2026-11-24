@@ -945,6 +945,7 @@ const CASES: Record<string, Case> = {
     sceneVehicleId: a.sceneVehicleId,
     seat: 1,
   })),
+  'vehicle:exit': foreign((a) => ({ tokenId: a.tokenId })),
   'vehicle:allow-driver': foreign((a) => ({
     sceneVehicleId: a.sceneVehicleId,
     tokenId: a.tokenId,

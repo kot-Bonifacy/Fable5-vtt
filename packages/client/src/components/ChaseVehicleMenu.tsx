@@ -32,6 +32,7 @@ import {
   reloadVehicleMount,
   removeChaseVehicle,
   escapeChaseVehicle,
+  exitVehicle,
   restoreChaseVehicle,
   restoreVehicleControl,
   seatInVehicle,
@@ -73,7 +74,13 @@ export function chaseErrorText(code: string | undefined): string {
     case 'VEHICLE_SWITCH_GM_ONLY':
       return 'Do innego auta przesadza tylko MG.';
     case 'IN_VEHICLE':
-      return 'Postać siedzi w aucie i jedzie razem z nim — przesiąść się możesz przez menu auta.';
+      return 'Postać siedzi w aucie i jedzie razem z nim — przesiąść się albo wysiąść (gdy auto stoi) możesz przez menu auta.';
+    case 'VEHICLE_MOVING':
+      return 'Auto jedzie — wysiąść można dopiero, gdy stanie.';
+    case 'EXIT_BLOCKED':
+      return 'Wokół auta nie ma wolnego miejsca — wysiadkę rozstrzyga MG.';
+    case 'NOT_IN_VEHICLE':
+      return 'Ta postać nie siedzi w aucie.';
     case 'NOT_A_CHASE':
       return 'Auta stawia się tylko na scenie pościgu.';
     case 'FORBIDDEN':
@@ -247,6 +254,17 @@ export function ChaseVehicleMenu() {
     close();
   };
 
+  // 24.11.2026 (MG): gracz wysiada sam, gdy auto stoi — z jadącego wysadza MG.
+  const seatedHere = figure !== null && figure.vehicleSeat?.sceneVehicleId === vehicle.id;
+  const stopped = cpredSpeedMph(vehicle.speed) <= 0;
+  const leave = () => {
+    if (!figure) return;
+    void exitVehicle({ tokenId: figure.id }).then((ack) => {
+      if (!ack.ok) notifyRefusal('chase', chaseErrorText(ack.error));
+    });
+    close();
+  };
+
   const left = Math.max(8, Math.min(menu.clientX + 12, window.innerWidth - MENU_WIDTH - 8));
 
   return (
@@ -403,6 +421,21 @@ export function ChaseVehicleMenu() {
             </div>
           );
         })}
+        {seatedHere && figure && (
+          <button
+            type="button"
+            className="context-menu-item"
+            disabled={!stopped}
+            title={
+              stopped
+                ? `${figure.name} wysiada na jezdnię obok swojego fotela. W walce to Akcja Ruchu.`
+                : 'Auto jedzie — wysiąść można dopiero, gdy stanie.'
+            }
+            onClick={leave}
+          >
+            {isGm ? `Wysadź: ${figure.name}` : 'Wysiądź'}
+          </button>
+        )}
         {mayGrantWheel && <DriverGrants vehicle={vehicle} passengers={passengers} />}
         {isGm && (
           <button

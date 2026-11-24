@@ -269,6 +269,7 @@ import {
   chasePlaceEvent,
   chaseRemoveEvent,
   vehicleAllowDriverEvent,
+  vehicleExitEvent,
   vehicleSeatEvent,
 } from './chase.js';
 import { timeSetEvent } from './gametime.js';
@@ -494,6 +495,7 @@ export const EVENTS: RealtimeEvent<never, unknown>[] = [
   vehicleRefillEvent,
   chaseRemoveEvent,
   vehicleSeatEvent,
+  vehicleExitEvent,
   vehicleAllowDriverEvent,
   characterCreateEvent,
   characterUpdateEvent,

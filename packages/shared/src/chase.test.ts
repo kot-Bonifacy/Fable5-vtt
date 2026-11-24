@@ -12,6 +12,7 @@ import {
   sanitizeChasePatch,
   seatAtPoint,
   seatedTokenPosition,
+  vehicleExitCentres,
   vehicleSeatCentre,
   type ChaseBody,
   chaseBodyNearestPoint,
@@ -50,6 +51,29 @@ describe('vehicleSeatCentre', () => {
 
   it('figura w fotelu stoi rogiem pół boku od środka fotela', () => {
     expect(seatedTokenPosition({ x: 940, y: 940 }, 1, 100)).toEqual({ x: 890, y: 890 });
+  });
+});
+
+describe('vehicleExitCentres', () => {
+  it('kierowca auta jadącego w prawo wysiada najpierw nad lewą burtą, na wysokości fotela', () => {
+    const spots = vehicleExitCentres({ x: 1000, y: 1000 }, CAR, 0, 'right', 100, 1);
+    // pół szerokości bryły (150) + pół figury (50) nad środkiem
+    expect(spots[0]!.x).toBeCloseTo(1060);
+    expect(spots[0]!.y).toBeCloseTo(800);
+    expect(spots[1]!.y).toBeCloseTo(1200);
+    // potem za tyłem (w lewo) i przed przodem
+    expect(spots[2]!.x).toBeCloseTo(700);
+    expect(spots[3]!.x).toBeCloseTo(1300);
+  });
+
+  it('pasażer z prawej burty auta jadącego w górę wysiada w prawo', () => {
+    const spots = vehicleExitCentres({ x: 1000, y: 1000 }, CAR, 1, 'up', 100, 1);
+    expect(spots[0]!.x).toBeCloseTo(1200);
+    expect(spots[2]!.y).toBeCloseTo(1300);
+  });
+
+  it('fotel spoza układu nie ma miejsc', () => {
+    expect(vehicleExitCentres({ x: 0, y: 0 }, CAR, 9, 'up', 100, 1)).toEqual([]);
   });
 });
 
