@@ -71,6 +71,13 @@ export const CHASE_ROAD_MAX_SQ = 1000;
  * CP RED, której i tak używa stół.
  */
 export const CHASE_ROUND_SECONDS = 3;
+
+/**
+ * Krok, co który serwer przesuwa zatrzymane auta poza walką w tył z drogą
+ * (24.11.2026, `realtime/chase-coast.ts`); klient prowadzi taki krok liniowo
+ * przez ten sam czas, żeby auto jechało razem z asfaltem.
+ */
+export const CHASE_COAST_TICK_MS = 1000;
 /** Ile kratek przenikania na szwie zapętlonego tła (`buildSeamlessStrip` u klienta). */
 export const CHASE_SEAM_SQUARES = 3;
 
@@ -261,15 +268,18 @@ export interface ChaseFrameVehicle {
  * drużyny w kadrze ma kierowcę i jedzie, rama ma tempo sceny; gdy wszystkie
  * stoją albo toczą się bez kierowcy — tyle, ile najszybsze z nich (najwyżej
  * tempo), więc stojące auto drużyny zatrzymuje drogę, a jadące auta odpływają
- * do przodu. Bez auta drużyny w kadrze rama ma tempo sceny, a auto bez
- * kierowcy odpływa w tył.
+ * do przodu. Bez auta drużyny w kadrze rama stoi (24.11.2026, MG: kadr trzyma
+ * się drużyny — piesi na jezdni nie jadą). Zatrzymane auto, póki rama jedzie,
+ * zostaje w tyle z asfaltem (serwer, `realtime/chase-coast.ts`).
  */
 export function chaseFrameTempo(tempo: number, vehicles: readonly ChaseFrameVehicle[]): number {
   const limit = Math.max(0, tempo);
   const party = vehicles.filter(
     (vehicle) => vehicle.party && (vehicle.status === 'racing' || vehicle.status === 'wrecked'),
   );
-  if (party.length === 0) return limit;
+  // Bez auta drużyny w kadrze (wszyscy wysiedli albo jeszcze nie wsiedli) droga
+  // stoi — kadr trzyma się drużyny (24.11.2026, decyzja MG).
+  if (party.length === 0) return 0;
   if (party.some((vehicle) => vehicle.control !== 'none' && vehicle.speed > 0)) return limit;
   return Math.min(limit, Math.max(0, ...party.map((vehicle) => vehicle.speed)));
 }

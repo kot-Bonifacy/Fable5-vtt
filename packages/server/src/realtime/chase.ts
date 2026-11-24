@@ -483,6 +483,18 @@ export async function emitChase(
       obstacles,
     } satisfies ChaseSyncBroadcast);
   }
+  afterEmit?.(deps, campaignId, sceneId);
+}
+
+type ChaseAfterEmit = (deps: RealtimeDeps, campaignId: string, sceneId: string) => void;
+let afterEmit: ChaseAfterEmit | null = null;
+
+/**
+ * Hak po każdym rozesłaniu aut — planuje krok zostawania w tyle zatrzymanych
+ * aut poza walką (`chase-coast.ts`, 24.11), który importuje ten plik.
+ */
+export function provideChaseAfterEmit(next: ChaseAfterEmit): void {
+  afterEmit = next;
 }
 
 // Stan kierowcy z karty i obrażeń odświeża auta przez liść (05.11).

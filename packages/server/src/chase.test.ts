@@ -624,6 +624,66 @@ describe('etap 65b: scena pościgu, auta i fotele', () => {
     });
   });
 
+  it('poza walką zatrzymane auto zostaje w tyle za jadącym autem drużyny (24.11)', async () => {
+    // Wega prowadzi „Kompakt Zetkę” (auto drużyny), wóz Maelstromu jest pusty — stoi.
+    expect(await tokenRow(riderToken.id)).toMatchObject({ sceneVehicleId: car.id, vehicleSeat: 0 });
+    const xOf = async (id: string) =>
+      (await built.prisma.sceneVehicle.findUniqueOrThrow({ where: { id } })).x;
+    const ownBefore = await xOf(car.id);
+    const before = await xOf(npcCar.id);
+    // Jazda w prawo: zatrzymane auto jedzie z asfaltem w lewo. Krok planuje
+    // każde rozesłanie aut — tu silnik wozu Maelstromu, który MG gasi.
+    const coasted = waitForMatch<ChaseSyncBroadcast>(
+      rider,
+      'chase:sync',
+      (sync) => (sync.vehicles.find((row) => row.id === npcCar.id)?.x ?? before) < before,
+    );
+    expect((await emitAck(gm, 'vehicle:engine', { sceneVehicleId: npcCar.id, on: false })).ok).toBe(
+      true,
+    );
+    const sync = await coasted;
+    const own = sync.vehicles.find((row) => row.id === car.id)!;
+    expect(own).toMatchObject({ party: true, control: 'driver', x: ownBefore });
+    expect(own.speed).toBeGreaterThan(0);
+    expect(sync.vehicles.find((row) => row.id === npcCar.id)).toMatchObject({
+      speed: 0,
+      status: 'racing',
+    });
+
+    // Wega wysiada: auto drużyny staje, droga staje, nic już nie jedzie w tył.
+    const asked = waitForMatch<CombatOverspendAsk>(gm, 'combat:overspend-ask', () => true);
+    const out = await emitAck(gm, 'token:move', {
+      tokenId: riderToken.id,
+      x: 100,
+      y: 100,
+      final: true,
+      dragged: true,
+    });
+    if (!out.ok) {
+      expect((await emitAck(gm, 'combat:overspend', { askId: (await asked).askId })).ok).toBe(true);
+    }
+    expect(await tokenRow(riderToken.id)).toMatchObject({ sceneVehicleId: null });
+    await new Promise((resolveWait) => setTimeout(resolveWait, 1500));
+    const stoppedAt = await xOf(npcCar.id);
+    await new Promise((resolveWait) => setTimeout(resolveWait, 1500));
+    expect(await xOf(npcCar.id)).toBe(stoppedAt);
+
+    // Stan dla kolejnych testów.
+    expect(
+      (
+        await emitAck(gm, 'vehicle:seat', {
+          tokenId: riderToken.id,
+          sceneVehicleId: car.id,
+          seat: 0,
+        })
+      ).ok,
+    ).toBe(true);
+    await built.prisma.sceneVehicle.update({
+      where: { id: npcCar.id },
+      data: { x: npcCar.x, y: npcCar.y, started: true },
+    });
+  });
+
   it('portret upuszczony z panelu na wolny fotel sadza nową figurę (21.11)', async () => {
     // Fotel nie leży na kratce: z samego przyciągnięcia do kratki figura
     // stawała obok auta i nie siadała.

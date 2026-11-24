@@ -10,7 +10,7 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 Cały `pnpm test:e2e packages/e2e/specs/48-poscig` padł trzy razy z rzędu na jednym teście Wyścigu
 (raz `t72c` „Ola rzuca kubkiem…”, dwa razy `t72g` „runda 1: Wyścig…”): `.dice-cup-label` u gracza
 (Firefox) trzyma kubek Inicjatywy z dołączenia do starcia, wezwanie Wyścigu go nie zastępuje.
-Sam plik przechodzi (`t72c` 4/4). **Pada też bez zmian z 24.11** (sprawdzone na `233cd326`), więc to
+Sam plik zwykle przechodzi (`t72c` 4/4, `t72g` 2 z 3). **Pada też bez zmian z 24.11** (sprawdzone na `233cd326`), więc to
 stan sprzed dnia — podejrzenie: kolejność kubków, gdy przed walką gracz dostał już kubek Inicjatywy.
 
 **21.11.2026 — oględziny: wezwanie do Manewru chowa się u auta bez kontroli (poprawka po 72g2).** Zmiana klienta (`useManeuverCallNotice` w `ChaseVehicleMenu.tsx`, wiersz „MG wzywa” w `HudVehicle.tsx`) nieobejrzana. Najprościej na „Zastawie 2” kampanii MG, gdzie „Kombi drużyny” ma dalej w bazie `lostControl` + `maneuverCall`: gracz za kierownicą (Morte) nie może dostać paska; po „Oddaj kierowcy kontrolę” (menu auta MG) pasek wraca i „Wykonaj Manewr” rzuca. Oglądać gracza w Firefoksie.

@@ -1,5 +1,26 @@
 # Dziennik sesji — archiwum
 
+### Sesja 21.11 (dwunasta) — zlecenie MG: „Mistrz prostej” — tura kierowcy za brak Wyścigu w następnej rundzie
+
+**Zrobione (migracja `20261121220000_chase_straight_round`; wdrożone 21.11):**
+
+- **„Mistrz prostej”** (zasada domowa, decyzje MG z pytań): przycisk z ikoną drogi **obok „Jedź”,
+  w miejscu napisu „za darmo”** (koszt jazdy prosto mówi teraz tylko dymek). Kierowca — gracz albo
+  NPC ręką MG, autopilot nie — który w turze nic jeszcze nie wydał i nie jechał, oddaje całą turę:
+  auto jedzie od razu prosto (bez pedału i pasa), tura przechodzi dalej, a w następnej rundzie
+  **nie rzuca Wyścigu — zryw 0, bez ryzyka utraty kontroli**. Stoi poza Wyścigiem (reszta liczy
+  zryw bez niego; jeden pozostały kierowca = brak Wyścigu). Manewrów przed przeszkodą ani na
+  wezwanie MG nie zwalnia — przy nich przycisk odmawia, tak samo przy wybranym pedale/pasie.
+  Karta Wyścigu ma jego wiersz „Mistrz prostej — bez rzutu, bez zrywu”, kokpit dopisek
+  „w następnej rundzie bez Wyścigu”. Opis: `decyzje-i-uproszczenia.md` (pod Wyścigiem), umowa
+  na górze `mapa`.
+- Przy okazji `resetChaseCombat` zeruje też `swerveRound` (stary znacznik skrętu z poprzedniej
+  walki mógł trafić w rundę nowej).
+- Testy: `shared` 3281/3281, serwer 1902/1902 (nowy przypadek w `chase-race.test.ts`, zdarzenie
+  w macierzy `campaign-isolation`), klient 527/527, `tsc` i ESLint czyste. Nowy E2E
+  `48-poscig/t72h-mistrz-prostej` 2/2 — oglądane w **Firefoksie** (zrzuty kokpitu przed, z gazem
+  i po ogłoszeniu). Reszty `48-poscig` nie puszczano.
+
 ### Sesja 21.11 (jedenasta) — zlecenie MG: ostrzeżenie przy wysiadce z jadącego auta, jedno spójne ostrzeżenie MG, plan „Reklamacji” rzadziej
 
 **Zrobione (bez migracji; niewdrożone):**

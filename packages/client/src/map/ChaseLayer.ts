@@ -1,5 +1,6 @@
 import { Assets, Container, Graphics, Sprite, Text, Texture, TilingSprite } from 'pixi.js';
 import {
+  CHASE_COAST_TICK_MS,
   CHASE_SEAM_SQUARES,
   VEHICLE_LAYOUTS,
   chaseHeadingDeg,
@@ -82,6 +83,8 @@ interface Glide {
   to: ScenePoint;
   t0: number;
   duration: number;
+  /** Krok zostawania w tyle (24.11) — jedzie równo z asfaltem, bez łagodzenia. */
+  linear?: boolean;
 }
 
 /** Przewinięcie drogi o przesunięcie kadru rozłożone na czas najazdu. */
@@ -453,7 +456,7 @@ export class ChaseLayer {
 
   private glidePoint(glide: Glide, now: number): ScenePoint {
     const t = glide.duration <= 0 ? 1 : Math.min(1, Math.max(0, (now - glide.t0) / glide.duration));
-    const k = easeInOut(t);
+    const k = glide.linear ? t : easeInOut(t);
     return {
       x: glide.from.x + (glide.to.x - glide.from.x) * k,
       y: glide.from.y + (glide.to.y - glide.from.y) * k,
@@ -490,6 +493,18 @@ export class ChaseLayer {
       const glide = this.glides.get(key);
       const from = glide ? this.glidePoint(glide, now) : was;
       const frame = this.frameAt !== null && now - this.frameAt < FRAME_SYNC_MS;
+      if (!frame && prefix === 'v' && this.coasting(item.id, was, item)) {
+        // Zatrzymane auto poza walką zostaje w tyle krokami serwera — liniowo
+        // przez cały krok, więc stoi na asfalcie, który przewija się pod nim.
+        this.glides.set(key, {
+          from,
+          to: { x: item.x, y: item.y },
+          t0: now,
+          duration: CHASE_COAST_TICK_MS,
+          linear: true,
+        });
+        continue;
+      }
       this.glides.set(key, {
         from,
         to: { x: item.x, y: item.y },
@@ -499,6 +514,29 @@ export class ChaseLayer {
     }
     for (const key of this.glides.keys()) {
       if (key.startsWith(`${prefix}:`) && !live.has(key)) this.glides.delete(key);
+    }
+  }
+
+  /**
+   * Czy nowe miejsce auta to krok zostawania w tyle (`realtime/chase-coast.ts`):
+   * poza walką, auto stoi (prędkość 0), a przesunęło się wyłącznie w tył drogi.
+   */
+  private coasting(id: string, was: ScenePoint, next: ScenePoint): boolean {
+    const scene = this.scene;
+    if (!scene || scene.kind !== 'chase' || scene.chase.pursuitSpeed !== null) return false;
+    const vehicle = this.vehicles.find((entry) => entry.id === id);
+    if (!vehicle || vehicle.speed > 0) return false;
+    const dx = next.x - was.x;
+    const dy = next.y - was.y;
+    switch (scene.chase.direction) {
+      case 'right':
+        return dx < 0 && dy === 0;
+      case 'left':
+        return dx > 0 && dy === 0;
+      case 'down':
+        return dy < 0 && dx === 0;
+      case 'up':
+        return dy > 0 && dx === 0;
     }
   }
 

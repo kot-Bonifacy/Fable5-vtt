@@ -152,8 +152,9 @@ describe('jazda w pościgu (65c)', () => {
   it('rama jedzie z autem drużyny: stojące zatrzymuje drogę (decyzja MG z 05.11)', () => {
     const party = { status: 'racing' as const, party: true, control: 'driver' as const };
     const npc = { status: 'racing' as const, party: false, control: 'driver' as const };
-    // Bez auta drużyny w kadrze — tempo sceny, choćby NPC stał.
-    expect(chaseFrameTempo(40, [{ ...npc, speed: 0, control: 'none' }])).toBe(40);
+    // Bez auta drużyny w kadrze droga stoi, choćby NPC jechał (24.11, MG).
+    expect(chaseFrameTempo(40, [{ ...npc, speed: 0, control: 'none' }])).toBe(0);
+    expect(chaseFrameTempo(40, [{ ...npc, speed: 40 }])).toBe(0);
     // Auto drużyny z kierowcą — tempo sceny, nawet wolniejsze od tempa.
     expect(
       chaseFrameTempo(40, [
@@ -168,7 +169,7 @@ describe('jazda w pościgu (65c)', () => {
     // Wrak drużyny w kadrze też stoi; auto za krawędzią się nie liczy.
     expect(chaseFrameTempo(40, [{ ...party, status: 'wrecked', speed: 0 }])).toBe(0);
     expect(chaseFrameTempo(40, [{ ...party, status: 'behind', speed: 0, control: 'none' }])).toBe(
-      40,
+      0,
     );
     // Dwa auta drużyny: wystarczy, że jedno jedzie z kierowcą.
     expect(

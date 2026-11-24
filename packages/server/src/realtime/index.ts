@@ -255,6 +255,8 @@ import { vehicleDriveEvent, vehicleStraightEvent } from './chase-drive.js';
 import { chaseAutopilotEvent, chaseIntentEvent } from './chase-autopilot.js';
 import { chaseRaceRollEvent, chaseRaceSkipEvent } from './chase-race.js';
 import { chasePlanAnswerEvent, chasePlanEvent } from './chase-plan.js';
+// Krok zostawania w tyle zatrzymanych aut poza walką — rejestruje się hakiem `emitChase`.
+import { stopChaseCoast } from './chase-coast.js';
 import { vehicleMountReloadEvent } from './vehicle-mounts.js';
 import {
   chaseObstacleAnswerEvent,
@@ -755,6 +757,7 @@ export function setupRealtime(
     timer.unref();
     app.addHook('onClose', async () => clearInterval(timer));
   }
+  app.addHook('onClose', async () => stopChaseCoast());
 
   // Nieudana kopia kampanii (57b) idzie do MG tej kampanii — graczy nie dotyczy.
   if (ctx.copies) {
