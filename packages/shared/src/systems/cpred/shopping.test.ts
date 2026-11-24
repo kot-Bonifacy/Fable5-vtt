@@ -62,7 +62,9 @@ describe('armorWornOnLabel', () => {
   it('reads several locations as a choice, not a sum', () => {
     const label = armorWornOnLabel(['body', 'head']);
     expect(label).toMatch(/^głowę albo korpus/);
-    expect(label).toContain('jedną lokację');
+    expect(label).toContain('wersja na głowę to osobny zakup');
+    // Not „buy two jackets" — the head piece is a version, not a second copy.
+    expect(label).not.toMatch(/dwie|dwa/);
   });
 
   it('names a single location plainly', () => {

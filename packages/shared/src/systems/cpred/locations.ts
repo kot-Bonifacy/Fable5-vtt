@@ -33,13 +33,20 @@ const ARMOR_LOCATION_TARGETS: Record<ArmorLocation, string> = {
  * (rozdz. 10). Printing the list as „Chroni: Głowa, Korpus" made a player
  * expect one jacket to cover the head too, and the sheet's honest 0 on the
  * head looked like a bug — so the list reads as a choice, not a sum.
+ *
+ * The tail speaks of „the head version", never of „two pieces" (24.11.2026):
+ * „na obie kupujesz dwie" next to a name like „Lekka kurtka kuloodporna" read
+ * as „buy a second jacket and wear it on your head".
  */
 export function armorWornOnLabel(locations: readonly ArmorLocation[]): string {
   const targets = ARMOR_LOCATIONS.filter((location) => locations.includes(location)).map(
     (location) => ARMOR_LOCATION_TARGETS[location],
   );
   if (targets.length <= 1) return targets[0] ?? '—';
-  return `${targets.join(' albo ')} — jedna sztuka chroni jedną lokację, na obie kupujesz dwie`;
+  const tail = locations.includes('head')
+    ? 'wersja na głowę to osobny zakup'
+    : 'każde miejsce to osobny zakup';
+  return `${targets.join(' albo ')} — ${tail}`;
 }
 
 /** Highest SP the rules allow on one piece of armor. */

@@ -823,7 +823,7 @@ function EntryCard({
               label="Zakładasz na"
               value={armorWornOnLabel(entry.locations)}
               wide={entry.locations.length > 1}
-              hint="Pancerz kupuje się osobno na głowę i na korpus — jedna sztuka chroni jedną lokację."
+              hint="Ten sam pancerz ma wersję na głowę i na korpus. Każdą kupuje się osobno, a w karcie stoją jako dwa wiersze: jeden w slocie Głowa, drugi w slocie Korpus."
             />
             {entry.penalty ? (
               <Stat

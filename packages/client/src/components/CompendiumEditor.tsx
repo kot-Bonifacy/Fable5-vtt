@@ -571,7 +571,7 @@ export function CompendiumEditor() {
                 </label>
               </div>
               <fieldset className="bot-field">
-                <legend>Gdzie można założyć (każda sztuka chroni jedną lokację)</legend>
+                <legend>Gdzie można założyć (wersję na każde miejsce kupuje się osobno)</legend>
                 {ARMOR_LOCATIONS.map((location) => (
                   <label key={location} className="bot-checkbox">
                     <input
