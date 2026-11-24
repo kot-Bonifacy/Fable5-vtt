@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CpredArmorRow } from './character.js';
 import type { CompendiumEntry } from './compendium.js';
-import { armorWornOnLabel } from './locations.js';
+import { armorPieceName, armorWornOnLabel } from './locations.js';
 import { purchasedArmorLocation, purchasedSheetRow } from './shopping.js';
 
 // Invented catalogue row — the real armor list lives in data/private.
@@ -70,5 +70,32 @@ describe('armorWornOnLabel', () => {
   it('names a single location plainly', () => {
     expect(armorWornOnLabel(['head'])).toBe('głowę');
     expect(armorWornOnLabel(['shield'])).toBe('rękę (tarcza)');
+  });
+});
+
+describe('armorPieceName — the head version of a head-or-body piece (24.11.2026)', () => {
+  it('names the second jacket bought as its head version', () => {
+    const first = purchasedSheetRow(jacket, null, 'a', []);
+    const second = purchasedSheetRow(jacket, null, 'b', [worn('body')]);
+    expect(first?.list === 'armor' && [first.row.name, first.row.location]).toEqual([
+      'Kurtka testowa',
+      'body',
+    ]);
+    expect(second?.list === 'armor' && [second.row.name, second.row.location]).toEqual([
+      'Kurtka testowa (głowa)',
+      'head',
+    ]);
+  });
+
+  it('leaves a head-only piece and every non-head spot alone', () => {
+    expect(armorPieceName('Hełm', 'head', ['head'])).toBe('Hełm');
+    expect(armorPieceName('Kurtka', 'body', ['head', 'body'])).toBe('Kurtka');
+    expect(armorPieceName('Tarcza', 'shield', ['shield'])).toBe('Tarcza');
+  });
+
+  it('is idempotent and takes the suffix off when the piece leaves the head', () => {
+    const head = armorPieceName('Kurtka', 'head', ['head', 'body']);
+    expect(armorPieceName(head, 'head', ['head', 'body'])).toBe('Kurtka (głowa)');
+    expect(armorPieceName(head, 'body', ['head', 'body'])).toBe('Kurtka');
   });
 });

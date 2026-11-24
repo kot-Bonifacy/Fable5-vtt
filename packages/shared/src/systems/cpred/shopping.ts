@@ -1,6 +1,6 @@
 import type { CompendiumEntry, ResolvedWeapon } from './compendium.js';
 import type { CpredArmorRow, CpredGearRow, CpredWeaponRow } from './character.js';
-import type { ArmorLocation } from './locations.js';
+import { armorPieceName, type ArmorLocation } from './locations.js';
 import { cpredPharmaOfEntryId } from './pharma.js';
 
 /**
@@ -76,24 +76,27 @@ export function purchasedSheetRow(
           rof: resolved ? String(resolved.rof) : '',
         },
       };
-    case 'armor':
+    case 'armor': {
+      // Fresh armor is undamaged and worn where the catalogue says it sits
+      // (stage 15). One piece covers one spot („osobno na głowę i ciało"),
+      // so a piece that fits several goes to the first one left bare —
+      // body first — and the second one bought is its head version.
+      const location = purchasedArmorLocation(entry.locations, wornArmor);
       return {
         list: 'armor',
         row: {
           ...base,
+          name: armorPieceName(entry.name, location, entry.locations),
           notes: '',
           sp: entry.sp,
           spCurrent: entry.sp,
-          // Fresh armor is undamaged and worn where the catalogue says it sits
-          // (stage 15). One piece covers one spot („osobno na głowę i ciało"),
-          // so a piece that fits several goes to the first one left bare —
-          // body first — and the second jacket bought covers the head.
-          location: purchasedArmorLocation(entry.locations, wornArmor),
+          location,
           // Stage 14c: heavy armor slows its wearer, and the turn budget reads
           // the number off the row — so it is copied like SP, not looked up.
           ...(entry.penalty ? { penalty: entry.penalty } : {}),
         },
       };
+    }
     case 'gear': {
       // 24.10: farmaceutyk z półki to ta sama dawka z licznikiem, co wytworzona
       // przez Medyka — z `consumable`, więc dokłada się do jej stosu na karcie.

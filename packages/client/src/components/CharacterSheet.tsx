@@ -81,6 +81,7 @@ import {
   cyberdeckSlotsFree,
   cyberdeckSlotsUsed,
   ARMOR_LOCATIONS,
+  armorPieceName,
   ARMOR_LOCATION_LABELS,
   describeCpredTimer,
   ARMOR_PENALTY_MIN,
@@ -2786,6 +2787,7 @@ function ArmorStrip({
 }) {
   const isGm = useAuthStore((s) => s.user?.role === ROLE_GM);
   const registry = useCharacterStore((s) => s.registry);
+  const compendiumEntries = useCompendiumStore((s) => s.entries);
   const rowIcon = useRowIcon();
   const askRemoval = useAskRemoval();
   // Poziom Specjalizacji Naprawa decyduje, czy „Prowizorka" ma się w ogóle
@@ -3007,9 +3009,20 @@ function ArmorStrip({
                   <td className="armor-slot-cell">
                     <select
                       value={row.location}
-                      onChange={(e) =>
-                        update(row.id, { location: e.target.value as ArmorLocation })
-                      }
+                      onChange={(e) => {
+                        const location = e.target.value as ArmorLocation;
+                        // Wersja na głowę nosi „(głowa)” w nazwie (24.11.2026) —
+                        // przenosiny ją dokładają albo zdejmują. Wiersz spoza
+                        // katalogu zostaje z nazwą, którą wpisał MG.
+                        const entry = row.compendiumId
+                          ? compendiumEntries[row.compendiumId]
+                          : undefined;
+                        const fits = entry?.category === 'armor' ? entry.locations : undefined;
+                        update(row.id, {
+                          location,
+                          ...(fits ? { name: armorPieceName(row.name, location, fits) } : {}),
+                        });
+                      }}
                       aria-label="Lokacja pancerza"
                     >
                       {ARMOR_LOCATIONS.map((id) => (

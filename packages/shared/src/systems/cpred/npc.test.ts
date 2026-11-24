@@ -115,9 +115,10 @@ describe('cpredNpcSheet', () => {
         ammoMax: 12,
       }),
     ]);
-    // Kask leży na głowie, choć wpis mówi „tułów” — miejsce wskazał MG.
+    // Kask leży na głowie, choć wpis mówi „tułów” — miejsce wskazał MG. Wpis
+    // zna korpus, więc to jego wersja na głowę i tak się nazywa (24.11.2026).
     expect(sheet.armor.map((row) => [row.name, row.location, row.sp])).toEqual([
-      ['Kask', 'head', 11],
+      ['Kask (głowa)', 'head', 11],
       ['Kevlar', 'body', 7],
     ]);
     expect(sheet.statBlock).toBeNull();

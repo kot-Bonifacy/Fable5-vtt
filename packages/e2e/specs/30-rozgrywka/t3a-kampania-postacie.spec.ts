@@ -584,7 +584,7 @@ test.describe.serial('T3a: kampania, gracze, zgody i oba kreatory', () => {
     ]);
     expect(kit.armor.map((a) => [a.name, a.location])).toEqual([
       ['Lekka kurtka kuloodporna', 'body'],
-      ['Lekka kurtka kuloodporna', 'head'],
+      ['Lekka kurtka kuloodporna (głowa)', 'head'],
     ]);
     expect(kit.gear.map((g) => g.name)).toEqual(['Agent']);
     expect(kit.eddies).toBe(500);

@@ -49,6 +49,33 @@ export function armorWornOnLabel(locations: readonly ArmorLocation[]): string {
   return `${targets.join(' albo ')} — ${tail}`;
 }
 
+/** What a head version of a head-or-body piece carries after its name. */
+export const ARMOR_HEAD_VERSION_SUFFIX = ' (głowa)';
+
+/**
+ * The name a sheet row of this piece carries where it is worn (24.11.2026).
+ *
+ * The rulebook has no helmets: every armor type comes in a head version and a
+ * body version bought separately (rozdz. 6 i 10), and its generic name is the
+ * body one — so the head row of a light armorjack read „Lekka kurtka
+ * kuloodporna", and the GM took a sheet with two such rows for a sheet with
+ * no head protection. A piece that fits both spots gets „(głowa)" on its head
+ * version; a head-only piece (a helmet) is named for the head already and
+ * stays as it is. Idempotent: the suffix is taken off before it is decided.
+ */
+export function armorPieceName(
+  name: string,
+  location: ArmorLocation,
+  fits: readonly ArmorLocation[],
+): string {
+  const base = name.endsWith(ARMOR_HEAD_VERSION_SUFFIX)
+    ? name.slice(0, -ARMOR_HEAD_VERSION_SUFFIX.length)
+    : name;
+  return location === 'head' && fits.includes('body')
+    ? `${base}${ARMOR_HEAD_VERSION_SUFFIX}`
+    : base;
+}
+
 /** Highest SP the rules allow on one piece of armor. */
 export const ARMOR_SP_MAX = 30;
 

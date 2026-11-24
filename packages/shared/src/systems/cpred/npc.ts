@@ -41,6 +41,7 @@ import {
 } from './compendium.js';
 import { creationTemplateStat, type CpredCreationData } from './creation.js';
 import { purchasedSheetRow } from './shopping.js';
+import { armorPieceName } from './locations.js';
 import { CPRED_STATBLOCK_HP_MAX, cpredSheetHpMax, sanitizeStatBlock } from './statblock.js';
 import { STATIST_DEFAULT_STAT, STATIST_SKILL_MAX } from './statist.js';
 
@@ -199,7 +200,13 @@ export function cpredNpcSheet(
     if (!found || !isArmorEntry(found)) continue;
     if (location === 'shield' && !found.locations.includes('shield')) continue;
     const built = purchasedSheetRow(found, null, nextRowId());
-    if (built?.list === 'armor') armor.push({ ...built.row, location });
+    if (built?.list === 'armor') {
+      armor.push({
+        ...built.row,
+        name: armorPieceName(built.row.name, location, found.locations),
+        location,
+      });
+    }
   }
 
   const data: CpredCharacterData = {
