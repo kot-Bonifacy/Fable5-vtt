@@ -30,6 +30,7 @@ import {
   netrunningDataOf,
   purchasedSheetRow,
   readCpredTemplateAssortment,
+  cpredTemplateMerchantRows,
   readCpredTemplateContainer,
   readCpredTemplateNets,
   readCpredTemplateNpc,
@@ -422,6 +423,13 @@ export async function instantiateSceneTemplate(
             characterId: character.id,
             ...figure.merchant,
             assortment: assortment ? JSON.stringify(assortment) : null,
+            // 25.11: własna broń i pancerz handlarza poza półką, gdy wzorzec tak chce.
+            rows: JSON.stringify(
+              cpredTemplateMerchantRows(
+                figure.system,
+                JSON.parse(character.data) as CpredCharacterData,
+              ),
+            ),
           },
         });
         merchants += 1;

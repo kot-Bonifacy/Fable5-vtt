@@ -52,6 +52,14 @@ import {
 } from './netrunning.js';
 import { NET_DEVICE_KIND_BY_GLYPH } from './netscene.js';
 import { sanitizeStatBlock } from './statblock.js';
+import { CPRED_ITEM_LISTS } from './inventory.js';
+import { merchantRowKey, type MerchantRowOverlays } from '../../merchants.js';
+import {
+  CPRED_FABRICATION_IDS,
+  cpredFabricationProblem,
+  readCpredFabrication,
+  type CpredFabrication,
+} from './roleability.js';
 
 type Obj = Record<string, unknown>;
 const isObj = (value: unknown): value is Obj =>
@@ -196,6 +204,12 @@ export interface CpredTemplateNpcExtras {
   statBlock: { combatValue: number | null; weaponSkill: number | null; noBulletDodge: boolean };
   /** Gotówka przy NPC-u (66e: utarg Kucharza) — do łupu jak z każdej karty; 0 — bez. */
   eddies: number;
+  /**
+   * Punkty Twórcy Technika (`fabrication`, 25.11.2026, „Sklep Piotrówny”) —
+   * okno „Nowa postać” daje Rangę, ale nie rozdziela jej na Specjalizacje.
+   * Puste — nic nie rozdzielone; zły przydział łapie {@link cpredTemplateProblems}.
+   */
+  fabrication: CpredFabrication;
 }
 
 const GEAR_NAME_MAX = 80;
@@ -228,6 +242,7 @@ export function readCpredTemplateNpcExtras(raw: unknown): CpredTemplateNpcExtras
       typeof input.eddies === 'number' && Number.isInteger(input.eddies) && input.eddies > 0
         ? Math.min(input.eddies, CONTAINER_EDDIES_MAX)
         : 0,
+    fabrication: readCpredFabrication(input.fabrication),
   };
 }
 
@@ -262,6 +277,7 @@ export function cpredTemplateNpcFinish(
     gear: [...sheet.gear, ...gear],
     statBlock,
     ...(extras.eddies > 0 ? { eddies: extras.eddies } : {}),
+    ...(Object.keys(extras.fabrication).length > 0 ? { fabrication: extras.fabrication } : {}),
   };
 }
 
@@ -278,6 +294,27 @@ export function readCpredTemplateAssortment(raw: unknown): CpredMerchantAssortme
   const input = isObj(raw) ? raw : {};
   if (input.assortment === undefined || input.assortment === null) return null;
   return readCpredAssortmentPatch(input.assortment) ?? null;
+}
+
+/**
+ * Własne rzeczy handlarza poza półką (`system.ownGearHidden`, 25.11, „Sklep
+ * Piotrówny”): broń i pancerz, którymi handlarz walczy, nie są towarem. Serwer
+ * zakłada sklep z nakładką `hidden` na każdym wierszu karty — to samo, co MG
+ * robi ręką w oknie „Wymiana”; na półce zostaje asortyment z kompendium.
+ */
+export function cpredTemplateMerchantRows(
+  system: unknown,
+  sheet: CpredCharacterData,
+): MerchantRowOverlays {
+  const input = isObj(system) ? system : {};
+  if (input.ownGearHidden !== true) return {};
+  const rows: MerchantRowOverlays = {};
+  for (const list of CPRED_ITEM_LISTS) {
+    for (const row of sheet[list] as { id: string }[]) {
+      rows[merchantRowKey(list, row.id)] = { hidden: true };
+    }
+  }
+  return rows;
 }
 
 /* ───────────────────────── Sieć (etap 66b) ───────────────────────── */
@@ -745,6 +782,28 @@ export function cpredTemplateProblems(template: SceneTemplate): string[] {
   }
   for (const figure of template.figures) {
     const raw = isObj(figure.system) ? figure.system : {};
+    if (raw.fabrication !== undefined) {
+      const where = `figura ${figure.key ?? figure.name}`;
+      const known = (CPRED_FABRICATION_IDS as readonly string[]).includes.bind(
+        CPRED_FABRICATION_IDS,
+      );
+      const shape =
+        isObj(raw.fabrication) &&
+        Object.entries(raw.fabrication).every(
+          ([id, points]) => known(id) && Number.isInteger(points) && (points as number) >= 0,
+        );
+      const rank = typeof raw.roleRank === 'number' ? raw.roleRank : null;
+      if (!shape) problems.push(`${where}: zły przydział Twórcy`);
+      else if (cpredFabricationProblem(readCpredFabrication(raw.fabrication), rank) !== null) {
+        problems.push(`${where}: przydział Twórcy nie mieści się w Randze`);
+      }
+    }
+    if (raw.ownGearHidden !== undefined) {
+      const where = `figura ${figure.key ?? figure.name}`;
+      if (typeof raw.ownGearHidden !== 'boolean')
+        problems.push(`${where}: zła flaga ownGearHidden`);
+      if (figure.merchant === null) problems.push(`${where}: ownGearHidden bez sklepu`);
+    }
     if (raw.assortment === undefined) continue;
     const where = `figura ${figure.key ?? figure.name}`;
     if (raw.assortment !== null && readCpredAssortmentPatch(raw.assortment) === undefined) {

@@ -1,0 +1,100 @@
+# Etap 66g — Scena przykładowa „Sklep Piotrówny” (sklep z bronią, dziupla, dozbrajanie aut)
+
+**Faza:** przed betą (zlecenie MG z 25.11 spoza planu) · **Wymaga etapów:** 66/66b/66e/66f (wzorce
+scen, Sieć, zamki, strefy, pojemniki, sklep na karcie figury), 67 (salon aut), 68 (warsztat),
+70 (obszar straży, „Włącz / Wyłącz w Sieci”), 72g („Reklamacja” — Piotrówna) · **Stan:** 🟨
+zrobione 25.11 (format, wzorzec, testy, oględziny w Firefoksie), czeka na wdrożenie (bez
+migracji) i stół MG
+
+## Skąd ten etap
+
+MG (25.11): „zbuduj na podstawie tej mapy nową przykładową scenę. Ma to być scena o nazwie
+»Sklep Piotrównej«. Ma to być sklep z bronią i dziupla samochodowa. Sklep specjalizujący się
+w dozbrajaniu aut. Sprzedawcą w nim ma być postać »Piotrówna«, którą można znaleźć w przykładowej
+scenie »Reklamacja«; popraw jej tylko nieco statystyki i wyposażenie w tej scenie, ma być ona
+inżynierem na 10 lvl-u”. Mapa: `C:\AI\materialy\mapy\Pawn_Shop-24x18.png` (1448×1086, 24×18
+kratek).
+
+## Decyzje MG z 25.11 (pytania na starcie i w trakcie)
+
+1. **Charakter: baza handlowa** — spokojne miejsce zakupów i warsztatu, z hakami na zlecenia,
+   także jako nagroda po „Reklamacji”.
+2. **Asortyment: broń i dodatki, ulepszenia aut z naprawą, sprzedaż aut, pancerz i sprzęt.**
+3. **Cztery namalowane auta na ulicy to tylko osłony** — auta do kupienia są w salonie Piotrówny.
+4. **Obsada: Piotrówna, mechanik z „Reklamacji”, wieżyczki i kamery** (bez Sieci z plikami).
+5. **Mapa może być publiczna** (`data/public/scenes/sklep-piotrowny/map.webp`).
+6. **Nazwa „Sklep Piotrówny”** — odmiana spójna z „Reklamacją” („dziupla Piotrówny”).
+
+## Co powstało
+
+- **Format wzorca (CP RED):**
+  - `system.fabrication` — przydział Twórcy Technika (`{ repair, upgrade, fabricate, invent }`):
+    okno „Nowa postać” daje Rangę, ale nie rozdziela punktów. `readCpredTemplateNpcExtras` czyta
+    go wyrozumiale (`readCpredFabrication`), `cpredTemplateNpcFinish` kładzie na kartę, a
+    `cpredTemplateProblems` łapie krzywy przydział i przydział ponad Rangę (`cpredFabricationProblem`).
+  - `system.ownGearHidden` — własna broń i pancerz handlarza poza półką: serwer zakłada `Merchant`
+    z nakładką `hidden` na każdym wierszu karty (`cpredTemplateMerchantRows`), tak jak MG robi to
+    ręką w oknie „Wymiana”. Bez tego strzelba Piotrówny stała na półce obok katalogu.
+- **Wzorzec `sklep-piotrowny`** (wieczór, widoczność dynamiczna, ciemno, start przed wejściem,
+  ambient „Ulica”):
+  - **Piotrówna** — Technik R10, Twórca: Ulepszanie 10, Naprawa 6, Wytwarzanie 2, Wynajdywanie 2;
+    Cechy podniesione względem „Reklamacji” (TECH 9, REF 7, INT 7, CHA 7, SW 7, SZ 6, BC 6, PW 45),
+    Naprawa pojazdów 9, Naprawa broni 9, Handel 7; strzelba, ciężki pistolet, średnia kurtka
+    kuloodporna; plecak: klucz do zbrojowni, guzik paniki, narzędzia, notes z numerami seryjnymi;
+    6000 ed. Ten sam portret (34). Stoi przy kasie na kratce lady.
+  - **Sklep „U Piotra — broń i tuning”**: otwarty, na wyciągnięcie ręki, także Między sesjami,
+    cena 100%, skup 50%; asortyment `{ base: 0, categories: { weapon: 4, attachment: 4, armor: 3,
+    gear: 2, vehicle: 3, vehicleUpgrade: 4 } }` — półka 171 pozycji, salon i warsztat z naprawą.
+  - **Gwint** — młody mechanik z „Reklamacji” (Technik R2, Naprawa 2 / Ulepszanie 2), przy aucie
+    na parkingu, portret 10.
+  - **Obrona (tylko automaty):** wieżyczka sufitowa w hali i wieżyczka nad parkingiem — na starcie
+    wyłączone w Sieci (godziny otwarcia, guzik paniki = MG „⏻ Włącz w Sieci”); ukryta wieżyczka
+    w zbrojowni (karabin szturmowy) — włączona. 5 kamer (2 ukryte). Obszary straży ukryte.
+  - **Sieć sklepu „U Piotra”** (kasa na ladzie, komputer w biurze): Hasło PT 8 → Monitoring PT 8
+    (5 kamer) → Czarny LOD (Skorpion / próbka: Osa) → Hasło PT 10 → Obrona PT 10 → Instalacje
+    PT 10 (4 drzwi „Sterowane z Sieci”). Bez plików.
+  - **Ściany z mapy:** 37 łańcuchów — obrys, sala narad, toaleta, zbrojownia (PT 17), magazyn,
+    biuro (PT 13), tylne drzwi na korytarz do garażu dziupli (PT 15), wejście (PT 13, otwarte do
+    zamknięcia), okna fasady, pancerna lada (bariera z pancerzem 10) i furtka za nią (`gate`),
+    gablota, regały (zasłaniają figury).
+  - Skrzynia z logo Militechu w zbrojowni (PT 15, klucz u Piotrówny: 2 karabiny szturmowe,
+    bardzo ciężki pistolet), kasetka pod ladą (2500 ed), 8 osłon (4 auta, 3 regały, lada),
+    25 świateł, 8 notatek MG (o co chodzi i „po Reklamacji”, handel, Piotrówna, Gwint, obrona,
+    Sieć, zaplecze, haki na zlecenia).
+
+## Rozstrzygnięcia bez pytań (25.11)
+
+1. **„Inżynier na 10 lvl-u” to Technik Rangi 10** — inżyniera CP RED nie zna, Twórca to jego
+   Zdolność. Przydział Twórcy pod dozbrajanie aut: Ulepszanie 10.
+2. **Dziupla leży poza mapą, za tylnym korytarzem** — pas przed ladą to dywanik (nie schody),
+   a garażu na mapie nie ma. Auta czekające na przeróbkę stoją na ulicy.
+3. **Piotrówna stoi przy kasie na kratce lady** — lada ma kratkę szerokości, a zasięg sklepu to
+   2 m: klient na dywaniku (x 15,5) i handlarka (x 16,5) są sąsiadami. Bariera lady biegnie po jej
+   zachodniej krawędzi, furtka po szklanej przegrodzie.
+4. **Małą Sieć dostały same urządzenia** — MG nie chciał Sieci z plikami, ale wieżyczki
+   i kamery „do zhakowania” wymagają Architektury.
+5. **Wszystkie figury Neutralne** — wejście drużyny nie zakłada walki z zauważenia (jak w 66f).
+6. **Notatki MG odsunięte od figur** — pinezka ⚠️ „Obrona” przykryła wieżyczkę hali.
+
+## Kryteria ukończenia
+
+- [x] Format: przydział Twórcy i własne rzeczy handlarza poza półką, testy `shared` (odczyt,
+      odmowy, problemy).
+- [x] Serwer: karta z przydziałem przechodzi zapis, sklep z nakładką `hidden`, kanarek gracza.
+- [x] Wzorzec w repo, czytelny w teście „każdy wzorzec z repo”, Architektura przechodzi walidację.
+- [x] Oględziny w Firefoksie (gracz) i Chromium (MG) — niżej.
+- [ ] Stół MG: ceny i poziomy asortymentu, czy Ranga 10 nie za mocna na bazę handlową.
+
+## Oględziny (25.11)
+
+Tymczasowy spec `99-sklep` (nie w repo), instancja E2E od `po-T6` z `data/private`: MG w Chromium,
+Iskra (Ola) w **Firefoksie**, 4/4:
+
+1. MG: „Przykładowe” → „Sklep Piotrówny”, bez braków kompendium, figury na miejscach; ściany,
+   lada, furtka i osłony trafiają w rysunek (też nakładka ścian na PNG w scratchpadzie).
+2. Gracz przed wejściem: wieczór, neony, wnętrze za zamkniętymi drzwiami ciemne; bez ukrytej
+   wieżyczki, kamer zaplecza, skrzyni i kasetki w danych gracza.
+3. Iskra na dywaniku przed ladą → prawy klik w Piotrównę → „🤝 Wymiana…”: „U Piotra — broń
+   i tuning · 2 m”, asortyment „Broń 4 · Dodatki do broni 4 · Pancerz 3 · Sprzęt 2 · Pojazdy 3 ·
+   Ulepszenia pojazdów 4”, 171 pozycji „∞”, bez strzelby i kurtki Piotrówny.
+4. Kasa na ladzie → Backdoor PT 8 → Kontrola Monitoringu: 5 kamer w pasku „Oczy i urządzenia”.

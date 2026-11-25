@@ -959,3 +959,103 @@ describe('24.11: „Hacienda Malcolma” — fixer, sklep Jannet, dwie Sieci i w
     expect(sync.notes).toEqual([]);
   });
 });
+
+describe('25.11: „Sklep Piotrówny” — Technik R10 z Twórcą, sklep z bronią i warsztatem aut', () => {
+  it('staje na próbce bez braków: Piotrówna ma przydział Twórcy i sklep z warsztatem, wieżyczki sklepu śpią', async () => {
+    const gm = await connect(gmCookie);
+    const shops = waitForMatch(gm, 'merchant:shops', () => true);
+    const result = data(
+      await emitAck<SceneTemplateCreateResult>(gm, 'scene:from-template', {
+        templateId: 'sklep-piotrowny',
+      }),
+      'from-template',
+    );
+    expect(result.missing).toEqual([]);
+    await shops;
+    const sceneId = result.sceneId;
+
+    const tokens = await built.prisma.token.findMany({
+      where: { sceneId },
+      include: { character: true },
+    });
+    const sheetOf = (name: string) =>
+      JSON.parse(
+        tokens.find((token) => token.name === name)!.character!.data,
+      ) as CpredCharacterData;
+
+    // Technik Ranga 10: 20 punktów Twórcy rozdzielonych na karcie, która przeszła zapis.
+    const piotrowna = sheetOf('Piotrówna');
+    expect(piotrowna.roleId).toBe('tech');
+    expect(piotrowna.fabrication).toEqual({ upgrade: 10, repair: 6, fabricate: 2, invent: 2 });
+    expect(sheetOf('Gwint').fabrication).toEqual({ repair: 2, upgrade: 2 });
+
+    const piotrownaToken = tokens.find((token) => token.name === 'Piotrówna')!;
+    const merchant = await built.prisma.merchant.findUniqueOrThrow({
+      where: { characterId: piotrownaToken.characterId! },
+    });
+    expect(merchant).toMatchObject({
+      sign: 'U Piotra — broń i tuning',
+      open: true,
+      access: 'reach',
+      betweenSessions: true,
+    });
+    expect(JSON.parse(merchant.assortment!)).toEqual({
+      base: 0,
+      categories: { weapon: 4, attachment: 4, armor: 3, gear: 2, vehicle: 3, vehicleUpgrade: 4 },
+    });
+    expect(
+      await built.prisma.merchant.count({
+        where: { campaignId, sign: 'U Piotra — broń i tuning' },
+      }),
+    ).toBe(1);
+    // Strzelba, pistolet i kurtka Piotrówny są na karcie, ale nie na półce.
+    const hidden = JSON.parse(merchant.rows) as Record<string, { hidden?: true }>;
+    expect(piotrowna.weapons.length + piotrowna.armor.length).toBeGreaterThanOrEqual(3);
+    for (const row of piotrowna.weapons)
+      expect(hidden[`weapons:${row.id}`]).toEqual({ hidden: true });
+    for (const row of piotrowna.armor) expect(hidden[`armor:${row.id}`]).toEqual({ hidden: true });
+
+    // Godziny otwarcia: hala i parking wyłączone w Sieci, zbrojownia czuwa.
+    const points = await built.prisma.netAccessPoint.findMany({ where: { sceneId } });
+    expect(points.map((point) => point.name).sort()).toEqual([
+      'Kasa na ladzie',
+      'Komputer w biurze',
+    ]);
+    const net = await built.prisma.netArchitecture.findUniqueOrThrow({
+      where: { id: points[0]!.architectureId! },
+    });
+    const runtime = JSON.parse(net.runtime) as { devices: { deviceId: string; on: boolean }[] };
+    expect(
+      runtime.devices
+        .filter((device) => !device.on)
+        .map((device) => device.deviceId)
+        .sort(),
+    ).toEqual(['tpl-wiez-hala', 'tpl-wiez-parking']);
+
+    const walls = await built.prisma.wall.findMany({ where: { sceneId } });
+    expect(walls.filter((wall) => wall.netControlled)).toHaveLength(4);
+    expect(walls.filter((wall) => wall.kind === 'gate')).toHaveLength(1);
+    expect(await built.prisma.defenseZone.count({ where: { sceneId } })).toBe(3);
+
+    // Kanarek: gracz nie widzi ukrytej wieżyczki, kamer zaplecza, skrzyni ani notatek MG.
+    const player = await connect(playerCookie);
+    const activated = waitForMatch(player, 'scene:activate', () => true);
+    await emitAck(gm, 'scene:activate', { sceneId });
+    await activated;
+    const { sync } = await connectWithSync(playerCookie);
+    expect(sync.scene?.id).toBe(sceneId);
+    const seen = JSON.stringify(sync);
+    for (const secret of [
+      'Wieżyczka sufitowa — zbrojownia',
+      'Kamera — magazyn',
+      'Kamera — tylny korytarz',
+      'Skrzynia z logo Militechu',
+      'Kasetka pod ladą',
+      'Straż zbrojowni',
+      'lockRule',
+    ]) {
+      expect(seen.includes(secret), secret).toBe(false);
+    }
+    expect(sync.notes).toEqual([]);
+  });
+});

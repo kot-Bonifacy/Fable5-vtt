@@ -1,5 +1,24 @@
 # Dziennik sesji — archiwum
 
+### Sesja 24.11 (druga) — zlecenie MG: strzał w koło auta
+
+**Zrobione (bez migracji — stan w `Vehicle.system.wheelsShot`; niewdrożone):**
+
+- **Celowanie w koło** (zasada domowa, `decyzje-i-uproszczenia.md` na górze): w oknie Celowania
+  przy aucie trzeci przycisk „Koło” (−8, cała Akcja). Trafienie przestrzeliwuje koło bez względu
+  na OB — kadłub bez PUK, auto od razu −50 mil/h (w walce prędkość trwała, przed walką prędkość
+  startowa) i −50 mil/h prędkości maksymalnej. Auto 4 koła, motocykl 2, reszta żadnych.
+  Menu auta: „Przestrzelone koła: N z M”; karta czatu „strzał w koło” z plakietką „Koło
+  przestrzelone (1 z 4) — 0 mil/h, maks. 50 mil/h”; „Cofnij” oddaje koło i prędkość; naprawa
+  w warsztacie wymienia opony. Umowa na górze `atak` (sufit prędkości tylko przez
+  `cpredVehicleTopSpeed`).
+- **Ikony:** koło dostało dawną sylwetkę opony (`hud/aim-wheel.svg`), słaby punkt — kanister
+  z game-icons.net (Delapouite, CC BY 3.0, `ATTRIBUTION.md`).
+- Testy: `shared` 3299, serwer 1908 (+2 w `chase-combat.test.ts`: przed walką i w walce), klient
+  528; `tsc` trzech pakietów czyste. Obejrzane w **Firefoksie** (gracz) tymczasowym E2E
+  `99-kolo` (nie w repo) na „Reklamacji”: okno z trzema przyciskami, trafienie w furgon 50 → 0 mil/h
+  (maks. 100 → 50), karta i menu auta, konsola bez błędów. Pełnej suity E2E nie puszczano.
+
 ### Sesja 24.11 — zlecenie MG: pościg po walce, wysiadka i zatrzymane auto zostające w tyle
 
 **Zrobione (bez migracji; niewdrożone):**

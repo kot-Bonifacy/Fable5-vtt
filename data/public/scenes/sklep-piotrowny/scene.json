@@ -1,0 +1,1591 @@
+{
+  "schemaVersion": 1,
+  "name": "Sklep Piotrówny",
+  "category": "examples",
+  "description": "Sklep z bronią „U Piotra” i dziupla samochodowa Piotrówny — baza handlowa drużyny, także po „Reklamacji”. Piotrówna, Technik rangi 10, sprzedaje broń, dodatki, pancerz i przerabiane auta, a w warsztacie dozbraja i naprawia auta graczy. Pomaga jej młody mechanik Gwint. Obrona to wyłącznie automaty w Sieci sklepu: wieżyczki hali i parkingu wyłączone w godzinach otwarcia, ukryta wieżyczka pilnuje zbrojowni.",
+  "scene": {
+    "kind": "map",
+    "backgroundUrl": "/public/scenes/sklep-piotrowny/map.webp",
+    "backgroundWidth": 1448,
+    "backgroundHeight": 1086,
+    "width": 1448,
+    "height": 1086,
+    "gridSizePx": 60.333333,
+    "gridOffsetX": 0,
+    "gridOffsetY": 0,
+    "gridVisible": true,
+    "gridPlayers": false,
+    "metersPerSquare": 2,
+    "visibility": "dynamic",
+    "dark": true,
+    "darkSightM": 4,
+    "explore": true,
+    "partySight": false,
+    "playerMove": "explore",
+    "ambience": "street",
+    "spawn": {
+      "x": 6.5,
+      "y": 12.5
+    }
+  },
+  "figures": [
+    {
+      "key": "piotrowna",
+      "name": "Piotrówna",
+      "x": 16.5,
+      "y": 6.5,
+      "facing": 270,
+      "disposition": "neutral",
+      "portrait": "34.webp",
+      "merchant": {
+        "sign": "U Piotra — broń i tuning",
+        "open": true,
+        "access": "reach",
+        "betweenSessions": true,
+        "priceMul": 100,
+        "buyBackPct": 50,
+        "cashInfinite": false
+      },
+      "system": {
+        "roleId": "tech",
+        "roleRank": 10,
+        "fabrication": {
+          "upgrade": 10,
+          "repair": 6,
+          "fabricate": 2,
+          "invent": 2
+        },
+        "stats": {
+          "int": 7,
+          "ref": 7,
+          "dex": 6,
+          "tech": 9,
+          "cool": 7,
+          "will": 7,
+          "luck": 6,
+          "move": 6,
+          "body": 6,
+          "emp": 5
+        },
+        "hpMax": 45,
+        "skills": {
+          "land-vehicle-tech": 9,
+          "weaponstech": 9,
+          "basic-tech": 8,
+          "electronics-security": 6,
+          "cybertech": 5,
+          "demolitions": 4,
+          "trading": 7,
+          "business": 5,
+          "streetwise": 6,
+          "persuasion": 5,
+          "human-perception": 5,
+          "conversation": 4,
+          "education": 6,
+          "local-expert": 5,
+          "concentration": 4,
+          "driving": 6,
+          "handgun": 6,
+          "shoulder-arms": 6,
+          "heavy-weapons": 4,
+          "perception": 6,
+          "evasion": 5,
+          "athletics": 4,
+          "brawling": 4
+        },
+        "weapons": [
+          [
+            "weapon.shotgun",
+            "weapon.huk-12"
+          ],
+          [
+            "weapon.heavy-pistol",
+            "weapon.zgrzyt-9"
+          ]
+        ],
+        "armorBody": [
+          "armor.medium-armorjack",
+          "armor.kurtka-warsztatowa"
+        ],
+        "gear": [
+          {
+            "name": "Klucz do zbrojowni",
+            "notes": "Otwiera zbrojownię na zapleczu i skrzynię Militechu."
+          },
+          {
+            "name": "Guzik paniki pod ladą",
+            "notes": "Budzi wieżyczki hali i parkingu (MG: „⏻ Włącz w Sieci” w menu każdej z nich)."
+          },
+          {
+            "name": "Skrzynka narzędzi Technika",
+            "notes": "Klucze, spawarka punktowa, tester obwodów — z tym robi Ulepszenia na miejscu."
+          },
+          {
+            "name": "Notes z numerami seryjnymi",
+            "notes": "Które auta z dziupli wiozą płyty i wtryskiwacze Militechu. Kartki z trzema „reklamowanymi” autami są wyrwane."
+          }
+        ],
+        "eddies": 6000,
+        "ownGearHidden": true,
+        "assortment": {
+          "base": 0,
+          "categories": {
+            "weapon": 4,
+            "attachment": 4,
+            "armor": 3,
+            "gear": 2,
+            "vehicle": 3,
+            "vehicleUpgrade": 4
+          }
+        }
+      }
+    },
+    {
+      "key": "gwint",
+      "name": "Gwint",
+      "x": 8.5,
+      "y": 14.5,
+      "facing": 90,
+      "disposition": "neutral",
+      "portrait": "10.webp",
+      "system": {
+        "roleId": "tech",
+        "roleRank": 2,
+        "fabrication": {
+          "repair": 2,
+          "upgrade": 2
+        },
+        "stats": {
+          "int": 5,
+          "ref": 6,
+          "dex": 6,
+          "tech": 7,
+          "cool": 5,
+          "will": 5,
+          "luck": 4,
+          "move": 6,
+          "body": 6,
+          "emp": 5
+        },
+        "hpMax": 40,
+        "skills": {
+          "land-vehicle-tech": 6,
+          "basic-tech": 5,
+          "weaponstech": 3,
+          "driving": 5,
+          "handgun": 4,
+          "brawling": 5,
+          "athletics": 4,
+          "evasion": 3,
+          "perception": 4,
+          "streetwise": 4,
+          "conversation": 3
+        },
+        "weapons": [
+          [
+            "weapon.medium-pistol",
+            "weapon.zgrzyt-9"
+          ]
+        ],
+        "armorBody": [
+          "armor.light-armorjack",
+          "armor.kurtka-warsztatowa"
+        ],
+        "gear": [
+          {
+            "name": "Spawarka ręczna",
+            "notes": "Tą samą przyspawał pług do kombi z „Reklamacji”."
+          },
+          {
+            "name": "Plaster na łuku brwiowym",
+            "notes": "Pamiątka po wizycie Militechu."
+          }
+        ]
+      }
+    },
+    {
+      "key": "wiez-hala",
+      "name": "Wieżyczka sufitowa — hala",
+      "x": 9.5,
+      "y": 2.5,
+      "glyph": "turret",
+      "facing": 180,
+      "disposition": "neutral",
+      "hidden": false,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 6,
+          "dex": 6,
+          "tech": 3,
+          "cool": 6,
+          "will": 4,
+          "luck": 0,
+          "move": 1,
+          "body": 5,
+          "emp": 1
+        },
+        "hpMax": 25,
+        "statBlock": {
+          "combatValue": 14
+        },
+        "armorBody": [
+          "armor.light-armorjack",
+          "armor.kurtka-warsztatowa"
+        ],
+        "skills": {
+          "perception": 5
+        },
+        "weapons": [
+          [
+            "weapon.submachine-gun",
+            "weapon.zardzewiak"
+          ]
+        ]
+      }
+    },
+    {
+      "key": "wiez-parking",
+      "name": "Wieżyczka — parking",
+      "x": 20.0,
+      "y": 11.45,
+      "glyph": "turret",
+      "facing": 180,
+      "disposition": "neutral",
+      "hidden": false,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 6,
+          "dex": 6,
+          "tech": 3,
+          "cool": 6,
+          "will": 4,
+          "luck": 0,
+          "move": 1,
+          "body": 5,
+          "emp": 1
+        },
+        "hpMax": 25,
+        "statBlock": {
+          "combatValue": 14
+        },
+        "armorBody": [
+          "armor.light-armorjack",
+          "armor.kurtka-warsztatowa"
+        ],
+        "skills": {
+          "perception": 5
+        },
+        "weapons": [
+          [
+            "weapon.submachine-gun",
+            "weapon.zardzewiak"
+          ]
+        ]
+      }
+    },
+    {
+      "key": "wiez-zbrojownia",
+      "name": "Wieżyczka sufitowa — zbrojownia",
+      "x": 22.5,
+      "y": 1.5,
+      "glyph": "turret",
+      "facing": 225,
+      "disposition": "neutral",
+      "hidden": true,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 6,
+          "dex": 6,
+          "tech": 3,
+          "cool": 6,
+          "will": 4,
+          "luck": 0,
+          "move": 1,
+          "body": 5,
+          "emp": 1
+        },
+        "hpMax": 25,
+        "statBlock": {
+          "combatValue": 14
+        },
+        "armorBody": [
+          "armor.light-armorjack",
+          "armor.kurtka-warsztatowa"
+        ],
+        "skills": {
+          "perception": 5,
+          "stealth": 9
+        },
+        "weapons": [
+          [
+            "weapon.assault-rifle",
+            "weapon.grzechotnik"
+          ]
+        ]
+      }
+    },
+    {
+      "key": "kam-wejscie",
+      "name": "Kamera — wejście",
+      "x": 7.0,
+      "y": 11.4,
+      "glyph": "camera",
+      "facing": 180,
+      "visionRange": 20,
+      "disposition": "neutral",
+      "hidden": false,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 1,
+          "dex": 2,
+          "tech": 1,
+          "cool": 1,
+          "will": 1,
+          "luck": 0,
+          "move": 1,
+          "body": 1,
+          "emp": 1
+        },
+        "hpMax": 5,
+        "skills": {
+          "perception": 6
+        }
+      }
+    },
+    {
+      "key": "kam-hala",
+      "name": "Kamera — hala",
+      "x": 1.5,
+      "y": 2.5,
+      "glyph": "camera",
+      "facing": 135,
+      "visionRange": 30,
+      "disposition": "neutral",
+      "hidden": false,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 1,
+          "dex": 2,
+          "tech": 1,
+          "cool": 1,
+          "will": 1,
+          "luck": 0,
+          "move": 1,
+          "body": 1,
+          "emp": 1
+        },
+        "hpMax": 5,
+        "skills": {
+          "perception": 6
+        }
+      }
+    },
+    {
+      "key": "kam-parking",
+      "name": "Kamera — parking",
+      "x": 23.4,
+      "y": 11.4,
+      "glyph": "camera",
+      "facing": 225,
+      "visionRange": 24,
+      "disposition": "neutral",
+      "hidden": false,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 1,
+          "dex": 2,
+          "tech": 1,
+          "cool": 1,
+          "will": 1,
+          "luck": 0,
+          "move": 1,
+          "body": 1,
+          "emp": 1
+        },
+        "hpMax": 5,
+        "skills": {
+          "perception": 6
+        }
+      }
+    },
+    {
+      "key": "kam-zaplecze",
+      "name": "Kamera — magazyn",
+      "x": 22.6,
+      "y": 3.5,
+      "glyph": "camera",
+      "facing": 225,
+      "visionRange": 16,
+      "disposition": "neutral",
+      "hidden": true,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 1,
+          "dex": 2,
+          "tech": 1,
+          "cool": 1,
+          "will": 1,
+          "luck": 0,
+          "move": 1,
+          "body": 1,
+          "emp": 1
+        },
+        "hpMax": 5,
+        "skills": {
+          "perception": 6,
+          "stealth": 8
+        }
+      }
+    },
+    {
+      "key": "kam-tyl",
+      "name": "Kamera — tylny korytarz",
+      "x": 16.5,
+      "y": 0.4,
+      "glyph": "camera",
+      "facing": 0,
+      "visionRange": 12,
+      "disposition": "neutral",
+      "hidden": true,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 1,
+          "dex": 2,
+          "tech": 1,
+          "cool": 1,
+          "will": 1,
+          "luck": 0,
+          "move": 1,
+          "body": 1,
+          "emp": 1
+        },
+        "hpMax": 5,
+        "skills": {
+          "perception": 6,
+          "stealth": 8
+        }
+      }
+    }
+  ],
+  "walls": [
+    {
+      "points": [
+        [
+          0.9,
+          0.9
+        ],
+        [
+          16.0,
+          0.9
+        ]
+      ]
+    },
+    {
+      "kind": "door",
+      "key": "drzwi-tyl",
+      "points": [
+        [
+          16.0,
+          0.9
+        ],
+        [
+          17.0,
+          0.9
+        ]
+      ],
+      "open": false,
+      "playerToggle": true,
+      "locked": true,
+      "lockRule": {
+        "dv": 15,
+        "skills": [
+          "pick-lock",
+          "electronics-security"
+        ]
+      },
+      "netControlled": true
+    },
+    {
+      "points": [
+        [
+          17.0,
+          0.9
+        ],
+        [
+          23.0,
+          0.9
+        ],
+        [
+          23.0,
+          11.0
+        ],
+        [
+          21.7,
+          11.0
+        ]
+      ]
+    },
+    {
+      "kind": "window",
+      "points": [
+        [
+          21.7,
+          11.0
+        ],
+        [
+          21.0,
+          11.0
+        ]
+      ],
+      "open": false,
+      "playerToggle": false
+    },
+    {
+      "points": [
+        [
+          21.0,
+          11.0
+        ],
+        [
+          18.9,
+          11.0
+        ]
+      ]
+    },
+    {
+      "kind": "window",
+      "points": [
+        [
+          18.9,
+          11.0
+        ],
+        [
+          18.0,
+          11.0
+        ]
+      ],
+      "open": false,
+      "playerToggle": false
+    },
+    {
+      "points": [
+        [
+          18.0,
+          11.0
+        ],
+        [
+          11.0,
+          11.0
+        ]
+      ]
+    },
+    {
+      "kind": "window",
+      "points": [
+        [
+          11.0,
+          11.0
+        ],
+        [
+          9.0,
+          11.0
+        ]
+      ],
+      "open": false,
+      "playerToggle": false
+    },
+    {
+      "points": [
+        [
+          9.0,
+          11.0
+        ],
+        [
+          7.8,
+          11.0
+        ]
+      ]
+    },
+    {
+      "kind": "door",
+      "key": "drzwi-wejscie",
+      "points": [
+        [
+          7.8,
+          11.0
+        ],
+        [
+          6.1,
+          11.0
+        ]
+      ],
+      "open": false,
+      "playerToggle": true,
+      "lockRule": {
+        "dv": 13,
+        "skills": [
+          "pick-lock",
+          "electronics-security"
+        ]
+      },
+      "netControlled": true
+    },
+    {
+      "points": [
+        [
+          6.1,
+          11.0
+        ],
+        [
+          4.4,
+          11.0
+        ]
+      ]
+    },
+    {
+      "kind": "window",
+      "points": [
+        [
+          4.4,
+          11.0
+        ],
+        [
+          2.2,
+          11.0
+        ]
+      ],
+      "open": false,
+      "playerToggle": false
+    },
+    {
+      "points": [
+        [
+          2.2,
+          11.0
+        ],
+        [
+          0.9,
+          11.0
+        ],
+        [
+          0.9,
+          0.9
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          16.0,
+          0.9
+        ],
+        [
+          16.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          17.0,
+          0.9
+        ],
+        [
+          17.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          14.0,
+          0.9
+        ],
+        [
+          14.0,
+          4.95
+        ],
+        [
+          19.0,
+          4.95
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          19.0,
+          0.9
+        ],
+        [
+          19.0,
+          2.0
+        ]
+      ]
+    },
+    {
+      "kind": "door",
+      "points": [
+        [
+          19.0,
+          2.0
+        ],
+        [
+          19.0,
+          2.95
+        ]
+      ],
+      "open": false,
+      "playerToggle": true
+    },
+    {
+      "points": [
+        [
+          19.0,
+          2.95
+        ],
+        [
+          19.0,
+          4.05
+        ]
+      ]
+    },
+    {
+      "kind": "door",
+      "points": [
+        [
+          19.0,
+          4.05
+        ],
+        [
+          19.0,
+          4.95
+        ]
+      ],
+      "open": false,
+      "playerToggle": true
+    },
+    {
+      "points": [
+        [
+          19.0,
+          4.95
+        ],
+        [
+          19.0,
+          6.0
+        ]
+      ]
+    },
+    {
+      "kind": "door",
+      "points": [
+        [
+          19.0,
+          6.0
+        ],
+        [
+          19.0,
+          6.95
+        ]
+      ],
+      "open": false,
+      "playerToggle": true
+    },
+    {
+      "points": [
+        [
+          19.0,
+          6.95
+        ],
+        [
+          19.0,
+          11.0
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          21.0,
+          0.9
+        ],
+        [
+          21.0,
+          3.0
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          19.0,
+          3.0
+        ],
+        [
+          21.2,
+          3.0
+        ]
+      ]
+    },
+    {
+      "kind": "door",
+      "key": "drzwi-zbrojownia",
+      "points": [
+        [
+          21.2,
+          3.0
+        ],
+        [
+          22.0,
+          3.0
+        ]
+      ],
+      "open": false,
+      "playerToggle": true,
+      "locked": true,
+      "lockRule": {
+        "dv": 17,
+        "skills": [
+          "pick-lock",
+          "electronics-security"
+        ]
+      },
+      "netControlled": true
+    },
+    {
+      "points": [
+        [
+          22.0,
+          3.0
+        ],
+        [
+          23.0,
+          3.0
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          19.0,
+          8.0
+        ],
+        [
+          21.3,
+          8.0
+        ]
+      ]
+    },
+    {
+      "kind": "door",
+      "key": "drzwi-biuro",
+      "points": [
+        [
+          21.3,
+          8.0
+        ],
+        [
+          22.0,
+          8.0
+        ]
+      ],
+      "open": false,
+      "playerToggle": true,
+      "locked": true,
+      "lockRule": {
+        "dv": 13,
+        "skills": [
+          "pick-lock",
+          "electronics-security"
+        ]
+      },
+      "netControlled": true
+    },
+    {
+      "points": [
+        [
+          22.0,
+          8.0
+        ],
+        [
+          23.0,
+          8.0
+        ]
+      ]
+    },
+    {
+      "kind": "barrier",
+      "points": [
+        [
+          16.0,
+          4.95
+        ],
+        [
+          16.0,
+          9.0
+        ],
+        [
+          16.45,
+          9.0
+        ]
+      ],
+      "armor": 10
+    },
+    {
+      "kind": "gate",
+      "points": [
+        [
+          16.45,
+          9.0
+        ],
+        [
+          16.45,
+          11.0
+        ]
+      ],
+      "open": false,
+      "playerToggle": true
+    },
+    {
+      "kind": "barrier",
+      "points": [
+        [
+          0.9,
+          1.95
+        ],
+        [
+          13.0,
+          1.95
+        ],
+        [
+          13.0,
+          0.9
+        ]
+      ]
+    },
+    {
+      "kind": "barrier",
+      "points": [
+        [
+          0.9,
+          3.0
+        ],
+        [
+          1.9,
+          3.0
+        ],
+        [
+          1.9,
+          9.7
+        ],
+        [
+          0.9,
+          9.7
+        ]
+      ]
+    },
+    {
+      "kind": "barrier",
+      "points": [
+        [
+          3.35,
+          3.0
+        ],
+        [
+          4.65,
+          3.0
+        ],
+        [
+          4.65,
+          7.95
+        ],
+        [
+          3.35,
+          7.95
+        ],
+        [
+          3.35,
+          3.0
+        ]
+      ],
+      "hidesFigures": true
+    },
+    {
+      "kind": "barrier",
+      "points": [
+        [
+          7.35,
+          3.0
+        ],
+        [
+          8.65,
+          3.0
+        ],
+        [
+          8.65,
+          7.95
+        ],
+        [
+          7.35,
+          7.95
+        ],
+        [
+          7.35,
+          3.0
+        ]
+      ],
+      "hidesFigures": true
+    },
+    {
+      "kind": "barrier",
+      "points": [
+        [
+          11.35,
+          3.0
+        ],
+        [
+          12.65,
+          3.0
+        ],
+        [
+          12.65,
+          7.95
+        ],
+        [
+          11.35,
+          7.95
+        ],
+        [
+          11.35,
+          3.0
+        ]
+      ],
+      "hidesFigures": true
+    }
+  ],
+  "covers": [
+    {
+      "name": "Niebieskie kombi",
+      "x": 0.5,
+      "y": 14.1,
+      "width": 4.7,
+      "height": 2.3,
+      "hp": 40
+    },
+    {
+      "name": "Czerwony pickup",
+      "x": 9.1,
+      "y": 13.85,
+      "width": 4.5,
+      "height": 2.75,
+      "hp": 50
+    },
+    {
+      "name": "Granatowy sportowy",
+      "x": 14.35,
+      "y": 14.1,
+      "width": 4.2,
+      "height": 2.3,
+      "hp": 40
+    },
+    {
+      "name": "Różowe coupé",
+      "x": 19.5,
+      "y": 14.2,
+      "width": 4.05,
+      "height": 2.2,
+      "hp": 40
+    },
+    {
+      "name": "Regał — części broni",
+      "x": 3.35,
+      "y": 3.0,
+      "width": 1.3,
+      "height": 4.95,
+      "hp": 25
+    },
+    {
+      "name": "Regał — sprzęt",
+      "x": 7.35,
+      "y": 3.0,
+      "width": 1.3,
+      "height": 4.95,
+      "hp": 25
+    },
+    {
+      "name": "Regał — części aut",
+      "x": 11.35,
+      "y": 3.0,
+      "width": 1.3,
+      "height": 4.95,
+      "hp": 25
+    },
+    {
+      "name": "Pancerna lada",
+      "x": 16.0,
+      "y": 4.95,
+      "width": 1.0,
+      "height": 4.05,
+      "hp": 50
+    }
+  ],
+  "lights": [
+    {
+      "x": 4.0,
+      "y": 4.5,
+      "brightM": 4,
+      "dimM": 9,
+      "color": "#e8f0ff"
+    },
+    {
+      "x": 10.0,
+      "y": 4.5,
+      "brightM": 4,
+      "dimM": 9,
+      "color": "#e8f0ff"
+    },
+    {
+      "x": 6.0,
+      "y": 9.0,
+      "brightM": 4,
+      "dimM": 9,
+      "color": "#e8f0ff"
+    },
+    {
+      "x": 12.5,
+      "y": 9.0,
+      "brightM": 3,
+      "dimM": 8,
+      "color": "#e8f0ff"
+    },
+    {
+      "x": 3.0,
+      "y": 1.5,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#7fe3ff"
+    },
+    {
+      "x": 7.0,
+      "y": 1.5,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#7fe3ff"
+    },
+    {
+      "x": 11.0,
+      "y": 1.5,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#7fe3ff"
+    },
+    {
+      "x": 1.5,
+      "y": 4.5,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#4fd8ff"
+    },
+    {
+      "x": 1.5,
+      "y": 7.5,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#ff7a3c"
+    },
+    {
+      "x": 15.5,
+      "y": 8.0,
+      "brightM": 2,
+      "dimM": 6,
+      "color": "#ffd9a0"
+    },
+    {
+      "x": 18.0,
+      "y": 7.0,
+      "brightM": 3,
+      "dimM": 6,
+      "color": "#bfe8ff"
+    },
+    {
+      "x": 16.5,
+      "y": 3.0,
+      "brightM": 3,
+      "dimM": 6,
+      "color": "#ffe2b0"
+    },
+    {
+      "x": 20.0,
+      "y": 2.0,
+      "brightM": 2,
+      "dimM": 4,
+      "color": "#fff4e0"
+    },
+    {
+      "x": 22.0,
+      "y": 2.0,
+      "brightM": 2,
+      "dimM": 4,
+      "color": "#e8f0ff",
+      "enabled": false
+    },
+    {
+      "x": 21.0,
+      "y": 5.5,
+      "brightM": 3,
+      "dimM": 6,
+      "color": "#e8f0ff"
+    },
+    {
+      "x": 21.0,
+      "y": 9.5,
+      "brightM": 2,
+      "dimM": 5,
+      "color": "#9fe8ff"
+    },
+    {
+      "x": 22.6,
+      "y": 9.5,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#3fa8ff"
+    },
+    {
+      "x": 5.3,
+      "y": 11.7,
+      "brightM": 2,
+      "dimM": 5,
+      "color": "#ffd27a"
+    },
+    {
+      "x": 7.0,
+      "y": 11.2,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#5fff8a"
+    },
+    {
+      "x": 12.5,
+      "y": 11.4,
+      "brightM": 2,
+      "dimM": 6,
+      "color": "#ff4fd8",
+      "flicker": true
+    },
+    {
+      "x": 15.5,
+      "y": 11.4,
+      "brightM": 2,
+      "dimM": 6,
+      "color": "#5fb8ff"
+    },
+    {
+      "x": 0.5,
+      "y": 11.3,
+      "brightM": 1,
+      "dimM": 4,
+      "color": "#ff4fd8"
+    },
+    {
+      "x": 23.5,
+      "y": 11.3,
+      "brightM": 1,
+      "dimM": 4,
+      "color": "#ff3fcf"
+    },
+    {
+      "x": 0.7,
+      "y": 13.8,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#3ff0ff"
+    },
+    {
+      "x": 22.6,
+      "y": 13.8,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#3ff0ff"
+    }
+  ],
+  "zones": [
+    {
+      "key": "straz-hala",
+      "figure": "wiez-hala",
+      "name": "Hala sklepu",
+      "x": 1.0,
+      "y": 2.0,
+      "width": 15.0,
+      "height": 9.0,
+      "hidden": true,
+      "notes": "Wieżyczka strzela sama do postaci gracza w hali — ale tylko włączona. W godzinach otwarcia jest wyłączona w Sieci; guzik paniki Piotrówny = MG „⏻ Włącz w Sieci” w menu figury.",
+      "system": {
+        "entryIds": [
+          "defense.automatyczna-wiezyczka",
+          "defense.grzechot"
+        ]
+      }
+    },
+    {
+      "key": "straz-parking",
+      "figure": "wiez-parking",
+      "name": "Parking przed sklepem",
+      "x": 0.0,
+      "y": 11.2,
+      "width": 24.0,
+      "height": 6.8,
+      "hidden": true,
+      "notes": "Pilnuje aut klientów po zamknięciu. W godzinach otwarcia wyłączona w Sieci; guzik paniki Piotrówny = MG „⏻ Włącz w Sieci”.",
+      "system": {
+        "entryIds": [
+          "defense.automatyczna-wiezyczka",
+          "defense.grzechot"
+        ]
+      }
+    },
+    {
+      "key": "straz-zbrojownia",
+      "figure": "wiez-zbrojownia",
+      "name": "Straż zbrojowni",
+      "x": 21.0,
+      "y": 0.9,
+      "width": 2.0,
+      "height": 2.1,
+      "hidden": true,
+      "notes": "Cała zbrojownia. Wieżyczka sufitowa jest WŁĄCZONA od startu i strzela do postaci gracza, która tu wejdzie bez Piotrówny. Milczy, gdy netrunner wyłączy albo przejmie ją w węźle „Obrona”.",
+      "system": {
+        "entryIds": [
+          "defense.automatyczna-wiezyczka",
+          "defense.grzechot"
+        ]
+      }
+    }
+  ],
+  "containers": [
+    {
+      "key": "skrzynia-militech",
+      "name": "Skrzynia z logo Militechu",
+      "x": 21.5,
+      "y": 1.5,
+      "preset": "chest",
+      "hidden": true,
+      "system": {
+        "lock": "locked",
+        "dv": 15,
+        "skills": [
+          "pick-lock",
+          "electronics-security"
+        ],
+        "keyHolder": "piotrowna",
+        "items": [
+          {
+            "ids": [
+              "weapon.assault-rifle",
+              "weapon.grzechotnik"
+            ],
+            "qty": 2
+          },
+          {
+            "ids": [
+              "weapon.very-heavy-pistol",
+              "weapon.zgrzyt-9"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "kasetka",
+      "name": "Kasetka pod ladą",
+      "x": 17.5,
+      "y": 8.5,
+      "preset": "stash",
+      "hidden": true,
+      "system": {
+        "lock": "locked",
+        "dv": 13,
+        "skills": [
+          "pick-lock",
+          "electronics-security"
+        ],
+        "keyHolder": "piotrowna",
+        "items": [],
+        "eddies": 2500
+      }
+    }
+  ],
+  "accessPoints": [
+    {
+      "name": "Kasa na ladzie",
+      "x": 16.75,
+      "y": 5.7,
+      "hidden": false,
+      "net": "sklep",
+      "notes": "Terminal kasy po stronie Piotrówny. Klient sięga do niego przez ladę, ale Piotrówna stoi obok — wejście do Sieci na jej oczach to koniec dobrych stosunków."
+    },
+    {
+      "name": "Komputer w biurze",
+      "x": 20.9,
+      "y": 9.3,
+      "hidden": false,
+      "net": "sklep",
+      "notes": "Stacja robocza na biurku w zamkniętym biurze (drzwi z magazynu, PT 13). Ciche miejsce: tu nikt nie patrzy."
+    }
+  ],
+  "notes": [
+    {
+      "x": 3.0,
+      "y": 12.5,
+      "icon": "📌",
+      "text": "SKLEP PIOTRÓWNY — o co chodzi\n\nBaza handlowa drużyny. Piotrówna, córka nieżyjącego Piotra, prowadzi po ojcu sklep z bronią pod starym szyldem „U Piotra” i dziuplę samochodową: garaż z podnośnikami leży za tylnym korytarzem (poza mapą), a auta czekające na przeróbkę stoją na ulicy. Specjalność: dozbrajanie aut — pancerz, broń pokładowa, Nitro, pługi, kuloodporne szyby. Część „części” to kradziony sprzęt Militechu, jeszcze z kontaktów ojca.\n\nPo „Reklamacji”:\n• Pełny sukces — Piotrówna ma dług wdzięczności: jedno ulepszenie auta z pasma 3000 ed i naprawa za darmo (zamontuj w oknie pojazdu), a broń po cenie hurtowej — w ustawieniach sklepu (okno „Wymiana”) wpisz „Cena %” 80.\n• Sukces z kosztem — Piotrówna z ręką na temblaku (Rana krytyczna na karcie). Handluje normalnie, Ulepszeń na miejscu nie robi, dopóki się nie wyleczy — robi je Gwint, gorzej.\n• Bez „Reklamacji” — zwykły sklep; drużyna to nowi klienci, którym Piotrówna jeszcze nie ufa.\n\nWszystkie figury są Neutralne, wieżyczki hali i parkingu wyłączone — wejście drużyny nie zakłada walki."
+    },
+    {
+      "x": 17.5,
+      "y": 12.5,
+      "icon": "💰",
+      "text": "HANDEL — sklep „U Piotra — broń i tuning”\n\nPrawy klik w Piotrównę → „🤝 Wymiana…” (trzeba stać przy ladzie: 2 m). Asortyment z kompendium:\n• Broń i Dodatki do broni — aż po czarny rynek (4).\n• Pancerz (3), Sprzęt (2) — to, co ma Technik pod ręką.\n• Pojazdy (3) — przerabiane auta z dziupli, bez superaut.\n• Ulepszenia pojazdów (4) i naprawa auta — warsztat w tym samym oknie. Auto nie musi stać przy ladzie.\n\nSkup 50% katalogu w tych samych kategoriach. Kasa nie jest bez dna: Piotrówna ma 6000 ed przy sobie, utarg leży w kasetce pod ladą. Sklep działa też Między sesjami.\n\nTarg: Piotrówna ma Handel 7 — Fixer drużyny ma tu trudno. Sprzęt Militechu „z dziupli” to dobre miejsce na upust za przysługę zamiast ed."
+    },
+    {
+      "x": 19.5,
+      "y": 7.5,
+      "icon": "💬",
+      "text": "PIOTRÓWNA — Technik, Ranga 10\n\nTwórca rozdzielony: Ulepszanie 10, Naprawa 6, Wytwarzanie 2, Wynajdywanie 2. Najlepszy mechanik od aut w dzielnicy (Naprawa pojazdów 9, Naprawa broni 9). Strzelba pod ladą, ciężki pistolet przy pasie, średnia kurtka kuloodporna pod kombinezonem.\n\nUlepszenia na zamówienie: poza katalogiem warsztatu przerabia broń i sprzęt graczy Specjalizacją Ulepszanie (s. 148) — koszt i czas wg zasad Ulepszania, Test rzuca MG z jej karty.\n\nCharakter: rzeczowa, mówi krótko, kląć zaczyna, gdy ktoś źle traktuje auto. Ojca wspomina tylko przy szyldzie. Militechu nienawidzi, ale z ich częściami żyje.\n\nKwestie:\n• „Strzela się z tego, co trzyma się drogi. Resztę sprzedam ci tanio.”\n• „Pług na kombi? Mój. Gwint tylko spawał.”\n• „Płyty Militechu? Nie mam pojęcia, o czym mówisz. Ile ich potrzebujesz?”"
+    },
+    {
+      "x": 8.5,
+      "y": 17.3,
+      "icon": "💬",
+      "text": "GWINT — młody mechanik (Technik, Ranga 2)\n\nTen sam chłopak z rozciętym łukiem brwiowym, który w „Reklamacji” dał drużynie kombi z pługiem. Dłubie przy autach na parkingu i nosi części z dziupli. Gada za dużo: Perswazja PT 13 albo piwo — i wiadomo, kto ostatnio pytał o Piotrównę, a nawet które auto na ulicy ma pod maską płyty Militechu.\n\nNie handluje. Bez Piotrówny zrobi naprawę auta, ale nie Ulepszenie."
+    },
+    {
+      "x": 6.0,
+      "y": 9.5,
+      "icon": "⚠️",
+      "text": "OBRONA — tylko automaty\n\n• Wieżyczka sufitowa w hali i wieżyczka nad parkingiem — w godzinach otwarcia WYŁĄCZONE w Sieci. Guzik paniki Piotrówny (pod ladą) = MG „⏻ Włącz w Sieci” w menu każdej z nich. Wtedy strzelają same do postaci graczy w swoim obszarze — przełącz drużynie nastawienie figur, zanim to zrobisz.\n• Ukryta wieżyczka w zbrojowni (karabin szturmowy) — włączona zawsze, strzela do każdego, kto wejdzie bez Piotrówny.\n• 5 kamer (2 ukryte: magazyn i tylny korytarz).\n\nNapad na sklep to nie jest pomysł tej sceny, ale gdy się zdarzy: Piotrówna wciska guzik, chowa się za pancerną ladą (osłona 50 PW) i strzela ze strzelby. Gwint ucieka do dziupli."
+    },
+    {
+      "x": 18.0,
+      "y": 3.5,
+      "icon": "👁️",
+      "text": "SIEĆ SKLEPU\n\nGniazda: kasa na ladzie (na oczach Piotrówny) i komputer w zamkniętym biurze.\nHasło PT 8 → Monitoring PT 8 (5 kamer) → Czarny LOD (Skorpion / próbka: Osa) → Hasło PT 10 → Obrona PT 10 (3 wieżyczki) → Instalacje PT 10 (drzwi wejściowe, tylne, zbrojowni, biura).\n\nPlików nie ma: listę aut z płytami Militechu Piotrówna trzyma w papierowym notesie. Netrunner drużyny może tu za to zarobić — Piotrówna zapłaci 500 ed za wymianę LOD-u na lepszy (rozmowa, nie mechanika)."
+    },
+    {
+      "x": 21.0,
+      "y": 6.5,
+      "icon": "🔑",
+      "text": "ZAPLECZE\n\n• Magazyn (heksy na podłodze) — kartony części, wózek. Wejścia: z kasy, z sali narad, do biura.\n• Zbrojownia (drzwi PT 17, Sterowane z Sieci, klucz u Piotrówny) — skrzynia z logo Militechu (PT 15): 2 karabiny szturmowe i bardzo ciężki pistolet, numery seryjne spiłowane do połowy.\n• Biuro (PT 13) — komputer, akwarium, fotele dla stałych klientów.\n• Sala narad — okrągły stół, ekran; tu Piotrówna rozmawia o „specjalnych zamówieniach”. Tylne drzwi (PT 15) na korytarz do garażu dziupli."
+    },
+    {
+      "x": 3.0,
+      "y": 16.8,
+      "icon": "❓",
+      "text": "HAKI NA ZLECENIA\n\n• Tablet z „Reklamacji” — lista innych warsztatów, które kupowały sprzęt Militechu. Piotrówna chce ich ostrzec, zanim Militech zrobi im to samo. Płaci w Ulepszeniach.\n• Sierżant Gil z NCPD kupował tu broń bez numerów. Jeśli przeżył pościg, przychodzi po „zwrot”.\n• Ktoś zostawił na parkingu różowe coupé z bagażnikiem pełnym kradzionych części. Piotrówna chce wiedzieć, kto — zanim przyjedzie policja.\n• Zamówienie specjalne: klient chce auta z bronią pokładową na wyścig w Badlands. Piotrówna potrzebuje kogoś, kto przywiezie części z rozbitego transportu."
+    }
+  ],
+  "system": {
+    "net": [
+      {
+        "key": "sklep",
+        "name": "Sieć sklepu „U Piotra”",
+        "difficulty": "standard",
+        "notes": "Sieć sklepu: monitoring na wierzchu (PT 8), za LOD-em i drugim hasłem obrona i zamki (PT 10). Wieżyczki hali i parkingu startują wyłączone (godziny otwarcia), zbrojownia — włączona. Bez plików: księgi Piotrówna trzyma w notesie.",
+        "floors": [
+          {
+            "kind": "password",
+            "label": "Hasło: kasa",
+            "dv": 8
+          },
+          {
+            "kind": "controlNode",
+            "label": "Monitoring",
+            "dv": 8,
+            "devices": [
+              {
+                "figure": "kam-wejscie"
+              },
+              {
+                "figure": "kam-hala"
+              },
+              {
+                "figure": "kam-parking"
+              },
+              {
+                "figure": "kam-zaplecze"
+              },
+              {
+                "figure": "kam-tyl"
+              }
+            ]
+          },
+          {
+            "kind": "ice",
+            "label": "Czarny LOD",
+            "programs": [
+              [
+                "program.skorpion",
+                "program.osa"
+              ]
+            ]
+          },
+          {
+            "kind": "password",
+            "label": "Hasło: zaplecze",
+            "dv": 10
+          },
+          {
+            "kind": "controlNode",
+            "label": "Obrona",
+            "dv": 10,
+            "devices": [
+              {
+                "figure": "wiez-hala",
+                "on": false
+              },
+              {
+                "figure": "wiez-parking",
+                "on": false
+              },
+              {
+                "figure": "wiez-zbrojownia"
+              }
+            ]
+          },
+          {
+            "kind": "controlNode",
+            "label": "Instalacje",
+            "dv": 10,
+            "devices": [
+              {
+                "wall": "drzwi-wejscie",
+                "name": "Drzwi wejściowe"
+              },
+              {
+                "wall": "drzwi-tyl",
+                "name": "Tylne drzwi"
+              },
+              {
+                "wall": "drzwi-zbrojownia",
+                "name": "Drzwi zbrojowni"
+              },
+              {
+                "wall": "drzwi-biuro",
+                "name": "Drzwi biura"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

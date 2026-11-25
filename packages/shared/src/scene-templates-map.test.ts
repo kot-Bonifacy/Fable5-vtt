@@ -6,6 +6,7 @@ import { createDefaultCharacterData } from './systems/cpred/character.js';
 import {
   cpredTemplateContainerSheet,
   cpredTemplateLockRule,
+  cpredTemplateMerchantRows,
   cpredTemplateNetArchitecture,
   cpredTemplateNetProgramIds,
   cpredTemplateNpcFinish,
@@ -331,6 +332,83 @@ describe('format wzorca: sklep na karcie figury (24.11, „Hacienda Malcolma”)
   });
 });
 
+describe('format wzorca: własne rzeczy handlarza poza półką (25.11, „Sklep Piotrówny”)', () => {
+  it('flaga ukrywa każdy wiersz broni, pancerza i plecaka; bez niej nakładki nie ma', () => {
+    const sheet = {
+      ...createDefaultCharacterData(),
+      weapons: [{ id: 'w1' }, { id: 'w2' }],
+      armor: [{ id: 'a1' }],
+      gear: [{ id: 'g1' }],
+    } as never;
+    expect(cpredTemplateMerchantRows({ ownGearHidden: true }, sheet)).toEqual({
+      'weapons:w1': { hidden: true },
+      'weapons:w2': { hidden: true },
+      'armor:a1': { hidden: true },
+      'gear:g1': { hidden: true },
+    });
+    expect(cpredTemplateMerchantRows({}, sheet)).toEqual({});
+    expect(cpredTemplateMerchantRows({ ownGearHidden: 'tak' }, sheet)).toEqual({});
+  });
+
+  it('krzywa flaga albo flaga bez sklepu to problemy wzorca z repo', () => {
+    const raw = mapTemplate();
+    raw.figures = [
+      ...raw.figures,
+      { name: 'Bez sklepu', x: 8.5, y: 2.5, system: { ownGearHidden: true } } as never,
+      {
+        name: 'Krzywa',
+        x: 9.5,
+        y: 2.5,
+        merchant: { open: true },
+        system: { ownGearHidden: 'tak' },
+      } as never,
+    ];
+    expect(cpredTemplateProblems(readSceneTemplate(raw, 'hala')!)).toEqual([
+      'figura Bez sklepu: ownGearHidden bez sklepu',
+      'figura Krzywa: zła flaga ownGearHidden',
+    ]);
+  });
+});
+
+describe('format wzorca: przydział Twórcy Technika (25.11, „Sklep Piotrówny”)', () => {
+  const withTech = (system: Record<string, unknown>) => {
+    const raw = mapTemplate();
+    raw.figures = [...raw.figures, { name: 'Technik', x: 8.5, y: 2.5, system } as never];
+    return readSceneTemplate(raw, 'hala')!;
+  };
+
+  it('punkty Specjalizacji trafiają na kartę, brak pola zostawia przydział z okna', () => {
+    const extras = readCpredTemplateNpcExtras({
+      fabrication: { upgrade: 10, repair: 6, nonsense: 3, invent: -1 },
+    });
+    expect(extras.fabrication).toEqual({ upgrade: 10, repair: 6 });
+    const base = createDefaultCharacterData();
+    const sheet = cpredTemplateNpcFinish(base, extras, () => 'x');
+    expect(sheet.fabrication).toEqual({ upgrade: 10, repair: 6 });
+    const untouched = cpredTemplateNpcFinish(base, readCpredTemplateNpcExtras({}), () => 'x');
+    expect(untouched.fabrication).toBe(base.fabrication);
+  });
+
+  it('przydział ponad Rangę, bez Rangi albo krzywy to problemy wzorca z repo', () => {
+    const ok = withTech({ roleId: 'tech', roleRank: 10, fabrication: { upgrade: 10, repair: 10 } });
+    expect(cpredTemplateProblems(ok)).toEqual([]);
+    const tooMuch = withTech({ roleId: 'tech', roleRank: 4, fabrication: { upgrade: 5 } });
+    expect(cpredTemplateProblems(tooMuch)).toEqual([
+      'figura Technik: przydział Twórcy nie mieści się w Randze',
+    ]);
+    const purse = withTech({
+      roleId: 'tech',
+      roleRank: 2,
+      fabrication: { upgrade: 2, repair: 2, invent: 1 },
+    });
+    expect(cpredTemplateProblems(purse)).toHaveLength(1);
+    const noRank = withTech({ fabrication: { upgrade: 1 } });
+    expect(cpredTemplateProblems(noRank)).toHaveLength(1);
+    const crooked = withTech({ roleId: 'tech', roleRank: 10, fabrication: { upgrade: 1.5 } });
+    expect(cpredTemplateProblems(crooked)).toEqual(['figura Technik: zły przydział Twórcy']);
+  });
+});
+
 describe('wzorce map w data/public/scenes (etap 66b)', () => {
   const root = resolve(import.meta.dirname, '../../../data/public/scenes');
   const ids = readdirSync(root, { withFileTypes: true })
@@ -480,6 +558,46 @@ describe('wzorce map w data/public/scenes (etap 66b)', () => {
     expect(
       template.accessPoints.filter((point) => point.net === 'komputer').map((point) => point.name),
     ).toEqual(['Komputer Malcolma']);
+  });
+
+  it('sklep Piotrówny: Technik R10 z Twórcą, broń i warsztat aut, wieżyczki sklepu wyłączone', () => {
+    const raw: unknown = JSON.parse(
+      readFileSync(join(root, 'sklep-piotrowny', 'scene.json'), 'utf8'),
+    );
+    const template = readSceneTemplate(raw, 'sklep-piotrowny')!;
+    expect(template.name).toBe('Sklep Piotrówny');
+    expect(template.scene).toMatchObject({ dark: true, playerMove: 'explore', metersPerSquare: 2 });
+    // Mapa 24 × 18 kratek.
+    expect(template.scene.backgroundWidth! / template.scene.gridSizePx).toBeCloseTo(24, 3);
+    expect(template.scene.backgroundHeight! / template.scene.gridSizePx).toBeCloseTo(18, 3);
+
+    const piotrowna = template.figures.find((figure) => figure.key === 'piotrowna')!;
+    expect(piotrowna.portrait).toBe('34.webp');
+    expect(piotrowna.merchant).toMatchObject({
+      open: true,
+      access: 'reach',
+      betweenSessions: true,
+    });
+    expect(piotrowna.system).toMatchObject({ roleId: 'tech', roleRank: 10 });
+    const fabrication = readCpredTemplateNpcExtras(piotrowna.system).fabrication;
+    expect(Object.values(fabrication).reduce((sum, points) => sum + points, 0)).toBe(20);
+    const assortment = readCpredTemplateAssortment(piotrowna.system)!;
+    expect(assortment.categories).toMatchObject({ weapon: 4, attachment: 4, vehicleUpgrade: 4 });
+    expect(assortment.categories.vehicle).toBeGreaterThan(0);
+    expect(template.figures.filter((figure) => figure.merchant !== null)).toHaveLength(1);
+    expect(template.figures.every((figure) => figure.disposition === 'neutral')).toBe(true);
+
+    // Godziny otwarcia: wieżyczki hali i parkingu wyłączone, zbrojownia pilnuje zawsze.
+    const [shop] = readCpredTemplateNets(template.system);
+    const devices = shop!.floors.flatMap((floor) => floor.devices);
+    const off = devices.filter((device) => !device.on).map((device) => device.figure);
+    expect(off.sort()).toEqual(['wiez-hala', 'wiez-parking']);
+    expect(devices.find((device) => device.figure === 'wiez-zbrojownia')!.on).toBe(true);
+    expect(shop!.floors.some((floor) => floor.kind === 'file')).toBe(false);
+    expect(template.zones.every((zone) => zone.hidden && zone.figure !== null)).toBe(true);
+    // Cztery namalowane auta to tylko osłony, bez pojazdów sceny.
+    expect(template.vehicles).toEqual([]);
+    expect(template.covers.filter((cover) => cover.y > 13)).toHaveLength(4);
   });
 });
 
