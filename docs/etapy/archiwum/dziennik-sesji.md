@@ -1,5 +1,32 @@
 # Dziennik sesji — archiwum
 
+### Sesja 25.11 — zlecenie MG: scena przykładowa „Sklep Piotrówny” (66g)
+
+**Zrobione (bez migracji; niewdrożone):** plik `etap-66g-sklep-piotrowny.md`.
+
+- **Źródło:** mapa MG `Pawn_Shop-24x18.png` (1448×1086, 24×18 kratek) → `map.webp` q80 (167 KB),
+  ściany rozpisane z rysunku i sprawdzone nakładką na PNG. Decyzje MG z pytań: baza handlowa,
+  asortyment broń + dodatki + pancerz + sprzęt + salon aut + warsztat z naprawą, auta na ulicy
+  tylko jako osłony, obsada Piotrówna + Gwint (mechanik z „Reklamacji”) + wieżyczki i kamery,
+  mapa publiczna, nazwa „Sklep Piotrówny” (odmiana jak w „Reklamacji”).
+- **Format wzorca (CP RED):** `system.fabrication` (przydział Twórcy na karcie NPC-a) i
+  `system.ownGearHidden` (nakładka `hidden` na rzeczach z karty handlarza — strzelba Piotrówny
+  stała na półce). Umowa na górze `mapa`.
+- **Wzorzec `sklep-piotrowny`:** Piotrówna — Technik R10 (Ulepszanie 10, Naprawa 6, Wytwarzanie 2,
+  Wynajdywanie 2), Cechy i Umiejętności podniesione, strzelba, ciężki pistolet, średnia kurtka;
+  sklep „U Piotra — broń i tuning” (Broń 4, Dodatki 4, Pancerz 3, Sprzęt 2, Pojazdy 3,
+  Ulepszenia pojazdów 4; Między sesjami tak). Stoi przy kasie na kratce lady, klient na dywaniku
+  obok (2 m). Gwint (Technik R2) na parkingu. Wieżyczki hali i parkingu wyłączone w Sieci
+  (godziny otwarcia, guzik paniki = „⏻ Włącz w Sieci”), ukryta w zbrojowni włączona; 5 kamer;
+  Sieć bez plików (kasa, komputer w biurze; PT 8 → Skorpion → PT 10). Dziupla poza mapą, za
+  tylnym korytarzem. 8 notatek MG, m.in. „po Reklamacji” (nagroda, „Cena %” 80) i haki.
+- **Oględziny** tymczasowym E2E `99-sklep` (nie w repo): MG w Chromium, Iskra (Ola) w
+  **Firefoksie**, 4/4. Bez braków kompendium; sklep w zasięgu z dywanika, 171 pozycji „∞”;
+  kasa → hasło → Monitoring (5 kamer). Poprawione po oględzinach: lada o pół kratki, rzeczy
+  Piotrówny na półce, pinezka notatki na wieżyczce.
+- Testy: `shared` 3315, serwer 1913, klient 528; `tsc` `shared` i serwera czyste, ESLint
+  zmienionych plików czysty. Pełnej suity E2E nie puszczano.
+
 ### Sesja 24.11 (trzecia) — zlecenie MG: scena przykładowa „Hacienda Malcolma” (66f)
 
 **Zrobione (bez migracji; niewdrożone):** plik `etap-66f-hacienda-malcolma.md`.

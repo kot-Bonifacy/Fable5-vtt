@@ -136,7 +136,7 @@ a nie do tego pliku.
 
 | obszar      | co obejmuje                                                    | umów | pułapek |
 | ----------- | -------------------------------------------------------------- | ---- | ------- |
-| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu | 114  | 33      |
+| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu, marsz przerywa tylko druga strona | 115  | 33      |
 | `czat`      | rodzaje wierszy, `visibleTo`, filtr, `seq`, `gmrecovery`, „to dotyczy mnie”, grupy kart, kolor gracza, czyszczenie, gęsta karta rzutu, przebieg ataku, `/jako` za NPC-a, karta rzutu bez konta, karta Wyścigu (`chaserace`), karta planu rund tylko dla MG (`chaseplan`) | 19   | 3       |
 | `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety | 27   | 21      |
 | `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach” | 47   | 16      |
@@ -160,6 +160,23 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
+### Sesja 25.11 (trzecia) — zlecenie MG: stały E2E „Sklepu Piotrówny” i marsz bez Neutralnych
+
+**Zrobione (bez migracji; niewdrożone):** stały E2E `46-wymiana/t66g-sklep-piotrowny` (`@szybkie`,
+`role-start`), decyzje MG z pytań: stały test w repo, zakres handel przy ladzie + salon i warsztat,
+obsada `role-start` (Koleina — Nomada, Damian w **Firefoksie**, MG w Chromium), bez LLM.
+
+- Przebieg (8/8, 36 s): scena z „Przykładowych” z UI, „Za daleko” z ulicy, marsz przez drzwi do
+  dywanika, półka bez rzeczy Piotrówny, sprzedaż + kupno, „Cena %” 80 z karty Piotrówny, „Włóczęga”
+  z salonu, „Wzmocniona konstrukcja”, naprawa kadłuba (PUK 70/70). Opis w `etap-66g-sklep-piotrowny.md`.
+- **Decyzja MG z testu: marsz przerywa tylko figura drugiej strony** (Wroga ↔ Przyjazna), Neutralne
+  nigdy — wcześniej kamery, wieżyczka i Piotrówna zza regałów cięły drogę do lady na cztery kliknięcia.
+  U gracza nowa figura nie przerywa wcale (postawy nie zna; Wrogą zatrzymuje serwer `foe-sighting`).
+  `opposedSides` w `MapArea.tsx`, umowa na górze `mapa`.
+- Tymczasowe `99-sklep` i `99-sklep-info` (poza repo) zastępuje t66g — do skasowania ręką MG.
+- Testy: klient 528; `tsc` klienta i e2e, ESLint `MapArea.tsx` czyste. E2E: t66g 8/8, t45 8/8,
+  t70g 3/3, t3b (od `po-T3a`, bez `@llm`) 12/12. Pełnej suity nie puszczano.
+
 ### Sesja 25.11 (druga) — zlecenie MG: informacja o przedmiocie w sklepie
 
 **Zrobione (bez migracji, tylko klient; niewdrożone):** klik w kafel w oknie sklepu pokazuje
@@ -175,30 +192,3 @@ jak w kompendium.
   (Ola) w **Firefoksie** — półka (Agent), ekwipunek (Ciężki pistolet z tabelą PT), podmiana
   kafla, Ctrl+klik bez podmiany, Esc w dymku nie zamyka okna, klik w tło zamyka; 1/1.
 - Testy: klient 528, `tsc` klienta i ESLint zmienionych plików czyste. Pełnej suity E2E nie puszczano.
-
-### Sesja 25.11 — zlecenie MG: scena przykładowa „Sklep Piotrówny” (66g)
-
-**Zrobione (bez migracji; niewdrożone):** plik `etap-66g-sklep-piotrowny.md`.
-
-- **Źródło:** mapa MG `Pawn_Shop-24x18.png` (1448×1086, 24×18 kratek) → `map.webp` q80 (167 KB),
-  ściany rozpisane z rysunku i sprawdzone nakładką na PNG. Decyzje MG z pytań: baza handlowa,
-  asortyment broń + dodatki + pancerz + sprzęt + salon aut + warsztat z naprawą, auta na ulicy
-  tylko jako osłony, obsada Piotrówna + Gwint (mechanik z „Reklamacji”) + wieżyczki i kamery,
-  mapa publiczna, nazwa „Sklep Piotrówny” (odmiana jak w „Reklamacji”).
-- **Format wzorca (CP RED):** `system.fabrication` (przydział Twórcy na karcie NPC-a) i
-  `system.ownGearHidden` (nakładka `hidden` na rzeczach z karty handlarza — strzelba Piotrówny
-  stała na półce). Umowa na górze `mapa`.
-- **Wzorzec `sklep-piotrowny`:** Piotrówna — Technik R10 (Ulepszanie 10, Naprawa 6, Wytwarzanie 2,
-  Wynajdywanie 2), Cechy i Umiejętności podniesione, strzelba, ciężki pistolet, średnia kurtka;
-  sklep „U Piotra — broń i tuning” (Broń 4, Dodatki 4, Pancerz 3, Sprzęt 2, Pojazdy 3,
-  Ulepszenia pojazdów 4; Między sesjami tak). Stoi przy kasie na kratce lady, klient na dywaniku
-  obok (2 m). Gwint (Technik R2) na parkingu. Wieżyczki hali i parkingu wyłączone w Sieci
-  (godziny otwarcia, guzik paniki = „⏻ Włącz w Sieci”), ukryta w zbrojowni włączona; 5 kamer;
-  Sieć bez plików (kasa, komputer w biurze; PT 8 → Skorpion → PT 10). Dziupla poza mapą, za
-  tylnym korytarzem. 8 notatek MG, m.in. „po Reklamacji” (nagroda, „Cena %” 80) i haki.
-- **Oględziny** tymczasowym E2E `99-sklep` (nie w repo): MG w Chromium, Iskra (Ola) w
-  **Firefoksie**, 4/4. Bez braków kompendium; sklep w zasięgu z dywanika, 171 pozycji „∞”;
-  kasa → hasło → Monitoring (5 kamer). Poprawione po oględzinach: lada o pół kratki, rzeczy
-  Piotrówny na półce, pinezka notatki na wieżyczce.
-- Testy: `shared` 3315, serwer 1913, klient 528; `tsc` `shared` i serwera czyste, ESLint
-  zmienionych plików czysty. Pełnej suity E2E nie puszczano.

@@ -187,6 +187,7 @@ import { NoticeColumn, type PinnedNotice } from './NoticeColumn.js';
 import { useFoesDefeatedNotice } from '../foes-defeated.js';
 import { useSightingNotice } from '../foe-sighting.js';
 import { clearNotices, noteAck, notifyChoice, notifyInfo, notifyRefusal } from '../notices.js';
+import { dispositionOf } from '../disposition.js';
 import { chaseObstacleAhead, chaseRamUsedThisTurn } from '../chase-ram.js';
 import { chaseMapNotes, chaseViewerVehicle } from '../chase-map-notes.js';
 import { PLAYER_MOVE_PACE_NOTE, PLAYER_MOVE_STOP_NOTE } from '../map/player-move.js';
@@ -733,6 +734,21 @@ function steerTurnForGm(combat: CombatView | null, renderer: MapRenderer): void 
   selection.clearGroup();
   renderer.setSelection(null);
   if (steer.tokenId) selection.focus(steer.tokenId);
+}
+
+/**
+ * Whether sighting `spotted` should stop `marcher`'s march (MG 25.11.2026):
+ * only the other side — a Hostile figure for a Friendly marcher and the other
+ * way round. Neutral figures never stop anybody. GM only: a player's store
+ * carries no disposition, so both would read as „samo”.
+ */
+function opposedSides(
+  marcher: Pick<TokenView, 'disposition' | 'ownerId'>,
+  spotted: Pick<TokenView, 'disposition' | 'ownerId'>,
+): boolean {
+  const a = dispositionOf(marcher);
+  const b = dispositionOf(spotted);
+  return (a === 'friendly' && b === 'hostile') || (a === 'hostile' && b === 'friendly');
 }
 
 /**
@@ -2005,12 +2021,19 @@ export function MapArea() {
     const unsubTokens = useTokenStore.subscribe(() => {
       const state = useTokenStore.getState();
       for (const id of Object.keys(state.tokens)) {
-        // A player is only ever sent tokens they can see, so a new key *is*
-        // somebody stepping into view — the „enemy sighted" of every CRPG.
-        // „ahead": a figure that spots somebody mid-step lands on the square it
-        // was stepping into, or the snap would round it back out of sight
-        // (13.09.2026, found on the 42c inspection).
-        if (!known.has(id)) {
+        if (known.has(id)) continue;
+        known.add(id);
+        // Only a foe stops a march (MG 25.11, found on the 66g run: the shop's
+        // neutral cameras and merchant cut the walk to the counter into four).
+        // A player never learns a token's disposition, so a new key alone says
+        // nothing — a hostile one is stopped by the server instead
+        // (`foe-sighting.ts` → `token:halt`), without giving the stance away.
+        // The GM knows it: a newly created figure of the other side stops the
+        // march. „ahead": a figure that spots somebody mid-step lands on the
+        // square it was stepping into (13.09.2026, 42c inspection).
+        const marcher = state.tokens[marchingTokenId];
+        const spotted = state.tokens[id];
+        if (isGm && marcher && spotted && opposedSides(marcher, spotted)) {
           renderer.interruptWalk('Ktoś pojawił się w polu widzenia — marsz przerwany.', 'ahead');
           return;
         }
@@ -2054,6 +2077,8 @@ export function MapArea() {
           for (const id of seen) {
             if (seenAtStart.has(id)) continue;
             const spotted = state.tokens[id];
+            // Neutral figures (a merchant, a camera) never stop a march (MG 25.11).
+            if (!spotted || !opposedSides(marcher, spotted)) continue;
             renderer.interruptWalk(
               `${spotted ? `„${spotted.name}"` : 'Ktoś'} w polu widzenia — marsz przerwany.`,
               'ahead',

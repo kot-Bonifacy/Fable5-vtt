@@ -83,6 +83,7 @@ kratek).
 - [x] Serwer: karta z przydziałem przechodzi zapis, sklep z nakładką `hidden`, kanarek gracza.
 - [x] Wzorzec w repo, czytelny w teście „każdy wzorzec z repo”, Architektura przechodzi walidację.
 - [x] Oględziny w Firefoksie (gracz) i Chromium (MG) — niżej.
+- [x] Stały E2E `46-wymiana/t66g-sklep-piotrowny` (25.11): lada, salon i warsztat z Nomadą.
 - [ ] Stół MG: ceny i poziomy asortymentu, czy Ranga 10 nie za mocna na bazę handlową.
 
 ## Oględziny (25.11)
@@ -98,3 +99,25 @@ Iskra (Ola) w **Firefoksie**, 4/4:
    i tuning · 2 m”, asortyment „Broń 4 · Dodatki do broni 4 · Pancerz 3 · Sprzęt 2 · Pojazdy 3 ·
    Ulepszenia pojazdów 4”, 171 pozycji „∞”, bez strzelby i kurtki Piotrówny.
 4. Kasa na ladzie → Backdoor PT 8 → Kontrola Monitoringu: 5 kamer w pasku „Oczy i urządzenia”.
+
+## Stały E2E (25.11, trzecia sesja)
+
+`packages/e2e/specs/46-wymiana/t66g-sklep-piotrowny.spec.ts` (`@szybkie`, punkt `role-start`):
+MG w Chromium, Koleina (Nomada, gracz Damian) w **Firefoksie**, 8/8 w 36 s.
+
+1. MG dodaje scenę z „Przykładowych” (UI, bez braków kompendium); Piotrówna na kratce lady,
+   sklep otwarty 100% / 50%, nakładka `hidden` na każdym wierszu jej karty.
+2. Z ulicy: „U Piotra — broń i tuning” wyszarzony „Za daleko”.
+3. Koleina klika siebie, podchodzi pod drzwi, otwiera je klamką, wchodzi i staje na dywaniku —
+   **jedno kliknięcie na odcinek** (decyzja MG z tego testu, niżej); półka 171 pozycji bez
+   rzeczy Piotrówny, salon 13 aut (bez poziomu 4), warsztat „Postać nie ma auta”.
+4. Sprzedaż ciężkiego pistoletu (skup 50% = 500 ed) i kupno pistoletu maszynowego w jednej
+   transakcji; ed obu kart.
+5. MG: „Cena %” 80 na karcie Piotrówny — półka i salon taniej u gracza od razu.
+6. „Włóczęga” z salonu za 5040 ed (drugie kliknięcie potwierdza).
+7. „Wzmocniona konstrukcja” za 2400 ed (3000 × 80%), `upgradeId: reinforced`.
+8. MG rozbija kadłub o 20 PUK; naprawa 800 ed (20 × 50 × 80%), PUK 70/70.
+
+**Decyzja MG z tego testu (25.11):** marsz przerywa tylko figura drugiej strony (Wroga ↔
+Przyjazna), Neutralne nigdy — wcześniej kamery, wieżyczka i Piotrówna wyłaniające się zza
+regałów cięły drogę do lady na cztery kliknięcia. Umowa na górze `mapa`.
