@@ -66,6 +66,8 @@ export interface GridTile {
    * i słowo na pasku — oddajesz broń z ręki albo kurtkę z grzbietu.
    */
   equipped?: CpredItemEquipped;
+  /** Wpis kompendium rzeczy — po nim dymek informacji w sklepie (25.11.2026). */
+  compendiumId?: string;
 }
 
 /** Sylwetka znaczka „w użyciu” w lewym górnym rogu kafla. */
@@ -107,6 +109,7 @@ export function useItemTile(): (
       ...(item.stackable ? {} : { detail: item.detail }),
       kind: CPRED_ITEM_LIST_LABELS[item.list],
       ...(item.equipped ? { equipped: item.equipped } : {}),
+      ...(item.compendiumId ? { compendiumId: item.compendiumId } : {}),
       ...extra,
     }),
     [rowIcon],
@@ -260,6 +263,7 @@ export function ItemGrid({
   drag,
   minRows = 2,
   showStrip = true,
+  onInspect,
 }: {
   tiles: GridTile[];
   selection: GridSelection;
@@ -276,6 +280,11 @@ export function ItemGrid({
   minRows?: number;
   /** Pole drugiej strony nie ma paska — nic się w nim nie wybiera. */
   showStrip?: boolean;
+  /**
+   * Zwykły klik w kafel (bez Ctrl/Shift) pokazuje, co to za rzecz — także
+   * zablokowaną; `null`, gdy zaznaczenie zeszło (klik w tło, Esc).
+   */
+  onInspect?: (tile: GridTile | null) => void;
 }) {
   const [ref, columns] = useColumns();
   const byKey = useMemo(() => new Map(tiles.map((tile) => [tile.key, tile])), [tiles]);
@@ -301,6 +310,7 @@ export function ItemGrid({
     } else if (event.key === 'Escape' && count > 0) {
       event.stopPropagation();
       selection.clear();
+      onInspect?.(null);
     }
   }
 
@@ -334,7 +344,10 @@ export function ItemGrid({
           onKeyDown={onGridKey}
           onClick={(event) => {
             // Klik w pustą kratkę albo w tło siatki zdejmuje zaznaczenie.
-            if (!(event.target as HTMLElement).closest('.item-tile')) selection.clear();
+            if (!(event.target as HTMLElement).closest('.item-tile:not(.item-tile--slot)')) {
+              selection.clear();
+              onInspect?.(null);
+            }
           }}
         >
           {tiles.map((tile) => {
@@ -364,6 +377,7 @@ export function ItemGrid({
                 {...(drag && !tile.blocked ? drag(selection.carry(tile.key)) : {})}
                 onClick={(event) => {
                   if (!tile.blocked) selection.click(tile.key, event);
+                  if (!event.ctrlKey && !event.metaKey && !event.shiftKey) onInspect?.(tile);
                 }}
                 onDoubleClick={() => {
                   selection.holdSelection();

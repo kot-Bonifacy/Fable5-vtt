@@ -26,6 +26,7 @@ import { MerchantWorkshop } from '../VehicleWorkshop.js';
 import { CounterHaggle } from './CounterHaggle.js';
 import { useExchangeDrag } from './drag.js';
 import { ItemGrid, countLabel, useGridSelection, useItemTile, type GridTile } from './ItemGrid.js';
+import { ItemInfoPopover } from './ItemInfoPopover.js';
 import { formatEd, itemKey } from './items.js';
 
 /**
@@ -243,6 +244,10 @@ export function MerchantPane({ anchorId, merchantId }: { anchorId: string; merch
   }
 
   const tile = useItemTile();
+  // 25.11.2026 (MG): klik w kafel którejkolwiek kolumny pokazuje dymek
+  // z kartą wpisu kompendium, jak w panelu „Kompendium”.
+  const [inspected, setInspected] = useState<GridTile | null>(null);
+  const columnsRef = useRef<HTMLDivElement>(null);
   const wallet = data?.eddies ?? 0;
   const inventory = myItems
     .map((item) => ({ ...item, qty: item.qty - (selling[itemKey(item)] ?? 0) }))
@@ -375,7 +380,7 @@ export function MerchantPane({ anchorId, merchantId }: { anchorId: string; merch
           {MERCHANT_CLOSED_LABELS[closed]} — półkę widać, kupić się nie da.
         </InlineNotice>
       )}
-      <div className="exchange-columns exchange-columns--three">
+      <div ref={columnsRef} className="exchange-columns exchange-columns--three">
         <div
           className={`trade-column trade-inventory${hoverZone === 'inventory' && drag?.source.from === 'sell' ? ' trade-zone--hover' : ''}`}
           data-exchange-drop="inventory"
@@ -393,6 +398,7 @@ export function MerchantPane({ anchorId, merchantId }: { anchorId: string; merch
               run: sellItems,
             }}
             drag={grab('inventory')}
+            onInspect={setInspected}
             minRows={3}
           />
           <div className="inventory-money">
@@ -434,6 +440,7 @@ export function MerchantPane({ anchorId, merchantId }: { anchorId: string; merch
                 },
               }}
               drag={grab('sell')}
+              onInspect={setInspected}
               minRows={1}
             />
           </div>
@@ -465,6 +472,7 @@ export function MerchantPane({ anchorId, merchantId }: { anchorId: string; merch
                 },
               }}
               drag={grab('basket')}
+              onInspect={setInspected}
               minRows={1}
             />
           </div>
@@ -506,6 +514,7 @@ export function MerchantPane({ anchorId, merchantId }: { anchorId: string; merch
               run: buyRows,
             }}
             drag={grab('shelf')}
+            onInspect={setInspected}
             minRows={3}
           />
           <div className="inventory-money">
@@ -601,6 +610,14 @@ export function MerchantPane({ anchorId, merchantId }: { anchorId: string; merch
           </button>
         </div>
       </div>
+
+      {inspected && (
+        <ItemInfoPopover
+          tile={inspected}
+          anchorRef={columnsRef}
+          onClose={() => setInspected(null)}
+        />
+      )}
 
       {drag && (
         <div className="trade-drag-ghost" style={{ left: drag.x + 12, top: drag.y + 8 }}>

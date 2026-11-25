@@ -1,5 +1,31 @@
 # Dziennik sesji — archiwum
 
+### Sesja 24.11 (trzecia) — zlecenie MG: scena przykładowa „Hacienda Malcolma” (66f)
+
+**Zrobione (bez migracji; niewdrożone):** plik `etap-66f-hacienda-malcolma.md`.
+
+- **Źródło:** scena „Hacienda Malcolma” z kampanii „Ulice Night City - test” (`mg_primo`) czytana
+  z VPS `sqlite3 -readonly`; 46 odcinków ścian 1:1, mapa do repo (WebP q80, 215 KB), portrety
+  z zestawu (16, 47). Decyzje MG z pytań: sklep tylko Jannet (leki i dragi), haki = podwójne
+  księgi (Malcolm okrada Valentinos), obrona PT 12 za Czarnym LOD-em, tylko automaty, 2–4 graczy R4.
+- **Format wzorca:** sklep na karcie figury — `figures[].merchant` (rdzeń, `readMerchantSettingsPatch`)
+  + `system.assortment` (CP RED); `Merchant` w transakcji wzorca, `emitMerchantShops`. Umowa na
+  górze `mapa`.
+- **Wzorzec `hacienda-malcolma`:** Malcolm (Fixer R4, bez sklepu), Jannet (bez cyfry, Medyk R3,
+  „Apteczka Jannet”: Używki i leki poziom 4, nic poza tym); 6 wieżyczek fasady wyłączonych w Sieci
+  (tryb gościa, alarm = MG „⏻ Włącz w Sieci”), ukryta sufitowa w gabinecie włączona; dron, 6 kamer,
+  4 zamki „Sterowane z Sieci”, sejf. **Dwie Sieci:** domowa (domofon, terminal w kuchni; kamery
+  PT 8, za Ogarem PT 12: obrona, gabinet, instalacje) i komputer Malcolma (tylko z biurka; Lisz,
+  plik „podwójne księgi”). 7 notatek MG. Wszystkie figury Neutralne, obszary straży ukryte.
+- **Oględziny** tymczasowym E2E `99-hacienda` (nie w repo, katalog został — usunięcie zablokowane):
+  MG w Chromium, Iskra (Ola) w **Firefoksie**, 6/6. Bez braków kompendium; sklep Jannet 15 pozycji
+  w zasięgu; domofon → hasło → Monitoring (5 kamer w „Oczach”) → wykrycie przez Ogara zakłada
+  starcie (spec odwołał je ręką MG z hamulcem) → hasło PT 12 → „Gabinet” przejęty (wieżyczka
+  `net-seized`) → komputer → plik z hakami rozpoznany. Poprawione po oględzinach: obrysy straży
+  widoczne graczowi, pistolet Jannet na półce, „Za daleko” do Jannet, domofon pod figurą wieżyczki.
+- Testy: `shared` 3310, serwer 1912 (pełne przebiegi przed ostatnimi poprawkami wzorca; potem
+  testy wzorców i izolacji zielone), `tsc` trzech pakietów czyste.
+
 ### Sesja 24.11 (druga) — zlecenie MG: strzał w koło auta
 
 **Zrobione (bez migracji — stan w `Vehicle.system.wheelsShot`; niewdrożone):**

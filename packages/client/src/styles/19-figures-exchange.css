@@ -394,6 +394,18 @@
   width: min(940px, calc(100vw - 24px));
 }
 
+/* Dymek „co to za rzecz” przy oknie sklepu (25.11.2026): karta wpisu
+   kompendium bez przycisków. Położenie i wysokość liczy `ItemInfoPopover`
+   (szerokość ta sama, co `WIDTH_PX`). */
+.item-info-popover {
+  z-index: 331;
+  width: 340px;
+}
+
+.item-info-popover .compendium-card-name {
+  margin: 0;
+}
+
 .exchange-ends {
   align-items: center;
 }

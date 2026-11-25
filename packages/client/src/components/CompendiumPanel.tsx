@@ -448,8 +448,6 @@ function EntryCard({
 }) {
   const weaponTypeById = useCompendiumStore((s) => s.weaponTypeById);
   const entriesById = useCompendiumStore((s) => s.entries);
-  const statusRegistry = useTokenStore((s) => s.statuses);
-  const cardIcon = useEntryIcon()(entry);
   const characters = useCharacterStore((s) => s.characters);
   const order = useCharacterStore((s) => s.order);
   const openSheets = useCharacterStore((s) => s.openSheets);
@@ -685,6 +683,352 @@ function EntryCard({
         ) : null}
       </div>
 
+      <CompendiumEntryInfo entry={entry} isGm={isGm} />
+
+      {/* Etap 65a: pojazd to nie wiersz karty — klasę z podręcznika i auta
+          służb daje MG albo Tabor Rodziny. Etap 67: model na sprzedaż kupuje
+          się tu jak każdą rzecz (`vehicle:buy`), a auto ląduje w „Pojazdach”. */}
+      {entry.category === 'vehicle' && cpredVehicleForSale(entry) && targets.length > 0 ? (
+        <div className="compendium-assign compendium-vehicle-buy">
+          <select
+            value={target}
+            aria-label="Dla kogo auto"
+            onChange={(event) => setTargetId(event.target.value)}
+          >
+            {targets.map((character) => (
+              <option key={character.id} value={character.id}>
+                {character.name}
+              </option>
+            ))}
+          </select>
+          <ul className="vehicle-offers">
+            <VehicleOffer
+              characterId={target}
+              entryId={entry.id}
+              name={entry.name}
+              art={entry.art}
+              detail={cpredVehicleModelDetail(
+                entry,
+                entry.classId ? entriesById[entry.classId]?.name : undefined,
+              )}
+              listed={price ?? 0}
+              blockedHint={
+                inCombat
+                  ? COMBAT_LOCKED_HINT
+                  : catalogClosed
+                    ? 'MG ustawił „Zakupy z katalogu: tylko u handlarzy” — auto kupisz w salonie (handlarz z kategorią „Pojazdy”).'
+                    : locked && !isGm
+                      ? shopTierRefusalText(tier, shopTier)
+                      : null
+              }
+            />
+          </ul>
+        </div>
+      ) : entry.category === 'vehicleUpgrade' && targets.length > 0 ? (
+        <CompendiumUpgradeBuy
+          entry={entry}
+          targets={targets}
+          target={target}
+          onTarget={setTargetId}
+          listed={price ?? 0}
+          blockedHint={
+            inCombat
+              ? COMBAT_LOCKED_HINT
+              : catalogClosed
+                ? 'MG ustawił „Zakupy z katalogu: tylko u handlarzy” — ulepszenie kupisz w warsztacie (handlarz z kategorią „Ulepszenia pojazdów”).'
+                : locked && !isGm
+                  ? shopTierRefusalText(tier, shopTier)
+                  : null
+          }
+        />
+      ) : entry.category === 'vehicle' && entry.art ? (
+        <p className="compendium-note">
+          Auto służb — nie jest na sprzedaż. Daje je MG w sekcji „Pojazdy” na karcie postaci albo w
+          zakładce „Pojazdy”.
+        </p>
+      ) : entry.category === 'vehicle' ? (
+        <p className="compendium-note">
+          Klasa z podręcznika — gracz kupuje konkretne modele aut z tej listy (z grafiką). Klasę
+          daje MG w sekcji „Pojazdy” na karcie postaci, a Nomada bierze ją wierszem Taboru Rodziny w
+          panelu Moto.
+        </p>
+      ) : null}
+      {/* Etap 47b: gołe ręce ma każda karta z urzędu — nie ma czego kupić. */}
+      {cpredIsBareHandsEntry(entry.id) ? (
+        <p className="compendium-note">
+          Każda postać ma to na liście broni z urzędu
+          {entry.id === CPRED_MARTIAL_ARTS_ENTRY_ID ? ' — od Umiejętności Sztuki walki 1' : ''}.
+        </p>
+      ) : null}
+      {/* 23.10.2026 (zasada domowa MG): kule, śrut i strzały się nie kończą —
+          nabój wybiera się na wierszu broni, nie kupuje. */}
+      {isAmmoEntry(entry) && calibres.length === 0 ? (
+        <p className="compendium-note">
+          Ta amunicja się nie kończy — rodzaj naboju wybierasz na wierszu broni w karcie postaci.
+        </p>
+      ) : null}
+      {/* Od etapu 46c amunicja to pudełko w wyposażeniu — kupuje się ją
+          i dodaje z kalibrem, jak każdą rzecz na kartę (od 23.10 tylko granaty
+          i rakiety). Od 48b tak samo Program: ląduje w Wyposażeniu, do deku
+          wkłada się go na karcie. */}
+      {targets.length > 0 &&
+      !(isAmmoEntry(entry) && calibres.length === 0) &&
+      !cpredIsBareHandsEntry(entry.id) &&
+      entry.category !== 'criticalInjury' &&
+      entry.category !== 'netDefense' &&
+      entry.category !== 'vehicle' &&
+      entry.category !== 'vehicleUpgrade' ? (
+        <div className="compendium-assign">
+          <select value={target} onChange={(event) => setTargetId(event.target.value)}>
+            {targets.map((character) => (
+              <option key={character.id} value={character.id}>
+                {character.name}
+              </option>
+            ))}
+          </select>
+          {entry.category === 'cyberware' ? (
+            <>
+              {/* Test montażu (s. 226). Ripperdoc MG jest osobną pozycją, a nie
+                  kartą postaci: przy stole to zdanie w opisie MG, więc jedyne,
+                  czego potrzebuje, to liczba, którą doda do kości. */}
+              {installDv === null ? null : (
+                <>
+                  <select
+                    value={surgeonIsPatient(surgeonId) ? '' : surgeonId}
+                    title={
+                      isGm
+                        ? `Kto operuje. Bez wyboru montaż wchodzi bez Testu — PT ${installDv} (s. 226).`
+                        : surgeonMissingHint
+                    }
+                    onChange={(event) => setSurgeonId(event.target.value)}
+                  >
+                    {isGm ? (
+                      <option value="">Bez Testu montażu</option>
+                    ) : (
+                      <option value="" disabled>
+                        Kto operuje?
+                      </option>
+                    )}
+                    {isGm ? <option value="gm">Ripperdoc MG — PT {installDv}</option> : null}
+                    {askable.map((row) => (
+                      <option
+                        key={row.characterId}
+                        value={`${ASK_SURGEON}${row.characterId}`}
+                        title="Medyk innego gracza — dostanie prośbę na czacie i poda cenę."
+                      >
+                        {row.name} — Chirurgia {row.surgery} · poproś
+                      </option>
+                    ))}
+                    {surgeons.map((row) =>
+                      surgeonIsPatient(row.character.id) ? (
+                        <option
+                          key={row.character.id}
+                          value={row.character.id}
+                          disabled
+                          title="Poza galerią potrzebny jest ktoś drugi (s. 226)."
+                        >
+                          {row.character.name} — to pacjent
+                        </option>
+                      ) : (
+                        <option key={row.character.id} value={row.character.id}>
+                          {row.character.name} — Chirurgia {row.surgery}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                  {surgeonId === 'gm' ? (
+                    <input
+                      type="number"
+                      className="compendium-surgeon-skill"
+                      min={0}
+                      max={CYBERWARE_SURGEON_SKILL_MAX}
+                      value={ripperdocSkill}
+                      title="TECHNIKA + Chirurgia ripperdoca — serwer dorzuci do tego 1k10."
+                      onChange={(event) =>
+                        setRipperdocSkill(
+                          Math.max(
+                            0,
+                            Math.min(CYBERWARE_SURGEON_SKILL_MAX, Number(event.target.value) || 0),
+                          ),
+                        )
+                      }
+                    />
+                  ) : null}
+                </>
+              )}
+              <button
+                type="button"
+                className="small-button"
+                title={
+                  inCombat
+                    ? COMBAT_LOCKED_HINT
+                    : price === null
+                      ? 'Ten wpis nie ma ceny — uzupełnij ją w kompendium.'
+                      : surgeonMissing
+                        ? surgeonMissingHint
+                        : `Wszczep ${formatEd(price)} — koszt operacji jest wliczony w cenę (s. 111).`
+                }
+                disabled={price === null || inCombat || surgeonMissing}
+                onClick={() => void install('full')}
+              >
+                Zainstaluj{price === null ? '' : ` — ${formatEd(price)}`}
+              </button>
+              {/* „Montaż znalezionej cyborgizacji" (s. 375): chrome pulled off
+                  a corpse costs the ripperdoc's time and nothing else. Od etapu
+                  48c znaleziony wszczep musi leżeć w Wyposażeniu postaci. */}
+              <button
+                type="button"
+                className="small-button"
+                title={
+                  inCombat
+                    ? COMBAT_LOCKED_HINT
+                    : foundInGear && surgeonMissing
+                      ? surgeonMissingHint
+                      : foundInGear
+                        ? 'Wszczep leży w Wyposażeniu — płacisz tylko za montaż (s. 375), a wiersz schodzi z plecaka.'
+                        : 'Znaleziony wszczep musi leżeć w Wyposażeniu postaci (łup, wymiana albo od MG).'
+                }
+                disabled={!foundInGear || inCombat || surgeonMissing}
+                onClick={() => void install('installOnly')}
+              >
+                Znaleziony — montaż {formatEd(fitting)}
+              </button>
+            </>
+          ) : null}
+          {isAmmoEntry(entry) && calibres.length > 0 ? (
+            <>
+              <select
+                value={calibre?.weaponTypeId ?? ''}
+                title="Kaliber — do jakiej broni ta amunicja. Pudełko pasuje do każdej broni tej rodziny."
+                aria-label="Kaliber"
+                onChange={(event) => setCalibreTypeId(event.target.value)}
+              >
+                {calibres.map((option) => (
+                  <option key={option.weaponTypeId} value={option.weaponTypeId}>
+                    {option.calibre} — {option.typeNames.join(', ')}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="number"
+                className="compendium-ammo-packs"
+                min={1}
+                max={CPRED_AMMO_PACKS_MAX}
+                value={packs}
+                title={`Liczba paczek — paczka to ${packSize} szt. (s. 344).`}
+                aria-label="Liczba paczek"
+                onChange={(event) =>
+                  setPacks(
+                    Math.max(1, Math.min(CPRED_AMMO_PACKS_MAX, Number(event.target.value) || 1)),
+                  )
+                }
+              />
+              <span className="compendium-ammo-pack">× {packSize} szt.</span>
+            </>
+          ) : null}
+          {entry.category === 'cyberware' ? null : catalogClosed ? (
+            <span
+              className="compendium-note"
+              title="MG ustawił „Zakupy z katalogu: tylko u handlarzy” — podejdź do handlarza albo otwórz sklep z doku w rogu mapy."
+            >
+              Kupisz u handlarza
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="small-button"
+              title={
+                inCombat
+                  ? COMBAT_LOCKED_HINT
+                  : price === null
+                    ? 'Ten wpis nie ma ceny — uzupełnij ją w kompendium.'
+                    : locked
+                      ? shopTierRefusalText(tier, shopTier)
+                      : discount > 0
+                        ? `Cena schodzi z konta postaci: ${priceLabel} − ${discount}% z dobitego targu`
+                        : `Cena schodzi z konta postaci: ${priceLabel}`
+              }
+              // The GM buys through every tier — the dial paces the *table*,
+              // and the server exempts the GM for the same reason.
+              disabled={price === null || (locked && !isGm) || inCombat}
+              onClick={() => void buy()}
+            >
+              Kup{ammoPayable === null ? '' : ` — ${formatEddies(ammoPayable)} ed`}
+            </button>
+          )}
+          {isGm && entry.category === 'cyberware' ? (
+            <button
+              type="button"
+              className="small-button"
+              title="Znaleziony wszczep do Wyposażenia — łup z ciała, nagroda w naturze. Wszczepia się go potem „Znaleziony — montaż” za samą robociznę."
+              onClick={() => showItemNote(addFoundCyberwareToCharacter(target, entry))}
+            >
+              Do Wyposażenia
+            </button>
+          ) : null}
+          {isGm ? (
+            <button
+              type="button"
+              className="small-button"
+              title={
+                entry.category === 'cyberware'
+                  ? 'Bez opłaty — łup, nagroda za zlecenie. Wszczep wchodzi bez Testu montażu, ale z rzutem na Utratę Człowieczeństwa.'
+                  : 'Bez opłaty — łup, ekwipunek startowy, nagroda za zlecenie.'
+              }
+              onClick={() => void addToSheet()}
+            >
+              Dodaj za darmo
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * The GM moves one entry for this campaign (naprawa 3b) — the only way to change
+ * where an imported row sits, since the files are never written from the UI.
+ * „Automatycznie" names the rung the data would give, so going back is not a
+ * leap in the dark.
+ */
+/**
+ * Treść karty wpisu bez przycisków (zakup, montaż, edycja): nazwa, statystyki,
+ * cena i dostępność, zasięgi, opis. Czyta ją karta kompendium i dymek
+ * przedmiotu w oknie sklepu (25.11.2026, MG: „tak jak w kompendium”).
+ * `tierChoice: false` chowa wybór poziomu sklepu MG — to ustawienie kampanii,
+ * nie opis rzeczy.
+ */
+export function CompendiumEntryInfo({
+  entry,
+  isGm,
+  tierChoice = true,
+}: {
+  entry: CompendiumEntry;
+  isGm: boolean;
+  tierChoice?: boolean;
+}) {
+  const weaponTypeById = useCompendiumStore((s) => s.weaponTypeById);
+  const entriesById = useCompendiumStore((s) => s.entries);
+  const statusRegistry = useTokenStore((s) => s.statuses);
+  const cardIcon = useEntryIcon()(entry);
+  const resolved = useMemo(
+    () =>
+      entry.category === 'weapon'
+        ? resolveWeapon(entry, { weaponTypeById: new Map(Object.entries(weaponTypeById)) })
+        : null,
+    [entry, weaponTypeById],
+  );
+  const shopTierOverrides = useCompendiumStore((s) => s.shopTierOverrides);
+  const tierContext = useMemo(
+    () => shopTierContextOf(shopTierOverrides, weaponTypeById),
+    [shopTierOverrides, weaponTypeById],
+  );
+  const availability = shopTierVerdict(entry, tierContext);
+  const tier = availability.tier;
+
+  return (
+    <>
       <h3 className="compendium-card-name">
         {cardIcon ? <ItemIcon icon={cardIcon} /> : null}
         {entry.name}
@@ -1078,7 +1422,7 @@ function EntryCard({
           </>
         )}
       </dl>
-      {isGm && entry.category !== 'criticalInjury' ? (
+      {isGm && tierChoice && entry.category !== 'criticalInjury' ? (
         <ShopEntryTierChoice entry={entry} tierContext={tierContext} />
       ) : null}
 
@@ -1128,314 +1472,10 @@ function EntryCard({
         </p>
       ) : null}
       {entry.source ? <p className="compendium-source">Źródło: {entry.source}</p> : null}
-
-      {/* Etap 65a: pojazd to nie wiersz karty — klasę z podręcznika i auta
-          służb daje MG albo Tabor Rodziny. Etap 67: model na sprzedaż kupuje
-          się tu jak każdą rzecz (`vehicle:buy`), a auto ląduje w „Pojazdach”. */}
-      {entry.category === 'vehicle' && cpredVehicleForSale(entry) && targets.length > 0 ? (
-        <div className="compendium-assign compendium-vehicle-buy">
-          <select
-            value={target}
-            aria-label="Dla kogo auto"
-            onChange={(event) => setTargetId(event.target.value)}
-          >
-            {targets.map((character) => (
-              <option key={character.id} value={character.id}>
-                {character.name}
-              </option>
-            ))}
-          </select>
-          <ul className="vehicle-offers">
-            <VehicleOffer
-              characterId={target}
-              entryId={entry.id}
-              name={entry.name}
-              art={entry.art}
-              detail={cpredVehicleModelDetail(
-                entry,
-                entry.classId ? entriesById[entry.classId]?.name : undefined,
-              )}
-              listed={price ?? 0}
-              blockedHint={
-                inCombat
-                  ? COMBAT_LOCKED_HINT
-                  : catalogClosed
-                    ? 'MG ustawił „Zakupy z katalogu: tylko u handlarzy” — auto kupisz w salonie (handlarz z kategorią „Pojazdy”).'
-                    : locked && !isGm
-                      ? shopTierRefusalText(tier, shopTier)
-                      : null
-              }
-            />
-          </ul>
-        </div>
-      ) : entry.category === 'vehicleUpgrade' && targets.length > 0 ? (
-        <CompendiumUpgradeBuy
-          entry={entry}
-          targets={targets}
-          target={target}
-          onTarget={setTargetId}
-          listed={price ?? 0}
-          blockedHint={
-            inCombat
-              ? COMBAT_LOCKED_HINT
-              : catalogClosed
-                ? 'MG ustawił „Zakupy z katalogu: tylko u handlarzy” — ulepszenie kupisz w warsztacie (handlarz z kategorią „Ulepszenia pojazdów”).'
-                : locked && !isGm
-                  ? shopTierRefusalText(tier, shopTier)
-                  : null
-          }
-        />
-      ) : entry.category === 'vehicle' && entry.art ? (
-        <p className="compendium-note">
-          Auto służb — nie jest na sprzedaż. Daje je MG w sekcji „Pojazdy” na karcie postaci albo w
-          zakładce „Pojazdy”.
-        </p>
-      ) : entry.category === 'vehicle' ? (
-        <p className="compendium-note">
-          Klasa z podręcznika — gracz kupuje konkretne modele aut z tej listy (z grafiką). Klasę
-          daje MG w sekcji „Pojazdy” na karcie postaci, a Nomada bierze ją wierszem Taboru Rodziny w
-          panelu Moto.
-        </p>
-      ) : null}
-      {/* Etap 47b: gołe ręce ma każda karta z urzędu — nie ma czego kupić. */}
-      {cpredIsBareHandsEntry(entry.id) ? (
-        <p className="compendium-note">
-          Każda postać ma to na liście broni z urzędu
-          {entry.id === CPRED_MARTIAL_ARTS_ENTRY_ID ? ' — od Umiejętności Sztuki walki 1' : ''}.
-        </p>
-      ) : null}
-      {/* 23.10.2026 (zasada domowa MG): kule, śrut i strzały się nie kończą —
-          nabój wybiera się na wierszu broni, nie kupuje. */}
-      {isAmmoEntry(entry) && calibres.length === 0 ? (
-        <p className="compendium-note">
-          Ta amunicja się nie kończy — rodzaj naboju wybierasz na wierszu broni w karcie postaci.
-        </p>
-      ) : null}
-      {/* Od etapu 46c amunicja to pudełko w wyposażeniu — kupuje się ją
-          i dodaje z kalibrem, jak każdą rzecz na kartę (od 23.10 tylko granaty
-          i rakiety). Od 48b tak samo Program: ląduje w Wyposażeniu, do deku
-          wkłada się go na karcie. */}
-      {targets.length > 0 &&
-      !(isAmmoEntry(entry) && calibres.length === 0) &&
-      !cpredIsBareHandsEntry(entry.id) &&
-      entry.category !== 'criticalInjury' &&
-      entry.category !== 'netDefense' &&
-      entry.category !== 'vehicle' &&
-      entry.category !== 'vehicleUpgrade' ? (
-        <div className="compendium-assign">
-          <select value={target} onChange={(event) => setTargetId(event.target.value)}>
-            {targets.map((character) => (
-              <option key={character.id} value={character.id}>
-                {character.name}
-              </option>
-            ))}
-          </select>
-          {entry.category === 'cyberware' ? (
-            <>
-              {/* Test montażu (s. 226). Ripperdoc MG jest osobną pozycją, a nie
-                  kartą postaci: przy stole to zdanie w opisie MG, więc jedyne,
-                  czego potrzebuje, to liczba, którą doda do kości. */}
-              {installDv === null ? null : (
-                <>
-                  <select
-                    value={surgeonIsPatient(surgeonId) ? '' : surgeonId}
-                    title={
-                      isGm
-                        ? `Kto operuje. Bez wyboru montaż wchodzi bez Testu — PT ${installDv} (s. 226).`
-                        : surgeonMissingHint
-                    }
-                    onChange={(event) => setSurgeonId(event.target.value)}
-                  >
-                    {isGm ? (
-                      <option value="">Bez Testu montażu</option>
-                    ) : (
-                      <option value="" disabled>
-                        Kto operuje?
-                      </option>
-                    )}
-                    {isGm ? <option value="gm">Ripperdoc MG — PT {installDv}</option> : null}
-                    {askable.map((row) => (
-                      <option
-                        key={row.characterId}
-                        value={`${ASK_SURGEON}${row.characterId}`}
-                        title="Medyk innego gracza — dostanie prośbę na czacie i poda cenę."
-                      >
-                        {row.name} — Chirurgia {row.surgery} · poproś
-                      </option>
-                    ))}
-                    {surgeons.map((row) =>
-                      surgeonIsPatient(row.character.id) ? (
-                        <option
-                          key={row.character.id}
-                          value={row.character.id}
-                          disabled
-                          title="Poza galerią potrzebny jest ktoś drugi (s. 226)."
-                        >
-                          {row.character.name} — to pacjent
-                        </option>
-                      ) : (
-                        <option key={row.character.id} value={row.character.id}>
-                          {row.character.name} — Chirurgia {row.surgery}
-                        </option>
-                      ),
-                    )}
-                  </select>
-                  {surgeonId === 'gm' ? (
-                    <input
-                      type="number"
-                      className="compendium-surgeon-skill"
-                      min={0}
-                      max={CYBERWARE_SURGEON_SKILL_MAX}
-                      value={ripperdocSkill}
-                      title="TECHNIKA + Chirurgia ripperdoca — serwer dorzuci do tego 1k10."
-                      onChange={(event) =>
-                        setRipperdocSkill(
-                          Math.max(
-                            0,
-                            Math.min(CYBERWARE_SURGEON_SKILL_MAX, Number(event.target.value) || 0),
-                          ),
-                        )
-                      }
-                    />
-                  ) : null}
-                </>
-              )}
-              <button
-                type="button"
-                className="small-button"
-                title={
-                  inCombat
-                    ? COMBAT_LOCKED_HINT
-                    : price === null
-                      ? 'Ten wpis nie ma ceny — uzupełnij ją w kompendium.'
-                      : surgeonMissing
-                        ? surgeonMissingHint
-                        : `Wszczep ${formatEd(price)} — koszt operacji jest wliczony w cenę (s. 111).`
-                }
-                disabled={price === null || inCombat || surgeonMissing}
-                onClick={() => void install('full')}
-              >
-                Zainstaluj{price === null ? '' : ` — ${formatEd(price)}`}
-              </button>
-              {/* „Montaż znalezionej cyborgizacji" (s. 375): chrome pulled off
-                  a corpse costs the ripperdoc's time and nothing else. Od etapu
-                  48c znaleziony wszczep musi leżeć w Wyposażeniu postaci. */}
-              <button
-                type="button"
-                className="small-button"
-                title={
-                  inCombat
-                    ? COMBAT_LOCKED_HINT
-                    : foundInGear && surgeonMissing
-                      ? surgeonMissingHint
-                      : foundInGear
-                        ? 'Wszczep leży w Wyposażeniu — płacisz tylko za montaż (s. 375), a wiersz schodzi z plecaka.'
-                        : 'Znaleziony wszczep musi leżeć w Wyposażeniu postaci (łup, wymiana albo od MG).'
-                }
-                disabled={!foundInGear || inCombat || surgeonMissing}
-                onClick={() => void install('installOnly')}
-              >
-                Znaleziony — montaż {formatEd(fitting)}
-              </button>
-            </>
-          ) : null}
-          {isAmmoEntry(entry) && calibres.length > 0 ? (
-            <>
-              <select
-                value={calibre?.weaponTypeId ?? ''}
-                title="Kaliber — do jakiej broni ta amunicja. Pudełko pasuje do każdej broni tej rodziny."
-                aria-label="Kaliber"
-                onChange={(event) => setCalibreTypeId(event.target.value)}
-              >
-                {calibres.map((option) => (
-                  <option key={option.weaponTypeId} value={option.weaponTypeId}>
-                    {option.calibre} — {option.typeNames.join(', ')}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="number"
-                className="compendium-ammo-packs"
-                min={1}
-                max={CPRED_AMMO_PACKS_MAX}
-                value={packs}
-                title={`Liczba paczek — paczka to ${packSize} szt. (s. 344).`}
-                aria-label="Liczba paczek"
-                onChange={(event) =>
-                  setPacks(
-                    Math.max(1, Math.min(CPRED_AMMO_PACKS_MAX, Number(event.target.value) || 1)),
-                  )
-                }
-              />
-              <span className="compendium-ammo-pack">× {packSize} szt.</span>
-            </>
-          ) : null}
-          {entry.category === 'cyberware' ? null : catalogClosed ? (
-            <span
-              className="compendium-note"
-              title="MG ustawił „Zakupy z katalogu: tylko u handlarzy” — podejdź do handlarza albo otwórz sklep z doku w rogu mapy."
-            >
-              Kupisz u handlarza
-            </span>
-          ) : (
-            <button
-              type="button"
-              className="small-button"
-              title={
-                inCombat
-                  ? COMBAT_LOCKED_HINT
-                  : price === null
-                    ? 'Ten wpis nie ma ceny — uzupełnij ją w kompendium.'
-                    : locked
-                      ? shopTierRefusalText(tier, shopTier)
-                      : discount > 0
-                        ? `Cena schodzi z konta postaci: ${priceLabel} − ${discount}% z dobitego targu`
-                        : `Cena schodzi z konta postaci: ${priceLabel}`
-              }
-              // The GM buys through every tier — the dial paces the *table*,
-              // and the server exempts the GM for the same reason.
-              disabled={price === null || (locked && !isGm) || inCombat}
-              onClick={() => void buy()}
-            >
-              Kup{ammoPayable === null ? '' : ` — ${formatEddies(ammoPayable)} ed`}
-            </button>
-          )}
-          {isGm && entry.category === 'cyberware' ? (
-            <button
-              type="button"
-              className="small-button"
-              title="Znaleziony wszczep do Wyposażenia — łup z ciała, nagroda w naturze. Wszczepia się go potem „Znaleziony — montaż” za samą robociznę."
-              onClick={() => showItemNote(addFoundCyberwareToCharacter(target, entry))}
-            >
-              Do Wyposażenia
-            </button>
-          ) : null}
-          {isGm ? (
-            <button
-              type="button"
-              className="small-button"
-              title={
-                entry.category === 'cyberware'
-                  ? 'Bez opłaty — łup, nagroda za zlecenie. Wszczep wchodzi bez Testu montażu, ale z rzutem na Utratę Człowieczeństwa.'
-                  : 'Bez opłaty — łup, ekwipunek startowy, nagroda za zlecenie.'
-              }
-              onClick={() => void addToSheet()}
-            >
-              Dodaj za darmo
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
+    </>
   );
 }
 
-/**
- * The GM moves one entry for this campaign (naprawa 3b) — the only way to change
- * where an imported row sits, since the files are never written from the UI.
- * „Automatycznie" names the rung the data would give, so going back is not a
- * leap in the dark.
- */
 function ShopEntryTierChoice({
   entry,
   tierContext,

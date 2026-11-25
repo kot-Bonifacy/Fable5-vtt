@@ -139,7 +139,7 @@ a nie do tego pliku.
 | `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu | 114  | 33      |
 | `czat`      | rodzaje wierszy, `visibleTo`, filtr, `seq`, `gmrecovery`, „to dotyczy mnie”, grupy kart, kolor gracza, czyszczenie, gęsta karta rzutu, przebieg ataku, `/jako` za NPC-a, karta rzutu bez konta, karta Wyścigu (`chaserace`), karta planu rund tylko dla MG (`chaseplan`) | 19   | 3       |
 | `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety | 27   | 21      |
-| `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach” | 46   | 16      |
+| `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach” | 47   | 16      |
 | `kosci`     | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG, wezwanie Wyścigu | 26   | 2       |
 | `tura`      | budżet Akcji i metrów, kolejka, trasa, ruch przez ściany, skok, walka z zauważenia, inicjatywa rzucona we własnej turze, pytanie MG o przekroczenie, Percepcja w drodze (z linią wzroku), ukryte figury, skradanie, kropki ataków, kierowca bez Biegu, Test jazdy w Akcji Ruchu, darmowa ręka MG, napis wiersza Akcji, taran raz na turę, spóźniona inicjatywa rundy 1, krok planera w jednym oku, „Następna tura” z widzianą turą, kierowca: Akcja Ruchu w `vehicle:drive` i hak końca tury, runda bez tury (Wyścig), kierowca bez metrów, pasek „Poza zasadami” (budżet, poza turą, wysiadka z jadącego auta) | 48   | 9       |
 | `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy, strzał w koło i sufit prędkości (`cpredVehicleTopSpeed`) | 58   | 8       |
@@ -159,6 +159,22 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 25.11 (druga) — zlecenie MG: informacja o przedmiocie w sklepie
+
+**Zrobione (bez migracji, tylko klient; niewdrożone):** klik w kafel w oknie sklepu pokazuje
+dymek z kartą wpisu kompendium. Decyzje MG z pytań: zwykły klik = zaznacz + pokaż, dymek przy
+boku okna „Wymiana”, wszystkie cztery kolumny sklepu (półka, koszyk, ekwipunek, sprzedaż), cena
+jak w kompendium.
+
+- `CompendiumEntryInfo` wydzielona z `EntryCard` (treść bez przycisków), `ItemInfoPopover` w
+  `exchange/`, `ItemGrid` z `onInspect` i `compendiumId` kafla. Umowa na górze `ui`.
+- Przy okazji: klik w pustą kratkę siatki zdejmuje zaznaczenie (wcześniej nie — pusta kratka
+  też ma klasę `.item-tile`).
+- **Oględziny** tymczasowym E2E `99-sklep-info` (nie w repo) w scenie „Sklep Piotrówny”: Iskra
+  (Ola) w **Firefoksie** — półka (Agent), ekwipunek (Ciężki pistolet z tabelą PT), podmiana
+  kafla, Ctrl+klik bez podmiany, Esc w dymku nie zamyka okna, klik w tło zamyka; 1/1.
+- Testy: klient 528, `tsc` klienta i ESLint zmienionych plików czyste. Pełnej suity E2E nie puszczano.
 
 ### Sesja 25.11 — zlecenie MG: scena przykładowa „Sklep Piotrówny” (66g)
 
@@ -186,29 +202,3 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
   Piotrówny na półce, pinezka notatki na wieżyczce.
 - Testy: `shared` 3315, serwer 1913, klient 528; `tsc` `shared` i serwera czyste, ESLint
   zmienionych plików czysty. Pełnej suity E2E nie puszczano.
-
-### Sesja 24.11 (trzecia) — zlecenie MG: scena przykładowa „Hacienda Malcolma” (66f)
-
-**Zrobione (bez migracji; niewdrożone):** plik `etap-66f-hacienda-malcolma.md`.
-
-- **Źródło:** scena „Hacienda Malcolma” z kampanii „Ulice Night City - test” (`mg_primo`) czytana
-  z VPS `sqlite3 -readonly`; 46 odcinków ścian 1:1, mapa do repo (WebP q80, 215 KB), portrety
-  z zestawu (16, 47). Decyzje MG z pytań: sklep tylko Jannet (leki i dragi), haki = podwójne
-  księgi (Malcolm okrada Valentinos), obrona PT 12 za Czarnym LOD-em, tylko automaty, 2–4 graczy R4.
-- **Format wzorca:** sklep na karcie figury — `figures[].merchant` (rdzeń, `readMerchantSettingsPatch`)
-  + `system.assortment` (CP RED); `Merchant` w transakcji wzorca, `emitMerchantShops`. Umowa na
-  górze `mapa`.
-- **Wzorzec `hacienda-malcolma`:** Malcolm (Fixer R4, bez sklepu), Jannet (bez cyfry, Medyk R3,
-  „Apteczka Jannet”: Używki i leki poziom 4, nic poza tym); 6 wieżyczek fasady wyłączonych w Sieci
-  (tryb gościa, alarm = MG „⏻ Włącz w Sieci”), ukryta sufitowa w gabinecie włączona; dron, 6 kamer,
-  4 zamki „Sterowane z Sieci”, sejf. **Dwie Sieci:** domowa (domofon, terminal w kuchni; kamery
-  PT 8, za Ogarem PT 12: obrona, gabinet, instalacje) i komputer Malcolma (tylko z biurka; Lisz,
-  plik „podwójne księgi”). 7 notatek MG. Wszystkie figury Neutralne, obszary straży ukryte.
-- **Oględziny** tymczasowym E2E `99-hacienda` (nie w repo, katalog został — usunięcie zablokowane):
-  MG w Chromium, Iskra (Ola) w **Firefoksie**, 6/6. Bez braków kompendium; sklep Jannet 15 pozycji
-  w zasięgu; domofon → hasło → Monitoring (5 kamer w „Oczach”) → wykrycie przez Ogara zakłada
-  starcie (spec odwołał je ręką MG z hamulcem) → hasło PT 12 → „Gabinet” przejęty (wieżyczka
-  `net-seized`) → komputer → plik z hakami rozpoznany. Poprawione po oględzinach: obrysy straży
-  widoczne graczowi, pistolet Jannet na półce, „Za daleko” do Jannet, domofon pod figurą wieżyczki.
-- Testy: `shared` 3310, serwer 1912 (pełne przebiegi przed ostatnimi poprawkami wzorca; potem
-  testy wzorców i izolacji zielone), `tsc` trzech pakietów czyste.
