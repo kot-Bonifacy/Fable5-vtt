@@ -58,7 +58,7 @@ bez urządzeń — stąd „niedziałający netrunning”.
   - **Komputer Malcolma** (osobna Sieć, gniazdo tylko na biurku w gabinecie): Hasło PT 12 →
     Czarny LOD (Lisz / Osa) → Plik „podwójne księgi” (PT 12) → Plik „kontakty i zlecenia” (PT 10).
   - **Sejf** w gabinecie (ukryty, PT 17, klucz u Malcolma): 3000 ed i bardzo ciężki pistolet.
-  - 10 świateł, 5 osłon, 7 notatek MG (o co chodzi, Malcolm, Jannet, alarm, gabinet, Sieć,
+  - 15 świateł (13 zapalonych: całe wnętrze poza ciemnym gabinetem i schowkiem), 5 osłon, 7 notatek MG (o co chodzi, Malcolm, Jannet, alarm, gabinet, Sieć,
     skalowanie).
 
 ## Rozstrzygnięcia bez pytań (24.11)
