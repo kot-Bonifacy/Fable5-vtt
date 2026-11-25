@@ -43,8 +43,8 @@ kratek).
     kuloodporna; plecak: klucz do zbrojowni, guzik paniki, narzędzia, notes z numerami seryjnymi;
     6000 ed. Ten sam portret (34). Stoi przy kasie na kratce lady.
   - **Sklep „U Piotra — broń i tuning”**: otwarty, na wyciągnięcie ręki, także Między sesjami,
-    cena 100%, skup 50%; asortyment `{ base: 0, categories: { weapon: 4, attachment: 4, armor: 3,
-    gear: 2, vehicle: 3, vehicleUpgrade: 4 } }` — półka 171 pozycji, salon i warsztat z naprawą.
+    cena 100%, skup 50%; asortyment `{ base: 0, categories: { weapon: 3, attachment: 3, armor: 3,
+    gear: 3, vehicle: 3, vehicleUpgrade: 4 } }` (od 25.11 wieczorem, MG: wszystko Wojskowe, warsztat Czarny rynek) — półka 150 pozycji (wcześniej 171), salon i warsztat z naprawą.
   - **Gwint** — młody mechanik z „Reklamacji” (Technik R2, Naprawa 2 / Ulepszanie 2), przy aucie
     na parkingu, portret 10.
   - **Obrona (tylko automaty):** wieżyczka sufitowa w hali i wieżyczka nad parkingiem — na starcie
@@ -109,7 +109,7 @@ MG w Chromium, Koleina (Nomada, gracz Damian) w **Firefoksie**, 8/8 w 36 s.
    sklep otwarty 100% / 50%, nakładka `hidden` na każdym wierszu jej karty.
 2. Z ulicy: „U Piotra — broń i tuning” wyszarzony „Za daleko”.
 3. Koleina klika siebie, podchodzi pod drzwi, otwiera je klamką, wchodzi i staje na dywaniku —
-   **jedno kliknięcie na odcinek** (decyzja MG z tego testu, niżej); półka 171 pozycji bez
+   **jedno kliknięcie na odcinek** (decyzja MG z tego testu, niżej); półka 150 pozycji bez
    rzeczy Piotrówny, salon 13 aut (bez poziomu 4), warsztat „Postać nie ma auta”.
 4. Sprzedaż ciężkiego pistoletu (skup 50% = 500 ed) i kupno pistoletu maszynowego w jednej
    transakcji; ed obu kart.

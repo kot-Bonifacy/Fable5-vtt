@@ -582,7 +582,14 @@ describe('wzorce map w data/public/scenes (etap 66b)', () => {
     const fabrication = readCpredTemplateNpcExtras(piotrowna.system).fabrication;
     expect(Object.values(fabrication).reduce((sum, points) => sum + points, 0)).toBe(20);
     const assortment = readCpredTemplateAssortment(piotrowna.system)!;
-    expect(assortment.categories).toMatchObject({ weapon: 4, attachment: 4, vehicleUpgrade: 4 });
+    expect(assortment.categories).toMatchObject({
+      weapon: 3,
+      attachment: 3,
+      armor: 3,
+      gear: 3,
+      vehicle: 3,
+      vehicleUpgrade: 4,
+    });
     expect(assortment.categories.vehicle).toBeGreaterThan(0);
     expect(template.figures.filter((figure) => figure.merchant !== null)).toHaveLength(1);
     expect(template.figures.every((figure) => figure.disposition === 'neutral')).toBe(true);

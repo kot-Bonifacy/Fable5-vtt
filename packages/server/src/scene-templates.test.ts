@@ -1001,7 +1001,7 @@ describe('25.11: „Sklep Piotrówny” — Technik R10 z Twórcą, sklep z bron
     });
     expect(JSON.parse(merchant.assortment!)).toEqual({
       base: 0,
-      categories: { weapon: 4, attachment: 4, armor: 3, gear: 2, vehicle: 3, vehicleUpgrade: 4 },
+      categories: { weapon: 3, attachment: 3, armor: 3, gear: 3, vehicle: 3, vehicleUpgrade: 4 },
     });
     expect(
       await built.prisma.merchant.count({

@@ -272,7 +272,7 @@ test.describe.serial('@szybkie T66g „Sklep Piotrówny”: lada, salon i warszt
     await expect(shop).toContainText(`${SIGN} · 2 m`);
     await expect(shop).not.toContainText('Za daleko');
     await expect(shelfOf(damian)).toContainText(
-      'Asortyment: Broń 4 · Dodatki do broni 4 · Pancerz 3 · Sprzęt 2 · Pojazdy 3 · Ulepszenia pojazdów 4',
+      'Asortyment: Broń 3 · Dodatki do broni 3 · Pancerz 3 · Sprzęt 3 · Pojazdy 3 · Ulepszenia pojazdów 4',
     );
     const goods = await shelfOf(damian)
       .locator('.item-tile[data-item-name]')
