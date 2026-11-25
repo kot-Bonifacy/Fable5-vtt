@@ -330,8 +330,8 @@
     {
       "key": "kam-wejscie",
       "name": "Kamera — wejście",
-      "x": 7.0,
-      "y": 11.4,
+      "x": 8.4,
+      "y": 11.5,
       "glyph": "camera",
       "facing": 180,
       "visionRange": 20,
