@@ -739,8 +739,8 @@ function steerTurnForGm(combat: CombatView | null, renderer: MapRenderer): void 
 /**
  * Whether sighting `spotted` should stop `marcher`'s march (MG 25.11.2026):
  * only the other side — a Hostile figure for a Friendly marcher and the other
- * way round. Neutral figures never stop anybody. GM only: a player's store
- * carries no disposition, so both would read as „samo”.
+ * way round. Neutral figures never stop anybody. GM only: a player's march is
+ * stopped by the server (`foe-sighting.ts` → `token:halt`).
  */
 function opposedSides(
   marcher: Pick<TokenView, 'disposition' | 'ownerId'>,
@@ -2025,9 +2025,8 @@ export function MapArea() {
         known.add(id);
         // Only a foe stops a march (MG 25.11, found on the 66g run: the shop's
         // neutral cameras and merchant cut the walk to the counter into four).
-        // A player never learns a token's disposition, so a new key alone says
-        // nothing — a hostile one is stopped by the server instead
-        // (`foe-sighting.ts` → `token:halt`), without giving the stance away.
+        // A player's march is stopped by the server instead
+        // (`foe-sighting.ts` → `token:halt`), so a new key alone says nothing.
         // The GM knows it: a newly created figure of the other side stops the
         // march. „ahead": a figure that spots somebody mid-step lands on the
         // square it was stepping into (13.09.2026, 42c inspection).

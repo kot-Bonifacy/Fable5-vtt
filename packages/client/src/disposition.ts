@@ -6,9 +6,9 @@ import { notifyRefusal } from './notices.js';
 /**
  * Postawa figury (etap 56, Disposition z Foundry VTT) po stronie MG.
  *
- * Kolumnę zna tylko MG — u gracza pole nie przychodzi, więc wszystko tutaj ma
- * sens wyłącznie w jego oknach. „Samo” (`null`) rozstrzyga `tokenDisposition`:
- * figura gracza Przyjazna, NPC Neutralny.
+ * Postawę widzi cały stół (od 26.11.2026 — kolor obwódki figury), zmienia
+ * tylko MG. „Samo” (`null`) rozstrzyga `tokenDisposition`: figura gracza
+ * Przyjazna, NPC Neutralny.
  */
 export function dispositionOf(token: Pick<TokenView, 'disposition' | 'ownerId'>): TokenDisposition {
   return tokenDisposition({
@@ -31,7 +31,7 @@ export const DISPOSITION_HINTS: Readonly<Record<TokenDisposition, string>> = {
   friendly: 'Sojusznik drużyny. Niczego nie wyzwala.',
   neutral: 'Nie wyzwala walki — handlarz, przechodzień, świadek.',
   hostile:
-    'Gdy ktoś z drużyny ją zobaczy, serwer zakłada starcie „Przed walką”, a gracze stoją, dopóki go nie rozpoczniesz albo nie odwołasz. Koniec walki i „Odwołaj” przełączają widocznych wrogów na Neutralną. Postawę widzi tylko MG.',
+    'Gdy ktoś z drużyny ją zobaczy, serwer zakłada starcie „Przed walką”, a gracze stoją, dopóki go nie rozpoczniesz albo nie odwołasz. Koniec walki i „Odwołaj” przełączają widocznych wrogów na Neutralną. Gracze widzą postawę jako kolor obwódki figury.',
 };
 
 /** Ustawia postawę wszystkim podanym figurom; odmowę mówi jednym zdaniem. */

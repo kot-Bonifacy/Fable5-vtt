@@ -247,7 +247,7 @@ describe('walka z zauważenia wroga (etap 56)', () => {
     expect(seen).not.toContain(foeTokenId);
   });
 
-  it('postawa: „samo” to null u MG, MG ją zmienia, gracz jej nie dostaje', async () => {
+  it('postawa: „samo” to null u MG, MG ją zmienia, gracz ją widzi', async () => {
     const gmView = (await stateOf(gm)).tokens.find((token) => token.id === barmanTokenId);
     expect(gmView?.disposition).toBeNull();
     const patched = await emitAck(gm, 'token:update', {
@@ -257,7 +257,7 @@ describe('walka z zauważenia wroga (etap 56)', () => {
     expect(patched.ok).toBe(true);
     const playerView = (await stateOf(vex)).tokens.find((token) => token.id === barmanTokenId);
     expect(playerView).toBeDefined();
-    expect(playerView).not.toHaveProperty('disposition');
+    expect(playerView?.disposition).toBe('friendly');
     const refused = await emitAck(gm, 'token:update', {
       tokenId: barmanTokenId,
       patch: { disposition: 'wrogi' },

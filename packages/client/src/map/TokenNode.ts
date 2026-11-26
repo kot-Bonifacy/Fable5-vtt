@@ -79,10 +79,10 @@ const RING_OWN = 0x4ade80;
 const RING_OTHER_PLAYER = 0x38bdf8;
 const RING_NPC = 0xf87171;
 /**
- * Postawa figury MG u MG (etap 56, Disposition z Foundry — kolor obramowania):
- * Wroga zostaje czerwona jak każdy NPC u graczy, Neutralna szaroniebieska,
- * Przyjazna morska. Gracze widzą każdego NPC-a na czerwono — postawa nie
- * opuszcza serwera.
+ * Postawa figury MG (etap 56, Disposition z Foundry — kolor obramowania):
+ * Wroga czerwona, Neutralna szaroniebieska, Przyjazna morska. Od 26.11.2026
+ * tak samo u graczy — wcześniej widzieli każdego NPC-a na czerwono i handlarz
+ * czytał się jak wróg.
  */
 const RING_NPC_NEUTRAL = 0xcbd5e1;
 const RING_NPC_FRIENDLY = 0x2dd4bf;
@@ -272,7 +272,6 @@ function placeholderColor(name: string): number {
 
 function ringColor(token: TokenView, ctx: TokenNodeCtx): number {
   if (token.ownerId === null) {
-    if (!ctx.isGm) return RING_NPC;
     const disposition = dispositionOf(token);
     if (disposition === 'neutral') return RING_NPC_NEUTRAL;
     return disposition === 'friendly' ? RING_NPC_FRIENDLY : RING_NPC;

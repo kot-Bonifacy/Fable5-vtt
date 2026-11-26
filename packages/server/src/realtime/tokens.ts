@@ -215,6 +215,12 @@ export function toTokenView(
     : token.hpMax === null
       ? null
       : { current: token.hpCurrent ?? 0, max: token.hpMax };
+  // Postawa (etap 56) jedzie do całego stołu od 26.11.2026 (decyzja MG):
+  // obwódka figury u gracza mówi Wroga / Neutralna / Przyjazna jak u MG, bo
+  // jednolita czerwień każdego NPC-a myliła handlarza z wrogiem. Zasadzki to
+  // nie zdradza — figury, której gracz nie widzi, nie dostaje wcale, a wroga
+  // zauważona i tak od razu zakłada starcie.
+  view.disposition = isTokenDisposition(token.disposition) ? token.disposition : null;
   if (includePrivate) {
     // The alias itself is private: the editor needs it to show what the table
     // is being told, and a player who could read it would learn there *is* a
@@ -230,8 +236,6 @@ export function toTokenView(
     view.light = tokenLightOf(token);
     view.hp = hp;
     view.sharedVision = token.sharedVision;
-    // Postawa (etap 56) — tylko MG i właściciel; graczom zasadzka się nie zdradza.
-    view.disposition = isTokenDisposition(token.disposition) ? token.disposition : null;
     // Pula Eksploracji (etap 45) — prywatna jak PW: ile mieści, gdy pełna.
     view.paceCapM = linked ? linked.moveM : null;
     // Ukryta figura (58d): PT dla figury bez karty i ilu graczy ją zauważyło.

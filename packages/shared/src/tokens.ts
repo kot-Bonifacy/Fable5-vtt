@@ -153,8 +153,8 @@ export interface TokenView {
   sharedVision?: boolean | null;
   /**
    * Surowa kolumna `Token.disposition` (etap 56, Disposition z Foundry):
-   * `null` — samo (`tokenDisposition`). Prywatne — postawę zna tylko MG
-   * (i właściciel własnej figury, który nic z niej nie wyczyta).
+   * `null` — samo (`tokenDisposition`). Jawne od 26.11.2026 — widzi ją cały
+   * stół (kolor obwódki figury), zmienia tylko MG.
    */
   disposition?: TokenDisposition | null;
   /**
