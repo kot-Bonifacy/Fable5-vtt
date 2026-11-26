@@ -36,6 +36,7 @@ export function toInvitationSummary(invitation: Invitation): InvitationSummary {
     usedAt: invitation.usedAt?.toISOString() ?? null,
     state: invitationState(invitation),
     characterId: invitation.characterId,
+    userId: invitation.userId,
   };
 }
 

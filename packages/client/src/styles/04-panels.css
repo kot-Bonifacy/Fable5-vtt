@@ -299,6 +299,280 @@
   font-size: 1.3rem;
 }
 
+/* Panel MG (26.11): „Trwa sesja” na górze, pod nią kampanie zwinięte do
+   jednego wiersza; rozwinięta ma graczy z „Kopiuj link” w każdym wierszu. */
+.gm-panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.gm-panel .gm-panel-section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.4rem 0 0;
+  font-family: var(--font-ui-head);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.gm-panel .gm-panel-section-title--live {
+  color: var(--cp-red);
+}
+
+.gm-panel-section-title--live::before {
+  content: '';
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--cp-red);
+  animation: gm-live-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes gm-live-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gm-panel-section-title--live::before {
+    animation: none;
+  }
+}
+
+.gm-panel .gm-campaign {
+  gap: 0;
+  padding: 0.55rem 0.9rem;
+}
+
+.gm-panel .gm-campaign--expanded {
+  padding-bottom: 0.8rem;
+}
+
+.gm-panel .gm-campaign--live {
+  border-left: 4px solid var(--cp-red);
+}
+
+.gm-campaign-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.65rem;
+  min-height: 1.9rem;
+}
+
+.gm-panel .gm-campaign-title {
+  margin: 0;
+  min-width: 0;
+  font-size: 1rem;
+}
+
+/* Nagłówek-przełącznik: wygląda jak tytuł, nie jak przycisk. */
+.gm-panel .gm-campaign-toggle {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.15rem 0;
+  min-height: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  clip-path: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--text);
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: pointer;
+}
+
+.gm-panel .gm-campaign-toggle::before {
+  content: '▸';
+  display: inline-block;
+  width: 0.7rem;
+  color: var(--text-dim);
+  transition: transform 0.12s;
+}
+
+.gm-panel .gm-campaign-toggle[aria-expanded='true']::before {
+  transform: rotate(90deg);
+}
+
+.gm-panel .gm-campaign-toggle:hover {
+  color: var(--accent-ink);
+}
+
+.gm-campaign-meta {
+  color: var(--text-dim);
+  font-size: 0.82rem;
+}
+
+.gm-campaign-actions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.gm-campaign-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border);
+}
+
+/* Rzadkie akcje kampanii na samym dole, ciszej niż gracze. */
+.gm-campaign-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--border);
+}
+
+.gm-campaign-footer .small-button {
+  font-size: 0.75rem;
+}
+
+.seats {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.seat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.seat + .seat {
+  border-top: 1px solid var(--border);
+}
+
+.gm-panel .seat-list .seat {
+  display: block;
+  padding: 0.4rem 0;
+  font-size: 0.9rem;
+}
+
+.seat-main {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.seat-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.6rem;
+  min-width: 0;
+}
+
+.seat-name {
+  font-weight: 600;
+}
+
+.seat-note {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+}
+
+.seat-note--warn {
+  color: var(--err);
+}
+
+.gm-panel .seat-copy {
+  min-width: 7.2rem;
+}
+
+.gm-panel .seat-copy--primary {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.gm-panel .seat-copy--done {
+  border-color: var(--ok-line);
+  color: var(--ok-ink);
+}
+
+.gm-panel .seat-more {
+  padding: 0.25rem 0.55rem;
+  line-height: 1;
+}
+
+.gm-panel .seat-more[aria-expanded='true'] {
+  border-color: var(--text-dim);
+}
+
+.seat-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+  padding: 0.45rem 0 0.15rem 1.75rem;
+}
+
+.seat-details[hidden] {
+  display: none;
+}
+
+.seat-details-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.seat-details .invite-url {
+  user-select: all;
+  font-size: 0.78rem;
+}
+
+/* Gracz z linkiem, który jeszcze nie wszedł: puste kółko zamiast koloru. */
+.player-swatch--empty {
+  background: transparent;
+  border: 1.5px dashed var(--text-dim);
+  color: var(--text-dim);
+}
+
+.gm-panel .new-player-form {
+  margin-top: 0;
+}
+
+.gm-panel .seats-spent-toggle {
+  align-self: flex-start;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  clip-path: none;
+  font: inherit;
+  font-size: 0.78rem;
+  color: var(--text-dim);
+  text-decoration: underline;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: pointer;
+}
+
 .panel-card {
   display: flex;
   flex-direction: column;

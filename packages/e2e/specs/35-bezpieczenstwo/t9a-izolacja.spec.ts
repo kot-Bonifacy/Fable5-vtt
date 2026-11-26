@@ -401,8 +401,9 @@ test.describe
     const issue = async (name: string) => {
       await page.getByPlaceholder('Imię nowego gracza').fill(name);
       await page.getByRole('button', { name: 'Nowy gracz' }).click();
+      // Adres leży pod „⋯” wiersza gracza — w DOM, choć zwinięty (układ z 26.11).
       const link = page.locator('.invite-row', { hasText: name }).locator('code.invite-url');
-      await expect(link).toBeVisible();
+      await expect(link).toHaveCount(1);
       return new URL((await link.textContent()) ?? '').pathname.replace(/^\/join\//, '');
     };
     kubaToken = await issue('Kuba');
@@ -660,9 +661,14 @@ test.describe
           `${actor.name} ${method} ${path.replace(/[a-z0-9]{20,}/gi, '…')} ${response.status()}`,
         );
         // MG-B: obca kampania jak nieistniejąca (404) albo „nie twoja aktywna” (409 muzyki);
-        // gracz: 403 na trasach MG.
+        // gracz: 403 na trasach MG, a kopia karty (od 57c także dla gracza, z własną kartą)
+        // pokazuje cudzą jak nieistniejącą — 404.
         expect(
-          actor === bartek ? [404, 409] : [403],
+          actor === bartek
+            ? [404, 409]
+            : path.startsWith('/api/archive/character/')
+              ? [404]
+              : [403],
           `${actor.name} ${method} ${path}: ${response.status()}`,
         ).toContain(response.status());
         const body = await response.text();
@@ -703,12 +709,11 @@ test.describe
     await page.getByPlaceholder('Imię nowego gracza').fill('');
 
     // Link odnowienia Kuby: to samo konto, pierwsza przeglądarka dalej zalogowana.
-    await page
-      .locator('.player-row', { hasText: 'Kuba' })
-      .getByRole('button', { name: 'Link odnowienia' })
-      .click();
-    const renewal = page
-      .locator('.invite-row', { hasText: 'Kuba' })
+    const kubaRow = page.locator('.player-row', { hasText: 'Kuba' });
+    await kubaRow.getByRole('button', { name: 'Więcej o graczu Kuba' }).click();
+    await kubaRow.getByRole('button', { name: 'Link odnowienia' }).click();
+    const renewal = kubaRow
+      .locator('.invite-row')
       .filter({ hasText: 'odnowienie' })
       .locator('code.invite-url');
     await expect(renewal).toBeVisible();
@@ -732,6 +737,7 @@ test.describe
     const zosiaToken = new URL(
       (await zosia.locator('code.invite-url').textContent()) ?? '',
     ).pathname.replace(/^\/join\//, '');
+    await zosia.getByRole('button', { name: 'Pokaż link gracza Zosia' }).click();
     await zosia.getByRole('button', { name: 'Unieważnij' }).click();
     await expect(
       page.locator('.invite-row', { hasText: 'Zosia' }).locator('code.invite-url'),

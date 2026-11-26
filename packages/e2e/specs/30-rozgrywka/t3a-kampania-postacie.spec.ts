@@ -172,7 +172,7 @@ test.describe.serial('T3a: kampania, gracze, zgody i oba kreatory', () => {
       await mg.page.getByPlaceholder('Imię nowego gracza').first().fill(name);
       await mg.page.getByRole('button', { name: 'Nowy gracz' }).first().click();
       const row = mg.page.locator('.invite-row', { hasText: name });
-      await expect(row.locator('.badge')).toHaveText('czeka');
+      await expect(row).toContainText('czeka na pierwsze wejście');
       invites.push((await row.locator('.invite-url').textContent())!.split('/join/')[1]!);
     }
 

@@ -6,6 +6,13 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**26.11.2026 — `t9a` 9.7 „eksport kampanii MG-B bez niczego z A” czyta paczkę jak tekst.**
+Test sprawdza `toContain('Ochroniarz Rezydencji')` na treści odpowiedzi eksportu, a od etapu
+kopii (22.10, paczki ZIP) przychodzi ZIP (`manifest.json` + `data.json` w środku) — trzeba go
+rozpakować przed szukaniem. Przez seryjny opis po nim nie biegną 9.2 „dwie sesje naraz”, konsola
+i 9.7 kopia administratora. Stan sprzed sesji 26.11 (druga); tamta sesja poprawiła tylko 9.3
+(`/api/archive/character` daje graczowi 404 od 57c — oczekiwanie testu było nieaktualne).
+
 **24.11.2026 — kurtka z kapturem: kopia kampanii sprzed zasady i oględziny w Firefoksie.**
 (1) Wczytanie kopii kampanii (`archive-campaign.ts`) z kartami sprzed 24.11 zostawia stare pary
 pancerza (korpus + „(głowa)”) — migracja `armor-hood.ts` biegnie raz, przy starcie. Jeśli MG

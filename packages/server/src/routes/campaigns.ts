@@ -102,6 +102,16 @@ export function registerCampaignRoutes(app: FastifyInstance, ctx: AppContext): v
         },
       },
     });
+    // Kto kim gra — Panel MG pokazuje postacie przy graczu.
+    const owned = await ctx.prisma.character.findMany({
+      where: { campaignId: { in: campaigns.map((c) => c.id) }, ownerId: { not: null } },
+      select: { campaignId: true, ownerId: true, name: true },
+      orderBy: { createdAt: 'asc' },
+    });
+    const charactersOf = (campaignId: string, userId: string) =>
+      owned
+        .filter((card) => card.campaignId === campaignId && card.ownerId === userId)
+        .map((card) => card.name);
     const detail: CampaignDetail[] = campaigns.map((c) => ({
       ...toCampaignSummary(c),
       open: c.id === open?.id,
@@ -111,6 +121,7 @@ export function registerCampaignRoutes(app: FastifyInstance, ctx: AppContext): v
         name: m.user.name,
         joinedAt: m.joinedAt.toISOString(),
         color: isPlayerColor(m.color) ? m.color : null,
+        characters: charactersOf(c.id, m.user.id),
       })),
       invitations: c.invitations.map(toInvitationSummary),
       pendingCards: c.characters.map((card) => ({

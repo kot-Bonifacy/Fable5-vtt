@@ -108,6 +108,8 @@ export interface InvitationSummary {
   state: InvitationState;
   /** Etap 57a: karta, którą link przypisze graczowi przy wejściu („ta karta jest twoja”). */
   characterId?: string | null;
+  /** Konto, które link otwiera (odnowienie — od wystawienia, nowy gracz — od pierwszego wejścia). */
+  userId?: string | null;
 }
 
 /** Longest deadline a caller may put on an unused named link; by default it has none (24.10). */
@@ -122,6 +124,8 @@ export interface PlayerSummary {
   joinedAt: string;
   /** Kolor wybrany przez MG (etap 60c); `null` — z palety po kolejności dołączenia. */
   color: PlayerColor | null;
+  /** Imiona postaci gracza w tej kampanii — Panel MG pokazuje, kto kim gra. */
+  characters?: string[];
 }
 
 export interface CampaignDetail extends CampaignSummary {

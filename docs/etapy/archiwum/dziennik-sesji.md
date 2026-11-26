@@ -1,5 +1,22 @@
 # Dziennik sesji — archiwum
 
+### Sesja 25.11 (trzecia) — zlecenie MG: stały E2E „Sklepu Piotrówny” i marsz bez Neutralnych
+
+**Zrobione (bez migracji; niewdrożone):** stały E2E `46-wymiana/t66g-sklep-piotrowny` (`@szybkie`,
+`role-start`), decyzje MG z pytań: stały test w repo, zakres handel przy ladzie + salon i warsztat,
+obsada `role-start` (Koleina — Nomada, Damian w **Firefoksie**, MG w Chromium), bez LLM.
+
+- Przebieg (8/8, 36 s): scena z „Przykładowych” z UI, „Za daleko” z ulicy, marsz przez drzwi do
+  dywanika, półka bez rzeczy Piotrówny, sprzedaż + kupno, „Cena %” 80 z karty Piotrówny, „Włóczęga”
+  z salonu, „Wzmocniona konstrukcja”, naprawa kadłuba (PUK 70/70). Opis w `etap-66g-sklep-piotrowny.md`.
+- **Decyzja MG z testu: marsz przerywa tylko figura drugiej strony** (Wroga ↔ Przyjazna), Neutralne
+  nigdy — wcześniej kamery, wieżyczka i Piotrówna zza regałów cięły drogę do lady na cztery kliknięcia.
+  U gracza nowa figura nie przerywa wcale (postawy nie zna; Wrogą zatrzymuje serwer `foe-sighting`).
+  `opposedSides` w `MapArea.tsx`, umowa na górze `mapa`.
+- Tymczasowe `99-sklep` i `99-sklep-info` (poza repo) zastępuje t66g — do skasowania ręką MG.
+- Testy: klient 528; `tsc` klienta i e2e, ESLint `MapArea.tsx` czyste. E2E: t66g 8/8, t45 8/8,
+  t70g 3/3, t3b (od `po-T3a`, bez `@llm`) 12/12. Pełnej suity nie puszczano.
+
 ### Sesja 25.11 (druga) — zlecenie MG: informacja o przedmiocie w sklepie
 
 **Zrobione (bez migracji, tylko klient; niewdrożone):** klik w kafel w oknie sklepu pokazuje

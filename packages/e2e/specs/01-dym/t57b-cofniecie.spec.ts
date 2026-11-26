@@ -139,6 +139,8 @@ test.describe.serial('@szybkie 57b: sesja, zmiana karty, cofnięcie do startu se
     const card = page.locator('.panel-card', {
       has: page.getByRole('heading', { name: previous.name }),
     });
+    // Zamknięta kampania czeka zwinięta — akcje są w rozwiniętej (układ z 26.11).
+    await card.getByRole('button', { name: previous.name }).click();
     await card.getByRole('button', { name: 'Usuń…' }).click();
     const remove = card.getByRole('button', { name: 'Usuń na zawsze' });
     await expect(remove).toBeDisabled();
