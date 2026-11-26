@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import type { CampaignDeleteResult, CampaignDetail } from '@vtt/shared';
-import { CAMPAIGN_COPY_REFUSALS, confirmsCampaignName, sessionErrorText } from '@vtt/shared';
+import { CAMPAIGN_COPY_REFUSALS, sessionErrorText } from '@vtt/shared';
 import { ApiError, apiDeleteJson, apiGet, apiPost } from '../api.js';
 import { openCampaign } from '../socket.js';
 import { formatSessionClock } from '../session-view.js';
@@ -34,19 +34,20 @@ function CampaignCard({
 }) {
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
 
   /**
-   * „Usuń kampanię” (etap 57b) — z potwierdzeniem nazwą. Otwartej i tej
-   * z trwającą sesją usunąć nie wolno; serwer pilnuje tego samego.
+   * „Usuń kampanię” (etap 57b) — od 26.11 (MG) wystarczy „Na pewno?” w karcie,
+   * bez przepisywania nazwy. Serwer dalej chce nazwy w `confirm` jako bezpiecznika
+   * API, więc panel wysyła ją sam. Otwartej i tej z trwającą sesją usunąć nie
+   * wolno; serwer pilnuje tego samego.
    */
   async function remove() {
     setError(null);
     setBusy(true);
     try {
       await apiDeleteJson<CampaignDeleteResult>(`/api/campaigns/${campaign.id}`, {
-        confirm: typed,
+        confirm: campaign.name,
       });
       onChanged();
     } catch (failure) {
@@ -151,7 +152,7 @@ function CampaignCard({
               onClick={() => void toggleSandbox()}
               title={
                 campaign.sandbox
-                  ? 'Kampania testowa: chip „poligon” w pasku, kasowanie nie dopytuje o nazwę. Kliknij, żeby zdjąć oznaczenie'
+                  ? 'Kampania testowa: chip „poligon” w pasku, Kliknij, żeby zdjąć oznaczenie'
                   : 'Oznacz jako testową — wtedy widać w pasku, że wolno tu wszystko zepsuć'
               }
             >
@@ -161,40 +162,31 @@ function CampaignCard({
               type="button"
               className="small-button"
               disabled={deleteBlocked !== null}
-              title={deleteBlocked ?? 'Usuń kampanię z całą zawartością — z potwierdzeniem nazwą'}
-              onClick={() => {
-                setDeleting(!deleting);
-                setTyped('');
-              }}
+              title={deleteBlocked ?? 'Usuń kampanię z całą zawartością — z pytaniem, czy na pewno'}
+              onClick={() => setDeleting(!deleting)}
             >
               Usuń…
             </button>
           </footer>
 
           {deleting && deleteBlocked === null && (
-            <div className="invite-row admin-inline-form">
-              <span className="invite-expiry">
-                Wpisz nazwę <strong>{campaign.name}</strong>, żeby usunąć kampanię z kartami,
-                scenami i czatem
+            <div className="gm-campaign-confirm" role="alert">
+              <span>
+                Na pewno usunąć kampanię <strong>{campaign.name}</strong> z kartami, scenami i
+                czatem
                 {players > 0 ? ` oraz konta ${players} ${players === 1 ? 'gracza' : 'graczy'}` : ''}
-                . Automatyczne kopie zostają na serwerze.
+                ? Automatyczne kopie zostają na serwerze.
               </span>
-              <input
-                type="text"
-                className="admin-inline-input"
-                aria-label={`Potwierdź nazwę kampanii ${campaign.name}`}
-                value={typed}
-                onChange={(event) => setTyped(event.target.value)}
-                spellCheck={false}
-                autoComplete="off"
-              />
               <button
                 type="button"
                 className="small-button small-button--danger"
                 onClick={() => void remove()}
-                disabled={busy || !confirmsCampaignName(typed, campaign.name)}
+                disabled={busy}
               >
-                Usuń na zawsze
+                Tak, usuń
+              </button>
+              <button type="button" className="small-button" onClick={() => setDeleting(false)}>
+                Anuluj
               </button>
             </div>
           )}

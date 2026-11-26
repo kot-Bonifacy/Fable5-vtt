@@ -166,6 +166,7 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
 - `GmPanel.tsx`: „Trwa sesja” (czerwony pasek, pulsująca kropka) nad „Pozostałymi kampaniami”; zwinięta karta to nazwa, liczba graczy, plakietki i „Otwórz”; poligon i „Usuń…” w stopce rozwiniętej. „Nowa kampania” na końcu listy.
 - `CampaignPlayers.tsx`: wiersz gracza = kolor, imię, jego postacie, „Kopiuj link” („Skopiowano ✓”, adres w dymku) i „⋯” (kolor, data, wszystkie linki, „Link odnowienia”); bez ważnego linku — „Wystaw link”. Gracz, który jeszcze nie wszedł, stoi na liście z pustym kółkiem. Nieważne linki pod cichym odnośnikiem. Odmowa schowka rozwija „⋯” z adresem.
+- **Usuwanie kampanii bez przepisywania nazwy** (dopisek MG z tej samej sesji): „Usuń…” pokazuje w karcie „Na pewno usunąć…?” z „Tak, usuń” / „Anuluj”; serwer bez zmian (nazwę w `confirm` wysyła panel). Obejrzane w Chromium i Firefoksie, `t57b` 4/4.
 - API: `InvitationSummary.userId`, `PlayerSummary.characters` (`GET /api/campaigns`). Umowa na górze `ui`.
 - E2E poprawione pod nowy układ: `t3a`, `t9a`, `t57b`.
 - **Oględziny:** Chromium MCP (dev, konto MG) i **Firefox** (biblioteka `playwright`, ciasteczko z MCP, bo Firefox MG był otwarty) — stany „trwa sesja” i „czeka na wejście” podstawione w odpowiedzi API, kopiowanie do schowka działa w obu, konsola czysta.

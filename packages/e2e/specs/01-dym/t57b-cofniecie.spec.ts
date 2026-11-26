@@ -142,10 +142,9 @@ test.describe.serial('@szybkie 57b: sesja, zmiana karty, cofnięcie do startu se
     // Zamknięta kampania czeka zwinięta — akcje są w rozwiniętej (układ z 26.11).
     await card.getByRole('button', { name: previous.name }).click();
     await card.getByRole('button', { name: 'Usuń…' }).click();
-    const remove = card.getByRole('button', { name: 'Usuń na zawsze' });
-    await expect(remove).toBeDisabled();
-    await card.getByLabel(`Potwierdź nazwę kampanii ${previous.name}`).fill(previous.name);
-    await remove.click();
+    // Od 26.11 (MG) wystarczy „Na pewno?” — bez przepisywania nazwy.
+    await expect(card.getByRole('alert')).toContainText('Na pewno usunąć kampanię');
+    await card.getByRole('button', { name: 'Tak, usuń' }).click();
     await expect(page.getByRole('heading', { name: previous.name })).toHaveCount(0);
     expect(queryOne('SELECT id FROM Campaign WHERE id = ?', previous.id)).toBeUndefined();
     // Otwartej kampanii usunąć nie wolno — przycisk jest wyszarzony.
