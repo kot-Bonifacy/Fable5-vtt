@@ -1,5 +1,17 @@
 # Dziennik sesji — archiwum
 
+### Sesja 26.11 (druga) — zlecenie MG: przejrzysty Panel MG i kopiowanie linków
+
+**Zrobione (bez migracji; niewdrożone):** Panel MG miał wszystkie kampanie rozwinięte, a linki osobno od graczy (gracz z trzema linkami w „Linkach”, żadnego przy nazwisku). Decyzje MG z pytań: sesje na górze, reszta zwinięta; „Kopiuj link” bierze najnowszy link; bez „Kopiuj wszystkie”; tylko Panel MG (okienko linków przy stole — nie teraz).
+
+- `GmPanel.tsx`: „Trwa sesja” (czerwony pasek, pulsująca kropka) nad „Pozostałymi kampaniami”; zwinięta karta to nazwa, liczba graczy, plakietki i „Otwórz”; poligon i „Usuń…” w stopce rozwiniętej. „Nowa kampania” na końcu listy.
+- `CampaignPlayers.tsx`: wiersz gracza = kolor, imię, jego postacie, „Kopiuj link” („Skopiowano ✓”, adres w dymku) i „⋯” (kolor, data, wszystkie linki, „Link odnowienia”); bez ważnego linku — „Wystaw link”. Gracz, który jeszcze nie wszedł, stoi na liście z pustym kółkiem. Nieważne linki pod cichym odnośnikiem. Odmowa schowka rozwija „⋯” z adresem.
+- **Usuwanie kampanii bez przepisywania nazwy** (dopisek MG z tej samej sesji): „Usuń…” pokazuje w karcie „Na pewno usunąć…?” z „Tak, usuń” / „Anuluj”; serwer bez zmian (nazwę w `confirm` wysyła panel). Obejrzane w Chromium i Firefoksie, `t57b` 4/4.
+- API: `InvitationSummary.userId`, `PlayerSummary.characters` (`GET /api/campaigns`). Umowa na górze `ui`.
+- E2E poprawione pod nowy układ: `t3a`, `t9a`, `t57b`.
+- **Oględziny:** Chromium MCP (dev, konto MG) i **Firefox** (biblioteka `playwright`, ciasteczko z MCP, bo Firefox MG był otwarty) — stany „trwa sesja” i „czeka na wejście” podstawione w odpowiedzi API, kopiowanie do schowka działa w obu, konsola czysta.
+- Testy: serwer `app` + `campaign-isolation` 39/39; `tsc` klienta, serwera i e2e oraz ESLint czyste. E2E: `t3a` i `t57b` zielone, `t9a` do 9.6 włącznie zielone (9.3 — nieaktualne oczekiwanie 403 przy kopii karty, poprawione na 404 z 57c); **9.7 pada na paczce ZIP — stan sprzed sesji, zaległość 26.11**, dalsze trzy testy `t9a` przez to nie biegły.
+
 ### Sesja 26.11 — zlecenie MG: obudowa wieżyczek i dronów zamiast ludzkiego pancerza
 
 **Zrobione (bez migracji; niewdrożone):** wieżyczki ze scen przykładowych miały kurtkę albo Light

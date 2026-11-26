@@ -22,7 +22,7 @@ w plikach obok — czytaj je **na żądanie, nigdy rutynowo**:
 | stan         | etapy                                                                                          |
 | ------------ | ---------------------------------------------------------------------------------------------- |
 | ⬜ otwarty   | **72** Przebudowa pościgu: prędkość, pasy ruchu i kokpit kierowcy (🟨 projekt 15.11, `etap-72-poscig-kokpit.md`; **72a ✅ 19.11** rdzeń w `shared`, **72b1 ✅ 19.11** serwer nowej jazdy z migracją `20261119200000_chase_speed_lanes`, **72b2 ✅ 20.11** grupa „Pojazd” w belce i bieżnia, **72c ✅ 20.11** Wyścig, **72d1 ✅ 20.11** belka w pełnym kształcie z migracją `20261120200000_chase_swerve_round`, **72d2 ✅ 20.11** mapa kokpitu, **72e ✅ 20.11** autopilot aut NPC-ów z migracją `20261120230000_chase_intent_gap`, **72f1 ✅ 20.11** kreator: pasy, prędkość startowa, goni / ucieka, zamiar, wzorzec i paczki, **72f2 ✅ 21.11** okno „Pościg” z migracją `20261121100000_chase_start_speed`, **72f3 ✅ 21.11** plan rund (bez migracji), **72g1 ✅ 21.11** nowa scena przykładowa pościgu „Reklamacja” (`etap-72g-reklamacja.md`) rozegrana w przeglądarce, **72g2 ✅ 21.11** stały E2E `t72g-reklamacja`, sprzątanie starego kodu jazdy, decyzje MG z rozegrania — **wszystkie podetapy zrobione, wdrożone 21.11, czeka na stół MG**); **73** Parafraza zdań podręcznika w reszcie kodu (⬜ decyzja MG 18.11, ~535 ciągów, plik etapu do napisania); **70** Przebudowa netrunningu: okno jednego piętra i przejęte urządzenia na mapie (🟨 zrobione 12–14.11, `etap-70-siec-przebudowa.md`: **70a** okno jednego piętra, **70b** przejęta wieżyczka i kamera, **70c** dron, oczy, pasek, **70d** obszar straży, Sieć ze sceny wg rodzaju, okienko strefy, **70e** automat LOD-u i Demona z hamulcem, **70f ✅ 14.11** wzorce 66b/66e pod nowe reguły i rozegranie; czeka na wdrożenie (70d z migracją `20261113180000_net_scene_installations`) i stół MG); **69** Lewa belka bez ramek (🟨 zrobione 11.11, czeka na wdrożenie i oględziny MG przy stole); **68** Warsztat: ulepszenia auta za ed i naprawa (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **67** Zakup pojazdu (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **66g** Scena przykładowa „Sklep Piotrówny” (🟨 zrobione 25.11, `etap-66g-sklep-piotrowny.md`, czeka na wdrożenie i stół MG); **66f** Scena przykładowa „Hacienda Malcolma” (🟨 zrobione 24.11, `etap-66f-hacienda-malcolma.md`, czeka na wdrożenie i stół MG); **66e** Scena przykładowa „Po zamknięciu” (🟨 zrobione 07.11, obejrzane w Firefoksie; rozegrana w przeglądarce do końca 07.11 — znaleziska w `zaleglosci.md` (27; pkt 18 i 19 nie, decyzja MG; 13 naprawionych 07.11); czeka na naprawę reszty, stół MG i wdrożenie); **66** Sceny przykładowe (🟨 zrobione 31.10, czeka na oględziny MG przy stole i wdrożenie; **66b** „Fabryka dronów” 🟨 zrobione 31.10, tak samo (netrunner obejrzany w przeglądarce 07.11, poprawki czekają na wdrożenie)); **65** Scena pościgu i walka pojazdów (🟨 65a–65e ✅ 30–31.10, czeka na oględziny MG przy stole); **62** Sieć ze sceny (🟨 zrobione, czeka na oględziny MG na VPS po wdrożeniu); **61** Skradanie się (🟨 zrobione, czeka na słowo MG o rozstrzygnięciach); **28** Wdrożenie na VPS (🟨 działa na `https://vtt.tatanga.eu` z botami od 18.10; zostały off-site, utwardzenie, monitoring); **43b**, **43c** (UI walki); **60** Czytelny czat (zlecenie MG z 24.10; 🟨 60a–60c ✅, czeka na oględziny MG z pierwszego kryterium); T10; refaktoryzacja odłożona (MG 18.10) |
-| ✅ ukończone | 01–11, 13–20b, 23a–27f, 27h–27l, 29a–30d, 31–35, 37–42c, 43a, 44a–44d, 45, 46a1, 46a2, 46c1, 46c2, 46b1, 46b2, 47a, 47b, 48a, 48b, 48c, 49a, 49b, 50a, 50b, 50c, 51, 52, 53, 54, 55, 56, 57 (57a–57c), 58 (58a–58d), 59 (59a–59c), 63 (63a–63b; 63c wycofane 29.10), 64 (64a–64c), 71 (71a–71h2) (ostatni zamknięty: 71, 2026-11-18) |
+| ✅ ukończone | 01–11, 13–20b, 23a–27f, 27h–27l, 29a–30d, 31–35, 37–42c, 43a, 44a–44d, 45, 46a1, 46a2, 46c1, 46c2, 46b1, 46b2, 47a, 47b, 48a, 48b, 48c, 49a, 49b, 50a, 50b, 50c, 51, 52, 53, 54, 55, 56, 57 (57a–57c), 58 (58a–58d), 59 (59a–59c), 63 (63a–63b; 63c wycofane 29.10), 64 (64a–64c), 71 (71a–71h2), 74 (74a–74b) (ostatni zamknięty: 74, 2026-11-26) |
 | ⛔ wycofane  | 12, 21, 22 (głos), 27g (wydajność), 36 (makra), 66c i 66d (wzorce pościgu skasowane 21.11, MG — zastąpiła je „Reklamacja” z 72g1); 27, 29, 30, 38 rozdzielone na etapy literowane |
 
 Pełna tabela z nazwami i datami: `archiwum/tabela-etapow.md`.
@@ -83,6 +83,9 @@ Zryw dolicza się do „Jedź”; słaby kierowca z pełną kartą (próg z Moto
 kontrolę. Testy z dwoma kierowcami, które nie są o Wyścigu, pomijają go drugim `combat:next`
 (pułapka na górze `mapa`). Wbudowana droga jest jedna: Neonowa ulica (3 pasy). E2E: cały `48-poscig` zielony (39/39 — od 72g2 także `t72g-reklamacja`).
 
+**Tablica nowego MG i zgłoszenia (etap 74) — ✅ 26.11, niewdrożone** (dwie migracje). Zgłoszenia
+czyta administrator w panelu; plik `etap-74-tablica-zgloszenia.md`.
+
 **Weryfikacja Ról (etap 71) — ✅ 18.11.** Stan Ról: `role-macierz.md`, co zostało prozą —
 `decyzje-i-uproszczenia.md` („Role po weryfikacji”). Testy Zdolności: `52-role/t71-<rola>`.
 Parafraza zdań podręcznika w reszcie kodu — **etap 73** (plik do napisania).
@@ -115,8 +118,8 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (26.11: `shared` 3323, serwer 1913,
-  klient 528). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
+- Liczby testów — w notatce ostatniej sesji niżej (26.11: `shared` 3323, serwer 1919,
+  klient 538). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
 
@@ -138,8 +141,8 @@ a nie do tego pliku.
 | ----------- | -------------------------------------------------------------- | ---- | ------- |
 | `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu, marsz przerywa tylko druga strona, miara drogi pościgu (`CHASE_MOVE_PER_SQUARE`) | 116  | 33      |
 | `czat`      | rodzaje wierszy, `visibleTo`, filtr, `seq`, `gmrecovery`, „to dotyczy mnie”, grupy kart, kolor gracza, czyszczenie, gęsta karta rzutu, przebieg ataku, `/jako` za NPC-a, karta rzutu bez konta, karta Wyścigu (`chaserace`), karta planu rund tylko dla MG (`chaseplan`) | 19   | 3       |
-| `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety | 27   | 21      |
-| `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link” | 48   | 16      |
+| `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety, tablica nowego MG (`introSeenAt`), zgłoszenia (`Report`, zrzut poza `/uploads/`) | 29   | 21      |
+| `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link”, tablica „Jak działa VTT” i okno „Zgłoś” | 49   | 16      |
 | `kosci`     | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG, wezwanie Wyścigu | 26   | 2       |
 | `tura`      | budżet Akcji i metrów, kolejka, trasa, ruch przez ściany, skok, walka z zauważenia, inicjatywa rzucona we własnej turze, pytanie MG o przekroczenie, Percepcja w drodze (z linią wzroku), ukryte figury, skradanie, kropki ataków, kierowca bez Biegu, Test jazdy w Akcji Ruchu, darmowa ręka MG, napis wiersza Akcji, taran raz na turę, spóźniona inicjatywa rundy 1, krok planera w jednym oku, „Następna tura” z widzianą turą, kierowca: Akcja Ruchu w `vehicle:drive` i hak końca tury, runda bez tury (Wyścig), kierowca bez metrów, pasek „Poza zasadami” (budżet, poza turą, wysiadka z jadącego auta) | 48   | 9       |
 | `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy, strzał w koło i sufit prędkości (`cpredVehicleTopSpeed`) | 58   | 8       |
@@ -160,6 +163,29 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
+### Sesja 26.11 (czwarta) — etap 74: tablica „Jak działa VTT” i zgłoszenia z bety
+
+**Zrobione (dwie migracje: `20261126120000_user_intro_seen`, `20261126130000_reports`; niewdrożone):**
+zlecenie MG — krótka tablica dla MG, który pierwszy raz siada do VTT, i miejsce na zgłaszanie błędów
+i pomysłów ze zrzutem. Decyzje MG z pytań w `etap-74-tablica-zgloszenia.md`.
+
+- **74a:** `IntroWindow.tsx` otwiera się sam MG z `introPending` (`User.introSeenAt` puste): czym jest
+  VTT, pięć kroków (kampania → scena z „Przykładowe” → „Nowy gracz”/„Kopiuj link” → postacie →
+  „Rozpocznij sesję”), ramka „beta” z „Zgłoś”. Zamknięcie stawia znacznik na koncie
+  (`/api/auth/intro-seen`); wraca z okna skrótów. Migracja oznaczyła MG z kampanią i właściciela.
+- **74b:** „Zgłoś” na górnym pasku (MG i gracz) — Błąd / Pomysł, opis, zrzut wklejony (Ctrl+V),
+  upuszczony albo z dysku, kontekst dokładany sam. `POST /api/reports`, zrzut jako WebP ≤ 2560 px
+  w `uploads/reports/` (pod `/uploads/` 404 dla każdego, czyta go tylko trasa administratora).
+  Panel administratora: sekcja „Zgłoszenia” (licznik nowych, Przyjmij / Zamknij / Usuń).
+  Umowy na górze `serwer` i `ui`.
+- **Oględziny:** Firefox (Playwright MCP, dev, świeże konto `nowy-mg-74` w lokalnym `dev.db`) —
+  tablica, okno zgłoszenia, zrzut z dysku, zapis w bazie; Chromium — brak tablicy w drugiej
+  przeglądarce, wklejanie ze schowka, powrót tablicy z okna skrótów. Panel administratora — w E2E.
+- Testy: `shared` 3323, serwer 1919 (nowe `reports.test.ts`, tablica w `gm-accounts.test.ts`),
+  klient 538; `tsc` i ESLint czyste. E2E: nowy `01-dym/t74-tablica-zgloszenia` 3/3, `t53` zielony,
+  `t9b` 15/15 (poprawione dwa filtry niezależne od 74: termin AI za północą z datą, 500 tapety
+  powitalnej przy restarcie). Szybka suita: 199 zielonych, 4 czerwone spoza 74 — zaległości 26.11.
+
 ### Sesja 26.11 (trzecia) — zlecenie MG: tempo pościgu ×2
 
 **Zrobione (bez migracji; niewdrożone):** w „Reklamacji” zrzucona kolczatka za długo jechała przez kadr. Decyzja MG z pytania: podwoić **całą skalę**, nie same przeszkody (droga, przeszkody i auta zostają spójne).
@@ -168,15 +194,3 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
 - **Bez zmian:** zryw z Wyścigu (1 kratka za 2 punkty, sufit 5) — w kratkach wprost, więc względem ruchu waży teraz o połowę mniej. Autopilot „Goń” trzyma się celu skokami po 5 kratek (gaz +10 Ruchu = 5 kratek na rundę) zamiast 2,5.
 - Testy przepisane pod nową skalę: `shared` (4 pliki), serwer `chase-drive`, `chase-cockpit`, `chase-autopilot`, klient `chase-map-notes`; E2E `t65-przeszkody`, `t72b`, `t72d` (barykada wypuszczana po turze z Nitro — 20 kratek Nitro wjeżdżało w nią), `t72e`.
 - Testy: `shared` 3323, serwer 1913, klient 538; `tsc` shared/serwer/klient i ESLint czyste. E2E `48-poscig` 41/41 (Firefox + Chromium). W jednym przebiegu `t72c`/`t72g` padły na etykiecie kubka („Inicjatywa +7” zamiast „Wyścig:”) przy niezacommitowanych zmianach `DiceCup.tsx` z innej pracy — w kolejnym przebiegu zielone.
-
-### Sesja 26.11 (druga) — zlecenie MG: przejrzysty Panel MG i kopiowanie linków
-
-**Zrobione (bez migracji; niewdrożone):** Panel MG miał wszystkie kampanie rozwinięte, a linki osobno od graczy (gracz z trzema linkami w „Linkach”, żadnego przy nazwisku). Decyzje MG z pytań: sesje na górze, reszta zwinięta; „Kopiuj link” bierze najnowszy link; bez „Kopiuj wszystkie”; tylko Panel MG (okienko linków przy stole — nie teraz).
-
-- `GmPanel.tsx`: „Trwa sesja” (czerwony pasek, pulsująca kropka) nad „Pozostałymi kampaniami”; zwinięta karta to nazwa, liczba graczy, plakietki i „Otwórz”; poligon i „Usuń…” w stopce rozwiniętej. „Nowa kampania” na końcu listy.
-- `CampaignPlayers.tsx`: wiersz gracza = kolor, imię, jego postacie, „Kopiuj link” („Skopiowano ✓”, adres w dymku) i „⋯” (kolor, data, wszystkie linki, „Link odnowienia”); bez ważnego linku — „Wystaw link”. Gracz, który jeszcze nie wszedł, stoi na liście z pustym kółkiem. Nieważne linki pod cichym odnośnikiem. Odmowa schowka rozwija „⋯” z adresem.
-- **Usuwanie kampanii bez przepisywania nazwy** (dopisek MG z tej samej sesji): „Usuń…” pokazuje w karcie „Na pewno usunąć…?” z „Tak, usuń” / „Anuluj”; serwer bez zmian (nazwę w `confirm` wysyła panel). Obejrzane w Chromium i Firefoksie, `t57b` 4/4.
-- API: `InvitationSummary.userId`, `PlayerSummary.characters` (`GET /api/campaigns`). Umowa na górze `ui`.
-- E2E poprawione pod nowy układ: `t3a`, `t9a`, `t57b`.
-- **Oględziny:** Chromium MCP (dev, konto MG) i **Firefox** (biblioteka `playwright`, ciasteczko z MCP, bo Firefox MG był otwarty) — stany „trwa sesja” i „czeka na wejście” podstawione w odpowiedzi API, kopiowanie do schowka działa w obu, konsola czysta.
-- Testy: serwer `app` + `campaign-isolation` 39/39; `tsc` klienta, serwera i e2e oraz ESLint czyste. E2E: `t3a` i `t57b` zielone, `t9a` do 9.6 włącznie zielone (9.3 — nieaktualne oczekiwanie 403 przy kopii karty, poprawione na 404 z 57c); **9.7 pada na paczce ZIP — stan sprzed sesji, zaległość 26.11**, dalsze trzy testy `t9a` przez to nie biegły.

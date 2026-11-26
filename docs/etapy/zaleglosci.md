@@ -6,6 +6,16 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**26.11.2026 — `t71-nomada` NOM-01, `t71-solo` SOL-13, `t71-technik` TEC-02 czekają na dialog „Weź kubek”.**
+Commit `60dcc3b6` (wezwanie MG ładuje Test prosto na kubek, bez dialogu) poprawił część specyfikacji,
+ale te trzy dalej klikają `.dialog … „Weź kubek”` i kończą na limicie 120 s. Do przepisania na nowy
+przebieg (kubek od razu z wezwania). Wyszło w szybkiej suicie z sesji etapu 74; kod 74 tego nie dotyka.
+
+**26.11.2026 — `t9a` „konsola bez nowych błędów” w szybkiej suicie: zerwane gniazdo Firefoksa.**
+MG (Firefox) zgłosił „connection … was interrupted while the page was loading” na `/socket.io/`
+po przeładowaniu w trakcie testu; w osobnym przebiegu `t9a` tej samej sesji zielony w całości.
+Filtr konsoli `t9a` nie zna tego zdania (`t9b` ma `socketDropped`) — dołożyć ten sam filtr.
+
 **26.11.2026 — `t9a` 9.7 „eksport kampanii MG-B bez niczego z A” czyta paczkę jak tekst.**
 Test sprawdza `toContain('Ochroniarz Rezydencji')` na treści odpowiedzi eksportu, a od etapu
 kopii (22.10, paczki ZIP) przychodzi ZIP (`manifest.json` + `data.json` w środku) — trzeba go
