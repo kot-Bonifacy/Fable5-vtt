@@ -85,8 +85,9 @@ type AuthStore = {
 const REFUSALS = /status of (400|401|403|404|409|410|429)/;
 /** Gniazdo zerwane przez restart serwera (Firefox i Chromium; pośrednik `vite preview` oddaje wtedy 500–503 na long-polling). */
 function socketDropped(text: string): boolean {
+  // Tapeta powitalna gracza bez sceny (`welcome-map`) przeładowuje się w tej samej chwili.
   return (
-    /\/socket\.io\//.test(text) &&
+    /\/socket\.io\/|\/uploads\/art\/welcome-map/.test(text) &&
     /can’t establish a connection|was interrupted|ERR_CONNECTION_REFUSED|WebSocket is closed|status of 50[0-3]/.test(
       text,
     )
@@ -729,7 +730,10 @@ test.describe.serial('T9b dwie grupy naraz, AI właściciela, limit sesji', () =
     const window = await ownerWindow();
     await expect(window.getByLabel('Udostępniam AI')).toBeChecked();
     await expect(window.getByLabel('Okres udostępniania AI')).toHaveValue('4');
-    await expect(window.locator('.owner-ai-sharing')).toContainText(/do \d{2}:\d{2}/);
+    // Termin za północą niesie datę: „do 27 lis, 01:23”.
+    await expect(window.locator('.owner-ai-sharing')).toContainText(
+      /do (\d{1,2} \S+, )?\d{2}:\d{2}/,
+    );
     await shot(admin, '08-termin');
 
     // Wyłączenie gasi od razu, ponowne włączenie (na 2 h) przywraca.
