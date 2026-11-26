@@ -24,20 +24,26 @@ export const RING_WIDTH = 3;
 /**
  * Szerokość obwódki właściciela.
  *
+ * Od 26.11 (żywa obwódka, zlecenie MG) figura **bez** PW nosi pas tej samej
+ * grubości co figura z PW: na trzech pikselach gradient i nacięcia pierścienia
+ * ginęły i handlarz wyglądał dalej jak „jednobarwna kreska”. `RING_WIDTH`
+ * zostaje dolną granicą przy bardzo drobnej kratce.
+ *
  * Od 03.10 (#71, decyzja MG) obwódka z obrączką PW jest tak gruba jak pasek
  * i leży **na zewnątrz** niego. Do tej pory była trzypikselową kreską pod
  * zielonym paskiem i przy stole nie dało się odróżnić figury NPC od figury
  * gracza — wróg i sojusznik nosili tę samą zieloną obrączkę.
  */
 export function ownerRingWidth(extent: number, hasHp: boolean): number {
-  return hasHp ? Math.max(RING_WIDTH, hpRingWidth(extent)) : RING_WIDTH;
+  void hasHp;
+  return Math.max(RING_WIDTH, hpRingWidth(extent));
 }
 
 /**
  * Promień **osi** obwódki właściciela (zielona/niebieska/czerwona).
  *
  * Bez obrączki PW obwódka leży tuż **poza** portretem (12.09, zlecenie MG):
- * zajmuje pas `[extent/2, extent/2 + RING_WIDTH]`. Z obrączką — od 03.10 (#71)
+ * zajmuje pas `[extent/2, extent/2 + ownerRingWidth]`. Z obrączką — od 03.10 (#71)
  * — dopiero za paskiem i jego koszulką: kolor „czyja figura” jest najdalej od
  * twarzy, więc czyta się pierwszy, a pasek PW dalej dotyka portretu.
  */

@@ -2037,6 +2037,7 @@ export class MapRenderer {
     this.app.ticker.add(this.tickMarch);
     this.app.ticker.add(this.tickTrail);
     this.app.ticker.add(this.tickTurn);
+    this.app.ticker.add(this.tickRings);
     this.app.ticker.add(this.tickFx);
     this.app.ticker.add(this.tickPing);
     this.app.ticker.add(this.tickChase);
@@ -5751,6 +5752,21 @@ export class MapRenderer {
     if (!node || node.destroyed) return;
     const phase = 0.5 + 0.5 * Math.sin((performance.now() / 1000) * Math.PI);
     node.pulseTurn(Math.round(phase * 20) / 20);
+  };
+
+  /**
+   * Żywe obwódki figur (26.11, „Dynamic Token Rings” z Foundry) — jeden zegar
+   * na wszystkie, jak tętno tury. Ruch ograniczony w systemie zatrzymuje
+   * obrót, tętno i falę; pierścień zostaje z gradientem.
+   */
+  private readonly reducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+  private readonly tickRings = (): void => {
+    const now = performance.now();
+    for (const node of this.tokenNodes.values()) {
+      if (!node.destroyed && node.visible) node.animateRing(now, this.reducedMotion);
+    }
   };
 
   /** Fades the prints a finished march left behind (stage 27j). */

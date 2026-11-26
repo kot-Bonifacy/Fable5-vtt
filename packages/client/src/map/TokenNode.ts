@@ -26,6 +26,21 @@ import {
   portraitRadius,
 } from './token-ring.js';
 import { dispositionOf } from '../disposition.js';
+import {
+  RING_GRADIENT_STEPS,
+  RING_NOTCHES,
+  RING_WAVE_PERIOD_MS,
+  RING_WAVE_REACH,
+  type RingMood,
+  mixColor,
+  ringFlashColor,
+  ringFlashFrame,
+  ringGradientAt,
+  ringPulse,
+  ringSeed,
+  ringShades,
+  ringSpinAngle,
+} from './token-ring-fx.js';
 
 /** Everything a node needs to draw itself for the local viewer. */
 export interface TokenNodeCtx {
@@ -299,7 +314,21 @@ export class TokenNode extends Container {
   private readonly initial: Text;
   private readonly glyph = new Sprite();
   private glyphKey: TokenGlyph | null = null;
+  /**
+   * Żywa obwódka (26.11, w duchu „Dynamic Token Rings” z Foundry): poświata
+   * i fala wroga pod spodem, obracający się gradient z nacięciami, nad nim
+   * nieruchoma faza (blik i krawędzie) i błysk przy ranie, leczeniu i zmianie
+   * postawy. Animuje je `animateRing` z zegara renderera.
+   */
+  private readonly ringGlow = new Graphics();
+  private readonly ringWave = new Graphics();
+  private readonly ringSweep = new Graphics();
   private readonly ring = new Graphics();
+  private readonly ringFlash = new Graphics();
+  private ringMood: RingMood = 'calm';
+  private readonly ringSeedValue: number;
+  private ringPrev: { tint: number; hpRatio: number | null } | null = null;
+  private flashStart = -1;
   private readonly turnRing = new Graphics();
   private readonly hpArc = new Graphics();
   private readonly nose = new Graphics();
@@ -349,6 +378,7 @@ export class TokenNode extends Container {
     super();
     this.tokenId = token.id;
     this.token = token;
+    this.ringSeedValue = ringSeed(token.id);
     this.initial = new Text({
       text: '',
       style: { fill: 0xffffff, fontWeight: 'bold', fontSize: 40 },
@@ -377,16 +407,24 @@ export class TokenNode extends Container {
     // marsz o jedno pole nie ruszał. Też tylko rysunek.
     this.turnRing.eventMode = 'none';
     this.combatMark.eventMode = 'none';
+    for (const fx of [this.ringGlow, this.ringWave, this.ringSweep, this.ringFlash]) {
+      fx.eventMode = 'none';
+    }
+    this.ringWave.visible = false;
     this.addChild(
       this.shadow,
       this.base,
       this.turnRing,
+      this.ringGlow,
+      this.ringWave,
       this.placeholder,
       this.initial,
       this.glyph,
       this.image,
       this.imageMask,
+      this.ringSweep,
       this.ring,
+      this.ringFlash,
       this.hpArc,
       this.nose,
       this.downMark,
@@ -466,10 +504,19 @@ export class TokenNode extends Container {
     // wyjechała dalej, ale figura stoi na tej samej podstawce.
     this.drawGround(center, extent / 2 + RING_WIDTH / 2, condition);
 
-    this.ring
-      .clear()
-      .circle(center, center, radius)
-      .stroke({ color: this.ringTint, width: ownerRingWidth(extent, this.hasHp) });
+    const share = tokenHpShare(token);
+    const ringNow = { tint: this.ringTint, hpRatio: share ? share.ratio : null };
+    const flash = ringFlashColor(this.ringPrev, ringNow);
+    this.ringPrev = ringNow;
+    this.ringMood =
+      condition === 'dead'
+        ? 'still'
+        : token.ownerId === null && dispositionOf(token) === 'hostile'
+          ? 'hostile'
+          : 'calm';
+    const ringWidth = ownerRingWidth(extent, this.hasHp);
+    this.drawRing(center, radius, ringWidth);
+    if (flash !== null) this.startFlash(center, radius, ringWidth, flash);
 
     // Whose turn it is: a soft halo outside the owner ring, so both stay
     // readable (owner colour keeps its meaning during combat).
@@ -651,6 +698,133 @@ export class TokenNode extends Container {
     if (this.turnGlow === phase) return;
     this.turnGlow = phase;
     this.turnRing.alpha = 0.72 + 0.28 * phase;
+  }
+
+  /**
+   * Pierścień figury w pasie dawnej obwódki (26.11, zlecenie MG).
+   *
+   * Cztery warstwy, bo każda żyje w innym tempie: poświata (oddycha u wroga),
+   * fala (tylko wróg), gradient z nacięciami (obraca się) i faza — blik
+   * u góry po lewej i ciemne krawędzie — która stoi, bo światło pada na
+   * metal z jednej strony niezależnie od tego, co się pod nim kręci.
+   */
+  private drawRing(center: number, radius: number, width: number): void {
+    const shades = ringShades(this.ringTint);
+    const glowWidth = Math.max(4, width * 1.6);
+    this.ringGlow.clear();
+    for (const [extra, alpha] of [
+      [glowWidth * 1.6, 0.1],
+      [glowWidth, 0.16],
+      [glowWidth * 0.5, 0.22],
+    ] as const) {
+      this.ringGlow
+        .circle(center, center, radius)
+        .stroke({ color: this.ringTint, width: width + extra, alpha });
+    }
+
+    this.ringWave.clear();
+    this.ringWave.visible = this.ringMood === 'hostile';
+    if (this.ringWave.visible) {
+      this.ringWave
+        .circle(0, 0, radius + width / 2)
+        .stroke({ color: this.ringTint, width: Math.max(1.5, width * 0.45), alpha: 1 });
+      this.ringWave.position.set(center, center);
+    }
+
+    // Gradient: łuki w kolejnych odcieniach, obracane jako całość — taniej
+    // niż przerysowywać pas co klatkę, a Pixi v8 nie ma gradientu stożkowego.
+    this.ringSweep.clear();
+    const step = (Math.PI * 2) / RING_GRADIENT_STEPS;
+    for (let i = 0; i < RING_GRADIENT_STEPS; i += 1) {
+      const a = i * step;
+      const t = ringGradientAt(a + step / 2);
+      const color =
+        t < 0.5
+          ? mixColor(shades.shadow, shades.base, t * 2)
+          : mixColor(shades.base, shades.light, (t - 0.5) * 2);
+      // `moveTo` przed łukiem (pułapka z `drawHpArc`) i zakładka o włos,
+      // inaczej między łukami prześwitują szwy.
+      this.ringSweep
+        .moveTo(Math.cos(a) * radius, Math.sin(a) * radius)
+        .arc(0, 0, radius, a, a + step + 0.004)
+        .stroke({ color, width, alpha: 1, cap: 'butt' });
+    }
+    // Nacięcia — krótkie ciemne kreski w poprzek pasa, kręcą się z gradientem.
+    const notch = Math.max(1, width * 0.22);
+    for (let i = 0; i < RING_NOTCHES; i += 1) {
+      const a = (i / RING_NOTCHES) * Math.PI * 2;
+      const c = Math.cos(a);
+      const s = Math.sin(a);
+      this.ringSweep
+        .moveTo(c * (radius - width / 2), s * (radius - width / 2))
+        .lineTo(c * (radius + width / 2), s * (radius + width / 2))
+        .stroke({ color: shades.shadow, width: notch, alpha: 0.9, cap: 'butt' });
+    }
+    this.ringSweep.position.set(center, center);
+
+    // Faza: ciemne krawędzie po obu stronach pasa i blik od lewego górnego rogu.
+    const edge = Math.max(0.75, width * 0.14);
+    const glint = -Math.PI * 0.75;
+    const span = Math.PI * 0.32;
+    const glintRadius = radius - width * 0.18;
+    this.ring
+      .clear()
+      .circle(center, center, radius - width / 2)
+      .stroke({ color: 0x05070d, width: edge, alpha: 0.75 })
+      .circle(center, center, radius + width / 2)
+      .stroke({ color: 0x05070d, width: edge, alpha: 0.75 })
+      .moveTo(
+        center + Math.cos(glint - span) * glintRadius,
+        center + Math.sin(glint - span) * glintRadius,
+      )
+      .arc(center, center, glintRadius, glint - span, glint + span)
+      .stroke({ color: 0xffffff, width: Math.max(0.75, width * 0.22), alpha: 0.4, cap: 'round' });
+  }
+
+  /** Błysk pierścienia: rana na czerwono, leczenie na zielono, postawa nowym kolorem. */
+  private startFlash(center: number, radius: number, width: number, color: number): void {
+    this.ringFlash
+      .clear()
+      .circle(0, 0, radius)
+      .stroke({ color, width: width * 2.2, alpha: 0.45 })
+      .circle(0, 0, radius)
+      .stroke({ color: mixColor(color, 0xffffff, 0.6), width, alpha: 1 });
+    this.ringFlash.position.set(center, center);
+    this.ringFlash.alpha = 0;
+    this.flashStart = performance.now();
+  }
+
+  /**
+   * Jedna klatka żywej obwódki — z zegara renderera, jak tętno tury.
+   *
+   * Przy `prefers-reduced-motion` i na figurze martwej pierścień stoi, ale
+   * z gradientem: wygląda tak samo, tylko się nie rusza.
+   */
+  animateRing(nowMs: number, reducedMotion: boolean): void {
+    const mood: RingMood = reducedMotion ? 'still' : this.ringMood;
+    this.ringSweep.rotation = ringSpinAngle(mood, nowMs, this.ringSeedValue);
+    const pulse = ringPulse(mood, nowMs, this.ringSeedValue);
+    this.ringGlow.alpha = mood === 'hostile' ? 0.7 + 0.6 * pulse : 0.8;
+    if (this.ringWave.visible) {
+      if (mood === 'hostile') {
+        const p = (((nowMs / RING_WAVE_PERIOD_MS + this.ringSeedValue) % 1) + 1) % 1;
+        const base = this.ownerRingRadius + this.ownerRingWidth / 2;
+        this.ringWave.scale.set(1 + (RING_WAVE_REACH * this.extentPx * p) / Math.max(1, base));
+        this.ringWave.alpha = 0.45 * (1 - p) ** 1.5;
+      } else {
+        this.ringWave.alpha = 0;
+      }
+    }
+    if (this.flashStart >= 0) {
+      const frame = ringFlashFrame(nowMs - this.flashStart);
+      if (frame === null) {
+        this.flashStart = -1;
+        this.ringFlash.alpha = 0;
+      } else {
+        this.ringFlash.alpha = frame.alpha;
+        this.ringFlash.scale.set(reducedMotion ? 1 : frame.scale);
+      }
+    }
   }
 
   private drawGround(center: number, radius: number, condition: TokenCondition): void {

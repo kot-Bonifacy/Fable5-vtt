@@ -65,7 +65,9 @@ describe('żaden okrąg nie wchodzi na portret', () => {
     for (const extent of GRIDS) {
       const ringInner = ownerRingRadius(extent) - ownerRingWidth(extent, false) / 2;
       expect(ringInner, `kratka ${extent}px`).toBeCloseTo(portraitRadius(extent), 6);
-      expect(ownerRingWidth(extent, false)).toBe(RING_WIDTH);
+      // Od 26.11 pas bez PW jest tak gruby jak z PW — inaczej żywa obwódka ginie.
+      expect(ownerRingWidth(extent, false)).toBe(ownerRingWidth(extent, true));
+      expect(ownerRingWidth(extent, false)).toBeGreaterThanOrEqual(RING_WIDTH);
     }
   });
 
@@ -131,7 +133,10 @@ describe('nakładki liczą się od brzegu oprawy, nie od kratki', () => {
 describe('oprawa figury', () => {
   it('bez PW kończy się na zewnętrznej krawędzi obwódki', () => {
     for (const extent of GRIDS) {
-      expect(furnitureRadius(extent, false)).toBeCloseTo(extent / 2 + RING_WIDTH, 6);
+      expect(furnitureRadius(extent, false)).toBeCloseTo(
+        extent / 2 + ownerRingWidth(extent, false),
+        6,
+      );
     }
   });
 
