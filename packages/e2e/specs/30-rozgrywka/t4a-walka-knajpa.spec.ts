@@ -543,7 +543,6 @@ test.describe.serial('T4a: walka pierwsza w „Knajpie” — inicjatywa i pierw
     scriptDice([7]);
     const before = lastMessageId();
     await call.getByRole('button', { name: 'Rzuć' }).click();
-    await page.locator('.dialog').last().getByRole('button', { name: 'Weź kubek' }).click();
     const rolled = await rollAndWait(ola, before, 'Wezwanie: Percepcja');
     expect(rollById(rolled).total).toBe(18);
     await expect(call).toContainText(/Zdane/);

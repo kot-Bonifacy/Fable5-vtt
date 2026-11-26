@@ -5,10 +5,12 @@ import {
   MAX_GESTURE_STRENGTH,
   ROLE_GM,
   checkCallTargetText,
+  cpredInjuryModifiers,
   cpredRollTakesLuck,
   cpredSheetInitiative,
   formatRollNotation,
   parseChatInput,
+  planCpredRoll,
 } from '@vtt/shared';
 import { playFunRoll, sweepDice } from '../dice3d.js';
 import { useCupNotification } from '../cup-notification.js';
@@ -180,10 +182,10 @@ type CupMode =
   /** Rzut Interfejsu w Sieci (14.11, MG): zdolność, atak, Ślizg, Skaner. */
   | { kind: 'net'; pending: PendingNet }
   /**
-   * Wezwanie MG czekające na tego gracza (etap 32). Kubek stoi wtedy pusty,
-   * ale **woła**: chwyt otwiera okno rzutu zamiast potrząsania, bo Szczęście
-   * deklaruje się przed rzutem, a nie po nim. Drugi chwyt — już z załadowanym
-   * Testem — rzuca naprawdę.
+   * Wezwanie MG czekające na tego gracza (etap 32). Od 25.11 (MG) bez okna
+   * rzutu: chwyt od razu potrząsa, Szczęście nastawia się w menu kubka przed
+   * chwytem (jak przy ataku i Wyścigu), a suma stoi na etykiecie kubka.
+   * Modyfikator i widoczność i tak wybrał MG.
    */
   | { kind: 'call'; messageId: number; entry: CheckCallEntry }
   /**
@@ -224,7 +226,7 @@ function luckSheetOf(mode: CupMode): string | null {
     case 'dodge':
       return mode.call.pending.characterId;
     case 'call':
-      return isChaseRaceCall(mode.entry) ? mode.entry.characterId : null;
+      return mode.entry.characterId;
     default:
       return null;
   }
@@ -234,7 +236,6 @@ function luckSheetOf(mode: CupMode): string | null {
 function luckOffReason(mode: CupMode, luckSheet: string | null, luckPool: number): string | null {
   if (luckSheet) return luckPool > 0 ? null : 'Pula Szczęścia tej postaci jest pusta.';
   if (mode.kind === 'fun') return 'Najpierw załaduj rzut.';
-  if (mode.kind === 'call') return 'Szczęście wybierzesz w oknie rzutu po chwyceniu kubka.';
   return 'Ten rzut nie przyjmuje Szczęścia.';
 }
 
@@ -274,17 +275,39 @@ function sheetLabel(pending: PendingRoll, luck: number): string {
 }
 
 /**
- * Otwiera okno rzutu na wezwanie — jedna droga dla kubka i dla karty czatu,
- * żeby podgląd, Szczęście i widoczność wyglądały tak samo z obu stron.
+ * Plan Testu z wezwania dla karty wezwanego — ta sama czysta funkcja co na
+ * serwerze, z płaskimi karami ran karty (jak dawniej okno rzutu). Bez
+ * Szczęścia: to dolicza się z licznika kubka w chwili rzutu.
  */
-export function openCallDialog(messageId: number, entry: CheckCallEntry): void {
-  const request = entry.system as unknown as CpredRollRequest;
-  useRollStore.getState().openDialog({
+function planCall(entry: CheckCallEntry) {
+  const { characters, registry } = useCharacterStore.getState();
+  const character = characters[entry.characterId];
+  if (!character) return null;
+  const planned = planCpredRoll(character.data, registry, callRequest(entry, 0), {
+    modifiers: cpredInjuryModifiers(character.data.criticalInjuries).map((wound) => ({
+      label: wound.label,
+      value: wound.value,
+      kind: 'situational' as const,
+    })),
+  });
+  return planned.ok ? planned.plan : null;
+}
+
+/**
+ * Ładuje Test z wezwania na kubek — przycisk „Rzuć” karty w czacie i kubek
+ * po czynności, która wezwanie wystawiła. Od 25.11 (MG) bez okna rzutu:
+ * modyfikator i widoczność wybrał MG, Szczęście jest w menu kubka.
+ */
+export function loadCallCup(messageId: number, entry: CheckCallEntry): void {
+  const request = callRequest(entry, 0);
+  const plan = planCall(entry);
+  if (!plan) return;
+  useRollStore.getState().loadCup({
     characterId: entry.characterId,
     characterName: entry.characterName,
-    kind: request?.kind === 'stat' ? 'stat' : 'skill',
-    ...(request?.skillId ? { skillId: request.skillId } : {}),
-    ...(request?.statId ? { statId: request.statId } : {}),
+    kind: request.kind,
+    ...(request.skillId ? { skillId: request.skillId } : {}),
+    ...(request.statId ? { statId: request.statId } : {}),
     call: {
       messageId,
       visibility: entry.visibility,
@@ -295,6 +318,10 @@ export function openCallDialog(messageId: number, entry: CheckCallEntry): void {
       ...(entry.modifier !== undefined ? { modifier: entry.modifier } : {}),
       calledByName: entry.calledByName,
     },
+    request,
+    visibility: entry.visibility,
+    title: plan.title,
+    modifierTotal: plan.modifierTotal,
   });
 }
 
@@ -307,8 +334,8 @@ export function isChaseRaceCall(entry: Pick<CheckCallEntry, 'system'>): boolean 
   return typeof entry.system === 'object' && entry.system !== null && 'chaseRace' in entry.system;
 }
 
-/** Rzut na wezwanie Wyścigu — to samo żądanie, które zbudowałoby okno rzutu. */
-function raceCallRequest(entry: CheckCallEntry, luck: number): CpredRollRequest {
+/** Rzut na wezwanie (Test albo Wyścig) z danym Szczęściem. */
+function callRequest(entry: CheckCallEntry, luck: number): CpredRollRequest {
   const request = entry.system as unknown as CpredRollRequest;
   return {
     kind: request.kind === 'stat' ? 'stat' : 'skill',
@@ -319,13 +346,19 @@ function raceCallRequest(entry: CheckCallEntry, luck: number): CpredRollRequest 
   };
 }
 
-/** Etykieta czekającego wezwania, np. `Wezwanie: Percepcja (INT) · PT 15`. */
-function callLabel(entry: CheckCallEntry): string {
+/**
+ * Etykieta czekającego wezwania, np. `Wezwanie: Percepcja (INT) +11 · PT 15`.
+ * Suma z Szczęściem z licznika kubka — tak jak na kubku załadowanym z karty.
+ */
+function callLabel(entry: CheckCallEntry, luck = 0): string {
   // Wyścig nie ma progu — tylko słaby kierowca rzuca też na PT 10 (panowanie nad autem).
   if (isChaseRaceCall(entry)) {
     return `Wyścig: ${entry.rollLabel}${entry.dv !== undefined ? ` · PT ${entry.dv}` : ''}`;
   }
-  return `Wezwanie: ${entry.rollLabel} · ${checkCallTargetText(entry)}`;
+  const total = planCall(entry)?.modifierTotal;
+  const bonus =
+    total === undefined ? '' : ` ${total + luck < 0 ? '−' : '+'}${Math.abs(total + luck)}`;
+  return `Wezwanie: ${entry.rollLabel}${bonus} · ${checkCallTargetText(entry)}`;
 }
 
 /**
@@ -652,14 +685,14 @@ export function DiceCup() {
             loaded.call?.messageId,
           );
         });
-      } else if (current.kind === 'call' && isChaseRaceCall(current.entry)) {
+      } else if (current.kind === 'call') {
         const { entry, messageId } = current;
         lastFunNotation = '1d10';
         useRollStore.getState().clearCup();
         void digestSamples(samples).then((entropy) => {
           sendCharacterRoll(
             entry.characterId,
-            raceCallRequest(entry, luck),
+            callRequest(entry, luck),
             entry.visibility,
             { entropy, strength, toss },
             undefined,
@@ -869,13 +902,6 @@ export function DiceCup() {
       setMoving(true);
       return;
     }
-    // Kubek z wezwaniem nie potrząsa się od razu: najpierw okno rzutu, w którym
-    // gracz widzi rozbicie i decyduje o Szczęściu. Dopiero „Weź kubek" ładuje
-    // Test i drugi chwyt jest tym prawdziwym (ta sama droga, co rzut z karty).
-    if (mode.kind === 'call' && !isChaseRaceCall(mode.entry)) {
-      openCallDialog(mode.messageId, mode.entry);
-      return;
-    }
     // Grabbing the cup scoops any dice still tumbling back into it.
     sweepDice();
     samplesRef.current = [{ x: e.clientX, y: e.clientY, t: performance.now() }];
@@ -920,7 +946,7 @@ export function DiceCup() {
     mode.kind === 'call'
       ? isChaseRaceCall(mode.entry)
         ? `Wyścig! Potrząśnij i rzuć: ${mode.entry.characterName} — ${mode.entry.rollLabel} · Szczęście w menu kubka (prawy przycisk)`
-        : `Wezwanie od ${mode.entry.calledByName}: ${callLabel(mode.entry)} — kliknij, żeby wziąć kubek`
+        : `Wezwanie od ${mode.entry.calledByName}: ${mode.entry.characterName} — ${callLabel(mode.entry, luck)} · Potrząśnij i rzuć · Szczęście w menu kubka (prawy przycisk)`
       : mode.kind === 'dodge'
         ? `Atak na ${mode.call.defenderName}! Potrząśnij i rzuć ${
             mode.call.area === 'blast' ? 'Odskok' : 'Unik'
@@ -993,7 +1019,9 @@ export function DiceCup() {
           </svg>
           {luck > 0 && <span className="dice-cup-luck-badge">+{luck}</span>}
         </span>
-        {mode.kind === 'call' && <span className="dice-cup-label">{callLabel(mode.entry)}</span>}
+        {mode.kind === 'call' && (
+          <span className="dice-cup-label">{callLabel(mode.entry, luck)}</span>
+        )}
         {mode.kind === 'roll' && (
           <span className="dice-cup-label">{displayDiceNotation(mode.notation)}</span>
         )}

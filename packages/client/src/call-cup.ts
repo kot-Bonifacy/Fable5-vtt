@@ -1,5 +1,5 @@
 import type { ChatMessageView } from '@vtt/shared';
-import { openCallDialog } from './components/DiceCup.js';
+import { loadCallCup } from './components/DiceCup.js';
 import { useChatStore } from './stores/chatStore.js';
 
 /**
@@ -17,7 +17,7 @@ export function takeCallCup(messageId: number): void {
   };
   const launch = (message: ChatMessageView | undefined): boolean => {
     if (!message?.check) return false;
-    openCallDialog(message.id, message.check);
+    loadCallCup(message.id, message.check);
     return true;
   };
   if (launch(find())) return;

@@ -14,7 +14,8 @@ import {
 } from '../../fixtures/walka.ts';
 import { scriptDice } from '../../instance/instance.ts';
 
-const SHOTS = 'C:/Users/pawel/AppData/Local/Temp/claude/ca83eaeb1d0197b4/65dab242-3622-430f-9cfc-940c9351e08f/scratchpad/';
+const SHOTS =
+  'C:/Users/pawel/AppData/Local/Temp/claude/ca83eaeb1d0197b4/65dab242-3622-430f-9cfc-940c9351e08f/scratchpad/';
 
 test.describe.serial('oględziny kubka (Firefox, tymczasowe)', () => {
   let mg: Actor;
@@ -50,8 +51,7 @@ test.describe.serial('oględziny kubka (Firefox, tymczasowe)', () => {
     await marek.page.mouse.move(x, y, { steps: 8 });
     await marek.page.mouse.up();
   };
-  const shot = (name: string) =>
-    marek.page.screenshot({ path: `${SHOTS}${name}.png` });
+  const shot = (name: string) => marek.page.screenshot({ path: `${SHOTS}${name}.png` });
   const call = async () => {
     const called = await emitAck<{ messageId: number }>(await mg.socket(), 'check:call', {
       characterId: characterRow('Kowal').id,
@@ -93,9 +93,7 @@ test.describe.serial('oględziny kubka (Firefox, tymczasowe)', () => {
     const dodge = menu().getByLabel('Unik i Odskok automatycznie');
     await expect(dodge).toBeChecked();
     await dodge.uncheck();
-    await expect
-      .poll(() => sheet<{ autoDodge?: boolean }>('Kowal').autoDodge)
-      .toBe(false);
+    await expect.poll(() => sheet<{ autoDodge?: boolean }>('Kowal').autoDodge).toBe(false);
     await expect(menu()).toBeVisible();
 
     // Esc zamyka samo menu.
@@ -107,9 +105,11 @@ test.describe.serial('oględziny kubka (Firefox, tymczasowe)', () => {
     await dragTo(800, 300);
     await expect(cup()).not.toHaveClass(/dice-cup--moved/);
 
-    // Odblokowany: wezwanie nie otwiera okna, lewy przycisk tylko przesuwa.
+    // Odblokowany: lewy przycisk tylko przesuwa, wezwanie nie leci.
     await openMenu();
-    await menu().getByRole('menuitem', { name: /Odblokuj/ }).click();
+    await menu()
+      .getByRole('menuitem', { name: /Odblokuj/ })
+      .click();
     await expect(cup()).toHaveClass(/dice-cup--unlocked/);
     await call();
     await dragTo(500, 300);
@@ -130,21 +130,30 @@ test.describe.serial('oględziny kubka (Firefox, tymczasowe)', () => {
     expect(Math.abs(back.x - moved.x)).toBeLessThan(3);
     await expect(cup()).toHaveClass(/dice-cup--call/);
 
-    // Zablokowany: chwyt znów woła okno, Szczęście dalej w menu.
+    // Zablokowany: wezwanie bez okna rzutu (25.11) — suma na etykiecie,
+    // a „Rzuć” z karty w czacie ładuje Test prosto na kubek.
     await openMenu();
-    await menu().getByRole('menuitem', { name: /Zablokuj/ }).click();
+    await menu()
+      .getByRole('menuitem', { name: /Zablokuj/ })
+      .click();
     await expect(cup()).not.toHaveClass(/dice-cup--unlocked/);
+    await expect(cup().locator('.dice-cup-label')).toHaveText(/Wezwanie: .* [+−]\d+ · PT 13/);
     const before = sheet<{ luckCurrent: number }>('Kowal').luckCurrent;
     test.info().annotations.push({ type: 'pula', description: String(before) });
-    await page.mouse.move(moved.x, moved.y);
-    await page.mouse.down();
-    await page.mouse.up();
-    await page.locator('.dialog').last().getByRole('button', { name: 'Weź kubek' }).click();
+    await page.getByRole('button', { name: /^Czat/ }).first().click();
+    await page
+      .locator('.chat-message.chat-check')
+      .last()
+      .getByRole('button', { name: 'Rzuć' })
+      .click();
+    await expect(page.locator('.dialog')).toHaveCount(0);
     await expect(cup()).toHaveClass(/dice-cup--sheet/);
 
     // Prawa połowa ekranu: etykieta w lewo, ikona zostaje.
     await openMenu();
-    await menu().getByRole('menuitem', { name: /Odblokuj/ }).click();
+    await menu()
+      .getByRole('menuitem', { name: /Odblokuj/ })
+      .click();
     await dragTo(1300, 400);
     await expect(cup()).toHaveClass(/dice-cup--label-left/);
     const right = await circle();
@@ -161,17 +170,22 @@ test.describe.serial('oględziny kubka (Firefox, tymczasowe)', () => {
     await expect(menu()).toHaveCount(0);
     await expect(cup()).toHaveClass(/dice-cup--sheet/); // Esc nie odłożył rzutu.
     await openMenu();
-    await menu().getByRole('menuitem', { name: /Zablokuj/ }).click();
+    await menu()
+      .getByRole('menuitem', { name: /Zablokuj/ })
+      .click();
 
     // Karta postaci pod kubkiem: kubek jest nad oknem.
     const region = await openSheet(marek, 'Kowal');
     const sheetBox = await region.boundingBox();
     test.info().annotations.push({ type: 'karta', description: JSON.stringify(sheetBox) });
     await shot('04-kubek-i-karta');
-    const onTop = await page.evaluate(({ x, y }) => {
-      const element = document.elementFromPoint(x, y);
-      return element?.closest('.dice-cup') !== null;
-    }, await circle());
+    const onTop = await page.evaluate(
+      ({ x, y }) => {
+        const element = document.elementFromPoint(x, y);
+        return element?.closest('.dice-cup') !== null;
+      },
+      await circle(),
+    );
     expect(onTop).toBe(true);
     await closeSheet(page);
 
@@ -182,9 +196,7 @@ test.describe.serial('oględziny kubka (Firefox, tymczasowe)', () => {
     const roll = rollById(id);
     test.info().annotations.push({ type: 'rzut', description: JSON.stringify(roll) });
     expect(JSON.stringify(roll.breakdown)).toContain('Szczęści');
-    await expect
-      .poll(() => sheet<{ luckCurrent: number }>('Kowal').luckCurrent)
-      .toBe(before - 2);
+    await expect.poll(() => sheet<{ luckCurrent: number }>('Kowal').luckCurrent).toBe(before - 2);
     await expect(page.locator('.dice-cup-luck-badge')).toHaveCount(0);
 
     // Odświeżenie: pozycja zostaje, blokada wraca.
@@ -198,15 +210,15 @@ test.describe.serial('oględziny kubka (Firefox, tymczasowe)', () => {
 
     // Mniejsze okno sprowadza kubek na ekran.
     await page.setViewportSize({ width: 900, height: 600 });
-    await expect
-      .poll(async () => (await circle()).x)
-      .toBeLessThan(900);
+    await expect.poll(async () => (await circle()).x).toBeLessThan(900);
     await shot('05-male-okno');
     await page.setViewportSize({ width: 1920, height: 1080 });
 
     // Powrót do rogu oddaje rezerwę panelu.
     await openMenu();
-    await menu().getByRole('menuitem', { name: /Wróć do rogu/ }).click();
+    await menu()
+      .getByRole('menuitem', { name: /Wróć do rogu/ })
+      .click();
     await expect(cup()).not.toHaveClass(/dice-cup--moved/);
     const home = await circle();
     expect(home.x).toBeLessThan(start.x + 3);

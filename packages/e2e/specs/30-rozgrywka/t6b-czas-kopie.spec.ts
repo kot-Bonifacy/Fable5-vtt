@@ -267,7 +267,6 @@ test.describe.serial('T6b: czas, kronika, eksport, kopie', () => {
       .last()
       .getByRole('button', { name: 'Rzuć' })
       .click();
-    await marek.page.locator('.dialog').last().getByRole('button', { name: 'Weź kubek' }).click();
     scriptDice([5]);
     const mark = lastMessageId();
     const id = await rollAndWait(marek, mark, 'Wezwanie: Broń krótka');

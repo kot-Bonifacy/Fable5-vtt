@@ -764,7 +764,6 @@ test.describe.serial('T4b: walka pierwsza w „Knajpie” — rany, granat, zwar
     scriptDice([6]);
     const before = lastMessageId();
     await call.getByRole('button', { name: 'Rzuć' }).click();
-    await ola.page.locator('.dialog').last().getByRole('button', { name: 'Weź kubek' }).click();
     const rolled = await rollAndWait(ola, before, 'Wezwanie: Atletyka');
     const roll = rollById(rolled);
     test.info().annotations.push({ type: 'wezwanie Oli', description: JSON.stringify(roll) });

@@ -445,7 +445,6 @@ test.describe.serial('T7a odporność: walka pod złą siecią i restart serwera
     scriptDice([6]);
     const before = lastMessageId();
     await callCard(marek.page, first).getByRole('button', { name: 'Rzuć' }).click();
-    await marek.page.locator('.dialog').last().getByRole('button', { name: 'Weź kubek' }).click();
     await rollAndWait(marek, before, 'Wezwanie: Percepcja');
     await expect(callCard(second, first)).toContainText(/Zdane|Niezdane|Porażka/, {
       timeout: 30_000,
@@ -459,7 +458,6 @@ test.describe.serial('T7a odporność: walka pod złą siecią i restart serwera
     for (const page of [marek.page, second]) {
       await expect(callCard(page, race).getByRole('button', { name: 'Rzuć' })).toBeVisible();
       await callCard(page, race).getByRole('button', { name: 'Rzuć' }).click();
-      await page.locator('.dialog').last().getByRole('button', { name: 'Weź kubek' }).click();
     }
     scriptDice([5, 5]);
     await Promise.all([shakeCup(marek.page), shakeCup(second)]);

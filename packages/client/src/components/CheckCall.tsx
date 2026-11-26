@@ -4,7 +4,7 @@ import { cancelCheck, checkCallErrorText } from '../socket.js';
 import { useAuthStore } from '../stores/authStore.js';
 import { noteAck } from '../notices.js';
 import { useRollStore } from '../stores/rollStore.js';
-import { openCallDialog } from './DiceCup.js';
+import { loadCallCup } from './DiceCup.js';
 
 /**
  * Karta wezwania do Testu (etap 32) — MG prosi jedną postać o rzut.
@@ -43,7 +43,7 @@ export function CheckCallRow({
   const mayRoll = mayAnswerCheckCall(entry, userId, isGm);
 
   function takeCup() {
-    openCallDialog(message.id, entry);
+    loadCallCup(message.id, entry);
   }
 
   async function withdraw() {

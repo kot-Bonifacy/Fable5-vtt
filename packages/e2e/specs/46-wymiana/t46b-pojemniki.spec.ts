@@ -161,7 +161,6 @@ test.describe.serial('T46b pojemniki na scenie', () => {
   async function rollLock(actor: Actor, faces: number[]) {
     scriptDice(faces);
     const before = lastMessageId();
-    await actor.page.locator('.dialog').last().getByRole('button', { name: 'Weź kubek' }).click();
     await shakeCup(actor.page);
     await expect
       .poll(() => messageAfter(before, 'Wezwanie: Otwieranie zamków')?.id ?? 0, {

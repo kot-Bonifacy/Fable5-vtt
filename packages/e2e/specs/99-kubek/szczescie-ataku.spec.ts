@@ -79,7 +79,9 @@ test.describe.serial('Szczęście z menu kubka przed atakiem (Firefox, tymczasow
     const before = lastMessageId();
     const id = await rollAndWait(marek, before, TITLE);
     const roll = rollById(id);
-    test.info().annotations.push({ type: `strzał (kość ${face})`, description: JSON.stringify(roll) });
+    test
+      .info()
+      .annotations.push({ type: `strzał (kość ${face})`, description: JSON.stringify(roll) });
     return roll;
   };
 
@@ -87,7 +89,10 @@ test.describe.serial('Szczęście z menu kubka przed atakiem (Firefox, tymczasow
     test.setTimeout(3 * 60_000);
     const page = marek.page;
     await clickOnMap(page, tokenCentre(token('Kowal'), cell));
-    const slot = page.getByRole('complementary', { name: 'Panel aktywnej postaci' }).locator('.hud-slot').first();
+    const slot = page
+      .getByRole('complementary', { name: 'Panel aktywnej postaci' })
+      .locator('.hud-slot')
+      .first();
     await page.waitForTimeout(500);
     if (!(await page.locator('.hud-armed').isVisible())) await slot.click();
     await page.screenshot({ path: `${SHOTS}atak-po-slocie.png` });
@@ -100,7 +105,9 @@ test.describe.serial('Szczęście z menu kubka przed atakiem (Firefox, tymczasow
     expect(probe.total).toBe(5 + mod);
     // Kość, przy której suma bez Szczęścia równa się PT — remis wygrywa obrońca.
     const face = dv - mod;
-    test.info().annotations.push({ type: 'PT / mod / kość', description: `${dv} / ${mod} / ${face}` });
+    test
+      .info()
+      .annotations.push({ type: 'PT / mod / kość', description: `${dv} / ${mod} / ${face}` });
     expect(face, 'kość z przedziału 2–9 (bez krytyka i pecha)').toBeGreaterThanOrEqual(2);
     expect(face).toBeLessThanOrEqual(9);
 
@@ -120,7 +127,9 @@ test.describe.serial('Szczęście z menu kubka przed atakiem (Firefox, tymczasow
     expect(hit.total).toBe(dv + 2);
     expect(hit.attack?.hit).toBe(true);
     expect(hit.breakdown).toEqual(
-      expect.arrayContaining([expect.objectContaining({ value: 2, label: expect.stringMatching(/Szczęści/) })]),
+      expect.arrayContaining([
+        expect.objectContaining({ value: 2, label: expect.stringMatching(/Szczęści/) }),
+      ]),
     );
     await expect
       .poll(() => sheet<{ luckCurrent: number }>('Kowal').luckCurrent)
