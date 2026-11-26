@@ -258,6 +258,37 @@ describe('konto właściciela z .env', () => {
   });
 });
 
+describe('tablica „Jak działa VTT” (etap 74a)', () => {
+  it('nowy MG ją dostaje, właściciel nie, a zamknięcie zdejmuje ją z konta', async () => {
+    const owner = (await login('MG', GM_PASSWORD)).json() as AuthState;
+    expect(owner.user.introPending).toBeUndefined();
+
+    const { cookie, state } = await registerGm('nowicjusz');
+    expect(state.user.introPending).toBe(true);
+
+    const seen = await built.app.inject({
+      method: 'POST',
+      url: '/api/auth/intro-seen',
+      headers: { cookie },
+    });
+    expect(seen.json()).toEqual({ ok: true, changed: true });
+    const me = await built.app.inject({ method: 'GET', url: '/api/auth/me', headers: { cookie } });
+    expect((me.json() as AuthState).user.introPending).toBeUndefined();
+
+    const again = await built.app.inject({
+      method: 'POST',
+      url: '/api/auth/intro-seen',
+      headers: { cookie },
+    });
+    expect(again.json()).toEqual({ ok: true, changed: false });
+  });
+
+  it('bez logowania odmawia', async () => {
+    const res = await built.app.inject({ method: 'POST', url: '/api/auth/intro-seen' });
+    expect(res.statusCode).toBe(401);
+  });
+});
+
 describe('rejestracja', () => {
   it('mówi, że jest otwarta', async () => {
     const res = await built.app.inject({ method: 'GET', url: '/api/auth/config' });

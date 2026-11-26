@@ -326,9 +326,154 @@
   font-weight: 600;
 }
 
-.shortcuts-intro span {
+.shortcuts-intro > span {
   color: var(--text-dim);
   font-weight: 400;
+}
+
+.shortcuts-intro {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.shortcuts-intro .small-button {
+  margin-left: auto;
+  flex: none;
+}
+
+/* Tablica „Jak działa VTT” (etap 74a) — pierwsze wejście nowego MG. */
+.intro-window {
+  width: min(560px, calc(100vw - 24px));
+  max-height: min(86vh, 820px);
+  z-index: 345;
+}
+
+.intro-body {
+  display: grid;
+  gap: 0.7rem;
+  line-height: 1.45;
+  font-size: 0.9rem;
+}
+
+.intro-body p,
+.intro-body h3 {
+  margin: 0;
+}
+
+.intro-beta {
+  flex: none;
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--warn);
+  border-radius: 999px;
+  color: var(--warn);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.intro-steps {
+  margin: 0;
+  padding-left: 1.3rem;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.intro-steps strong {
+  color: var(--accent);
+}
+
+.intro-note {
+  color: var(--text-dim);
+  font-size: 0.84rem;
+}
+
+.intro-beta-box {
+  padding: 0.55rem 0.7rem;
+  border-left: 3px solid var(--warn);
+  background: rgb(var(--warn-rgb) / 10%);
+}
+
+.intro-actions {
+  display: flex;
+  justify-content: flex-end;
+  /* Uchwyt zmiany rozmiaru siedzi w prawym dolnym rogu okna. */
+  padding-right: 1.1rem;
+}
+
+/* „Zgłoś błąd albo pomysł” (etap 74b). */
+.report-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.report-window {
+  width: min(460px, calc(100vw - 24px));
+  z-index: 345;
+}
+
+.report-body {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.report-kinds {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.report-text {
+  width: 100%;
+  min-height: 7rem;
+  resize: vertical;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.report-drop {
+  display: grid;
+  gap: 0.4rem;
+  justify-items: start;
+  padding: 0.6rem 0.7rem;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  font-size: 0.84rem;
+}
+
+.report-drop--over {
+  border-color: var(--accent);
+  background: rgb(var(--accent-rgb) / 8%);
+}
+
+.report-drop-hint {
+  color: var(--text-dim);
+  font-size: 0.78rem;
+}
+
+.report-pick {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.report-preview {
+  max-width: 100%;
+  max-height: 220px;
+  border: 1px solid var(--border);
+  object-fit: contain;
+}
+
+.report-actions {
+  display: flex;
+  justify-content: flex-end;
+  /* Uchwyt zmiany rozmiaru siedzi w prawym dolnym rogu okna. */
+  padding-right: 1.1rem;
 }
 
 .shortcuts-search {

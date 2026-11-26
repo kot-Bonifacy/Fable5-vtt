@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
 import type {
+  AdminReportView,
   AdminSessionsView,
   AdminSettingsView,
   AiStatus,
@@ -18,6 +19,7 @@ import { PasswordChange } from '../components/PasswordChange.js';
 import { AdminAccounts } from '../components/admin/AdminAccounts.js';
 import { AdminSessions } from '../components/admin/AdminSessions.js';
 import { AdminBackups } from '../components/admin/AdminBackups.js';
+import { AdminReports } from '../components/admin/AdminReports.js';
 
 /**
  * Panel administratora (etap 53). Konto `ADMIN` nie siada przy stole: zamiast
@@ -117,6 +119,7 @@ export function AdminPage() {
   const logout = useAuthStore((s) => s.logout);
   const [accounts, setAccounts] = useState<GmAccountView[] | null>(null);
   const [sessions, setSessions] = useState<AdminSessionsView | null>(null);
+  const [reports, setReports] = useState<AdminReportView[] | null>(null);
 
   const refresh = useCallback(() => {
     void apiGet<GmAccountView[]>('/api/admin/accounts')
@@ -124,6 +127,9 @@ export function AdminPage() {
       .catch(() => undefined);
     void apiGet<AdminSessionsView>('/api/admin/sessions')
       .then(setSessions)
+      .catch(() => undefined);
+    void apiGet<AdminReportView[]>('/api/admin/reports')
+      .then(setReports)
       .catch(() => undefined);
     void useOwnerAiStore.getState().load();
   }, []);
@@ -149,6 +155,7 @@ export function AdminPage() {
       </header>
 
       <AdminSessions view={sessions} onChanged={refresh} />
+      <AdminReports reports={reports} onChanged={refresh} />
       <AdminAccounts accounts={accounts} onChanged={refresh} />
 
       <section className="panel-card">

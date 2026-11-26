@@ -4,6 +4,7 @@ import { TurnModeSlot } from './CombatBar.js';
 import { ConnectionStatus } from './ConnectionStatus.js';
 import { SettingsButton } from './SettingsButton.js';
 import { ShortcutsButton } from './ShortcutsWindow.js';
+import { ReportButton } from './ReportWindow.js';
 import { SessionControl } from './SessionControl.js';
 import { useAuthStore } from '../stores/authStore.js';
 
@@ -44,6 +45,8 @@ export function TopBar() {
         {/* Etap 27d: ☀/☾ i ⌨ przeniosły się do okna ustawień — pasek nosi
             stan gry, a nie listę preferencji jednego użytkownika. */}
         <div className="top-bar-tools">
+          {/* Etap 74b: beta — zgłoszenie błędu albo pomysłu, MG i gracz. */}
+          <ReportButton />
           <ShortcutsButton />
           <SettingsButton />
         </div>

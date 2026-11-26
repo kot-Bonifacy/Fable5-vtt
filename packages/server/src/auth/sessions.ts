@@ -20,6 +20,7 @@ export function toSessionUser(user: User): SessionUser {
     owner: user.owner,
     login: user.login,
     ...(user.mustChangePassword ? { mustChangePassword: true } : {}),
+    ...(user.role === 'GM' && !user.introSeenAt ? { introPending: true } : {}),
   };
 }
 

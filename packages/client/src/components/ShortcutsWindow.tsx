@@ -5,6 +5,7 @@ import { useAuthStore } from '../stores/authStore.js';
 import { useHelpStore } from '../stores/helpStore.js';
 import { useWindowPlacement } from '../window-placement.js';
 import { WindowResizeGrip } from './WindowResizeGrip.js';
+import { IntroLink } from './IntroWindow.js';
 
 /**
  * Okno skrótów klawiszowych — `?` (etap 27f).
@@ -88,6 +89,7 @@ export function ShortcutsWindow() {
       <div className="shortcuts-toolbar">
         <p className="shortcuts-intro">
           Klawiatura i gesty myszy <span>• {isGm ? 'Mistrz Gry' : 'Gracz'}</span>
+          <IntroLink />
         </p>
         <label className="shortcuts-search">
           <span>Szukaj skrótu lub czynności</span>

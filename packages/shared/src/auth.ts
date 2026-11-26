@@ -40,6 +40,11 @@ export interface SessionUser {
    */
   mustChangePassword?: boolean;
   /**
+   * GM accounts only (stage 74a): the GM has never closed the „Jak działa VTT”
+   * board, so the table opens it by itself. Absent once seen.
+   */
+  introPending?: boolean;
+  /**
    * GM accounts only: the login, which the top bar shows as the GM's nick —
    * every GM sits at the table as „MG", so `name` says nothing there.
    * Optional because bot actors are built without it.

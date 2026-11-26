@@ -29,6 +29,8 @@ import { SettingsWindow } from './components/SettingsWindow.js';
 import { useSceneAmbience } from './components/SceneAmbience.js';
 import { useMusicPlayer } from './music-player.js';
 import { ShortcutsWindow } from './components/ShortcutsWindow.js';
+import { IntroWindow } from './components/IntroWindow.js';
+import { ReportWindow } from './components/ReportWindow.js';
 import { LoginPage } from './pages/LoginPage.js';
 import { JoinPage } from './pages/JoinPage.js';
 import { ResetPasswordPage } from './pages/ResetPasswordPage.js';
@@ -151,6 +153,8 @@ function GameView() {
       <ChaseWindow />
       <NpcCreateWindow />
       <ShortcutsWindow />
+      <IntroWindow />
+      <ReportWindow />
       <EvasionPrompt />
       <DiceCup />
       {!betweenSessions && <PartyWipe />}

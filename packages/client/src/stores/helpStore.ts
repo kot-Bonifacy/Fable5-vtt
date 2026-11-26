@@ -11,10 +11,20 @@ interface HelpState {
   open: boolean;
   setOpen: (open: boolean) => void;
   toggleOpen: () => void;
+  /** Tablica „Jak działa VTT” (etap 74a) — sama przy pierwszym wejściu MG, potem z okna skrótów. */
+  introOpen: boolean;
+  setIntroOpen: (open: boolean) => void;
+  /** Okno „Zgłoś błąd albo pomysł” (etap 74b) — z górnego paska. */
+  reportOpen: boolean;
+  setReportOpen: (open: boolean) => void;
 }
 
 export const useHelpStore = create<HelpState>((set, get) => ({
   open: false,
   setOpen: (open) => set({ open }),
   toggleOpen: () => set({ open: !get().open }),
+  introOpen: false,
+  setIntroOpen: (introOpen) => set({ introOpen }),
+  reportOpen: false,
+  setReportOpen: (reportOpen) => set({ reportOpen }),
 }));

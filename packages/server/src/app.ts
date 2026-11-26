@@ -20,6 +20,7 @@ import { backfillPortraitAssetsInBackground } from './portrait-backfill.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerJoinRoutes } from './routes/join.js';
 import { registerAdminRoutes } from './routes/admin.js';
+import { registerReportRoutes } from './routes/reports.js';
 import { registerAiAccessRoutes } from './routes/ai-access.js';
 import {
   registerCampaignDeleteRoute,
@@ -229,6 +230,8 @@ export async function buildApp(
   late.deps = realtime.deps;
   // Panel administratora (etap 53) kończy sesje tą samą drogą co MG — potrzebuje gniazd.
   registerAdminRoutes(app, ctx, realtime.deps);
+  // Zgłoszenia z górnego paska (74b) budzą panel administratora `admin:changed`.
+  registerReportRoutes(app, ctx, realtime.deps);
   // Wczytanie pliku wymiany (57a) rozgłasza nową kartę i listę scen.
   registerArchiveRoutes(app, ctx, realtime.deps);
   // „Usuń kampanię” (57b) wylogowuje gniazda jej graczy.

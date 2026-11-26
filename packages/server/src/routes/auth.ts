@@ -245,6 +245,20 @@ export function registerAuthRoutes(
     return { ok: true };
   });
 
+  /**
+   * Tablica „Jak działa VTT” zamknięta (etap 74a) — znacznik na koncie, nie
+   * w przeglądarce, żeby nowy laptop MG nie pokazał jej drugi raz. Raz
+   * postawiony zostaje; ponowne otwarcie z okna skrótów nic tu nie zmienia.
+   */
+  app.post('/api/auth/intro-seen', { preHandler: requireAuth }, async (request) => {
+    const user = request.user!;
+    const updated = await ctx.prisma.user.updateMany({
+      where: { id: user.id, introSeenAt: null },
+      data: { introSeenAt: new Date() },
+    });
+    return { ok: true, changed: updated.count > 0 };
+  });
+
   app.get('/api/auth/me', { preHandler: requireAuth }, async (request) => {
     const state: AuthState = {
       user: request.user!,

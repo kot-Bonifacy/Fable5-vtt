@@ -36,6 +36,8 @@ export async function ensureGmUser(
         login,
         role: ROLE_GM,
         owner: true,
+        // The owner wrote the table — the newcomer's board is not for them.
+        introSeenAt: new Date(),
         passwordHash: await hashPassword(config.gmPassword),
       },
     });

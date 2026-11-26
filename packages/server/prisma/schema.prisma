@@ -47,6 +47,10 @@ model User {
   /// admin's own first password from `.env`. Until it is changed the account
   /// gets nothing but the „set your own password” screen.
   mustChangePassword Boolean @default(false)
+  /// GM accounts only (stage 74a): when the GM closed the „Jak działa VTT”
+  /// board. Null = a GM who has never seen it — the board opens by itself.
+  /// Per account, not per browser: a new laptop must not show it again.
+  introSeenAt DateTime?
 
   sessions         Session[]
   memberships      CampaignMember[]
@@ -62,6 +66,29 @@ model User {
   passwordResets   PasswordReset[]
   gameSessions     GameSession[]    @relation("GameSessionGm")
   explorations     PlayerExploration[]
+}
+
+/// A bug report or an idea (stage 74b): anyone at the table sends it from the
+/// top bar, the admin reads it in their panel. Names are copied in, like the
+/// session log, so the row outlives a deleted account or campaign.
+model Report {
+  id           String   @id @default(cuid())
+  kind         String // "bug" | "idea"
+  status       String   @default("new") // "new" | "accepted" | "closed"
+  text         String
+  /// File name in `uploads/reports/` (served only through the admin route), or null.
+  screenshot   String?
+  /// Who sent it — kept as a plain id, no relation: deleting the account keeps the report.
+  userId       String?
+  authorName   String
+  authorRole   String
+  campaignName String?
+  /// JSON `ReportContext`: page, browser, window size, scene.
+  context      String   @default("{}")
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
 }
 
 /// The session log (stage 53): one row per „Rozpocznij sesję” … end. Names are

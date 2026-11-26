@@ -1113,3 +1113,46 @@ input[type='color'] {
   border-radius: 4px;
   cursor: pointer;
 }
+
+/* Zgłoszenia w panelu administratora (etap 74b). */
+.admin-reports .panel-card-header {
+  gap: 0.5rem;
+}
+
+.admin-reports-closed {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+.admin-report-list {
+  padding: 0;
+  margin: 0;
+}
+
+.admin-report--closed {
+  opacity: 0.65;
+}
+
+.admin-report-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.admin-report-shot img {
+  display: block;
+  max-width: min(100%, 420px);
+  max-height: 240px;
+  border: 1px solid var(--border);
+  object-fit: contain;
+}
+
+.admin-report-where {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--text-dim);
+}

@@ -1,6 +1,7 @@
 export * from './protocol.js';
 export * from './ai.js';
 export * from './admin.js';
+export * from './reports.js';
 export * from './ai-access.js';
 export * from './archive.js';
 export * from './auth.js';
