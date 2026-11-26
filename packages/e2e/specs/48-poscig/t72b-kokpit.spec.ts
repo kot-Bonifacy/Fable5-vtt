@@ -217,13 +217,13 @@ test.describe.serial('@szybkie T72b kokpit: grupa „Pojazd” w belce', () => {
     // Iskra jest słabym kierowcą (REF 7 + Prowadzenie 0), ale od 72c Test
     // zwykłej jazdy rzuca w Wyścigu na początku rundy, nie przy „Jedź”.
     await group.getByRole('button', { name: /^Jedź/ }).click();
-    // +50 mil/h (30 Ruchu) przy prędkości pościgu 20: (30 − 20) / 4 = 2,5 kratki w lewo.
+    // +50 mil/h (30 Ruchu) przy prędkości pościgu 20: (30 − 20) / 2 = 5 kratek w lewo.
     await expect
       .poll(async () => (await vehicle(ola, olaCar.id))?.moved, { timeout: 30_000 })
       .toBe(true);
     const moved = (await vehicle(ola, olaCar.id))!;
     expect(moved).toMatchObject({ speed: 30, lane: 0 });
-    expect(moved.x / grid).toBeCloseTo(14.3, 1);
+    expect(moved.x / grid).toBeCloseTo(11.8, 1);
     await expect(group.getByRole('button', { name: /^Gaz/ })).toHaveClass(/hud-slot--refused/);
     await expect(group).toContainText('150 mil/h · maks. 200');
     await group.screenshot({ path: test.info().outputPath('pojazd-po.png') });
@@ -237,24 +237,24 @@ test.describe.serial('@szybkie T72b kokpit: grupa „Pojazd” w belce', () => {
     await expect(group).toContainText('Wóz Maelstromu');
     await group.getByRole('button', { name: /^Hamulec/ }).click();
     await group.getByRole('button', { name: /^Jedź/ }).click();
-    // −100 mil/h: 20 → 0 Ruchu, (0 − 20) / 4 = 5 kratek w tył (w prawo).
+    // −100 mil/h: 20 → 0 Ruchu, (0 − 20) / 2 = 10 kratek w tył (w prawo).
     await expect.poll(async () => (await vehicle(mg, gangCar.id))?.moved).toBe(true);
     const moved = (await vehicle(mg, gangCar.id))!;
     expect(moved.speed).toBe(0);
-    expect(moved.x / grid).toBeCloseTo(10.8 + 5, 1);
+    expect(moved.x / grid).toBeCloseTo(10.8 + 10, 1);
   });
 
   test('runda 2: kadr wraca za autem Iskry, a przesunięcie trafia do sceny (Firefox)', async () => {
     dataOf(await emitAck(gm, 'combat:next', undefined));
     // Wyścig rundy 2 — MG pomija (72c).
     dataOf(await emitAck(gm, 'combat:next', undefined));
-    // Auto kadru ma 30 Ruchu, więc stoi znów na 16,8; kadr przesunął się o −2,5.
+    // Auto kadru ma 30 Ruchu, więc stoi znów na 16,8; kadr przesunął się o −5.
     await expect
       .poll(async () => ((await vehicle(ola, olaCar.id))?.x ?? 0) / grid)
       .toBeCloseTo(16.8, 1);
     const view = await chase(ola);
     expect(view.pursuitSpeed).toBe(30);
-    expect(view.shiftSq - shiftAfterRound1).toBeCloseTo(-2.5, 1);
+    expect(view.shiftSq - shiftAfterRound1).toBeCloseTo(-5, 1);
     const group = ola.page.getByTestId('hud-vehicle');
     await expect(group.getByRole('button', { name: /^Gaz/ })).not.toHaveClass(/hud-slot--refused/);
     await expect(group.getByRole('button', { name: /^Pas wyżej/ })).toHaveClass(

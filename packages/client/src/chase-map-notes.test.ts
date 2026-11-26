@@ -83,8 +83,8 @@ describe('chaseMapNotes — prędkość aut i prognoza przeszkód (72d2)', () =>
 
   it('przeszkoda na pasie auta: metry od zderzaka i rundy z prędkości auta', () => {
     // Przedni zderzak auta na x = 1250, przeszkoda od 1950 — 7 kratek = 14 m;
-    // Ruch 20 to 5 kratek na rundę, więc dojazd za 2 tury.
-    const viewer = car('a', 1000, 1000, { speed: 20 });
+    // Ruch 10 to 5 kratek na rundę, więc dojazd za 2 tury.
+    const viewer = car('a', 1000, 1000, { speed: 10 });
     const notes = chaseMapNotes(
       scene(20),
       [viewer],

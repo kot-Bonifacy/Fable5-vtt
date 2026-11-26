@@ -11,6 +11,7 @@ import type {
   VehicleDriveResult,
 } from '@vtt/shared';
 import {
+  CHASE_MOVE_PER_SQUARE,
   CPRED_ACTION_MOVE,
   CPRED_ACTION_NITRO,
   CPRED_STRAIGHT_MASTER,
@@ -93,7 +94,7 @@ import { emitSceneTokensToPlayers, emitTokensById } from './tokens.js';
  * Jazda w pościgu od etapu 72 (`docs/etapy/etap-72-poscig-kokpit.md`).
  *
  * Auto ma **prędkość trwającą między turami** i **pas ruchu**; rusza się raz
- * na rundę, **w turze swojego kierowcy**: o `(prędkość − prędkość pościgu) / 4`
+ * na rundę, **w turze swojego kierowcy**: o `(prędkość − prędkość pościgu) / CHASE_MOVE_PER_SQUARE`
  * kratek wzdłuż drogi (+ zryw z Wyścigu, + Nitro) i najwyżej o pas w poprzek
  * (`vehicle:drive`). Kierowca, który skończy turę bez „Jedź”, jedzie sam — bez
  * pedału i zmiany pasa (`chaseTurnEnd`). Auto bez tury (bez kierowcy w walce)
@@ -836,7 +837,7 @@ async function dropFromChase(
  * 4. auta bez tury (kierowcy nie ma w kolejce) jadą od razu — od rundy 2;
  *    cofające się na auto z kontrolą staje przed nim i czeka na wybór jego
  *    kierowcy (`chase:vehicle-answer`), na auto bez kontroli — zderzenie;
- * 5. przeszkody zbliżają się o drogę rundy (`prędkość pościgu / 4`);
+ * 5. przeszkody zbliżają się o drogę rundy (`prędkość pościgu / CHASE_MOVE_PER_SQUARE`);
  * 6. auto, którego bryła cała wyjechała za krawędź kadru, odpada.
  *
  * Raz na rundę (`chaseRace.round`) — MG cofający i ponawiający turę nie
@@ -955,7 +956,7 @@ export async function startChaseRound(
     for (const row of racing) {
       if (hasTurn.has(row.id) || riders.has(row.id)) continue;
       moved.add(row.id);
-      const advance = (speeds.get(row.id)! - pursuit) / 4;
+      const advance = (speeds.get(row.id)! - pursuit) / CHASE_MOVE_PER_SQUARE;
       if (advance === 0) continue;
       const from = centres.get(row.id)!;
       const to = chaseShiftAlong(from, settings.direction, advance, grid);
@@ -1042,7 +1043,7 @@ export async function startChaseRound(
     await pushVehicleBehind(deps, campaignId, scene, struck.id, rammer.id);
   }
 
-  // 5. Przeszkody jadą z drogą: o prędkość pościgu / 4 w tył kadru.
+  // 5. Przeszkody jadą z drogą: o prędkość pościgu / CHASE_MOVE_PER_SQUARE w tył kadru.
   const fresh = await prisma.scene.findUnique({ where: { id: scene.id } });
   const moves = new Map<string, { from: ScenePoint; to: ScenePoint }>();
   for (const row of racing)

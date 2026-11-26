@@ -191,7 +191,7 @@ export const vehicleEngineEvent = defineEvent<VehicleEnginePayload, SceneVehicle
 
 /**
  * `vehicle:nitro` — kierowca w walce za Akcję odpala zbiornik (s. 163). Od
- * etapu 72 Nitro dokłada jednorazowo `Ruch / 4` kratek do ruchu auta w tej
+ * etapu 72 Nitro dokłada jednorazowo `Ruch / CHASE_MOVE_PER_SQUARE` kratek do ruchu auta w tej
  * turze (prędkości trwałej nie zmienia), więc idzie **przed „Jedź”**. MG
  * odpala Nitro auta NPC-a tak samo, z budżetu jego kierowcy.
  */

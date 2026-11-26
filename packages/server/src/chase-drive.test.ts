@@ -380,7 +380,7 @@ describe('etap 72: jazda w turze kierowcy — prędkość, pas i kadr', () => {
       await emitAck(owner, 'vehicle:drive', { sceneVehicleId: car.id, pedal: null, laneDelta: -1 }),
     ).toMatchObject({ ok: false, error: 'LANE_EDGE' });
 
-    // Hamulec: 20 → 0, przy prędkości pościgu 20 auto cofa się o 5 kratek; pas niżej.
+    // Hamulec: 20 → 0, przy prędkości pościgu 20 auto cofa się o 10 kratek; pas niżej.
     const result = data(
       await emitAck<VehicleDriveResult>(owner, 'vehicle:drive', {
         sceneVehicleId: car.id,
@@ -391,7 +391,7 @@ describe('etap 72: jazda w turze kierowcy — prędkość, pas i kadr', () => {
     );
     expect(result).toMatchObject({
       moved: true,
-      vehicle: { x: 220, y: 1050, speed: 0, lane: 1, moved: true },
+      vehicle: { x: -280, y: 1050, speed: 0, lane: 1, moved: true },
     });
     expect(
       await emitAck(owner, 'vehicle:drive', { sceneVehicleId: car.id, pedal: null, laneDelta: 0 }),
@@ -412,12 +412,12 @@ describe('etap 72: jazda w turze kierowcy — prędkość, pas i kadr', () => {
     expect(await vehicleRow(car.id)).toMatchObject({ x: 720, y: 1050, speed: 0 });
     const after = await sceneRow(scene.id);
     expect(after.chasePursuitSpeed).toBe(0);
-    expect(after.chaseShiftSq).toBeCloseTo(-6.8);
+    expect(after.chaseShiftSq).toBeCloseTo(-1.8);
 
     data(await emitAck<CombatView>(gm, 'combat:previous'), 'combat:previous');
     await next(gm, 'combat:next round 2 again');
     expect((await vehicleRow(car.id)).x).toBe(720);
-    expect((await sceneRow(scene.id)).chaseShiftSq).toBeCloseTo(-6.8);
+    expect((await sceneRow(scene.id)).chaseShiftSq).toBeCloseTo(-1.8);
   });
 
   it('gaz przy stojącym pościgu wysuwa auto do przodu, a następna runda je dogania', async () => {
@@ -429,8 +429,8 @@ describe('etap 72: jazda w turze kierowcy — prędkość, pas i kadr', () => {
       }),
       'vehicle:drive gas',
     );
-    // 0 → 10 Ruchu (50 mil/h): (10 − 0) / 4 = 2,5 kratki do przodu.
-    expect(result).toMatchObject({ moved: true, vehicle: { x: 970, speed: 10 } });
+    // 0 → 10 Ruchu (50 mil/h): (10 − 0) / 2 = 5 kratek do przodu.
+    expect(result).toMatchObject({ moved: true, vehicle: { x: 1220, speed: 10 } });
     await next(gm, 'combat:next round 3');
     expect(await vehicleRow(car.id)).toMatchObject({ x: 720, speed: 10 });
     expect((await sceneRow(scene.id)).chasePursuitSpeed).toBe(10);
@@ -598,7 +598,7 @@ describe('etap 72: koniec tury bez „Jedź”, zderzenie na drodze i auta bez t
   });
 
   it('szybszy dojeżdża do wolniejszego: serwer pyta, a „Zwolnij za nim” bierze jego prędkość', async () => {
-    // (40 − 20) / 4 = +5 kratek, a po 2 kratkach stoi auto drużyny.
+    // (40 − 20) / 2 = +10 kratek, a po 2 kratkach stoi auto drużyny.
     const asked = data(
       await emitAck<VehicleDriveResult>(gm, 'vehicle:drive', {
         sceneVehicleId: chaser.id,
@@ -626,9 +626,9 @@ describe('etap 72: koniec tury bez „Jedź”, zderzenie na drodze i auta bez t
   });
 
   it('auto bez tury jedzie na początku rundy: pusty furgon zostaje w tyle i odpada', async () => {
-    // Furgon bez kierowcy stoi (0), pościg jedzie 20: −5 kratek na rundę.
+    // Furgon bez kierowcy stoi (0), pościg jedzie 20: −10 kratek na rundę.
     await next(gm, 'combat:next round 2');
-    expect(await vehicleRow(wreck.id)).toMatchObject({ x: 220, movedRound: 2 });
+    expect(await vehicleRow(wreck.id)).toMatchObject({ x: -280, movedRound: 2 });
     // Rdza — znowu bez „Jedź”; Wolt też: z auta dojeżdżającego wolniejszego nic nie zostaje.
     await next(gm, 'combat:next to Wolt');
     await next(gm, 'combat:next round 3');

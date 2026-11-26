@@ -365,12 +365,10 @@ describe('etap 72d: Nagłe zatrzymanie, skręt o dwa pasy, kierowca bez metrów'
       'chase:obstacle-spawn',
     );
     expect(spawned).toMatchObject({ x: 2750, y: 1500 });
-    // Runda 2: furgon 2750 → 2250; runda 3: staje przy zderzaku gangu (1300 + 250 + 250).
+    // Runda 2: furgon 2750 → 1750 — staje przy zderzaku gangu (1300 + 250 + 250).
     await next('runda 1: gang');
-    await next('runda 2');
-    await next('runda 2: gang');
     const before = await blockNotes();
-    await next('runda 3');
+    await next('runda 2');
     const [row] = await obstacleRows();
     expect(row).toMatchObject({ blockingId: carB.id });
     expect(row!.x).toBeCloseTo(1800, 0);
@@ -399,21 +397,21 @@ describe('etap 72d: Nagłe zatrzymanie, skręt o dwa pasy, kierowca bez metrów'
   });
 
   it('stojące auto nic nie najeżdża: przeszkoda staje przy zderzaku bez pytania', async () => {
-    // Tura gangu w rundzie 3: auto stoi (0 mil/h), więc bez „Jedź” zostaje w tyle
-    // o 5 kratek na koniec tury — a furgon na początku rundy 4 tyle samo.
-    await next('runda 3: gang');
+    // Tura gangu w rundzie 2: auto stoi (0 mil/h), więc bez „Jedź” zostaje w tyle
+    // o 10 kratek na koniec tury — a furgon na początku rundy 3 tyle samo.
+    await next('runda 2: gang');
     const before = await blockNotes();
-    await next('runda 4');
-    expect((await placedRow(carB.id)).x).toBe(800);
+    await next('runda 3');
+    expect((await placedRow(carB.id)).x).toBe(300);
     const [row] = await obstacleRows();
-    // Furgon 1800 → 1300 i staje przy zderzaku stojącego gangu (800 + 250 + 250).
+    // Furgon 1800 → 800 i staje przy zderzaku stojącego gangu (300 + 250 + 250).
     expect(row).toMatchObject({ blockingId: null });
-    expect(row!.x).toBeCloseTo(1300, 0);
+    expect(row!.x).toBeCloseTo(800, 0);
     expect(await blockNotes()).toBe(before);
   });
 
   it('dwa pasy naraz tylko po udanym Gwałtownym skręcie w tej rundzie', async () => {
-    // Runda 4, tura Vex.
+    // Runda 3, tura Vex.
     expect(
       await emitAck(player, 'vehicle:drive', {
         sceneVehicleId: carA.id,
@@ -451,7 +449,7 @@ describe('etap 72d: Nagłe zatrzymanie, skręt o dwa pasy, kierowca bez metrów'
   });
 
   it('przesiadka NPC-a ręką MG kosztuje Akcję Ruchu, poza turą pyta „Poza zasadami” (24.11)', async () => {
-    // Runda 4, tura Vex — Ganger (kierowca auta gangu) nie ma tury.
+    // Runda 3, tura Vex — Ganger (kierowca auta gangu) nie ma tury.
     const seatOf = async () =>
       (await built.prisma.token.findUniqueOrThrow({ where: { id: gangerToken.id } })).vehicleSeat;
     const toSeat = (seat: number) =>

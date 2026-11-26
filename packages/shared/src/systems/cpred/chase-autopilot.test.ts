@@ -6,6 +6,7 @@ import {
   type CpredPilotBody,
 } from './chase-autopilot.js';
 
+import { CPRED_MOVE_PER_SQUARE } from './chase-drive.js';
 /** Auto 3 × 5 kratek na środku pasa. */
 const LENGTH = 5;
 
@@ -122,7 +123,7 @@ describe('cpredChaseAutopilot — Goń', () => {
         me.maxSpeed,
         Math.max(0, me.speed + (plan.pedal === 'gas' ? 10 : plan.pedal === 'brake' ? -20 : 0)),
       );
-      me = { ...me, speed, along: me.along + (speed - target.speed) / 4 };
+      me = { ...me, speed, along: me.along + (speed - target.speed) / CPRED_MOVE_PER_SQUARE };
     }
     const gap = target.along - LENGTH / 2 - (me.along + LENGTH / 2);
     expect(gap).toBeGreaterThanOrEqual(0);
@@ -136,7 +137,7 @@ describe('cpredChaseAutopilot — Trzymaj dystans', () => {
       input({
         intent: 'keep',
         keepGapSq: -20,
-        target: car('cel', { along: 20, speed: 40, pending: 2.5 }),
+        target: car('cel', { along: 20, speed: 40, pending: 5 }),
       }),
     );
     expect(plan?.pedal).toBe('gas');
@@ -147,7 +148,7 @@ describe('cpredChaseAutopilot — Trzymaj dystans', () => {
       input({
         intent: 'keep',
         keepGapSq: -20,
-        target: car('cel', { along: 20, speed: 10, pending: -5 }),
+        target: car('cel', { along: 20, speed: 10, pending: -10 }),
       }),
     );
     expect(plan?.pedal).toBe('brake');

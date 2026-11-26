@@ -43,7 +43,7 @@ export interface CpredPilotBody {
   speed: number;
   /**
    * Ile kratek przesunie się jeszcze w tej rundzie (auto, które nie jechało:
-   * `(prędkość − prędkość pościgu) / 4 + zryw`); 0 — już jechało albo stoi.
+   * `(prędkość − prędkość pościgu) / CPRED_MOVE_PER_SQUARE + zryw`); 0 — już jechało albo stoi.
    */
   pending: number;
 }

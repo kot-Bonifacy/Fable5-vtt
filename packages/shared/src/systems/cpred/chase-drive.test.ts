@@ -99,28 +99,28 @@ describe('pedały', () => {
 describe('przesunięcie w turze kierowcy', () => {
   it('przykład rundy z pliku etapu (prędkość pościgu 150 mil/h)', () => {
     const pursuit = cpredMphToSpeed(150);
-    // Włóczęga: 150 → gaz → 200, zryw +2.
+    // Włóczęga: 150 → gaz → 200 (+5 kratek), zryw +2.
     const wanderer = cpredPedalSpeed(30, 40, 'gas');
     expect(cpredSpeedMph(wanderer)).toBe(200);
-    expect(cpredDriveAdvance({ speed: wanderer, pursuitSpeed: pursuit, raceBonus: 2 })).toBe(4.5);
+    expect(cpredDriveAdvance({ speed: wanderer, pursuitSpeed: pursuit, raceBonus: 2 })).toBe(7);
     // Furgon: 150 bez pedału, zryw 0 — stoi w kadrze.
     expect(cpredDriveAdvance({ speed: 30, pursuitSpeed: pursuit })).toBe(0);
-    // Radiowóz: 200, zryw +1.
-    expect(cpredDriveAdvance({ speed: 40, pursuitSpeed: pursuit, raceBonus: 1 })).toBe(3.5);
-    // Następna runda: pościg 200 mil/h — furgon traci 2,5 kratki na turę.
-    expect(cpredDriveAdvance({ speed: 30, pursuitSpeed: 40 })).toBe(-2.5);
+    // Radiowóz: 200 (+5 kratek), zryw +1.
+    expect(cpredDriveAdvance({ speed: 40, pursuitSpeed: pursuit, raceBonus: 1 })).toBe(6);
+    // Następna runda: pościg 200 mil/h — furgon traci 5 kratek na turę.
+    expect(cpredDriveAdvance({ speed: 30, pursuitSpeed: 40 })).toBe(-5);
   });
 
-  it('Nitro dokłada jednorazowo Ruch / 4', () => {
-    expect(cpredDriveAdvance({ speed: 20, pursuitSpeed: 20, nitroMove: 20 })).toBe(5);
+  it('Nitro dokłada jednorazowo Ruch / 2', () => {
+    expect(cpredDriveAdvance({ speed: 20, pursuitSpeed: 20, nitroMove: 20 })).toBe(10);
   });
 
-  it('auto stojące odpływa w tył o prędkość pościgu / 4', () => {
-    expect(cpredDriveAdvance({ speed: 0, pursuitSpeed: 40 })).toBe(-10);
+  it('auto stojące odpływa w tył o prędkość pościgu / 2', () => {
+    expect(cpredDriveAdvance({ speed: 0, pursuitSpeed: 40 })).toBe(-20);
   });
 
-  it('po drodze w rundzie auto przejeżdża prędkość / 4', () => {
-    expect(cpredRoadSquaresPerRound(30)).toBe(7.5);
+  it('po drodze w rundzie auto przejeżdża prędkość / 2', () => {
+    expect(cpredRoadSquaresPerRound(30)).toBe(15);
     expect(cpredRoadSquaresPerRound(-1)).toBe(0);
   });
 });

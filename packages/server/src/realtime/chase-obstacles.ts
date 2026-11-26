@@ -75,7 +75,7 @@ import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
  * Przeszkody i ruch uliczny na scenie pościgu (etap 65e, s. 165 i 192).
  *
  * MG wypuszcza przeszkodę w walce przy przedniej krawędzi kadru. Stoi na
- * drodze, więc na początku każdej rundy jedzie w kadrze w tył o `tempo / 4`
+ * drodze, więc na początku każdej rundy jedzie w kadrze w tył o `tempo / CHASE_MOVE_PER_SQUARE`
  * kratek (`driftObstaclesRound`, hak dryfu aut). Gdy jej tor przetnie bryłę
  * auta (ruch względny, `chaseObstacleSweep`), staje przy jego zderzaku i czeka
  * na kierowcę: Gwałtowny skręt (PT 13, porażka — utrata kontroli i zderzenie)
@@ -652,7 +652,7 @@ export const chaseVehicleAnswerEvent = defineEvent<ChaseVehicleAnswerPayload, Sc
 
 /**
  * Początek rundy (65e), po dryfie aut: każda przeszkoda jedzie w kadrze w tył
- * o `rama / 4` kratek (tempo sceny, a gdy auto drużyny stoi — mniej, 05.11.2026), raz na rundę (`driftRound`). `lostBefore` to auta,
+ * o `rama / CHASE_MOVE_PER_SQUARE` kratek (tempo sceny, a gdy auto drużyny stoi — mniej, 05.11.2026), raz na rundę (`driftRound`). `lostBefore` to auta,
  * które weszły w rundę bez kontroli — dryf już ją oddał, ale przeszkoda tej
  * chwili jeszcze ich nie omija (przegląd 03.11). `moves` to auta w kadrze
  * z miejscem przed i po dryfie — tor przeszkody przecina się z ich bryłami

@@ -112,7 +112,7 @@ test.describe.serial('@szybkie T65e pościg: przeszkody i kolczatka', () => {
     const place = async (vehicleId: string, x: number, y: number) =>
       dataOf<Placed>(await emitAck(gm, 'chase:place', { sceneId, vehicleId, x, y }));
     // Sportowy: Ruch 40 = prędkość startowa, więc auta trzymają odstępy, a przeszkoda
-    // zbliża się 10 kratek na rundę (prędkość pościgu / 4).
+    // zbliża się 20 kratek na rundę (prędkość pościgu / 2).
     olaCar = await place(await create(undefined, characterId('Iskra')), grid * 12, grid * 11.5);
     gangCar = await place(
       await create({
@@ -222,10 +222,10 @@ test.describe.serial('@szybkie T65e pościg: przeszkody i kolczatka', () => {
 
   test('nowa runda: barykada staje przed autem, a Ola omija ją Gwałtownym skrętem (Firefox)', async () => {
     // Od etapu 72 kadr na początku rundy 1 sztywno stawia auto Iskry na 30 % od
-    // tyłu (x 7,2), więc barykada (x 23,5, 10 kratek na rundę) mija zderzak
-    // dopiero w rundzie 3: dwie tury rundy 1, dwie rundy 2. Od 72c każda
-    // nowa runda staje na Wyścigu, który MG pomija jeszcze jednym kliknięciem.
-    for (let turn = 0; turn < 6; turn += 1) {
+    // tyłu (x 7,2), więc barykada (x 23,5, 20 kratek na rundę) mija zderzak
+    // już na początku rundy 2: druga tura rundy 1, potem Wyścig rundy 2, który
+    // MG pomija jeszcze jednym kliknięciem (od 72c).
+    for (let turn = 0; turn < 3; turn += 1) {
       dataOf(await emitAck(gm, 'combat:next', undefined));
     }
     await expect

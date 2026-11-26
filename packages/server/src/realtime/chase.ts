@@ -356,7 +356,7 @@ export async function placedViews(
 
 /**
  * Auto, którego kierowca ma trwającą turę, i czy odpalił w niej Nitro (Akcja
- * tury to Nitro, etap 72d) — kokpit dolicza wtedy `Ruch / 4` do „Po ruchu”,
+ * tury to Nitro, etap 72d) — kokpit dolicza wtedy `Ruch / CHASE_MOVE_PER_SQUARE` do „Po ruchu”,
  * jak serwer do „Jedź” (`nitroThisTurn`); autopilot (72e) liczy plan właśnie
  * dla tego auta. `null` — nikt w fotelu kierowcy nie ma tury.
  */

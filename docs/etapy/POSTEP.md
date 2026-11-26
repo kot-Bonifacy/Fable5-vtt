@@ -136,7 +136,7 @@ a nie do tego pliku.
 
 | obszar      | co obejmuje                                                    | umów | pułapek |
 | ----------- | -------------------------------------------------------------- | ---- | ------- |
-| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu, marsz przerywa tylko druga strona | 115  | 33      |
+| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu, marsz przerywa tylko druga strona, miara drogi pościgu (`CHASE_MOVE_PER_SQUARE`) | 116  | 33      |
 | `czat`      | rodzaje wierszy, `visibleTo`, filtr, `seq`, `gmrecovery`, „to dotyczy mnie”, grupy kart, kolor gracza, czyszczenie, gęsta karta rzutu, przebieg ataku, `/jako` za NPC-a, karta rzutu bez konta, karta Wyścigu (`chaserace`), karta planu rund tylko dla MG (`chaseplan`) | 19   | 3       |
 | `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety | 27   | 21      |
 | `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link” | 48   | 16      |
@@ -160,6 +160,15 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
+### Sesja 26.11 (trzecia) — zlecenie MG: tempo pościgu ×2
+
+**Zrobione (bez migracji; niewdrożone):** w „Reklamacji” zrzucona kolczatka za długo jechała przez kadr. Decyzja MG z pytania: podwoić **całą skalę**, nie same przeszkody (droga, przeszkody i auta zostają spójne).
+
+- Jedna stała rdzenia `CHASE_MOVE_PER_SQUARE = 2` w `shared/chase.ts` (było wpisane `/ 4` w pięciu miejscach): tło, dryf przeszkód, toczenie się stojących aut, auta bez tury; `CPRED_MOVE_PER_SQUARE` to teraz jej alias (jazda w turze, Nitro, prognozy, autopilot). Podpowiedzi Nitro w UI: „Ruch / 2”. Umowa na górze `mapa`.
+- **Bez zmian:** zryw z Wyścigu (1 kratka za 2 punkty, sufit 5) — w kratkach wprost, więc względem ruchu waży teraz o połowę mniej. Autopilot „Goń” trzyma się celu skokami po 5 kratek (gaz +10 Ruchu = 5 kratek na rundę) zamiast 2,5.
+- Testy przepisane pod nową skalę: `shared` (4 pliki), serwer `chase-drive`, `chase-cockpit`, `chase-autopilot`, klient `chase-map-notes`; E2E `t65-przeszkody`, `t72b`, `t72d` (barykada wypuszczana po turze z Nitro — 20 kratek Nitro wjeżdżało w nią), `t72e`.
+- Testy: `shared` 3323, serwer 1913, klient 538; `tsc` shared/serwer/klient i ESLint czyste. E2E `48-poscig` 41/41 (Firefox + Chromium). W jednym przebiegu `t72c`/`t72g` padły na etykiecie kubka („Inicjatywa +7” zamiast „Wyścig:”) przy niezacommitowanych zmianach `DiceCup.tsx` z innej pracy — w kolejnym przebiegu zielone.
+
 ### Sesja 26.11 (druga) — zlecenie MG: przejrzysty Panel MG i kopiowanie linków
 
 **Zrobione (bez migracji; niewdrożone):** Panel MG miał wszystkie kampanie rozwinięte, a linki osobno od graczy (gracz z trzema linkami w „Linkach”, żadnego przy nazwisku). Decyzje MG z pytań: sesje na górze, reszta zwinięta; „Kopiuj link” bierze najnowszy link; bez „Kopiuj wszystkie”; tylko Panel MG (okienko linków przy stole — nie teraz).
@@ -171,22 +180,3 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
 - E2E poprawione pod nowy układ: `t3a`, `t9a`, `t57b`.
 - **Oględziny:** Chromium MCP (dev, konto MG) i **Firefox** (biblioteka `playwright`, ciasteczko z MCP, bo Firefox MG był otwarty) — stany „trwa sesja” i „czeka na wejście” podstawione w odpowiedzi API, kopiowanie do schowka działa w obu, konsola czysta.
 - Testy: serwer `app` + `campaign-isolation` 39/39; `tsc` klienta, serwera i e2e oraz ESLint czyste. E2E: `t3a` i `t57b` zielone, `t9a` do 9.6 włącznie zielone (9.3 — nieaktualne oczekiwanie 403 przy kopii karty, poprawione na 404 z 57c); **9.7 pada na paczce ZIP — stan sprzed sesji, zaległość 26.11**, dalsze trzy testy `t9a` przez to nie biegły.
-
-### Sesja 26.11 — zlecenie MG: obudowa wieżyczek i dronów zamiast ludzkiego pancerza
-
-**Zrobione (bez migracji; niewdrożone):** wieżyczki ze scen przykładowych miały kurtkę albo Light
-Armorjack (okno oględzin: „Na sobie — Pancerz na głowie i korpusie”). Decyzje MG z pytań:
-wbudowana obudowa, która nie jest przedmiotem; OB 11 jak dotąd; zużywa się jak każdy pancerz;
-także drony — naziemne OB 11, latające (Szerszenie, „Sowa”) OB 4.
-
-- `systems/cpred/casing.ts`: wiersz pancerza o id `casing`, wykluczony z łupu, handlu, półki
-  i łaty gracza jak gołe ręce. Oględziny pokazują „Obudowa · Cała maszyna” i „Uzbrojenie”,
-  karta MG wiersz bez „Zdejmij”, ikona `hud/casing.svg` (game-icons „Robot golem”, Lorc,
-  CC BY 3.0). Wzorzec: `system.casing`. Umowa na górze `ekwipunek`.
-- Dane: 11 wieżyczek (Hacienda 7, Sklep 3, Po zamknięciu 1) z `casing: 11` zamiast `armorBody`,
-  16 dronów z obudową (Fabryka 15, Hacienda 1). **Sceny już założone w kampaniach mają stary
-  pancerz** — obudowę dostaje tylko scena założona od nowa z „Przykładowych”.
-- **Oględziny** tymczasowym E2E `99-obudowa` (nie w repo): Iskra (Ola) w **Firefoksie** ogląda
-  wieżyczkę w „Sklepie Piotrówny”, MG w Chromium — karta i okno „Wymiana” (bez obudowy); 5/5.
-- Testy: `shared` 3323, serwer 1913, klient 528; `tsc` trzech pakietów i ESLint czyste.
-  Pełnej suity E2E nie puszczano.

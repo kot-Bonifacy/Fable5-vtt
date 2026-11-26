@@ -3,13 +3,14 @@
  * liczb CP RED (Testy, PT i kości zderzenia zna `systems/cpred/vehiclecombat.ts`).
  *
  * Przeszkoda stoi na drodze, więc w kadrze bieżni jedzie w tył z prędkością
- * pościgu: na początku każdej rundy o `tempo / 4` kratek. Auto jadące z Ruchem
- * zbliża się do niej o `Ruch / 4` — dlatego zderzenie liczy się **ruchem
+ * pościgu: na początku każdej rundy o `tempo / CHASE_MOVE_PER_SQUARE` kratek. Auto jadące z Ruchem
+ * zbliża się do niej o `Ruch / CHASE_MOVE_PER_SQUARE` — dlatego zderzenie liczy się **ruchem
  * względnym** (`chaseObstacleSweep`): auto, które stoi na drodze (zgaszone,
  * wrak), jedzie razem z przeszkodą i nigdy w nią nie wjedzie.
  */
 import type { ScenePoint } from './measure.js';
 import {
+  CHASE_MOVE_PER_SQUARE,
   chaseBodyHalfExtents,
   chaseFirstContact,
   chaseIsHorizontal,
@@ -186,9 +187,9 @@ export interface ChaseObstacleAnswerPayload {
   choice: ChaseObstacleChoice;
 }
 
-/** Kratki, o które przeszkoda jedzie w kadrze na początku rundy — w tył, `tempo / 4`. */
+/** Kratki, o które przeszkoda jedzie w kadrze na początku rundy — w tył, `tempo / CHASE_MOVE_PER_SQUARE`. */
 export function chaseObstacleDriftSquares(tempo: number, running: boolean): number {
-  return running ? -Math.max(0, tempo) / 4 : 0;
+  return running ? -Math.max(0, tempo) / CHASE_MOVE_PER_SQUARE : 0;
 }
 
 /** Środek przeszkody po dryfie rundy (bez przycięcia — może wyjechać za tylną krawędź). */
@@ -231,7 +232,7 @@ export interface ChaseSweepHit {
 /**
  * Przecięcie toru przeszkody z bryłami aut w jednej rundzie (65e). Liczy ruch
  * **względny**: w układzie auta przeszkoda jedzie z `from − auto.from` do
- * `to − auto.to`, więc auto z prędkością pościgu spotyka ją po `Ruch / 4`
+ * `to − auto.to`, więc auto z prędkością pościgu spotyka ją po `Ruch / CHASE_MOVE_PER_SQUARE`
  * kratek, a auto stojące na drodze — nigdy. Zwraca auta w kolejności zetknięcia
  * (pierwsze — to, przed którym przeszkoda się zatrzyma). Przeszkoda, która już
  * na początku zachodzi na auto, go nie trafia (jak w `chaseFirstContact`).

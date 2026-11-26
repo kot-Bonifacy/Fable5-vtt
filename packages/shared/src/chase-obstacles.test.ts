@@ -26,15 +26,15 @@ function car(id: string, from: { x: number; y: number }, to = from) {
 }
 
 describe('wypuszczenie przeszkody (65e)', () => {
-  it('dryf rundy: w tył o tempo / 4 kratek, droga stoi — przeszkoda też', () => {
-    expect(chaseObstacleDrifted({ x: 2000, y: 900 }, RIGHT, GRID)).toEqual({ x: 1000, y: 900 });
+  it('dryf rundy: w tył o tempo / 2 kratek, droga stoi — przeszkoda też', () => {
+    expect(chaseObstacleDrifted({ x: 2000, y: 900 }, RIGHT, GRID)).toEqual({ x: 0, y: 900 });
     expect(chaseObstacleDrifted({ x: 2000, y: 900 }, { ...RIGHT, running: false }, GRID)).toEqual({
       x: 2000,
       y: 900,
     });
     expect(chaseObstacleDrifted({ x: 900, y: 500 }, { ...RIGHT, direction: 'up' }, GRID)).toEqual({
       x: 900,
-      y: 1500,
+      y: 2500,
     });
   });
 

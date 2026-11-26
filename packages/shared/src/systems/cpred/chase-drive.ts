@@ -1,3 +1,4 @@
+import { CHASE_MOVE_PER_SQUARE } from '../../chase.js';
 import type { DiceRng } from '../../dice.js';
 import type { CpredCharacterData, CpredRegistry } from './character.js';
 import { cpredSkillLevel } from './chromestats.js';
@@ -28,8 +29,8 @@ import {
 
 /** Mile na godzinę na punkt Ruchu — jedna skala dla każdego pojazdu (MG, 19.11). */
 export const CPRED_MPH_PER_MOVE = 5;
-/** Ile punktów Ruchu to jedna kratka przesunięcia na rundę (zasada `Ruch / 4` z 65c). */
-export const CPRED_MOVE_PER_SQUARE = 4;
+/** Ile punktów Ruchu to jedna kratka przesunięcia na rundę — miara rdzenia (65c: 4, od 26.11.2026: 2). */
+export const CPRED_MOVE_PER_SQUARE = CHASE_MOVE_PER_SQUARE;
 /** Gaz: +10 Ruchu (+50 mil/h) na turę, najwyżej do Ruchu pojazdu (decyzja MG 4). */
 export const CPRED_GAS_STEP = 10;
 /** Hamulec: −20 Ruchu (−100 mil/h) na turę, najniżej do zera (decyzja MG 4). */
@@ -109,9 +110,9 @@ export interface CpredDriveAdvanceInput {
 
 /**
  * Przesunięcie auta wzdłuż drogi w turze jego kierowcy, w kratkach (ujemne —
- * w tył): `(prędkość − prędkość pościgu) / 4 + zryw + Nitro`. Auto równie
+ * w tył): `(prędkość − prędkość pościgu) / CPRED_MOVE_PER_SQUARE + zryw + Nitro`. Auto równie
  * szybkie jak kadr stoi, szybsze wysuwa się do przodu, wolniejsze zostaje.
- * Nitro dokłada jednorazowo `Ruch / 4` i prędkości trwałej nie zmienia.
+ * Nitro dokłada jednorazowo `Ruch / CPRED_MOVE_PER_SQUARE` i prędkości trwałej nie zmienia.
  */
 export function cpredDriveAdvance(input: CpredDriveAdvanceInput): number {
   const relative = Math.max(0, input.speed) - Math.max(0, input.pursuitSpeed);

@@ -424,9 +424,9 @@ describe('etap 72e: zamiar i autopilot aut NPC-ów', () => {
 
     await next('runda 2');
     const after = await placedRow(carB.id);
-    // Gaz: 20 → 30 Ruchu, przesunięcie (30 − 20) / 4 = 2,5 kratki.
+    // Gaz: 20 → 30 Ruchu, przesunięcie (30 − 20) / 2 = 5 kratek.
     expect(after.speed).toBe(30);
-    expect(after.x).toBe(850);
+    expect(after.x).toBe(1100);
     expect(after.y).toBe(300);
   });
 

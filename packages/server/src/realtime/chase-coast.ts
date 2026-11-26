@@ -1,5 +1,6 @@
 import {
   CHASE_COAST_TICK_MS,
+  CHASE_MOVE_PER_SQUARE,
   CHASE_ROUND_SECONDS,
   chaseFrameTempo,
   chaseOffscreen,
@@ -91,7 +92,7 @@ export async function coastStoppedVehicles(
   if (stopped.length === 0) return false;
 
   // Droga bieżni w tym kroku — ta sama miara co `chaseScrollSpeed` u klienta.
-  const squares = (tempo / 4) * (seconds / CHASE_ROUND_SECONDS);
+  const squares = (tempo / CHASE_MOVE_PER_SQUARE) * (seconds / CHASE_ROUND_SECONDS);
   const tokensMoved: string[] = [];
   const dropped: { id: string; name: string }[] = [];
   for (const row of stopped) {

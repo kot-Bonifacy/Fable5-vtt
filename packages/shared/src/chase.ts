@@ -246,11 +246,19 @@ export function chaseIsHorizontal(direction: ChaseDirection): boolean {
 }
 
 /**
- * Prędkość przewijania tła w pikselach sceny na sekundę: tempo / 4 kratek
- * na rundę (decyzja MG 12 — ta sama miara, co budżet auta w turze).
+ * Ile punktów Ruchu to jedna kratka drogi na rundę — jedna miara pościgu:
+ * przewijanie tła, dryf przeszkód, toczenie się stojących aut i jazda aut
+ * (`CPRED_MOVE_PER_SQUARE` to ta sama liczba). Do 26.11.2026 było 4; MG
+ * podwoił tempo, bo kolczatka za długo jechała przez kadr.
+ */
+export const CHASE_MOVE_PER_SQUARE = 2;
+
+/**
+ * Prędkość przewijania tła w pikselach sceny na sekundę: tempo / `CHASE_MOVE_PER_SQUARE`
+ * kratek na rundę (decyzja MG 12 — ta sama miara, co budżet auta w turze).
  */
 export function chaseScrollSpeed(tempo: number, gridSizePx: number): number {
-  return ((Math.max(0, tempo) / 4) * gridSizePx) / CHASE_ROUND_SECONDS;
+  return ((Math.max(0, tempo) / CHASE_MOVE_PER_SQUARE) * gridSizePx) / CHASE_ROUND_SECONDS;
 }
 
 /** Auto w rachunku ramy: gdzie stoi, czy wiezie drużynę, jak szybko jedzie i kto prowadzi. */
@@ -815,7 +823,7 @@ export interface SceneVehicleView {
   straightNext: boolean;
   /**
    * Kierowca odpalił Nitro w trwającej turze, a auto jeszcze nie jechało
-   * (etap 72d): „Jedź” doliczy `Ruch / 4` kratek.
+   * (etap 72d): „Jedź” doliczy `Ruch / CHASE_MOVE_PER_SQUARE` kratek.
    */
   nitroArmed: boolean;
   /** Auto już przesunęło się w tej rundzie walki (etap 72: „Jedź” albo ruch serwera). */

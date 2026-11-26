@@ -122,8 +122,8 @@ describe('ustawienia pościgu', () => {
     expect(defaultChaseDirection(1000, 3000)).toBe('up');
   });
 
-  it('bieżnia jedzie tempo / 4 kratek na rundę', () => {
-    expect(chaseScrollSpeed(40, 100)).toBeCloseTo((10 * 100) / 3);
+  it('bieżnia jedzie tempo / 2 kratek na rundę', () => {
+    expect(chaseScrollSpeed(40, 100)).toBeCloseTo((20 * 100) / 3);
     expect(chaseScrollSpeed(-5, 100)).toBe(0);
   });
 

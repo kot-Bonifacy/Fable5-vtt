@@ -303,7 +303,7 @@ export function ChaseVehicleMenu() {
           <button
             type="button"
             className="context-menu-item"
-            title="Za Akcję, przed „Jedź”: auto przejedzie w tej turze dodatkowo Ruch / 4 kratek (w walce)."
+            title="Za Akcję, przed „Jedź”: auto przejedzie w tej turze dodatkowo Ruch / 2 kratek (w walce)."
             onClick={() => act(() => fireVehicleNitro(vehicle.id))}
           >
             {`Nitro (${vehicle.nitroLeft})`}

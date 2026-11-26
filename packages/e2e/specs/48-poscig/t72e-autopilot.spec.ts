@@ -236,20 +236,23 @@ test.describe.serial('@szybkie T72e autopilot: auta NPC-ów jadą same z zamiare
     const before = (await vehicle(mg, chaserCar.id))!;
     await next(); // koniec tury Pogoni — jedzie z gazem; tura Ucieczki
     await expect.poll(async () => (await vehicle(mg, chaserCar.id))?.speed).toBe(30);
-    // (30 − 20) / 4 = 2,5 kratki w lewo, ten sam pas.
-    expect((await vehicle(mg, chaserCar.id))?.x).toBeCloseTo(before.x - 2.5 * grid, 3);
+    // (30 − 20) / 2 = 5 kratek w lewo, ten sam pas.
+    expect((await vehicle(mg, chaserCar.id))?.x).toBeCloseTo(before.x - 5 * grid, 3);
     expect((await vehicle(mg, chaserCar.id))?.lane).toBe(0);
+
+    // 6,4 − 5 = 1,4 kratki za Iskrą — dogoniła w jednej turze.
+    expect(await chaserGap()).toBeCloseTo(1.4, 1);
 
     for (let round = 0; round < 2; round += 1) {
       await next(); // tura Iskry nowej rundy
       await next(); // tura Pogoni
       await next(); // tura Ucieczki — Pogoń już pojechała
+      // Hamulec zbija 100 mil/h naraz (10 kratek na rundę od 26.11), więc Pogoń
+      // trzyma się Iskry skokami po 5 kratek: nie wjeżdża w nią ani nie odpada.
+      const gap = await chaserGap();
+      expect(gap).toBeGreaterThan(0);
+      expect(gap).toBeLessThanOrEqual(6.5);
     }
-    // Hamulec zbija 100 mil/h naraz, więc Pogoń zatrzymuje się na ~4 kratkach za Iskrą
-    // (zamiast 6,4 na starcie) i nie wjeżdża w nią.
-    const gap = await chaserGap();
-    expect(gap).toBeGreaterThan(0);
-    expect(gap).toBeLessThanOrEqual(4);
     expect((await vehicle(mg, chaserCar.id))?.lane).toBe(0);
   });
 
@@ -267,9 +270,12 @@ test.describe.serial('@szybkie T72e autopilot: auta NPC-ów jadą same z zamiare
     await expect(toggle).toBeChecked();
     await toggle.click();
     await expect(toggle).not.toBeChecked();
-    // Tura Iskry, potem Pogoni: planu nie ma, krzyżak stoi pusty.
-    await next();
-    const turn = await next();
+    // Do tury Pogoni (Ucieczka mogła już uciec z kadru i zejść z kolejki):
+    // planu nie ma, krzyżak stoi pusty.
+    let turn = await next();
+    for (let step = 0; step < 3 && activeToken(turn) !== chaserDriver; step += 1) {
+      turn = await next();
+    }
     expect(activeToken(turn)).toBe(chaserDriver);
     const group = mg.page.getByTestId('hud-vehicle');
     await expect(group.locator('.hud-vehicle-after .hud-armed-tag')).toHaveText('Po ruchu');

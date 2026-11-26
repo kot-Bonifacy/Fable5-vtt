@@ -1,5 +1,24 @@
 # Dziennik sesji — archiwum
 
+### Sesja 26.11 — zlecenie MG: obudowa wieżyczek i dronów zamiast ludzkiego pancerza
+
+**Zrobione (bez migracji; niewdrożone):** wieżyczki ze scen przykładowych miały kurtkę albo Light
+Armorjack (okno oględzin: „Na sobie — Pancerz na głowie i korpusie”). Decyzje MG z pytań:
+wbudowana obudowa, która nie jest przedmiotem; OB 11 jak dotąd; zużywa się jak każdy pancerz;
+także drony — naziemne OB 11, latające (Szerszenie, „Sowa”) OB 4.
+
+- `systems/cpred/casing.ts`: wiersz pancerza o id `casing`, wykluczony z łupu, handlu, półki
+  i łaty gracza jak gołe ręce. Oględziny pokazują „Obudowa · Cała maszyna” i „Uzbrojenie”,
+  karta MG wiersz bez „Zdejmij”, ikona `hud/casing.svg` (game-icons „Robot golem”, Lorc,
+  CC BY 3.0). Wzorzec: `system.casing`. Umowa na górze `ekwipunek`.
+- Dane: 11 wieżyczek (Hacienda 7, Sklep 3, Po zamknięciu 1) z `casing: 11` zamiast `armorBody`,
+  16 dronów z obudową (Fabryka 15, Hacienda 1). **Sceny już założone w kampaniach mają stary
+  pancerz** — obudowę dostaje tylko scena założona od nowa z „Przykładowych”.
+- **Oględziny** tymczasowym E2E `99-obudowa` (nie w repo): Iskra (Ola) w **Firefoksie** ogląda
+  wieżyczkę w „Sklepie Piotrówny”, MG w Chromium — karta i okno „Wymiana” (bez obudowy); 5/5.
+- Testy: `shared` 3323, serwer 1913, klient 528; `tsc` trzech pakietów i ESLint czyste.
+  Pełnej suity E2E nie puszczano.
+
 ### Sesja 25.11 (trzecia) — zlecenie MG: stały E2E „Sklepu Piotrówny” i marsz bez Neutralnych
 
 **Zrobione (bez migracji; niewdrożone):** stały E2E `46-wymiana/t66g-sklep-piotrowny` (`@szybkie`,

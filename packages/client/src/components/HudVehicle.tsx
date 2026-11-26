@@ -884,7 +884,7 @@ export function HudVehicle({
             cost="action"
             count={vehicle.nitroLeft}
             pressed={vehicle.nitroArmed}
-            body="Przed „Jedź”: auto przejedzie w tej turze dodatkowo Ruch / 4 kratek. Pod taranem Pługiem +2k6."
+            body="Przed „Jedź”: auto przejedzie w tej turze dodatkowo Ruch / 2 kratek. Pod taranem Pługiem +2k6."
             refusal={nitroRefusal}
             onActivate={() => act(() => fireVehicleNitro(vehicle.id))}
           />

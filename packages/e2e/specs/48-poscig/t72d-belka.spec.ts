@@ -274,12 +274,18 @@ test.describe.serial('@szybkie T72d belka: akcje auta i decyzje kierowcy w grupi
     await expect.poll(async () => (await vehicle(ola, olaCar.id))?.nitroArmed).toBe(true);
     await expect(nitro).toHaveAttribute('aria-pressed', 'true');
     await expect(group.locator('.hud-vehicle-after')).toContainText('z Nitro');
-    // Prędkość równa pościgowi, Wyścig pominięty: samo Nitro, Ruch 40 / 4 = 10 kratek po 1 m.
-    await expect(group.locator('.hud-vehicle-after')).toContainText('+10 m');
+    // Prędkość równa pościgowi, Wyścig pominięty: samo Nitro, Ruch 40 / 2 = 20 kratek po 1 m.
+    await expect(group.locator('.hud-vehicle-after')).toContainText('+20 m');
   });
 
   test('barykada przed zderzakiem: wiersz w belce, Nagłe zatrzymanie gasi go i pasek (Firefox)', async () => {
-    // Tura Iskry w rundzie 2 trwa: MG wypuszcza barykadę na dolny pas (pas Iskry).
+    // Tura Iskry w rundzie 2 kończy się bez „Jedź”, więc auto jedzie z Nitro o 20 kratek
+    // (od 26.11 skala Ruch / 2) — barykada wypuszczona teraz stałaby mu na drodze i auto
+    // stanęłoby przed nią. MG wypuszcza ją dopiero w turze Iskry w rundzie 3 (po turze
+    // Gangera), na dolny pas (pas Iskry), przy przedniej krawędzi kadru.
+    await next();
+    await next();
+    await closeNotices(ola.page);
     dataOf(
       await emitAck(gm, 'chase:obstacle-spawn', {
         sceneId,
