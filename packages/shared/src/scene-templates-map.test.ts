@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readSceneTemplate } from './scene-templates.js';
 import { createDefaultCharacterData } from './systems/cpred/character.js';
+import { cpredCasingRow } from './systems/cpred/casing.js';
 import {
   cpredTemplateContainerSheet,
   cpredTemplateLockRule,
@@ -221,6 +222,32 @@ describe('część CP RED wzorca mapy (etap 66b)', () => {
     const untouched = cpredTemplateNpcFinish(base, readCpredTemplateNpcExtras({}), () => 'x');
     expect(untouched.statBlock).toBe(base.statBlock);
     expect(untouched.gear).toEqual(base.gear);
+  });
+
+  it('obudowa maszyny (26.11): wiersz pancerza na początku, a w problemach skala i ludzki pancerz obok', () => {
+    const extras = readCpredTemplateNpcExtras({ casing: 11 });
+    expect(extras.casing).toBe(11);
+    expect(readCpredTemplateNpcExtras({ casing: 'gruba' }).casing).toBe(0);
+    const base = { ...createDefaultCharacterData(), armor: [] };
+    const sheet = cpredTemplateNpcFinish(base, extras, () => 'x');
+    expect(sheet.armor).toEqual([cpredCasingRow(11)]);
+    expect(cpredTemplateNpcFinish(base, readCpredTemplateNpcExtras({}), () => 'x').armor).toEqual(
+      [],
+    );
+
+    const withTurret = (system: Record<string, unknown>) => {
+      const raw = mapTemplate();
+      raw.figures = [
+        ...raw.figures,
+        { key: 'wiez', name: 'Wieżyczka', x: 3.5, y: 3.5, glyph: 'turret', system } as never,
+      ];
+      return cpredTemplateProblems(readSceneTemplate(raw, 'hala')!);
+    };
+    expect(withTurret({ casing: 11 })).toEqual([]);
+    expect(withTurret({ casing: 0 })).toEqual(['figura wiez: OB obudowy poza skalą 1–30']);
+    expect(withTurret({ casing: 11, armorBody: ['armor.kurtka-warsztatowa'] })).toEqual([
+      'figura wiez: obudowa razem z pancerzem na głowie albo korpusie',
+    ]);
   });
 
   it('Architektura: urządzenia z ikony figury, uśpione wyłączone, PT poziomu i alternatywy LOD-u', () => {

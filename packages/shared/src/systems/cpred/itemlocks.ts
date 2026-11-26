@@ -37,6 +37,7 @@ import type {
   CpredItemRow,
   CpredWeaponRow,
 } from './character.js';
+import { cpredIsCasingRow } from './casing.js';
 
 export type CpredItemLockError = 'ITEM_LOCKED';
 
@@ -96,6 +97,18 @@ export function cpredPlayerItemPatchProblem(
     listAdds(current.armor, patch.armor, ARMOR_FREE, (next, old) => next.spCurrent > old.spCurrent)
   ) {
     return 'ITEM_LOCKED';
+  }
+  // Obudowy maszyny (26.11) gracz nie wyrzuci, nie zdejmie ani nie przełoży —
+  // to część figury, nie przedmiot. Bieżące OB w dół wolno, jak każdemu pancerzowi.
+  if (patch.armor) {
+    const casing = current.armor.find(cpredIsCasingRow);
+    const next = patch.armor.find(cpredIsCasingRow);
+    if (
+      casing &&
+      (!next || next.equipped !== casing.equipped || next.location !== casing.location)
+    ) {
+      return 'ITEM_LOCKED';
+    }
   }
   if (
     patch.gear &&

@@ -1,5 +1,21 @@
 # Dziennik sesji — archiwum
 
+### Sesja 25.11 (druga) — zlecenie MG: informacja o przedmiocie w sklepie
+
+**Zrobione (bez migracji, tylko klient; niewdrożone):** klik w kafel w oknie sklepu pokazuje
+dymek z kartą wpisu kompendium. Decyzje MG z pytań: zwykły klik = zaznacz + pokaż, dymek przy
+boku okna „Wymiana”, wszystkie cztery kolumny sklepu (półka, koszyk, ekwipunek, sprzedaż), cena
+jak w kompendium.
+
+- `CompendiumEntryInfo` wydzielona z `EntryCard` (treść bez przycisków), `ItemInfoPopover` w
+  `exchange/`, `ItemGrid` z `onInspect` i `compendiumId` kafla. Umowa na górze `ui`.
+- Przy okazji: klik w pustą kratkę siatki zdejmuje zaznaczenie (wcześniej nie — pusta kratka
+  też ma klasę `.item-tile`).
+- **Oględziny** tymczasowym E2E `99-sklep-info` (nie w repo) w scenie „Sklep Piotrówny”: Iskra
+  (Ola) w **Firefoksie** — półka (Agent), ekwipunek (Ciężki pistolet z tabelą PT), podmiana
+  kafla, Ctrl+klik bez podmiany, Esc w dymku nie zamyka okna, klik w tło zamyka; 1/1.
+- Testy: klient 528, `tsc` klienta i ESLint zmienionych plików czyste. Pełnej suity E2E nie puszczano.
+
 ### Sesja 25.11 — zlecenie MG: scena przykładowa „Sklep Piotrówny” (66g)
 
 **Zrobione (bez migracji; niewdrożone):** plik `etap-66g-sklep-piotrowny.md`.

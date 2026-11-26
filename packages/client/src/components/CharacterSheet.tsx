@@ -189,6 +189,7 @@ import {
   CPRED_OPERATOR_ABILITY,
   CPRED_TEAMWORK_ABILITY,
   cpredIsBareHandsRow,
+  cpredIsCasingRow,
 } from '@vtt/shared';
 import { apiUpload } from '../api.js';
 import {
@@ -2859,7 +2860,19 @@ function ArmorStrip({
               <tr key={location}>
                 <td className="armor-slot-cell">
                   <span className="cp-armor-slot">{ARMOR_LOCATION_LABELS[location]}</span>
-                  {row ? (
+                  {row && cpredIsCasingRow(row) ? (
+                    // Obudowa maszyny (26.11.2026) — część figury, nie przedmiot:
+                    // bez uchwytu „na mapę” i bez „Zdejmij”, nazwa stała.
+                    <span className="item-name-cell">
+                      <ItemIcon icon="casing" />
+                      <span
+                        className="weapon-innate-name"
+                        title="Pancerna obudowa jest częścią maszyny — nie zdejmuje się jej, nie oddaje ani nie łupi. Zużywa się od trafień jak każdy pancerz."
+                      >
+                        {row.name}
+                      </span>
+                    </span>
+                  ) : row ? (
                     <span className="item-name-cell">
                       <MapDropHandle
                         characterId={character.id}
@@ -2882,7 +2895,7 @@ function ArmorStrip({
                   ) : null}
                   {/* Pod nazwą, jak „Dobądź” przy broni (24.10.2026): zdjęcie
                     zmienia to, co postać ma na sobie, a nie samą sztukę. */}
-                  {row ? (
+                  {row && !cpredIsCasingRow(row) ? (
                     <div className="armor-wear">
                       <button
                         type="button"

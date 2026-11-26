@@ -44,6 +44,7 @@ import {
 } from './inventory.js';
 import { cpredAmmoPiecePrice } from './ammostock.js';
 import { cpredIsBareHandsRow } from './barehands.js';
+import { cpredIsCasingRow } from './casing.js';
 import {
   CPRED_DEBTS_MAX,
   cpredCutPrice,
@@ -160,6 +161,8 @@ export function cpredMerchantShelf(
     for (const row of merchant[list] as CpredItemRow[]) {
       // Gołe ręce handlarza nie są towarem (47b) — ani dla gracza, ani dla MG.
       if (cpredIsBareHandsRow(row)) continue;
+      // Obudowa maszyny (26.11) też nie — handlarz-dron nie sprzeda swojego pancerza.
+      if (list === 'armor' && cpredIsCasingRow(row)) continue;
       const overlay = overlays[merchantRowKey(list, row.id)];
       const price = cpredShelfPrice(cpredRowCatalogPrice(list, row, ctx), overlay, priceMul);
       const hidden = overlay?.hidden === true;

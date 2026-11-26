@@ -196,10 +196,7 @@
             "weapon.grzechotnik"
           ]
         ],
-        "armorBody": [
-          "armor.light-armorjack",
-          "armor.kurtka-warsztatowa"
-        ]
+        "casing": 11
       }
     },
     {

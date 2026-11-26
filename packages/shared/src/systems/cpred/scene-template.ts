@@ -52,6 +52,8 @@ import {
 } from './netrunning.js';
 import { NET_DEVICE_KIND_BY_GLYPH } from './netscene.js';
 import { sanitizeStatBlock } from './statblock.js';
+import { cpredCasingRow } from './casing.js';
+import { ARMOR_SP_MAX } from './locations.js';
 import { CPRED_ITEM_LISTS } from './inventory.js';
 import { merchantRowKey, type MerchantRowOverlays } from '../../merchants.js';
 import {
@@ -210,6 +212,11 @@ export interface CpredTemplateNpcExtras {
    * Puste — nic nie rozdzielone; zły przydział łapie {@link cpredTemplateProblems}.
    */
   fabrication: CpredFabrication;
+  /**
+   * OB pancernej obudowy maszyny (`system.casing`, 26.11.2026, `casing.ts`) —
+   * wieżyczka i dron zamiast ludzkiego pancerza. 0 — bez obudowy.
+   */
+  casing: number;
 }
 
 const GEAR_NAME_MAX = 80;
@@ -243,6 +250,7 @@ export function readCpredTemplateNpcExtras(raw: unknown): CpredTemplateNpcExtras
         ? Math.min(input.eddies, CONTAINER_EDDIES_MAX)
         : 0,
     fabrication: readCpredFabrication(input.fabrication),
+    casing: cpredCasingRow(typeof input.casing === 'number' ? input.casing : 0)?.sp ?? 0,
   };
 }
 
@@ -272,8 +280,10 @@ export function cpredTemplateNpcFinish(
         ...(noBulletDodge ? { noBulletDodge } : {}),
       })
     : sheet.statBlock;
+  const casing = cpredCasingRow(extras.casing);
   return {
     ...sheet,
+    ...(casing ? { armor: [casing, ...sheet.armor] } : {}),
     gear: [...sheet.gear, ...gear],
     statBlock,
     ...(extras.eddies > 0 ? { eddies: extras.eddies } : {}),
@@ -796,6 +806,23 @@ export function cpredTemplateProblems(template: SceneTemplate): string[] {
       if (!shape) problems.push(`${where}: zły przydział Twórcy`);
       else if (cpredFabricationProblem(readCpredFabrication(raw.fabrication), rank) !== null) {
         problems.push(`${where}: przydział Twórcy nie mieści się w Randze`);
+      }
+    }
+    if (raw.casing !== undefined) {
+      const where = `figura ${figure.key ?? figure.name}`;
+      if (
+        typeof raw.casing !== 'number' ||
+        !Number.isInteger(raw.casing) ||
+        raw.casing < 1 ||
+        raw.casing > ARMOR_SP_MAX
+      ) {
+        problems.push(`${where}: OB obudowy poza skalą 1–${ARMOR_SP_MAX}`);
+      }
+      // Obudowa chroni całą maszynę jednym OB — ludzki pancerz obok niej to
+      // dokładnie ten błąd, od którego obudowa się zaczęła (26.11).
+      const npc = readCpredTemplateNpc(raw);
+      if (npc.armorHead.length > 0 || npc.armorBody.length > 0) {
+        problems.push(`${where}: obudowa razem z pancerzem na głowie albo korpusie`);
       }
     }
     if (raw.ownGearHidden !== undefined) {

@@ -22,6 +22,7 @@
 
 import { cpredSameAmmo } from './ammostock.js';
 import { cpredIsBareHandsRow, cpredWithoutBareHands } from './barehands.js';
+import { cpredIsCasingRow } from './casing.js';
 import {
   ITEM_QTY_MAX,
   ITEM_ROWS_MAX,
@@ -193,9 +194,10 @@ export function cpredInventoryView(
     ...cpredWithoutBareHands(data.weapons).map((row) =>
       mark(cpredItemView('weapons', row), inHands.has(row.id) ? 'hands' : null),
     ),
-    ...data.armor.map((row) =>
-      mark(cpredItemView('armor', row), row.equipped === false ? null : 'worn'),
-    ),
+    // Obudowa maszyny (26.11) też nie jest przedmiotem — siedzi w figurze.
+    ...data.armor
+      .filter((row) => !cpredIsCasingRow(row))
+      .map((row) => mark(cpredItemView('armor', row), row.equipped === false ? null : 'worn')),
     ...data.gear.map((row) =>
       mark(
         cpredItemView('gear', row),
@@ -308,8 +310,10 @@ export function cpredTakeRows(
   for (const ref of refs) {
     const rows = source[ref.list];
     // Gołych rąk (47b) nie da się oddać, sprzedać ani położyć na mapie.
+    // Obudowy maszyny (26.11) tak samo — nie zdejmuje się jej z wraku.
     const index =
-      ref.list === 'weapons' && cpredIsBareHandsRow(ref.rowId)
+      (ref.list === 'weapons' && cpredIsBareHandsRow(ref.rowId)) ||
+      (ref.list === 'armor' && cpredIsCasingRow(ref.rowId))
         ? -1
         : rows.findIndex((row) => row.id === ref.rowId);
     if (index === -1) return { ok: false, error: 'ITEM_NOT_FOUND' };

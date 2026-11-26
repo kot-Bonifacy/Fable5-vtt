@@ -24,6 +24,7 @@ import { cpredWeaponIcon, cpredWeaponTypeIcon, cpredWeaponTypeRank } from './hot
 import type { CpredItemList } from './inventory.js';
 import { armorFitsHeadAndBody, type ArmorLocation } from './locations.js';
 import { CPRED_WEAPON_ICONS, isCpredWeaponIcon, type CpredWeaponIcon } from './weaponicons.js';
+import { cpredIsCasingRow } from './casing.js';
 
 /** Sylwetki spoza broni — amunicja, dodatki, pancerz. */
 export const CPRED_GEAR_ICONS = [
@@ -41,6 +42,7 @@ export const CPRED_GEAR_ICONS = [
   'armor',
   'armor-hood',
   'shield',
+  'casing',
 ] as const;
 
 export type CpredItemIcon = CpredWeaponIcon | (typeof CPRED_GEAR_ICONS)[number];
@@ -147,6 +149,8 @@ export interface CpredItemIconSource {
    * „Amunicja zwykła” pasuje do kul, śrutu i strzał, a pudełko ma jedno.
    */
   ammo?: { pattern: CpredAmmoPattern } | undefined;
+  /** Id wiersza — obudowa maszyny (26.11, `casing.ts`) ma własną sylwetkę. */
+  id?: string | undefined;
 }
 
 /**
@@ -164,6 +168,7 @@ export function cpredItemRowIcon(
   registry: Pick<CompendiumRegistry, 'weaponTypeById'>,
 ): CpredItemIcon | null {
   if (list === 'gear' && row.ammo) return cpredAmmoIcon([row.ammo.pattern]);
+  if (list === 'armor' && row.id !== undefined && cpredIsCasingRow(row.id)) return 'casing';
   if (list === 'armor' && row.armorLocation) {
     return cpredArmorIcon(row.armorLocation, row.coversHead === true);
   }

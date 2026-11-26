@@ -115,7 +115,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (25.11: `shared` 3315, serwer 1913,
+- Liczby testów — w notatce ostatniej sesji niżej (26.11: `shared` 3323, serwer 1913,
   klient 528). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
@@ -146,7 +146,7 @@ a nie do tego pliku.
 | `statysta`  | figura z kartą, `statBlock`, Wartość bojowa, `token:stat` (tylko zmienione grupy), wzorce, pełna karta bez sześciu pól, rany każdej karty na żetonie | 20   | 3       |
 | `karta`     | strony i zakładki, panele, `sheet.css`, walidacja list, usuwanie przedmiotu, „Używane” i „Plecak”, czekanie na autozapis (`characterSaved`) | 13   | 12      |
 | `postac`    | kreator, PD i awanse, koszyk i cofanie awansów, Role i Zdolności, cyborgizacje, chrom zmieniający liczby, ekonomia, Test montażu gracza, pojazdy i Tabor, Tabor jako stan auta (`fleet.ts`), naprawa i montaż Technikiem (`repair-work.ts`), skutki Ulepszania na wierszu (`itemupgrade.ts`), Praca Twórcy (`fabrication.ts`), kriopompa (`cryo.ts`), Lojalność na zamknięciu sesji (`teamloyalty.ts`), zasoby narracyjne Ról (`role-records.ts`: fani, Pogłoski, publikacje, wezwania), pakiet Krawędziarza (`edgerunnerKits`, `kitPicks`), wybór Farmaceutyków (`pharmaPicks`), zamiana Roli MG (`gmSwap`), testy Ról w `52-role` | 69   | 3       |
-| `ekwipunek` | wiersze wyposażenia, przekazanie, łup (także ciała graczy), handel, sklepy, asortyment handlarza z kompendium, zasięg, amunicja bez dna, egzoszkielet, latarka z ekwipunku, narkotyki i fiolki, siatka okna „Wymiana”, zgoda z góry, odświeżanie po naklejkach, znaczek „w użyciu”, zakup auta z modelu, warsztat (ulepszenia i naprawa auta), auto bokiem i „w garażu”, grafika auta to model i skala miniatur, postać na karcie przekazania, zasięg ręki do figury spoza siatki, targ przy ladzie i raty Fixera (`haggling.ts`) | 51   | 3       |
+| `ekwipunek` | wiersze wyposażenia, przekazanie, łup (także ciała graczy), handel, sklepy, asortyment handlarza z kompendium, zasięg, amunicja bez dna, egzoszkielet, latarka z ekwipunku, narkotyki i fiolki, siatka okna „Wymiana”, zgoda z góry, odświeżanie po naklejkach, znaczek „w użyciu”, zakup auta z modelu, warsztat (ulepszenia i naprawa auta), auto bokiem i „w garażu”, grafika auta to model i skala miniatur, postać na karcie przekazania, zasięg ręki do figury spoza siatki, targ przy ladzie i raty Fixera (`haggling.ts`), obudowa maszyny (`casing.ts`) | 52   | 3       |
 | `czas`      | zegar świata, kalendarz, `statEffects`, leczenie po dobie, dawki i uzależnienia (`chems`), czas pracy z karty rzutu (`roll:clock`), Prowizorka w przemiataniach i czas zabiegu, tydzień w kriośnie, tydzień kalendarza (`gameWeekIndex`) | 23   | 2       |
 | `siec`      | Programy, LOD, demony, piętra architektury, dek jako towar, strefy bronione, kamery (także w ciemności), rozbrajanie, Sieć ze sceny, jedna próba i pamięć sukcesów, strzał z urządzenia, strefa tylko z marszu gracza, widok runu z rundą, strefa rozbrojona w Sieci, okno jednego piętra i ładunek bez szybu, pełny wiersz czatu zamiast skrótu, przejęta figura urządzenia (`operatorOf`, `netDeviceUse`), marsz drona, oczy urządzeń, figury wyciszone (`net-off`), pasek „Oczy i urządzenia”, Sieć ze sceny wg rodzaju, strefy i drzwi w „Instalacjach”, obszar straży od figury, okienko strefy, automat obrony Sieci i hamulec MG, „Włącz / Wyłącz w Sieci” MG i przeszukanie wyłączonego, Maskowanie piętro po piętrze, czerwone ślady bez Maskowania, Programy za wyjściem, rzut Sieci na kubek ze Szczęściem, „Zapomnij” sceny czyści Sieć, wykrycie w Sieci zakłada starcie | 33   | 12      |
 | `boty`      | llama-server, RAG, reindeks, dziennik i baza wiedzy, brama AI  | 10   | 10      |
@@ -159,6 +159,25 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 26.11 — zlecenie MG: obudowa wieżyczek i dronów zamiast ludzkiego pancerza
+
+**Zrobione (bez migracji; niewdrożone):** wieżyczki ze scen przykładowych miały kurtkę albo Light
+Armorjack (okno oględzin: „Na sobie — Pancerz na głowie i korpusie”). Decyzje MG z pytań:
+wbudowana obudowa, która nie jest przedmiotem; OB 11 jak dotąd; zużywa się jak każdy pancerz;
+także drony — naziemne OB 11, latające (Szerszenie, „Sowa”) OB 4.
+
+- `systems/cpred/casing.ts`: wiersz pancerza o id `casing`, wykluczony z łupu, handlu, półki
+  i łaty gracza jak gołe ręce. Oględziny pokazują „Obudowa · Cała maszyna” i „Uzbrojenie”,
+  karta MG wiersz bez „Zdejmij”, ikona `hud/casing.svg` (game-icons „Robot golem”, Lorc,
+  CC BY 3.0). Wzorzec: `system.casing`. Umowa na górze `ekwipunek`.
+- Dane: 11 wieżyczek (Hacienda 7, Sklep 3, Po zamknięciu 1) z `casing: 11` zamiast `armorBody`,
+  16 dronów z obudową (Fabryka 15, Hacienda 1). **Sceny już założone w kampaniach mają stary
+  pancerz** — obudowę dostaje tylko scena założona od nowa z „Przykładowych”.
+- **Oględziny** tymczasowym E2E `99-obudowa` (nie w repo): Iskra (Ola) w **Firefoksie** ogląda
+  wieżyczkę w „Sklepie Piotrówny”, MG w Chromium — karta i okno „Wymiana” (bez obudowy); 5/5.
+- Testy: `shared` 3323, serwer 1913, klient 528; `tsc` trzech pakietów i ESLint czyste.
+  Pełnej suity E2E nie puszczano.
 
 ### Sesja 25.11 (trzecia) — zlecenie MG: stały E2E „Sklepu Piotrówny” i marsz bez Neutralnych
 
@@ -176,19 +195,3 @@ obsada `role-start` (Koleina — Nomada, Damian w **Firefoksie**, MG w Chromium)
 - Tymczasowe `99-sklep` i `99-sklep-info` (poza repo) zastępuje t66g — do skasowania ręką MG.
 - Testy: klient 528; `tsc` klienta i e2e, ESLint `MapArea.tsx` czyste. E2E: t66g 8/8, t45 8/8,
   t70g 3/3, t3b (od `po-T3a`, bez `@llm`) 12/12. Pełnej suity nie puszczano.
-
-### Sesja 25.11 (druga) — zlecenie MG: informacja o przedmiocie w sklepie
-
-**Zrobione (bez migracji, tylko klient; niewdrożone):** klik w kafel w oknie sklepu pokazuje
-dymek z kartą wpisu kompendium. Decyzje MG z pytań: zwykły klik = zaznacz + pokaż, dymek przy
-boku okna „Wymiana”, wszystkie cztery kolumny sklepu (półka, koszyk, ekwipunek, sprzedaż), cena
-jak w kompendium.
-
-- `CompendiumEntryInfo` wydzielona z `EntryCard` (treść bez przycisków), `ItemInfoPopover` w
-  `exchange/`, `ItemGrid` z `onInspect` i `compendiumId` kafla. Umowa na górze `ui`.
-- Przy okazji: klik w pustą kratkę siatki zdejmuje zaznaczenie (wcześniej nie — pusta kratka
-  też ma klasę `.item-tile`).
-- **Oględziny** tymczasowym E2E `99-sklep-info` (nie w repo) w scenie „Sklep Piotrówny”: Iskra
-  (Ola) w **Firefoksie** — półka (Agent), ekwipunek (Ciężki pistolet z tabelą PT), podmiana
-  kafla, Ctrl+klik bez podmiany, Esc w dymku nie zamyka okna, klik w tło zamyka; 1/1.
-- Testy: klient 528, `tsc` klienta i ESLint zmienionych plików czyste. Pełnej suity E2E nie puszczano.

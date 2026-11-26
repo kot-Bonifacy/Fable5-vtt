@@ -199,10 +199,7 @@
             "weapon.zardzewiak"
           ]
         ],
-        "armorBody": [
-          "armor.light-armorjack",
-          "armor.kurtka-warsztatowa"
-        ]
+        "casing": 11
       }
     },
     {
@@ -240,10 +237,7 @@
             "weapon.zardzewiak"
           ]
         ],
-        "armorBody": [
-          "armor.light-armorjack",
-          "armor.kurtka-warsztatowa"
-        ]
+        "casing": 11
       }
     },
     {
@@ -281,10 +275,7 @@
             "weapon.zardzewiak"
           ]
         ],
-        "armorBody": [
-          "armor.light-armorjack",
-          "armor.kurtka-warsztatowa"
-        ]
+        "casing": 11
       }
     },
     {
@@ -322,10 +313,7 @@
             "weapon.zardzewiak"
           ]
         ],
-        "armorBody": [
-          "armor.light-armorjack",
-          "armor.kurtka-warsztatowa"
-        ]
+        "casing": 11
       }
     },
     {
@@ -363,10 +351,7 @@
             "weapon.zardzewiak"
           ]
         ],
-        "armorBody": [
-          "armor.light-armorjack",
-          "armor.kurtka-warsztatowa"
-        ]
+        "casing": 11
       }
     },
     {
@@ -404,10 +389,7 @@
             "weapon.zardzewiak"
           ]
         ],
-        "armorBody": [
-          "armor.light-armorjack",
-          "armor.kurtka-warsztatowa"
-        ]
+        "casing": 11
       }
     },
     {
@@ -446,10 +428,7 @@
             "weapon.grzechotnik"
           ]
         ],
-        "armorBody": [
-          "armor.light-armorjack",
-          "armor.kurtka-warsztatowa"
-        ]
+        "casing": 11
       }
     },
     {
@@ -474,6 +453,7 @@
           "emp": 1
         },
         "hpMax": 30,
+        "casing": 11,
         "skills": {
           "perception": 6
         },

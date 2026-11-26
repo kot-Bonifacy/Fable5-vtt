@@ -51,6 +51,7 @@
           "emp": 1
         },
         "hpMax": 20,
+        "casing": 11,
         "skills": {
           "perception": 4
         },
@@ -87,6 +88,7 @@
           "emp": 1
         },
         "hpMax": 20,
+        "casing": 11,
         "skills": {
           "perception": 4
         },
@@ -123,6 +125,7 @@
           "emp": 1
         },
         "hpMax": 15,
+        "casing": 4,
         "skills": {
           "perception": 5
         },
@@ -271,6 +274,7 @@
           "emp": 1
         },
         "hpMax": 15,
+        "casing": 4,
         "skills": {
           "perception": 5
         },
@@ -307,6 +311,7 @@
           "emp": 1
         },
         "hpMax": 15,
+        "casing": 4,
         "skills": {
           "perception": 5
         },
@@ -343,6 +348,7 @@
           "emp": 1
         },
         "hpMax": 15,
+        "casing": 4,
         "skills": {
           "perception": 5
         },
@@ -379,6 +385,7 @@
           "emp": 1
         },
         "hpMax": 15,
+        "casing": 4,
         "skills": {
           "perception": 5
         },
@@ -415,6 +422,7 @@
           "emp": 1
         },
         "hpMax": 15,
+        "casing": 4,
         "skills": {
           "perception": 5
         },
@@ -451,6 +459,7 @@
           "emp": 1
         },
         "hpMax": 15,
+        "casing": 4,
         "skills": {
           "perception": 5
         },
@@ -487,6 +496,7 @@
           "emp": 1
         },
         "hpMax": 15,
+        "casing": 4,
         "skills": {
           "perception": 5
         },
@@ -523,6 +533,7 @@
           "emp": 1
         },
         "hpMax": 15,
+        "casing": 4,
         "skills": {
           "perception": 5
         },
@@ -559,6 +570,7 @@
           "emp": 1
         },
         "hpMax": 15,
+        "casing": 4,
         "skills": {
           "perception": 5
         },
@@ -595,6 +607,7 @@
           "emp": 1
         },
         "hpMax": 15,
+        "casing": 4,
         "skills": {
           "perception": 5
         },
@@ -631,6 +644,7 @@
           "emp": 1
         },
         "hpMax": 15,
+        "casing": 4,
         "skills": {
           "perception": 5
         },
@@ -667,6 +681,7 @@
           "emp": 1
         },
         "hpMax": 30,
+        "casing": 4,
         "skills": {
           "perception": 6
         },

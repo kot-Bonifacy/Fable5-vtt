@@ -229,10 +229,7 @@
         "statBlock": {
           "combatValue": 14
         },
-        "armorBody": [
-          "armor.light-armorjack",
-          "armor.kurtka-warsztatowa"
-        ],
+        "casing": 11,
         "skills": {
           "perception": 5
         },
@@ -270,10 +267,7 @@
         "statBlock": {
           "combatValue": 14
         },
-        "armorBody": [
-          "armor.light-armorjack",
-          "armor.kurtka-warsztatowa"
-        ],
+        "casing": 11,
         "skills": {
           "perception": 5
         },
@@ -311,10 +305,7 @@
         "statBlock": {
           "combatValue": 14
         },
-        "armorBody": [
-          "armor.light-armorjack",
-          "armor.kurtka-warsztatowa"
-        ],
+        "casing": 11,
         "skills": {
           "perception": 5,
           "stealth": 9

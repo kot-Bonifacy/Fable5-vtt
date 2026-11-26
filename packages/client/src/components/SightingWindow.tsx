@@ -65,6 +65,8 @@ export function SightingWindow() {
   // figurze, co pilnuje `detailFor`.
   const sighting: CpredSighting | null =
     (detail?.sighting as CpredSighting | undefined) ?? entry?.sighting ?? null;
+  const casing = sighting?.armor.filter((row) => row.casing === true) ?? [];
+  const worn = sighting?.armor.filter((row) => row.casing !== true) ?? [];
 
   /**
    * Karta, którą ten gracz może rzucić na Percepcję.
@@ -126,14 +128,41 @@ export function SightingWindow() {
               </p>
             )}
 
-            <p className="sighting-section">Na sobie</p>
-            {sighting.armor.length === 0 ? (
+            {/* Obudowa maszyny (26.11.2026) — wieżyczka nie nosi kurtki, więc
+                zamiast „Na sobie” stoi sekcja „Obudowa”. */}
+            {casing.length > 0 && (
+              <>
+                <p className="sighting-section">Obudowa</p>
+                <ul className="sighting-list">
+                  {casing.map((row, index) => (
+                    <li key={`casing-${index}`}>
+                      <ItemIcon icon="casing" />
+                      <span className="sighting-where">{row.locationLabel}</span>
+                      <span className="sighting-what">
+                        {row.name}
+                        {row.spCurrent !== undefined && (
+                          <span className="sighting-numbers">
+                            {' '}
+                            OB {row.spCurrent}/{row.sp}
+                          </span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+
+            {(casing.length === 0 || worn.length > 0) && (
+              <p className="sighting-section">Na sobie</p>
+            )}
+            {casing.length > 0 && worn.length === 0 ? null : worn.length === 0 ? (
               <p className="sighting-bare">
                 Bez pancerza — {CPRED_SIGHTING_BARE_HEAD.toLowerCase()}
               </p>
             ) : (
               <ul className="sighting-list">
-                {sighting.armor.map((row, index) => (
+                {worn.map((row, index) => (
                   <li key={`${row.location}-${index}`}>
                     <ItemIcon icon={cpredArmorIcon(row.location, row.coversHead === true)} />
                     <span className="sighting-where">{row.locationLabel}</span>
@@ -159,7 +188,8 @@ export function SightingWindow() {
               </ul>
             )}
 
-            <p className="sighting-section">W rękach</p>
+            {/* Maszyna nie ma rąk — broń wieżyczki to jej uzbrojenie (26.11). */}
+            <p className="sighting-section">{casing.length > 0 ? 'Uzbrojenie' : 'W rękach'}</p>
             {sighting.weapons.length === 0 ? (
               <p className="sighting-bare">Puste ręce</p>
             ) : (
