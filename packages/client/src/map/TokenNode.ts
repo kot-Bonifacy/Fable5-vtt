@@ -504,21 +504,29 @@ export class TokenNode extends Container {
     // wyjechała dalej, ale figura stoi na tej samej podstawce.
     this.drawGround(center, extent / 2 + RING_WIDTH / 2, condition);
 
+    // Pojemnik (szafka, skrzynia, bagażnik) jest rzeczą, nie kimś: sama ikona,
+    // bez pierścienia i podstawki — obwódka czytała się jak „to coś żyje”
+    // (27.11, MG). Cień zostaje, żeby ikona nie wisiała nad mapą.
+    const thing = token.container !== undefined;
+    this.base.visible = !thing;
+    for (const layer of [this.ringGlow, this.ringSweep, this.ring, this.ringFlash]) {
+      layer.visible = !thing;
+    }
+
     const share = tokenHpShare(token);
     const ringNow = { tint: this.ringTint, hpRatio: share ? share.ratio : null };
     const flash = ringFlashColor(this.ringPrev, ringNow);
     this.ringPrev = ringNow;
-    // Pojemnik (szafka, skrzynia, bagażnik) jest rzeczą, nie kimś: pierścień
-    // stoi jak przy trupie, bo kręcący się czyta się jak „to coś żyje” (27.11, MG).
     this.ringMood =
-      condition === 'dead' || token.container !== undefined
+      condition === 'dead' || thing
         ? 'still'
         : token.ownerId === null && dispositionOf(token) === 'hostile'
           ? 'hostile'
           : 'calm';
     const ringWidth = ownerRingWidth(extent, this.hasHp);
     this.drawRing(center, radius, ringWidth);
-    if (flash !== null) this.startFlash(center, radius, ringWidth, flash);
+    if (thing) this.ringWave.visible = false;
+    if (flash !== null && !thing) this.startFlash(center, radius, ringWidth, flash);
 
     // Whose turn it is: a soft halo outside the owner ring, so both stay
     // readable (owner colour keeps its meaning during combat).

@@ -171,12 +171,12 @@ w pistolet maszynowy, a kręcący się pierścień dawał wrażenie czegoś akty
 - **Pojemnik nie ma rąk** (`shared`, `character.ts`): `cpredDrawnWeapons` / `cpredWeaponInHands` dają
   pustkę dla karty z `container` — domysł „pierwsza broń w rękach” uzbrajał szafkę w oględzinach,
   na kaflu i w pasku. Dotyczy każdego pojemnika (skrzynie, bagażniki, stosy). Umowa na górze `ekwipunek`.
-- **Pierścień pojemnika stoi** (`TokenNode.ts`): nastrój `still` jak u trupa — gradient zostaje,
-  obrotu nie ma. Umowa żywej obwódki w `mapa` uzupełniona.
+- **Pojemnik to sama ikona** (`TokenNode.ts`, decyzja MG z pytania): bez pierścienia i podstawki,
+  zostaje cień. Umowa żywej obwódki w `mapa` uzupełniona.
 - **Portrety z zestawu przykładowego:** Kucharz 02, Bury 21, Mały 13 (nieużywane w innych scenach,
   widoczne dla graczy).
 - Oglądane w **Firefoksie** (tymczasowy spec E2E, MG; zestaw portretów włączony na czas oględzin
-  i cofnięty): portrety na figurach, pierścień szafki bez zmiany pikseli przez 6 s, Małego się
+  i cofnięty): portrety na figurach, szafka jako sama ikona, pierścień Małego się
   obraca, karta pojemnika bez znaczka „w rękach”. Testy: `shared` 2125 w `cpred/` + wzorce (nowy
   „pojemnik nie ma rąk”), serwer 1919, klient 545; `tsc` czysty. Niewdrożone.
 
