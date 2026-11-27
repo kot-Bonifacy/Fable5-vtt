@@ -9,6 +9,27 @@ go czytać.
 albo gdy chcesz sprawdzić, czy pozycja, która wygląda na nową, nie jest wracającą starą.
 Treść wpisów jest niezmieniona — łącznie z datami i odsyłaczami do notatek sesji.
 
+## Zamknięte 2026-11-27, E2E „Reklamacji” (walka o furgon)
+
+**27.11.2026 — kubek inicjatywy gracza zostaje załadowany, gdy MG wpisze inicjatywę ręcznie, i zasłania wezwanie do Wyścigu (błąd; przyczyna migania `t72c` i `t72g-reklamacja`).**
+Po `combat:start` `CombatBar.tsx` (efekt „Gracz rzuca inicjatywę sam”, ok. wiersza 322) ładuje
+graczowi kubek inicjatywy, bo jego uczestnik ma `initiative === null`. MG wpisuje potem liczbę
+(`combat:set-initiative`), ale `rollStore.initiative` nikt nie czyści, a w `DiceCup.tsx`
+(`mode`, ok. wiersza 443) `initiative` wygrywa z `call` — wezwanie do Wyścigu (i każde inne)
+nie pokazuje się, kubek stoi na „Inicjatywa +7”. Czy kubek zdąży się załadować przed wpisem MG,
+zależy od kolejności zdarzeń: `t72c-wyscig` i `t72g-reklamacja` padają tak w ok. połowie
+przebiegów (27.11: 2 z 4 razem, oba zielone osobno). Notatka sesji 26.11 (trzecia) przypisała to
+cudzym zmianom w `DiceCup.tsx` — to nie one. Przy stole: gracz, któremu MG wpisał inicjatywę,
+ma na kubku nieaktualny rzut, póki nie naciśnie `Esc`. Naprawa do decyzji MG: czyścić
+`initiative` w kubku, gdy uczestnik z `pending.combatantId` dostanie liczbę (albo walka
+zniknie), i test klienta na tę kolejność. Nowy `t72g-reklamacja-walka` omija to rzutem MG „Rzuć za: …”.
+
+**Naprawa (27.11):** `initiative-cup.ts` — `initiativeCupStale` (rzut z `combatantId`, którego uczestnik
+ma już liczbę, zniknął z kolejki albo walki nie ma) i `installInitiativeCupWatch` (subskrypcja
+`useCombatStore` i `useRollStore`, wołana raz w `main.tsx`, nie w `CombatBar`, bo ten znika razem
+z walką): zdejmuje z kubka sam `initiative`, inny ładunek zostaje. Test `initiative-cup.test.ts`
+(7). Po naprawie `t72c-wyscig` + `t72g-reklamacja` 3 z 3 zielone, `48-poscig` 46/46.
+
 ## Zamknięte 2026-11-21, etap 72g2 (sprzątanie pościgu)
 
 **Okno „Pościg” zasłaniało panel decyzji — naprawione.** Decyzja MG (21.11, 72g2): okno staje

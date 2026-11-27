@@ -81,7 +81,7 @@ przy aucie NPC-a w kroku „Auta”; auta stoją zawsze na środkach pasów. Wzo
 na: …”), aż rzuci; MG rzuca za gracza albo pomija go (karta, panel decyzji, „Następna tura”).
 Zryw dolicza się do „Jedź”; słaby kierowca z pełną kartą (próg z Moto, NOM-03 ✅) oblewając traci
 kontrolę. Testy z dwoma kierowcami, które nie są o Wyścigu, pomijają go drugim `combat:next`
-(pułapka na górze `mapa`). Wbudowana droga jest jedna: Neonowa ulica (3 pasy). E2E: `48-poscig` 46 testów; `t72c` i `t72g-reklamacja` migają przez nieaktualny kubek inicjatywy gracza (zaległość 27.11 — błąd klienta, nie testów).
+(pułapka na górze `mapa`). Wbudowana droga jest jedna: Neonowa ulica (3 pasy). E2E: cały `48-poscig` zielony (46/46 od 27.11 — z `t72g-reklamacja-walka` i naprawą kubka inicjatywy).
 
 **Tablica nowego MG i zgłoszenia (etap 74) — ✅ 26.11, niewdrożone** (dwie migracje). Zgłoszenia
 czyta administrator w panelu; plik `etap-74-tablica-zgloszenia.md`.
@@ -118,8 +118,8 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (26.11: `shared` 3323, serwer 1919,
-  klient 538). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
+- Liczby testów — w notatce ostatniej sesji niżej (27.11: `shared` 3323, serwer 1919,
+  klient 545). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
 
@@ -143,7 +143,7 @@ a nie do tego pliku.
 | `czat`      | rodzaje wierszy, `visibleTo`, filtr, `seq`, `gmrecovery`, „to dotyczy mnie”, grupy kart, kolor gracza, czyszczenie, gęsta karta rzutu, przebieg ataku, `/jako` za NPC-a, karta rzutu bez konta, karta Wyścigu (`chaserace`), karta planu rund tylko dla MG (`chaseplan`) | 19   | 3       |
 | `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety, tablica nowego MG (`introSeenAt`), zgłoszenia (`Report`, zrzut poza `/uploads/`) | 29   | 21      |
 | `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link”, tablica „Jak działa VTT” i okno „Zgłoś” | 49   | 16      |
-| `kosci`     | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG, wezwanie Wyścigu | 26   | 2       |
+| `kosci`     | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG, wezwanie Wyścigu | 27   | 2       |
 | `tura`      | budżet Akcji i metrów, kolejka, trasa, ruch przez ściany, skok, walka z zauważenia, inicjatywa rzucona we własnej turze, pytanie MG o przekroczenie, Percepcja w drodze (z linią wzroku), ukryte figury, skradanie, kropki ataków, kierowca bez Biegu, Test jazdy w Akcji Ruchu, darmowa ręka MG, napis wiersza Akcji, taran raz na turę, spóźniona inicjatywa rundy 1, krok planera w jednym oku, „Następna tura” z widzianą turą, kierowca: Akcja Ruchu w `vehicle:drive` i hak końca tury, runda bez tury (Wyścig), kierowca bez metrów, pasek „Poza zasadami” (budżet, poza turą, wysiadka z jadącego auta) | 48   | 9       |
 | `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy, strzał w koło i sufit prędkości (`cpredVehicleTopSpeed`) | 58   | 8       |
 | `statysta`  | figura z kartą, `statBlock`, Wartość bojowa, `token:stat` (tylko zmienione grupy), wzorce, pełna karta bez sześciu pól, rany każdej karty na żetonie | 20   | 3       |
@@ -165,7 +165,7 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
 ### Sesja 27.11 — nowy E2E „Reklamacji”: walka o furgon
 
-**Zrobione (bez zmian w kodzie aplikacji, bez migracji):** zlecenie MG — zaprojektować i przeprowadzić
+**Zrobione (bez migracji; niewdrożone):** zlecenie MG — zaprojektować i przeprowadzić
 nowy test przeglądarkowy w scenie przykładowej „Reklamacja”. Stały `t72g-reklamacja` pokrywał jazdę
 (Wyścig, kolczatkę, plan, autopilot), więc nowy pokrywa walkę o furgon.
 
@@ -176,12 +176,14 @@ nowy test przeglądarkowy w scenie przykładowej „Reklamacja”. Stały `t72g-
   Nitro i „Jedź” → „Taranuj” Pługiem (32 obr., −19 PUK, Rana z tarana także u Piotrówny), strzał
   przez rozbitą szybę bez pytania, Wektor Martwy po Rzucie Śmierci, furgon bez kierowcy zwalnia
   o połowę co rundę, aż stanie. Opis w `etap-72g-reklamacja.md`, dwie pułapki na górze `ogledziny`.
-- **Znaleziony błąd (zanotowany, nie naprawiony — zasada sesji testowych):** kubek inicjatywy gracza
-  zostaje załadowany po ręcznym wpisie MG i zasłania wezwanie do Wyścigu — przyczyna migania `t72c`
-  i `t72g-reklamacja` (2 z 4 przebiegów razem). Diagnoza i propozycja naprawy w `zaleglosci.md`.
+- **Znaleziony i naprawiony błąd (naprawa na polecenie MG w tej samej sesji):** kubek inicjatywy gracza
+  zostawał załadowany po ręcznym wpisie MG i zasłaniał wezwanie do Wyścigu — przyczyna migania `t72c`
+  i `t72g-reklamacja` (2 z 4 przebiegów razem). Strażnik `initiative-cup.ts` (`main.tsx`) zdejmuje
+  nieaktualny rzut; umowa na górze `kosci`, wpis z diagnozą w `archiwum/zamkniete-zaleglosci.md`.
 - Oglądane w Firefoksie (Damian) i Chromium (MG, Ada) — zrzuty aktorów po każdym kroku.
-  E2E: nowy spec 5/5 trzy razy z rzędu; `48-poscig` w całości 39/41 (dwa migające wyżej); ESLint,
-  Prettier i `tsc` pakietu `e2e` czyste. Testy jednostkowe bez zmian (kod aplikacji nietknięty).
+  E2E: nowy spec 5/5 trzy razy z rzędu; po naprawie `t72c` + `t72g-reklamacja` 3 z 3, `48-poscig` 46/46.
+  Testy: klient 545 (nowe `initiative-cup.test.ts`), `shared` i serwer bez zmian; `tsc`, ESLint i
+  Prettier czyste. Niewdrożone.
 
 ### Sesja 26.11 (czwarta) — etap 74: tablica „Jak działa VTT” i zgłoszenia z bety
 
