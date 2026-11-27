@@ -84,6 +84,7 @@ kratek).
 - [x] Wzorzec w repo, czytelny w teście „każdy wzorzec z repo”, Architektura przechodzi walidację.
 - [x] Oględziny w Firefoksie (gracz) i Chromium (MG) — niżej.
 - [x] Stały E2E `46-wymiana/t66g-sklep-piotrowny` (25.11): lada, salon i warsztat z Nomadą.
+- [x] Stały E2E `46-wymiana/t66g-sklep-piotrowny-tuning` (27.11): auto z salonu i komplet ulepszeń.
 - [ ] Stół MG: ceny i poziomy asortymentu, czy Ranga 10 nie za mocna na bazę handlową.
 
 ## Oględziny (25.11)
@@ -121,3 +122,37 @@ MG w Chromium, Koleina (Nomada, gracz Damian) w **Firefoksie**, 8/8 w 36 s.
 **Decyzja MG z tego testu (25.11):** marsz przerywa tylko figura drugiej strony (Wroga ↔
 Przyjazna), Neutralne nigdy — wcześniej kamery, wieżyczka i Piotrówna wyłaniające się zza
 regałów cięły drogę do lady na cztery kliknięcia. Umowa na górze `mapa`.
+
+## Stały E2E: komplet ulepszeń (27.11)
+
+Zlecenie MG (27.11): „wchodząca postać kupuje auto, a następnie to auto jest modyfikowane przez
+Piotrównę poprzez wstawienie w nim wszystkich możliwych ulepszeń”.
+`packages/e2e/specs/46-wymiana/t66g-sklep-piotrowny-tuning.spec.ts` (`@szybkie`, punkt `role-start`,
+ok. 1,1 min): MG w Chromium, Koleina (Nomada, gracz Damian) w **Firefoksie**, 6/6. Wspólne kroki
+obu specy sklepu (dodanie sceny, wejście do hali, okno „Wymiana”) siedzą w
+`packages/e2e/fixtures/sklep-piotrowny.ts`.
+
+**„Piotrówna modyfikuje” = warsztat przy jej ladzie** (`vehicle:upgrade-buy` z `merchantId`):
+gracz płaci, ed idą do kasy Piotrówny, ulepszenie od razu siedzi w aucie. Montaż Technikiem
+(TEC-18) się nie nadaje — działa tylko dla aut kart drużyny, raz na auto i tylko z progu Moto 1.
+
+1. MG dodaje scenę; Koleina (200 000 ed) na chodniku.
+2. Koleina wchodzi do hali i kupuje „Bastion” (SUV pancerny, 13 500 ed, `car-6`) — warsztat bez auta był wygaszony.
+3. Warsztat do samochodu: **18 ofert** (bez zespolenia motocykla), nazwy i ceny pasma (3000 / 15 000),
+   wyrzutnia rakiet i stanowisko ciężkiej broni wygaszone „wymaga Wzmocnionej konstrukcji”.
+4. **19 montaży za 129 000 ed** — Wzmocniona konstrukcja najpierw (od razu otwiera ciężkie),
+   Szyby kuloodporne dwa razy (grube), reszta po razie; po każdym: ed z karty Koleiny do kasy
+   Piotrówny, wiersz w aucie, karta „Zakup — …” na czacie; „tylko raz” gaśnie z powodem,
+   wielokrotne (Nitro, broń pokładowa, kolczatka, fotele, skrytki, zakwaterowanie) zostają do kupienia.
+5. Auto po komplecie: PUK 70/70 (50 + 20), OB kadłuba 13, szyby 30 PW, 8 foteli — bryła
+   z samochodu robi się furgonem (`car-6` 3×5 → `van-8` 3×7); karta postaci gracza pokazuje to samo.
+6. MG w oknie pojazdu (z karty Koleiny): „Z ulepszeniami: PUK 70, fotele 8, OB kadłuba 13, szyby
+   30 PW.”, 19 wierszy, bez ostrzeżenia „Brak broni w katalogu” (kompendium E2E zna broń stanowisk).
+
+Wyrocznią jest lista ulepszeń spisana w teście z podręcznika (s. 163–165), nie `CPRED_VEHICLE_UPGRADES`.
+Zakwaterowanie w kompakcie bez Wzmocnionej konstrukcji to świadome uproszczenie
+(`decyzje-i-uproszczenia.md`), nie błąd.
+
+**Znaleziony i naprawiony błąd:** okno pojazdu MG otwarte z karty postaci było przycięte do okna
+karty (`clip-path`) — przy 19 ulepszeniach „Zapisz” / „Anuluj” / „Usuń pojazd” leżały poza
+oknem. `VehicleEditor` idzie teraz portalem do `body`; pułapka na górze `ui`.

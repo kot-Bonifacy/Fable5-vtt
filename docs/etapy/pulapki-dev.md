@@ -363,6 +363,7 @@ Umiejętność" i model musi być tak dobrany, żeby nie musiał (stąd `statBlo
 
 ## ui — Okna, motyw, style, dostępność
 
+- **Dialog `position: fixed` otwarty z wnętrza okna karty jest przycięty do tego okna (27.11, okno pojazdu MG)** — okna mają `clip-path` (i `filter`), więc tło dialogu liczy się od okna karty, a nie od ekranu; dialog wyższy od okna gubi nagłówek i „Zapisz”, a przewijanie nie pomaga. Rozpoznanie: Playwright „canvas … intercepts pointer events” po „done scrolling”. Lekarstwo: `createPortal(…, document.body)`.
 - **Warstwa własnego menu przegrywa z `.context-menu` z `05-tokens.css` (10.11, menu kubka)** — arkusze z niższym numerem stoją wcześniej w kaskadzie, więc `.dice-cup-menu { z-index }` z `02-chat-dice.css` nic nie zmieniało i kubek zasłaniał górę menu. Testy klików przechodziły, wyszło dopiero na zrzucie. Podbijaj dwiema klasami (`.context-menu.dice-cup-menu`).
 - **Rozgłoszenie wyprzedza odpowiedź na żądanie — stan lokalny okna musi to przeżyć w tym samym renderze (08.10, etap 46a2)** — po „Zapłać” `merchant:update` (półka bez kupionej kurtki) przychodzi przed ackiem, a koszyk jeszcze trzyma kurtkę: `rowByKey.get(key)!` dał `undefined` i cała strona gracza zgasła (czarny ekran w zrzucie). Sprzątanie w `useEffect` przychodzi o render za późno — linie liczone z mapy filtruj w miejscu (`flatMap`).
 - **`offsetLeft` liczy od najbliższego pozycjonowanego przodka, nie od rodzica** — pas kolejki (niepozycjonowany `<ol>`) dostawał od kafla 341 px lewego brzegu strony i przewijał się za daleko, ucinając aktywnego na pierwszym miejscu. Mierz `getBoundingClientRect()` kafla względem pojemnika + `scrollLeft`.
@@ -381,6 +382,16 @@ Umiejętność" i model musi być tak dobrany, żeby nie musiał (stąd `statBlo
 - **Nasłuch „klik poza oknem" dopięty w efekcie łapie ten sam klik, który okno otworzył** — okno znika bez śladu i bez błędu; uzbrajaj listener przez `setTimeout(…, 0)`.
 
 ---
+
+- **Okno pojazdu MG z karty postaci ucięte przy długiej liście ulepszeń (27.11, E2E „Sklep Piotrówny” — komplet ulepszeń).**
+  `VehicleEditor` renderował się w drzewie sekcji „Pojazdy” karty, a okno karty ma `clip-path`:
+  tło `.dialog-backdrop` (`position: fixed; inset: 0`) było przycięte do okna karty, a dialog
+  (`max-height: 100dvh − 2rem`) wyższy od niego tracił górę i dół — przy 19 ulepszeniach „Zapisz”,
+  „Anuluj” i „Usuń pojazd” leżały poza oknem karty i nie dało się do nich przewinąć. Z zakładki MG
+  „Pojazdy” okno działało, bo panel boczny jest wyższy. Naprawa: `createPortal(…, document.body)`
+  w `VehicleEditor` (`VehiclePanel.tsx`); `z-index: 400` tła zostaje (nad oknami 300+).
+  Nowy dialog otwierany z wnętrza okna od razu idzie portalem.
+
 
 - **Pas kolejki ucinał aktywnego na pierwszym miejscu (25.09, zaległości).** „Dojazd do aktywnego”
   w `CombatBar.tsx` liczył środek z `chip.offsetLeft`, a `offsetParent` kafla to `<body>`, bo pas

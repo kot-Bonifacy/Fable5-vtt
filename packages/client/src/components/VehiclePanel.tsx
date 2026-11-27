@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import {
   CPRED_VEHICLE_KINDS,
   CPRED_VEHICLE_KIND_LABELS,
@@ -658,7 +659,10 @@ export function VehicleEditor({ vehicle, onClose }: { vehicle: VehicleView; onCl
     return Number.isFinite(parsed) ? parsed : fallback;
   };
 
-  return (
+  // Portal do `body` (27.11): okno karty postaci ma `clip-path`, więc tło
+  // `position: fixed` otwarte z „Pojazdów” na karcie liczyło się od okna karty,
+  // a dialog wyższy od niego (19 ulepszeń) gubił nagłówek i „Zapisz”.
+  return createPortal(
     <div className="dialog-backdrop" onClick={onClose}>
       <div className="dialog vehicle-editor" onClick={(event) => event.stopPropagation()}>
         <h3>Pojazd: {vehicle.name}</h3>
@@ -884,6 +888,7 @@ export function VehicleEditor({ vehicle, onClose }: { vehicle: VehicleView; onCl
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

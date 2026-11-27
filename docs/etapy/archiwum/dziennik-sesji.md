@@ -1,5 +1,27 @@
 # Dziennik sesji — archiwum
 
+### Sesja 27.11 — nowy E2E „Reklamacji”: walka o furgon
+
+**Zrobione (bez migracji; niewdrożone):** zlecenie MG — zaprojektować i przeprowadzić
+nowy test przeglądarkowy w scenie przykładowej „Reklamacja”. Stały `t72g-reklamacja` pokrywał jazdę
+(Wyścig, kolczatkę, plan, autopilot), więc nowy pokrywa walkę o furgon.
+
+- **`48-poscig/t72g-reklamacja-walka`** (5 kroków, ok. 1,2 min, `@szybkie`): Koleina (Firefox) za
+  kierownicą kombi i Brzytwa (Solo, Chromium, osobny kontekst) w fotelu pasażera, MG w Chromium.
+  Kanarki podsłuchu (pinezki MG, tekst planu, radiowóz w rezerwie i jego załoga), Wyścig „Rzuć za:”
+  z panelu decyzji, „Cel za szybą” → „Ostrzelaj szybę” (15 → 0) i budzenie furgonu na „Uciekaj”,
+  Nitro i „Jedź” → „Taranuj” Pługiem (32 obr., −19 PUK, Rana z tarana także u Piotrówny), strzał
+  przez rozbitą szybę bez pytania, Wektor Martwy po Rzucie Śmierci, furgon bez kierowcy zwalnia
+  o połowę co rundę, aż stanie. Opis w `etap-72g-reklamacja.md`, dwie pułapki na górze `ogledziny`.
+- **Znaleziony i naprawiony błąd (naprawa na polecenie MG w tej samej sesji):** kubek inicjatywy gracza
+  zostawał załadowany po ręcznym wpisie MG i zasłaniał wezwanie do Wyścigu — przyczyna migania `t72c`
+  i `t72g-reklamacja` (2 z 4 przebiegów razem). Strażnik `initiative-cup.ts` (`main.tsx`) zdejmuje
+  nieaktualny rzut; umowa na górze `kosci`, wpis z diagnozą w `archiwum/zamkniete-zaleglosci.md`.
+- Oglądane w Firefoksie (Damian) i Chromium (MG, Ada) — zrzuty aktorów po każdym kroku.
+  E2E: nowy spec 5/5 trzy razy z rzędu; po naprawie `t72c` + `t72g-reklamacja` 3 z 3, `48-poscig` 46/46.
+  Testy: klient 545 (nowe `initiative-cup.test.ts`), `shared` i serwer bez zmian; `tsc`, ESLint i
+  Prettier czyste. Niewdrożone.
+
 ### Sesja 26.11 (czwarta) — etap 74: tablica „Jak działa VTT” i zgłoszenia z bety
 
 **Zrobione (dwie migracje: `20261126120000_user_intro_seen`, `20261126130000_reports`; niewdrożone):**

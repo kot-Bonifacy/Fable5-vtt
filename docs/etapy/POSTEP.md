@@ -142,7 +142,7 @@ a nie do tego pliku.
 | `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu, marsz przerywa tylko druga strona, miara drogi pościgu (`CHASE_MOVE_PER_SQUARE`) | 116  | 33      |
 | `czat`      | rodzaje wierszy, `visibleTo`, filtr, `seq`, `gmrecovery`, „to dotyczy mnie”, grupy kart, kolor gracza, czyszczenie, gęsta karta rzutu, przebieg ataku, `/jako` za NPC-a, karta rzutu bez konta, karta Wyścigu (`chaserace`), karta planu rund tylko dla MG (`chaseplan`) | 19   | 3       |
 | `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety, tablica nowego MG (`introSeenAt`), zgłoszenia (`Report`, zrzut poza `/uploads/`) | 29   | 21      |
-| `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link”, tablica „Jak działa VTT” i okno „Zgłoś” | 49   | 16      |
+| `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link”, tablica „Jak działa VTT” i okno „Zgłoś” | 49   | 17      |
 | `kosci`     | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG, wezwanie Wyścigu | 27   | 2       |
 | `tura`      | budżet Akcji i metrów, kolejka, trasa, ruch przez ściany, skok, walka z zauważenia, inicjatywa rzucona we własnej turze, pytanie MG o przekroczenie, Percepcja w drodze (z linią wzroku), ukryte figury, skradanie, kropki ataków, kierowca bez Biegu, Test jazdy w Akcji Ruchu, darmowa ręka MG, napis wiersza Akcji, taran raz na turę, spóźniona inicjatywa rundy 1, krok planera w jednym oku, „Następna tura” z widzianą turą, kierowca: Akcja Ruchu w `vehicle:drive` i hak końca tury, runda bez tury (Wyścig), kierowca bez metrów, pasek „Poza zasadami” (budżet, poza turą, wysiadka z jadącego auta) | 48   | 9       |
 | `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy, strzał w koło i sufit prędkości (`cpredVehicleTopSpeed`) | 58   | 8       |
@@ -163,6 +163,28 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
+### Sesja 27.11 (trzecia) — nowy E2E „Sklepu Piotrówny”: auto i komplet ulepszeń
+
+**Zrobione (bez migracji; niewdrożone):** zlecenie MG — zaprojektować i przeprowadzić test
+w scenie „Sklep Piotrówny”: wchodząca postać kupuje auto, a Piotrówna wstawia w nie wszystkie
+możliwe ulepszenia.
+
+- **`46-wymiana/t66g-sklep-piotrowny-tuning`** (6 kroków, ok. 1,1 min, `@szybkie`): Koleina (Firefox)
+  wchodzi z ulicy, kupuje „Bastion” w salonie, a w warsztacie Piotrówny montuje 19 ulepszeń
+  (18 rodzajów pasujących do samochodu, Szyby kuloodporne dwa razy) za 129 000 ed; wyrocznia to
+  lista z podręcznika w teście. Sprawdza ceny pasma, wymóg Wzmocnionej konstrukcji, kasę Piotrówny,
+  karty czatu, wygaszanie „tylko raz”, PUK 70/70, OB 13, szyby 30 PW, 8 foteli i bryłę `car-6` → `van-8`,
+  kartę gracza i okno pojazdu MG (Chromium). Opis w `etap-66g-sklep-piotrowny.md`.
+  „Piotrówna modyfikuje” = warsztat przy ladzie; montaż Technikiem (TEC-18) tego nie obejmuje.
+- **Wspólne kroki sklepu w fiksturce** `fixtures/sklep-piotrowny.ts` — stary `t66g-sklep-piotrowny`
+  przepięty na nią (8/8).
+- **Znaleziony i naprawiony błąd:** okno pojazdu MG otwarte z karty postaci było przycięte do okna
+  karty (`clip-path`), przy długiej liście ulepszeń „Zapisz” i „Anuluj” były nieosiągalne.
+  `VehicleEditor` renderuje się portalem do `body` (`VehiclePanel.tsx`); pułapka na górze `ui`.
+- Oglądane w Firefoksie (gracz: warsztat przed i po, karta auta) i Chromium (MG: okno pojazdu) —
+  zrzuty kroków. E2E: oba specy sklepu 14/14, nowy spec 3 z 3 przebiegów. Klient 545; `tsc`,
+  ESLint i Prettier czyste na zmienionych plikach. Niewdrożone.
+
 ### Sesja 27.11 (druga) — „Po zamknięciu”: szafka bez broni i bez obrotu, portrety NPC-ów
 
 **Zrobione (bez migracji; niewdrożone):** zlecenie MG — szafka ochrony wyglądała na uzbrojoną
@@ -179,25 +201,3 @@ w pistolet maszynowy, a kręcący się pierścień dawał wrażenie czegoś akty
   i cofnięty): portrety na figurach, szafka jako sama ikona, pierścień Małego się
   obraca, karta pojemnika bez znaczka „w rękach”. Testy: `shared` 2125 w `cpred/` + wzorce (nowy
   „pojemnik nie ma rąk”), serwer 1919, klient 545; `tsc` czysty. Niewdrożone.
-
-### Sesja 27.11 — nowy E2E „Reklamacji”: walka o furgon
-
-**Zrobione (bez migracji; niewdrożone):** zlecenie MG — zaprojektować i przeprowadzić
-nowy test przeglądarkowy w scenie przykładowej „Reklamacja”. Stały `t72g-reklamacja` pokrywał jazdę
-(Wyścig, kolczatkę, plan, autopilot), więc nowy pokrywa walkę o furgon.
-
-- **`48-poscig/t72g-reklamacja-walka`** (5 kroków, ok. 1,2 min, `@szybkie`): Koleina (Firefox) za
-  kierownicą kombi i Brzytwa (Solo, Chromium, osobny kontekst) w fotelu pasażera, MG w Chromium.
-  Kanarki podsłuchu (pinezki MG, tekst planu, radiowóz w rezerwie i jego załoga), Wyścig „Rzuć za:”
-  z panelu decyzji, „Cel za szybą” → „Ostrzelaj szybę” (15 → 0) i budzenie furgonu na „Uciekaj”,
-  Nitro i „Jedź” → „Taranuj” Pługiem (32 obr., −19 PUK, Rana z tarana także u Piotrówny), strzał
-  przez rozbitą szybę bez pytania, Wektor Martwy po Rzucie Śmierci, furgon bez kierowcy zwalnia
-  o połowę co rundę, aż stanie. Opis w `etap-72g-reklamacja.md`, dwie pułapki na górze `ogledziny`.
-- **Znaleziony i naprawiony błąd (naprawa na polecenie MG w tej samej sesji):** kubek inicjatywy gracza
-  zostawał załadowany po ręcznym wpisie MG i zasłaniał wezwanie do Wyścigu — przyczyna migania `t72c`
-  i `t72g-reklamacja` (2 z 4 przebiegów razem). Strażnik `initiative-cup.ts` (`main.tsx`) zdejmuje
-  nieaktualny rzut; umowa na górze `kosci`, wpis z diagnozą w `archiwum/zamkniete-zaleglosci.md`.
-- Oglądane w Firefoksie (Damian) i Chromium (MG, Ada) — zrzuty aktorów po każdym kroku.
-  E2E: nowy spec 5/5 trzy razy z rzędu; po naprawie `t72c` + `t72g-reklamacja` 3 z 3, `48-poscig` 46/46.
-  Testy: klient 545 (nowe `initiative-cup.test.ts`), `shared` i serwer bez zmian; `tsc`, ESLint i
-  Prettier czyste. Niewdrożone.

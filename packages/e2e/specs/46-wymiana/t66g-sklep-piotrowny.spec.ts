@@ -1,7 +1,5 @@
 import type { Socket } from 'socket.io-client';
-import type { Locator } from '@playwright/test';
 import { expect, test, type Actor } from '../../fixtures/actors.ts';
-import { sceneListRow } from '../../fixtures/brama.ts';
 import { query, queryOne } from '../../fixtures/db.ts';
 import { campaignId, characterId } from '../../fixtures/nocna-zmiana.ts';
 import { MG_ENGINE, PLAYER_ENGINE } from '../../fixtures/regresja.ts';
@@ -13,7 +11,26 @@ import {
   startFromRoleStart,
   userIdOf,
 } from '../../fixtures/role.ts';
-import { centreCamera, clickOnMap, setPlayerMove, walkOnMap } from '../../fixtures/scene.ts';
+import { setPlayerMove } from '../../fixtures/scene.ts';
+import {
+  SHOP_PIOTROWNA as PIOTROWNA,
+  SHOP_SCENE as SCENE,
+  SHOP_SIGN as SIGN,
+  SHOP_START,
+  addShopScene,
+  counterpartOf as counterpart,
+  edOf,
+  edText,
+  enterShop,
+  exchangeOf as exchange,
+  mul,
+  openShop,
+  salonOf as salon,
+  shelfOf,
+  shopCorner as corner,
+  tileIn,
+  workshopOf as workshop,
+} from '../../fixtures/sklep-piotrowny.ts';
 import { emitAck } from '../../fixtures/socket.ts';
 import { closeNotices, createInvitation } from '../../fixtures/table.ts';
 import { closeSheet, openSheet } from '../../fixtures/walka.ts';
@@ -38,18 +55,7 @@ import { closeSheet, openSheet } from '../../fixtures/walka.ts';
  */
 
 const NOMAD = ROLES.nomad;
-const SCENE = 'Sklep Piotrówny';
-const SIGN = 'U Piotra — broń i tuning';
-/** `gridSizePx` wzorca (1448 px / 24 kratki, zapisane do szóstego miejsca). */
-const G = 60.333333;
 const START_EDDIES = 30_000;
-/** Środek kratki sceny (kratki liczone od 0, jak `x`/`y` figur wzorca). */
-const cell = (x: number, y: number) => ({ x: x * G, y: y * G });
-/** Lewy górny róg figury stojącej w kratce o środku (x, y). */
-const corner = (x: number, y: number) => ({ x: (x - 0.5) * G, y: (y - 0.5) * G });
-/** Dywanik przed ladą — sąsiad Piotrówny (16,5; 6,5). */
-const CARPET = { x: 15.5, y: 6.5 };
-const PIOTROWNA = { x: 16.5, y: 6.5 };
 
 interface Card {
   eddies: number;
@@ -60,20 +66,6 @@ interface VehicleRow {
   id: string;
   name: string;
   system: string;
-}
-
-/** Kwota jak `formatEddies`: tysiące po twardej spacji. */
-const edText = (value: number) =>
-  `${String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ed`;
-/** „1 234 ed” → 1234 (spacje twarde i zwykłe). */
-const edOf = (text: string): number => {
-  const match = /(\d[\d\s  ]*)\s*ed/.exec(text);
-  if (!match) throw new Error(`E2E: no price in "${text}"`);
-  return Number(match[1]!.replace(/[\s  ]/g, ''));
-};
-const mul = (price: number, pct: number) => Math.round((price * pct) / 100);
-function tileIn(scope: Locator, name: string): Locator {
-  return scope.locator(`.item-tile[data-item-name=${JSON.stringify(name)}]`);
 }
 
 test.describe.serial('@szybkie T66g „Sklep Piotrówny”: lada, salon i warsztat z Nomadą', () => {
@@ -89,12 +81,6 @@ test.describe.serial('@szybkie T66g „Sklep Piotrówny”: lada, salon i warszt
   let carEntry = '';
   let carId = '';
 
-  const exchange = (actor: Actor) => actor.page.locator('section[aria-label="Wymiana"]');
-  const counterpart = (actor: Actor) => exchange(actor).getByLabel('Druga strona');
-  const shelfOf = (actor: Actor) => exchange(actor).locator('[data-exchange-drop="shelf"]');
-  const salon = (actor: Actor) => exchange(actor).getByRole('region', { name: 'Salon — auta' });
-  const workshop = (actor: Actor) =>
-    exchange(actor).getByRole('region', { name: 'Warsztat — ulepszenia i naprawa' });
   const card = () => cardData<Card>(NOMAD.card);
   const merchantRow = () =>
     queryOne<{ open: number; priceMul: number; buyBackPct: number; rows: string }>(
@@ -106,41 +92,6 @@ test.describe.serial('@szybkie T66g „Sklep Piotrówny”: lada, salon i warszt
       'SELECT id, name, system FROM Vehicle WHERE ownerCharacterId = ? ORDER BY createdAt',
       characterId(NOMAD.card),
     );
-  const koleinaAt = () => {
-    const row = queryOne<{ x: number; y: number }>('SELECT x, y FROM Token WHERE id = ?', koleina)!;
-    // Środek kratki figury, jak `x`/`y` figur wzorca (6,5; 12,5).
-    return { x: Math.round(row.x / G) + 0.5, y: Math.round(row.y / G) + 0.5 };
-  };
-  const doorOpen = () =>
-    queryOne<{ open: number }>(
-      "SELECT open FROM Wall WHERE sceneId = ? AND kind = 'door' AND abs(y1 - ?) < 1 AND abs(y2 - ?) < 1",
-      sceneId,
-      11 * G,
-      11 * G,
-    )?.open;
-  /**
-   * Klik we własną figurę (bez niego gracz tylko „podgląda”), potem marsz.
-   * Jedno kliknięcie na odcinek: Neutralne kamery, wieżyczka i Piotrówna,
-   * wyłaniające się zza regałów, nie przerywają marszu (MG 25.11 — przerywają
-   * tylko Wrogie, a te zatrzymuje serwer).
-   */
-  async function walk(to: { x: number; y: number }) {
-    const page = damian.page;
-    await clickOnMap(page, cell(koleinaAt().x, koleinaAt().y));
-    await walkOnMap(page, cell(to.x, to.y));
-    await expect.poll(koleinaAt, { timeout: 30_000 }).toEqual(to);
-    await expect(page.locator('.notice', { hasText: 'marsz przerwany' })).toHaveCount(0);
-  }
-
-  async function openShop() {
-    const page = damian.page;
-    await page.keyboard.press('Escape');
-    await clickOnMap(page, cell(PIOTROWNA.x, PIOTROWNA.y), 'right');
-    await page.getByRole('button', { name: '🤝 Wymiana…' }).click();
-    await expect(exchange(damian)).toHaveAttribute('data-exchange-mode', 'merchant');
-    await expect(shelfOf(damian)).toContainText(`Towar: ${SIGN}`);
-  }
-
   test.beforeAll(async ({ cast }) => {
     await startFromRoleStart();
     test.setTimeout(4 * 60_000);
@@ -171,29 +122,7 @@ test.describe.serial('@szybkie T66g „Sklep Piotrówny”: lada, salon i warszt
 
   test('66g.1 MG dodaje „Sklep Piotrówny” z „Przykładowych”: komplet, sklep z nakładką ukrytych', async () => {
     const page = mg.page;
-    await page.getByRole('button', { name: 'Sceny', exact: true }).click();
-    const templates = page.locator('details.scene-templates');
-    await templates.locator('summary').click();
-    const row = sceneListRow(page, SCENE).filter({ has: page.getByText('Dodaj do kampanii') });
-    await row.getByRole('button', { name: 'Dodaj do kampanii' }).click();
-    await expect
-      .poll(() =>
-        queryOne<{ id: string }>(
-          'SELECT id FROM Scene WHERE campaignId = ? AND name = ?',
-          campaignId(),
-          SCENE,
-        ),
-      )
-      .toBeTruthy();
-    sceneId = queryOne<{ id: string }>(
-      'SELECT id FROM Scene WHERE campaignId = ? AND name = ?',
-      campaignId(),
-      SCENE,
-    )!.id;
-    // Kompendium E2E zna wszystko, czego wzorzec potrzebuje.
-    await expect(page.locator('.notice', { hasText: 'Kompendium tej kampanii nie zna' })).toHaveCount(
-      0,
-    );
+    sceneId = await addShopScene(mg);
 
     const piotrowna = queryOne<{ characterId: string; x: number; y: number }>(
       'SELECT characterId, x, y FROM Token WHERE sceneId = ? AND name = ?',
@@ -224,7 +153,7 @@ test.describe.serial('@szybkie T66g „Sklep Piotrówny”: lada, salon i warszt
       await emitAck(gm, 'token:create', {
         sceneId,
         name: NOMAD.card,
-        ...corner(6.5, 12.5),
+        ...corner(SHOP_START.x, SHOP_START.y),
         ownerId: userIdOf(NOMAD.player),
         characterId: characterId(NOMAD.card),
       }),
@@ -252,19 +181,11 @@ test.describe.serial('@szybkie T66g „Sklep Piotrówny”: lada, salon i warszt
 
   test('66g.3 Koleina wchodzi do hali i staje na dywaniku; półka bez rzeczy Piotrówny (Firefox)', async () => {
     const page = damian.page;
-    await centreCamera(page, cell(8, 10));
-    // Pod drzwi wejściowe (zamknięte, bez zamka — „otwarte do zamknięcia”), klamka, do hali.
-    await walk({ x: 6.5, y: 11.5 });
-    expect(doorOpen()).toBe(0);
-    await clickOnMap(page, cell(7, 11));
-    await expect.poll(doorOpen).toBe(1);
-    await walk({ x: 7.5, y: 9.5 });
-    await centreCamera(page, cell(12, 7));
-    await walk(CARPET);
+    await enterShop(damian, koleina, sceneId);
     await page.waitForTimeout(500);
     await page.screenshot({ path: test.info().outputPath('66g-hala.png') });
 
-    await openShop();
+    await openShop(damian);
     const window = exchange(damian);
     // Piotrówna w zasięgu (2 m). „Lada 71” z Poligonu Ról bywa „Za daleko” —
     // Koleina stoi i tam, a zasięg mierzy się w obrębie jednej sceny.
@@ -280,7 +201,11 @@ test.describe.serial('@szybkie T66g „Sklep Piotrówny”: lada, salon i warszt
     console.log(`[66g] półka: ${goods.length} pozycji, np. ${goods.slice(0, 8).join(', ')}`);
     expect(goods.length).toBeGreaterThan(100);
     // Własne rzeczy z karty handlarki nie stoją na półce.
-    for (const own of ['Klucz do zbrojowni', 'Guzik paniki pod ladą', 'Notes z numerami seryjnymi']) {
+    for (const own of [
+      'Klucz do zbrojowni',
+      'Guzik paniki pod ladą',
+      'Notes z numerami seryjnymi',
+    ]) {
       expect(goods, own).not.toContain(own);
     }
     // Salon: modele do Pojazdy 3 (bez supersamochodów z poziomu 4), warsztat bez auta.
@@ -365,9 +290,7 @@ test.describe.serial('@szybkie T66g „Sklep Piotrówny”: lada, salon i warszt
     const car = vehicles()[0]!;
     carId = car.id;
     expect((JSON.parse(car.system) as { catalogId?: string }).catalogId).toBe(carEntry);
-    await expect(
-      damian.page.locator('.notice', { hasText: 'Kupione auto' }).first(),
-    ).toBeVisible();
+    await expect(damian.page.locator('.notice', { hasText: 'Kupione auto' }).first()).toBeVisible();
     // Warsztat od razu widzi nowe auto.
     await expect(workshop(damian).getByLabel('Auto')).toHaveValue(carId);
   });
@@ -376,7 +299,9 @@ test.describe.serial('@szybkie T66g „Sklep Piotrówny”: lada, salon i warszt
     // Pod dozbrajanie aut: podstawa pod ciężkie ulepszenia, +20 PUK (sufit naprawy w 66g.8).
     const offer = workshop(damian)
       .locator('[data-vehicle-upgrade-offer]')
-      .filter({ has: damian.page.locator('.vehicle-offer-name', { hasText: 'Wzmocniona konstrukcja' }) });
+      .filter({
+        has: damian.page.locator('.vehicle-offer-name', { hasText: 'Wzmocniona konstrukcja' }),
+      });
     const buy = offer.getByRole('button');
     await expect(buy).toBeEnabled();
     await expect(buy).toContainText(`Kup i zamontuj — ${edText(mul(3000, 80))}`);
