@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { App } from './App.js';
 import { installE2EHook } from './e2e-hook.js';
+import { installInitiativeCupWatch } from './initiative-cup.js';
 // Pierwszy w kolejce: motyw definiuje tokeny, z których czytają oba pliki niżej.
 import './theme.css';
 import './styles.css';
@@ -15,6 +16,8 @@ import './sheet.css';
 
 // Martwy kod poza buildem `--mode e2e` (testy E2E, `e2e-hook.ts`).
 installE2EHook();
+// Kubek inicjatywy znika, gdy uczestnik dostał liczbę od MG albo walka się skończyła.
+installInitiativeCupWatch();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
