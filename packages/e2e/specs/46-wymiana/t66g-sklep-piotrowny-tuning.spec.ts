@@ -11,6 +11,7 @@ import {
   startFromRoleStart,
   userIdOf,
 } from '../../fixtures/role.ts';
+import { sceneListRow } from '../../fixtures/brama.ts';
 import { setPlayerMove } from '../../fixtures/scene.ts';
 import {
   SHOP_SIGN,
@@ -29,6 +30,7 @@ import {
 import { emitAck } from '../../fixtures/socket.ts';
 import { closeNotices, createInvitation } from '../../fixtures/table.ts';
 import { closeSheet, openSheet } from '../../fixtures/walka.ts';
+import { scriptDice } from '../../instance/instance.ts';
 
 /**
  * Etap 66g — „Sklep Piotrówny”: auto z salonu i **komplet ulepszeń**
@@ -55,6 +57,15 @@ import { closeSheet, openSheet } from '../../fixtures/walka.ts';
  *   z samochodu (`car-6`) robi się furgonem (`van-8`);
  * - karta postaci gracza (Firefox) i okno pojazdu MG (Chromium) pokazują to samo,
  *   a kompendium zna broń każdego stanowiska (bez ostrzeżenia „Brak broni w katalogu”).
+ *
+ * Potem **tym samym autem w „Reklamacji”** (MG 27.11: „sprawdź, czy tym autem
+ * można jechać w przykładowej scenie pościgu”): MG zdejmuje z drogi kombi
+ * z dziupli i stawia na jego miejscu Bastion z Koleiną za kierownicą.
+ * - na drodze: bryła 3×7 na środkowym pasie, PUK 70, OB 13, szyby 30, Nitro,
+ *   kolczatka i cztery stanowiska broni — u MG i u gracza tak samo;
+ * - runda 1: Wyścig (MG rzuca za Koleinę), kokpit z Nitro, kolczatką i bronią
+ *   pokładową na pasku (karabin bierze się do ręki); Nitro, Gaz, „Pas wyżej”, „Jedź”;
+ * - runda 2: „Zrzuć kolczatkę” i „Jedź” bez zmian — auto dalej jedzie.
  */
 
 const NOMAD = ROLES.nomad;
@@ -124,7 +135,43 @@ interface VehicleRow {
   system: string;
 }
 
-test.describe.serial('@szybkie T66g „Sklep Piotrówny”: auto z salonu i komplet ulepszeń', () => {
+interface Placed {
+  id: string;
+  vehicleId: string;
+  name: string;
+  x: number;
+  y: number;
+  lane: number;
+  speed: number;
+  moved: boolean;
+  status: string;
+  widthSq: number;
+  lengthSq: number;
+  hp: number;
+  hpMax: number;
+  armorSp: number;
+  nitroLeft: number;
+  nitroArmed: boolean;
+  spikesLeft: number;
+  raceBonus: number;
+  mounts: { upgradeId: string }[];
+  windows: Record<'front' | 'rear' | 'left' | 'right', { hp: number; max: number }> | null;
+}
+interface CombatView {
+  round: number;
+  activeCombatantId: string | null;
+  combatants: { id: string; tokenId: string | null }[];
+}
+const CHASE = 'Reklamacja';
+const MOUNTS = [
+  'Pokładowy miotacz ognia',
+  'Pokładowy karabin maszynowy',
+  'Pokładowa wyrzutnia rakiet',
+  'Pokładowa broń biała',
+];
+
+test.describe
+  .serial('@szybkie T66g „Sklep Piotrówny”: auto z salonu, komplet ulepszeń i jazda w „Reklamacji”', () => {
   let mg: Actor;
   let damian: Actor;
   let gm: Socket;
@@ -133,6 +180,12 @@ test.describe.serial('@szybkie T66g „Sklep Piotrówny”: auto z salonu i komp
   let carId = '';
   let carName = '';
   let before: VehicleRow | null = null;
+  let chaseScene = '';
+  let bastion: Placed;
+  let driver = '';
+  let wektor = '';
+  let kamien = '';
+  let combatants: Record<string, string> = {};
 
   const eddies = (name: string) => cardData<{ eddies: number }>(name).eddies;
   const vehicles = () =>
@@ -152,6 +205,36 @@ test.describe.serial('@szybkie T66g „Sklep Piotrówny”: auto z salonu i komp
       campaignId(),
       `%— ${name}`,
     ).length;
+  const chaseOf = async (actor: Actor) =>
+    actor.store<{ vehicles: Placed[]; obstacles: unknown[] }>('chase');
+  const placedOf = async (actor: Actor, id: string) =>
+    (await chaseOf(actor)).vehicles.find((row) => row.id === id);
+  const combatOf = async (actor: Actor) =>
+    (await actor.store<{ combat: CombatView | null }>('combat')).combat;
+  const chaseToken = (name: string) =>
+    queryOne<{ id: string }>(
+      'SELECT id FROM Token WHERE sceneId = ? AND name = ?',
+      chaseScene,
+      name,
+    )!.id;
+  /** „Następna tura” MG gniazdem; potem stół MG dogania serwer. */
+  const next = async () => {
+    const view = dataOf<CombatView>(await emitAck(gm, 'combat:next', undefined), 'combat:next');
+    await expect
+      .poll(async () => (await combatOf(mg))?.activeCombatantId ?? null)
+      .toBe(view.activeCombatantId);
+    return view;
+  };
+  const turnOf = async (tokenId: string) => {
+    for (const actor of [mg, damian]) {
+      await expect
+        .poll(async () => (await combatOf(actor))?.activeCombatantId ?? null, {
+          message: `tura u ${actor.name}`,
+        })
+        .toBe(combatants[tokenId]);
+    }
+  };
+  const cockpit = () => damian.page.getByTestId('hud-vehicle');
 
   test.beforeAll(async ({ cast }) => {
     await startFromRoleStart();
@@ -366,5 +449,223 @@ test.describe.serial('@szybkie T66g „Sklep Piotrówny”: auto z salonu i komp
     expect(
       queryOne<{ n: number }>('SELECT count(*) AS n FROM Vehicle WHERE id = ?', carId)!.n,
     ).toBe(1);
+  });
+
+  test('66g-t.7 MG w „Reklamacji” stawia Bastion zamiast kombi, Koleina za kierownicą', async () => {
+    const created = dataOf<{ sceneId: string; missing: string[] }>(
+      await emitAck(gm, 'scene:from-template', { templateId: 'reklamacja' }),
+      'scene:from-template',
+    );
+    expect(created.missing).toEqual([]);
+    chaseScene = created.sceneId;
+    dataOf(await emitAck(gm, 'scene:activate', { sceneId: chaseScene }), 'scene:activate');
+    dataOf(await emitAck(gm, 'scene:view', { sceneId: chaseScene }), 'scene:view');
+    await closeNotices(mg.page);
+    await mg.page.getByRole('button', { name: 'Sceny', exact: true }).click();
+    await sceneListRow(mg.page, CHASE).getByRole('button', { name: 'Pokaż' }).click();
+    await expect.poll(async () => (await chaseOf(mg)).vehicles.length).toBe(3);
+    const kombi = (await chaseOf(mg)).vehicles.find((row) => row.name === 'Kombi z dziupli')!;
+
+    // Drużyna przyjeżdża własnym autem: kombi z drogi, Bastion na jego miejsce.
+    dataOf(await emitAck(gm, 'chase:remove', { sceneVehicleId: kombi.id }), 'chase:remove');
+    bastion = dataOf<Placed>(
+      await emitAck(gm, 'chase:place', {
+        sceneId: chaseScene,
+        vehicleId: carId,
+        x: kombi.x,
+        y: kombi.y,
+      }),
+      'chase:place',
+    );
+    driver = dataOf<{ id: string }>(
+      await emitAck(gm, 'token:create', {
+        sceneId: chaseScene,
+        name: NOMAD.card,
+        characterId: characterId(NOMAD.card),
+        ownerId: userIdOf(NOMAD.player),
+        x: 2950,
+        y: 1600,
+      }),
+      'token:create',
+    ).id;
+    dataOf(
+      await emitAck(gm, 'vehicle:seat', { tokenId: driver, sceneVehicleId: bastion.id, seat: 0 }),
+      'vehicle:seat',
+    );
+    wektor = chaseToken('Wektor');
+    kamien = chaseToken('Kamień');
+
+    for (const actor of [mg, damian]) {
+      await expect
+        .poll(async () => (await placedOf(actor, bastion.id))?.name, { message: actor.name })
+        .toBe(carName);
+      const placed = (await placedOf(actor, bastion.id))!;
+      console.log(
+        `[66g-t] ${actor.name}: Bastion pas ${placed.lane}, ${placed.widthSq}×${placed.lengthSq}, PUK ${placed.hp}/${placed.hpMax}, OB ${placed.armorSp}, prędkość ${placed.speed}`,
+      );
+      expect(placed).toMatchObject({
+        lane: kombi.lane,
+        widthSq: 3,
+        lengthSq: 7,
+        hp: 70,
+        hpMax: 70,
+        armorSp: 13,
+        nitroLeft: 1,
+        status: 'racing',
+      });
+      expect(placed.spikesLeft).toBeGreaterThan(0);
+      expect(placed.windows?.front).toEqual({ hp: 30, max: 30 });
+      expect(placed.mounts.map((row) => row.upgradeId).sort()).toEqual(
+        ['flamethrower', 'machineGun', 'meleeMount', 'rocketPod'].sort(),
+      );
+    }
+    await closeNotices(damian.page);
+    await damian.page.screenshot({ path: test.info().outputPath('66g-t-reklamacja-start.png') });
+  });
+
+  test('66g-t.8 runda 1: Wyścig, kokpit z bronią pokładową; Nitro, Gaz, pas wyżej, „Jedź” (Firefox)', async () => {
+    test.setTimeout(2 * 60_000);
+    const combat = dataOf<CombatView>(
+      await emitAck(gm, 'combat:start', {
+        sceneId: chaseScene,
+        tokenIds: [driver, wektor, kamien],
+      }),
+      'combat:start',
+    );
+    combatants = Object.fromEntries(combat.combatants.map((row) => [row.tokenId, row.id]));
+    const order: Record<string, number> = { [driver]: 18, [wektor]: 12, [kamien]: 10 };
+    for (const row of combat.combatants) {
+      dataOf(
+        await emitAck(gm, 'combat:set-initiative', {
+          combatantId: row.id,
+          initiative: order[row.tokenId ?? ''] ?? 5,
+        }),
+        'combat:set-initiative',
+      );
+    }
+    // Wyścig: Wektor od serwera, za Koleinę rzuca MG z panelu decyzji.
+    scriptDice([4]);
+    const view = await next();
+    expect(view).toMatchObject({ round: 1, activeCombatantId: null });
+    await closeNotices(mg.page);
+    const decision = mg.page.getByTestId('gm-decision');
+    await expect(decision).toContainText('Wyścig');
+    scriptDice([6]);
+    await decision.getByRole('button', { name: `Rzuć za: ${NOMAD.card}` }).click();
+    await expect
+      .poll(async () => (await placedOf(damian, bastion.id))?.raceBonus)
+      .toBeGreaterThan(0);
+    await turnOf(driver);
+
+    const page = damian.page;
+    await closeNotices(page);
+    await expect(cockpit()).toBeVisible();
+    const tools = cockpit().getByRole('group', { name: 'Auto' });
+    await expect(tools.getByRole('button', { name: /^Nitro/ })).toBeVisible();
+    await expect(tools.getByRole('button', { name: /^Zrzuć kolczatkę/ })).toBeVisible();
+    await expect(tools.getByRole('button', { name: /^Manewr/ })).toBeVisible();
+
+    // Broń pokładowa na pasku kierowcy — karabin bierze się do ręki jak każdą broń.
+    const panel = page.getByRole('complementary', { name: 'Panel aktywnej postaci' });
+    const labels = await panel.locator('.hud-slot--weapon .hud-slot-label').allInnerTexts();
+    console.log(`[66g-t] pasek Koleiny: ${labels.join(', ')}`);
+    for (const mount of MOUNTS) expect(labels, mount).toContain(mount);
+    await panel
+      .locator('.hud-slot--weapon', { hasText: 'Pokładowy karabin maszynowy' })
+      .locator('button.hud-slot--large')
+      .dispatchEvent('click');
+    await expect(panel.getByText(/^W ręku:/)).toBeVisible();
+    await expect(panel).toContainText('Pokładowy karabin maszynowy');
+    await page.screenshot({ path: test.info().outputPath('66g-t-kokpit.png') });
+
+    const start = (await placedOf(damian, bastion.id))!;
+    const van = (await chaseOf(mg)).vehicles.find((row) => row.name === 'Furgon Militechu')!;
+    // Bastion od razu jedzie najszybciej, jak umie — Gaz jest wygaszony.
+    await expect(cockpit().locator('[data-drive="Gaz"]')).toHaveClass(/hud-slot--refused/);
+    await tools.getByRole('button', { name: /^Nitro/ }).click();
+    await expect.poll(async () => (await placedOf(damian, bastion.id))?.nitroArmed).toBe(true);
+    // Furgon 5,5 m przed zderzakiem: „Jedź” z Nitro dobija do niego i pyta.
+    await cockpit().getByRole('button', { name: /^Jedź/ }).click();
+    const row = cockpit().locator('[data-decision="contact"]');
+    await expect(row).toContainText('Na drodze: Furgon Militechu');
+    // Pług z Nitro: 6k6 + 2k6 po 4 = 32 w furgon, Bastion bez szwanku.
+    scriptDice([4, 4, 4, 4, 4, 4, 4, 4]);
+    await row.getByRole('button', { name: /^Taranuj/ }).click();
+    const expected = Math.max(0, van.hp - Math.max(0, 32 - van.armorSp));
+    await expect.poll(async () => (await placedOf(damian, van.id))?.hp).toBe(expected);
+    await expect.poll(async () => (await placedOf(damian, bastion.id))?.moved).toBe(true);
+    const after = (await placedOf(damian, bastion.id))!;
+    console.log(
+      `[66g-t] runda 1: taran, furgon PUK ${van.hp} → ${expected}, Bastion pas ${after.lane}, prędkość ${start.speed} → ${after.speed}, x ${start.x} → ${after.x}`,
+    );
+    expect(after).toMatchObject({ hp: 70, nitroLeft: 0, status: 'racing' });
+    await page.screenshot({ path: test.info().outputPath('66g-t-runda-1.png') });
+  });
+
+  test('66g-t.9 runda 2: kolczatka za autem i „Jedź” — Bastion dalej w pościgu (Firefox)', async () => {
+    test.setTimeout(2 * 60_000);
+    await next(); // Wektor — autopilot
+    await next(); // Kamień
+    // Runda 2: Wyścig — Wektor od serwera, Koleinę MG pomija drugą „Następną turą”.
+    scriptDice([5]);
+    let view = await next();
+    expect(view.round).toBe(2);
+    view = await next();
+    await closeNotices(mg.page);
+    expect(view.activeCombatantId).toBe(combatants[driver]);
+    await turnOf(driver);
+
+    const page = damian.page;
+    await closeNotices(page);
+    const start = (await placedOf(damian, bastion.id))!;
+    expect(start.status).toBe('racing');
+    const obstacles = (await chaseOf(damian)).obstacles.length;
+    await cockpit()
+      .getByRole('group', { name: 'Auto' })
+      .getByRole('button', { name: /^Zrzuć kolczatkę/ })
+      .click();
+    await expect
+      .poll(async () => (await placedOf(damian, bastion.id))?.spikesLeft)
+      .toBe(start.spikesLeft - 1);
+    await expect.poll(async () => (await chaseOf(damian)).obstacles.length).toBe(obstacles + 1);
+    // Kolczatka to Akcja, zmiana pasa — Akcja Ruchu: obie w jednej turze.
+    await cockpit()
+      .getByRole('button', { name: /^Pas wyżej/ })
+      .click();
+    await expect(cockpit().locator('.hud-vehicle-after')).toContainText(`pas ${start.lane}`);
+    await cockpit().getByRole('button', { name: /^Jedź/ }).click();
+    const row = cockpit().locator('[data-decision="contact"]');
+    const answered = await expect
+      .poll(async () =>
+        (await placedOf(damian, bastion.id))?.moved || (await row.isVisible()) ? 'ok' : '',
+      )
+      .toBe('ok')
+      .then(async () => ((await row.isVisible()) ? await row.innerText() : null));
+    if (answered) {
+      console.log(`[66g-t] runda 2: styk — ${answered.replace(/\s+/g, ' ')}`);
+      await row.getByRole('button', { name: /^Zwolnij za nim/ }).click();
+    }
+    await expect.poll(async () => (await placedOf(damian, bastion.id))?.moved).toBe(true);
+    const after = (await placedOf(damian, bastion.id))!;
+    console.log(
+      `[66g-t] runda 2: pas ${start.lane} → ${after.lane}, prędkość ${start.speed} → ${after.speed}, x ${start.x} → ${after.x}, status ${after.status}`,
+    );
+    expect(after).toMatchObject({ status: 'racing', hp: 70 });
+    if (!answered) expect(after.lane).toBe(start.lane - 1);
+    // Bryły (kratki 100 px) nie zachodzą na siebie: furgon na swoim pasie albo przed zderzakiem.
+    const van = (await chaseOf(damian)).vehicles.find((row) => row.name === 'Furgon Militechu')!;
+    const dx = Math.abs(after.x - van.x) / 100;
+    const dy = Math.abs(after.y - van.y) / 100;
+    console.log(
+      `[66g-t] runda 2: furgon pas ${van.lane} (${van.x}, ${van.y}) ${van.widthSq}×${van.lengthSq}, Bastion (${after.x}, ${after.y}) — dx ${dx}, dy ${dy}`,
+    );
+    const overlap =
+      dx < (after.lengthSq + van.lengthSq) / 2 - 0.01 &&
+      dy < (after.widthSq + van.widthSq) / 2 - 0.01;
+    expect(overlap, 'Bastion nachodzi na furgon').toBe(false);
+    // Dojazd na mapie trwa ~0,6 s — zrzut po nim.
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: test.info().outputPath('66g-t-runda-2.png') });
+    for (const actor of [mg, damian]) expect(actor.unexpectedErrors(), actor.name).toEqual([]);
   });
 });

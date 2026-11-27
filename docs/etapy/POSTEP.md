@@ -163,7 +163,7 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
-### Sesja 27.11 (trzecia) — nowy E2E „Sklepu Piotrówny”: auto i komplet ulepszeń
+### Sesja 27.11 (trzecia) — nowy E2E „Sklepu Piotrówny”: auto, komplet ulepszeń i jazda w „Reklamacji”
 
 **Zrobione (bez migracji; niewdrożone):** zlecenie MG — zaprojektować i przeprowadzić test
 w scenie „Sklep Piotrówny”: wchodząca postać kupuje auto, a Piotrówna wstawia w nie wszystkie
@@ -176,6 +176,11 @@ możliwe ulepszenia.
   karty czatu, wygaszanie „tylko raz”, PUK 70/70, OB 13, szyby 30 PW, 8 foteli i bryłę `car-6` → `van-8`,
   kartę gracza i okno pojazdu MG (Chromium). Opis w `etap-66g-sklep-piotrowny.md`.
   „Piotrówna modyfikuje” = warsztat przy ladzie; montaż Technikiem (TEC-18) tego nie obejmuje.
+- **Dalej tym samym autem w „Reklamacji”** (drugie pytanie MG, kroki 7–9 specu): Bastion zamiast
+  kombi z dziupli, Koleina za kierownicą; Wyścig, kokpit z czterema broniami pokładowymi na pasku,
+  taran Pługiem z Nitro (furgon 50 → 31 PUK, Bastion 70/70), kolczatka i zjazd na górny pas.
+  **Da się nim jeździć**, błędów brak. Gaz od startu wygaszony (Bastion jedzie 100 mil/h = maks.);
+  zjazd tuż za furgonem pyta o zderzenie (skos — wyprzedzenie to Gwałtowny skręt, model 72).
 - **Wspólne kroki sklepu w fiksturce** `fixtures/sklep-piotrowny.ts` — stary `t66g-sklep-piotrowny`
   przepięty na nią (8/8).
 - **Znaleziony i naprawiony błąd:** okno pojazdu MG otwarte z karty postaci było przycięte do okna
@@ -183,7 +188,7 @@ możliwe ulepszenia.
   `VehicleEditor` renderuje się portalem do `body` (`VehiclePanel.tsx`); pułapka na górze `ui`.
 - Oglądane w Firefoksie (gracz: warsztat przed i po, karta auta) i Chromium (MG: okno pojazdu) —
   zrzuty kroków. E2E: oba specy sklepu 14/14, nowy spec 3 z 3 przebiegów. Klient 545; `tsc`,
-  ESLint i Prettier czyste na zmienionych plikach. Niewdrożone.
+  ESLint i Prettier czyste na zmienionych plikach. Spec z jazdą: 9/9. Niewdrożone.
 
 ### Sesja 27.11 (druga) — „Po zamknięciu”: szafka bez broni i bez obrotu, portrety NPC-ów
 

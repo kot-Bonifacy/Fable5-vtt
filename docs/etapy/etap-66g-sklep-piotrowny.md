@@ -149,6 +149,24 @@ gracz płaci, ed idą do kasy Piotrówny, ulepszenie od razu siedzi w aucie. Mon
 6. MG w oknie pojazdu (z karty Koleiny): „Z ulepszeniami: PUK 70, fotele 8, OB kadłuba 13, szyby
    30 PW.”, 19 wierszy, bez ostrzeżenia „Brak broni w katalogu” (kompendium E2E zna broń stanowisk).
 
+**Jazda tym autem w „Reklamacji”** (MG 27.11: „sprawdź, czy tym autem można jechać w przykładowej
+scenie pościgu”) — kroki 7–9 tego samego specu (razem 9/9, ok. 52 s):
+
+7. MG dodaje „Reklamację”, zdejmuje z drogi kombi z dziupli i stawia Bastion na jego miejscu
+   (`chase:remove`, `chase:place`), Koleina za kierownicą: bryła 3×7 mieści się na środkowym pasie
+   (pas ma 4 kratki), PUK 70/70, OB 13, szyby 30, Nitro 1, kolczatka i cztery stanowiska broni —
+   u MG i u gracza tak samo.
+8. Runda 1: Wyścig (MG rzuca za Koleinę), kokpit z Nitro, kolczatką i Manewrem, na pasku cztery
+   bronie pokładowe (karabin bierze się do ręki). Gaz wygaszony — Bastion od startu jedzie
+   z maksymalną prędkością (100 mil/h). Nitro + „Jedź” dobija do furgonu 5,5 m przed zderzakiem,
+   „Taranuj” Pługiem z Nitro: 32 obr., furgon 50 → 31 PUK, Bastion bez szwanku.
+9. Runda 2: „Zrzuć kolczatkę” (Akcja) i „Pas wyżej” + „Jedź” (Akcja Ruchu) — Bastion na górnym
+   pasie, furgon 7 kratek przed nim na środkowym (bryły nie zachodzą), kolczatka na drodze.
+
+Zmiana pasa liczy się po skosie, więc auto tuż za furgonem nie wyprzedzi go zwykłym zjazdem
+(pyta o zderzenie) — to model etapu 72 (wyprzedzenie tuż przed zderzakiem to Gwałtowny skręt).
+Poduszkowiec i Silniki AV-4 w pościgu nic nie robią (ulepszenia „opisowe”, `combat: false`).
+
 Wyrocznią jest lista ulepszeń spisana w teście z podręcznika (s. 163–165), nie `CPRED_VEHICLE_UPGRADES`.
 Zakwaterowanie w kompakcie bez Wzmocnionej konstrukcji to świadome uproszczenie
 (`decyzje-i-uproszczenia.md`), nie błąd.
