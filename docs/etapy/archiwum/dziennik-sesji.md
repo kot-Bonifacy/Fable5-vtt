@@ -1,5 +1,14 @@
 # Dziennik sesji — archiwum
 
+### Sesja 26.11 (trzecia) — zlecenie MG: tempo pościgu ×2
+
+**Zrobione (bez migracji; niewdrożone):** w „Reklamacji” zrzucona kolczatka za długo jechała przez kadr. Decyzja MG z pytania: podwoić **całą skalę**, nie same przeszkody (droga, przeszkody i auta zostają spójne).
+
+- Jedna stała rdzenia `CHASE_MOVE_PER_SQUARE = 2` w `shared/chase.ts` (było wpisane `/ 4` w pięciu miejscach): tło, dryf przeszkód, toczenie się stojących aut, auta bez tury; `CPRED_MOVE_PER_SQUARE` to teraz jej alias (jazda w turze, Nitro, prognozy, autopilot). Podpowiedzi Nitro w UI: „Ruch / 2”. Umowa na górze `mapa`.
+- **Bez zmian:** zryw z Wyścigu (1 kratka za 2 punkty, sufit 5) — w kratkach wprost, więc względem ruchu waży teraz o połowę mniej. Autopilot „Goń” trzyma się celu skokami po 5 kratek (gaz +10 Ruchu = 5 kratek na rundę) zamiast 2,5.
+- Testy przepisane pod nową skalę: `shared` (4 pliki), serwer `chase-drive`, `chase-cockpit`, `chase-autopilot`, klient `chase-map-notes`; E2E `t65-przeszkody`, `t72b`, `t72d` (barykada wypuszczana po turze z Nitro — 20 kratek Nitro wjeżdżało w nią), `t72e`.
+- Testy: `shared` 3323, serwer 1913, klient 538; `tsc` shared/serwer/klient i ESLint czyste. E2E `48-poscig` 41/41 (Firefox + Chromium). W jednym przebiegu `t72c`/`t72g` padły na etykiecie kubka („Inicjatywa +7” zamiast „Wyścig:”) przy niezacommitowanych zmianach `DiceCup.tsx` z innej pracy — w kolejnym przebiegu zielone.
+
 ### Sesja 26.11 (druga) — zlecenie MG: przejrzysty Panel MG i kopiowanie linków
 
 **Zrobione (bez migracji; niewdrożone):** Panel MG miał wszystkie kampanie rozwinięte, a linki osobno od graczy (gracz z trzema linkami w „Linkach”, żadnego przy nazwisku). Decyzje MG z pytań: sesje na górze, reszta zwinięta; „Kopiuj link” bierze najnowszy link; bez „Kopiuj wszystkie”; tylko Panel MG (okienko linków przy stole — nie teraz).

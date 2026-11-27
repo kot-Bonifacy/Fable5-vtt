@@ -165,4 +165,16 @@ przejeździe, „Cel za szybą” przy strzale w kabinę, auto bez „Jedź” j
       podpowiedź „Zwykła jazda” w katalogu akcji mówi o Wyścigu.
 - [x] Decyzje MG z listy wyżej wprowadzone we wzorcu; dwie zaległości z 21.11 rozstrzygnięte
       (okno „Pościg” domyślnie po lewej, „Po ruchu” bez zmian).
+- [x] **Druga stała E2E `48-poscig/t72g-reklamacja-walka` (27.11)** — walka o furgon, której
+      pierwszy spec nie dotyka; dwoje graczy w kombi: Koleina (Nomada, Damian — **Firefox**) za
+      kierownicą, Brzytwa (Solo, Ada — Chromium) w fotelu pasażera, MG w Chromium. Kroki:
+      tajemnice MG jako kanarki podsłuchu (pinezki, tekst planu, radiowóz w rezerwie i jego
+      załoga), Wyścig rzucony przez MG „Rzuć za: …” z panelu decyzji, strzał Brzytwy w Wektora
+      → „Cel za szybą” po rzucie (bez naboju i karty) → „Ostrzelaj szybę” (tylna 15 → 0) i
+      budzenie furgonu „Jedź spokojnie” → „Uciekaj”, Nitro z belki i „Jedź” na zderzak furgonu
+      → „Taranuj” (Pług + Nitro 6k6 + 2k6 = 32 − OB 13 → −19 PUK, kombi bez szwanku, Rana
+      z tarana u Wektora, Kamienia i Piotrówny), strzał przez rozbitą szybę bez pytania
+      (−4 PW), Wektor Śmiertelnie Ranny → Martwy po Rzucie Śmierci (kość ze skryptu), furgon
+      bez kierowcy traci połowę prędkości na początku każdej rundy, aż stanie (`cpredCoastSpeed`,
+      w specu ciąg liczony i porównany co do liczby), pas kolejki bez Martwego. 5/5, ok. 1,2 min.
 - [ ] Oględziny MG przy stole.

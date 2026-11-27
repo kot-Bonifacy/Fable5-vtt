@@ -6,6 +6,19 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**27.11.2026 — kubek inicjatywy gracza zostaje załadowany, gdy MG wpisze inicjatywę ręcznie, i zasłania wezwanie do Wyścigu (błąd; przyczyna migania `t72c` i `t72g-reklamacja`).**
+Po `combat:start` `CombatBar.tsx` (efekt „Gracz rzuca inicjatywę sam”, ok. wiersza 322) ładuje
+graczowi kubek inicjatywy, bo jego uczestnik ma `initiative === null`. MG wpisuje potem liczbę
+(`combat:set-initiative`), ale `rollStore.initiative` nikt nie czyści, a w `DiceCup.tsx`
+(`mode`, ok. wiersza 443) `initiative` wygrywa z `call` — wezwanie do Wyścigu (i każde inne)
+nie pokazuje się, kubek stoi na „Inicjatywa +7”. Czy kubek zdąży się załadować przed wpisem MG,
+zależy od kolejności zdarzeń: `t72c-wyscig` i `t72g-reklamacja` padają tak w ok. połowie
+przebiegów (27.11: 2 z 4 razem, oba zielone osobno). Notatka sesji 26.11 (trzecia) przypisała to
+cudzym zmianom w `DiceCup.tsx` — to nie one. Przy stole: gracz, któremu MG wpisał inicjatywę,
+ma na kubku nieaktualny rzut, póki nie naciśnie `Esc`. Naprawa do decyzji MG: czyścić
+`initiative` w kubku, gdy uczestnik z `pending.combatantId` dostanie liczbę (albo walka
+zniknie), i test klienta na tę kolejność. Nowy `t72g-reklamacja-walka` omija to rzutem MG „Rzuć za: …”.
+
 **26.11.2026 — `t71-nomada` NOM-01, `t71-solo` SOL-13, `t71-technik` TEC-02 czekają na dialog „Weź kubek”.**
 Commit `60dcc3b6` (wezwanie MG ładuje Test prosto na kubek, bez dialogu) poprawił część specyfikacji,
 ale te trzy dalej klikają `.dialog … „Weź kubek”` i kończą na limicie 120 s. Do przepisania na nowy

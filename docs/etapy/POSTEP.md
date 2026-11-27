@@ -34,7 +34,7 @@ Pełna tabela z nazwami i datami: `archiwum/tabela-etapow.md`.
 przy stole). Stary model jazdy (dryf, budżet `Ruch / 4`, pęd) jest usunięty także z `shared`. **Jedyna scena przykładowa pościgu to „Reklamacja”**
 (`data/public/scenes/reklamacja/`, decyzja MG 21.11: „Ostatni zjazd” i „Zastaw” skasowane):
 drużyna kombi z dziupli goni furgon Militechu ze skutą Piotrówną, radiowóz NCPD z planu rund;
-stały E2E `48-poscig/t72g-reklamacja` (punkt `role-start`, Nomada Koleina za kierownicą).
+stałe E2E `48-poscig/t72g-reklamacja` (Wyścig, kolczatka, plan, autopilot) i `t72g-reklamacja-walka` (szyba, taran z Nitro, kierowca pada; dwoje graczy) — punkt `role-start`, Nomada Koleina za kierownicą.
 Plik `etap-72-poscig-kokpit.md`. **Serwer jeździ nowym modelem**
 (`realtime/chase-drive.ts`, umowa na górze `mapa`): auto ma prędkość trwającą między turami i pas,
 rusza się raz na rundę w turze kierowcy (`vehicle:drive` — gaz +50 / hamulec −100 mil/h, pas
@@ -81,7 +81,7 @@ przy aucie NPC-a w kroku „Auta”; auta stoją zawsze na środkach pasów. Wzo
 na: …”), aż rzuci; MG rzuca za gracza albo pomija go (karta, panel decyzji, „Następna tura”).
 Zryw dolicza się do „Jedź”; słaby kierowca z pełną kartą (próg z Moto, NOM-03 ✅) oblewając traci
 kontrolę. Testy z dwoma kierowcami, które nie są o Wyścigu, pomijają go drugim `combat:next`
-(pułapka na górze `mapa`). Wbudowana droga jest jedna: Neonowa ulica (3 pasy). E2E: cały `48-poscig` zielony (39/39 — od 72g2 także `t72g-reklamacja`).
+(pułapka na górze `mapa`). Wbudowana droga jest jedna: Neonowa ulica (3 pasy). E2E: `48-poscig` 46 testów; `t72c` i `t72g-reklamacja` migają przez nieaktualny kubek inicjatywy gracza (zaległość 27.11 — błąd klienta, nie testów).
 
 **Tablica nowego MG i zgłoszenia (etap 74) — ✅ 26.11, niewdrożone** (dwie migracje). Zgłoszenia
 czyta administrator w panelu; plik `etap-74-tablica-zgloszenia.md`.
@@ -155,13 +155,33 @@ a nie do tego pliku.
 | `boty`      | llama-server, RAG, reindeks, dziennik i baza wiedzy, brama AI  | 10   | 10      |
 | `dane`      | `parse-manual.py`, kompendium poza repo, tabele z podręcznika  | 9    | 12      |
 | `kopie`     | `snapshot`, `archive`, paczki ZIP, wczytanie kampanii, „czeka na gracza”, kopie kampanii i cofnięcie, sklep i bot w paczce, zgłoszenie karty gracza, pojazdy w paczce, auta na scenie pościgu, przeszkody poza paczką, pasy i zamiary aut w paczce | 23   | 6       |
-| `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 0    | 128     |
+| `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 0    | 130     |
 | `testy`     | vitest, migotanie, `tsc --noEmit`, środowisko dev                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | 0    | 167     |
 
 
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 27.11 — nowy E2E „Reklamacji”: walka o furgon
+
+**Zrobione (bez zmian w kodzie aplikacji, bez migracji):** zlecenie MG — zaprojektować i przeprowadzić
+nowy test przeglądarkowy w scenie przykładowej „Reklamacja”. Stały `t72g-reklamacja` pokrywał jazdę
+(Wyścig, kolczatkę, plan, autopilot), więc nowy pokrywa walkę o furgon.
+
+- **`48-poscig/t72g-reklamacja-walka`** (5 kroków, ok. 1,2 min, `@szybkie`): Koleina (Firefox) za
+  kierownicą kombi i Brzytwa (Solo, Chromium, osobny kontekst) w fotelu pasażera, MG w Chromium.
+  Kanarki podsłuchu (pinezki MG, tekst planu, radiowóz w rezerwie i jego załoga), Wyścig „Rzuć za:”
+  z panelu decyzji, „Cel za szybą” → „Ostrzelaj szybę” (15 → 0) i budzenie furgonu na „Uciekaj”,
+  Nitro i „Jedź” → „Taranuj” Pługiem (32 obr., −19 PUK, Rana z tarana także u Piotrówny), strzał
+  przez rozbitą szybę bez pytania, Wektor Martwy po Rzucie Śmierci, furgon bez kierowcy zwalnia
+  o połowę co rundę, aż stanie. Opis w `etap-72g-reklamacja.md`, dwie pułapki na górze `ogledziny`.
+- **Znaleziony błąd (zanotowany, nie naprawiony — zasada sesji testowych):** kubek inicjatywy gracza
+  zostaje załadowany po ręcznym wpisie MG i zasłania wezwanie do Wyścigu — przyczyna migania `t72c`
+  i `t72g-reklamacja` (2 z 4 przebiegów razem). Diagnoza i propozycja naprawy w `zaleglosci.md`.
+- Oglądane w Firefoksie (Damian) i Chromium (MG, Ada) — zrzuty aktorów po każdym kroku.
+  E2E: nowy spec 5/5 trzy razy z rzędu; `48-poscig` w całości 39/41 (dwa migające wyżej); ESLint,
+  Prettier i `tsc` pakietu `e2e` czyste. Testy jednostkowe bez zmian (kod aplikacji nietknięty).
 
 ### Sesja 26.11 (czwarta) — etap 74: tablica „Jak działa VTT” i zgłoszenia z bety
 
@@ -185,12 +205,3 @@ i pomysłów ze zrzutem. Decyzje MG z pytań w `etap-74-tablica-zgloszenia.md`.
   klient 538; `tsc` i ESLint czyste. E2E: nowy `01-dym/t74-tablica-zgloszenia` 3/3, `t53` zielony,
   `t9b` 15/15 (poprawione dwa filtry niezależne od 74: termin AI za północą z datą, 500 tapety
   powitalnej przy restarcie). Szybka suita: 199 zielonych, 4 czerwone spoza 74 — zaległości 26.11.
-
-### Sesja 26.11 (trzecia) — zlecenie MG: tempo pościgu ×2
-
-**Zrobione (bez migracji; niewdrożone):** w „Reklamacji” zrzucona kolczatka za długo jechała przez kadr. Decyzja MG z pytania: podwoić **całą skalę**, nie same przeszkody (droga, przeszkody i auta zostają spójne).
-
-- Jedna stała rdzenia `CHASE_MOVE_PER_SQUARE = 2` w `shared/chase.ts` (było wpisane `/ 4` w pięciu miejscach): tło, dryf przeszkód, toczenie się stojących aut, auta bez tury; `CPRED_MOVE_PER_SQUARE` to teraz jej alias (jazda w turze, Nitro, prognozy, autopilot). Podpowiedzi Nitro w UI: „Ruch / 2”. Umowa na górze `mapa`.
-- **Bez zmian:** zryw z Wyścigu (1 kratka za 2 punkty, sufit 5) — w kratkach wprost, więc względem ruchu waży teraz o połowę mniej. Autopilot „Goń” trzyma się celu skokami po 5 kratek (gaz +10 Ruchu = 5 kratek na rundę) zamiast 2,5.
-- Testy przepisane pod nową skalę: `shared` (4 pliki), serwer `chase-drive`, `chase-cockpit`, `chase-autopilot`, klient `chase-map-notes`; E2E `t65-przeszkody`, `t72b`, `t72d` (barykada wypuszczana po turze z Nitro — 20 kratek Nitro wjeżdżało w nią), `t72e`.
-- Testy: `shared` 3323, serwer 1913, klient 538; `tsc` shared/serwer/klient i ESLint czyste. E2E `48-poscig` 41/41 (Firefox + Chromium). W jednym przebiegu `t72c`/`t72g` padły na etykiecie kubka („Inicjatywa +7” zamiast „Wyścig:”) przy niezacommitowanych zmianach `DiceCup.tsx` z innej pracy — w kolejnym przebiegu zielone.
