@@ -171,7 +171,7 @@ export function AimMenu() {
             type="button"
             className={`aim-menu-point${wheel ? ' is-on' : ''}`}
             aria-pressed={wheel}
-            title={`Koło (${CPRED_VEHICLE_WHEEL_PENALTY}, cała Akcja) — trafienie przestrzeliwuje koło: auto zwalnia o 50 mil/h i traci 50 mil/h prędkości maksymalnej. Kadłub bez obrażeń`}
+            title={`Koło (${CPRED_VEHICLE_WHEEL_PENALTY}, cała Akcja) — trafienie przestrzeliwuje koło, kierowca rzuca Prowadzenie PT 15: porażka — auto zwalnia o 50 mil/h i traci 50 mil/h prędkości maksymalnej, sukces — traci tylko 25 mil/h maksymalnej. Kadłub bez obrażeń`}
             aria-label="Koło"
             onClick={() => aimVehicle('wheel')}
           >

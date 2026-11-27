@@ -445,10 +445,39 @@ describe('koła (zasada domowa 24.11)', () => {
     expect(cpredVehicleWheelHit(flat, 0)).toBeNull();
   });
 
+  it('Test kierowcy zdany (27.11): koło zabiera tylko 25 mil/h z maksimum, prędkość zostaje', () => {
+    const car = readCpredVehicle({ kind: 'car', move: 20 });
+    expect(cpredVehicleWheelHit(car, 20, true)).toMatchObject({
+      wheelsAfter: 1,
+      heldAfter: 1,
+      held: true,
+      speedBefore: 20,
+      speedAfter: 15,
+      topSpeed: 15,
+    });
+    expect(cpredVehicleWheelHit(car, 10, true)?.speedAfter).toBe(10);
+    // Jedno utrzymane i jedno oblane: 20 − 5 − 10 = 5.
+    const mixed = readCpredVehicle({ kind: 'car', move: 20, wheelsShot: 1, wheelsHeld: 1 });
+    expect(cpredVehicleWheelHit(mixed, 15)).toMatchObject({
+      heldAfter: 1,
+      held: false,
+      speedAfter: 5,
+      topSpeed: 5,
+    });
+    expect(cpredVehicleTopSpeed({ move: 20, wheelsShot: 4, wheelsHeld: 4 })).toBe(0);
+    expect(cpredVehicleTopSpeed({ move: 40, wheelsShot: 2, wheelsHeld: 1 })).toBe(25);
+  });
+
+  it('utrzymanych kół nie ma więcej niż przestrzelonych', () => {
+    expect(readCpredVehicle({ kind: 'car', wheelsShot: 1, wheelsHeld: 3 }).wheelsHeld).toBe(1);
+    expect(readCpredVehicle({ kind: 'car' }).wheelsHeld).toBe(0);
+  });
+
   it('łata MG wymienia opony', () => {
-    const car = readCpredVehicle({ kind: 'car', wheelsShot: 2 });
+    const car = readCpredVehicle({ kind: 'car', wheelsShot: 2, wheelsHeld: 1 });
     const patched = cpredVehiclePatch(car, { wheelsShot: 0 });
     expect(patched.ok && patched.stats.wheelsShot).toBe(0);
+    expect(patched.ok && patched.stats.wheelsHeld).toBe(0);
   });
 });
 

@@ -21,7 +21,10 @@ import {
   cpredSpeedMph,
   cpredVehicleHit,
   cpredVehicleTopSpeed,
+  CPRED_VEHICLE_WHEEL_HOLD_DV,
+  cpredVehicleSkillId,
   cpredVehicleWheelHit,
+  cpredVehicleWheelsLeft,
   cpredVehicleWindowHit,
   cpredVehicleWindows,
   damageTotal,
@@ -48,6 +51,9 @@ import {
   type SheetDamageRequest,
 } from '../sheets.js';
 import { createMixedRng } from './dice-rng.js';
+import { driverCapable } from './chase.js';
+import { postServerRoll } from './chase-ram.js';
+import { rollServerSkillTest } from './character-rolls.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { clearFacedownFear, restoreFacedownFear } from './facedown.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
@@ -186,6 +192,7 @@ async function applyDamageToCoverRow(
 async function applyDamageToVehicleRow(
   deps: RealtimeDeps,
   campaignId: string,
+  user: SessionUser,
   sceneVehicleId: unknown,
   windowSide: unknown,
   roll: RollResult,
@@ -241,7 +248,7 @@ async function applyDamageToVehicleRow(
   }
 
   const aimedPart = await rollAimedVehiclePart(deps, roll);
-  if (aimedPart === 'wheel') return applyWheelHit(deps, campaignId, placed, stats, rolled);
+  if (aimedPart === 'wheel') return applyWheelHit(deps, campaignId, user, placed, stats, rolled);
   const weakSpot = aimedPart === 'weakSpot';
   const halvesArmor = readRollHalvesArmor(roll);
   const hit = cpredVehicleHit(stats, {
@@ -294,9 +301,11 @@ interface VehicleHitView {
 
 /**
  * Koło auta (zasada domowa 24.11, zlecenie MG): trafienie przestrzeliwuje
- * jedno koło bez względu na OB i kości obrażeń — auto zwalnia o 50 mil/h
- * i traci 50 mil/h z prędkości maksymalnej (`cpredVehicleWheelHit`). PUK
- * kadłuba zostają. W walce prędkość to `SceneVehicle.speed`, przed walką —
+ * jedno koło bez względu na OB i kości obrażeń, a serwer rzuca za kierowcę
+ * Prowadzenie (Pilotaż — `cpredVehicleSkillId`) PT 15 jawnie, z kośćmi 3D,
+ * jak przy kolczatce (27.11). Porażka albo brak kierowcy zdolnego do jazdy —
+ * auto zwalnia o 50 mil/h i traci 50 mil/h z prędkości maksymalnej; sukces —
+ * tylko 25 mil/h z maksimum (`cpredVehicleWheelHit`). PUK kadłuba zostają. W walce prędkość to `SceneVehicle.speed`, przed walką —
  * prędkość startowa auta (`startSpeed`, bez niej tempo sceny), bo z niej auto
  * jedzie poza walką i wjeżdża do pierwszej rundy. Zapis idzie przed
  * `emitVehicleUpsert`, który rozsyła auta sceny (`refreshVehiclePlacement`).
@@ -304,8 +313,10 @@ interface VehicleHitView {
 async function applyWheelHit(
   deps: RealtimeDeps,
   campaignId: string,
+  user: SessionUser,
   placed: {
     id: string;
+    sceneId: string;
     vehicleId: string;
     speed: number;
     startSpeed: number | null;
@@ -319,7 +330,11 @@ async function applyWheelHit(
   const speedNow = inCombat
     ? placed.speed
     : Math.min(cpredVehicleTopSpeed(stats), placed.startSpeed ?? placed.scene.chaseTempo);
-  const hit = cpredVehicleWheelHit(stats, speedNow);
+  const held =
+    cpredVehicleWheelsLeft(stats) > 0
+      ? await rollWheelHold(deps, campaignId, user, placed, stats)
+      : false;
+  const hit = cpredVehicleWheelHit(stats, speedNow, held);
   const base: SheetDamageLog = {
     location: 'body',
     locationLabel: 'koło',
@@ -343,7 +358,9 @@ async function applyWheelHit(
   });
   const saved = await deps.ctx.prisma.vehicle.update({
     where: { id: placed.vehicleId },
-    data: { system: JSON.stringify({ ...stats, wheelsShot: hit.wheelsAfter }) },
+    data: {
+      system: JSON.stringify({ ...stats, wheelsShot: hit.wheelsAfter, wheelsHeld: hit.heldAfter }),
+    },
   });
   await emitVehicleUpsert(deps, campaignId, saved);
   return {
@@ -353,16 +370,46 @@ async function applyWheelHit(
       before: hit.wheelsBefore,
       after: hit.wheelsAfter,
       total: hit.wheels,
+      ...(hit.held ? { held: true as const } : {}),
       speedBefore: hit.speedBefore,
       ...(inCombat ? {} : { startSpeedBefore: placed.startSpeed }),
     },
     log: {
       ...base,
       woundLabel:
-        `Koło przestrzelone (${hit.wheelsAfter} z ${hit.wheels}) — ` +
-        `${cpredSpeedMph(hit.speedAfter)} mil/h, maks. ${cpredSpeedMph(hit.topSpeed)} mil/h`,
+        `Koło przestrzelone (${hit.wheelsAfter} z ${hit.wheels})` +
+        (hit.held ? ', kierowca utrzymał auto' : '') +
+        ` — ${cpredSpeedMph(hit.speedAfter)} mil/h, maks. ${cpredSpeedMph(hit.topSpeed)} mil/h`,
     },
   };
+}
+
+/**
+ * Test kierowcy po trafieniu w koło (27.11): karta rzutu do stołu, `true` —
+ * zdany. Bez kierowcy albo z kierowcą niezdolnym do jazdy Testu nie ma i koło
+ * liczy się jak oblane.
+ */
+async function rollWheelHold(
+  deps: RealtimeDeps,
+  campaignId: string,
+  user: SessionUser,
+  placed: { id: string; sceneId: string; vehicle: { name: string } },
+  stats: ReturnType<typeof readCpredVehicle>,
+): Promise<boolean> {
+  const driver = await deps.ctx.prisma.token.findFirst({
+    where: { sceneVehicleId: placed.id, vehicleSeat: 0 },
+  });
+  if (!driver || !driverCapable(driver)) return false;
+  const roll = await rollServerSkillTest(
+    deps,
+    driver,
+    cpredVehicleSkillId(stats.kind),
+    CPRED_VEHICLE_WHEEL_HOLD_DV,
+  );
+  if (!roll) return false;
+  roll.title = `Przestrzelone koło (${placed.vehicle.name}): ${roll.title ?? ''}`.trim();
+  await postServerRoll(deps, campaignId, user, placed.sceneId, roll);
+  return roll.outcome?.success === true;
 }
 
 /**
@@ -616,6 +663,7 @@ async function applyDamageCard(
     const view = await applyDamageToVehicleRow(
       deps,
       campaignId,
+      user,
       payload.vehicleId,
       payload.window,
       roll,
@@ -1214,8 +1262,8 @@ export const damageUndoEvent = defineEvent<DamageUndoPayload, void>({
       }
     }
 
-    // Koło (24.11): wraca liczba przestrzelonych kół i prędkość sprzed trafienia
-    // (najwyżej prędkość maksymalna po cofnięciu).
+    // Koło (24.11): wraca liczba przestrzelonych (i utrzymanych, 27.11) kół
+    // i prędkość sprzed trafienia (najwyżej prędkość maksymalna po cofnięciu).
     if (entry.targetVehicleId !== undefined && entry.vehicleWheel) {
       const placed = await deps.ctx.prisma.sceneVehicle.findUnique({
         where: { id: entry.targetVehicleId },
@@ -1227,6 +1275,7 @@ export const damageUndoEvent = defineEvent<DamageUndoPayload, void>({
         const restored = readCpredVehicle({
           ...stats,
           wheelsShot: Math.max(0, stats.wheelsShot - shotByThisHit),
+          wheelsHeld: Math.max(0, stats.wheelsHeld - (entry.vehicleWheel.held ? 1 : 0)),
         });
         const wheel = entry.vehicleWheel;
         await deps.ctx.prisma.sceneVehicle.update({

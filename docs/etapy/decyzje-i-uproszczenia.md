@@ -40,9 +40,17 @@ Od 24.11 koło jest osobnym celem w oknie Celowania przy aucie („Koło”, obo
   cała Akcja; nie przez szybę i nie śrutem. Cios w jadące auto — PT 13 jak przy słabym punkcie.
 - **Trafienie przestrzeliwuje jedno koło bez względu na OB i kości obrażeń** — kadłub nie
   traci PUK. Kości obrażeń rzuca się z rozpędu (kubek woła je jak zawsze), ale nic nie liczą.
-- **Skutek:** auto od razu zwalnia o 50 mil/h (prędkość trwała w walce, prędkość startowa przed
-  walką) i na stałe traci 50 mil/h prędkości maksymalnej (najniżej 0). Kompakt (100 mil/h)
-  po dwóch kołach stoi.
+- **Test kierowcy (27.11, decyzja MG po przeglądzie balansu):** po trafieniu serwer rzuca za
+  kierowcę Prowadzenie (Pilotaż przy łodzi itd.) PT 15, jawnie, jak przy kolczatce. Bez kierowcy
+  zdolnego do jazdy Testu nie ma — liczy się jak oblany.
+- **Skutek — Test oblany:** auto od razu zwalnia o 50 mil/h (prędkość trwała w walce, prędkość
+  startowa przed walką) i na stałe traci 50 mil/h prędkości maksymalnej (najniżej 0). Kompakt
+  (100 mil/h) po dwóch takich kołach stoi. **Test zdany:** prędkość zostaje (najwyżej nowa
+  maksymalna), a maksimum spada tylko o 25 mil/h.
+- **Dlaczego (przegląd 27.11):** trafić w koło jest trudno (startowa Solo z ciężkim pistoletem
+  10–20% na turę), ale z 5 pkt Szczęścia 50–70%, a jedno koło za −50 mil/h kończyło pościg —
+  auto traci 5 kratek na rundę, a w „Reklamacji” furgon stawał w rundzie 1. Wektor (Wyścig 13)
+  zdaje PT 15 w ok. 30%, Koleina (Moto 4) w ok. 70%.
 - **Koła:** samochód 4, motocykl 2; łódź, żyrokopter i statek powietrzny — żadnych (przycisku
   nie ma). Ostatnie koło przestrzelone — przycisk znika.
 - **Naprawa** w warsztacie wymienia opony (w cenie jak szyby: same opony kosztują jak jeden PUK);

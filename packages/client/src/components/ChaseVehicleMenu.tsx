@@ -602,7 +602,7 @@ function VehicleHull({ vehicle, isGm }: { vehicle: SceneVehicleView; isGm: boole
       {vehicle.wheels && vehicle.wheels.shot > 0 && (
         <p
           className="chase-menu-state chase-menu-warning"
-          title="Każde przestrzelone koło zabiera 50 mil/h z prędkości maksymalnej; naprawa wymienia opony"
+          title="Przestrzelone koło zabiera 50 mil/h z prędkości maksymalnej, a utrzymane Testem kierowcy 25 mil/h; naprawa wymienia opony"
         >
           Przestrzelone koła: {vehicle.wheels.shot} z {vehicle.wheels.total}
         </p>

@@ -19,7 +19,7 @@ import { scriptDice } from '../../instance/instance.ts';
 const NOMAD = ROLES.nomad;
 const SCENE = 'Reklamacja';
 const SHOTS =
-  'C:/Users/pawel/AppData/Local/Temp/claude/ca83eaeb1d0197b4/0ea151dc-17a1-4e73-9335-2e012429d0b3/scratchpad/';
+  'C:/Users/pawel/AppData/Local/Temp/claude/ca83eaeb1d0197b4/e1e63374-7658-423e-92a9-f8ddeb6b8126/scratchpad/';
 
 interface Placed {
   id: string;
@@ -136,7 +136,8 @@ test.describe.serial('Celowanie w koło (Firefox)', () => {
     scriptDice([10, 10, 10, 5]);
     await shakeCup(page);
     await expect.poll(() => cupHoldsDamage(page), { timeout: 20_000 }).toBe(true);
-    scriptDice([3, 3]);
+    // Obrażenia 3k6 (3 + 3 + 3), potem Test Wektora (Prowadzenie 13 + 2 = 15, nie ponad PT 15) — oblany.
+    scriptDice([3, 3, 3, 2]);
     await shakeCup(page);
     await expect.poll(async () => (await vanOf(mg))?.wheels?.shot, { timeout: 20_000 }).toBe(1);
     const after = (await vanOf(mg))!;

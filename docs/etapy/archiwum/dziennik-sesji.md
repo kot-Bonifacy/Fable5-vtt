@@ -1,5 +1,22 @@
 # Dziennik sesji — archiwum
 
+### Sesja 27.11 (druga) — „Po zamknięciu”: szafka bez broni i bez obrotu, portrety NPC-ów
+
+**Zrobione (bez migracji; niewdrożone):** zlecenie MG — szafka ochrony wyglądała na uzbrojoną
+w pistolet maszynowy, a kręcący się pierścień dawał wrażenie czegoś aktywnego; do tego portrety NPC-ów.
+
+- **Pojemnik nie ma rąk** (`shared`, `character.ts`): `cpredDrawnWeapons` / `cpredWeaponInHands` dają
+  pustkę dla karty z `container` — domysł „pierwsza broń w rękach” uzbrajał szafkę w oględzinach,
+  na kaflu i w pasku. Dotyczy każdego pojemnika (skrzynie, bagażniki, stosy). Umowa na górze `ekwipunek`.
+- **Pojemnik to sama ikona** (`TokenNode.ts`, decyzja MG z pytania): bez pierścienia i podstawki,
+  zostaje cień. Umowa żywej obwódki w `mapa` uzupełniona.
+- **Portrety z zestawu przykładowego:** Kucharz 02, Bury 21, Mały 13 (nieużywane w innych scenach,
+  widoczne dla graczy).
+- Oglądane w **Firefoksie** (tymczasowy spec E2E, MG; zestaw portretów włączony na czas oględzin
+  i cofnięty): portrety na figurach, szafka jako sama ikona, pierścień Małego się
+  obraca, karta pojemnika bez znaczka „w rękach”. Testy: `shared` 2125 w `cpred/` + wzorce (nowy
+  „pojemnik nie ma rąk”), serwer 1919, klient 545; `tsc` czysty. Niewdrożone.
+
 ### Sesja 27.11 — nowy E2E „Reklamacji”: walka o furgon
 
 **Zrobione (bez migracji; niewdrożone):** zlecenie MG — zaprojektować i przeprowadzić

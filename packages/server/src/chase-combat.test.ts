@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdtempSync, unlinkSync } from 'node:fs';
+import { mkdtempSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -480,6 +480,81 @@ describe('etap 65d1: ostrzał auta i pasażera', () => {
       where: { id: car.sceneId },
       data: { chasePursuitSpeed: null },
     });
+  });
+
+  it('koło (27.11): kierowca rzuca Prowadzenie PT 15 — zdany tylko −25 mil/h z maksimum', async () => {
+    const dice = join(mkdtempSync(join(tmpdir(), 'vtt-wheel-dice-')), 'dice.txt');
+    const previous = process.env.VTT_DICE_SCRIPT;
+    process.env.VTT_DICE_SCRIPT = dice;
+    const driverId = data(
+      await emitAck<TokenView>(gm, 'token:create', {
+        sceneId: car.sceneId,
+        name: 'Szofer',
+        x: 100,
+        y: 300,
+        hp: { current: 30, max: 30 },
+      }),
+      'token:create driver',
+    ).id;
+    expect(
+      (await emitAck(gm, 'vehicle:seat', { tokenId: driverId, sceneVehicleId: car.id, seat: 0 }))
+        .ok,
+    ).toBe(true);
+    await built.prisma.scene.update({
+      where: { id: car.sceneId },
+      data: { chasePursuitSpeed: 20 },
+    });
+    await built.prisma.sceneVehicle.update({ where: { id: car.id }, data: { speed: 20 } });
+    const move = (await vehicleStats()).move;
+    try {
+      // Atak 5 (+20 trafia), obrażenia 2k6, Test kierowcy 10 + 10 — zdany zawsze.
+      writeFileSync(dice, '5 3 3 10 10');
+      const testCard = waitForMatch<ChatMessageBroadcast>(gm, 'chat:message', (payload) =>
+        (payload.message.roll?.title ?? '').startsWith('Przestrzelone koło'),
+      );
+      const shot = await shoot({ targetVehicleId: car.id }, { wheel: true });
+      const { entry, id } = await damage(shot.messageId!);
+      const card = (await testCard).message.roll!;
+      expect(card.outcome?.success).toBe(true);
+      expect(card.title).toMatch(/PT 15|Prowadzenie/);
+      expect(entry.vehicleWheel).toEqual({
+        before: 0,
+        after: 1,
+        total: 4,
+        held: true,
+        speedBefore: 20,
+      });
+      expect(entry.woundLabel).toMatch(/kierowca utrzymał auto/);
+      expect(await vehicleStats()).toMatchObject({ wheelsShot: 1, wheelsHeld: 1 });
+      // Prędkość trwała zostaje (100 mil/h ≤ nowe maksimum), maksimum −5 Ruchu.
+      const row = await built.prisma.sceneVehicle.findUniqueOrThrow({ where: { id: car.id } });
+      expect(row.speed).toBe(Math.min(20, move - 5));
+      expect((await emitAck(gm, 'damage:undo', { messageId: id })).ok).toBe(true);
+      expect(await vehicleStats()).toMatchObject({ wheelsShot: 0, wheelsHeld: 0 });
+
+      // Krytyczna Porażka kierowcy (1, potem −10): pełne −50 mil/h jak bez Testu.
+      writeFileSync(dice, '5 3 3 1 10');
+      const failCard = waitForMatch<ChatMessageBroadcast>(gm, 'chat:message', (payload) =>
+        (payload.message.roll?.title ?? '').startsWith('Przestrzelone koło'),
+      );
+      const again = await shoot({ targetVehicleId: car.id }, { wheel: true });
+      const failed = await damage(again.messageId!);
+      expect((await failCard).message.roll!.outcome?.success).toBe(false);
+      expect(failed.entry.vehicleWheel).toEqual({ before: 0, after: 1, total: 4, speedBefore: 20 });
+      expect(await vehicleStats()).toMatchObject({ wheelsShot: 1, wheelsHeld: 0 });
+      expect(
+        (await built.prisma.sceneVehicle.findUniqueOrThrow({ where: { id: car.id } })).speed,
+      ).toBe(10);
+      expect((await emitAck(gm, 'damage:undo', { messageId: failed.id })).ok).toBe(true);
+    } finally {
+      if (previous === undefined) delete process.env.VTT_DICE_SCRIPT;
+      else process.env.VTT_DICE_SCRIPT = previous;
+      await built.prisma.token.delete({ where: { id: driverId } });
+      await built.prisma.scene.update({
+        where: { id: car.sceneId },
+        data: { chasePursuitSpeed: null },
+      });
+    }
   });
 
   it('własnego auta się nie ostrzeliwuje, a auta spoza pościgu gracz nie celuje', async () => {

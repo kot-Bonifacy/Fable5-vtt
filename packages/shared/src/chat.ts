@@ -238,6 +238,8 @@ export interface DamageLogEntry {
   vehicleWheel?: {
     before: number;
     after: number;
+    /** Kierowca zdał Test (27.11) — „Cofnij” oddaje też utrzymane koło. */
+    held?: true;
     total: number;
     speedBefore: number;
     /**

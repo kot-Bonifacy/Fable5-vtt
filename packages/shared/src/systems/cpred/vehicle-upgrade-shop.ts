@@ -201,5 +201,6 @@ export function cpredVehicleRepaired(stats: CpredVehicleStats): CpredVehicleStat
     hp: cpredVehicleDerived(stats).hpMax,
     windows: {},
     wheelsShot: 0,
+    wheelsHeld: 0,
   });
 }
