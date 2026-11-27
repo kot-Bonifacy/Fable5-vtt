@@ -508,8 +508,10 @@ export class TokenNode extends Container {
     const ringNow = { tint: this.ringTint, hpRatio: share ? share.ratio : null };
     const flash = ringFlashColor(this.ringPrev, ringNow);
     this.ringPrev = ringNow;
+    // Pojemnik (szafka, skrzynia, bagażnik) jest rzeczą, nie kimś: pierścień
+    // stoi jak przy trupie, bo kręcący się czyta się jak „to coś żyje” (27.11, MG).
     this.ringMood =
-      condition === 'dead'
+      condition === 'dead' || token.container !== undefined
         ? 'still'
         : token.ownerId === null && dispositionOf(token) === 'hostile'
           ? 'hostile'

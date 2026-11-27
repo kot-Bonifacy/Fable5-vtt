@@ -899,10 +899,12 @@ export function cpredWeaponOutsideHands(row: CpredWeaponRow, outside?: CpredOuts
  * wiersz gołych rąk.
  */
 export function cpredWeaponInHands(
-  data: Pick<CpredCharacterData, 'weapons' | 'drawnWeaponRowIds'>,
+  data: Pick<CpredCharacterData, 'weapons' | 'drawnWeaponRowIds'> &
+    Partial<Pick<CpredCharacterData, 'container'>>,
   rowId: string,
   outside?: CpredOutsideHands,
 ): boolean {
+  if (data.container) return false;
   if (cpredIsBareHandsRow(rowId) || cpredIsMountRowId(rowId)) return true;
   const row = data.weapons.find((weapon) => weapon.id === rowId);
   if (row && cpredWeaponOutsideHands(row, outside)) return true;
@@ -926,9 +928,13 @@ export function cpredAutoDodge(data: Pick<CpredCharacterData, 'autoDodge'>): boo
  * rękach. Broń spoza limitu też wypada — nawet zapisana przed 29.10.
  */
 export function cpredDrawnWeapons(
-  data: Pick<CpredCharacterData, 'weapons' | 'drawnWeaponRowIds'>,
+  data: Pick<CpredCharacterData, 'weapons' | 'drawnWeaponRowIds'> &
+    Partial<Pick<CpredCharacterData, 'container'>>,
   outside?: CpredOutsideHands,
 ): CpredWeaponRow[] {
+  // Pojemnik nie ma rąk (27.11, zlecenie MG): pistolet maszynowy w szafce leży
+  // w środku, a szafka nie jest „uzbrojona” w oględzinach ani w pasku akcji.
+  if (data.container) return [];
   const hands = data.drawnWeaponRowIds;
   if (hands === undefined) {
     const first = data.weapons.find((row) => !cpredWeaponOutsideHands(row, outside));

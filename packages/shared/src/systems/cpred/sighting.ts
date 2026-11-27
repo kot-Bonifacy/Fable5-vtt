@@ -234,7 +234,8 @@ function weaponSighting(
  * z nich wygląda.
  */
 export function cpredSighting(
-  data: Pick<CpredCharacterData, 'weapons' | 'drawnWeaponRowIds' | 'armor' | 'cyberware'>,
+  data: Pick<CpredCharacterData, 'weapons' | 'drawnWeaponRowIds' | 'armor' | 'cyberware'> &
+    Partial<Pick<CpredCharacterData, 'container'>>,
   options: CpredSightingOptions = {},
 ): CpredSighting {
   const detailed = options.detailed === true;

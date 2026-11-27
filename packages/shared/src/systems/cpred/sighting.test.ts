@@ -89,6 +89,24 @@ describe('ręce: trzy stany, nie dwa', () => {
     expect(cpredWeaponInHands(fist, CPRED_BARE_HANDS_ROW_IDS.brawling)).toBe(true);
   });
 
+  it('pojemnik nie ma rąk: broń w szafce leży, a nie jest dobyta (27.11.2026)', () => {
+    const data = sheet({
+      weapons: [weapon({ name: 'Pistolet maszynowy' })],
+      container: {
+        lock: 'locked',
+        dv: 13,
+        skills: ['pick-lock'],
+        keyId: null,
+        pile: false,
+        tried: [],
+      },
+    });
+    expect(cpredDrawnWeapons(data)).toEqual([]);
+    expect(cpredWeaponInHands(data, 'w1')).toBe(false);
+    expect(cpredWeaponInHands(data, CPRED_BARE_HANDS_ROW_IDS.brawling)).toBe(false);
+    expect(cpredSighting(data).weapons).toEqual([]);
+  });
+
   it('pusta lista znaczy puste ręce i zabrania wszystkiego', () => {
     const data = sheet({ weapons: [weapon()], drawnWeaponRowIds: [] });
     expect(cpredDrawnWeapons(data)).toEqual([]);

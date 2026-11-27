@@ -1,5 +1,28 @@
 # Dziennik sesji — archiwum
 
+### Sesja 26.11 (czwarta) — etap 74: tablica „Jak działa VTT” i zgłoszenia z bety
+
+**Zrobione (dwie migracje: `20261126120000_user_intro_seen`, `20261126130000_reports`; niewdrożone):**
+zlecenie MG — krótka tablica dla MG, który pierwszy raz siada do VTT, i miejsce na zgłaszanie błędów
+i pomysłów ze zrzutem. Decyzje MG z pytań w `etap-74-tablica-zgloszenia.md`.
+
+- **74a:** `IntroWindow.tsx` otwiera się sam MG z `introPending` (`User.introSeenAt` puste): czym jest
+  VTT, pięć kroków (kampania → scena z „Przykładowe” → „Nowy gracz”/„Kopiuj link” → postacie →
+  „Rozpocznij sesję”), ramka „beta” z „Zgłoś”. Zamknięcie stawia znacznik na koncie
+  (`/api/auth/intro-seen`); wraca z okna skrótów. Migracja oznaczyła MG z kampanią i właściciela.
+- **74b:** „Zgłoś” na górnym pasku (MG i gracz) — Błąd / Pomysł, opis, zrzut wklejony (Ctrl+V),
+  upuszczony albo z dysku, kontekst dokładany sam. `POST /api/reports`, zrzut jako WebP ≤ 2560 px
+  w `uploads/reports/` (pod `/uploads/` 404 dla każdego, czyta go tylko trasa administratora).
+  Panel administratora: sekcja „Zgłoszenia” (licznik nowych, Przyjmij / Zamknij / Usuń).
+  Umowy na górze `serwer` i `ui`.
+- **Oględziny:** Firefox (Playwright MCP, dev, świeże konto `nowy-mg-74` w lokalnym `dev.db`) —
+  tablica, okno zgłoszenia, zrzut z dysku, zapis w bazie; Chromium — brak tablicy w drugiej
+  przeglądarce, wklejanie ze schowka, powrót tablicy z okna skrótów. Panel administratora — w E2E.
+- Testy: `shared` 3323, serwer 1919 (nowe `reports.test.ts`, tablica w `gm-accounts.test.ts`),
+  klient 538; `tsc` i ESLint czyste. E2E: nowy `01-dym/t74-tablica-zgloszenia` 3/3, `t53` zielony,
+  `t9b` 15/15 (poprawione dwa filtry niezależne od 74: termin AI za północą z datą, 500 tapety
+  powitalnej przy restarcie). Szybka suita: 199 zielonych, 4 czerwone spoza 74 — zaległości 26.11.
+
 ### Sesja 26.11 (trzecia) — zlecenie MG: tempo pościgu ×2
 
 **Zrobione (bez migracji; niewdrożone):** w „Reklamacji” zrzucona kolczatka za długo jechała przez kadr. Decyzja MG z pytania: podwoić **całą skalę**, nie same przeszkody (droga, przeszkody i auta zostają spójne).

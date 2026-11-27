@@ -32,6 +32,7 @@
     {
       "key": "szef",
       "name": "Bogdan „Kucharz” Rataj",
+      "portrait": "02.webp",
       "x": 21.5,
       "y": 6.9,
       "facing": 135,
@@ -86,6 +87,7 @@
     {
       "key": "bury",
       "name": "Ochroniarz „Bury”",
+      "portrait": "21.webp",
       "x": 13.5,
       "y": 7.5,
       "facing": 90,
@@ -126,6 +128,7 @@
     {
       "key": "maly",
       "name": "Ochroniarz „Mały”",
+      "portrait": "13.webp",
       "x": 17.8,
       "y": 7.3,
       "facing": 135,
