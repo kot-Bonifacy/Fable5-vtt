@@ -57,6 +57,7 @@ import {
   CPRED_HOLSTERED_REFUSAL,
   CPRED_JAM_REFUSAL,
   CPRED_NOT_DRAWN_REFUSAL,
+  cpredSpreadDvTable,
   cpredUnarmedWeaponType,
   type CpredAttackMode,
 } from './attacks.js';
@@ -907,7 +908,7 @@ export function hotbarSlotsFor(input: CpredHotbarInput): CpredHotbarSlot[] {
         hint: pointTarget
           ? `${option.name} — kliknij pole na mapie, żeby wyznaczyć środek wybuchu`
           : spread && mode === 'single'
-            ? `${option.name}: ${option.ammoProfile!.name} — stożek ${spread.coneRangeM} m przed tobą, PT ${spread.dv}`
+            ? `${option.name}: ${option.ammoProfile!.name} — stożek ${spread.coneRangeM} m przed tobą, PT ${spread.dv} do 6 m, dalej z tabeli zasięgów`
             : mode === 'single'
               ? `${option.name} — kliknij cel na mapie, żeby załadować kubek`
               : `${option.name}: ${CPRED_ATTACK_MODE_LABELS[mode]} — kliknij cel na mapie`,
@@ -930,12 +931,16 @@ export function hotbarSlotsFor(input: CpredHotbarInput): CpredHotbarSlot[] {
         attacks: weaponAttacksLeft(input, attacksMax, statusActionBlock),
         damage: slotDamage(option, mode, input.unarmed ?? null),
         rof: option.resolved?.rof ?? 1,
+        // Śrut (zasada domowa 28.11): PT stożka pasmo po paśmie, więc kafel
+        // podaje PT celu tak samo jak przy kuli.
         rangeDv:
-          mode === 'suppressive' || melee || (spread && mode === 'single')
-            ? null
-            : mode === 'autofire'
-              ? (option.resolved?.autofire?.rangeDv ?? null)
-              : (option.resolved?.rangeDv ?? null),
+          spread && mode === 'single'
+            ? cpredSpreadDvTable(spread, option.resolved?.rangeDv)
+            : mode === 'suppressive' || melee || spread
+              ? null
+              : mode === 'autofire'
+                ? (option.resolved?.autofire?.rangeDv ?? null)
+                : (option.resolved?.rangeDv ?? null),
         cost: 'action',
       });
     }

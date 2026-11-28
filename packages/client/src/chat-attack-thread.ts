@@ -249,7 +249,10 @@ function effectOf(entry: DamageLogEntry): ThreadEffect {
 
 function attackVerdict(attack: RollAttackMeta): ThreadSummary['verdict'] {
   if (attack.hit === undefined) return { text: 'Ogień zaporowy', tone: 'suppressive' };
-  if (attack.hit) {
+  // Śrut (28.11) rozstrzyga każdego w stożku osobno: trafienie, jeśli dostał ktokolwiek.
+  const coneHit =
+    attack.area?.shape === 'cone' && attack.area.targets.some((target) => !target.spared);
+  if (attack.hit || coneHit) {
     return { text: attack.evaded ? 'Trafienie mimo uniku' : 'Trafienie', tone: 'success' };
   }
   return { text: attack.evaded ? 'Uniknięty' : 'Pudło', tone: 'failure' };
@@ -274,7 +277,9 @@ export function attackThreadSummary(
   const attack = attackOf(root);
   if (attack) {
     for (const target of attack.area?.targets ?? []) {
-      if (target.spared === 'evaded') notes.push(`${target.name} odskoczył`);
+      if (target.spared === 'evaded') {
+        notes.push(`${target.name} ${attack.area?.shape === 'cone' ? 'uniknął' : 'odskoczył'}`);
+      } else if (target.spared === 'missed') notes.push(`${target.name} chybiony`);
       else if (target.spared) notes.push(`${target.name} zasłonięty`);
     }
     if (attack.hit === undefined) {

@@ -217,15 +217,19 @@ describe('dymek celowania czyta nabój z komory (błąd #4)', () => {
 
   it('ze śrutem w komorze odmawia strzału za stożek zamiast wyceniać go z tabeli kul', () => {
     loadShooter('ammo.sample-shot');
+    // Stożek sięga 25 m (zasada domowa 28.11) — 30 m to już za nim.
+    useTokenStore.setState({
+      tokens: { shooter: token('shooter', 1000), target: token('target', 1000 + 30 * 50) },
+    });
     const preview = planAttackPreview({ ...intent, mode: 'single' }, 'target');
-    // To jest cała treść poprawki: do 22.08 dymek pokazywał tu „Przedział
-    // 7–12 m · PT 15", a odmowa przychodziła dopiero po rzucie.
+    // To jest cała treść poprawki: do 22.08 dymek wyceniał tu strzał z tabeli,
+    // a odmowa przychodziła dopiero po rzucie.
     expect(preview.ok).toBe(false);
     if (preview.ok) return;
     expect(preview.message).toContain('zasięg');
   });
 
-  it('ze śrutem w zasięgu stożka podaje stałe PT, nie przedział', () => {
+  it('ze śrutem do 6 m podaje PT 13 naboju', () => {
     loadShooter('ammo.sample-shot');
     useTokenStore.setState({
       tokens: { shooter: token('shooter', 1000), target: token('target', 1000 + 4 * 50) },
@@ -235,11 +239,22 @@ describe('dymek celowania czyta nabój z komory (błąd #4)', () => {
     if (!preview.ok) return;
     expect(preview.attack.dvSource).toBe('spread');
     expect(preview.attack.dv).toBe(13);
-    expect(preview.attack.coneRangeM).toBe(6);
-    // Przedział, który dymek wypisze, jest teraz zasięgiem **stożka**, a nie
-    // wierszem tabeli kul — przy czterech metrach obie etykiety brzmią tak samo
-    // („0–6 m"), więc rozstrzyga o tym `dvSource` i `coneRangeM` wyżej.
+    expect(preview.attack.coneRangeM).toBe(25);
     expect(preview.attack.rangeLabel?.replace(/\s/g, ' ')).toBe('0–6 m');
+  });
+
+  it('ze śrutem dalej niż 6 m podaje PT z tabeli zasięgów broni (zasada domowa 28.11)', () => {
+    loadShooter('ammo.sample-shot');
+    useTokenStore.setState({
+      tokens: { shooter: token('shooter', 1000), target: token('target', 1000 + 10 * 50) },
+    });
+    const preview = planAttackPreview({ ...intent, mode: 'single' }, 'target');
+    expect(preview.ok).toBe(true);
+    if (!preview.ok) return;
+    expect(preview.metres).toBe(10);
+    expect(preview.attack.dvSource).toBe('spread');
+    expect(preview.attack.dv).toBe(preview.attack.coneDvTable?.[1]);
+    expect(preview.attack.rangeLabel?.replace(/\s/g, ' ')).toBe('7–12 m');
   });
 });
 

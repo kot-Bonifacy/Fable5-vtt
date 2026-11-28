@@ -265,11 +265,16 @@ export interface RollAreaTarget {
    * Kept as plain words rather than rules: the core carries them, the system
    * module decides what they mean.
    */
-  spared?: 'wall' | 'cover' | 'evaded';
+  spared?: 'wall' | 'cover' | 'evaded' | 'missed';
   /** What spared it — the name of the wall's owner scene object, or the cover. */
   sparedBy?: string;
   /** True when this target may still try to jump clear of the area. */
   canEvade?: boolean;
+  /**
+   * DV this target faced, when the area judges each target on its own (the
+   * shotgun cone, house rule 28.11.2026). Opaque here like `barrierArmor`.
+   */
+  dv?: number;
   /**
    * Armour of the barriers between the origin of the area and this target
    * (stage 42b), measured when it went off; absent when there were none. Opaque

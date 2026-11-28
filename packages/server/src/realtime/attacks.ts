@@ -35,6 +35,8 @@ import type {
 } from '@vtt/shared';
 import {
   tokenHiddenFrom,
+  cpredAreaEvasionClears,
+  dvForRange,
   cpredGrenadesOutsideHands,
   cpredShieldInHand,
   cpredThrowsFromStock,
@@ -649,7 +651,7 @@ function attackDetail(meta: CpredAttackMeta): string {
         : meta.dvSource === 'everyday'
           ? `PT ${meta.dv} (bez karty — PT codzienny)`
           : meta.dvSource === 'spread'
-            ? `PT ${meta.dv} (śrut — stały)`
+            ? `PT ${meta.dv} (śrut)`
             : `PT ${meta.dv}`,
     );
   }
@@ -1649,8 +1651,10 @@ async function buildAttackMeta(
   // that was aimed at, not about whether anything exploded.
   //
   // A spread of shot is the opposite case and the rule says so plainly: „Jeśli
-  // rzut się uda, każdy cel … otrzymuje 3k6" (s. 174). Miss and the pellets go
-  // into the wall behind, so there is nobody to list and nothing to roll.
+  // rzut się uda, każdy cel … otrzymuje 3k6" (s. 174). Since 28.11.2026 (house
+  // rule) „się uda" is asked once per figure in the cone — the same roll against
+  // the DV of that figure's distance — so a shot that falls short of the man at
+  // 20 m can still take the one at 5. Nobody hit, and there is nothing to list.
   let area: RollAreaMeta | undefined;
   /** Whoever the round reached, for the check it forces on them (stage 16h). */
   let reached: AmmoCheckTarget[] = [];
@@ -1669,7 +1673,7 @@ async function buildAttackMeta(
     detail = `${detail} · ${describeArea(area)}`;
     landedAt = centre;
     reached = checkTargetsIn(targets);
-  } else if (blast?.kind === 'cone' && outcome.hit) {
+  } else if (blast?.kind === 'cone') {
     const context = fire.loaded ?? (await loadVisionContext(deps.ctx.prisma, scene));
     fire.loaded = context;
     const shape: AreaShape = {
@@ -1678,14 +1682,21 @@ async function buildAttackMeta(
       towards: blast.towards,
       rangeM: blast.rangeM,
     };
-    // The shooter is standing at the muzzle and is not shot by their own gun.
-    const targets = await areaTargets(deps, scene, registry, shape, context, {
-      excludeTokenId: attacker.id,
-    });
-    area = toAreaMeta(scene, shape, targets, null);
-    detail = `${detail} · ${describeArea(area)}`;
-    landedAt = blast.towards;
-    reached = checkTargetsIn(targets);
+    // The shooter is standing at the muzzle and is not shot by their own gun —
+    // everybody else in the wedge is, friend or foe.
+    const targets = judgeCone(
+      await areaTargets(deps, scene, registry, shape, context, {
+        excludeTokenId: attacker.id,
+      }),
+      meta,
+      result.total,
+    );
+    if (outcome.hit || targets.some((entry) => entry.view.spared === undefined)) {
+      area = toAreaMeta(scene, shape, targets, null);
+      detail = `${detail} · ${describeArea(area)}`;
+      landedAt = blast.towards;
+      reached = checkTargetsIn(targets);
+    }
   }
 
   /* --- Stage 16h: the round that hurts nobody directly --------------- */
@@ -1850,6 +1861,28 @@ function attackMapFx(
     effects.push({ kind: 'float', at: landing, text: 'PUDŁO', tone: 'miss' });
   }
   return effects;
+}
+
+/**
+ * Who the shot in the cone actually hit (house rule 28.11.2026): one attack
+ * roll, held against the DV of each target's own distance off `coneDvTable`.
+ * A target the roll does not beat is `spared: 'missed'` — out of the damage,
+ * out of the ammunition's check and with nothing to dodge. The DV goes on the
+ * row so the card can say why.
+ */
+export function judgeCone(
+  targets: BlastTarget[],
+  meta: CpredAttackMeta,
+  total: number,
+): BlastTarget[] {
+  return targets.map((entry) => {
+    const dv = dvForRange(meta.coneDvTable, entry.view.metres) ?? meta.dv;
+    if (dv === null) return entry;
+    if (entry.view.spared !== undefined) return { ...entry, view: { ...entry.view, dv } };
+    if (resolveCpredAttack(total, dv).hit) return { ...entry, view: { ...entry.view, dv } };
+    const { canEvade: _canEvade, ...view } = entry.view;
+    return { ...entry, view: { ...view, dv, spared: 'missed' as const } };
+  });
 }
 
 /**
@@ -2350,9 +2383,9 @@ async function evadeArea(
   const evasion = rollFormula(planned.plan.formula, createMixedRng(gesture?.entropy), {
     checkRule: true,
   });
-  // Ties go to the attacker here, unusually: the rule asks the dodger to roll
-  // *more* than the attack, so an equal roll is not enough to get out of the way.
-  const cleared = evasion.total > roll.total;
+  // Ties: a blast keeps them, a dodge of shot wins them (`cpredAreaEvasionClears`).
+  const cone = area.shape === 'cone';
+  const cleared = cpredAreaEvasionClears(cone ? 'cone' : 'blast', evasion.total, roll.total);
   const dodgerName = tokenTableName(target, character.name);
 
   const targets = area.targets.map((candidate, position) =>
@@ -2372,9 +2405,11 @@ async function evadeArea(
       // One answer fewer for the grenade's damage to wait on (03.10).
       evasionPending: withoutPending(roll.attack!.evasionPending, entry.tokenId!),
       autoEvasion: withoutPending(roll.attack!.autoEvasion, entry.tokenId!),
-      detail: `${roll.attack!.detail} · Odskok ${dodgerName}: ${evasion.total}${luckNote(
-        planned.plan.luckSpent,
-      )} vs ${roll.total} → ${cleared ? 'poza obszarem' : 'nie zdążył'}`,
+      detail: `${roll.attack!.detail} · ${cone ? 'Unik' : 'Odskok'} ${dodgerName}: ${
+        evasion.total
+      }${luckNote(planned.plan.luckSpent)} vs ${roll.total} → ${
+        cleared ? (cone ? 'uniknął' : 'poza obszarem') : cone ? 'trafiony' : 'nie zdążył'
+      }`,
     },
   };
   const saved = await deps.ctx.prisma.chatMessage.update({

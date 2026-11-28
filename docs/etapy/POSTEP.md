@@ -145,7 +145,7 @@ a nie do tego pliku.
 | `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link”, tablica „Jak działa VTT” i okno „Zgłoś” | 49   | 17      |
 | `kosci`     | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG, wezwanie Wyścigu | 27   | 2       |
 | `tura`      | budżet Akcji i metrów, kolejka, trasa, ruch przez ściany, skok, walka z zauważenia, inicjatywa rzucona we własnej turze, pytanie MG o przekroczenie, Percepcja w drodze (z linią wzroku), ukryte figury, skradanie, kropki ataków, kierowca bez Biegu, Test jazdy w Akcji Ruchu, darmowa ręka MG, napis wiersza Akcji, taran raz na turę, spóźniona inicjatywa rundy 1, krok planera w jednym oku, „Następna tura” z widzianą turą, kierowca: Akcja Ruchu w `vehicle:drive` i hak końca tury, runda bez tury (Wyścig), kierowca bez metrów, pasek „Poza zasadami” (budżet, poza turą, wysiadka z jadącego auta) | 48   | 9       |
-| `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy, strzał w koło i sufit prędkości (`cpredVehicleTopSpeed`), szyby motocykla tylko w koszu | 59   | 8       |
+| `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy, strzał w koło i sufit prędkości (`cpredVehicleTopSpeed`), szyby motocykla tylko w koszu, stożek śrutu per cel (`judgeCone`) | 60   | 8       |
 | `statysta`  | figura z kartą, `statBlock`, Wartość bojowa, `token:stat` (tylko zmienione grupy), wzorce, pełna karta bez sześciu pól, rany każdej karty na żetonie | 20   | 3       |
 | `karta`     | strony i zakładki, panele, `sheet.css`, walidacja list, usuwanie przedmiotu, „Używane” i „Plecak”, czekanie na autozapis (`characterSaved`) | 13   | 12      |
 | `postac`    | kreator, PD i awanse, koszyk i cofanie awansów, Role i Zdolności, cyborgizacje, chrom zmieniający liczby, ekonomia, Test montażu gracza, pojazdy i Tabor, Tabor jako stan auta (`fleet.ts`), naprawa i montaż Technikiem (`repair-work.ts`), skutki Ulepszania na wierszu (`itemupgrade.ts`), Praca Twórcy (`fabrication.ts`), kriopompa (`cryo.ts`), Lojalność na zamknięciu sesji (`teamloyalty.ts`), zasoby narracyjne Ról (`role-records.ts`: fani, Pogłoski, publikacje, wezwania), pakiet Krawędziarza (`edgerunnerKits`, `kitPicks`), wybór Farmaceutyków (`pharmaPicks`), zamiana Roli MG (`gmSwap`), testy Ról w `52-role` | 69   | 3       |
@@ -162,6 +162,24 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 28.11 (druga) — śrut: zgodność z podręcznikiem i zasada domowa MG
+
+**Zrobione (bez migracji; niewdrożone):** pytanie MG, czy strzał śrutem jest zgodny z podręcznikiem
+(s. 174), a potem zlecenie zmian. Wpis w `decyzje-i-uproszczenia.md` na górze, umowa na górze `atak`.
+
+- **Przegląd:** PT 13, 3k6 dla każdego, bez Celowania, pudło bez obszaru, Unik z REF 8+,
+  zapalający śrut i miotacz ognia zgodne z podręcznikiem. Błąd: Unik przed śrutem przegrywał remis
+  (reguła Odskoku przed wybuchem). Teraz `cpredAreaEvasionClears` i na karcie „Unik”.
+- **Zasada domowa MG:** stożek 30° (było 90°), zasięg 25 m (wpis amunicji `coneRangeM`, prywatne
+  kompendium i `sample.json`; miotacz ognia zostaje na 6 m). Jeden rzut ataku przeciw PT
+  odległości każdego celu: do 6 m PT 13, dalej tabela strzelby. Chybieni są `spared: 'missed'`.
+  Friendly fire był i zostaje. Kafel broni pokazuje PT śrutu celu.
+- Testy: `shared` (`cpredSpreadDvTable`, `cpredAreaEvasionClears`, plan śrutu na 2/6/10/25/26 m,
+  geometria 30° i 25 m), serwer (`cone-judge.test.ts`, `ammo.test.ts` ze sceną pod nowy klin),
+  klient (`aim-preview.test.ts`). Całość: `shared` 3336, serwer 1925, klient 546; `tsc`,
+  ESLint i Prettier czyste na zmienionych plikach. **W przeglądarce nie oglądano** (zaległość
+  z 28.11 w `zaleglosci.md`, tam też kopia `ammo.json` na VPS).
 
 ### Sesja 28.11 — motocykl: uzbrojenie i wyposażenie, jadący bez osłony
 
@@ -187,23 +205,3 @@ w motocyklach z ich ograniczeniami (np. brak osłony dla jadącego). Decyzje MG 
   obejrzane; dubel w opisie szyb po zrzucie poprawiony), 3/3. Całość: `shared` 3331,
   serwer 1922, klient 545; `tsc`, ESLint i Prettier czyste na zmienionych plikach. Niewdrożone.
   Do stołu MG: rozegrać pościg z motocyklem (strzał w jadącego, taran).
-
-### Sesja 27.11 (czwarta) — strzał w koło: przegląd balansu i Test kierowcy
-
-**Zrobione (bez migracji; niewdrożone):** zlecenie MG — czy nie jest za łatwo przestrzelić opony
-w pościgu (mechanika z 24.11 bez testu przy stole).
-
-- **Przegląd:** szansa trafienia jest w porządku (Celowanie −8: startowa Solo z ciężkim pistoletem
-  20% na 0–6 m, 10% na 7–12 m; Kamień z PM 30% na 7–12 m), ale Szczęście podnosi ją do 50–70%,
-  a skutek był za duży: bez OB i obrażeń, −50 mil/h od razu, więc jedno koło kończyło pościg
-  (−5 kratek na rundę). W „Reklamacji” furgon stawał od jednego strzału w rundzie 1.
-- **Decyzja MG — tylko Test kierowcy:** po trafieniu Prowadzenie PT 15 (serwer, jawnie, kości 3D).
-  Oblany albo brak kierowcy — jak dotąd −50/−50 mil/h; zdany — tylko −25 mil/h z maksimum.
-  Nowe pole `Vehicle.system.wheelsHeld`, umowa w `atak`, wpis w `decyzje-i-uproszczenia.md`;
-  podpowiedzi przycisku „Koło” i menu auta poprawione.
-- Testy: `shared` (`vehicles.test.ts` — utrzymane koło, przycinanie, łata MG), serwer
-  (`chase-combat.test.ts` — zdany i Krytyczna Porażka kierowcy ze skryptem kości, „Cofnij”).
-  E2E `99-kolo` na „Reklamacji” (gracz w **Firefoksie**): karta Testu Wektora na czacie, oblany
-  15 ≤ PT 15, furgon 50 → 0 mil/h, maks. 50; przebieg ze zdanym Testem (losowym) dał 50 mil/h
-  i maks. 75. 3/3. Całość: `shared` 3326, serwer 1920; ESLint i Prettier czyste na zmienionych
-  plikach (`pnpm lint` ma 7034 starych błędów — tyle samo przed zmianą). Niewdrożone.

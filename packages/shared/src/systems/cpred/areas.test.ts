@@ -78,16 +78,17 @@ describe('blast square', () => {
 describe('cone', () => {
   const cone = coneAreaTowards({ x: 0, y: 0 }, { x: 100, y: 0 }, SCENE);
 
-  it('reaches 6 m and no further', () => {
-    // 6 m at 25 px per metre = 150 px.
-    expect(isInCone(cone, { x: 150, y: 0 })).toBe(true);
-    expect(isInCone(cone, { x: 151, y: 0 })).toBe(false);
+  it('reaches 25 m and no further (house rule 28.11.2026)', () => {
+    // 25 m at 25 px per metre = 625 px.
+    expect(isInCone(cone, { x: 625, y: 0 })).toBe(true);
+    expect(isInCone(cone, { x: 626, y: 0 })).toBe(false);
   });
 
-  it('opens 45° either side of the axis', () => {
-    expect(isInCone(cone, { x: 100, y: 99 })).toBe(true);
-    expect(isInCone(cone, { x: 100, y: 101 })).toBe(false);
-    expect(isInCone(cone, { x: 100, y: -99 })).toBe(true);
+  it('opens 15° either side of the axis — a 30° wedge (house rule 28.11.2026)', () => {
+    // tan 15° ≈ 0,268, so 100 px out the edge stands 26,8 px off the axis.
+    expect(isInCone(cone, { x: 100, y: 26 })).toBe(true);
+    expect(isInCone(cone, { x: 100, y: 28 })).toBe(false);
+    expect(isInCone(cone, { x: 100, y: -26 })).toBe(true);
   });
 
   it('does not reach behind the shooter', () => {

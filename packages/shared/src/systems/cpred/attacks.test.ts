@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { formatRollNotation } from '../../dice.js';
 import { cpredBarrierModifiers } from './environment.js';
 import {
+  cpredAreaEvasionClears,
+  cpredSpreadDvTable,
   CPRED_ATTACK_PROBLEM_MESSAGES,
   CPRED_DRIVING_ONE_HANDED_PENALTY,
   CPRED_DRIVING_TWO_HANDED_PENALTY,
@@ -1056,6 +1058,8 @@ describe('throwing an ordinary object (stage 16d)', () => {
 
 const shotgun: ResolvedWeapon = {
   ...pistol,
+  // The shotgun's own table (s. 172) — the 26–50 m band differs from the pistol's.
+  rangeDv: [13, 15, 20, 25, 30, 35, null, null],
   damage: '5k6',
   magazine: 4,
   rof: 1,
@@ -1067,7 +1071,7 @@ const shot: CpredAmmoProfile = {
   id: 'ammo.shot',
   name: 'Amunicja śrutowa',
   patterns: ['shell'],
-  spread: { dv: 13, damage: '3k6', coneRangeM: 6 },
+  spread: { dv: 13, damage: '3k6', coneRangeM: 25 },
   noAim: true,
 };
 
@@ -1108,12 +1112,27 @@ describe('planCpredAttack with special ammunition', () => {
     expect(CPRED_ATTACK_PROBLEM_MESSAGES.AMMO_MISMATCH).toContain('nie pasuje');
   });
 
-  it('a spread of shot has a fixed DV, whatever the range table says (s. 174)', () => {
+  it('a spread of shot faces DV 13 up to 6 m (s. 174) and the gun’s table past it (house rule 28.11)', () => {
     const near = shotPlan({}, 2);
-    const far = shotPlan({}, 6);
+    const edge = shotPlan({}, 6);
+    const mid = shotPlan({}, 10);
+    const far = shotPlan({}, 25);
     expect(near.ok && near.plan.attack.dv).toBe(13);
-    expect(far.ok && far.plan.attack.dv).toBe(13);
+    expect(edge.ok && edge.plan.attack.dv).toBe(13);
+    expect(mid.ok && mid.plan.attack.dv).toBe(15);
+    expect(far.ok && far.plan.attack.dv).toBe(20);
     expect(near.ok && near.plan.attack.dvSource).toBe('spread');
+    // The card carries the table the server judges everybody in the cone with.
+    expect(near.ok && near.plan.attack.coneDvTable).toEqual([
+      13,
+      15,
+      20,
+      null,
+      null,
+      null,
+      null,
+      null,
+    ]);
   });
 
   it('a spread of shot rolls the shell’s damage, not the gun’s', () => {
@@ -1122,10 +1141,10 @@ describe('planCpredAttack with special ammunition', () => {
   });
 
   it('the cone’s reach is the shot’s whole range', () => {
-    const inside = shotPlan({}, 6);
-    const outside = shotPlan({}, 7);
+    const inside = shotPlan({}, 25);
+    const outside = shotPlan({}, 26);
     expect(inside.ok).toBe(true);
-    expect(inside.ok && inside.plan.attack.coneRangeM).toBe(6);
+    expect(inside.ok && inside.plan.attack.coneRangeM).toBe(25);
     expect(outside.ok).toBe(false);
     expect(!outside.ok && outside.error).toBe('OUT_OF_RANGE');
   });
@@ -1854,5 +1873,44 @@ describe('Unik pod ciężkim pancerzem (s. 185)', () => {
     expect(evasionBase(dodger, registry)).toBe(9);
     expect(evasionBase(armoured, registry)).toBe(5);
     expect(passiveEvasionDv(armoured, registry)).toBe(5 + CPRED_PASSIVE_DIE);
+  });
+});
+
+describe('cpredSpreadDvTable (house rule 28.11.2026)', () => {
+  it('keeps the shell’s DV in the first band and reads the gun’s table after it', () => {
+    expect(
+      cpredSpreadDvTable({ dv: 13, coneRangeM: 25 }, [11, 15, 20, 25, 30, 35, null, null]),
+    ).toEqual([13, 15, 20, null, null, null, null, null]);
+  });
+
+  it('stops at the cone’s reach', () => {
+    expect(
+      cpredSpreadDvTable({ dv: 13, coneRangeM: 6 }, [13, 15, 20, 25, 30, 35, null, null]),
+    ).toEqual([13, null, null, null, null, null, null, null]);
+  });
+
+  it('faces the shell’s DV all the way out on a gun without a table', () => {
+    expect(cpredSpreadDvTable({ dv: 13, coneRangeM: 12 }, undefined)).toEqual([
+      13,
+      13,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+    ]);
+  });
+});
+
+describe('cpredAreaEvasionClears', () => {
+  it('keeps a tie in the blast — „musi rzucić więcej" (s. 174)', () => {
+    expect(cpredAreaEvasionClears('blast', 17, 17)).toBe(false);
+    expect(cpredAreaEvasionClears('blast', 18, 17)).toBe(true);
+  });
+
+  it('gives a tie to the one dodging shot — „Broniący wygrywa remisy" (s. 172)', () => {
+    expect(cpredAreaEvasionClears('cone', 17, 17)).toBe(true);
+    expect(cpredAreaEvasionClears('cone', 16, 17)).toBe(false);
   });
 });

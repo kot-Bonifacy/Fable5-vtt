@@ -9,6 +9,29 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Śrut: wąski stożek do 25 m, PT z tabeli zasięgów (28.11.2026, zlecenie MG — zasada domowa)
+
+Podręcznik (s. 174): jeden atak REF + Broń długa + 1k10 przeciw **PT 13**, a przy sukcesie 3k6
+dostaje każdy „do 6 m przed tobą (3 pola) i w polu twojego widzenia”. Kąta podręcznik nie podaje.
+Od 16g VTT czytało to jako klin 90°. MG: 90° to za dużo, a śrutem ma się dać strzelić dalej.
+
+- **Stożek ma 30°** (`CPRED_CONE_HALF_ANGLE_DEG = 15`, `shared/systems/cpred/areas.ts`).
+- **Sięga 25 m**, czyli do końca przedziału „13–25 m” tabeli strzelby. Zasięg niesie wpis
+  amunicji (`spread.coneRangeM`, w kompendium 25 dla śrutu zwykłego i zapalającego).
+  **Miotacz ognia zostaje na 6 m**, bo MG mówił o strzelbie. Celować da się w figurę do 25 m.
+- **Jeden rzut ataku, PT liczone osobno dla każdego w stożku** (`cpredSpreadDvTable`,
+  `judgeCone` w `realtime/attacks.ts`). Do 6 m jest PT 13 z naboju, czyli podręcznik bez zmian,
+  dalej obowiązuje tabela zasięgów broni (strzelba: 7–12 m PT 15, 13–25 m PT 20). Kogo rzut nie
+  przebija, ten jest `spared: 'missed'`: bez obrażeń, bez Testu amunicji i bez Uniku. Karta pisze
+  przy każdym jego PT. Werdykt „Trafienie” oznacza, że dostał ktokolwiek, a nie tylko figura,
+  w którą mierzono (ta wyznacza tylko kierunek).
+- **Friendly fire bez zmian:** stożek łapie każdą figurę poza strzelcem, swoich też.
+- **Unik przed śrutem wygrywa remis** (`cpredAreaEvasionClears`). To poprawka do podręcznika,
+  a nie zasada domowa: przy śrucie jest zwykły Unik, a w nim „Broniący wygrywa remisy” (s. 172).
+  Odskok przed wybuchem dalej musi rzucić **więcej** niż atak.
+- Wpis amunicji w prywatnym kompendium (`data/private/cpred/compendium/ammo.json`) jest pisany
+  ręcznie. Na VPS trzeba go podmienić osobno (`docs/DEPLOY.md`: `vtt-data/private/cpred/`).
+
 ## Motocykl: uzbrojenie jak w podręczniku, jadący bez osłony (28.11.2026, zlecenie i decyzje MG)
 
 MG poprosił o montaż uzbrojenia i wyposażenia w motocyklach z ich własnymi ograniczeniami. Lista

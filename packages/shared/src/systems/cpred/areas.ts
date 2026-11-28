@@ -9,7 +9,8 @@
  *    (s. 174). The centre being a *square* rather than a person is the reason a
  *    grenade is aimed at the ground and snaps to the grid;
  *  - the **cone**: „każdy cel znajdujący się do 6 m przed tobą (3 pola) i w polu
- *    twojego widzenia" (s. 174) — built here, used by shotgun shell in stage 16g.
+ *    twojego widzenia" (s. 174) — built here, used by shotgun shell in stage 16g;
+ *    reach and width are house rules since 28.11.2026 (see the constants).
  *
  * Everything works in scene pixels and takes the scene's own square size, so a
  * map drawn at any resolution measures right. Metres never leave the labels.
@@ -25,16 +26,21 @@ export type AreaScene = Pick<SceneView, 'grid' | 'metersPerSquare'>;
 /** Side of the explosion square (s. 174). */
 export const CPRED_BLAST_SIDE_M = 10;
 
-/** Reach of the shotgun cone (s. 174); the shape itself lands in stage 16g. */
-export const CPRED_CONE_RANGE_M = 6;
+/**
+ * Reach of the shotgun cone — a **house rule** (MG, 28.11.2026). The rulebook's
+ * shot stops at „do 6 m przed tobą (3 pola)" (s. 174); at this table it carries
+ * to the end of the shotgun's „13–25 m" band, and the range table decides who it
+ * hits there (`cpredSpreadDvTable`). The catalogue row carries its own reach; this
+ * is the default the editor offers.
+ */
+export const CPRED_CONE_RANGE_M = 25;
 
 /**
- * Half-angle of that cone. The rulebook draws a diagram rather than printing a
- * number — „przed tobą" plus a picture — so 45° (a 90° wedge) is a **reading**,
- * chosen because it is what „in front of me" means on a square grid: the three
- * squares ahead plus their diagonals.
+ * Half-angle of that cone: 15°, a 30° wedge — a **house rule** (MG, 28.11.2026).
+ * The rulebook draws a diagram rather than printing a number („przed tobą" plus
+ * a picture); 16g read it as a 90° wedge, which at 25 m swept half the street.
  */
-export const CPRED_CONE_HALF_ANGLE_DEG = 45;
+export const CPRED_CONE_HALF_ANGLE_DEG = 15;
 
 /** Longest throw of an arm: „Maksymalny zasięg rzutu to 25 m" (s. 177). */
 export const CPRED_THROW_RANGE_M = 25;

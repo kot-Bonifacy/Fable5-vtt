@@ -73,11 +73,15 @@ export function cpredWeaponAmmoCounted(
 
 /** The spread of a shotgun shell: one attack, one fixed DV, a cone (s. 174). */
 export interface CpredAmmoSpread {
-  /** „wykonujesz 1 atak dystansowy … przeciwko PT 13" — the DV never varies. */
+  /**
+   * „wykonujesz 1 atak dystansowy … przeciwko PT 13" — the DV of the first range
+   * band; past 6 m the gun's own table takes over (`cpredSpreadDvTable`, house
+   * rule 28.11.2026).
+   */
   dv: number;
   /** „każdy … otrzymuje 3k6 obrażeń" — nor does the damage. */
   damage: string;
-  /** „do 6 m przed tobą (3 pola)" — reach of the cone, in metres. */
+  /** Reach of the cone, in metres: „do 6 m przed tobą" RAW, 25 m in the catalogue (28.11). */
   coneRangeM: number;
 }
 

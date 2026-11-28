@@ -169,10 +169,14 @@ export function AttackRow({
     pending.includes(defenderTokenId) &&
     !autoEvasion.includes(defenderTokenId);
 
+  // Śrut (zasada domowa 28.11) trafia każdego w stożku osobno — werdykt mówi,
+  // czy dostał ktokolwiek, a nie tylko figura, w którą mierzono.
+  const coneHit =
+    attack.area?.shape === 'cone' && attack.area.targets.some((target) => !target.spared);
   const verdict =
     attack.hit === undefined
       ? { text: 'Ogień zaporowy', className: 'suppressive' }
-      : attack.hit
+      : attack.hit || coneHit
         ? { text: 'Trafienie', className: 'success' }
         : attack.evaded
           ? { text: 'Uniknięty', className: 'failure' }
@@ -226,10 +230,14 @@ export function AttackRow({
               key={target.tokenId ?? `cover-${target.coverId}`}
               className={target.spared ? 'chat-attack-check--held' : 'chat-attack-check--pinned'}
             >
-              <strong>{target.name}</strong> — {formatMetres(target.metres)} od środka
+              <strong>{target.name}</strong> — {formatMetres(target.metres)}{' '}
+              {attack.area?.shape === 'cone' ? 'od strzelca' : 'od środka'}
+              {target.dv !== undefined && ` · PT ${target.dv}`}
+              {target.spared === 'missed' && ' · chybiony'}
               {target.spared === 'wall' && ' · zasłonięty ścianą'}
               {target.spared === 'cover' && ` · zasłonięty: ${target.sparedBy ?? 'osłona'}`}
-              {target.spared === 'evaded' && ' · odskoczył poza obszar'}
+              {target.spared === 'evaded' &&
+                (attack.area?.shape === 'cone' ? ' · uniknął' : ' · odskoczył poza obszar')}
               {target.canEvade && !evadeableBy(target.tokenId) && ' · REF 8+ może Unikać'}
               {target.canEvade &&
                 evadeableBy(target.tokenId) &&
@@ -237,7 +245,11 @@ export function AttackRow({
                   <button
                     type="button"
                     className="small-button"
-                    title="REF 8+ pozwala się uchylić: rzut ZW + Unik musi przebić rzut atakującego"
+                    title={
+                      attack.area?.shape === 'cone'
+                        ? 'REF 8+ pozwala Unikać: rzut ZW + Unik musi co najmniej wyrównać rzut atakującego'
+                        : 'REF 8+ pozwala się uchylić: rzut ZW + Unik musi przebić rzut atakującego'
+                    }
                     onClick={() => jumpClear(target.tokenId!)}
                   >
                     {attack.area?.shape === 'cone' ? 'Unik' : 'Odskocz'}

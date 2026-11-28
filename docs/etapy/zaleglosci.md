@@ -6,6 +6,14 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**28.11.2026 — śrut po zasadzie domowej: oględziny w przeglądarce i kompendium na VPS.**
+(1) Karty ataku śrutem (wiersz „PT N · chybiony”, werdykt stożka, „Unik” zamiast „Odskok”)
+i węższego stożka na mapie (30°, 25 m) nie oglądano w przeglądarce — tylko testy jednostkowe
+i serwerowe. Obejrzeć w Firefoksie (Playwright) strzał strzelbą ze śrutem w grupę na 4, 10 i 20 m.
+(2) `data/private/cpred/compendium/ammo.json` (śrut i zapalający śrut: `coneRangeM` 25) trzeba
+przy wdrożeniu skopiować na VPS do `vtt-data/private/cpred/compendium/`. Bez tego VPS strzela
+stożkiem 6 m, choć już wąskim i z PT liczonym per cel.
+
 **26.11.2026 — `t71-nomada` NOM-01, `t71-solo` SOL-13, `t71-technik` TEC-02 czekają na dialog „Weź kubek”.**
 Commit `60dcc3b6` (wezwanie MG ładuje Test prosto na kubek, bez dialogu) poprawił część specyfikacji,
 ale te trzy dalej klikają `.dialog … „Weź kubek”` i kończą na limicie 120 s. Do przepisania na nowy

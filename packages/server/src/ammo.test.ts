@@ -433,13 +433,16 @@ describe('special ammunition', () => {
         ammoMax: 10,
       },
     });
-    // Five metres out, one metre north, with a wall in between.
+    // Twelve metres out and two north — inside the 30° wedge (house rule
+    // 28.11.2026), with a wall in between. Tokens snap to the 100 px grid, so
+    // the shooter's centre is (150, 450) and this one's (750, 350): 9,5° off
+    // the axis.
     shelteredTokenId = data(
       await emitAck<TokenView>(gm, 'token:create', {
         sceneId,
         name: 'Ostrożny',
-        x: SHOOTER.x - 50 + 5 * PX_PER_M,
-        y: SHOOTER.y - 50 - PX_PER_M,
+        x: 700,
+        y: 300,
         hp: { current: 30, max: 30 },
       }),
       'token:create',
@@ -461,8 +464,8 @@ describe('special ammunition', () => {
         sceneId,
         kind: 'wall',
         // Vertical, two metres east of the muzzle: it crosses the line to
-        // „Ostrożny" (who stands a metre north) and stops just short of the
-        // line to the two figures standing dead ahead.
+        // „Ostrożny" (y ≈ 433 there) and stops just short of the line to the
+        // figures standing dead ahead (y = 450).
         points: [
           { x: 250, y: 250 },
           { x: 250, y: 440 },
@@ -548,13 +551,17 @@ describe('special ammunition', () => {
     it('finds everyone in the wedge and leaves the shooter out of it', async () => {
       const { card } = await fire('w-shotgun', nearTokenId);
       expect(card.area?.shape).toBe('cone');
-      expect(card.area?.cone?.rangeM).toBe(6);
+      expect(card.area?.cone?.rangeM).toBe(25);
+      expect(card.area?.cone?.halfAngleDeg).toBeCloseTo(15);
       const names = (card.area?.targets ?? []).map((entry) => entry.name);
       expect(names).toContain('Ganger');
       expect(names).toContain('Ochroniarz');
-      // Past the cone's reach, and never in it however wide the wedge is.
-      expect(card.area?.targets.some((entry) => entry.tokenId === farTokenId)).toBe(false);
-      expect(names).not.toContain('Daleki');
+      // Ten metres out: in the cone since 28.11.2026, against the shotgun's
+      // 7–12 m DV rather than the shell's 13.
+      const far = card.area?.targets.find((entry) => entry.tokenId === farTokenId);
+      expect(far?.dv).toBe(15);
+      expect(card.area?.targets.find((entry) => entry.tokenId === nearTokenId)?.dv).toBe(13);
+      // The shooter is never in their own cone.
       expect(names).not.toContain('Vex');
     });
 

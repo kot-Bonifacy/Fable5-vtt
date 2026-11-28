@@ -1,5 +1,25 @@
 # Dziennik sesji — archiwum
 
+### Sesja 27.11 (czwarta) — strzał w koło: przegląd balansu i Test kierowcy
+
+**Zrobione (bez migracji; niewdrożone):** zlecenie MG — czy nie jest za łatwo przestrzelić opony
+w pościgu (mechanika z 24.11 bez testu przy stole).
+
+- **Przegląd:** szansa trafienia jest w porządku (Celowanie −8: startowa Solo z ciężkim pistoletem
+  20% na 0–6 m, 10% na 7–12 m; Kamień z PM 30% na 7–12 m), ale Szczęście podnosi ją do 50–70%,
+  a skutek był za duży: bez OB i obrażeń, −50 mil/h od razu, więc jedno koło kończyło pościg
+  (−5 kratek na rundę). W „Reklamacji” furgon stawał od jednego strzału w rundzie 1.
+- **Decyzja MG — tylko Test kierowcy:** po trafieniu Prowadzenie PT 15 (serwer, jawnie, kości 3D).
+  Oblany albo brak kierowcy — jak dotąd −50/−50 mil/h; zdany — tylko −25 mil/h z maksimum.
+  Nowe pole `Vehicle.system.wheelsHeld`, umowa w `atak`, wpis w `decyzje-i-uproszczenia.md`;
+  podpowiedzi przycisku „Koło” i menu auta poprawione.
+- Testy: `shared` (`vehicles.test.ts` — utrzymane koło, przycinanie, łata MG), serwer
+  (`chase-combat.test.ts` — zdany i Krytyczna Porażka kierowcy ze skryptem kości, „Cofnij”).
+  E2E `99-kolo` na „Reklamacji” (gracz w **Firefoksie**): karta Testu Wektora na czacie, oblany
+  15 ≤ PT 15, furgon 50 → 0 mil/h, maks. 50; przebieg ze zdanym Testem (losowym) dał 50 mil/h
+  i maks. 75. 3/3. Całość: `shared` 3326, serwer 1920; ESLint i Prettier czyste na zmienionych
+  plikach (`pnpm lint` ma 7034 starych błędów — tyle samo przed zmianą). Niewdrożone.
+
 ### Sesja 27.11 (trzecia) — nowy E2E „Sklepu Piotrówny”: auto, komplet ulepszeń i jazda w „Reklamacji”
 
 **Zrobione (bez migracji; niewdrożone):** zlecenie MG — zaprojektować i przeprowadzić test

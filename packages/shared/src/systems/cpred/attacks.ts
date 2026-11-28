@@ -31,7 +31,12 @@ import {
   type RollFormula,
   type RollTerm,
 } from '../../dice.js';
-import { ammoFitsWeapon, type CpredAmmoCheck, type CpredAmmoProfile } from './ammo.js';
+import {
+  ammoFitsWeapon,
+  type CpredAmmoCheck,
+  type CpredAmmoProfile,
+  type CpredAmmoSpread,
+} from './ammo.js';
 import { CPRED_BLAST_SIDE_M, CPRED_THROW_RANGE_M } from './areas.js';
 import {
   cpredArmorStatPenalty,
@@ -192,6 +197,26 @@ export function canAimInMode(mode: CpredAttackMode): boolean {
 /** The range band a distance falls into, or null when it is off the table. */
 export function rangeBandFor(metres: number): (typeof CPRED_RANGE_BANDS)[number] | null {
   return CPRED_RANGE_BANDS.find((band) => metres >= band.min && metres <= band.max) ?? null;
+}
+
+/**
+ * DV a spread of shot faces, band by band — a **house rule** (MG, 28.11.2026).
+ *
+ * RAW is one attack against DV 13 that hits everybody „do 6 m przed tobą"
+ * (s. 174). At this table the shot carries further: the cone reaches
+ * `spread.coneRangeM`, the **one** attack roll is compared with the DV of each
+ * figure's own distance, and that DV comes off the gun's range table. The first
+ * band keeps the shell's DV, so 0–6 m against DV 13 is the rulebook untouched;
+ * a gun without a table (a hand-typed row) faces the shell's DV all the way out.
+ * Bands that start past the cone's reach are `null` — nothing there to hit.
+ */
+export function cpredSpreadDvTable(
+  spread: Pick<CpredAmmoSpread, 'dv' | 'coneRangeM'>,
+  rangeDv: RangeDvTable | undefined,
+): RangeDvTable {
+  return CPRED_RANGE_BANDS.map((band, index) =>
+    band.min > spread.coneRangeM ? null : index === 0 ? spread.dv : (rangeDv?.[index] ?? spread.dv),
+  );
 }
 
 /** DV of a burst at this distance; null when the autofire table does not reach. */
@@ -520,6 +545,12 @@ export interface CpredAttackMeta {
    */
   coneRangeM?: number;
   /**
+   * DV per range band for everybody in that cone (`cpredSpreadDvTable`, house
+   * rule 28.11.2026): the one roll is held against the band of each figure's own
+   * distance. `dv` above is this table read at the figure that was aimed at.
+   */
+  coneDvTable?: RangeDvTable;
+  /**
    * Stat the roll was made with. Carried because the scatter of a missed charge
    * is measured against it (stage 16d) and reading it back off the breakdown's
    * label would mean parsing „Zręczność (ZW)" at the other end.
@@ -840,8 +871,8 @@ export function planCpredAttack(
   const ammo = firedWith ? (weapon.secondaryAmmo ?? null) : (coating ?? weapon.ammo ?? null);
   const spread = ammo?.spread;
   // What the range table is read from, and how far the arm reaches at all. A
-  // spread of shot has neither table nor arm — it simply stops at the cone's
-  // reach („do 6 m przed tobą", s. 174), which is its range limit whole.
+  // spread of shot stops at the cone's reach — „do 6 m przed tobą" (s. 174),
+  // 25 m at this table (house rule 28.11.2026) — which is its range limit whole.
   const rangeDv = thrown ? (resolved?.rangeDv ?? context.throwProfile?.rangeDv) : resolved?.rangeDv;
   const maxRangeM = spread
     ? spread.coneRangeM
@@ -1046,10 +1077,15 @@ export function planCpredAttack(
     }
   }
 
+  const spreadDvTable = spread ? cpredSpreadDvTable(spread, rangeDv) : undefined;
   const dvResult = attackDv(
     mode,
     melee,
-    { rangeDv, autofire: resolved?.autofire, ...(spread ? { spreadDv: spread.dv } : {}) },
+    {
+      rangeDv,
+      autofire: resolved?.autofire,
+      ...(spreadDvTable ? { spreadDvTable } : {}),
+    },
     target,
   );
   if (dvResult === 'OUT_OF_RANGE') return { ok: false, error: 'OUT_OF_RANGE' };
@@ -1266,6 +1302,7 @@ export function planCpredAttack(
         ...(explosive ? { blastSideM: CPRED_BLAST_SIDE_M } : {}),
         ...(ammo ? { ammo } : {}),
         ...(spread ? { coneRangeM: spread.coneRangeM } : {}),
+        ...(spreadDvTable ? { coneDvTable: spreadDvTable } : {}),
         statId,
         ...(firedWith ? { attachmentId: firedWith.id, attachmentName: firedWith.name } : {}),
         ammoCost,
@@ -1314,14 +1351,17 @@ type DvResult = { dv: number | null; source: CpredAttackMeta['dvSource'] };
 function attackDv(
   mode: CpredAttackMode,
   melee: boolean,
-  resolved: { rangeDv?: RangeDvTable; autofire?: AutofireProfile; spreadDv?: number },
+  resolved: { rangeDv?: RangeDvTable; autofire?: AutofireProfile; spreadDvTable?: RangeDvTable },
   target: CpredAttackTarget,
 ): DvResult | 'OUT_OF_RANGE' {
   // The suppressing player's own total becomes the DV their targets face.
   if (mode === 'suppressive') return { dv: null, source: 'suppressive' };
-  // A spread of shot ignores the range table entirely: „wykonujesz 1 atak
-  // dystansowy … przeciwko PT 13" whether the target is at 2 m or at 6 (s. 174).
-  if (resolved.spreadDv !== undefined) return { dv: resolved.spreadDv, source: 'spread' };
+  // A spread of shot: „wykonujesz 1 atak dystansowy … przeciwko PT 13" up to
+  // 6 m (s. 174), and past that the gun's own table (house rule 28.11.2026).
+  if (resolved.spreadDvTable !== undefined) {
+    const dv = dvForRange(resolved.spreadDvTable, target.metres);
+    return dv === null ? 'OUT_OF_RANGE' : { dv, source: 'spread' };
+  }
   if (melee && target.vehicle) {
     // „Nieruchomy pojazd nie może robić uników i ataki wręcz … trafiają
     // automatycznie … jeśli pojazd porusza się, trafienie atakiem bronią białą
@@ -1370,6 +1410,22 @@ export function resolveCpredAttack(
     margin,
     ...(autofireMax ? { multiplier: autofireMultiplier(margin, autofireMax) } : {}),
   };
+}
+
+/**
+ * Whether one figure gets out of an area attack it chose to evade.
+ *
+ * A blast asks the jumper to roll *more* than the attack — „musi rzucić więcej
+ * niż twój rzut" (s. 174) — so a tie stays in the crater. A spread of shot only
+ * says the target „może … Unikać" (s. 174): an ordinary Dodge, and there
+ * „Broniący wygrywa remisy" (s. 172).
+ */
+export function cpredAreaEvasionClears(
+  shape: 'blast' | 'cone',
+  evasionTotal: number,
+  attackTotal: number,
+): boolean {
+  return shape === 'cone' ? evasionTotal >= attackTotal : evasionTotal > attackTotal;
 }
 
 /** One target's forced WILL check against suppressive fire. */

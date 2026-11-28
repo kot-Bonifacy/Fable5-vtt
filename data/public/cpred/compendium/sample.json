@@ -421,7 +421,7 @@
       "spread": {
         "dv": 13,
         "damage": "3k6",
-        "coneRangeM": 6
+        "coneRangeM": 25
       },
       "noAim": true,
       "description": "Przykład naboju, który zamiast jednego celu obejmuje stożek przed strzelcem."
