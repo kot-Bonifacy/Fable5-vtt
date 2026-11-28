@@ -1,5 +1,12 @@
 # Pomysły poza zakresem etapów
 
+**28.11.2026 (pościg) — potrącenie pieszego i reszta rzeczy na jezdni.** Od 28.11 figura piesza
+i dym zostają w tyle z drogą (`driftRoadside`), a auto figurę przenika (decyzja MG). Gdyby MG
+chciał potrącenia: figura w torze cofania staje przed zderzakiem jak przeszkoda (`chaseObstacleSweep`
+w `chase-obstacles.ts`) i kierowca wybiera Gwałtowny skręt / Nagłe zatrzymanie / Taranuj,
+a taran bije figurę obrażeniami taranu (s. 192). Rysunki MG, światła i pinezki notatek dalej stoją
+w miejscu mapy (MG wybrał 28.11 tylko dym) — dojdą tym samym krokiem, gdy będą potrzebne. Wycena M.
+
 **28.11.2026 (motocykl) — upadek z motocykla z obrażeniami i Kopnięcie z wyskoku.** Zderzenie
 zrzuca dziś jadących motocyklem jako Powalonych bez obrażeń za upadek (`throwOffMotorcycles`,
 `decyzje-i-uproszczenia.md`). Gdyby MG chciał, upadek mógłby kosztować kości zależne od

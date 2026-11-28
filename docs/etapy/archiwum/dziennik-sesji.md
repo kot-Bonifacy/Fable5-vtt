@@ -1,5 +1,25 @@
 # Dziennik sesji — archiwum
 
+### Sesja 28.11 (trzecia) — scena przykładowa „Klinika weterynaryjna” (66h1)
+
+**Zrobione (bez migracji; niewdrożone):** zlecenie MG — scena z mapy MG: klinika weterynaryjna,
+która po godzinach łata półświatek, plus projekt testowania różnych dróg leczenia graczy. Pytania
+na starcie i podział na 66h1 / 66h2 / 66h3 — `etap-66h-klinika-weterynaryjna.md`.
+
+- **Format wzorca:** `system.medicine` (przydział Medycyny jak `fabrication`, środki
+  Farmaceutyków w kolejności tabeli), `system.hpCurrent` i `system.injuries` (rany „nadane”
+  z kompendium kampanii, nieznane do `missing`). Umowa na górze `mapa`.
+- **Wzorzec `klinika-weterynaryjna`:** Doktor Wróbel (Medyk R8: Chirurgia 4, Farmaceutyki 2,
+  kriosystemy 2) w gabinecie, Mira na recepcji z depozytem broni, Tadeusz Grzyb w poczekalni
+  (bez broni), Kolec z Valentinos nieprzytomny na stole (6/40 PW, Zapadnięte płuco, Ciało obce),
+  szafa z lekami, bez Sieci i obrony; 26 łańcuchów ścian z rysunku, 8 notatek MG.
+- **Plan testów leczenia** (30 wierszy, sześć specy `49-leczenie/t66h-*`) w pliku etapu — do 66h3.
+  **Następny krok: 66h2** w nowej sesji; MG odpowiedział na pytania szkicu (decyzje w pliku etapu).
+- Testy: `shared` (format: odczyt i problemy), serwer (`scene-templates.test.ts` › „Klinika”),
+  oględziny `99-klinika` (MG w Chromium, Iskra w **Firefoksie**, 3/3: bez braków kompendium,
+  ściany na rysunku, gracz bez notatek MG, Iskra stabilizuje Kolca z paska akcji). Całość:
+  `shared` 3339, serwer 1926, klient 546; `tsc`, ESLint i Prettier czyste na zmienionych plikach.
+
 ### Sesja 28.11 (druga) — śrut: zgodność z podręcznikiem i zasada domowa MG
 
 **Zrobione (bez migracji; niewdrożone):** pytanie MG, czy strzał śrutem jest zgodny z podręcznikiem

@@ -1,4 +1,9 @@
-import { chargeGmSeatDrop, movingVehicleExitReason, settleSeatAfterGmDrop } from './chase.js';
+import {
+  chargeGmSeatDrop,
+  movingVehicleExitReason,
+  nudgeChaseCoast,
+  settleSeatAfterGmDrop,
+} from './chase.js';
 import { offstageVehicleIds, seatedOffstage } from './chase-offstage.js';
 import { refreshChaseForDriver } from './chase-crew.js';
 import { deferView } from './presentation.js';
@@ -756,6 +761,10 @@ export async function emitTokenUpsert(
   // stoi rama pościgu — odświeżenie aut idzie stąd, bo tu kończy się każda
   // zmiana stanów. Przesunięcie stanów nie zmienia, a dryf rozsyła auta sam.
   if (!options.moved) await refreshChaseForDriver(deps, campaignId, scene, token);
+  // Figura piesza na jezdni pościgu zostaje w tyle krokami zegara (28.11).
+  if (scene.kind === 'chase' && token.sceneVehicleId === null) {
+    nudgeChaseCoast(deps, campaignId, scene.id);
+  }
   const linked = linkedSheet !== undefined ? linkedSheet : await loadLinkedSheet(deps, token);
   // Only an upsert that moved the token may move it at the clients (#47).
   const moved = options.moved ? { moved: true as const } : {};

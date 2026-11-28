@@ -652,3 +652,135 @@ describe('etap 72: koniec tury bez „Jedź”, zderzenie na drodze i auta bez t
     expect((await viewOf(gm, scene.id, party.id)).hp).toBeLessThan(hpBefore);
   });
 });
+
+describe('28.11: figury piesze i dym na jezdni zostają w tyle za autem drużyny', () => {
+  let gm: ClientSocket;
+  let owner: ClientSocket;
+  let scene: SceneView;
+  let heroToken: TokenView;
+  let walker: TokenView;
+  let smokeId: number;
+  let carId: string;
+
+  const walkerRow = () => built.prisma.token.findUniqueOrThrow({ where: { id: walker.id } });
+  const smokeRow = () => built.prisma.smoke.findUnique({ where: { id: smokeId } });
+
+  it('poza walką pieszy i dym jadą z bieżnią w tył kadru krokami zegara', async () => {
+    gm = await connect(gmCookie);
+    owner = await connect(ownerCookie);
+    scene = await chaseScene(gm, owner, 'Obwodnica');
+    const hero = await steadyDriver(gm, 'Rtęć');
+    const vehicle = data(
+      await emitAck<VehicleView>(gm, 'vehicle:create', {
+        catalogId: 'vehicle.sample-kompakt',
+        ownerCharacterId: hero.id,
+      }),
+      'vehicle:create',
+    );
+    // 30% z 2400 px = 720 — kadr w pierwszej rundzie nie przesuwa się wcale.
+    const car = await place(gm, scene.id, vehicle.id, 720, 750);
+    carId = car.id;
+    heroToken = data(
+      await emitAck<TokenView>(gm, 'token:create', {
+        sceneId: scene.id,
+        name: 'Rtęć',
+        x: 100,
+        y: 100,
+        ownerId,
+        characterId: hero.id,
+      }),
+      'token:create hero',
+    );
+    await seat(owner, heroToken.id, car.id);
+    const cloud = await built.prisma.smoke.create({
+      data: { sceneId: scene.id, x: 2050, y: 1050, sideM: 2 },
+    });
+    smokeId = cloud.id;
+    // Jazda w prawo: tył kadru to lewa krawędź, więc pieszy jedzie w lewo.
+    const coasted = waitForMatch<{ token: TokenView }>(
+      gm,
+      'token:upsert',
+      (payload) => payload.token.name === 'Przechodzień' && payload.token.x < 2300,
+      5000,
+    );
+    walker = data(
+      await emitAck<TokenView>(gm, 'token:create', {
+        sceneId: scene.id,
+        name: 'Przechodzień',
+        x: 2300,
+        y: 700,
+      }),
+      'token:create walker',
+    );
+    const moved = (await coasted).token;
+    expect(moved.y).toBe(700);
+    expect((await smokeRow())!.x).toBeLessThan(2050);
+    expect((await smokeRow())!.y).toBe(1050);
+  });
+
+  it('w walce jadą raz na początku rundy o drogę pościgu, a za krawędzią znikają graczom', async () => {
+    // 40 mil/h: pościg 8 to 4 kratki drogi na rundę — pieszy zdąży być widać.
+    await built.prisma.sceneVehicle.update({ where: { id: carId }, data: { startSpeed: 8 } });
+    await startCombat(gm, scene.id, [heroToken.id, walker.id]);
+    // Krok zegara zaczęty przed walką mógł jeszcze dojść — potem w walce stoi.
+    await new Promise((settle) => setTimeout(settle, 1300));
+    const stillBefore = (await walkerRow()).x;
+    await new Promise((settle) => setTimeout(settle, 1300));
+    expect((await walkerRow()).x).toBe(stillBefore);
+    expect((await sceneRow(scene.id)).chasePursuitSpeed).toBe(8);
+
+    let gone = false;
+    let visibleSteps = 0;
+    for (let round = 2; round <= 6 && !gone; round += 1) {
+      const before = await walkerRow();
+      const smokeBefore = await smokeRow();
+      const synced = waitForMatch<{ sceneId: string; tokens: TokenView[] }>(
+        owner,
+        'token:sync',
+        (payload) => payload.sceneId === scene.id,
+      ).catch(() => null);
+      let view = data(await emitAck<CombatView>(gm, 'combat:next'), `round ${round}`);
+      while (view.round < round) {
+        view = data(await emitAck<CombatView>(gm, 'combat:next'), `round ${round} — dalej`);
+      }
+      const after = await walkerRow();
+      const smokeAfter = await smokeRow();
+      if (smokeBefore && smokeAfter) expect(smokeAfter.x).toBe(smokeBefore.x - 400);
+      if (!after.hidden) {
+        expect(after).toMatchObject({ x: before.x - 400, y: 700 });
+        visibleSteps += 1;
+        continue;
+      }
+      gone = true;
+      expect(after.x).toBe(before.x - 400);
+      // Cały za lewą krawędzią: prawy bok figury na x ≤ 0.
+      expect(after.x + 100).toBeLessThanOrEqual(0);
+      expect(view.combatants.some((row) => row.tokenId === walker.id)).toBe(false);
+      expect(view.combatants.some((row) => row.tokenId === heroToken.id)).toBe(true);
+      const sync = await synced;
+      expect(sync?.tokens.some((token) => token.id === walker.id)).toBe(false);
+      const line = await built.prisma.chatMessage.findFirst({
+        where: { campaignId, kind: 'gmaction', text: 'Zostaje w tyle' },
+        orderBy: { id: 'desc' },
+      });
+      expect(line?.payload).toContain('Przechodzień');
+      expect(
+        await built.prisma.chatMessage.count({
+          where: { campaignId, kind: 'action', payload: { contains: 'Przechodzień' } },
+        }),
+      ).toBe(0);
+    }
+    expect(gone).toBe(true);
+    expect(visibleSteps).toBeGreaterThan(0);
+
+    // Za krawędzią figura dalej nie jedzie, a dym za nią zniknął.
+    const hiddenAt = (await walkerRow()).x;
+    await next(gm, 'combat:next po zniknięciu');
+    await next(gm, 'combat:next po zniknięciu 2');
+    expect((await walkerRow()).x).toBe(hiddenAt);
+    // Figura w fotelu jedzie z autem, nie z drogą.
+    expect(
+      (await built.prisma.token.findUniqueOrThrow({ where: { id: heroToken.id } })).hidden,
+    ).toBe(false);
+  });
+});

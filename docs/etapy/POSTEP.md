@@ -81,7 +81,7 @@ przy aucie NPC-a w kroku „Auta”; auta stoją zawsze na środkach pasów. Wzo
 na: …”), aż rzuci; MG rzuca za gracza albo pomija go (karta, panel decyzji, „Następna tura”).
 Zryw dolicza się do „Jedź”; słaby kierowca z pełną kartą (próg z Moto, NOM-03 ✅) oblewając traci
 kontrolę. Testy z dwoma kierowcami, które nie są o Wyścigu, pomijają go drugim `combat:next`
-(pułapka na górze `mapa`). Wbudowana droga jest jedna: Neonowa ulica (3 pasy). E2E: cały `48-poscig` zielony (46/46 od 27.11 — z `t72g-reklamacja-walka` i naprawą kubka inicjatywy).
+(pułapka na górze `mapa`). Figury piesze i dym na jezdni zostają w tyle z drogą i znikają graczom za tylną krawędzią (`chase-roadside.ts`, 28.11). Wbudowana droga jest jedna: Neonowa ulica (3 pasy). E2E: cały `48-poscig` zielony (46/46 od 27.11 — z `t72g-reklamacja-walka` i naprawą kubka inicjatywy).
 
 **Klinika weterynaryjna (etap 66h, zlecenie MG z 28.11) — 66h1 i 66h2 zrobione 28.11, niewdrożone.**
 Scena przykładowa `data/public/scenes/klinika-weterynaryjna/` (Doktor Wróbel Medyk R8, ranny
@@ -127,7 +127,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (28.11: `shared` 3354, serwer 1932,
+- Liczby testów — w notatce ostatniej sesji niżej (28.11: `shared` 3356, serwer 1936,
   klient 546). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
@@ -172,6 +172,31 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
+### Sesja 28.11 (piąta) — piesi i dym na jezdni pościgu zostają w tyle
+
+**Zrobione (bez migracji; niewdrożone):** zlecenie MG — figury na jezdni jechały na ekranie razem
+z autem drużyny, bo przesuwały się tylko auta i przeszkody. Decyzje MG z 28.11: figura za tylną
+krawędzią **znika graczom** (ukryta, poza kolejką walki, wiersz „Zostaje w tyle” tylko dla MG),
+auto ją **przenika**, z innych rzeczy **zostaje w tyle dym**, poza walką krokami zegara jak
+zatrzymane auta. Umowa na górze `mapa`.
+
+- **`shared`:** `chaseRoadsideStep` w `chase.ts` (przesunięcie + „cała za tylną krawędzią”, za nią
+  już nie jedzie).
+- **Serwer:** `realtime/chase-roadside.ts` (`driftRoadside`) — figury bez fotela i `Smoke`; woła go
+  `startChaseRound` (przesunięcie kadru + droga rundy jak przeszkody) i `chase-coast.ts`. Krok
+  zegara budzą teraz też figura piesza (`emitTokenUpsert`), `placeSmoke` i zmiana „Droga jedzie” /
+  tempa (`nudgeChaseCoast`) — ostatnie naprawia też dawną lukę zatrzymanych aut. `logGmAction`
+  w `combat-log.ts`.
+- **Klient:** figura cofająca się w tył drogi dojeżdża płynnie (`ChaseLayer.setLooseTokens`,
+  w walce z najazdem kadru, poza walką liniowo przez krok); inne ruchy figur bez zmian.
+- Testy: `shared` `chase.test.ts` (+1), serwer `chase-drive.test.ts` (+2: krok zegara, rundy
+  i zniknięcie z kolejki i listy gracza). Całość: `shared` 3356, serwer 1936, klient 546; E2E
+  `48-poscig` 46/46. Oglądane w **Firefoksie** (Playwright) na scenie „Zastaw” z kampanii
+  „Oględziny 12.09”: Hak i Śrubka odjeżdżają w tył z pasami jezdni i znikają za krawędzią, MG
+  dostaje dwa wiersze. Stan sceny przywrócony ręką w `dev.db`, MG z powrotem w „Test1”. Walki
+  w przeglądarce nie oglądano (pokrywa ją test serwera). Nowa zaległość (podpowiedź „Droga jedzie”)
+  i pomysł (potrącenie pieszego).
+
 ### Sesja 28.11 (czwarta) — płatne leczenie u lekarza-NPC-a (66h2)
 
 **Zrobione (bez migracji; niewdrożone):** podetap 66h2 wg decyzji MG z 28.11 i trzech nowych
@@ -195,23 +220,3 @@ w pliku etapu („66h2 — co powstało”), umowa na górze `ekwipunek`.
   przełącznik na karcie; 3/3. Całość: `shared` 3354, serwer 1932 (5 w `net-cameras.test.ts`
   migocze pod obciążeniem — osobno 3/3 zielone, zaległość z 28.11), klient 546; `tsc`, ESLint
   i Prettier czyste na zmienionych plikach.
-
-### Sesja 28.11 (trzecia) — scena przykładowa „Klinika weterynaryjna” (66h1)
-
-**Zrobione (bez migracji; niewdrożone):** zlecenie MG — scena z mapy MG: klinika weterynaryjna,
-która po godzinach łata półświatek, plus projekt testowania różnych dróg leczenia graczy. Pytania
-na starcie i podział na 66h1 / 66h2 / 66h3 — `etap-66h-klinika-weterynaryjna.md`.
-
-- **Format wzorca:** `system.medicine` (przydział Medycyny jak `fabrication`, środki
-  Farmaceutyków w kolejności tabeli), `system.hpCurrent` i `system.injuries` (rany „nadane”
-  z kompendium kampanii, nieznane do `missing`). Umowa na górze `mapa`.
-- **Wzorzec `klinika-weterynaryjna`:** Doktor Wróbel (Medyk R8: Chirurgia 4, Farmaceutyki 2,
-  kriosystemy 2) w gabinecie, Mira na recepcji z depozytem broni, Tadeusz Grzyb w poczekalni
-  (bez broni), Kolec z Valentinos nieprzytomny na stole (6/40 PW, Zapadnięte płuco, Ciało obce),
-  szafa z lekami, bez Sieci i obrony; 26 łańcuchów ścian z rysunku, 8 notatek MG.
-- **Plan testów leczenia** (30 wierszy, sześć specy `49-leczenie/t66h-*`) w pliku etapu — do 66h3.
-  **Następny krok: 66h2** w nowej sesji; MG odpowiedział na pytania szkicu (decyzje w pliku etapu).
-- Testy: `shared` (format: odczyt i problemy), serwer (`scene-templates.test.ts` › „Klinika”),
-  oględziny `99-klinika` (MG w Chromium, Iskra w **Firefoksie**, 3/3: bez braków kompendium,
-  ściany na rysunku, gracz bez notatek MG, Iskra stabilizuje Kolca z paska akcji). Całość:
-  `shared` 3339, serwer 1926, klient 546; `tsc`, ESLint i Prettier czyste na zmienionych plikach.

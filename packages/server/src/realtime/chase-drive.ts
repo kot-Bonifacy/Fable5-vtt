@@ -18,6 +18,7 @@ import {
   ROLE_GM,
   chaseAnchorShift,
   chaseAnchorVehicle,
+  chaseObstacleDriftSquares,
   chaseBodyHalfExtents,
   chaseDriveStep,
   chaseFirstContact,
@@ -68,6 +69,7 @@ import {
   type PlacedVehicle,
 } from './chase.js';
 import { crossSpikes, driftObstaclesRound, obstaclePendingFor } from './chase-obstacles.js';
+import { driftRoadside } from './chase-roadside.js';
 import { autopilotPlan } from './chase-autopilot.js';
 import { handTurnOn } from './chase-handoff.js';
 import { firstChaseContact, obstacleBoxId, pushVehicleBehind, resolveRam } from './chase-ram.js';
@@ -837,7 +839,9 @@ async function dropFromChase(
  * 4. auta bez tury (kierowcy nie ma w kolejce) jadą od razu — od rundy 2;
  *    cofające się na auto z kontrolą staje przed nim i czeka na wybór jego
  *    kierowcy (`chase:vehicle-answer`), na auto bez kontroli — zderzenie;
- * 5. przeszkody zbliżają się o drogę rundy (`prędkość pościgu / CHASE_MOVE_PER_SQUARE`);
+ * 5. przeszkody zbliżają się o drogę rundy (`prędkość pościgu / CHASE_MOVE_PER_SQUARE`),
+ *    a figury piesze i dym jadą w tył o przesunięcie kadru i tę samą drogę
+ *    (`driftRoadside`, 28.11) — za tylną krawędzią znikają graczom;
  * 6. auto, którego bryła cała wyjechała za krawędź kadru, odpada.
  *
  * Raz na rundę (`chaseRace.round`) — MG cofający i ponawiający turę nie
@@ -1059,6 +1063,17 @@ export async function startChaseRound(
     pursuit,
   );
 
+  // 5a. Figury piesze i dym stoją na asfalcie — jadą w tył jak przeszkody
+  // (28.11.2026, MG): sztywne przesunięcie kadru plus droga rundy.
+  const roadside = await driftRoadside(
+    deps,
+    campaignId,
+    fresh ?? scene,
+    shiftSq + chaseObstacleDriftSquares(pursuit, settings.running),
+    user,
+    combat,
+  );
+
   // 6. Odpadanie z pościgu.
   const after = await placedOnScene(prisma, scene.id);
   const dropped: { id: string; name: string; status: 'behind' | 'escaped' }[] = [];
@@ -1072,7 +1087,7 @@ export async function startChaseRound(
   // Prędkość pościgu i suma przesunięć kadru jadą w widoku sceny — z nich
   // klient wie, że walka trwa (kokpit), i przesuwa drogę razem z autami.
   await emitSceneView(deps, campaignId, scene.id);
-  return dropped.length > 0;
+  return dropped.length > 0 || roadside.leftQueue;
 }
 
 /**

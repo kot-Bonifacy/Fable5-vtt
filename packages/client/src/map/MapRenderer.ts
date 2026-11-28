@@ -2283,9 +2283,19 @@ export class MapRenderer {
     this.viewerId = ctx.myUserId;
     this.operatedTokens = ctx.operatedTokenIds ?? new Set();
     const seen = new Set<string>();
+    // Figury piesze sceny pościgu (28.11) i to, gdzie je widać przed zmianą —
+    // zostające w tyle z drogą dojeżdżają, zamiast przeskakiwać.
+    const loose: TokenView[] = [];
+    const shownBefore = new Map<string, ScenePoint>();
     for (const token of tokens) {
       seen.add(token.id);
       let node = this.tokenNodes.get(token.id);
+      if (node && !token.vehicleSeat) {
+        shownBefore.set(token.id, { x: node.position.x, y: node.position.y });
+      }
+      if (!token.vehicleSeat && this.drag?.node !== node && this.march?.node !== node) {
+        loose.push(token);
+      }
       if (!node) {
         node = new TokenNode(token);
         this.tokenNodes.set(token.id, node);
@@ -2332,6 +2342,12 @@ export class MapRenderer {
         this.movableTokens.delete(id);
         node.destroy(DESTROY_TREE);
       }
+    }
+    this.chase.setLooseTokens(this.scene?.kind === 'chase' ? loose : [], shownBefore);
+    // Dojazd zaczyna się od miejsca, w którym figurę widać — bez klatki na końcu.
+    for (const token of loose) {
+      const at = this.chase.shownLooseTokenAt(token.id);
+      if (at) this.tokenNodes.get(token.id)?.position.set(at.x, at.y);
     }
     // The ring and the reticle live on the overlay, so they do not travel with
     // the figure — every push that can move one has to redraw them.
@@ -3728,14 +3744,17 @@ export class MapRenderer {
 
   /**
    * Figury w fotelach stoją w fotelach auta takiego, jakie widać (72d2) — na
-   * miejscu to dokładnie pozycja z serwera, w dojeździe jadą z autem.
+   * miejscu to dokładnie pozycja z serwera, w dojeździe jadą z autem. Figura
+   * piesza, która zostaje w tyle z drogą (28.11), stoi tam, dokąd dojechała.
    */
   private placeSeatedTokens(): void {
     if (this.drag) return;
     for (const node of this.tokenNodes.values()) {
+      if (this.march?.node === node) continue;
       const seat = node.token.vehicleSeat;
-      if (!seat || this.march?.node === node) continue;
-      const at = this.chase.seatedTokenAt(seat, node.token.size);
+      const at = seat
+        ? this.chase.seatedTokenAt(seat, node.token.size)
+        : this.chase.shownLooseTokenAt(node.token.id);
       if (at) node.position.set(at.x, at.y);
     }
   }

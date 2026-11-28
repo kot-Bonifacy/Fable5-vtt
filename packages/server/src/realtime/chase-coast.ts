@@ -20,6 +20,7 @@ import {
   sceneMotion,
   seatedOnScene,
 } from './chase.js';
+import { driftRoadside } from './chase-roadside.js';
 import { loadCombat } from './combat.js';
 import { logSpentAction } from './combat-log.js';
 import type { RealtimeDeps } from './registry.js';
@@ -30,7 +31,8 @@ import { emitSceneTokensToPlayers, emitTokensById } from './tokens.js';
  * decyzja MG): póki droga jedzie (`chaseFrameTempo` > 0 — jedzie auto graczy),
  * auto o prędkości 0 (zgaszony silnik, bez kierowcy, wrak) stoi na asfalcie,
  * więc jedzie z nim w tył kadru tempem bieżni, a za tylną krawędzią odpada
- * jako „Zostaje w tyle”. W walce tę robotę robi początek rundy
+ * jako „Zostaje w tyle”. Tym samym krokiem jadą figury piesze i dym na jezdni
+ * (`driftRoadside`, 28.11). W walce tę robotę robi początek rundy
  * (`startChaseRound`), więc tu walka niczego nie rusza.
  *
  * Serwer nie ma zegara pościgu — krok co `CHASE_COAST_TICK_MS` planuje hak po
@@ -60,7 +62,8 @@ export function stopChaseCoast(): void {
 }
 
 /**
- * Jeden krok: zatrzymane auta w kadrze jadą w tył o drogę bieżni z tego kroku.
+ * Jeden krok: zatrzymane auta, figury piesze i dym w kadrze jadą w tył o drogę
+ * bieżni z tego kroku.
  * Zwraca, czy coś się ruszyło.
  */
 export async function coastStoppedVehicles(
@@ -89,10 +92,19 @@ export async function coastStoppedVehicles(
   );
   if (tempo <= 0) return false;
   const stopped = rows.filter((row) => motions.get(row.id)!.speed <= 0);
-  if (stopped.length === 0) return false;
 
   // Droga bieżni w tym kroku — ta sama miara co `chaseScrollSpeed` u klienta.
   const squares = (tempo / CHASE_MOVE_PER_SQUARE) * (seconds / CHASE_ROUND_SECONDS);
+  // Figury piesze i dym na jezdni jadą z nią tak samo (28.11.2026, MG).
+  const gm = await campaignGmUser(prisma, campaignId);
+  const roadside = gm
+    ? await driftRoadside(deps, campaignId, scene, -squares, toSessionUser(gm), null)
+    : { moved: false };
+  if (stopped.length === 0) {
+    // Nic z aut się nie ruszyło, ale krok trzeba ponowić, póki ktoś stoi na drodze.
+    if (roadside.moved) scheduleChaseCoast(deps, campaignId, sceneId);
+    return roadside.moved;
+  }
   const tokensMoved: string[] = [];
   const dropped: { id: string; name: string }[] = [];
   for (const row of stopped) {
@@ -121,7 +133,6 @@ export async function coastStoppedVehicles(
   if (dropped.length > 0) {
     // Załoga auta, które odpadło, znika graczom razem z autem (66c).
     await emitSceneTokensToPlayers(deps, campaignId, scene);
-    const gm = await campaignGmUser(prisma, campaignId);
     if (gm) {
       for (const entry of dropped) {
         const line: CombatActionLogEntry = {

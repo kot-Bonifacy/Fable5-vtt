@@ -68,6 +68,30 @@ export async function logSpentAction(
 }
 
 /**
+ * A combat-log line only the GM sees (`gmaction` with no addressee) — for
+ * facts about figures the players must not learn by name, such as a bystander
+ * left behind on the road of a chase (28.11.2026).
+ */
+export async function logGmAction(
+  deps: RealtimeDeps,
+  campaignId: string,
+  user: SessionUser,
+  entry: CombatActionLogEntry,
+): Promise<void> {
+  const stored = await deps.ctx.prisma.chatMessage.create({
+    data: {
+      campaignId,
+      authorId: user.id,
+      kind: 'gmaction',
+      text: entry.actionName,
+      payload: JSON.stringify(entry),
+    },
+    include: INCLUDE_CHAT_NAMES,
+  });
+  await deliverChatMessageTo(deps, campaignId, toChatMessageView(stored), [], true);
+}
+
+/**
  * Writes the refusal card. It goes to the GM and to the player who tried —
  * nobody else needs to watch somebody run out of Actions, and the GM needs the
  * „Przepuść" button in a place they cannot scroll past.

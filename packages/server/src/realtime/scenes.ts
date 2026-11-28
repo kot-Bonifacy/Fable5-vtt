@@ -37,7 +37,7 @@ import { forgetScene } from './undo-buffer.js';
 import { placeOwedCreationTokens } from './creation.js';
 import { releaseTargetsOffScene } from './target.js';
 import { endCampaignSneaks } from './sneak.js';
-import { settleChaseAfterSceneChange } from './chase.js';
+import { nudgeChaseCoast, settleChaseAfterSceneChange } from './chase.js';
 import { chaseRaceWaitView } from './chase-offstage.js';
 import { campaignRoom, gmRoom, sceneRoom } from './state.js';
 
@@ -386,6 +386,14 @@ export const sceneUpdateEvent = defineEvent<SceneUpdatePayload, SceneView>({
       patch.grid !== undefined
     ) {
       await settleChaseAfterSceneChange(deps, campaignId, updated);
+    }
+    // „Droga jedzie” albo tempo (28.11): krok zostawania w tyle (zatrzymane auta,
+    // figury piesze, dym) rusza od razu, a nie dopiero przy następnej zmianie aut.
+    if (
+      updated.kind === 'chase' &&
+      (patch.chase?.running !== undefined || patch.chase?.tempo !== undefined)
+    ) {
+      nudgeChaseCoast(deps, campaignId, updated.id);
     }
     return view;
   },

@@ -484,6 +484,29 @@ export function chaseOffscreen(
 }
 
 /**
+ * Co stoi na asfalcie, a nie w aucie — figura piesza (pojemnik, urządzenie)
+ * albo chmura dymu — jedzie z drogą (28.11.2026, zlecenie MG: „gdy gracze
+ * siedzą w aucie, elementy na jezdni zostają z tyłu”). `squares` ze znakiem
+ * jak w `chaseShiftAlong` (ujemne — w tył kadru); `sizeSq` to bok kwadratu
+ * w kratkach. Zwraca nowy środek i to, czy właśnie cały wyjechał za tylną
+ * krawędź (`behind`), albo `null`, gdy był za nią już wcześniej — tego nikt
+ * nie widzi, więc nie jedzie dalej. Auta przenika (decyzja MG 28.11):
+ * potrącenia pieszego nie ma.
+ */
+export function chaseRoadsideStep(
+  centre: ScenePoint,
+  sizeSq: number,
+  direction: ChaseDirection,
+  squares: number,
+  scene: { width: number; height: number; gridSizePx: number },
+): { centre: ScenePoint; behind: boolean } | null {
+  const body = { widthSq: sizeSq, lengthSq: sizeSq };
+  if (chaseOffscreen(centre, body, direction, scene) === 'behind') return null;
+  const to = chaseShiftAlong(centre, direction, squares, scene.gridSizePx);
+  return { centre: to, behind: chaseOffscreen(to, body, direction, scene) === 'behind' };
+}
+
+/**
  * Cel przeciągnięcia auta przycięty do budżetu: punkt na odcinku `from → to`
  * najwyżej `limitPx` pikseli od `from` (miara jak marsz figury — w linii prostej).
  */

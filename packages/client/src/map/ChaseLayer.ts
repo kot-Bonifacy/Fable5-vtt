@@ -287,6 +287,12 @@ export class ChaseLayer {
   private shownShift: { sceneId: string; shiftSq: number } | null = null;
   /** Dojazdy aut (`v:id`) i przeszkód (`o:id`) w toku (72d2). */
   private readonly glides = new Map<string, Glide>();
+  /**
+   * Figury piesze na jezdni (28.11): ostatnie miejsca z serwera (lewy górny
+   * róg). Ich dojazdy to klucze `t:` w `glides`, a stawia je renderer
+   * (`shownLooseTokenAt`) — węzły figur nie należą do tej warstwy.
+   */
+  private looseTokens = new Map<string, ScenePoint>();
   private roadGlide: RoadGlide | null = null;
   /** Kiedy przyszła ostatnia zmiana `shiftSq` — do zgrania dojazdów z najazdem kadru. */
   private frameAt: number | null = null;
@@ -451,6 +457,7 @@ export class ChaseLayer {
   private finishGlides(): void {
     this.finishRoadGlide();
     this.glides.clear();
+    this.looseTokens.clear();
     this.frameAt = null;
   }
 
@@ -474,9 +481,11 @@ export class ChaseLayer {
    * z miejsca, w którym go teraz widać. Nowy węzeł staje od razu.
    */
   private startGlides(
-    prefix: 'v' | 'o',
+    prefix: 'v' | 'o' | 't',
     before: ReadonlyMap<string, ScenePoint>,
     next: readonly { id: string; x: number; y: number }[],
+    /** Gdzie węzeł widać przed zmianą — figura ruszona tu, u klienta, nie dojeżdża. */
+    shown?: ReadonlyMap<string, ScenePoint>,
   ): void {
     const now = performance.now();
     const reduced = prefersReducedMotion();
@@ -491,9 +500,23 @@ export class ChaseLayer {
         continue;
       }
       const glide = this.glides.get(key);
+      if (prefix === 't') {
+        // Figura piesza dojeżdża tylko wtedy, gdy zostaje w tyle z drogą —
+        // każdy inny ruch (marsz, ciągnięcie, ręka MG) skacze jak dotąd.
+        const at = shown?.get(item.id);
+        const local = !glide && at !== undefined && Math.hypot(at.x - was.x, at.y - was.y) > 0.5;
+        if (local || !this.backward(was, item)) {
+          this.glides.delete(key);
+          continue;
+        }
+      }
       const from = glide ? this.glidePoint(glide, now) : was;
       const frame = this.frameAt !== null && now - this.frameAt < FRAME_SYNC_MS;
-      if (!frame && prefix === 'v' && this.coasting(item.id, was, item)) {
+      const coast =
+        prefix === 't'
+          ? this.scene?.kind === 'chase' && this.scene.chase.pursuitSpeed === null
+          : prefix === 'v' && this.coasting(item.id, was, item);
+      if (!frame && coast) {
         // Zatrzymane auto poza walką zostaje w tyle krokami serwera — liniowo
         // przez cały krok, więc stoi na asfalcie, który przewija się pod nim.
         this.glides.set(key, {
@@ -526,6 +549,13 @@ export class ChaseLayer {
     if (!scene || scene.kind !== 'chase' || scene.chase.pursuitSpeed !== null) return false;
     const vehicle = this.vehicles.find((entry) => entry.id === id);
     if (!vehicle || vehicle.speed > 0) return false;
+    return this.backward(was, next);
+  }
+
+  /** Czy przesunięcie idzie wyłącznie w tył drogi (przeciw kierunkowi jazdy). */
+  private backward(was: ScenePoint, next: ScenePoint): boolean {
+    const scene = this.scene;
+    if (!scene || scene.kind !== 'chase') return false;
     const dx = next.x - was.x;
     const dy = next.y - was.y;
     switch (scene.chase.direction) {
@@ -589,12 +619,17 @@ export class ChaseLayer {
     }
     for (const [key, glide] of this.glides) {
       const id = key.slice(2);
-      const node = key.startsWith('v:') ? this.nodes.get(id) : this.obstacleNodes.get(id);
-      const at = this.glidePoint(glide, now);
       if (key.startsWith('v:') && this.dragging?.id === id) {
         this.glides.delete(key);
         continue;
       }
+      // Figurę pieszą (`t:`) stawia renderer w tej samej klatce.
+      const node = key.startsWith('v:')
+        ? this.nodes.get(id)
+        : key.startsWith('o:')
+          ? this.obstacleNodes.get(id)
+          : undefined;
+      const at = this.glidePoint(glide, now);
       node?.root.position.set(at.x, at.y);
       if (now - glide.t0 >= glide.duration) this.glides.delete(key);
     }
@@ -649,6 +684,27 @@ export class ChaseLayer {
     this.obstacles = obstacles;
     this.startGlides('o', before, obstacles);
     this.redraw();
+  }
+
+  /**
+   * Figury piesze sceny pościgu (28.11) — lewe górne rogi z serwera. Ta, która
+   * została w tyle z drogą, dojeżdża jak przeszkoda: w walce razem z najazdem
+   * kadru, poza walką liniowo przez krok zegara. `shown` — gdzie węzły widać
+   * teraz; figura już stojąca gdzie indziej (ruch u klienta) nie dojeżdża.
+   */
+  setLooseTokens(
+    tokens: readonly { id: string; x: number; y: number }[],
+    shown: ReadonlyMap<string, ScenePoint>,
+  ): void {
+    const before = this.looseTokens;
+    this.looseTokens = new Map(tokens.map((token) => [token.id, { x: token.x, y: token.y }]));
+    this.startGlides('t', before, tokens, shown);
+  }
+
+  /** Lewy górny róg figury pieszej w trakcie dojazdu albo `null`, gdy stoi na miejscu z serwera. */
+  shownLooseTokenAt(id: string): ScenePoint | null {
+    const glide = this.glides.get(`t:${id}`);
+    return glide ? this.glidePoint(glide, performance.now()) : null;
   }
 
   /** Dopiski pod podpisami aut i przeszkód (72d2) — gotowe zdania od klienta. */

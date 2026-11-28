@@ -6,6 +6,13 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**28.11.2026 — podpowiedź „Droga jedzie” mówi, że „w walce droga i tak jedzie”, a nie jedzie.**
+Przy wyłączonym przełączniku (`Scene.chaseRunning = false`) w walce bieżnia u klienta stoi
+(`ChaseLayer.tick`), przeszkody nie dryfują (`chaseObstacleDriftSquares(…, running)`), a od 28.11
+tak samo figury piesze i dym — zostaje tylko sztywne przesunięcie kadru. Albo poprawić podpowiedź
+w `ChaseSetup.tsx`, albo w walce liczyć drogę bez względu na przełącznik — decyzja MG. Wyszło przy
+oględzinach sceny „Zastaw” (miała przełącznik wyłączony).
+
 **28.11.2026 — `net-cameras.test.ts` migocze w pełnej suicie serwera (`NET_HACK_FAILED`).**
 „po Kontroli netrunner widzi przez kamerę…” rzuca Kontrolę bez `VTT_DICE_SCRIPT` i ponawia do 6
 razy, a po nieudanej próbie serwer odmawia kolejnej (`NET_HACK_FAILED`, reguła „jedna próba”) —

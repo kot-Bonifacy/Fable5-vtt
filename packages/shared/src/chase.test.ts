@@ -4,6 +4,7 @@ import {
   chaseFrameTempo,
   chaseLimitMove,
   chaseOffscreen,
+  chaseRoadsideStep,
   chaseShiftAlong,
   chaseRoadSpanPx,
   chaseScrollSpeed,
@@ -171,6 +172,32 @@ describe('jazda w pościgu (65c)', () => {
     expect(chaseOffscreen({ x: -250, y: 900 }, CAR, 'right', SCENE)).toBe('behind');
     expect(chaseOffscreen({ x: 2650, y: 900 }, CAR, 'right', SCENE)).toBe('escaped');
     expect(chaseOffscreen({ x: 1200, y: 2050 }, CAR, 'up', SCENE)).toBe('behind');
+  });
+
+  it('pieszy i dym jadą z drogą w tył kadru, a za tylną krawędzią stają (28.11, MG)', () => {
+    // Jazda w lewo: tył kadru to prawa krawędź (x = 2400).
+    expect(chaseRoadsideStep({ x: 1000, y: 900 }, 1, 'left', -10, SCENE)).toEqual({
+      centre: { x: 2000, y: 900 },
+      behind: false,
+    });
+    // Cały kwadrat za krawędzią dopiero, gdy jego przód ją minie.
+    expect(chaseRoadsideStep({ x: 2000, y: 900 }, 1, 'left', -4, SCENE)).toEqual({
+      centre: { x: 2400, y: 900 },
+      behind: false,
+    });
+    expect(chaseRoadsideStep({ x: 2000, y: 900 }, 1, 'left', -5, SCENE)).toEqual({
+      centre: { x: 2500, y: 900 },
+      behind: true,
+    });
+    // Duża chmura (10 kratek) wyjeżdża później niż figura.
+    expect(chaseRoadsideStep({ x: 2000, y: 900 }, 10, 'left', -5, SCENE)?.behind).toBe(false);
+    // Już za krawędzią — nie jedzie dalej.
+    expect(chaseRoadsideStep({ x: 2500, y: 900 }, 1, 'left', -5, SCENE)).toBeNull();
+    // Jazda w górę: tył kadru to dolna krawędź.
+    expect(chaseRoadsideStep({ x: 500, y: 1000 }, 2, 'up', -3, SCENE)).toEqual({
+      centre: { x: 500, y: 1300 },
+      behind: false,
+    });
   });
 
   it('rama jedzie z autem drużyny: stojące zatrzymuje drogę (decyzja MG z 05.11)', () => {

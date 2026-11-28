@@ -1,6 +1,7 @@
 import { deferView } from './presentation.js';
 import type { ScenePoint, SmokeClearPayload, SmokeSyncBroadcast, SmokeView } from '@vtt/shared';
 import { ROLE_GM, SMOKE_SIDE_M_MAX, smokeAt, snapToSquareCentre } from '@vtt/shared';
+import { nudgeChaseCoast } from './chase.js';
 import { toSceneView } from './scenes.js';
 import type { Scene } from '../generated/prisma/client.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
@@ -80,6 +81,8 @@ export async function placeSmoke(
     },
   });
   await emitSmoke(deps, campaignId, scene);
+  // Dym na jezdni pościgu zostaje w tyle krokami zegara (28.11).
+  if (scene.kind === 'chase') nudgeChaseCoast(deps, campaignId, scene.id);
   return toSmokeView(row);
 }
 
