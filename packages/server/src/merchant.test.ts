@@ -213,6 +213,7 @@ describe('handlarze', () => {
   let paserId: string;
   let ricoTokenId: string;
   let merchantId: string;
+  let barId: string;
 
   const deal = (
     socket: ClientSocket,
@@ -299,6 +300,7 @@ describe('handlarze', () => {
     await emitAck(gm, 'economy:adjust', { characterId: paserId, balance: 500 });
 
     const scene = data(await emitAck<SceneView>(gm, 'scene:create', { name: 'Bar' }), 'scene');
+    barId = scene.id;
     await emitAck(gm, 'scene:visibility', { sceneId: scene.id, visibility: 'open' });
     const activated = waitFor(vex, 'scene:activate');
     await emitAck(gm, 'scene:activate', { sceneId: scene.id });
@@ -582,6 +584,40 @@ describe('handlarze', () => {
     expect(forVex[0]).toMatchObject({ kind: 'merchant', merchantId });
     expect(forVex[0]!.unavailable).toBeUndefined();
     expect(forVex[0]!.characterId).toBeUndefined();
+  });
+
+  it('na innej scenie lista nie zdradza sklepu ze starej sceny (28.11)', async () => {
+    const clinic = data(
+      await emitAck<SceneView>(gm, 'scene:create', { name: 'Klinika' }),
+      'scene',
+    );
+    await emitAck(gm, 'scene:visibility', { sceneId: clinic.id, visibility: 'open' });
+    await emitAck(gm, 'token:create', {
+      sceneId: clinic.id,
+      name: 'Vex',
+      x: 0,
+      y: 0,
+      ownerId: vexUserId,
+      characterId: vexId,
+    });
+    const listFor = async () =>
+      data(
+        await emitAck<ExchangeCounterpartsResult>(vex, 'exchange:counterparts', {
+          characterId: vexId,
+        }),
+        'exchange:counterparts',
+      ).counterparts;
+    try {
+      const moved = waitFor(vex, 'scene:activate');
+      await emitAck(gm, 'scene:activate', { sceneId: clinic.id });
+      await moved;
+      expect((await listFor()).some((row) => row.kind === 'merchant')).toBe(false);
+    } finally {
+      const back = waitFor(vex, 'scene:activate');
+      await emitAck(gm, 'scene:activate', { sceneId: barId });
+      await back;
+    }
+    expect((await listFor()).some((row) => row.kind === 'merchant')).toBe(true);
   });
 
   it('dwa zakupy naraz o ostatnie sztuki: dokładnie jedna sprzedaż, ed się zgadzają', async () => {

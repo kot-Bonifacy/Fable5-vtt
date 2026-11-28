@@ -104,7 +104,13 @@ export const exchangeCounterpartsEvent = defineEvent<
       return concealedFrom(placed.token, placed.scene, concealment, null, user.id);
     };
     if (atTable) {
-      const mine = await tokensOf(prisma, anchor.id);
+      // Tylko scena, którą oglądam: postać zostawia figury na starych scenach,
+      // a lista nie może zdradzać, kto i jaki sklep stoi gdzie indziej (28.11 —
+      // w klinice gracz widział „U Piotra · 4 m” i apteczkę z innych scen).
+      const viewed = socket.data.viewedSceneId ?? null;
+      const mine = (await tokensOf(prisma, anchor.id)).filter(
+        (stand) => viewed === null || stand.scene.id === viewed,
+      );
       const candidates = new Map<string, PlacedToken>();
       for (const stand of mine) {
         const neighbours = await prisma.token.findMany({
