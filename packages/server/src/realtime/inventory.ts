@@ -197,23 +197,40 @@ export function metresBetweenPlaced(a: PlacedToken, b: PlacedToken): number {
 }
 
 /**
- * Najmniejsza odległość między figurami dwóch kart, albo `null`, gdy nie stoją
- * na żadnej wspólnej scenie.
+ * Scena, na której mierzy się zasięg ręki dla tego gniazda: oglądana przy
+ * stole, `null` między sesjami (nie ma mapy, więc nie ma zasięgu). Figury,
+ * które postać zostawiła na innych scenach, nie mierzą niczego — inaczej
+ * lista „Druga strona” zdradzałaby odległości ze starych scen (28.11).
+ */
+export function reachSceneOf(data: {
+  user: SessionUser;
+  atTable?: boolean;
+  viewedSceneId?: string | null;
+}): string | null {
+  const atTable = data.user.role === ROLE_GM || data.atTable === true;
+  return atTable ? (data.viewedSceneId ?? null) : null;
+}
+
+/**
+ * Najmniejsza odległość między figurami dwóch kart na scenie `sceneId`, albo
+ * `null`, gdy obie tam nie stoją (albo `sceneId` jest `null`).
  *
  * `null` **nie znaczy „daleko"** — znaczy „nie ma czego mierzyć". Karta, która
- * nigdzie nie stoi, jest poza sceną, a przekazywanie czegokolwiek między
+ * nie stoi na tej scenie, jest poza nią, a przekazywanie czegokolwiek między
  * scenami dzieje się w przerwie, którą i tak rozlicza MG.
  */
 export async function closestMetres(
   prisma: PrismaClient,
   aId: string,
   bId: string,
+  sceneId: string | null,
 ): Promise<number | null> {
+  if (sceneId === null) return null;
   const [left, right] = await Promise.all([tokensOf(prisma, aId), tokensOf(prisma, bId)]);
   let best: number | null = null;
   for (const a of left) {
     for (const b of right) {
-      if (a.scene.id !== b.scene.id) continue;
+      if (a.scene.id !== sceneId || b.scene.id !== sceneId) continue;
       const metres = metresBetweenPlaced(a, b);
       if (best === null || metres < best) best = metres;
     }
@@ -462,7 +479,7 @@ export const inventoryGiveEvent = defineEvent<InventoryGivePayload, InventoryGiv
     const note =
       typeof payload?.note === 'string' ? payload.note.trim().slice(0, INVENTORY_NOTE_MAX) : '';
 
-    const metres = await closestMetres(prisma, from.id, to.id);
+    const metres = await closestMetres(prisma, from.id, to.id, reachSceneOf(socket.data));
     if (metres !== null && metres > CPRED_MELEE_REACH_M) {
       throw new RealtimeError('OUT_OF_REACH');
     }

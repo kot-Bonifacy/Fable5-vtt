@@ -46,6 +46,7 @@ import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { applyBalance } from './economy.js';
 import {
   closestMetres,
+  reachSceneOf,
   entryLines,
   findCampaignCharacter,
   postInventoryCard,
@@ -129,8 +130,13 @@ async function tableNameOf(
   return pick ? tokenTableName(pick.token, pick.token.name) : card.name;
 }
 
-async function requireReach(prisma: PrismaClient, aId: string, bId: string): Promise<void> {
-  const metres = await closestMetres(prisma, aId, bId);
+async function requireReach(
+  prisma: PrismaClient,
+  aId: string,
+  bId: string,
+  sceneId: string | null,
+): Promise<void> {
+  const metres = await closestMetres(prisma, aId, bId, sceneId);
   if (metres !== null && metres > CPRED_MELEE_REACH_M) throw new RealtimeError('OUT_OF_REACH');
 }
 
@@ -197,7 +203,8 @@ export const tradeInviteEvent = defineEvent<TradeInvitePayload, { trade: TradeVi
     const busy = () => activeTradeOf(campaignId, from.id) ?? activeTradeOf(campaignId, to.id);
     if (busy()) throw new RealtimeError('CHARACTER_BUSY');
 
-    await requireReach(prisma, from.id, to.id);
+    const sceneId = reachSceneOf(socket.data);
+    await requireReach(prisma, from.id, to.id, sceneId);
 
     const fromScenes = new Set((await tokensOf(prisma, from.id)).map((entry) => entry.scene.id));
     const toScenes = new Set((await tokensOf(prisma, to.id)).map((entry) => entry.scene.id));
@@ -225,6 +232,7 @@ export const tradeInviteEvent = defineEvent<TradeInvitePayload, { trade: TradeVi
       campaignId,
       status: 'invited',
       version: 1,
+      sceneId,
       sides: [side(from, fromName, fromTeam), side(to, toName, toTeam)],
     });
     await emitTrade(deps, trade);
@@ -257,7 +265,12 @@ export const tradeRespondEvent = defineEvent<TradeRespondPayload, void>({
     if (agree && (typeof version !== 'number' || !Number.isInteger(version))) {
       throw new RealtimeError('BAD_REQUEST');
     }
-    await requireReach(deps.ctx.prisma, trade.sides[0].characterId, trade.sides[1].characterId);
+    await requireReach(
+      deps.ctx.prisma,
+      trade.sides[0].characterId,
+      trade.sides[1].characterId,
+      trade.sceneId ?? null,
+    );
     const current = trades.get(trade.id);
     if (!current || current.status !== 'invited') throw new RealtimeError('TRADE_NOT_OPEN');
     const opened = store({ ...current, status: 'open' as const });
@@ -430,7 +443,7 @@ async function executeTrade(
     return cancelWith(deps, trade, 'OWNER_CHANGED', user.name);
   }
 
-  const metres = await closestMetres(prisma, cardA.id, cardB.id);
+  const metres = await closestMetres(prisma, cardA.id, cardB.id, trade.sceneId ?? null);
   if (metres !== null && metres > CPRED_MELEE_REACH_M) return refuse(deps, trade, 'OUT_OF_REACH');
 
   const registry = deps.ctx.cpred;

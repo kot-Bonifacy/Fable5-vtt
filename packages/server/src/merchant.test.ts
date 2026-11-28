@@ -587,10 +587,7 @@ describe('handlarze', () => {
   });
 
   it('na innej scenie lista nie zdradza sklepu ze starej sceny (28.11)', async () => {
-    const clinic = data(
-      await emitAck<SceneView>(gm, 'scene:create', { name: 'Klinika' }),
-      'scene',
-    );
+    const clinic = data(await emitAck<SceneView>(gm, 'scene:create', { name: 'Klinika' }), 'scene');
     await emitAck(gm, 'scene:visibility', { sceneId: clinic.id, visibility: 'open' });
     await emitAck(gm, 'token:create', {
       sceneId: clinic.id,
@@ -611,7 +608,20 @@ describe('handlarze', () => {
       const moved = waitFor(vex, 'scene:activate');
       await emitAck(gm, 'scene:activate', { sceneId: clinic.id });
       await moved;
-      expect((await listFor()).some((row) => row.kind === 'merchant')).toBe(false);
+      const inClinic = await listFor();
+      expect(inClinic.some((row) => row.kind === 'merchant')).toBe(false);
+      // Rico stoi 20 m dalej, ale w barze — w klinice to przerwa między scenami:
+      // na liście bez metrów i bez „Za daleko”, a przekazanie przechodzi.
+      const rico = inClinic.find((row) => row.characterId === ricoId)!;
+      expect(rico.metres).toBeUndefined();
+      expect(rico.unavailable).toBeUndefined();
+      const given = await emitAck(vex, 'inventory:give', {
+        fromCharacterId: vexId,
+        toCharacterId: ricoId,
+        items: [],
+        eddies: 1,
+      });
+      expect(given).toMatchObject({ ok: true });
     } finally {
       const back = waitFor(vex, 'scene:activate');
       await emitAck(gm, 'scene:activate', { sceneId: barId });

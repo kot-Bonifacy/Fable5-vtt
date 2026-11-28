@@ -62,6 +62,11 @@ export interface TradeState {
   version: number;
   /** Strona 0 zaprasza, strona 1 jest zaproszona. */
   sides: [TradeSideState, TradeSideState];
+  /**
+   * Scena, na której mierzy się zasięg ręki (oglądana przez zapraszającego,
+   * `null` — między sesjami, bez zasięgu). Tylko serwer; do widoku nie jedzie.
+   */
+  sceneId?: string | null;
   /** Kto zamknął handel — dla plakietki „Przerwane — MG". */
   closedBy?: string;
   /** Ostatnia odmowa wykonania (`OUT_OF_REACH`, `OFFER_STALE`…) — obie strony ją widzą. */

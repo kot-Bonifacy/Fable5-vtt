@@ -23,6 +23,7 @@ import { requireCampaignId } from './combat.js';
 import {
   closestMetres,
   metresBetweenPlaced,
+  reachSceneOf,
   requireOwnCharacter,
   searchableBody,
   tokensOf,
@@ -66,6 +67,7 @@ export const exchangeCounterpartsEvent = defineEvent<
     const prisma = deps.ctx.prisma;
     const isGm = isGmUser(user);
     const atTable = isGm || socket.data.atTable === true;
+    const reachScene = reachSceneOf(socket.data);
     const anchor = await requireOwnCharacter(prisma, campaignId, user, payload?.characterId);
     // Kto prowadzi kartę: gracz swoją, MG — NPC-a. Z kartą, którą prowadzę
     // sam, nie ma z kim handlować (`SAME_OPERATOR` w `trade:invite`).
@@ -105,12 +107,10 @@ export const exchangeCounterpartsEvent = defineEvent<
     };
     if (atTable) {
       // Tylko scena, którą oglądam: postać zostawia figury na starych scenach,
-      // a lista nie może zdradzać, kto i jaki sklep stoi gdzie indziej (28.11 —
-      // w klinice gracz widział „U Piotra · 4 m” i apteczkę z innych scen).
-      const viewed = socket.data.viewedSceneId ?? null;
-      const mine = (await tokensOf(prisma, anchor.id)).filter(
-        (stand) => viewed === null || stand.scene.id === viewed,
-      );
+      // a lista nie może zdradzać, kto i jaki sklep stoi gdzie indziej ani jak
+      // daleko (28.11 — w klinice gracz widział „U Piotra · 4 m” i apteczkę).
+      const viewed = reachScene;
+      const mine = (await tokensOf(prisma, anchor.id)).filter((stand) => stand.scene.id === viewed);
       const candidates = new Map<string, PlacedToken>();
       for (const stand of mine) {
         const neighbours = await prisma.token.findMany({
@@ -259,7 +259,9 @@ export const exchangeCounterpartsEvent = defineEvent<
       });
       for (const card of players) {
         if (listedCards.has(card.id) || operates(card)) continue;
-        const metres = await closestMetres(prisma, anchor.id, card.id);
+        // Odległość tylko z oglądanej sceny — a kto na niej stoi, jest już na
+        // liście z figur; reszta drużyny to przerwa między scenami, bez metrów.
+        const metres = await closestMetres(prisma, anchor.id, card.id, reachScene);
         if (metres !== null && atTable) continue;
         add({
           kind: 'trade',
