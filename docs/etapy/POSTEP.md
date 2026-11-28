@@ -86,8 +86,9 @@ kontrolę. Testy z dwoma kierowcami, które nie są o Wyścigu, pomijają go dru
 **Klinika weterynaryjna (etap 66h, zlecenie MG z 28.11) — 66h1 zrobione 28.11, niewdrożone.**
 Scena przykładowa `data/public/scenes/klinika-weterynaryjna/` (Doktor Wróbel Medyk R8, ranny
 Kolec na stole, depozyt broni, bez Sieci) i plan testów leczenia (30 kroków) w pliku etapu.
-**Następne: 66h2** — płatne leczenie u lekarki-NPC-a (cennik wg najwyższego PT, s. 225); zacznij
-od pięciu pytań do MG ze szkicu w pliku etapu. Potem 66h3 — stałe E2E `49-leczenie/t66h-*`.
+**Następne: 66h2** (nowa sesja) — płatne leczenie u lekarki-NPC-a; **decyzje MG już są** (28.11:
+Test rzuca serwer, płatność z góry bez zwrotów, ceny z podręcznika s. 225, brak ed = odmowa) i projekt
+w pliku etapu („66h2 — decyzje MG i projekt”). Potem 66h3 — stałe E2E `49-leczenie/t66h-*`.
 
 **Tablica nowego MG i zgłoszenia (etap 74) — ✅ 26.11, niewdrożone** (dwie migracje). Zgłoszenia
 czyta administrator w panelu; plik `etap-74-tablica-zgloszenia.md`.
@@ -183,7 +184,7 @@ na starcie i podział na 66h1 / 66h2 / 66h3 — `etap-66h-klinika-weterynaryjna.
   (bez broni), Kolec z Valentinos nieprzytomny na stole (6/40 PW, Zapadnięte płuco, Ciało obce),
   szafa z lekami, bez Sieci i obrony; 26 łańcuchów ścian z rysunku, 8 notatek MG.
 - **Plan testów leczenia** (30 wierszy, sześć specy `49-leczenie/t66h-*`) w pliku etapu — do 66h3.
-  **Następny krok: 66h2** (płatne leczenie u lekarki-NPC-a); pięć pytań do MG w szkicu.
+  **Następny krok: 66h2** w nowej sesji; MG odpowiedział na pytania szkicu (decyzje w pliku etapu).
 - Testy: `shared` (format: odczyt i problemy), serwer (`scene-templates.test.ts` › „Klinika”),
   oględziny `99-klinika` (MG w Chromium, Iskra w **Firefoksie**, 3/3: bez braków kompendium,
   ściany na rysunku, gracz bez notatek MG, Iskra stabilizuje Kolca z paska akcji). Całość:

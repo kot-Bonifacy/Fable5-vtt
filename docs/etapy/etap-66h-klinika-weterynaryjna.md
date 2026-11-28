@@ -164,20 +164,36 @@ i drogi między kartami**.
 | L29 | nocleg w klinice (66h2)           | Kowal                           | cena nocy, dzień odpoczynku w klinice                                                                             | `t66h-platne`        |
 | L30 | pacjent na stole jako cel         | Iskra → Kolec                   | po L01, L06 i L08 Kolec bez ran; dzień odpoczynku NPC-a u MG                                                      | `t66h-rany`          |
 
-### Szkic 66h2 (pytania na start podetapu)
+### 66h2 — decyzje MG (28.11) i projekt
 
 Rdzeń: lekarka-NPC (figura z kartą Medyka) **świadczy usługę**, gracz za nią **płaci**, a cena
-idzie z najwyższego PT zabiegów, które ta wizyta obejmuje (s. 225: cztery progi PT i nocleg).
-Wzór: prośba o operację u Medyka gracza (#41, `surgery.ts`) — karta czatu jako jedyne źródło
-prawdy, decyzja z drugiej strony. Pytania do MG przed kodem:
+idzie z najwyższego PT zabiegów, które ta wizyta obejmuje (s. 225).
 
-1. Kto rzuca Test — serwer z karty lekarki od razu po zapłacie, czy MG kubkiem?
-2. Płatność przed czy po zabiegu; zwrot przy nieudanym Teście?
-3. Cennik: ceny podręcznika czy cennik domowy (47a — montaż i terapia mają mnożniki)? Dopłata
-   „bez papierów” dla półświatka?
-4. Brak ed: odmowa, dług na karcie (raty jak w szpitalu, s. 225) czy decyzja MG?
-5. Gdzie MG włącza usługę: pole wzorca (`figures[].medicalService`?) i przełącznik na karcie
-   NPC-a, jak sklep (`Merchant`)?
+**Decyzje MG z 28.11 (odpowiedzi na pytania szkicu):**
+
+1. **Test rzuca serwer** z karty lekarki, od razu po zapłacie (bez kubka MG).
+2. **Płatność przed zabiegiem, bez zwrotów** przy nieudanym Teście.
+3. **Ceny z podręcznika** (s. 225), bez cennika domowego i bez dopłaty dla półświatka.
+4. **Brak ed — odmowa** (bez długu i rat).
+5. **Gdzie MG włącza usługę — „zrób jak uważasz, byle podobnie jak w podręczniku”.**
+
+**Projekt do 66h2 (rozstrzygnięcie pkt 5, do potwierdzenia przy kodzie):**
+
+- Usługa leczenia to **pole karty CP RED NPC-a** (np. `medicalService: { open }`), a nie nowy model
+  rdzenia — klinika jest pojęciem CP RED (separacja rdzeń/system), bez migracji. We wzorcu
+  `system.medicalService`, u MG przełącznik na karcie NPC-a (jak sklep), u Doktor Wróbel włączony.
+- Jak w podręczniku „idziesz do szpitala i płacisz”: gracz przy lekarce (zasięg jak sklep
+  „na wyciągnięcie ręki”) → menu figury „🩺 Leczenie…” → okno z pakietem: Ustabilizowanie (gdy
+  potrzebne, PT wg stanu ran) i Leczenie każdej Rany Krytycznej (gałąź, którą lekarka umie
+  najlepiej — `cpredTreatmentOptions` / `cpredCareRefusal`), **cena = próg najwyższego PT
+  pakietu** (PT 10 / 13 / 15 / 17+), reszta w cenie. „Zapłać i lecz”.
+- Serwer: brak ed → odmowa; ed z karty pacjenta do gotówki karty lekarki; potem po kolei Testy
+  z karty lekarki tymi samymi funkcjami co Ustabilizowanie i Leczenie z kubka; sukces stosuje
+  skutek, porażka zostawia ranę; karty rzutu na czacie z imieniem lekarki i jedna karta
+  „Rachunek kliniki”. Rana bez leczenia („Nd.” w obu zdaniach) poza pakietem.
+- Nocleg (s. 225: cena za noc, Premium) — opcjonalnie w tym samym oknie: zapłata + dzień
+  odpoczynku (`character:rest`). Do decyzji przy kodzie, czy wchodzi do 66h2.
+- Liczby progów cen to mechanika — wolno je mieć w `shared` (bez przepisywania tabeli prozą).
 
 ## Kryteria ukończenia
 
@@ -191,7 +207,8 @@ prawdy, decyzja z drugiej strony. Pytania do MG przed kodem:
 
 66h2:
 
-- [ ] Decyzje MG z pytań szkicu, mechanika w `shared` z testami, serwer, UI, oględziny.
+- [x] Decyzje MG z pytań szkicu (28.11, wyżej).
+- [ ] Mechanika w `shared` z testami, serwer, UI, oględziny w Firefoksie.
 
 66h3:
 
