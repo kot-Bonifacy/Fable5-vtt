@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, unlinkSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -17,6 +17,7 @@ import { loadSamplePortraits, seedPendingSamplePortraits } from './sample-portra
 const TEST_DB = `./.test-${randomBytes(6).toString('hex')}.db`;
 const UPLOADS = mkdtempSync(join(tmpdir(), 'vtt-sample-portraits-'));
 const SAMPLES = resolve(import.meta.dirname, '../assets/sample-portraits');
+const SCENES = resolve(import.meta.dirname, '../../../data/public/scenes');
 const GM_PASSWORD = 'test-haslo';
 
 const config: ServerConfig = {
@@ -67,7 +68,7 @@ afterAll(async () => {
 });
 
 describe('przykładowe portrety', () => {
-  it('zestaw w repo: 49 avatarów z numerami, 10 tylko dla MG, Avatar 34 z kadrem', async () => {
+  it('zestaw w repo: 49 avatarów z numerami, 10 tylko dla MG, twarze scen przykładowych z kadrem', async () => {
     const samples = await loadSamplePortraits(SAMPLES);
     expect(samples).toHaveLength(49);
     expect(samples[0]).toMatchObject({ file: '01.webp', name: 'Avatar 01', gmOnly: true });
@@ -84,10 +85,21 @@ describe('przykładowe portrety', () => {
       'Avatar 48',
     ]);
     for (const sample of samples) expect(existsSync(join(SAMPLES, sample.file))).toBe(true);
-    // Piotrówna z „Reklamacji” (MG 21.11): głowa i ramiona; reszta na środek.
-    expect(samples.filter((sample) => sample.crop).map((sample) => sample.name)).toEqual([
-      'Avatar 34',
-    ]);
+    // Piotrówna z „Reklamacji” (MG 21.11), a od 28.11 każda twarz figury scen
+    // przykładowych: głowa i ramiona; reszta na środek.
+    const sceneFaces = readdirSync(SCENES).flatMap((dir) => {
+      const file = join(SCENES, dir, 'scene.json');
+      if (!existsSync(file)) return [];
+      const scene = JSON.parse(readFileSync(file, 'utf8')) as {
+        figures?: { portrait?: string }[];
+      };
+      return (scene.figures ?? []).flatMap((figure) =>
+        figure.portrait ? [`Avatar ${figure.portrait.replace('.webp', '')}`] : [],
+      );
+    });
+    expect(samples.filter((sample) => sample.crop).map((sample) => sample.name)).toEqual(
+      [...new Set(sceneFaces)].sort(),
+    );
     expect(samples.find((sample) => sample.name === 'Avatar 34')!.crop).toEqual({
       x: 0.465,
       y: 0.19,
@@ -202,4 +214,56 @@ describe('przykładowe portrety', () => {
     });
     expect(await after(other.id)).toMatchObject({ gmOnly: false, cropX: 0.5 });
   });
+
+  it('migracja 28.11: twarze scen przykładowych dostają kadr zestawu, kadr MG zostaje', async () => {
+    const p = built.prisma;
+    const campaign = await p.campaign.create({ data: { name: 'Przed kadrami scen' } });
+    const row = (name: string, width: number, height: number, extra = {}) =>
+      p.portraitAsset.create({
+        data: {
+          campaignId: campaign.id,
+          name,
+          url: `/uploads/campaigns/${campaign.id}/portraits/${randomBytes(4).toString('hex')}.webp`,
+          width,
+          height,
+          ...extra,
+        },
+      });
+    const malcolm = await row('Avatar 16', 503, 895);
+    const cropped = await row('Avatar 47', 810, 1024, { cropX: 0.4, cropY: 0.1, cropZoom: 2 });
+    const uploaded = await row('Avatar 16', 1200, 1600);
+    const other = await row('Avatar 03', 800, 800);
+    await runMigration('20261128120000_sample_portrait_scene_crops');
+    const after = async (id: string) => p.portraitAsset.findUniqueOrThrow({ where: { id } });
+    expect(await after(malcolm.id)).toMatchObject({ cropX: 0.47, cropY: 0.22, cropZoom: 1.35 });
+    expect(await after(cropped.id)).toMatchObject({ cropX: 0.4, cropY: 0.1, cropZoom: 2 });
+    expect(await after(uploaded.id)).toMatchObject({ cropX: 0.5, cropY: 0.5, cropZoom: 1 });
+    expect(await after(other.id)).toMatchObject({ cropX: 0.5, cropY: 0.5, cropZoom: 1 });
+    // Kadr migracji to kadr zestawu — nowa kampania dostaje ten sam z manifestu.
+    const samples = await loadSamplePortraits(SAMPLES);
+    const sql = migrationSql('20261128120000_sample_portrait_scene_crops');
+    for (const sample of samples.filter((s) => s.crop && s.name !== 'Avatar 34')) {
+      expect(sql).toContain(
+        `SET "cropX" = ${sample.crop!.x}, "cropY" = ${sample.crop!.y}, "cropZoom" = ${sample.crop!.zoom}
+` + `WHERE "name" = '${sample.name}' AND "width" = ${sample.width} AND "height" = ${sample.height}`,
+      );
+    }
+  });
 });
+
+function migrationSql(name: string): string {
+  return readFileSync(
+    resolve(import.meta.dirname, `../prisma/migrations/${name}/migration.sql`),
+    'utf8',
+  );
+}
+
+async function runMigration(name: string): Promise<void> {
+  for (const statement of migrationSql(name)
+    .replace(/^--.*$/gm, '')
+    .split(';')
+    .map((part) => part.trim())
+    .filter(Boolean)) {
+    await built.prisma.$executeRawUnsafe(statement);
+  }
+}

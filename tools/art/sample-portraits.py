@@ -58,6 +58,23 @@ GM_ONLY: set[str] = {
 CROPS: dict[str, dict[str, float]] = {
     # Avatar 34 — head and shoulders (Piotrówna, MG 21.11.2026).
     "ChatGPT Image 13 wrz 2026, 19_54_20": {"x": 0.465, "y": 0.19, "zoom": 1.9},
+    # The faces of the sample scenes' figures (28.11.2026): the centre of a
+    # portrait cut off the forehead (Malcolm) or the whole head — head and
+    # shoulders with a little headroom, like Avatar 34.
+    "avatar4_2026, 21_08_15": {"x": 0.6, "y": 0.37, "zoom": 1.2},  # 02 Kucharz
+    "avatar13": {"x": 0.55, "y": 0.42, "zoom": 1.3},  # 10 Gwint
+    "avatar17": {"x": 0.5, "y": 0.26, "zoom": 1.25},  # 13 Mały
+    "avatar18": {"x": 0.5, "y": 0.25, "zoom": 1.3},  # 14 Wektor
+    "avatar20": {"x": 0.47, "y": 0.22, "zoom": 1.35},  # 16 Malcolm
+    "avatar25": {"x": 0.45, "y": 0.4, "zoom": 1.1},  # 21 Bury
+    "avatar28": {"x": 0.5, "y": 0.36, "zoom": 1.15},  # 24 Kolec
+    "avatar31": {"x": 0.45, "y": 0.37, "zoom": 1.2},  # 25 Tadeusz Grzyb
+    "Cyberpunkowa portretowa sceneria w biurze": {"x": 0.45, "y": 0.28, "zoom": 1.5},  # 39 Mira
+    "Cyberpunkowa sanitariuszka w neonowej klinice": {"x": 0.47, "y": 0.3, "zoom": 1.5},  # 41 Wróbel
+    "Koreański najemnik z blizną": {"x": 0.5, "y": 0.2, "zoom": 1.7},  # 44 Kamień
+    "Nocny posiłek strażnika": {"x": 0.5, "y": 0.26, "zoom": 1.4},  # 45 Gil
+    "Rozświetlone nocą jacuzzi na tarasie": {"x": 0.5, "y": 0.24, "zoom": 1.5},  # 47 Jannet
+    "strażnik": {"x": 0.5, "y": 0.2, "zoom": 1.7},  # 49 Szpak
 }
 
 NUMBERED = re.compile(r"^avatar(\d+)")
