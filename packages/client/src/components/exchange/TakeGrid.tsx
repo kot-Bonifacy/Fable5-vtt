@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { CpredItemViewWire, InventoryItemRefWire } from '@vtt/shared';
 import { useExchangeDrag } from './drag.js';
-import { ItemGrid, countLabel, useGridSelection, useItemTile } from './ItemGrid.js';
+import { ItemGrid, tileGhost, useGridSelection, useItemTile } from './ItemGrid.js';
 import { clampQty, itemKey, refOf } from './items.js';
 import { DragGhost } from './map-drop-item.js';
 import { OWN_DROP_ZONE } from './OwnInventoryColumn.js';
@@ -57,10 +57,7 @@ export function TakeGrid({
     onHoverZone?.(hoverZone);
   }, [hoverZone, onHoverZone]);
 
-  const ghost =
-    drag && drag.source.keys.length === 1
-      ? (byKey.get(drag.source.keys[0]!)?.name ?? '')
-      : countLabel(drag?.source.keys.length ?? 0);
+  const ghost = tileGhost(drag?.source.keys ?? [], tiles);
 
   return (
     <>
@@ -85,7 +82,7 @@ export function TakeGrid({
         drag={(keys) => handlers({ keys })}
         minRows={3}
       />
-      <DragGhost drag={drag} label={ghost} onMap={false} />
+      <DragGhost drag={drag} label={ghost.label} icon={ghost.icon} />
     </>
   );
 }

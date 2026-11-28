@@ -2220,7 +2220,11 @@ function WeaponStrip({
                         <>
                           <MapDropHandle
                             characterId={character.id}
-                            source={{ ref: { list: 'weapons', rowId: row.id }, name: row.name }}
+                            source={{
+                              ref: { list: 'weapons', rowId: row.id },
+                              name: row.name,
+                              icon: rowIcon('weapons', row),
+                            }}
                           >
                             <ItemIcon icon={rowIcon('weapons', row)} />
                           </MapDropHandle>
@@ -2876,7 +2880,11 @@ function ArmorStrip({
                     <span className="item-name-cell">
                       <MapDropHandle
                         characterId={character.id}
-                        source={{ ref: { list: 'armor', rowId: row.id }, name: row.name }}
+                        source={{
+                          ref: { list: 'armor', rowId: row.id },
+                          name: row.name,
+                          icon: rowIcon('armor', { ...row, armorLocation: row.location }),
+                        }}
                       >
                         <ItemIcon
                           icon={rowIcon('armor', { ...row, armorLocation: row.location })}
@@ -3066,7 +3074,11 @@ function ArmorStrip({
                     <span className="item-name-cell">
                       <MapDropHandle
                         characterId={character.id}
-                        source={{ ref: { list: 'armor', rowId: row.id }, name: row.name }}
+                        source={{
+                          ref: { list: 'armor', rowId: row.id },
+                          name: row.name,
+                          icon: rowIcon('armor', { ...row, armorLocation: row.location }),
+                        }}
                       >
                         <ItemIcon
                           icon={rowIcon('armor', { ...row, armorLocation: row.location })}
@@ -4112,7 +4124,7 @@ function GearTab({ character, data, saveData }: TabProps & { character: Characte
             return (
               <MapDropHandle
                 characterId={character.id}
-                source={{ ref: { list: 'gear', rowId: row.id }, name: row.name }}
+                source={{ ref: { list: 'gear', rowId: row.id }, name: row.name, icon }}
               >
                 {icon ? <ItemIcon icon={icon} /> : undefined}
               </MapDropHandle>
@@ -4679,7 +4691,7 @@ function GearInUse({ character, data, saveData }: TabProps & { character: Charac
                     <span className="item-name-cell">
                       <MapDropHandle
                         characterId={character.id}
-                        source={{ ref: { list: 'gear', rowId: row.id }, name: row.name }}
+                        source={{ ref: { list: 'gear', rowId: row.id }, name: row.name, icon }}
                       >
                         {icon ? <ItemIcon icon={icon} /> : undefined}
                       </MapDropHandle>

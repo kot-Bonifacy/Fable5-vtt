@@ -22,7 +22,8 @@ import { useCharacterStore } from '../../stores/characterStore.js';
 import { useOutsideHands } from '../../outside-hands.js';
 import { InlineNotice } from '../NoticeColumn.js';
 import { useExchangeDrag } from './drag.js';
-import { ItemGrid, countLabel, useGridSelection, useItemTile } from './ItemGrid.js';
+import { ItemGrid, tileGhost, useGridSelection, useItemTile } from './ItemGrid.js';
+import { DragGhost } from './map-drop-item.js';
 import { formatEd, itemKey, refOf } from './items.js';
 
 /**
@@ -451,12 +452,10 @@ export function TradePane({ trade }: { trade: TradeView }) {
         </div>
       </div>
 
-      {drag && (
-        <div className="trade-drag-ghost" style={{ left: drag.x + 12, top: drag.y + 8 }}>
-          {drag.source.from === 'wallet'
-            ? 'Portfel'
-            : ghostLabel(drag.source.keys, invByKey, offerByKey)}
-        </div>
+      {drag?.source.from === 'wallet' ? (
+        <DragGhost drag={drag} label="Portfel" />
+      ) : (
+        <DragGhost drag={drag} {...tileGhost(drag?.source.keys ?? [], invTiles, offerTiles)} />
       )}
     </>
   );
@@ -513,9 +512,4 @@ function pick(map: Map<string, CpredItemViewWire>, keys: string[]): CpredItemVie
     const item = map.get(key);
     return item ? [item] : [];
   });
-}
-
-function ghostLabel(keys: string[], ...maps: Map<string, CpredItemViewWire>[]): string {
-  if (keys.length !== 1) return countLabel(keys.length);
-  return maps.map((map) => map.get(keys[0]!)?.name).find(Boolean) ?? '';
 }

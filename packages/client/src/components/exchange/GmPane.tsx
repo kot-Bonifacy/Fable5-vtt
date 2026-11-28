@@ -6,7 +6,7 @@ import { giveInventory, inventoryErrorText } from '../../socket.js';
 import { useCharacterStore } from '../../stores/characterStore.js';
 import { useOutsideHands } from '../../outside-hands.js';
 import { useExchangeDrag } from './drag.js';
-import { ItemGrid, countLabel, useGridSelection, useItemTile } from './ItemGrid.js';
+import { ItemGrid, tileGhost, useGridSelection, useItemTile } from './ItemGrid.js';
 import { clampQty, formatEd, itemKey, refOf } from './items.js';
 import { DragGhost } from './map-drop-item.js';
 
@@ -180,15 +180,7 @@ export function GmPane({
         </div>
       </div>
 
-      <DragGhost
-        drag={drag}
-        label={
-          drag && drag.source.keys.length === 1
-            ? (byKey.get(drag.source.keys[0]!)?.name ?? '')
-            : countLabel(drag?.source.keys.length ?? 0)
-        }
-        onMap={false}
-      />
+      <DragGhost drag={drag} {...tileGhost(drag?.source.keys ?? [], tiles)} />
 
       <div className="trade-footer">
         <div className="inventory-actions">

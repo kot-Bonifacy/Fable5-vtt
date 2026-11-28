@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import type { InventoryItemRefWire, ScenePoint } from '@vtt/shared';
+import type { CpredItemIcon, InventoryItemRefWire, ScenePoint } from '@vtt/shared';
 import { dropInventory, inventoryErrorText } from '../../socket.js';
 import { noteAck } from '../../notices.js';
 import { useSceneStore } from '../../stores/sceneStore.js';
+import { HudIcon } from '../HudIcon.js';
 import { MAP_DROP_ZONE, useExchangeDrag } from './drag.js';
 
 /**
@@ -42,21 +43,31 @@ export async function dropOnMap(
 /**
  * Duch przeciąganego wiersza — w portalu, bo okno i karta mają `clip-path`,
  * który uciąłby go na swojej krawędzi, zanim dojedzie do mapy.
+ *
+ * Niesie sylwetkę rzeczy przez całą drogę (28.11.2026): `icon` `null` to torba,
+ * jak na kafelku; bez `icon` (portfel) duch jest samym napisem.
  */
 export function DragGhost({
   drag,
   label,
-  onMap,
+  icon,
+  onMap = false,
 }: {
   drag: { x: number; y: number } | null;
   label: string;
-  onMap: boolean;
+  icon?: CpredItemIcon | null;
+  onMap?: boolean;
 }) {
   if (!drag) return null;
   return createPortal(
     <div className="trade-drag-ghost" style={{ left: drag.x + 12, top: drag.y + 8 }}>
-      {label}
-      {onMap && <span className="drag-ghost-hint"> — połóż tutaj</span>}
+      {icon !== undefined && (
+        <HudIcon name={icon ?? 'swap-bag'} className="trade-drag-ghost-icon" />
+      )}
+      <span>
+        {label}
+        {onMap && <span className="drag-ghost-hint"> — połóż tutaj</span>}
+      </span>
     </div>,
     document.body,
   );
@@ -65,6 +76,8 @@ export function DragGhost({
 interface SheetDropSource {
   ref: InventoryItemRefWire;
   name: string;
+  /** Sylwetka wiersza do ducha; `null` — torba. */
+  icon: CpredItemIcon | null;
 }
 
 /**
@@ -100,7 +113,12 @@ export function MapDropHandle({
           ⠿
         </span>
       )}
-      <DragGhost drag={drag} label={source.name} onMap={hoverZone === MAP_DROP_ZONE} />
+      <DragGhost
+        drag={drag}
+        label={source.name}
+        icon={source.icon}
+        onMap={hoverZone === MAP_DROP_ZONE}
+      />
     </span>
   );
 }

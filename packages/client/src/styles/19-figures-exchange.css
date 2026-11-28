@@ -596,6 +596,9 @@
 .trade-drag-ghost {
   position: fixed;
   z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   padding: 0.2rem 0.5rem;
   border: 1px solid var(--accent);
   border-radius: 4px;
@@ -603,6 +606,13 @@
   box-shadow: var(--shadow-lg);
   font-size: 0.8rem;
   pointer-events: none;
+}
+
+/* Sylwetka niesionej rzeczy — ta sama co na kafelku, żeby było widać, co się niesie. */
+.trade-drag-ghost-icon {
+  flex: none;
+  width: 1.7rem;
+  height: 1.7rem;
 }
 
 /* Etap 46b2: „— połóż tutaj”, gdy duch wisi nad mapą, a nie nad oknem. */

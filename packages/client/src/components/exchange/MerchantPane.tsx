@@ -25,7 +25,8 @@ import { VehicleOffer } from '../VehicleOffer.js';
 import { MerchantWorkshop } from '../VehicleWorkshop.js';
 import { CounterHaggle } from './CounterHaggle.js';
 import { useExchangeDrag } from './drag.js';
-import { ItemGrid, countLabel, useGridSelection, useItemTile, type GridTile } from './ItemGrid.js';
+import { ItemGrid, tileGhost, useGridSelection, useItemTile, type GridTile } from './ItemGrid.js';
+import { DragGhost } from './map-drop-item.js';
 import { ItemInfoPopover } from './ItemInfoPopover.js';
 import { formatEd, itemKey } from './items.js';
 
@@ -619,15 +620,10 @@ export function MerchantPane({ anchorId, merchantId }: { anchorId: string; merch
         />
       )}
 
-      {drag && (
-        <div className="trade-drag-ghost" style={{ left: drag.x + 12, top: drag.y + 8 }}>
-          {drag.source.keys.length === 1
-            ? (myByKey.get(drag.source.keys[0]!)?.name ??
-              rowByKey.get(drag.source.keys[0]!)?.name ??
-              '')
-            : countLabel(drag.source.keys.length)}
-        </div>
-      )}
+      <DragGhost
+        drag={drag}
+        {...tileGhost(drag?.source.keys ?? [], inventoryTiles, sellTiles, basketTiles, shelfTiles)}
+      />
     </>
   );
 }

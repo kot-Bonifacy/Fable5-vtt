@@ -4,7 +4,7 @@ import { cpredInventoryView } from '@vtt/shared';
 import { useCharacterStore } from '../../stores/characterStore.js';
 import { useOutsideHands } from '../../outside-hands.js';
 import { MAP_DROP_ZONE, useExchangeDrag } from './drag.js';
-import { ItemGrid, countLabel, useGridSelection, useItemTile } from './ItemGrid.js';
+import { ItemGrid, tileGhost, useGridSelection, useItemTile } from './ItemGrid.js';
 import { clampQty, formatEd, itemKey, refOf } from './items.js';
 import { DragGhost, dropOnMap } from './map-drop-item.js';
 
@@ -96,10 +96,7 @@ export function OwnInventoryColumn({
     onHoverZone?.(hoverZone);
   }, [hoverZone, onHoverZone]);
 
-  const ghost =
-    drag && drag.source.keys.length === 1
-      ? (byKey.get(drag.source.keys[0]!)?.name ?? '')
-      : countLabel(drag?.source.keys.length ?? 0);
+  const ghost = tileGhost(drag?.source.keys ?? [], tiles);
 
   return (
     <div
@@ -167,7 +164,12 @@ export function OwnInventoryColumn({
           </>
         )}
       </div>
-      <DragGhost drag={drag} label={ghost} onMap={hoverZone === MAP_DROP_ZONE} />
+      <DragGhost
+        drag={drag}
+        label={ghost.label}
+        icon={ghost.icon}
+        onMap={hoverZone === MAP_DROP_ZONE}
+      />
     </div>
   );
 }

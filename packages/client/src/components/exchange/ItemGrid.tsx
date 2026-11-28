@@ -116,6 +116,23 @@ export function useItemTile(): (
   );
 }
 
+/**
+ * Co niesie duch przeciąganego kafla: sylwetka pierwszej rzeczy (ta, za którą
+ * złapano, stoi w zaznaczeniu pierwsza tylko czasem — dość, że to jedna z nich)
+ * i nazwa albo „3 przedmioty”. Kafle szuka po wszystkich podanych siatkach.
+ */
+export function tileGhost(
+  keys: string[],
+  ...lists: GridTile[][]
+): { label: string; icon: CpredItemIcon | null } {
+  const first = keys[0];
+  const tile = first === undefined ? undefined : lists.flat().find((t) => t.key === first);
+  return {
+    label: keys.length === 1 ? (tile?.name ?? '') : countLabel(keys.length),
+    icon: tile?.icon ?? null,
+  };
+}
+
 /** „1 przedmiot”, „3 przedmioty”, „5 przedmiotów”. */
 export function countLabel(count: number): string {
   const tens = count % 100;
