@@ -1,5 +1,30 @@
 # Dziennik sesji — archiwum
 
+### Sesja 28.11 — motocykl: uzbrojenie i wyposażenie, jadący bez osłony
+
+**Zrobione (bez migracji; niewdrożone):** zlecenie MG — montaż uzbrojenia i wyposażenia
+w motocyklach z ich ograniczeniami (np. brak osłony dla jadącego). Decyzje MG z pytań:
+`decyzje-i-uproszczenia.md`, sekcja na górze.
+
+- **Stan zastany:** lista ulepszeń motocykla już szła za s. 163–165 (karabin, miotacz, broń
+  biała, Nitro, pancerz, kosz…; bez wzmocnienia, rakiet, pługa, kolczatki) — MG: zostaje.
+  Błąd: Szyby kuloodporne w motocyklu osłaniały kierowcę i tandem z czterech stron jak w aucie.
+- **Szyby tylko z koszem i tylko dla kosza:** `UPGRADE_NEEDS_SIDECAR` (warsztat, okno MG, Tabor,
+  Technik), `cpredVehicleSeatBehindGlass` w `windowBlockFor`; zmiana modelu na motocykl bez kosza
+  zrzuca szyby. Kolejność podstaw w liście — `basesFirst` (umowa na górze `atak`).
+- **Zasada domowa: zderzenie zrzuca jadących motocyklem** na jezdnię jako Powalonych
+  (`throwOffMotorcycles` w `chase-ram.ts`, `cpredRamThrowsOff`; umowa na górze `mapa`). Bez
+  obrażeń za upadek (pomysł w `POMYSLY.md`). Wybuchy bez zmian (MG).
+- **Dopisek w warsztacie i w oknie pojazdu MG** przy Opancerzeniu i Szybach motocykla
+  (`cpredVehicleUpgradeKindNote`).
+- Testy: `shared` (reguła kosza, fotele kosza, dopisek, zmiana modelu, `cpredRamThrowsOff`),
+  serwer (`chase-combat` — siodełka bez osłony, kosz za szybą; `chase-ram` — taran zrzuca dwoje
+  z motocykla, pasażer auta siedzi; `vehicles.test` poprawiony pod zrzucane szyby). Nowy E2E
+  `46-wymiana/t66g-sklep-piotrowny-motocykl` (gracz w **Firefoksie**, zrzuty warsztatu
+  obejrzane; dubel w opisie szyb po zrzucie poprawiony), 3/3. Całość: `shared` 3331,
+  serwer 1922, klient 545; `tsc`, ESLint i Prettier czyste na zmienionych plikach. Niewdrożone.
+  Do stołu MG: rozegrać pościg z motocyklem (strzał w jadącego, taran).
+
 ### Sesja 27.11 (czwarta) — strzał w koło: przegląd balansu i Test kierowcy
 
 **Zrobione (bez migracji; niewdrożone):** zlecenie MG — czy nie jest za łatwo przestrzelić opony

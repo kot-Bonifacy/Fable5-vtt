@@ -436,6 +436,82 @@ describe('format wzorca: przydział Twórcy Technika (25.11, „Sklep Piotrówny
   });
 });
 
+describe('format wzorca: Medycyna, PW i Rany na starcie (28.11, „Klinika weterynaryjna”)', () => {
+  const withFigure = (system: Record<string, unknown>) => {
+    const raw = mapTemplate();
+    raw.figures = [...raw.figures, { name: 'Lekarka', x: 8.5, y: 2.5, system } as never];
+    return readSceneTemplate(raw, 'hala')!;
+  };
+
+  it('przydział Medycyny trafia na kartę ze środkami Farmaceutyków w kolejności tabeli', () => {
+    const extras = readCpredTemplateNpcExtras({
+      medicine: { surgery: 4, pharma: 2, cryo: 2, nonsense: 1 },
+    });
+    expect(extras.medicine).toEqual({ surgery: 4, pharma: 2, cryo: 2 });
+    const base = createDefaultCharacterData();
+    const sheet = cpredTemplateNpcFinish(base, extras, () => 'x');
+    expect(sheet.medicine).toEqual({ surgery: 4, pharma: 2, cryo: 2 });
+    expect(sheet.pharmaPicks).toEqual(['pharma.antybiotyk', 'pharma.dynadetoks']);
+    const untouched = cpredTemplateNpcFinish(base, readCpredTemplateNpcExtras({}), () => 'x');
+    expect(untouched.medicine).toBe(base.medicine);
+    expect(untouched.pharmaPicks).toBe(base.pharmaPicks);
+  });
+
+  it('PW na starcie przycina się do maksimum karty, rany dokleja serwer jako wiersze', () => {
+    const base = createDefaultCharacterData();
+    const max = base.hpCurrent;
+    const wounded = cpredTemplateNpcFinish(
+      base,
+      readCpredTemplateNpcExtras({ hpCurrent: 6 }),
+      () => 'x',
+      [{ id: 'injury.x', name: 'Rana', effect: 'Boli.', assigned: true }],
+    );
+    expect(wounded.hpCurrent).toBe(6);
+    expect(wounded.criticalInjuries).toEqual([
+      { id: 'injury.x', name: 'Rana', effect: 'Boli.', assigned: true },
+    ]);
+    const over = cpredTemplateNpcFinish(
+      base,
+      readCpredTemplateNpcExtras({ hpCurrent: max + 50 }),
+      () => 'x',
+    );
+    expect(over.hpCurrent).toBe(max);
+    expect(readCpredTemplateNpcExtras({ hpCurrent: -1 }).hpCurrent).toBeNull();
+    expect(
+      readCpredTemplateNpcExtras({ injuries: ['injury.a', ['injury.b', 'injury.c'], []] }).injuries,
+    ).toEqual([['injury.a'], ['injury.b', 'injury.c']]);
+  });
+
+  it('Medycyna poza Medykiem albo ponad Rangę, złe PW i nieczytelne rany to problemy wzorca', () => {
+    const ok = withFigure({
+      roleId: 'medtech',
+      roleRank: 8,
+      medicine: { surgery: 4, pharma: 1, cryo: 3 },
+    });
+    expect(cpredTemplateProblems(ok)).toEqual([]);
+    expect(
+      cpredTemplateProblems(
+        withFigure({ roleId: 'medtech', roleRank: 4, medicine: { surgery: 5 } }),
+      ),
+    ).toEqual(['figura Lekarka: przydział Medycyny nie mieści się w Randze']);
+    expect(
+      cpredTemplateProblems(withFigure({ roleId: 'tech', roleRank: 8, medicine: { surgery: 1 } })),
+    ).toContain('figura Lekarka: przydział Medycyny poza Medykiem');
+    expect(
+      cpredTemplateProblems(
+        withFigure({ roleId: 'medtech', roleRank: 8, medicine: { cryo: 0.5 } }),
+      ),
+    ).toEqual(['figura Lekarka: zły przydział Medycyny']);
+    expect(cpredTemplateProblems(withFigure({ hpMax: 30, hpCurrent: 31 }))).toEqual([
+      'figura Lekarka: PW na starcie poza 0–PW maks.',
+    ]);
+    expect(cpredTemplateProblems(withFigure({ hpMax: 30, hpCurrent: 0 }))).toEqual([]);
+    expect(cpredTemplateProblems(withFigure({ injuries: ['injury.a', 7] }))).toEqual([
+      'figura Lekarka: nieczytelne Rany Krytyczne',
+    ]);
+  });
+});
+
 describe('wzorce map w data/public/scenes (etap 66b)', () => {
   const root = resolve(import.meta.dirname, '../../../data/public/scenes');
   const ids = readdirSync(root, { withFileTypes: true })

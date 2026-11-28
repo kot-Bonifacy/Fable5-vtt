@@ -28,7 +28,7 @@ import { createContainerSheet } from './containercard.js';
 import { isCpredLockSkill, readCpredLock, type CpredLock, type CpredLockSkill } from './lock.js';
 import type { PurchasedRow } from './shopping.js';
 import type { TokenGlyph } from '../../tokens.js';
-import type { CpredCharacterData } from './character.js';
+import type { CpredCharacterData, CpredCriticalInjuryRow } from './character.js';
 import type { CpredNetDeviceState } from './netdevices.js';
 import {
   NET_ARCHITECTURE_NAME_MAX,
@@ -51,17 +51,22 @@ import {
   type NetFloorKind,
 } from './netrunning.js';
 import { NET_DEVICE_KIND_BY_GLYPH } from './netscene.js';
-import { sanitizeStatBlock } from './statblock.js';
+import { cpredSheetHpMax, sanitizeStatBlock } from './statblock.js';
 import { cpredCasingRow } from './casing.js';
 import { ARMOR_SP_MAX } from './locations.js';
 import { CPRED_ITEM_LISTS } from './inventory.js';
 import { merchantRowKey, type MerchantRowOverlays } from '../../merchants.js';
 import {
   CPRED_FABRICATION_IDS,
+  CPRED_MEDICINE_IDS,
   cpredFabricationProblem,
+  cpredMedicineProblem,
   readCpredFabrication,
+  readCpredMedicine,
   type CpredFabrication,
+  type CpredMedicine,
 } from './roleability.js';
+import { cpredLegacyPharmaPicks } from './pharma.js';
 
 type Obj = Record<string, unknown>;
 const isObj = (value: unknown): value is Obj =>
@@ -217,9 +222,30 @@ export interface CpredTemplateNpcExtras {
    * wieżyczka i dron zamiast ludzkiego pancerza. 0 — bez obudowy.
    */
   casing: number;
+  /**
+   * Punkty Medycyny Medyka (`system.medicine`, 28.11.2026, „Klinika
+   * weterynaryjna”) — jak `fabrication` u Technika: okno „Nowa postać” daje
+   * Rangę, ale nie rozdziela Chirurgii, Farmaceutyków i kriosystemów. Środki za
+   * punkty Farmaceutyków idą w kolejności tabeli (`cpredLegacyPharmaPicks`).
+   */
+  medicine: CpredMedicine;
+  /**
+   * PW na starcie (`system.hpCurrent`, 28.11) — ranny NPC wzorca (pacjent na
+   * stole operacyjnym). `null` — pełne PW; więcej niż maksimum przycina się
+   * w {@link cpredTemplateNpcFinish}.
+   */
+  hpCurrent: number | null;
+  /**
+   * Rany Krytyczne na starcie (`system.injuries`, 28.11) — każdy wpis
+   * z alternatywami id kompendium, jak broń. Serwer zamienia je na wiersze
+   * „nadane” (`namedCriticalInjuryRow`); nieznane idą do `missing`.
+   */
+  injuries: string[][];
 }
 
 const GEAR_NAME_MAX = 80;
+/** Najwyżej tyle Ran Krytycznych na starcie — więcej to już nie pacjent, a trup. */
+export const CPRED_TEMPLATE_INJURIES_MAX = 4;
 const GEAR_NOTES_MAX = 500;
 const GEAR_ROWS_MAX = 12;
 
@@ -251,7 +277,25 @@ export function readCpredTemplateNpcExtras(raw: unknown): CpredTemplateNpcExtras
         : 0,
     fabrication: readCpredFabrication(input.fabrication),
     casing: cpredCasingRow(typeof input.casing === 'number' ? input.casing : 0)?.sp ?? 0,
+    medicine: readCpredMedicine(input.medicine),
+    hpCurrent:
+      typeof input.hpCurrent === 'number' &&
+      Number.isInteger(input.hpCurrent) &&
+      input.hpCurrent >= 0
+        ? input.hpCurrent
+        : null,
+    injuries: Array.isArray(input.injuries)
+      ? input.injuries
+          .slice(0, CPRED_TEMPLATE_INJURIES_MAX)
+          .map(alternatives)
+          .filter((slot) => slot.length > 0)
+      : [],
   };
+}
+
+/** Wszystkie id ran, o które wzorzec NPC-a pyta kompendium — serwer sprawdza je naraz. */
+export function cpredTemplateInjuryIds(extras: CpredTemplateNpcExtras): string[] {
+  return extras.injuries.flat();
 }
 
 /**
@@ -263,6 +307,8 @@ export function cpredTemplateNpcFinish(
   sheet: CpredCharacterData,
   extras: CpredTemplateNpcExtras,
   nextRowId: () => string,
+  /** Rany z `extras.injuries` już zamienione przez serwer na wiersze karty. */
+  injuries: CpredCriticalInjuryRow[] = [],
 ): CpredCharacterData {
   const gear = extras.gear.map((row) => ({
     id: nextRowId(),
@@ -281,14 +327,20 @@ export function cpredTemplateNpcFinish(
       })
     : sheet.statBlock;
   const casing = cpredCasingRow(extras.casing);
-  return {
+  const medicine = Object.keys(extras.medicine).length > 0 ? extras.medicine : null;
+  const finished: CpredCharacterData = {
     ...sheet,
     ...(casing ? { armor: [casing, ...sheet.armor] } : {}),
     gear: [...sheet.gear, ...gear],
     statBlock,
     ...(extras.eddies > 0 ? { eddies: extras.eddies } : {}),
     ...(Object.keys(extras.fabrication).length > 0 ? { fabrication: extras.fabrication } : {}),
+    ...(medicine ? { medicine, pharmaPicks: cpredLegacyPharmaPicks(medicine.pharma ?? 0) } : {}),
+    ...(injuries.length > 0 ? { criticalInjuries: [...sheet.criticalInjuries, ...injuries] } : {}),
   };
+  // PW na końcu: maksimum liczy się z gotowej karty (statblok, pancerz bez wpływu).
+  if (extras.hpCurrent === null) return finished;
+  return { ...finished, hpCurrent: Math.min(extras.hpCurrent, cpredSheetHpMax(finished)) };
 }
 
 /* ───────────── NPC: asortyment sklepu (24.11, „Hacienda Malcolma”) ───────────── */
@@ -806,6 +858,44 @@ export function cpredTemplateProblems(template: SceneTemplate): string[] {
       if (!shape) problems.push(`${where}: zły przydział Twórcy`);
       else if (cpredFabricationProblem(readCpredFabrication(raw.fabrication), rank) !== null) {
         problems.push(`${where}: przydział Twórcy nie mieści się w Randze`);
+      }
+    }
+    if (raw.medicine !== undefined) {
+      const where = `figura ${figure.key ?? figure.name}`;
+      const known = (CPRED_MEDICINE_IDS as readonly string[]).includes.bind(CPRED_MEDICINE_IDS);
+      const shape =
+        isObj(raw.medicine) &&
+        Object.entries(raw.medicine).every(
+          ([id, points]) => known(id) && Number.isInteger(points) && (points as number) >= 0,
+        );
+      const rank = typeof raw.roleRank === 'number' ? raw.roleRank : null;
+      if (raw.roleId !== 'medtech') problems.push(`${where}: przydział Medycyny poza Medykiem`);
+      if (!shape) problems.push(`${where}: zły przydział Medycyny`);
+      else if (cpredMedicineProblem(readCpredMedicine(raw.medicine), rank) !== null) {
+        problems.push(`${where}: przydział Medycyny nie mieści się w Randze`);
+      }
+    }
+    if (raw.hpCurrent !== undefined) {
+      const where = `figura ${figure.key ?? figure.name}`;
+      const max = typeof raw.hpMax === 'number' ? raw.hpMax : null;
+      if (
+        typeof raw.hpCurrent !== 'number' ||
+        !Number.isInteger(raw.hpCurrent) ||
+        raw.hpCurrent < 0 ||
+        (max !== null && raw.hpCurrent > max)
+      ) {
+        problems.push(`${where}: PW na starcie poza 0–PW maks.`);
+      }
+    }
+    if (raw.injuries !== undefined) {
+      const where = `figura ${figure.key ?? figure.name}`;
+      const slots = Array.isArray(raw.injuries) ? raw.injuries : null;
+      if (
+        slots === null ||
+        slots.length > CPRED_TEMPLATE_INJURIES_MAX ||
+        slots.some((slot) => alternatives(slot).length === 0)
+      ) {
+        problems.push(`${where}: nieczytelne Rany Krytyczne`);
       }
     }
     if (raw.casing !== undefined) {

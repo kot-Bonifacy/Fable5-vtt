@@ -1,0 +1,1030 @@
+{
+  "schemaVersion": 1,
+  "name": "Klinika weterynaryjna",
+  "category": "examples",
+  "description": "Klinika weterynaryjna „Łapa i Chrom” w dzień leczy psy i koty, a po godzinach łata półświatek. Doktor Halina Wróbel, Medyk rangi 8, czeka w gabinecie, recepcjonistka Mira pilnuje depozytu broni, w poczekalni siedzi cywil, którego cyberpies leży w kojcu po zabiegu, a na stole operacyjnym nieprzytomny Kolec z Valentinos czeka, aż ktoś zapłaci za operację. Scena do leczenia drużyny: Ustabilizowanie, Rany Krytyczne, farmaceutyki, kriokomora, montaż chromu i terapia.",
+  "scene": {
+    "kind": "map",
+    "backgroundUrl": "/public/scenes/klinika-weterynaryjna/map.webp",
+    "backgroundWidth": 1024,
+    "backgroundHeight": 1536,
+    "width": 1024,
+    "height": 1536,
+    "gridSizePx": 64,
+    "gridOffsetX": 0,
+    "gridOffsetY": 0,
+    "gridVisible": true,
+    "gridPlayers": false,
+    "metersPerSquare": 2,
+    "visibility": "dynamic",
+    "dark": true,
+    "darkSightM": 4,
+    "explore": true,
+    "partySight": false,
+    "playerMove": "explore",
+    "ambience": "street",
+    "spawn": {
+      "x": 7.5,
+      "y": 22.5
+    }
+  },
+  "figures": [
+    {
+      "key": "wrobel",
+      "name": "Doktor Wróbel",
+      "x": 3,
+      "y": 9.5,
+      "facing": 90,
+      "disposition": "neutral",
+      "portrait": "41.webp",
+      "system": {
+        "roleId": "medtech",
+        "roleRank": 8,
+        "medicine": {
+          "surgery": 4,
+          "pharma": 2,
+          "cryo": 2
+        },
+        "stats": {
+          "int": 8,
+          "ref": 5,
+          "dex": 7,
+          "tech": 8,
+          "cool": 6,
+          "will": 6,
+          "luck": 5,
+          "move": 5,
+          "body": 5,
+          "emp": 6
+        },
+        "hpMax": 40,
+        "skills": {
+          "first-aid": 8,
+          "paramedic": 8,
+          "animal-handling": 8,
+          "cybertech": 6,
+          "science": 6,
+          "basic-tech": 4,
+          "education": 6,
+          "deduction": 5,
+          "human-perception": 6,
+          "conversation": 5,
+          "persuasion": 4,
+          "business": 5,
+          "trading": 4,
+          "streetwise": 5,
+          "local-expert": 5,
+          "concentration": 6,
+          "resist-torture-drugs": 4,
+          "perception": 6,
+          "evasion": 3,
+          "athletics": 2,
+          "brawling": 2
+        },
+        "weapons": [],
+        "armorBody": [],
+        "gear": [
+          {
+            "name": "Torba medyka",
+            "notes": "Skalpele, zszywacz, narkoza w aerozolu. Z tym robi Łatanie i Leczenie poza salą."
+          },
+          {
+            "name": "Zeszyt dłużników",
+            "notes": "Kto, ile i za co. Valentinos mają trzy strony, NCPD jedną — tę wyrwaną."
+          },
+          {
+            "name": "Pager z numerem Valentinos",
+            "notes": "Milczy od godziny. Bez potwierdzenia zapłaty nie operuje Kolca."
+          }
+        ],
+        "eddies": 2500
+      }
+    },
+    {
+      "key": "mira",
+      "name": "Mira",
+      "x": 12.5,
+      "y": 11.5,
+      "facing": 180,
+      "disposition": "neutral",
+      "portrait": "39.webp",
+      "system": {
+        "stats": {
+          "int": 6,
+          "ref": 5,
+          "dex": 5,
+          "tech": 5,
+          "cool": 7,
+          "will": 5,
+          "luck": 4,
+          "move": 6,
+          "body": 4,
+          "emp": 7
+        },
+        "hpMax": 35,
+        "skills": {
+          "first-aid": 5,
+          "animal-handling": 4,
+          "bureaucracy": 6,
+          "accounting": 5,
+          "business": 4,
+          "conversation": 6,
+          "human-perception": 7,
+          "persuasion": 5,
+          "streetwise": 6,
+          "local-expert": 6,
+          "perception": 6,
+          "evasion": 3,
+          "brawling": 2
+        },
+        "weapons": [],
+        "armorBody": [],
+        "gear": [
+          {
+            "name": "Słuchawka z linią do Valentinos",
+            "notes": "Dzwoni co kwadrans, nikt nie odbiera. Mira zaczyna się denerwować."
+          },
+          {
+            "name": "Kwity depozytu",
+            "notes": "Numerek za każdą sztukę broni. Kolec ma numer 7 — ciężki pistolet i nóż."
+          }
+        ],
+        "eddies": 200
+      }
+    },
+    {
+      "key": "grzyb",
+      "name": "Tadeusz Grzyb",
+      "x": 11.5,
+      "y": 16.9,
+      "facing": 180,
+      "disposition": "neutral",
+      "portrait": "25.webp",
+      "system": {
+        "stats": {
+          "int": 5,
+          "ref": 4,
+          "dex": 4,
+          "tech": 6,
+          "cool": 4,
+          "will": 6,
+          "luck": 5,
+          "move": 4,
+          "body": 5,
+          "emp": 7
+        },
+        "hpMax": 40,
+        "skills": {
+          "animal-handling": 6,
+          "basic-tech": 5,
+          "conversation": 5,
+          "local-expert": 7,
+          "education": 4,
+          "perception": 5,
+          "evasion": 2,
+          "brawling": 2,
+          "athletics": 2
+        },
+        "weapons": [],
+        "armorBody": [],
+        "gear": [
+          {
+            "name": "Smycz z chipem",
+            "notes": "Chip Bruna — cyberpsa, który leży w kojcu po wymianie optyki."
+          },
+          {
+            "name": "Karta pacjenta: Bruno",
+            "notes": "Owczarek, cyberoptyka lewa, „kontrola za tydzień”. Rachunek: 600 ed, zapłacony."
+          }
+        ],
+        "eddies": 400
+      }
+    },
+    {
+      "key": "kolec",
+      "name": "Kolec",
+      "x": 8.5,
+      "y": 5,
+      "facing": 0,
+      "disposition": "neutral",
+      "portrait": "24.webp",
+      "statuses": [
+        "unconscious"
+      ],
+      "system": {
+        "stats": {
+          "int": 4,
+          "ref": 7,
+          "dex": 6,
+          "tech": 3,
+          "cool": 6,
+          "will": 5,
+          "luck": 3,
+          "move": 6,
+          "body": 7,
+          "emp": 3
+        },
+        "hpMax": 40,
+        "hpCurrent": 6,
+        "injuries": [
+          "injury.body-zapadniete-pluco",
+          "injury.body-cialo-obce"
+        ],
+        "skills": {
+          "handgun": 6,
+          "brawling": 5,
+          "melee-weapon": 5,
+          "evasion": 4,
+          "athletics": 5,
+          "streetwise": 5,
+          "perception": 4,
+          "interrogation": 4
+        },
+        "weapons": [],
+        "armorBody": [],
+        "gear": [
+          {
+            "name": "Opatrunek uciskowy",
+            "notes": "Założony przez kumpli w aucie. Przesiąknięty."
+          },
+          {
+            "name": "Złoty łańcuch z sercem",
+            "notes": "Znak Valentinos. Wart z 300 ed, ale kto go zdejmie, ten ma wroga."
+          }
+        ],
+        "eddies": 150
+      }
+    }
+  ],
+  "walls": [
+    {
+      "points": [
+        [
+          0.55,
+          0.6
+        ],
+        [
+          15.3,
+          0.6
+        ],
+        [
+          15.3,
+          20.3
+        ],
+        [
+          14.6,
+          21
+        ],
+        [
+          8.25,
+          21
+        ]
+      ]
+    },
+    {
+      "kind": "door",
+      "key": "drzwi-wejscie",
+      "points": [
+        [
+          8.25,
+          21
+        ],
+        [
+          6.65,
+          21
+        ]
+      ],
+      "open": false,
+      "playerToggle": true,
+      "lockRule": {
+        "dv": 13,
+        "skills": [
+          "pick-lock",
+          "electronics-security"
+        ]
+      }
+    },
+    {
+      "points": [
+        [
+          6.65,
+          21
+        ],
+        [
+          1.2,
+          21
+        ],
+        [
+          0.55,
+          20.3
+        ],
+        [
+          0.55,
+          0.6
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          5.72,
+          0.6
+        ],
+        [
+          5.72,
+          3.9
+        ]
+      ]
+    },
+    {
+      "kind": "door",
+      "key": "drzwi-laboratorium",
+      "points": [
+        [
+          5.72,
+          3.9
+        ],
+        [
+          5.72,
+          5.4
+        ]
+      ],
+      "open": false,
+      "playerToggle": true,
+      "locked": true,
+      "lockRule": {
+        "dv": 15,
+        "skills": [
+          "pick-lock",
+          "electronics-security"
+        ]
+      }
+    },
+    {
+      "points": [
+        [
+          5.72,
+          5.4
+        ],
+        [
+          5.72,
+          7.5
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          0.55,
+          7.5
+        ],
+        [
+          5.72,
+          7.5
+        ],
+        [
+          5.72,
+          7.75
+        ],
+        [
+          8.5,
+          7.75
+        ],
+        [
+          8.5,
+          7.95
+        ]
+      ]
+    },
+    {
+      "kind": "door",
+      "key": "drzwi-sala",
+      "points": [
+        [
+          8.5,
+          7.95
+        ],
+        [
+          10.4,
+          7.95
+        ]
+      ],
+      "open": false,
+      "playerToggle": true
+    },
+    {
+      "points": [
+        [
+          10.4,
+          7.95
+        ],
+        [
+          15.3,
+          7.95
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          8.5,
+          7.95
+        ],
+        [
+          8.5,
+          9.1
+        ]
+      ]
+    },
+    {
+      "kind": "window",
+      "points": [
+        [
+          11.85,
+          0.6
+        ],
+        [
+          11.85,
+          3.5
+        ]
+      ],
+      "open": false,
+      "playerToggle": false
+    },
+    {
+      "kind": "door",
+      "key": "drzwi-kojce",
+      "points": [
+        [
+          11.85,
+          3.5
+        ],
+        [
+          11.85,
+          5.45
+        ]
+      ],
+      "open": false,
+      "playerToggle": true
+    },
+    {
+      "kind": "window",
+      "points": [
+        [
+          11.85,
+          5.45
+        ],
+        [
+          11.85,
+          7.95
+        ]
+      ],
+      "open": false,
+      "playerToggle": false
+    },
+    {
+      "kind": "barrier",
+      "points": [
+        [
+          12.85,
+          1.6
+        ],
+        [
+          12.85,
+          7.6
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          5.75,
+          7.5
+        ],
+        [
+          5.75,
+          8.9
+        ]
+      ]
+    },
+    {
+      "kind": "door",
+      "key": "drzwi-gabinet",
+      "points": [
+        [
+          5.75,
+          8.9
+        ],
+        [
+          5.75,
+          10.5
+        ]
+      ],
+      "open": false,
+      "playerToggle": true
+    },
+    {
+      "points": [
+        [
+          5.75,
+          10.5
+        ],
+        [
+          5.75,
+          13.4
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          0.55,
+          13.1
+        ],
+        [
+          5.75,
+          13.1
+        ]
+      ]
+    },
+    {
+      "kind": "door",
+      "key": "drzwi-sterylizatornia",
+      "points": [
+        [
+          5.75,
+          13.4
+        ],
+        [
+          5.75,
+          14.8
+        ]
+      ],
+      "open": false,
+      "playerToggle": true
+    },
+    {
+      "points": [
+        [
+          5.75,
+          14.8
+        ],
+        [
+          5.75,
+          17.3
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          0.55,
+          15.1
+        ],
+        [
+          5.75,
+          15.1
+        ]
+      ]
+    },
+    {
+      "kind": "door",
+      "key": "drzwi-magazyn",
+      "points": [
+        [
+          5.75,
+          17.3
+        ],
+        [
+          5.75,
+          19
+        ]
+      ],
+      "open": false,
+      "playerToggle": true,
+      "locked": true,
+      "lockRule": {
+        "dv": 13,
+        "skills": [
+          "pick-lock",
+          "electronics-security"
+        ]
+      }
+    },
+    {
+      "points": [
+        [
+          5.75,
+          19
+        ],
+        [
+          5.75,
+          21
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          8.5,
+          15.2
+        ],
+        [
+          15.3,
+          15.2
+        ]
+      ]
+    },
+    {
+      "kind": "barrier",
+      "points": [
+        [
+          9.15,
+          10.4
+        ],
+        [
+          9.15,
+          11.7
+        ],
+        [
+          10.6,
+          13.3
+        ],
+        [
+          13.95,
+          13.3
+        ],
+        [
+          13.95,
+          12.1
+        ]
+      ]
+    }
+  ],
+  "covers": [
+    {
+      "name": "Lada recepcji",
+      "x": 10.4,
+      "y": 12.15,
+      "width": 3.55,
+      "height": 1.15,
+      "hp": 30
+    },
+    {
+      "name": "Lada recepcji — skos",
+      "x": 9.15,
+      "y": 10.4,
+      "width": 1,
+      "height": 1.6,
+      "hp": 30
+    },
+    {
+      "name": "Stół operacyjny",
+      "x": 7.3,
+      "y": 4.4,
+      "width": 2.6,
+      "height": 1.2,
+      "hp": 30
+    },
+    {
+      "name": "Stół zabiegowy",
+      "x": 1.7,
+      "y": 10.3,
+      "width": 2.6,
+      "height": 1.2,
+      "hp": 25
+    },
+    {
+      "name": "Kanapa",
+      "x": 9.1,
+      "y": 16.3,
+      "width": 3.6,
+      "height": 1.35,
+      "hp": 20
+    },
+    {
+      "name": "Stolik",
+      "x": 9.95,
+      "y": 18.15,
+      "width": 2,
+      "height": 1.05,
+      "hp": 15
+    },
+    {
+      "name": "Kriokomora",
+      "x": 1.25,
+      "y": 16,
+      "width": 1,
+      "height": 2.25,
+      "hp": 40
+    }
+  ],
+  "lights": [
+    {
+      "x": 2.5,
+      "y": 3.5,
+      "brightM": 2,
+      "dimM": 6,
+      "color": "#bfefff"
+    },
+    {
+      "x": 2.4,
+      "y": 4.4,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#3ff0ff"
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "brightM": 4,
+      "dimM": 8,
+      "color": "#f2f8ff"
+    },
+    {
+      "x": 11,
+      "y": 3.6,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#3ff0ff"
+    },
+    {
+      "x": 14,
+      "y": 3,
+      "brightM": 2,
+      "dimM": 5,
+      "color": "#9fd8ff"
+    },
+    {
+      "x": 15,
+      "y": 4.5,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#ff4fd8"
+    },
+    {
+      "x": 3.6,
+      "y": 8.6,
+      "brightM": 2,
+      "dimM": 5,
+      "color": "#3ff0ff"
+    },
+    {
+      "x": 3,
+      "y": 10.9,
+      "brightM": 2,
+      "dimM": 5,
+      "color": "#bfefff"
+    },
+    {
+      "x": 2.5,
+      "y": 14,
+      "brightM": 1,
+      "dimM": 4,
+      "color": "#9fe8ff"
+    },
+    {
+      "x": 1.75,
+      "y": 17.1,
+      "brightM": 2,
+      "dimM": 5,
+      "color": "#3fd8ff"
+    },
+    {
+      "x": 3.5,
+      "y": 16.4,
+      "brightM": 1,
+      "dimM": 4,
+      "color": "#bfefff"
+    },
+    {
+      "x": 7,
+      "y": 9.5,
+      "brightM": 2,
+      "dimM": 5,
+      "color": "#cfe0ff"
+    },
+    {
+      "x": 7,
+      "y": 14,
+      "brightM": 2,
+      "dimM": 5,
+      "color": "#cfe0ff"
+    },
+    {
+      "x": 7,
+      "y": 18.5,
+      "brightM": 2,
+      "dimM": 5,
+      "color": "#cfe0ff"
+    },
+    {
+      "x": 11.8,
+      "y": 13.6,
+      "brightM": 2,
+      "dimM": 6,
+      "color": "#ff4fd8"
+    },
+    {
+      "x": 11.5,
+      "y": 11,
+      "brightM": 2,
+      "dimM": 5,
+      "color": "#9fd8ff"
+    },
+    {
+      "x": 14.6,
+      "y": 9.7,
+      "brightM": 1,
+      "dimM": 4,
+      "color": "#3ff0ff"
+    },
+    {
+      "x": 14.8,
+      "y": 18.5,
+      "brightM": 2,
+      "dimM": 6,
+      "color": "#ff6fe0"
+    },
+    {
+      "x": 11,
+      "y": 18.6,
+      "brightM": 2,
+      "dimM": 5,
+      "color": "#e8f0ff"
+    },
+    {
+      "x": 7.45,
+      "y": 21.6,
+      "brightM": 1,
+      "dimM": 4,
+      "color": "#ff4fd8"
+    },
+    {
+      "x": 1.5,
+      "y": 22.2,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#3f7fff"
+    },
+    {
+      "x": 5.4,
+      "y": 22.2,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#3ff0ff"
+    },
+    {
+      "x": 9.6,
+      "y": 22.2,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#3ff0ff"
+    },
+    {
+      "x": 12,
+      "y": 22,
+      "brightM": 1,
+      "dimM": 4,
+      "color": "#3ff0ff"
+    }
+  ],
+  "containers": [
+    {
+      "key": "depozyt",
+      "name": "Depozyt broni",
+      "x": 11,
+      "y": 10.9,
+      "preset": "chest",
+      "hidden": false,
+      "system": {
+        "lock": "locked",
+        "dv": 15,
+        "skills": [
+          "pick-lock",
+          "electronics-security"
+        ],
+        "keyHolder": "mira",
+        "items": [
+          {
+            "ids": [
+              "weapon.heavy-pistol",
+              "weapon.zgrzyt-9"
+            ]
+          },
+          {
+            "ids": [
+              "weapon.light-melee",
+              "weapon.szpon"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "szafa-leki",
+      "name": "Szafa z lekami",
+      "x": 4.9,
+      "y": 16.6,
+      "preset": "stash",
+      "hidden": false,
+      "system": {
+        "lock": "locked",
+        "dv": 13,
+        "skills": [
+          "pick-lock",
+          "electronics-security"
+        ],
+        "keyHolder": "wrobel",
+        "items": [
+          {
+            "ids": [
+              "gear.antybiotyk"
+            ],
+            "qty": 3
+          },
+          {
+            "ids": [
+              "gear.turbo-uzdrawiacz"
+            ],
+            "qty": 2
+          },
+          {
+            "ids": [
+              "gear.stym"
+            ],
+            "qty": 2
+          },
+          {
+            "ids": [
+              "gear.dynadetoks"
+            ],
+            "qty": 1
+          },
+          {
+            "ids": [
+              "gear.torba-medyka",
+              "gear.apteczka-polowa"
+            ]
+          },
+          {
+            "ids": [
+              "gear.skaner-medyczny",
+              "gear.apteczka-polowa"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [
+    {
+      "x": 7.5,
+      "y": 23.4,
+      "icon": "📌",
+      "text": "KLINIKA „ŁAPA I CHROM” — o co chodzi\n\nW dzień zwykła weterynaria: szczepienia, cyberoptyka dla psów, kojce z kotami. Po godzinach — gabinet dla półświatka. Doktor Wróbel łata postrzały, wyjmuje kule i wszczepia chrom bez pytań i bez papierów. Płacą jej wszystkie gangi dzielnicy, więc klinika jest strefą neutralną: tu się nie strzela, broń zostaje w depozycie u Miry.\n\nStan na wejście drużyny:\n• Doktor Wróbel czeka w gabinecie na następnego pacjenta (drużynę albo pana Grzyba po wynik).\n• Mira na recepcji co kwadrans dzwoni do Valentinos — nikt nie odbiera.\n• Tadeusz Grzyb w poczekalni czeka, aż jego cyberpies Bruno obudzi się po zabiegu. Nie ma broni i nie wie, kogo tu leczą nocą.\n• Kolec z Valentinos leży nieprzytomny na stole operacyjnym: kula w klatce piersiowej, zapadnięte płuco, 6 PW. Dostał narkozę i opatrunek. Doktor nie zoperuje go, dopóki gang nie potwierdzi zapłaty.\n\nWszystkie figury są Neutralne, klinika nie ma automatów ani Sieci — wejście drużyny nie zakłada walki. Bez obrony: strzelanina tutaj oznacza wojnę ze wszystkimi gangami, które z kliniki korzystają."
+    },
+    {
+      "x": 13.5,
+      "y": 14.4,
+      "icon": "💰",
+      "text": "USŁUGI I CENY\n\nLeczenie ran (Ustabilizowanie, Łatanie i Leczenie Ran Krytycznych, Chirurgia): płaci się za najtrudniejszy zabieg — cena wg PT, jak za szpital (s. 225); reszta zabiegów w cenie. Nocleg na łóżku w sterylizatorni — jak noc w szpitalu. Do etapu 66h2 MG rozlicza ręcznie: Testy z karty Doktor Wróbel, ed przez okno „Wymiana”.\n\nMontaż chromu: okno montażu w Kompendium gracza, miejsce „Klinika” (PT 15), operuje „ripperdoc MG” z liczbą TECH + Chirurgia Doktor Wróbel (8 + 8 = 16).\n\nTerapia Człowieczeństwa i odwyk: tydzień terapii z karty postaci — Test Technologii Medycznej rzuca MG za Doktor Wróbel.\n\nKriokomora w magazynie: zarejestrowany kriozbiornik kliniki (Doktor ma Obsługę kriosystemów 2 i kriopompę). Pacjent, którego nie da się dziś uratować, czeka tu w zamrożeniu.\n\nStali klienci z półświatka płacą czasem przysługą zamiast ed — to już rozmowa, nie mechanika."
+    },
+    {
+      "x": 2.5,
+      "y": 12.4,
+      "icon": "💬",
+      "text": "DOKTOR HALINA WRÓBEL — Medyk, Ranga 8\n\nMedycyna: Chirurgia 4 (poziom 8), Farmaceutyki 2 (Antybiotyk, Dynadetoks), Obsługa kriosystemów 2. Pierwsza pomoc 8, Ratownictwo medyczne 8, Opieka nad zwierzętami 8, Cybertechnika 6. Bez broni i pancerza: w klinice ją chroni to, że każdy gang jej potrzebuje.\n\nKiedyś chirurg urazowy w szpitalu korporacyjnym, wyrzucona za leczenie „nie tych” pacjentów. Mówi do ludzi jak do zwierząt: spokojnie, krótko, bez złudzeń. Zwierzęta lubi bardziej.\n\nKwestie:\n• „Pies przynajmniej nie kłamie, gdzie go boli.”\n• „Najpierw zapłata, potem skalpel. Kolec wie, Valentinos wiedzą.”\n• „Chrom? Mogę. Pytanie, ile z ciebie zostanie, kiedy skończę.”"
+    },
+    {
+      "x": 14.5,
+      "y": 11,
+      "icon": "💬",
+      "text": "MIRA — recepcja i depozyt\n\nZapisuje, przyjmuje płatności i pilnuje zasady domu: broń zostaje w depozycie (skrzynia za ladą, PT 15, klucz u Miry), w zamian numerek. Kto nie odda, nie wejdzie dalej niż do poczekalni — a jeśli wejdzie, Mira wzywa „znajomych” z gangów.\n\nW depozycie: ciężki pistolet i nóż Kolca (numerek 7).\n\nMa Pierwszą pomoc 5 — w razie czego ustabilizuje lekko rannego. Ludzi czyta dobrze (Ludzka percepcja 7). Lubi napiwki i plotki: za 50 ed powie, kto ostatnio był leczony z ran od noża, a kto od kul."
+    },
+    {
+      "x": 13.5,
+      "y": 19.6,
+      "icon": "💬",
+      "text": "TADEUSZ GRZYB — cywil w poczekalni\n\nEmerytowany elektryk, wdowiec. Jego owczarek Bruno dostał nową lewą cyberoptykę i śpi w kojcu obok kotów. Grzyb czeka, aż Bruno się obudzi. Bez broni, bez chromu, bez pojęcia, czym klinika zajmuje się nocą — Kolca wnieśli przez recepcję owiniętego w koc i Grzyb myśli, że to pies po wypadku.\n\nŚwiadek: jeśli przy nim zrobi się gorąco, zadzwoni na NCPD. Rozmowny, lubi opowiadać o psie; zna dzielnicę (Znajomość okolicy 7) i widział auto, które przywiozło Kolca — czarny pickup z rozbitą szybą."
+    },
+    {
+      "x": 9,
+      "y": 6.6,
+      "icon": "💀",
+      "text": "KOLEC — pacjent na stole\n\nValentinos, postrzelony godzinę temu na Heywood. Nieprzytomny (narkoza), 6 / 40 PW — Poważnie Ranny, nieustabilizowany. Rany Krytyczne na karcie: Zapadnięte płuco (leczy tylko Chirurgia) i Ciało obce — kula pod żebrami (Łatanie usuwa ją trwale).\n\nGotowy pacjent do sprawdzenia leczenia: Medyk drużyny może go ustabilizować, załatać kulę albo zoperować płuco, zanim zrobi to Doktor. Za darmo nikt tego nie robi — Valentinos zapłacą (albo nie).\n\nPo przebudzeniu: wdzięczny albo wściekły, zależnie od tego, kto mu grzebał w płucach. Ma 150 ed i złoty łańcuch z sercem."
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "icon": "🔑",
+      "text": "ZAPLECZE\n\n• Laboratorium (drzwi z sali, PT 15) — tu Doktor robi Antybiotyk i Dynadetoks. Mała kriokapsuła z kotem „do badań”.\n• Sala operacyjna — stół, lampa, monitory. Drzwi z recepcji otwarte w godzinach przyjęć.\n• Kojce (szklana ściana z drzwiami od sali) — trzy koty i Bruno, cyberpies pana Grzyba.\n• Gabinet — stół zabiegowy, ekran z EKG psa. Tu Doktor przyjmuje.\n• Sterylizatornia — autoklawy, blaty, łóżko polowe dla pacjenta na noc.\n• Magazyn leków (PT 13) — kriokomora kliniki i szafa z lekami (PT 13, klucz u Doktor): 3 Antybiotyki, 2 Turbo uzdrawiacze, 2 Stymy, Dynadetoks, torba medyka i skaner medyczny."
+    },
+    {
+      "x": 2.5,
+      "y": 19.8,
+      "icon": "❓",
+      "text": "HAKI NA ZLECENIA\n\n• Valentinos nie odbierają, bo w nocy stracili połowę ekipy. Doktor zoperuje Kolca na kredyt, jeśli drużyna dowiezie od gangu zapłatę — albo wiadomość, że płacić nie ma kto.\n• Ktoś przyjdzie dokończyć robotę: ludzie, którzy postrzelili Kolca, wiedzą, gdzie się leczy. Strefa neutralna działa, dopóki ktoś jej nie złamie.\n• Doktor potrzebuje dostawy kriopłynu i krwi syntetycznej z rozbitego transportu Biotechniki. Płaci leczeniem.\n• Pan Grzyb widział pickup, który przywiózł Kolca, i numer rejestracyjny. Sprzeda go temu, kto obieca, że psu nic się nie stanie."
+    }
+  ]
+}

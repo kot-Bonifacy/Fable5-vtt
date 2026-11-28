@@ -1059,3 +1059,91 @@ describe('25.11: „Sklep Piotrówny” — Technik R10 z Twórcą, sklep z bron
     expect(sync.notes).toEqual([]);
   });
 });
+
+describe('28.11: „Klinika weterynaryjna” — Medyk R8, ranny pacjent na stole, depozyt broni', () => {
+  it('staje na próbce: Doktor z przydziałem Medycyny, Kolec ranny i nieprzytomny, bez Sieci i obrony', async () => {
+    // Próbka z repo nie ma Ran Krytycznych — jedną wpisuje MG kampanii (wymyślona
+    // treść testu), druga musi trafić do braków, a nie zniknąć po cichu.
+    await built.prisma.compendiumEntry.create({
+      data: {
+        campaignId,
+        slug: 'injury.body-cialo-obce',
+        category: 'criticalInjury',
+        data: JSON.stringify({
+          id: 'injury.body-cialo-obce',
+          category: 'criticalInjury',
+          name: 'Kula w boku (test)',
+          description: 'Opis wymyślony na potrzeby testu.',
+          cost: null,
+          table: 'body',
+          roll: 7,
+          quickFix: 'Pierwsza pomoc PT 13',
+          treatment: 'Łatanie trwale usuwa Efekt tej Rany.',
+        }),
+      },
+    });
+    const gm = await connect(gmCookie);
+    const result = data(
+      await emitAck<SceneTemplateCreateResult>(gm, 'scene:from-template', {
+        templateId: 'klinika-weterynaryjna',
+      }),
+      'from-template',
+    );
+    // Farmaceutyki dokłada serwer tylko obok danych z podręcznika (`loadCompendium`),
+    // więc na próbce szafa z lekami zostaje z zamiennikami — leki sprawdza E2E.
+    expect([...result.missing].sort()).toEqual([
+      'gear.antybiotyk',
+      'gear.dynadetoks',
+      'gear.stym',
+      'gear.turbo-uzdrawiacz',
+      'injury.body-zapadniete-pluco',
+    ]);
+    const sceneId = result.sceneId;
+
+    const tokens = await built.prisma.token.findMany({
+      where: { sceneId },
+      include: { character: true },
+    });
+    const sheetOf = (name: string) =>
+      JSON.parse(
+        tokens.find((token) => token.name === name)!.character!.data,
+      ) as CpredCharacterData;
+
+    // Medyk R8: przydział Medycyny na karcie, środki Farmaceutyków z tabeli.
+    const wrobel = sheetOf('Doktor Wróbel');
+    expect(wrobel).toMatchObject({ roleId: 'medtech', roleAbilityRank: 8 });
+    expect(wrobel.medicine).toEqual({ surgery: 4, pharma: 2, cryo: 2 });
+    expect(wrobel.pharmaPicks).toEqual(['pharma.antybiotyk', 'pharma.dynadetoks']);
+
+    // Pacjent: 6 PW, nieprzytomny, nieustabilizowany, z raną „nadaną” z wpisu kampanii.
+    const kolec = sheetOf('Kolec');
+    expect(kolec.hpCurrent).toBe(6);
+    expect(kolec.recovery.stabilized).toBeFalsy();
+    expect(kolec.criticalInjuries).toEqual([
+      expect.objectContaining({
+        id: 'injury.body-cialo-obce',
+        name: 'Kula w boku (test)',
+        assigned: true,
+        treatment: 'Łatanie trwale usuwa Efekt tej Rany.',
+      }),
+    ]);
+    expect(kolec.criticalInjuries[0]!.rolled).toBeUndefined();
+    const kolecToken = tokens.find((token) => token.name === 'Kolec')!;
+    expect(JSON.parse(kolecToken.statuses)).toEqual(['unconscious']);
+
+    // Bez obrony: żadnej Sieci, gniazd ani stref; depozyt i szafa zamknięte, klucze u obsady.
+    expect(await built.prisma.netAccessPoint.count({ where: { sceneId } })).toBe(0);
+    expect(await built.prisma.defenseZone.count({ where: { sceneId } })).toBe(0);
+    expect(sheetOf('Depozyt broni').weapons).toHaveLength(2);
+    expect(sheetOf('Szafa z lekami').gear.map((row) => row.name)).toEqual([
+      'Apteczka polowa',
+      'Apteczka polowa',
+    ]);
+    expect(sheetOf('Mira').gear.some((row) => row.name.includes('Depozyt broni'))).toBe(true);
+    expect(wrobel.gear.some((row) => row.name.includes('Szafa z lekami'))).toBe(true);
+
+    const walls = await built.prisma.wall.findMany({ where: { sceneId } });
+    expect(walls.filter((wall) => wall.locked)).toHaveLength(2);
+    expect(walls.filter((wall) => wall.kind === 'window')).toHaveLength(2);
+  });
+});

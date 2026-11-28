@@ -23,7 +23,9 @@ import {
   cpredTemplateNpcFinish,
   cpredTemplateNpcInput,
   cpredTemplateVehicleStats,
+  isCriticalInjuryEntry,
   isNetDefenseEntry,
+  namedCriticalInjuryRow,
   isVehicleEntry,
   mergeCharacterData,
   netDifficultyDv,
@@ -44,6 +46,7 @@ import {
   vehicleSeatCentre,
   type CompendiumEntry,
   type CpredCharacterData,
+  type CpredCriticalInjuryRow,
   type CpredTemplatePlacedFigure,
   type PurchasedRow,
 } from '@vtt/shared';
@@ -181,7 +184,22 @@ export async function instantiateSceneTemplate(
     lacking.forEach((id) => missing.add(id));
     const sheet = await npcSheetFrom(deps, campaignId, input);
     const extras = readCpredTemplateNpcExtras(template.figures[index]!.system);
-    sheets.push(cpredTemplateNpcFinish(sheet, extras, nextRowId));
+    // Rany na starcie (28.11, pacjent kliniki): pierwsza znana alternatywa jako
+    // rana „nadana” — tą samą funkcją co „Nadaj ranę” MG; nieznana do `missing`.
+    const injuries: CpredCriticalInjuryRow[] = [];
+    for (const slot of extras.injuries) {
+      let row: CpredCriticalInjuryRow | null = null;
+      for (const id of slot) {
+        const entry = await campaignEntry(deps, campaignId, id);
+        if (entry && isCriticalInjuryEntry(entry)) {
+          row = namedCriticalInjuryRow(entry);
+          break;
+        }
+      }
+      if (row) injuries.push(row);
+      else missing.add(slot[0]!);
+    }
+    sheets.push(cpredTemplateNpcFinish(sheet, extras, nextRowId, injuries));
   }
 
   // Sieć: Programy LOD-u sprawdza się przed transakcją jak broń NPC-ów.
