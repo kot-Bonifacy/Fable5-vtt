@@ -110,8 +110,16 @@ który najpierw przejmie Sieć, przejdzie korytarzem suchą stopą, a wieżyczk�
 | Lampka nad ladą baru           | x13,5 / y9,5  | 1 / 3 m            | `#ffd9a0` — tu stoi Bury                         |
 | Ekrany monitoringu             | x18 / y7      | 1 / 3 m            | `#9fd8ff` — sylwetka Małego widoczna od drzwi    |
 | **Lampa w gabinecie**          | x24,5 / y7,5  | 3 / 6 m            | `#ffd9a0` — Kucharz liczy pieniądze przy świetle |
+| Nocne światło sali (północ)    | x8 / y5       | 3 / 12 m           | `#ffd9a0` — dodane 28.11                         |
+| Nocne światło sali (południe)  | x6 / y13,5    | 3 / 12 m           | `#ffd9a0` — dodane 28.11                         |
+| Akwarium                       | x16,6 / y2,3  | 2 / 8 m            | `#22d3ee` — dodane 28.11                         |
+| Przedsionek                    | x24 / y3,5    | 2 / 8 m            | `#ffd9a0` — dodane 28.11                         |
+| Kuchnia (świetlówka nocna)     | x20,5 / y13,5 | 3 / 10 m           | `#e8f4ff` — dodane 28.11                         |
+| Znak wyjścia w korytarzu       | x19,5 / y11   | 1 / 5 m            | `#a3e635` — dodane 28.11                         |
 
-Kuchnia, korytarz i większość sali zostają ciemne. Latarka figury działa jak w Fabryce.
+Do 28.11 kuchnia, korytarz i większość sali zostawały ciemne; MG uznał, że gracze we wnętrzu
+widzą za blisko (4 m), więc sala, przedsionek, kuchnia i korytarz dostały nocne światło.
+Zaplecze, toalety i taras zostają ciemne. Latarka figury działa jak w Fabryce.
 
 ## Drzwi i zamki
 

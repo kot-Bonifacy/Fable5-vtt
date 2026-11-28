@@ -608,7 +608,8 @@ describe('wzorce map w data/public/scenes (etap 66b)', () => {
     const cameras = template.figures.filter((figure) => figure.glyph === 'camera');
     expect(cameras).toHaveLength(5);
     expect(cameras.every((figure) => figure.hidden && figure.disposition === 'neutral')).toBe(true);
-    expect(template.lights).toHaveLength(5);
+    // 28.11: nocne oświetlenie sali, przedsionka, kuchni i korytarza (zlecenie MG).
+    expect(template.lights).toHaveLength(11);
     expect(template.zones).toEqual([
       expect.objectContaining({ key: 'podloga', hidden: true, armed: true, x: 22, y: 10 }),
       // 70f: obszar straży wieżyczki to cały gabinet.

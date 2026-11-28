@@ -740,7 +740,7 @@ describe('etap 66e: „Po zamknięciu” — światła, zamki, strefa w Sieci, p
     expect(locked.map((wall) => (JSON.parse(wall.lockRule!) as { dv: number }).dv).sort()).toEqual([
       13, 13, 15, 17,
     ]);
-    expect(await built.prisma.mapLight.count({ where: { sceneId } })).toBe(5);
+    expect(await built.prisma.mapLight.count({ where: { sceneId } })).toBe(11);
     expect(await built.prisma.cover.count({ where: { sceneId } })).toBe(6);
 
     const tokens = await built.prisma.token.findMany({
