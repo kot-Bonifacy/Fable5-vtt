@@ -200,6 +200,7 @@ import {
   type TokenPlacement,
 } from '../stores/mapToolStore.js';
 import { TokenContextMenu } from './TokenContextMenu.js';
+import { ClinicWindow } from './ClinicWindow.js';
 import { SightingWindow } from './SightingWindow.js';
 import { ExchangeDock } from './exchange/ExchangeDock.js';
 import { openExchangeAtToken } from './exchange/open.js';
@@ -3032,6 +3033,7 @@ export function MapArea() {
       <SceneObjectCard onDelete={(ref) => void removeSceneObject(ref)} />
       {menu && <TokenContextMenu menu={menu} onClose={() => setMenu(null)} />}
       <SightingWindow />
+      <ClinicWindow />
     </section>
   );
 }

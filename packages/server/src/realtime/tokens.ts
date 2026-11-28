@@ -207,6 +207,8 @@ export function toTokenView(
   // Pojemnik (46b): stan zamka jedzie do wszystkich, a pasek PW nie jedzie
   // nikomu — skrzynia nie jest ranna, a jej domyślne Cechy nic nie znaczą.
   if (linked?.container) view.container = linked.container;
+  // Płatne leczenie (66h2) jedzie do wszystkich: gracz otwiera je z menu figury.
+  if (linked && !linked.container) view.clinic = linked.clinic;
   // A link to a deleted/unreadable sheet falls back to the token's own HP.
   const hp: TokenHp | null = linked
     ? linked.container

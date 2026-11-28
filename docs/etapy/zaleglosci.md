@@ -6,6 +6,12 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**28.11.2026 — `net-cameras.test.ts` migocze w pełnej suicie serwera (`NET_HACK_FAILED`).**
+„po Kontroli netrunner widzi przez kamerę…” rzuca Kontrolę bez `VTT_DICE_SCRIPT` i ponawia do 6
+razy, a po nieudanej próbie serwer odmawia kolejnej (`NET_HACK_FAILED`, reguła „jedna próba”) —
+pięć testów pliku pada łańcuchem. Osobno 3/3 zielone; wyszło w sesji 66h2, kod 66h2 tego nie
+dotyka. Do przepisania na skrypt kości (jak `chase-obstacles.test.ts`).
+
 **28.11.2026 — śrut po zasadzie domowej: oględziny w przeglądarce i kompendium na VPS.**
 (1) Karty ataku śrutem (wiersz „PT N · chybiony”, werdykt stożka, „Unik” zamiast „Odskok”)
 i węższego stożka na mapie (30°, 25 m) nie oglądano w przeglądarce — tylko testy jednostkowe

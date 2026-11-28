@@ -4009,6 +4009,27 @@ function GearTab({ character, data, saveData }: TabProps & { character: Characte
       </div>
       {/* Etap 46a: karta NPC-a bywa sklepem — ustawienia ma wyłącznie MG. */}
       {isGm && character.ownerId === null && <MerchantSection characterId={character.id} />}
+      {/* Etap 66h2: karta NPC-a bywa lekarzem kliniki (płatne leczenie, s. 225). */}
+      {isGm && character.ownerId === null && !data.container && (
+        <div className="cp-panel cp-shop">
+          <div className="cp-field cp-field--notch cp-shop-head">
+            <span className="cp-label">Leczenie</span>
+            <label
+              className="cp-shop-toggle"
+              title="Gracz przy tej figurze otwiera „🩺 Leczenie…”: płaci z góry wg najwyższego PT zabiegów (s. 225), a Testy rzuca serwer z tej karty"
+            >
+              <input
+                type="checkbox"
+                checked={data.medicalService === true}
+                onChange={(event) =>
+                  saveData({ medicalService: event.target.checked }, 'medicalService')
+                }
+              />
+              Przyjmuje pacjentów
+            </label>
+          </div>
+        </div>
+      )}
       {/* 03.11.2026 (zlecenie MG, wzór z cRPG — Pillars, Divinity, BG3): na
           górze to, czego postać używa (ręce, pancerz na sobie, sprzęt
           w użyciu), pod spodem plecak. Rzecz przechodzi między sekcjami

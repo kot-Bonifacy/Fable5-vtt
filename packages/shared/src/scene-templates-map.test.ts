@@ -509,6 +509,21 @@ describe('format wzorca: Medycyna, PW i Rany na starcie (28.11, „Klinika weter
     expect(cpredTemplateProblems(withFigure({ injuries: ['injury.a', 7] }))).toEqual([
       'figura Lekarka: nieczytelne Rany Krytyczne',
     ]);
+    expect(cpredTemplateProblems(withFigure({ medicalService: 'tak' }))).toEqual([
+      'figura Lekarka: medicalService to nie tak / nie',
+    ]);
+  });
+
+  it('płatne leczenie (66h2) trafia na kartę tylko jako `true`', () => {
+    const base = createDefaultCharacterData();
+    const open = cpredTemplateNpcFinish(
+      base,
+      readCpredTemplateNpcExtras({ medicalService: true }),
+      () => 'x',
+    );
+    expect(open.medicalService).toBe(true);
+    const none = cpredTemplateNpcFinish(base, readCpredTemplateNpcExtras({}), () => 'x');
+    expect(none.medicalService).toBeUndefined();
   });
 });
 

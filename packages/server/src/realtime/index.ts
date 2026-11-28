@@ -133,6 +133,7 @@ import {
 } from './trade.js';
 import { characterCyberwareEvent } from './cyberware.js';
 import { cyberwareRequestEvent, cyberwareRespondEvent, cyberwareSurgeonsEvent } from './surgery.js';
+import { clinicOfferEvent, clinicTreatEvent } from './clinic.js';
 import {
   economyAdjustEvent,
   economyBuyEvent,
@@ -566,6 +567,8 @@ export const EVENTS: RealtimeEvent<never, unknown>[] = [
   tradeListEvent,
   characterCyberwareEvent,
   cyberwareSurgeonsEvent,
+  clinicOfferEvent,
+  clinicTreatEvent,
   cyberwareRequestEvent,
   cyberwareRespondEvent,
   economyBuyEvent,

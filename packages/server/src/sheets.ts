@@ -38,6 +38,7 @@ import type {
 import {
   CPRED_STAT_EFFECTS_MAX,
   cpredIsGearLightShape,
+  cpredOffersMedicalService,
   cpredSetGearLight,
   cpredSheetLight,
   cpredExpireStatEffects,
@@ -198,6 +199,12 @@ export interface LinkedSheet {
    * żeton świecił tak, jak mówi karta.
    */
   light: TokenLight | null;
+  /**
+   * Płatne leczenie u tego NPC-a (etap 66h2, `cpredOffersMedicalService`) —
+   * jedzie publicznie na żetonie (`TokenView.clinic`), żeby gracz miał
+   * w menu figury lekarza „🩺 Leczenie…”. Tylko karta bez właściciela.
+   */
+  clinic: boolean;
 }
 
 /**
@@ -1724,6 +1731,9 @@ export function toLinkedSheet(character: Character, registry: SheetRegistry): Li
     moveM: readSheetMoveBudget(character, registry).metresPerMove,
     container: readSheetContainer(character, registry),
     light: readSheetLight(character, registry),
+    clinic:
+      character.ownerId === null &&
+      cpredOffersMedicalService(parseCharacterData(character.data, registry)),
   };
 }
 

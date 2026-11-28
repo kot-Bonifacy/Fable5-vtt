@@ -278,6 +278,7 @@ export const LEDGER_KINDS = [
   'therapy',
   'starting',
   'sale',
+  'medical',
 ] as const;
 export type LedgerKind = (typeof LEDGER_KINDS)[number];
 
@@ -295,6 +296,9 @@ export const LEDGER_KIND_LABELS: Record<LedgerKind, string> = {
   // Etap 46a: rzecz sprzedana handlarzowi (odkup). U handlarza ten sam rodzaj
   // znaczy towar, który sprzedał graczowi — lustro wpisu `purchase` kupującego.
   sale: 'Sprzedaż',
+  // Etap 66h2: rachunek lekarza-NPC-a (s. 225). U lekarza ten sam rodzaj
+  // znaczy zapłatę za wizytę — lustro wpisu pacjenta, jak `sale` przy `purchase`.
+  medical: 'Leczenie',
 };
 
 export function isLedgerKind(value: unknown): value is LedgerKind {

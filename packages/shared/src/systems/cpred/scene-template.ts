@@ -241,6 +241,11 @@ export interface CpredTemplateNpcExtras {
    * „nadane” (`namedCriticalInjuryRow`); nieznane idą do `missing`.
    */
   injuries: string[][];
+  /**
+   * Płatne leczenie u tego NPC-a (`system.medicalService: true`, etap 66h2) —
+   * lekarz kliniki przyjmuje pacjentów od startu sceny (`clinic.ts`).
+   */
+  medicalService: boolean;
 }
 
 const GEAR_NAME_MAX = 80;
@@ -290,6 +295,7 @@ export function readCpredTemplateNpcExtras(raw: unknown): CpredTemplateNpcExtras
           .map(alternatives)
           .filter((slot) => slot.length > 0)
       : [],
+    medicalService: input.medicalService === true,
   };
 }
 
@@ -337,6 +343,7 @@ export function cpredTemplateNpcFinish(
     ...(Object.keys(extras.fabrication).length > 0 ? { fabrication: extras.fabrication } : {}),
     ...(medicine ? { medicine, pharmaPicks: cpredLegacyPharmaPicks(medicine.pharma ?? 0) } : {}),
     ...(injuries.length > 0 ? { criticalInjuries: [...sheet.criticalInjuries, ...injuries] } : {}),
+    ...(extras.medicalService ? { medicalService: true } : {}),
   };
   // PW na końcu: maksimum liczy się z gotowej karty (statblok, pancerz bez wpływu).
   if (extras.hpCurrent === null) return finished;
@@ -886,6 +893,9 @@ export function cpredTemplateProblems(template: SceneTemplate): string[] {
       ) {
         problems.push(`${where}: PW na starcie poza 0–PW maks.`);
       }
+    }
+    if (raw.medicalService !== undefined && typeof raw.medicalService !== 'boolean') {
+      problems.push(`figura ${figure.key ?? figure.name}: medicalService to nie tak / nie`);
     }
     if (raw.injuries !== undefined) {
       const where = `figura ${figure.key ?? figure.name}`;

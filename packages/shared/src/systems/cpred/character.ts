@@ -1275,6 +1275,13 @@ export interface CpredCharacterData {
    * Liczy się tylko na karcie gracza; bot-towarzysz unika zawsze, NPC MG nigdy.
    */
   autoDodge?: boolean;
+  /**
+   * Płatne leczenie u tego NPC-a (etap 66h2, s. 225) — lekarz kliniki przyjmuje
+   * pacjentów: gracz przy jego figurze płaci i dostaje Ustabilizowanie
+   * i Leczenie Ran Testem z tej karty (`clinic.ts`, `clinic:treat`). Brak pola
+   * znaczy nie. Liczy się tylko na karcie bez właściciela; przełącza MG.
+   */
+  medicalService?: boolean;
   armor: CpredArmorRow[];
   gear: CpredGearRow[];
   cyberware: CpredCyberwareRow[];
@@ -2356,6 +2363,10 @@ function collectCharacterDataPatch(
   // Etap 63b: tylko prawdziwa wartość logiczna; śmieć zostawia domyślne „tak”.
   if ('autoDodge' in input && typeof input.autoDodge === 'boolean') {
     patch.autoDodge = input.autoDodge;
+  }
+  // Etap 66h2: tylko prawdziwa wartość logiczna; śmieć zostawia pole nietknięte.
+  if ('medicalService' in input && typeof input.medicalService === 'boolean') {
+    patch.medicalService = input.medicalService;
   }
   if ('armor' in input) {
     const armor = validateRows<CpredArmorRow>(input.armor, 'armor', issues, (base, row) => {

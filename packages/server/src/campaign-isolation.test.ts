@@ -881,6 +881,15 @@ const CASES: Record<string, Case> = {
     characterId: a.characterId,
     addAddiction: 'drug.dopalacz',
   })),
+  // clinic (etap 66h2)
+  'clinic:offer': foreign((a) => ({ doctorTokenId: a.tokenId, characterId: a.characterId })),
+  'clinic:treat': foreign((a) => ({
+    doctorTokenId: a.tokenId,
+    characterId: a.characterId,
+    items: ['stabilize'],
+    night: false,
+    expectTotal: 100,
+  })),
   // surgery
   'cyberware:surgeons': own('lista Medyków kampanii gniazda'),
   'cyberware:request': foreign(

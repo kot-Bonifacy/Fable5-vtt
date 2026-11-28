@@ -11,6 +11,7 @@ import type {
   CpredRollContext,
   CpredRollRequest,
   CpredWoundState,
+  RollClockProposal,
   RollGesture,
   RollResult,
   SessionUser,
@@ -1236,6 +1237,12 @@ export async function performCharacterRoll(
     /** Scene the roll is made on; decides Holds and situational modifiers. */
     sceneId: string | null;
     payload: CharacterRollPayload<CpredRollRequest> | undefined;
+    /**
+     * Propozycja przesunięcia zegara na karcie zamiast tej z rzutu (etap 66h2):
+     * `null` ją zdejmuje. Wizyta w klinice to „najwyżej 4 godziny” razem
+     * (s. 225), a nie cztery godziny za każdą Ranę.
+     */
+    clock?: RollClockProposal | null;
   },
 ): Promise<{ messageId: number }> {
   if (!deps.presentation)
@@ -1673,6 +1680,9 @@ async function performScopedRoll(
               };
       }
     }
+
+    if (options.clock === null) delete result.clock;
+    else if (options.clock !== undefined) result.clock = options.clock;
 
     const kind = visibility === 'gm' ? 'gmroll' : 'roll';
     const stored = await deps.ctx.prisma.chatMessage.create({

@@ -40,6 +40,7 @@
       "system": {
         "roleId": "medtech",
         "roleRank": 8,
+        "medicalService": true,
         "medicine": {
           "surgery": 4,
           "pharma": 2,
@@ -988,7 +989,7 @@
       "x": 13.5,
       "y": 14.4,
       "icon": "💰",
-      "text": "USŁUGI I CENY\n\nLeczenie ran (Ustabilizowanie, Łatanie i Leczenie Ran Krytycznych, Chirurgia): płaci się za najtrudniejszy zabieg — cena wg PT, jak za szpital (s. 225); reszta zabiegów w cenie. Nocleg na łóżku w sterylizatorni — jak noc w szpitalu. Do etapu 66h2 MG rozlicza ręcznie: Testy z karty Doktor Wróbel, ed przez okno „Wymiana”.\n\nMontaż chromu: okno montażu w Kompendium gracza, miejsce „Klinika” (PT 15), operuje „ripperdoc MG” z liczbą TECH + Chirurgia Doktor Wróbel (8 + 8 = 16).\n\nTerapia Człowieczeństwa i odwyk: tydzień terapii z karty postaci — Test Technologii Medycznej rzuca MG za Doktor Wróbel.\n\nKriokomora w magazynie: zarejestrowany kriozbiornik kliniki (Doktor ma Obsługę kriosystemów 2 i kriopompę). Pacjent, którego nie da się dziś uratować, czeka tu w zamrożeniu.\n\nStali klienci z półświatka płacą czasem przysługą zamiast ed — to już rozmowa, nie mechanika."
+      "text": "USŁUGI I CENY\n\nLeczenie ran (Ustabilizowanie, Łatanie i Leczenie Ran Krytycznych, Chirurgia): płaci się za najtrudniejszy zabieg — cena wg PT, jak za szpital (s. 225); reszta zabiegów w cenie. Nocleg na łóżku w sterylizatorni — jak noc w szpitalu. Gracz przy Doktor: menu jej figury → „🩺 Leczenie…” — wybiera zabiegi, płaci z góry (bez zwrotów), a Testy rzuca serwer z jej karty. Bez ed odmowa. Przyjmowanie pacjentów MG przełącza na karcie Doktor (panel „Leczenie”).\n\nMontaż chromu: okno montażu w Kompendium gracza, miejsce „Klinika” (PT 15), operuje „ripperdoc MG” z liczbą TECH + Chirurgia Doktor Wróbel (8 + 8 = 16).\n\nTerapia Człowieczeństwa i odwyk: tydzień terapii z karty postaci — Test Technologii Medycznej rzuca MG za Doktor Wróbel.\n\nKriokomora w magazynie: zarejestrowany kriozbiornik kliniki (Doktor ma Obsługę kriosystemów 2 i kriopompę). Pacjent, którego nie da się dziś uratować, czeka tu w zamrożeniu.\n\nStali klienci z półświatka płacą czasem przysługą zamiast ed — to już rozmowa, nie mechanika."
     },
     {
       "x": 2.5,

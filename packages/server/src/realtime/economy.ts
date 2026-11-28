@@ -223,7 +223,7 @@ export async function postEconomyCard(
 }
 
 /** „Rico — Zgrzyt 9 · −100 ed · saldo 400 ed" */
-function ledgerLine(name: string, label: string, amount: number, balance: number): string {
+export function ledgerLine(name: string, label: string, amount: number, balance: number): string {
   return `${name} — ${label} · ${formatLedgerAmount(amount)} · saldo ${formatEddies(balance)} ed`;
 }
 

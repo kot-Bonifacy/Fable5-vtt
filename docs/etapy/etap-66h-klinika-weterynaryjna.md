@@ -4,7 +4,7 @@
 scen, zamki, pojemniki, przydział Specjalizacji we wzorcu), 30b (Medycyna, leczenie Ran
 Krytycznych), 71 (Medyk po weryfikacji: farmaceutyki, kriopompa, Chirurgia na cudzej karcie),
 23a/23b (montaż chromu, terapia), 37 (zegar świata) · **Stan:** 🟨 **66h1 ✅ 28.11** (scena +
-plan testów), 66h2 i 66h3 otwarte
+plan testów), **66h2 ✅ 28.11** (płatne leczenie u NPC-a), 66h3 otwarte
 
 ## Skąd ten etap
 
@@ -34,7 +34,7 @@ weterynaryjna.png` (1024×1536, bez siatki).
 | podetap | zakres                                                                                         | stan     |
 | ------- | ---------------------------------------------------------------------------------------------- | -------- |
 | 66h1    | format wzorca (Medycyna, PW i Rany na starcie), wzorzec kliniki, testy, oględziny, plan testów | ✅ 28.11 |
-| 66h2    | płatne leczenie u lekarki-NPC-a (cennik wg najwyższego PT, s. 225), nocleg                     | ⬜       |
+| 66h2    | płatne leczenie u lekarki-NPC-a (cennik wg najwyższego PT, s. 225), nocleg                     | ✅ 28.11 |
 | 66h3    | stałe E2E wg planu niżej (`49-leczenie/t66h-*`)                                                | ⬜       |
 
 ## 66h1 — co powstało (28.11)
@@ -93,7 +93,8 @@ weterynaryjna.png` (1024×1536, bez siatki).
    zamiast leków (farmaceutyki serwer dokłada tylko obok danych z podręcznika). Na E2E
    i u MG braków nie ma.
 6. **Do 66h2 ceny rozlicza MG ręką** (notatka „Usługi i ceny”: Testy z karty Doktor, ed przez
-   „Wymianę”, montaż chromu jako „ripperdoc MG” z liczbą 16).
+   „Wymianę”, montaż chromu jako „ripperdoc MG” z liczbą 16). _Od 66h2 leczenie ran i nocleg idą
+   oknem „🩺 Leczenie…”; montaż chromu, terapia i odwyk dalej jak wyżej._
 
 ## Oględziny 66h1 (28.11)
 
@@ -160,7 +161,7 @@ i drogi między kartami**.
 | L25 | odwyk                             | Kowal uzależniony, MG           | zdjęcie uzależnienia (`character:chems`), Dynadetoks na bieżącą dawkę                                             | `t66h-chrom-terapia` |
 | L26 | płatne Ustabilizowanie (66h2)     | Kowal prosi → Doktor            | cena PT 13 z karty Kowala do kasy kliniki, Test z karty Doktor                                                    | `t66h-platne`        |
 | L27 | płatne leczenie pakietem (66h2)   | Kowal z dwiema ranami → Doktor  | płaci się tylko najwyższe PT (s. 225), reszta w cenie                                                             | `t66h-platne`        |
-| L28 | brak pieniędzy (66h2)             | Kowal z 0 ed                    | odmowa albo dług — wg decyzji 66h2                                                                                | `t66h-platne`        |
+| L28 | brak pieniędzy (66h2)             | Kowal z 0 ed                    | odmowa `NOT_ENOUGH_EDDIES`, ed nietknięte, „Zapłać” wyszarzone                                                    | `t66h-platne`        |
 | L29 | nocleg w klinice (66h2)           | Kowal                           | cena nocy, dzień odpoczynku w klinice                                                                             | `t66h-platne`        |
 | L30 | pacjent na stole jako cel         | Iskra → Kolec                   | po L01, L06 i L08 Kolec bez ran; dzień odpoczynku NPC-a u MG                                                      | `t66h-rany`          |
 
@@ -195,6 +196,34 @@ idzie z najwyższego PT zabiegów, które ta wizyta obejmuje (s. 225).
   odpoczynku (`character:rest`). Do decyzji przy kodzie, czy wchodzi do 66h2.
 - Liczby progów cen to mechanika — wolno je mieć w `shared` (bez przepisywania tabeli prozą).
 
+### 66h2 — co powstało (28.11)
+
+**Decyzje MG z rozmowy na starcie 66h2 (28.11):** gracz **odznacza** pozycje pakietu (wszystko
+zaznaczone na start, cena z najwyższego PT zaznaczonych); **płaci tylko pacjent** ze swojej karty
+(MG może zlecić za każdego); **nocleg wchodzi** — w tym samym oknie, jako dzień odpoczynku.
+
+- **`shared` (`systems/cpred/clinic.ts`):** `CPRED_CLINIC_PRICE_TIERS` (PT 17+ / 15 / 13 / niżej →
+  1000 / 500 / 100 / 50 ed; PT między progami bierze niższy), `CPRED_CLINIC_NIGHT_PRICE` 100 ed,
+  `cpredClinicPrice`, `cpredClinicOffer` (Ustabilizowanie z progu ran pacjenta lepszą z Pierwszej
+  pomocy i Ratownictwa lekarza; każda Rana gałęzią z największym zapasem nad PT, remis — niższe
+  PT; „Nd.” i Chirurgia bez Specjalizacji → „nie leczy” z powodem), `cpredClinicBill`, pole karty
+  `medicalService`, wzorzec `system.medicalService`, rodzaj wpisu księgi `medical` („Leczenie”).
+- **Serwer (`realtime/clinic.ts`):** `clinic:offer` i `clinic:treat` — lekarz to karta NPC-a
+  z `medicalService`, pacjent na wyciągnięcie ręki (mierzone wszystkim), w walce gracz się nie
+  leczy, suma z okna (`QUOTE_CHANGED`), brak ed — odmowa. Zapłata przed Testami (pacjent →
+  gotówka lekarki, karta „Leczenie — Doktor Wróbel” do płacącego i MG), potem Testy
+  `performCharacterRoll` kontem MG z karty lekarki (zwykłe karty rzutu na czacie), jedna
+  propozycja zegara 4 h na wizytę, nocleg — `performRestDay` („Noc w klinice”).
+- **Klient:** „🩺 Leczenie…” w menu figury lekarki (gracz poza walką i MG), okno
+  `ClinicWindow.tsx` (pacjent przy lekarce, zabiegi z PT, nocleg, gotówka, „Zapłać i lecz — N ed”,
+  wyszarzone bez ed), panel „Leczenie” z „Przyjmuje pacjentów” na karcie NPC-a u MG.
+- **Wzorzec kliniki:** Doktor Wróbel z `medicalService: true`; notatka MG „Usługi i ceny” mówi
+  o oknie zamiast ręcznego rozliczania.
+
+**Rozstrzygnięcia bez pytań (66h2):** Ustabilizowanie w ofercie tylko rannemu bez rozpoczętego
+leczenia albo leżącemu na zerze; Łatanie poza ofertą (szpital leczy na stałe); zasięg i odmowa
+w walce jak w sklepie; nieudany Test nie zwraca ed i zostawia Ranę — nowa wizyta to nowa zapłata.
+
 ## Kryteria ukończenia
 
 66h1:
@@ -208,7 +237,7 @@ idzie z najwyższego PT zabiegów, które ta wizyta obejmuje (s. 225).
 66h2:
 
 - [x] Decyzje MG z pytań szkicu (28.11, wyżej).
-- [ ] Mechanika w `shared` z testami, serwer, UI, oględziny w Firefoksie.
+- [x] Mechanika w `shared` z testami, serwer, UI, oględziny w Firefoksie.
 
 66h3:
 

@@ -1165,3 +1165,61 @@
   margin-top: 0.15rem;
   font-size: 0.8rem;
 }
+
+/* --- Płatne leczenie u lekarza (etap 66h2) ----------------------------- */
+
+.clinic-window {
+  width: 20rem;
+}
+
+.clinic-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.clinic-items label,
+.clinic-items--skipped li,
+.clinic-night {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.78rem;
+}
+
+.clinic-item-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.clinic-item-dv {
+  flex: 0 0 auto;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.clinic-items--skipped li {
+  color: var(--text-dim);
+  padding-left: 1.4rem;
+}
+
+.clinic-night {
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--border);
+}
+
+.clinic-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.3rem;
+}
+
+.clinic-cash {
+  font-size: 0.74rem;
+  color: var(--text-dim);
+}

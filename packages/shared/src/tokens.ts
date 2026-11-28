@@ -147,6 +147,13 @@ export interface TokenView {
    */
   container?: TokenContainerView;
   /**
+   * Figura przyjmuje pacjentów (etap 66h2) — **publicznie**, bo gracz ma mieć
+   * w jej menu „🩺 Leczenie…”. Co i za ile, mówi dopiero serwer
+   * (`clinic:offer`); rdzeń wie tylko, że usługa jest. Zawsze przy figurze
+   * z kartą, także `false`: klient scala widoki spreadem.
+   */
+  clinic?: boolean;
+  /**
    * Surowa kolumna `Token.sharedVision` dla edytora MG: `null` — samo (figura
    * gracza dzieli wzrok, figura MG nie), `true`/`false` — ręka MG. Prywatne.
    */

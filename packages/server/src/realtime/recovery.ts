@@ -201,50 +201,72 @@ export const characterRestEvent = defineEvent<
   handler: async ({ deps, socket, user, payload }) => {
     const campaignId = requireCampaignId(socket.data);
     const character = await requireOwnCharacter(deps, campaignId, user, payload?.characterId);
-    const data = parseCharacterData(character.data, deps.ctx.cpred);
-    const result = cpredRestDay(data, { strained: payload?.strained === true });
-
-    let saved = character;
-    if (Object.keys(result.patch).length > 0) {
-      saved = await deps.ctx.prisma.character.update({
-        where: { id: character.id },
-        data: { data: JSON.stringify(mergeCharacterData(data, result.patch)) },
-      });
-      await emitCharacterUpsert(deps, campaignId, toCharacterView(saved, deps.ctx.cpred));
-      // Pasek PW figury czyta kartę (etap 08), więc musi usłyszeć o dniu, który
-      // zdjął postać z progu „Poważnie ranny".
-      await emitTokensOfCharacter(deps, campaignId, saved);
-    }
-
-    const lines = result.rate.sources.map((row) => `${row.label} · +${row.value} PW`);
-    if (result.armorRepaired.length > 0) {
-      for (const row of result.armorRepaired) {
-        lines.push(`${row.name}: nanomaszyny zrastają OB ${row.from} → ${row.to}`);
-      }
-    }
-    if (result.antibioticEnded) lines.push('Antybiotyk się skończył — tydzień minął.');
-    await postRecoveryCard(
-      deps,
-      campaignId,
-      user,
-      {
-        actor: character.name,
-        title: 'Dzień odpoczynku',
-        hp: result.healed,
-        lines: result.refusal ? [] : lines,
-        ...(result.refusal ? { note: CPRED_REST_REFUSALS[result.refusal] } : {}),
-        tone: result.refusal ? 'warn' : 'success',
-      },
-      socket.data.viewedSceneId,
-    );
-
-    return {
-      healed: result.healed,
-      hpCurrent: result.hpAfter,
-      refusal: result.refusal,
-    };
+    return performRestDay(deps, campaignId, user, character, {
+      strained: payload?.strained === true,
+      sceneId: socket.data.viewedSceneId,
+    });
   },
 });
+
+/**
+ * Jeden dzień odpoczynku z kartą na czacie — `character:rest` i noc w klinice
+ * (etap 66h2, `clinic:treat`). `title` nadpisuje nagłówek karty („Noc
+ * w klinice”), reszta liczy się tak samo.
+ */
+export async function performRestDay(
+  deps: RealtimeDeps,
+  campaignId: string,
+  user: SessionUser,
+  character: Character,
+  options: { strained?: boolean; sceneId: string | null; title?: string; lead?: string },
+): Promise<{ healed: number; hpCurrent: number; refusal: string | null }> {
+  const data = parseCharacterData(character.data, deps.ctx.cpred);
+  const result = cpredRestDay(data, { strained: options.strained === true });
+
+  let saved = character;
+  if (Object.keys(result.patch).length > 0) {
+    saved = await deps.ctx.prisma.character.update({
+      where: { id: character.id },
+      data: { data: JSON.stringify(mergeCharacterData(data, result.patch)) },
+    });
+    await emitCharacterUpsert(deps, campaignId, toCharacterView(saved, deps.ctx.cpred));
+    // Pasek PW figury czyta kartę (etap 08), więc musi usłyszeć o dniu, który
+    // zdjął postać z progu „Poważnie ranny".
+    await emitTokensOfCharacter(deps, campaignId, saved);
+  }
+
+  const lines = result.rate.sources.map((row) => `${row.label} · +${row.value} PW`);
+  if (result.armorRepaired.length > 0) {
+    for (const row of result.armorRepaired) {
+      lines.push(`${row.name}: nanomaszyny zrastają OB ${row.from} → ${row.to}`);
+    }
+  }
+  if (result.antibioticEnded) lines.push('Antybiotyk się skończył — tydzień minął.');
+  await postRecoveryCard(
+    deps,
+    campaignId,
+    user,
+    {
+      actor: character.name,
+      title: options.title ?? 'Dzień odpoczynku',
+      hp: result.healed,
+      lines: result.refusal
+        ? options.lead
+          ? [options.lead]
+          : []
+        : [...(options.lead ? [options.lead] : []), ...lines],
+      ...(result.refusal ? { note: CPRED_REST_REFUSALS[result.refusal] } : {}),
+      tone: result.refusal ? 'warn' : 'success',
+    },
+    options.sceneId,
+  );
+
+  return {
+    healed: result.healed,
+    hpCurrent: result.hpAfter,
+    refusal: result.refusal,
+  };
+}
 
 /**
  * „Z surowców wartych 200 ed w ciągu godziny Medyk potrafi wytworzyć liczbę

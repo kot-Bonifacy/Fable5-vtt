@@ -62,6 +62,7 @@ import { useSightingStore } from '../stores/sightingStore.js';
 import { askAboutFigureCard } from '../figure-cards.js';
 import { tokenErrorText } from '../mapErrors.js';
 import { useCharacterStore } from '../stores/characterStore.js';
+import { useClinicStore } from '../stores/clinicStore.js';
 import { useExchangeStore } from '../stores/exchangeStore.js';
 import { openExchangeAtToken } from './exchange/open.js';
 import { useCombatStore } from '../stores/combatStore.js';
@@ -1127,6 +1128,13 @@ export function TokenContextMenu({ menu, onClose }: { menu: TokenMenuState; onCl
     onClose();
   }
 
+  /** Etap 66h2: okno płatnego leczenia u tej figury. */
+  function openClinic() {
+    if (!token) return;
+    useClinicStore.getState().open(token.id);
+    onClose();
+  }
+
   /** Etap 46a: jedno wejście do okna „Wymiana” — handel, łup, sklep, tryb MG. */
   function openExchange() {
     if (!token) return;
@@ -1184,6 +1192,13 @@ export function TokenContextMenu({ menu, onClose }: { menu: TokenMenuState; onCl
                 🤝 Wymiana…
               </button>
             )
+          )}
+          {/* Etap 66h2: płatne leczenie u lekarza-NPC-a — okno z ofertą, bez
+              budżetu tury (w walce lekarz nie przyjmuje). */}
+          {token.clinic === true && !own && !fightOn && (
+            <button type="button" className="context-menu-item" onClick={openClinic}>
+              🩺 Leczenie…
+            </button>
           )}
           {disarmable.map((zone) => (
             <button
@@ -1317,6 +1332,11 @@ export function TokenContextMenu({ menu, onClose }: { menu: TokenMenuState; onCl
         {shop && (
           <button type="button" className="context-menu-item" onClick={() => void toggleShop()}>
             🛒 {shop.open ? 'Zamknij sklep' : 'Otwórz sklep'}
+          </button>
+        )}
+        {token.clinic === true && (
+          <button type="button" className="context-menu-item" onClick={openClinic}>
+            🩺 Leczenie…
           </button>
         )}
         {!isContainer && (

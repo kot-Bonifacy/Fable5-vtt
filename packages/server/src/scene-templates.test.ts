@@ -1114,6 +1114,8 @@ describe('28.11: „Klinika weterynaryjna” — Medyk R8, ranny pacjent na stol
     expect(wrobel).toMatchObject({ roleId: 'medtech', roleAbilityRank: 8 });
     expect(wrobel.medicine).toEqual({ surgery: 4, pharma: 2, cryo: 2 });
     expect(wrobel.pharmaPicks).toEqual(['pharma.antybiotyk', 'pharma.dynadetoks']);
+    // Etap 66h2: Doktor przyjmuje pacjentów od startu sceny.
+    expect(wrobel.medicalService).toBe(true);
 
     // Pacjent: 6 PW, nieprzytomny, nieustabilizowany, z raną „nadaną” z wpisu kampanii.
     const kolec = sheetOf('Kolec');

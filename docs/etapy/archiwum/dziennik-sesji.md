@@ -1,5 +1,23 @@
 # Dziennik sesji — archiwum
 
+### Sesja 28.11 (druga) — śrut: zgodność z podręcznikiem i zasada domowa MG
+
+**Zrobione (bez migracji; niewdrożone):** pytanie MG, czy strzał śrutem jest zgodny z podręcznikiem
+(s. 174), a potem zlecenie zmian. Wpis w `decyzje-i-uproszczenia.md` na górze, umowa na górze `atak`.
+
+- **Przegląd:** PT 13, 3k6 dla każdego, bez Celowania, pudło bez obszaru, Unik z REF 8+,
+  zapalający śrut i miotacz ognia zgodne z podręcznikiem. Błąd: Unik przed śrutem przegrywał remis
+  (reguła Odskoku przed wybuchem). Teraz `cpredAreaEvasionClears` i na karcie „Unik”.
+- **Zasada domowa MG:** stożek 30° (było 90°), zasięg 25 m (wpis amunicji `coneRangeM`, prywatne
+  kompendium i `sample.json`; miotacz ognia zostaje na 6 m). Jeden rzut ataku przeciw PT
+  odległości każdego celu: do 6 m PT 13, dalej tabela strzelby. Chybieni są `spared: 'missed'`.
+  Friendly fire był i zostaje. Kafel broni pokazuje PT śrutu celu.
+- Testy: `shared` (`cpredSpreadDvTable`, `cpredAreaEvasionClears`, plan śrutu na 2/6/10/25/26 m,
+  geometria 30° i 25 m), serwer (`cone-judge.test.ts`, `ammo.test.ts` ze sceną pod nowy klin),
+  klient (`aim-preview.test.ts`). Całość: `shared` 3336, serwer 1925, klient 546; `tsc`,
+  ESLint i Prettier czyste na zmienionych plikach. **W przeglądarce nie oglądano** (zaległość
+  z 28.11 w `zaleglosci.md`, tam też kopia `ammo.json` na VPS).
+
 ### Sesja 28.11 — motocykl: uzbrojenie i wyposażenie, jadący bez osłony
 
 **Zrobione (bez migracji; niewdrożone):** zlecenie MG — montaż uzbrojenia i wyposażenia
