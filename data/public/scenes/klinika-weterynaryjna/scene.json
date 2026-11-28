@@ -899,9 +899,7 @@
       "preset": "chest",
       "hidden": false,
       "system": {
-        "lock": "locked",
-        "skills": [],
-        "keyHolder": "mira",
+        "lock": "open",
         "items": [
           {
             "ids": [
@@ -997,7 +995,7 @@
       "x": 14.5,
       "y": 11,
       "icon": "💬",
-      "text": "MIRA — recepcja i depozyt\n\nZapisuje, przyjmuje płatności i pilnuje zasady domu: broń zostaje w depozycie (skrzynia za ladą bez zamka do wytrycha — otwiera ją tylko klucz Miry), w zamian numerek. Kto nie odda, nie wejdzie dalej niż do poczekalni — a jeśli wejdzie, Mira wzywa „znajomych” z gangów.\n\nW depozycie: ciężki pistolet i nóż Kolca (numerek 7).\n\nMa Pierwszą pomoc 5 — w razie czego ustabilizuje lekko rannego. Ludzi czyta dobrze (Ludzka percepcja 7). Lubi napiwki i plotki: za 50 ed powie, kto ostatnio był leczony z ran od noża, a kto od kul."
+      "text": "MIRA — recepcja i depozyt\n\nZapisuje, przyjmuje płatności i pilnuje zasady domu: broń zostaje w depozycie (otwarta skrzynia za ladą, bez zamka), w zamian numerek. Kto nie odda, nie wejdzie dalej niż do poczekalni — a jeśli wejdzie, Mira wzywa „znajomych” z gangów.\n\nW depozycie: ciężki pistolet i nóż Kolca (numerek 7).\n\nMa Pierwszą pomoc 5 — w razie czego ustabilizuje lekko rannego. Ludzi czyta dobrze (Ludzka percepcja 7). Lubi napiwki i plotki: za 50 ed powie, kto ostatnio był leczony z ran od noża, a kto od kul."
     },
     {
       "x": 13.5,

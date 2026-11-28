@@ -1133,17 +1133,17 @@ describe('28.11: „Klinika weterynaryjna” — Medyk R8, ranny pacjent na stol
     const kolecToken = tokens.find((token) => token.name === 'Kolec')!;
     expect(JSON.parse(kolecToken.statuses)).toEqual(['unconscious']);
 
-    // Bez obrony: żadnej Sieci, gniazd ani stref; depozyt i szafa zamknięte, klucze u obsady.
+    // Bez obrony: żadnej Sieci, gniazd ani stref; depozyt otwarty, szafa zamknięta, klucz u Doktor.
     expect(await built.prisma.netAccessPoint.count({ where: { sceneId } })).toBe(0);
     expect(await built.prisma.defenseZone.count({ where: { sceneId } })).toBe(0);
     expect(sheetOf('Depozyt broni').weapons).toHaveLength(2);
-    // Depozyt tylko na klucz Miry — bez Testu zamka (28.11).
-    expect(sheetOf('Depozyt broni').container).toMatchObject({ lock: 'locked', skills: [] });
+    // Depozyt otwarty dla wszystkich, bez klucza (28.11).
+    expect(sheetOf('Depozyt broni').container).toMatchObject({ lock: 'open', keyId: null });
     expect(sheetOf('Szafa z lekami').gear.map((row) => row.name)).toEqual([
       'Apteczka polowa',
       'Apteczka polowa',
     ]);
-    expect(sheetOf('Mira').gear.some((row) => row.name.includes('Depozyt broni'))).toBe(true);
+    expect(sheetOf('Mira').gear.some((row) => row.name.includes('Depozyt broni'))).toBe(false);
     expect(wrobel.gear.some((row) => row.name.includes('Szafa z lekami'))).toBe(true);
 
     const walls = await built.prisma.wall.findMany({ where: { sceneId } });

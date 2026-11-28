@@ -66,7 +66,7 @@ weterynaryjna.png` (1024×1536, bez siatki).
     w godzinach przyjęć), laboratorium (PT 15, z sali), sala operacyjna (drzwi z recepcji),
     szklana ściana kojców z drzwiami, kraty kojców, gabinet, sterylizatornia, magazyn leków
     (PT 13), ściana poczekalni, lada recepcji (bariera).
-  - **Pojemniki:** depozyt broni za ladą (tylko na klucz Miry, bez Testu — od 28.11: ciężki pistolet i nóż Kolca), szafa
+  - **Pojemniki:** depozyt broni za ladą (otwarty dla wszystkich, bez klucza — od 28.11: ciężki pistolet i nóż Kolca), szafa
     z lekami w magazynie (PT 13, klucz u Doktor: 3 Antybiotyki, 2 Turbo uzdrawiacze, 2 Stymy,
     Dynadetoks, torba medyka, skaner medyczny).
   - 7 osłon (lada × 2, stoły, kanapa, stolik, kriokomora), 24 światła, 8 notatek MG (o co
