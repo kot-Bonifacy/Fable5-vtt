@@ -22,7 +22,7 @@
     "explore": true,
     "partySight": false,
     "playerMove": "explore",
-    "ambience": "street",
+    "ambience": "none",
     "spawn": {
       "x": 7.5,
       "y": 22.5
