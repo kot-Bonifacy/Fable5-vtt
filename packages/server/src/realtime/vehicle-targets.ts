@@ -5,6 +5,7 @@ import {
   chaseBodyNearestPoint,
   cpredEffectiveStats,
   cpredInterfaceLinkDodges,
+  cpredVehicleSeatBehindGlass,
   cpredVehicleWheelsLeft,
   cpredVehicleWindows,
   isVehicleWindowSide,
@@ -32,7 +33,8 @@ import { RealtimeError, type RealtimeDeps } from './registry.js';
  * Auto na scenie pościgu jest celem jak osłona z 16c — nie robi uników, nie ma
  * głowy — tylko z własną drogą obrażeń (OB kadłuba → PUK, `damage.ts`). Szyba
  * kuloodporna to druga rzecz z PW: stoi między strzelcem a pasażerem na burcie
- * zwróconej do strzelca i zatrzymuje strzał jak osłona (`windowBlockFor`).
+ * zwróconej do strzelca i zatrzymuje strzał jak osłona (`windowBlockFor`);
+ * w motocyklu tylko przed koszem — jadący na siodełkach nie mają osłony.
  *
  * Ulepszone zespolenie (s. 165): kierowca motocykla ze złączem i REF 8+ unika
  * za motocykl i za pasażera — `evasionDefenderFor` mówi, czyj to Unik.
@@ -128,7 +130,13 @@ export async function windowBlockFor(
     include: { vehicle: true, scene: true },
   });
   if (!placed || placed.scene.kind !== 'chase') return null;
-  const windows = cpredVehicleWindows(readCpredVehicle(placed.vehicle.system));
+  const stats = readCpredVehicle(placed.vehicle.system);
+  // Motocykl (MG 28.11.2026): szyby ma tylko kosz — kierowca i pasażer na
+  // tandemie jadą bez osłony, nawet gdy kosz stoi za kuloodpornymi szybami.
+  if (target.vehicleSeat === null || !cpredVehicleSeatBehindGlass(stats, target.vehicleSeat)) {
+    return null;
+  }
+  const windows = cpredVehicleWindows(stats);
   if (!windows) return null;
   const side = vehicleSideFacing(
     placed,

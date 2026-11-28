@@ -85,6 +85,7 @@ kratek).
 - [x] Oględziny w Firefoksie (gracz) i Chromium (MG) — niżej.
 - [x] Stały E2E `46-wymiana/t66g-sklep-piotrowny` (25.11): lada, salon i warsztat z Nomadą.
 - [x] Stały E2E `46-wymiana/t66g-sklep-piotrowny-tuning` (27.11): auto z salonu i komplet ulepszeń.
+- [x] Stały E2E `46-wymiana/t66g-sklep-piotrowny-motocykl` (28.11): motocykl z salonu i jego warsztat.
 - [ ] Stół MG: ceny i poziomy asortymentu, czy Ranga 10 nie za mocna na bazę handlową.
 
 ## Oględziny (25.11)
@@ -174,3 +175,14 @@ Zakwaterowanie w kompakcie bez Wzmocnionej konstrukcji to świadome uproszczenie
 **Znaleziony i naprawiony błąd:** okno pojazdu MG otwarte z karty postaci było przycięte do okna
 karty (`clip-path`) — przy 19 ulepszeniach „Zapisz” / „Anuluj” / „Usuń pojazd” leżały poza
 oknem. `VehicleEditor` idzie teraz portalem do `body`; pułapka na górze `ui`.
+
+## Stały E2E: motocykl w warsztacie (28.11)
+
+Zlecenie MG (28.11): montaż uzbrojenia i wyposażenia w motocyklach z ich ograniczeniami (decyzje
+w `decyzje-i-uproszczenia.md`, „Motocykl: uzbrojenie jak w podręczniku, jadący bez osłony”).
+`packages/e2e/specs/46-wymiana/t66g-sklep-piotrowny-motocykl.spec.ts` (`@szybkie`, punkt
+`role-start`, ok. 40 s, 3/3): Koleina w **Firefoksie** kupuje w salonie motocykl „Żądło”; warsztat
+pokazuje 13 ofert z s. 163–165 (bez Wzmocnionej konstrukcji, rakiet, stanowiska, pługa, kolczatki
+i Zakwaterowania), dopiski o braku osłony przy pancerzu i szybach, szyby wygaszone do kosza;
+karabin, miotacz i pancerz wchodzą od razu, po koszu (układ `car-4`) — szyby. Osłonę w jeździe
+i zrzucenie z taranu sprawdzają testy serwera (`chase-combat.test.ts`, `chase-ram.test.ts`).

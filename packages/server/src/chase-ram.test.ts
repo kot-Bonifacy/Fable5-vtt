@@ -637,4 +637,88 @@ describe('etap 65d2: Manewr, taranowanie i broń pokładowa', () => {
       }),
     ).toMatchObject({ ok: false, error: 'OBSTACLE_PENDING' });
   });
+
+  it('taran zrzuca jadących motocyklem na jezdnię jako Powalonych — auto ich nie traci (MG 28.11)', async () => {
+    await built.prisma.token.deleteMany({ where: { sceneId: scene.id, name: 'Przechodzień' } });
+    await built.prisma.sceneVehicle.update({
+      where: { id: carB.id },
+      data: { blockingId: null },
+    });
+    const b = await placedRow(carB.id);
+    const bikeRow = data(
+      await emitAck<VehicleView>(gm, 'vehicle:create', {
+        catalogId: 'vehicle.sample-skuter-miejski',
+      }),
+      'vehicle:create bike',
+    );
+    const bike = data(
+      await emitAck<SceneVehicleView>(gm, 'chase:place', {
+        sceneId: scene.id,
+        vehicleId: bikeRow.id,
+        x: b.x + 800,
+        y: b.y,
+      }),
+      'chase:place bike',
+    );
+    const riderSheet = data(
+      await emitAck<CharacterView>(gm, 'character:create', { name: 'Iskra' }),
+      'character:create rider',
+    );
+    const seat = async (name: string, seatNo: number, characterId?: string) => {
+      const token = data(
+        await emitAck<TokenView>(gm, 'token:create', {
+          sceneId: scene.id,
+          name,
+          x: 100,
+          y: 1500,
+          hp: { current: 30, max: 30 },
+          ...(characterId ? { characterId } : {}),
+        }),
+        `token:create ${name}`,
+      );
+      expect(
+        (
+          await emitAck(gm, 'vehicle:seat', {
+            tokenId: token.id,
+            sceneVehicleId: bike.id,
+            seat: seatNo,
+          })
+        ).ok,
+      ).toBe(true);
+      return token.id;
+    };
+    const riderId = await seat('Iskra', 0, riderSheet.id);
+    const pillionId = await seat('Plecak', 1);
+
+    scriptDice(Array<number>(12).fill(3));
+    data(
+      await emitAck<SceneVehicleView>(gm, 'chase:move', {
+        sceneVehicleId: carB.id,
+        x: b.x + 1600,
+        y: b.y,
+        ram: true,
+      }),
+      'chase:move ram bike',
+    );
+    scriptDice([]);
+    for (const id of [riderId, pillionId]) {
+      const row = await built.prisma.token.findUniqueOrThrow({ where: { id } });
+      expect(row).toMatchObject({ sceneVehicleId: null, vehicleSeat: null });
+      expect(JSON.parse(row.statuses)).toContain('prone');
+      // Leży na scenie, a nie w starym miejscu figury przed posadzeniem.
+      expect(row.y).toBeLessThan(1500);
+    }
+    // Rana z taranowania przyszła jak zawsze, a pasażer auta siedzi dalej.
+    expect((await sheetOf(riderSheet.id)).criticalInjuries.map((row) => row.id)).toContain(
+      INJURY_ID,
+    );
+    const ganger = await built.prisma.token.findFirstOrThrow({
+      where: { sceneId: scene.id, characterId: gangerCharacterId },
+    });
+    expect(ganger.sceneVehicleId).toBe(carB.id);
+    const line = await built.prisma.chatMessage.findFirst({
+      where: { kind: 'action', text: 'Zrzucony z motocykla' },
+    });
+    expect(line).not.toBeNull();
+  });
 });

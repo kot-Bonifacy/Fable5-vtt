@@ -1021,7 +1021,7 @@ export const vehicleSeatEvent = defineEvent<VehicleSeatPayload, void>({
  * na scenie i nie nachodzi na żadne auto. `null` — auto obstawione ze
  * wszystkich stron (wysadzi ją MG ręką).
  */
-function exitPosition(
+export function exitPosition(
   scene: Scene,
   placedAll: readonly PlacedVehicle[],
   own: PlacedVehicle,

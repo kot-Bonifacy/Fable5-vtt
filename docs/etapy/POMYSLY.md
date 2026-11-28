@@ -1,5 +1,13 @@
 # Pomysły poza zakresem etapów
 
+**28.11.2026 (motocykl) — upadek z motocykla z obrażeniami i Kopnięcie z wyskoku.** Zderzenie
+zrzuca dziś jadących motocyklem jako Powalonych bez obrażeń za upadek (`throwOffMotorcycles`,
+`decyzje-i-uproszczenia.md`). Gdyby MG chciał, upadek mógłby kosztować kości zależne od
+prędkości (np. jak upadek z wysokości), rzucane jawnie tą samą drogą co `rollRamDamage`.
+Kopnięcie z wyskoku (s. 175) „zrzuca cel z motocykla lub pojazdu bez zabudowanej kabiny”, ale
+w VTT nie ma Technik walki jako akcji — gdy przyjdą, wołają tę samą wysiadkę z `prone`.
+Wycena S.
+
 **20.11.2026 (etap 72d2) — duch auta ostrzega przed zderzeniem.** Duch pokazuje miejsce po
 „Jedź” bez przeszkód; gdy na drodze ruchu stoi auto albo przeszkoda, i tak pyta dopiero serwer
 (wiersz „Zderzenie” po „Jedź”). Duch mógłby od razu zmienić kolor i stanąć przy zderzaku tego,

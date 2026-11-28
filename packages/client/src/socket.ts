@@ -1820,6 +1820,7 @@ function rollAckErrorText(code: string): string {
     case 'UPGRADE_NOT_FOR_KIND':
     case 'UPGRADE_ONCE':
     case 'UPGRADE_NEEDS_REINFORCED':
+    case 'UPGRADE_NEEDS_SIDECAR':
     case 'VEHICLE_NOT_FOUND':
     case 'NOT_ENOUGH_EDDIES':
     case 'COMBAT_LOCKED':
@@ -5577,6 +5578,7 @@ export function vehicleWorkshopErrorText(code: string | undefined): string {
     case 'UPGRADE_NOT_FOR_KIND':
     case 'UPGRADE_ONCE':
     case 'UPGRADE_NEEDS_REINFORCED':
+    case 'UPGRADE_NEEDS_SIDECAR':
       return CPRED_VEHICLE_UPGRADE_BUY_PROBLEMS[code];
     default:
       return vehicleBuyErrorText(code);

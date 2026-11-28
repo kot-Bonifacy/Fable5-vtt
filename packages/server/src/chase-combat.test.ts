@@ -637,4 +637,72 @@ describe('etap 65d1: ostrzał auta i pasażera', () => {
     expect(shot.card).toMatchObject({ hit: true, evasionBy: riderToken.id });
     expect(shot.card?.evasionPending).toEqual([riderToken.id]);
   });
+
+  it('motocykl: szyby dopiero z koszem i osłaniają tylko kosz (MG 28.11)', async () => {
+    const sceneId = (await built.prisma.sceneVehicle.findUniqueOrThrow({ where: { id: car.id } }))
+      .sceneId;
+    const bikeRow = data(
+      await emitAck<VehicleView>(gm, 'vehicle:create', {
+        catalogId: 'vehicle.sample-skuter-miejski',
+      }),
+      'vehicle:create bike',
+    );
+    const glass = { id: 'u-glass', upgradeId: 'bulletproofGlass', notes: '' };
+    // Bez kosza motocykl nie ma na czym założyć szyb.
+    expect(
+      await emitAck(gm, 'vehicle:update', {
+        vehicleId: bikeRow.id,
+        patch: { system: { upgrades: [glass] } },
+      }),
+    ).toEqual({ ok: false, error: 'UPGRADE_NEEDS_SIDECAR' });
+    data(
+      await emitAck(gm, 'vehicle:update', {
+        vehicleId: bikeRow.id,
+        // Kolejność wierszy nic nie znaczy — szyby przed koszem też przechodzą.
+        patch: {
+          system: { upgrades: [glass, { id: 'u-seats', upgradeId: 'extraSeats', notes: '' }] },
+        },
+      }),
+      'vehicle:update bike',
+    );
+    const bike = data(
+      await emitAck<SceneVehicleView>(gm, 'chase:place', {
+        sceneId,
+        vehicleId: bikeRow.id,
+        x: 1200,
+        y: 1500,
+      }),
+      'chase:place bike',
+    );
+    expect(bike.windows?.left).toEqual({ hp: 15, max: 15 });
+    const seated = async (name: string, seat: number) => {
+      const token = data(
+        await emitAck<TokenView>(gm, 'token:create', {
+          sceneId,
+          name,
+          x: 100,
+          y: 100,
+          hp: { current: 30, max: 30 },
+        }),
+        `token:create ${name}`,
+      );
+      expect(
+        (await emitAck(gm, 'vehicle:seat', { tokenId: token.id, sceneVehicleId: bike.id, seat }))
+          .ok,
+      ).toBe(true);
+      return token.id;
+    };
+    const riderId = await seated('Jeździec', 0);
+    const pillionId = await seated('Plecak', 1);
+    const sidecarId = await seated('Kosz', 2);
+    // Siodełka bez osłony — strzał idzie prosto w jadących.
+    for (const target of [riderId, pillionId]) {
+      const shot = await shoot({ targetTokenId: target });
+      expect(shot.blocked).toBeUndefined();
+      expect(shot.card?.targetTokenId).toBe(target);
+    }
+    // Kosz za szybą kuloodporną.
+    const shot = await shoot({ targetTokenId: sidecarId });
+    expect(shot.blocked).toMatchObject({ kind: 'window', sceneVehicleId: bike.id, hpMax: 15 });
+  });
 });

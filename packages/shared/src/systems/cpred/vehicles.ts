@@ -146,7 +146,7 @@ export const CPRED_VEHICLE_UPGRADES: readonly CpredVehicleUpgradeDefinition[] = 
   {
     id: 'bulletproofGlass',
     name: 'Szyby kuloodporne',
-    text: 'Szyby stają się osłoną: cienkie 15 PW, po drugim wybraniu grube 30 PW. Każde okno przyjmuje obrażenia osobno.',
+    text: 'Szyby stają się osłoną: cienkie 15 PW, po drugim wybraniu grube 30 PW. Każde okno przyjmuje obrażenia osobno. W motocyklu — tylko szyby kosza.',
     page: 163,
     motoLevel: 1,
     combat: true,
@@ -196,7 +196,7 @@ export const CPRED_VEHICLE_UPGRADES: readonly CpredVehicleUpgradeDefinition[] = 
   {
     id: 'extraSeats',
     name: 'Ulepszenie foteli',
-    text: 'Dwa fotele więcej (w motocyklu — kosz). W motocyklu, skuterze i żyrokopterze tylko raz.',
+    text: 'Dwa fotele więcej (w motocyklu — kosz, jedyne miejsce na szyby). W motocyklu, skuterze i żyrokopterze tylko raz.',
     page: 163,
     motoLevel: 1,
     combat: true,
@@ -589,13 +589,79 @@ export function cpredVehicleSize(stats: CpredVehicleStats): { widthSq: number; l
 }
 
 export type CpredVehicleUpgradeProblem =
-  'UPGRADE_NOT_FOR_KIND' | 'UPGRADE_ONCE' | 'UPGRADE_NEEDS_REINFORCED';
+  'UPGRADE_NOT_FOR_KIND' | 'UPGRADE_ONCE' | 'UPGRADE_NEEDS_REINFORCED' | 'UPGRADE_NEEDS_SIDECAR';
 
 export const CPRED_VEHICLE_UPGRADE_PROBLEMS: Record<CpredVehicleUpgradeProblem, string> = {
   UPGRADE_NOT_FOR_KIND: 'Tego ulepszenia nie montuje się w pojeździe tego rodzaju.',
   UPGRADE_ONCE: 'To ulepszenie stoi już w tym pojeździe tyle razy, ile wolno.',
   UPGRADE_NEEDS_REINFORCED: 'To ulepszenie wymaga Wzmocnionej konstrukcji.',
+  UPGRADE_NEEDS_SIDECAR:
+    'Motocykl nie ma szyb — szyby kuloodporne zakłada się dopiero na kosz (Ulepszenie foteli).',
 };
+
+/**
+ * Szyby w motocyklu (decyzja MG z 28.11.2026): motocykl nie ma kabiny, więc
+ * Szyby kuloodporne wolno w nim zamontować dopiero z koszem (Ulepszenie foteli,
+ * s. 163: „kosz motocyklowy, który może być w pełni zabezpieczony tym samym
+ * rodzajem szyb co reszta pojazdu”), i osłaniają tylko siedzących w koszu.
+ */
+function needsSidecar(kind: CpredVehicleKind, upgradeId: CpredVehicleUpgradeId): boolean {
+  return kind === 'motorcycle' && upgradeId === 'bulletproofGlass';
+}
+
+/**
+ * Ulepszenia, od których zależą inne — idą na początek listy, bo kolejność
+ * wierszy przy stole nic nie znaczy: Wzmocniona konstrukcja (ciężkie
+ * ulepszenia) i Ulepszenie foteli (szyby w motocyklu).
+ */
+function basesFirst<T extends Pick<CpredVehicleUpgradeRow, 'upgradeId'>>(
+  upgrades: readonly T[],
+): T[] {
+  const base = (row: T) => row.upgradeId === 'reinforced' || row.upgradeId === 'extraSeats';
+  return [...upgrades.filter(base), ...upgrades.filter((row) => !base(row))];
+}
+
+/**
+ * Czy fotel `seat` motocykla to fotel kosza: kosz dokłada fotele za fotelami
+ * z modelu (`stats.seats` — kierowca i tandem), więc numery od `stats.seats`
+ * w górę siedzą w koszu. Poza motocyklem — `false`.
+ */
+export function cpredVehicleSeatInSidecar(
+  stats: Pick<CpredVehicleStats, 'kind' | 'seats'>,
+  seat: number,
+): boolean {
+  return stats.kind === 'motorcycle' && seat >= stats.seats;
+}
+
+/**
+ * Czy szyby pojazdu osłaniają fotel `seat` (s. 191 i 163): w aucie każdy,
+ * w motocyklu tylko kosz — kierowca i pasażer na tandemie jadą bez osłony
+ * (decyzja MG z 28.11.2026).
+ */
+export function cpredVehicleSeatBehindGlass(
+  stats: Pick<CpredVehicleStats, 'kind' | 'seats'>,
+  seat: number,
+): boolean {
+  return stats.kind !== 'motorcycle' || cpredVehicleSeatInSidecar(stats, seat);
+}
+
+/**
+ * Dopisek o osłonie jadących przy ulepszeniu w pojeździe tego rodzaju —
+ * warsztat, okno pojazdu MG (decyzja MG z 28.11.2026). `null` — nic do dodania.
+ */
+export function cpredVehicleUpgradeKindNote(
+  kind: CpredVehicleKind,
+  upgradeId: string,
+): string | null {
+  if (kind !== 'motorcycle') return null;
+  if (upgradeId === 'armoredHull') {
+    return 'W motocyklu OB 13 chroni tylko maszynę — jadący zostają bez osłony.';
+  }
+  if (upgradeId === 'bulletproofGlass') {
+    return 'Kierowca i pasażer na tandemie jadą bez osłony.';
+  }
+  return null;
+}
 
 function repeatLimit(definition: CpredVehicleUpgradeDefinition, kind: CpredVehicleKind): number {
   switch (definition.repeat) {
@@ -625,6 +691,7 @@ export function cpredVehicleUpgradeProblem(
   const counts = cpredVehicleUpgradeCounts(upgrades);
   if ((counts[upgradeId] ?? 0) >= repeatLimit(definition, kind)) return 'UPGRADE_ONCE';
   if (definition.requiresReinforced && !counts.reinforced) return 'UPGRADE_NEEDS_REINFORCED';
+  if (needsSidecar(kind, upgradeId) && !counts.extraSeats) return 'UPGRADE_NEEDS_SIDECAR';
   return null;
 }
 
@@ -633,12 +700,10 @@ export function cpredVehicleUpgradesProblem(
   kind: CpredVehicleKind,
   upgrades: readonly Pick<CpredVehicleUpgradeRow, 'upgradeId'>[],
 ): CpredVehicleUpgradeProblem | null {
-  // Wzmocniona konstrukcja liczy się dla całej listy — kolejność wierszy
-  // nie ma znaczenia przy stole, więc nie może go mieć tutaj.
-  const reinforced = upgrades.filter((row) => row.upgradeId === 'reinforced');
-  const rest = upgrades.filter((row) => row.upgradeId !== 'reinforced');
+  // Wzmocniona konstrukcja i kosz liczą się dla całej listy — kolejność
+  // wierszy nie ma znaczenia przy stole, więc nie może go mieć tutaj.
   const placed: Pick<CpredVehicleUpgradeRow, 'upgradeId'>[] = [];
-  for (const row of [...reinforced, ...rest]) {
+  for (const row of basesFirst(upgrades)) {
     const problem = cpredVehicleUpgradeProblem(kind, placed, row.upgradeId);
     if (problem) return problem;
     placed.push(row);
@@ -695,12 +760,9 @@ export function cpredVehicleToModel(
   entry: Pick<VehicleEntry, 'id' | 'vehicleKind' | 'hp' | 'seats' | 'move' | 'van'>,
 ): { stats: CpredVehicleStats; dropped: CpredVehicleUpgradeId[] } {
   const kind = entry.vehicleKind;
-  // Wzmocniona konstrukcja najpierw — od niej zależą ciężkie ulepszenia,
-  // a kolejność wierszy przy stole nic nie znaczy (`cpredVehicleUpgradesProblem`).
-  const ordered = [
-    ...current.upgrades.filter((row) => row.upgradeId === 'reinforced'),
-    ...current.upgrades.filter((row) => row.upgradeId !== 'reinforced'),
-  ];
+  // Wzmocniona konstrukcja i kosz najpierw — od nich zależą ciężkie ulepszenia
+  // i szyby motocykla, a kolejność wierszy przy stole nic nie znaczy.
+  const ordered = basesFirst(current.upgrades);
   const kept: CpredVehicleUpgradeRow[] = [];
   const dropped: CpredVehicleUpgradeId[] = [];
   for (const row of ordered) {

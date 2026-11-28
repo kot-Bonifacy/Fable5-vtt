@@ -9,6 +9,31 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Motocykl: uzbrojenie jak w podręczniku, jadący bez osłony (28.11.2026, zlecenie i decyzje MG)
+
+MG poprosił o montaż uzbrojenia i wyposażenia w motocyklach z ich własnymi ograniczeniami. Lista
+ulepszeń motocykla już szła za s. 163–165 (karabin maszynowy, miotacz ognia, broń biała pokładowa,
+Nitro, pancerz, kosz, skrytki, zespolenie…). Nie ma w niej Wzmocnionej konstrukcji, rakiet,
+stanowiska ciężkiej broni, pługa, kolczatki ani Zakwaterowania — **MG: zostaje jak w podręczniku**.
+Doszły ograniczenia jadących:
+
+- **Szyby kuloodporne w motocyklu dopiero z koszem** (Ulepszenie foteli; s. 163 mówi o szybach
+  tylko przy koszu motocyklowym). Bez kosza montaż odmawia (`UPGRADE_NEEDS_SIDECAR`): warsztat,
+  okno MG, Tabor i Technik. Zdjęcie kosza w oknie MG odmawia, póki stoją szyby. Zmiana modelu
+  na motocykl bez kosza zrzuca szyby jak inne niepasujące ulepszenia.
+- **Szyby osłaniają tylko kosz.** Fotele z modelu (kierowca, tandem) są zawsze bez osłony, kosz
+  to fotele dołożone za nimi (`cpredVehicleSeatInSidecar`). Opancerzenie kadłuba chroni samą
+  maszynę, tak jak w aucie (strzał w jadącego nigdy nie szedł przez OB kadłuba). Warsztat i okno
+  pojazdu MG mówią to dopiskiem przy pancerzu i szybach motocykla.
+- **Zderzenie zrzuca jadących motocyklem — zasada domowa.** Gdy taran rani jadących (taranujący
+  bez Pługa, uderzony zawsze, beton), każda figura z siodełek i z kosza ląduje na jezdni obok
+  swojego fotela (jak wysiadka) i jest **Powalona**. Rana z taranowania przychodzi jak zawsze.
+  Motocykl, który wjechał w pieszego, jedzie dalej z jadącymi. **Obrażeń za upadek nie ma** —
+  podręcznik ich tu nie podaje, rozstrzyga MG. Figura, dla której nie ma miejsca obok
+  motocykla, zostaje w fotelu.
+- **Wybuch bez zmian (MG):** granat i rakieta ranią siedzących w aucie tak samo jak jadących
+  motocyklem; zamknięta kabina nie osłania przed wybuchem.
+
 ## Kurtka z kapturem: jeden pancerz na głowę i korpus (24.11.2026, zlecenie MG — zasada domowa)
 
 Podręcznik każe kupować pancerz osobno na głowę i na ciało (rozdz. 6 i 10). MG uznał to za

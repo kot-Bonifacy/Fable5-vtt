@@ -18,6 +18,7 @@ import {
   cpredVehicleToModel,
   defaultVehicleArt,
   cpredVehicleUpgrade,
+  cpredVehicleUpgradeKindNote,
   cpredVehicleUpgradeProblem,
   cpredVehicleUpgradesFor,
   formatCost,
@@ -754,8 +755,12 @@ export function VehicleEditor({ vehicle, onClose }: { vehicle: VehicleView; onCl
             <ul className="vehicle-upgrade-rows">
               {upgrades.map((row) => {
                 const upgrade = cpredVehicleUpgrade(row.upgradeId);
+                const note = cpredVehicleUpgradeKindNote(kind, row.upgradeId);
                 return (
-                  <li key={row.id} title={upgrade?.text}>
+                  <li
+                    key={row.id}
+                    title={[upgrade?.text, note].filter(Boolean).join(' ') || undefined}
+                  >
                     <span>{upgrade?.name ?? row.upgradeId}</span>
                     {row.fleetRowId ? (
                       <span className="vehicle-card-tag" title="Zmienia je karta Nomady.">
@@ -786,7 +791,11 @@ export function VehicleEditor({ vehicle, onClose }: { vehicle: VehicleView; onCl
               >
                 <option value="">— wybierz ulepszenie —</option>
                 {choices.map((entry) => (
-                  <option key={entry.id} value={entry.id}>
+                  <option
+                    key={entry.id}
+                    value={entry.id}
+                    title={cpredVehicleUpgradeKindNote(kind, entry.id) ?? undefined}
+                  >
                     {entry.name} (Moto {entry.motoLevel}){entry.combat ? '' : ' — opis'}
                   </option>
                 ))}

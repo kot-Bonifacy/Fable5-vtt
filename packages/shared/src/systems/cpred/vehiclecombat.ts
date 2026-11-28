@@ -119,6 +119,20 @@ export function cpredRamOutcome(input: CpredRamInput): CpredRamOutcome {
   };
 }
 
+/**
+ * Taran zrzuca jadących motocyklem (zasada domowa MG z 28.11.2026): motocykl
+ * nie ma kabiny, więc zderzenie, które rani jadących (`rammerInjured`, a dla
+ * uderzonego pojazdu zawsze), zrzuca też każdego z siodełek i z kosza na
+ * jezdnię jako Powalonego. Auta to nie dotyczy, a motocykl, który wjechał
+ * w pieszego, jedzie dalej z jadącymi.
+ */
+export function cpredRamThrowsOff(
+  stats: Pick<CpredVehicleStats, 'kind'>,
+  occupantsHurt: boolean,
+): boolean {
+  return stats.kind === 'motorcycle' && occupantsHurt;
+}
+
 /** Czy auto ma Pług bojowy. */
 export function cpredVehicleHasPlow(stats: Pick<CpredVehicleStats, 'upgrades'>): boolean {
   return stats.upgrades.some((row) => row.upgradeId === 'ram');

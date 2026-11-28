@@ -875,7 +875,8 @@ describe('10.11: grafika = model — MG wybiera grafikę modelu na karcie pojazd
     });
     const stats = statsOf(bike);
     expect(stats).toMatchObject({ kind: 'motorcycle', catalogId: 'vehicle.osa', hpMax: 30 });
-    expect(stats.upgrades.map((row) => row.upgradeId)).toEqual(['bulletproofGlass']);
+    // Motocykl bez kosza nie ma gdzie trzymać szyb (MG 28.11) — wypadają razem ze wzmocnieniem.
+    expect(stats.upgrades).toEqual([]);
     // Kompakt miał 65 PUK z 45+20 i stracił 25 — motocykl też jest bez 25.
     expect(stats.hp).toBe(5);
 

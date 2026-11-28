@@ -13,6 +13,7 @@ import {
   chaseObstacleUnbreakable,
   cpredRamContinues,
   cpredRamOutcome,
+  cpredRamThrowsOff,
   cpredVehicleHasPlow,
   isCriticalInjuryEntry,
   parseRollNotation,
@@ -31,6 +32,7 @@ import {
   chaseBodyOf,
   chaseGeometry,
   emitChase,
+  exitPosition,
   placedOnScene,
   readDrivers,
   type PlacedVehicle,
@@ -44,6 +46,8 @@ import { applyDamageRollTo, giveCriticalInjury } from './damage.js';
 import { emitVehicleUpsert } from './vehicles.js';
 import type { RealtimeDeps } from './registry.js';
 import { alertCruisingVehicles } from './chase-autopilot.js';
+import { addTokenStatus } from './grapple-state.js';
+import { SHEET_PRONE_STATUS_ID } from '../sheets.js';
 
 /**
  * Taranowanie na scenie pościgu (etap 65d2, s. 192; Pług bojowy s. 164).
@@ -259,6 +263,54 @@ async function passengersOf(prisma: PrismaClient, sceneVehicleId: string): Promi
 }
 
 /**
+ * Zderzenie zrzuca jadących motocyklem (zasada domowa MG z 28.11.2026,
+ * `cpredRamThrowsOff`): każda figura z siodełek i kosza ląduje na jezdni obok
+ * swojego fotela (`exitPosition`, jak wysiadka) i jest Powalona. Figura, dla
+ * której nie ma miejsca obok motocykla, zostaje w fotelu — wysadzi ją MG ręką.
+ * Rana z taranowania przychodzi osobno (`injureParticipants`).
+ */
+async function throwOffMotorcycles(
+  deps: RealtimeDeps,
+  campaignId: string,
+  user: SessionUser,
+  scene: Scene,
+  crashed: readonly { sceneVehicleId: string; hurt: boolean }[],
+): Promise<void> {
+  const prisma = deps.ctx.prisma;
+  let thrown = false;
+  for (const { sceneVehicleId, hurt } of crashed) {
+    const placedAll = await placedOnScene(prisma, scene.id);
+    const own = placedAll.find((row) => row.id === sceneVehicleId);
+    if (!own || !cpredRamThrowsOff(readCpredVehicle(own.vehicle.system), hurt)) continue;
+    const riders = await prisma.token.findMany({
+      where: { sceneVehicleId },
+      orderBy: { vehicleSeat: 'asc' },
+    });
+    for (const rider of riders) {
+      const at = exitPosition(scene, placedAll, own, rider);
+      if (!at) continue;
+      await prisma.token.update({
+        where: { id: rider.id },
+        data: { sceneVehicleId: null, vehicleSeat: null, x: at.x, y: at.y },
+      });
+      await emitTokensById(deps, campaignId, [rider.id], { moved: true });
+      await addTokenStatus(deps, campaignId, rider.id, SHEET_PRONE_STATUS_ID);
+      const line: CombatActionLogEntry = {
+        combatantId: '',
+        actorName: tokenTableName(rider, rider.name),
+        actionId: 'chase-thrown-off',
+        actionName: 'Zrzucony z motocykla',
+        note: `${own.vehicle.name} — leży na jezdni (Powalony)`,
+      };
+      await logSpentAction(deps, campaignId, user, line);
+      thrown = true;
+    }
+  }
+  // Kierowca, drużyna i prędkość auta zależą od foteli (`vehicleMotion`).
+  if (thrown) await emitChase(deps, campaignId, scene.id);
+}
+
+/**
  * Zderzenie taranującego auta z przeszkodą (s. 192). Zwraca, czy taranujący
  * jedzie dalej: po pieszym zawsze, po aucie — gdy jego PUK spadły do zera.
  */
@@ -363,6 +415,10 @@ export async function resolveRam(
     if (fresh) injured.push(fresh);
   }
   await injureParticipants(deps, campaignId, user, injured);
+  await throwOffMotorcycles(deps, campaignId, user, scene, [
+    { sceneVehicleId: rammer.id, hurt: outcome.rammerInjured },
+    ...(obstacle.kind === 'vehicle' ? [{ sceneVehicleId: obstacle.id, hurt: true }] : []),
+  ]);
 
   if (obstacle.kind === 'token') return true;
   if (obstacle.kind === 'obstacle') return obstacleBroken;
@@ -404,6 +460,9 @@ async function crashIntoConcrete(
   };
   await logSpentAction(deps, campaignId, user, line);
   await injureParticipants(deps, campaignId, user, await passengersOf(prisma, rammer.id));
+  await throwOffMotorcycles(deps, campaignId, user, rammer.scene, [
+    { sceneVehicleId: rammer.id, hurt: true },
+  ]);
   const fresh = await prisma.chaseObstacle.findUnique({ where: { id: obstacle.id } });
   if (fresh) {
     const passed = new Set(readDrivers(fresh.passed));

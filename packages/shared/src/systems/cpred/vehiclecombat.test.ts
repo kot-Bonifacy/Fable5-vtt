@@ -15,10 +15,26 @@ import {
   cpredMountWeaponRows,
   cpredRamContinues,
   cpredRamOutcome,
+  cpredRamThrowsOff,
   cpredVehicleManeuver,
   cpredWithMountWeapons,
 } from './vehiclecombat.js';
 import { readCpredVehicle } from './vehicles.js';
+
+describe('taran zrzuca z motocykla (zasada domowa MG 28.11)', () => {
+  it('motocykl zrzuca jadących, gdy zderzenie ich rani; auto nigdy', () => {
+    const bike = readCpredVehicle({ kind: 'motorcycle' });
+    expect(cpredRamThrowsOff(bike, true)).toBe(true);
+    // Motocykl, który wjechał w pieszego, jedzie dalej z jadącymi.
+    expect(
+      cpredRamThrowsOff(
+        bike,
+        cpredRamOutcome({ plow: false, front: true, nitro: false, pedestrian: true }).rammerInjured,
+      ),
+    ).toBe(false);
+    expect(cpredRamThrowsOff(readCpredVehicle({ kind: 'car' }), true)).toBe(false);
+  });
+});
 
 describe('Manewr (s. 192)', () => {
   it('pięć manewrów jezdni z PT 13 i 17, latający ma swoje dwa', () => {

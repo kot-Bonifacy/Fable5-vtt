@@ -16,6 +16,9 @@ import {
   cpredVehiclePatch,
   cpredVehicleSize,
   cpredVehicleSkillId,
+  cpredVehicleSeatBehindGlass,
+  cpredVehicleSeatInSidecar,
+  cpredVehicleUpgradeKindNote,
   cpredVehicleUpgradeProblem,
   cpredVehicleUpgradesProblem,
   readCpredVehicle,
@@ -159,6 +162,94 @@ describe('upgrade rules', () => {
     const seats = [{ upgradeId: 'extraSeats' as const }];
     expect(cpredVehicleUpgradeProblem('motorcycle', seats, 'extraSeats')).toBe('UPGRADE_ONCE');
     expect(cpredVehicleUpgradeProblem('car', seats, 'extraSeats')).toBeNull();
+  });
+
+  it('motocykl: szyby dopiero z koszem, w dowolnej kolejności wierszy (MG 28.11)', () => {
+    expect(cpredVehicleUpgradeProblem('motorcycle', [], 'bulletproofGlass')).toBe(
+      'UPGRADE_NEEDS_SIDECAR',
+    );
+    const sidecar = [{ upgradeId: 'extraSeats' as const }];
+    expect(cpredVehicleUpgradeProblem('motorcycle', sidecar, 'bulletproofGlass')).toBeNull();
+    expect(
+      cpredVehicleUpgradesProblem('motorcycle', [
+        { upgradeId: 'bulletproofGlass' },
+        { upgradeId: 'bulletproofGlass' },
+        { upgradeId: 'extraSeats' },
+      ]),
+    ).toBeNull();
+    // Zdjęty kosz zabiera podstawę szybom.
+    expect(cpredVehicleUpgradesProblem('motorcycle', [{ upgradeId: 'bulletproofGlass' }])).toBe(
+      'UPGRADE_NEEDS_SIDECAR',
+    );
+    // Auto i skuter wodny — bez zmian.
+    expect(cpredVehicleUpgradeProblem('car', [], 'bulletproofGlass')).toBeNull();
+    expect(cpredVehicleUpgradeProblem('jetski', [], 'bulletproofGlass')).toBeNull();
+    // Uzbrojenie i reszta z listy s. 163–165 wchodzą w motocykl bez kosza.
+    for (const id of [
+      'armoredHull',
+      'machineGun',
+      'flamethrower',
+      'meleeMount',
+      'nitro',
+    ] as const) {
+      expect(cpredVehicleUpgradeProblem('motorcycle', [], id)).toBeNull();
+    }
+  });
+
+  it('motocykl: szyby osłaniają tylko kosz, w aucie każdy fotel', () => {
+    const bike = readCpredVehicle({
+      kind: 'motorcycle',
+      seats: 2,
+      upgrades: [
+        { id: 's', upgradeId: 'extraSeats' },
+        { id: 'g', upgradeId: 'bulletproofGlass' },
+      ],
+    });
+    expect([0, 1, 2, 3].map((seat) => cpredVehicleSeatInSidecar(bike, seat))).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
+    expect([0, 1, 2, 3].map((seat) => cpredVehicleSeatBehindGlass(bike, seat))).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
+    const car = readCpredVehicle({ kind: 'car', seats: 4 });
+    expect([0, 3].map((seat) => cpredVehicleSeatBehindGlass(car, seat))).toEqual([true, true]);
+    expect(cpredVehicleSeatInSidecar(car, 5)).toBe(false);
+  });
+
+  it('dopisek o osłonie jadących tylko przy pancerzu i szybach motocykla', () => {
+    expect(cpredVehicleUpgradeKindNote('motorcycle', 'armoredHull')).toMatch(/bez osłony/);
+    expect(cpredVehicleUpgradeKindNote('motorcycle', 'bulletproofGlass')).toMatch(/tandemie/);
+    expect(cpredVehicleUpgradeKindNote('motorcycle', 'nitro')).toBeNull();
+    expect(cpredVehicleUpgradeKindNote('car', 'armoredHull')).toBeNull();
+  });
+
+  it('auto z szybami przestawione na motocykl gubi szyby, z koszem je zatrzymuje', () => {
+    const entry = {
+      id: 'vehicle.m',
+      vehicleKind: 'motorcycle' as const,
+      hp: 35,
+      seats: 2,
+      move: 20,
+    };
+    const glassOnly = readCpredVehicle({
+      kind: 'car',
+      upgrades: [{ id: 'g', upgradeId: 'bulletproofGlass' }],
+    });
+    expect(cpredVehicleToModel(glassOnly, entry).dropped).toEqual(['bulletproofGlass']);
+    const withSeats = readCpredVehicle({
+      kind: 'car',
+      upgrades: [
+        { id: 'g', upgradeId: 'bulletproofGlass' },
+        { id: 's', upgradeId: 'extraSeats' },
+      ],
+    });
+    expect(cpredVehicleToModel(withSeats, entry).dropped).toEqual([]);
   });
 
   it('ram plough fits a car but not a motorcycle or jetski', () => {
@@ -576,7 +667,8 @@ describe('grafika = model (MG 10.11)', () => {
     });
     expect(cpredVehicleDerived(before).hpMax).toBe(120);
     const { stats, dropped } = cpredVehicleToModel(before, osa);
-    expect(dropped).toEqual(['reinforced']);
+    // Motocykl bez kosza nie ma gdzie trzymać szyb (MG 28.11).
+    expect(dropped).toEqual(['reinforced', 'bulletproofGlass']);
     expect(stats).toMatchObject({
       kind: 'motorcycle',
       catalogId: 'vehicle.osa',
@@ -585,7 +677,7 @@ describe('grafika = model (MG 10.11)', () => {
       move: 20,
       van: false,
     });
-    expect(stats.upgrades.map((row) => row.upgradeId)).toEqual(['bulletproofGlass', 'nitro']);
+    expect(stats.upgrades.map((row) => row.upgradeId)).toEqual(['nitro']);
     // 10 PUK uszkodzeń zostaje po zmianie modelu.
     expect(stats.hp).toBe(25);
     expect(cpredVehicleLayout(stats)).toBe('bike-2');

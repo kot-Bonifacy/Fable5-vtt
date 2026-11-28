@@ -118,7 +118,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (27.11: `shared` 3326, serwer 1920,
+- Liczby testów — w notatce ostatniej sesji niżej (28.11: `shared` 3331, serwer 1922,
   klient 545). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
@@ -139,13 +139,13 @@ a nie do tego pliku.
 
 | obszar      | co obejmuje                                                    | umów | pułapek |
 | ----------- | -------------------------------------------------------------- | ---- | ------- |
-| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu, marsz przerywa tylko druga strona, miara drogi pościgu (`CHASE_MOVE_PER_SQUARE`) | 116  | 33      |
+| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu, marsz przerywa tylko druga strona, miara drogi pościgu (`CHASE_MOVE_PER_SQUARE`), zderzenie zrzuca jadących motocyklem | 117  | 33      |
 | `czat`      | rodzaje wierszy, `visibleTo`, filtr, `seq`, `gmrecovery`, „to dotyczy mnie”, grupy kart, kolor gracza, czyszczenie, gęsta karta rzutu, przebieg ataku, `/jako` za NPC-a, karta rzutu bez konta, karta Wyścigu (`chaserace`), karta planu rund tylko dla MG (`chaseplan`) | 19   | 3       |
 | `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety, tablica nowego MG (`introSeenAt`), zgłoszenia (`Report`, zrzut poza `/uploads/`) | 29   | 21      |
 | `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link”, tablica „Jak działa VTT” i okno „Zgłoś” | 49   | 17      |
 | `kosci`     | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG, wezwanie Wyścigu | 27   | 2       |
 | `tura`      | budżet Akcji i metrów, kolejka, trasa, ruch przez ściany, skok, walka z zauważenia, inicjatywa rzucona we własnej turze, pytanie MG o przekroczenie, Percepcja w drodze (z linią wzroku), ukryte figury, skradanie, kropki ataków, kierowca bez Biegu, Test jazdy w Akcji Ruchu, darmowa ręka MG, napis wiersza Akcji, taran raz na turę, spóźniona inicjatywa rundy 1, krok planera w jednym oku, „Następna tura” z widzianą turą, kierowca: Akcja Ruchu w `vehicle:drive` i hak końca tury, runda bez tury (Wyścig), kierowca bez metrów, pasek „Poza zasadami” (budżet, poza turą, wysiadka z jadącego auta) | 48   | 9       |
-| `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy, strzał w koło i sufit prędkości (`cpredVehicleTopSpeed`) | 58   | 8       |
+| `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy, strzał w koło i sufit prędkości (`cpredVehicleTopSpeed`), szyby motocykla tylko w koszu | 59   | 8       |
 | `statysta`  | figura z kartą, `statBlock`, Wartość bojowa, `token:stat` (tylko zmienione grupy), wzorce, pełna karta bez sześciu pól, rany każdej karty na żetonie | 20   | 3       |
 | `karta`     | strony i zakładki, panele, `sheet.css`, walidacja list, usuwanie przedmiotu, „Używane” i „Plecak”, czekanie na autozapis (`characterSaved`) | 13   | 12      |
 | `postac`    | kreator, PD i awanse, koszyk i cofanie awansów, Role i Zdolności, cyborgizacje, chrom zmieniający liczby, ekonomia, Test montażu gracza, pojazdy i Tabor, Tabor jako stan auta (`fleet.ts`), naprawa i montaż Technikiem (`repair-work.ts`), skutki Ulepszania na wierszu (`itemupgrade.ts`), Praca Twórcy (`fabrication.ts`), kriopompa (`cryo.ts`), Lojalność na zamknięciu sesji (`teamloyalty.ts`), zasoby narracyjne Ról (`role-records.ts`: fani, Pogłoski, publikacje, wezwania), pakiet Krawędziarza (`edgerunnerKits`, `kitPicks`), wybór Farmaceutyków (`pharmaPicks`), zamiana Roli MG (`gmSwap`), testy Ról w `52-role` | 69   | 3       |
@@ -162,6 +162,31 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 28.11 — motocykl: uzbrojenie i wyposażenie, jadący bez osłony
+
+**Zrobione (bez migracji; niewdrożone):** zlecenie MG — montaż uzbrojenia i wyposażenia
+w motocyklach z ich ograniczeniami (np. brak osłony dla jadącego). Decyzje MG z pytań:
+`decyzje-i-uproszczenia.md`, sekcja na górze.
+
+- **Stan zastany:** lista ulepszeń motocykla już szła za s. 163–165 (karabin, miotacz, broń
+  biała, Nitro, pancerz, kosz…; bez wzmocnienia, rakiet, pługa, kolczatki) — MG: zostaje.
+  Błąd: Szyby kuloodporne w motocyklu osłaniały kierowcę i tandem z czterech stron jak w aucie.
+- **Szyby tylko z koszem i tylko dla kosza:** `UPGRADE_NEEDS_SIDECAR` (warsztat, okno MG, Tabor,
+  Technik), `cpredVehicleSeatBehindGlass` w `windowBlockFor`; zmiana modelu na motocykl bez kosza
+  zrzuca szyby. Kolejność podstaw w liście — `basesFirst` (umowa na górze `atak`).
+- **Zasada domowa: zderzenie zrzuca jadących motocyklem** na jezdnię jako Powalonych
+  (`throwOffMotorcycles` w `chase-ram.ts`, `cpredRamThrowsOff`; umowa na górze `mapa`). Bez
+  obrażeń za upadek (pomysł w `POMYSLY.md`). Wybuchy bez zmian (MG).
+- **Dopisek w warsztacie i w oknie pojazdu MG** przy Opancerzeniu i Szybach motocykla
+  (`cpredVehicleUpgradeKindNote`).
+- Testy: `shared` (reguła kosza, fotele kosza, dopisek, zmiana modelu, `cpredRamThrowsOff`),
+  serwer (`chase-combat` — siodełka bez osłony, kosz za szybą; `chase-ram` — taran zrzuca dwoje
+  z motocykla, pasażer auta siedzi; `vehicles.test` poprawiony pod zrzucane szyby). Nowy E2E
+  `46-wymiana/t66g-sklep-piotrowny-motocykl` (gracz w **Firefoksie**, zrzuty warsztatu
+  obejrzane; dubel w opisie szyb po zrzucie poprawiony), 3/3. Całość: `shared` 3331,
+  serwer 1922, klient 545; `tsc`, ESLint i Prettier czyste na zmienionych plikach. Niewdrożone.
+  Do stołu MG: rozegrać pościg z motocyklem (strzał w jadącego, taran).
 
 ### Sesja 27.11 (czwarta) — strzał w koło: przegląd balansu i Test kierowcy
 
@@ -182,30 +207,3 @@ w pościgu (mechanika z 24.11 bez testu przy stole).
   15 ≤ PT 15, furgon 50 → 0 mil/h, maks. 50; przebieg ze zdanym Testem (losowym) dał 50 mil/h
   i maks. 75. 3/3. Całość: `shared` 3326, serwer 1920; ESLint i Prettier czyste na zmienionych
   plikach (`pnpm lint` ma 7034 starych błędów — tyle samo przed zmianą). Niewdrożone.
-
-### Sesja 27.11 (trzecia) — nowy E2E „Sklepu Piotrówny”: auto, komplet ulepszeń i jazda w „Reklamacji”
-
-**Zrobione (bez migracji; niewdrożone):** zlecenie MG — zaprojektować i przeprowadzić test
-w scenie „Sklep Piotrówny”: wchodząca postać kupuje auto, a Piotrówna wstawia w nie wszystkie
-możliwe ulepszenia.
-
-- **`46-wymiana/t66g-sklep-piotrowny-tuning`** (6 kroków, ok. 1,1 min, `@szybkie`): Koleina (Firefox)
-  wchodzi z ulicy, kupuje „Bastion” w salonie, a w warsztacie Piotrówny montuje 19 ulepszeń
-  (18 rodzajów pasujących do samochodu, Szyby kuloodporne dwa razy) za 129 000 ed; wyrocznia to
-  lista z podręcznika w teście. Sprawdza ceny pasma, wymóg Wzmocnionej konstrukcji, kasę Piotrówny,
-  karty czatu, wygaszanie „tylko raz”, PUK 70/70, OB 13, szyby 30 PW, 8 foteli i bryłę `car-6` → `van-8`,
-  kartę gracza i okno pojazdu MG (Chromium). Opis w `etap-66g-sklep-piotrowny.md`.
-  „Piotrówna modyfikuje” = warsztat przy ladzie; montaż Technikiem (TEC-18) tego nie obejmuje.
-- **Dalej tym samym autem w „Reklamacji”** (drugie pytanie MG, kroki 7–9 specu): Bastion zamiast
-  kombi z dziupli, Koleina za kierownicą; Wyścig, kokpit z czterema broniami pokładowymi na pasku,
-  taran Pługiem z Nitro (furgon 50 → 31 PUK, Bastion 70/70), kolczatka i zjazd na górny pas.
-  **Da się nim jeździć**, błędów brak. Gaz od startu wygaszony (Bastion jedzie 100 mil/h = maks.);
-  zjazd tuż za furgonem pyta o zderzenie (skos — wyprzedzenie to Gwałtowny skręt, model 72).
-- **Wspólne kroki sklepu w fiksturce** `fixtures/sklep-piotrowny.ts` — stary `t66g-sklep-piotrowny`
-  przepięty na nią (8/8).
-- **Znaleziony i naprawiony błąd:** okno pojazdu MG otwarte z karty postaci było przycięte do okna
-  karty (`clip-path`), przy długiej liście ulepszeń „Zapisz” i „Anuluj” były nieosiągalne.
-  `VehicleEditor` renderuje się portalem do `body` (`VehiclePanel.tsx`); pułapka na górze `ui`.
-- Oglądane w Firefoksie (gracz: warsztat przed i po, karta auta) i Chromium (MG: okno pojazdu) —
-  zrzuty kroków. E2E: oba specy sklepu 14/14, nowy spec 3 z 3 przebiegów. Klient 545; `tsc`,
-  ESLint i Prettier czyste na zmienionych plikach. Spec z jazdą: 9/9. Niewdrożone.

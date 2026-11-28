@@ -9,6 +9,7 @@ import {
   cpredVehicleUpgrade,
   cpredIsFleetVehicle,
   cpredVehicleUpgradeBuyProblem,
+  cpredVehicleUpgradeKindNote,
   readCpredVehicle,
   type CharacterView,
   type MerchantVehicleUpgradeOfferView,
@@ -143,10 +144,10 @@ export function VehicleUpgradeOffer({
   const { card, discount, wallet } = useWallet(characterId, merchantId ?? null);
   const price = cpredHaggledPrice(listed, discount);
   const upgrade = cpredVehicleUpgrade(upgradeId);
-  const problem =
-    vehicle && upgrade
-      ? cpredVehicleUpgradeBuyProblem(readCpredVehicle(vehicle.system), upgrade.id)
-      : null;
+  const stats = vehicle ? readCpredVehicle(vehicle.system) : null;
+  const problem = stats && upgrade ? cpredVehicleUpgradeBuyProblem(stats, upgrade.id) : null;
+  // Motocykl (MG 28.11.2026): pancerz i szyby nie osłaniają jadących na siodełkach.
+  const note = stats ? cpredVehicleUpgradeKindNote(stats.kind, upgradeId) : null;
   const hint =
     blockedHint ??
     (!vehicle
@@ -182,7 +183,7 @@ export function VehicleUpgradeOffer({
     <li className="vehicle-offer vehicle-upgrade-offer" data-vehicle-upgrade-offer={entryId}>
       <div className="vehicle-offer-body">
         <b className="vehicle-offer-name">{name}</b>
-        <span className="vehicle-offer-detail">{detail}</span>
+        <span className="vehicle-offer-detail">{note ? `${detail} ${note}` : detail}</span>
       </div>
       <ConfirmPayButton
         label="Kup i zamontuj"
