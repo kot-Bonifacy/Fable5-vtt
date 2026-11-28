@@ -8,7 +8,7 @@ import {
   type OpeningLockConfigPayload,
   type WallView,
 } from '@vtt/shared';
-import { noteAck, notifyInfo, notifyRefusal } from '../notices.js';
+import { noteAck, notifyInfo } from '../notices.js';
 import { configOpeningLock, inventoryErrorText } from '../socket.js';
 import { useCharacterStore } from '../stores/characterStore.js';
 import { NumberStepper } from './NumberStepper.js';
@@ -48,10 +48,6 @@ export function OpeningLockFields({ wall }: { wall: WallView }) {
     const next = on
       ? [...new Set([...lock.skills, id])]
       : lock.skills.filter((skill) => skill !== id);
-    if (next.length === 0) {
-      notifyRefusal('scene', 'Zamek musi dać się otworzyć przynajmniej jedną Umiejętnością.');
-      return;
-    }
     void config({ skills: next });
   }
 
@@ -70,7 +66,12 @@ export function OpeningLockFields({ wall }: { wall: WallView }) {
           onChange={(dv) => void config({ dv })}
         />
       </label>
-      <div className="scene-card-choice" role="group" aria-label="Czym otworzyć zamek">
+      <div
+        className="scene-card-choice"
+        role="group"
+        aria-label="Czym otworzyć zamek"
+        title="Bez zaznaczonej Umiejętności zamek otwiera tylko klucz"
+      >
         {CPRED_LOCK_SKILLS.map((id) => (
           <label key={id} className="bot-checkbox">
             <input

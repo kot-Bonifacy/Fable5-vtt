@@ -175,41 +175,50 @@ export function ContainerPane({
                   🔑 Otwórz kluczem
                 </button>
               )}
-              {lock === 'locked' && !container.hasKey && container.lockTried && (
-                <p className="inventory-hint">
-                  Ta postać już próbowała i zamek nie puścił. Spróbować znowu pozwala MG — albo
-                  zdobądź klucz.
-                </p>
+              {lock === 'locked' && !container.hasKey && skills.length === 0 && (
+                <p className="inventory-hint">Zamek otworzy tylko klucz.</p>
               )}
-              {lock === 'locked' && !container.hasKey && !container.lockTried && (
-                <>
-                  {skills.length > 1 && (
-                    <label className="container-skill">
-                      Umiejętność
-                      <select
-                        value={skillId}
-                        aria-label="Umiejętność Testu zamka"
-                        onChange={(e) => setSkillId(e.target.value)}
-                      >
-                        {skills.map((id) => (
-                          <option key={id} value={id}>
-                            {skillName(id)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                  <button
-                    type="button"
-                    className="small-button small-button--primary"
-                    disabled={busy}
-                    title={`Test: ${skillName(skillId || skills[0] || '')} — jedna próba na postać`}
-                    onClick={() => void open()}
-                  >
-                    Otwórz zamek
-                  </button>
-                </>
-              )}
+              {lock === 'locked' &&
+                !container.hasKey &&
+                skills.length > 0 &&
+                container.lockTried && (
+                  <p className="inventory-hint">
+                    Ta postać już próbowała i zamek nie puścił. Spróbować znowu pozwala MG — albo
+                    zdobądź klucz.
+                  </p>
+                )}
+              {lock === 'locked' &&
+                !container.hasKey &&
+                skills.length > 0 &&
+                !container.lockTried && (
+                  <>
+                    {skills.length > 1 && (
+                      <label className="container-skill">
+                        Umiejętność
+                        <select
+                          value={skillId}
+                          aria-label="Umiejętność Testu zamka"
+                          onChange={(e) => setSkillId(e.target.value)}
+                        >
+                          {skills.map((id) => (
+                            <option key={id} value={id}>
+                              {skillName(id)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    <button
+                      type="button"
+                      className="small-button small-button--primary"
+                      disabled={busy}
+                      title={`Test: ${skillName(skillId || skills[0] || '')} — jedna próba na postać`}
+                      onClick={() => void open()}
+                    >
+                      Otwórz zamek
+                    </button>
+                  </>
+                )}
               <p className="inventory-hint">Zawartość zobaczysz dopiero po otwarciu.</p>
             </div>
           )}

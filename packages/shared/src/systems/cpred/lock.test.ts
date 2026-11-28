@@ -63,6 +63,30 @@ describe('cpredLockOpening — jedna reguła dla pojemnika i drzwi', () => {
     ).toEqual({ kind: 'test', skillId: 'electronics-security', dv: 15 });
   });
 
+  it('zamek tylko na klucz: bez Testu, otwiera klucz albo MG (28.11)', () => {
+    const keyOnly = readCpredLock({ dv: 15, skills: [] });
+    expect(keyOnly.skills).toEqual([]);
+    expect(cpredLockOpening('locked', keyOnly, opener)).toEqual({
+      kind: 'refused',
+      error: 'LOCK_KEY_ONLY',
+    });
+    expect(cpredLockOpening('locked', keyOnly, { ...opener, skillId: 'pick-lock' })).toEqual({
+      kind: 'refused',
+      error: 'LOCK_KEY_ONLY',
+    });
+    expect(cpredLockOpening('locked', keyOnly, { ...opener, hasKey: true })).toEqual({
+      kind: 'open',
+      via: 'key',
+    });
+    expect(cpredLockOpening('locked', keyOnly, { ...opener, isGm: true })).toEqual({
+      kind: 'open',
+      via: 'gm',
+    });
+    // Same literówki i brak listy dalej znaczą Otwieranie zamków.
+    expect(readCpredLock({ skills: ['wytrych'] }).skills).toEqual(['pick-lock']);
+    expect(readCpredLock({}).skills).toEqual(['pick-lock']);
+  });
+
   it('Umiejętność spoza zamka i druga próba — odmowa; klucz działa po porażce', () => {
     const picked = createCpredLock({ skills: ['pick-lock'] });
     expect(

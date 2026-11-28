@@ -1137,6 +1137,8 @@ describe('28.11: „Klinika weterynaryjna” — Medyk R8, ranny pacjent na stol
     expect(await built.prisma.netAccessPoint.count({ where: { sceneId } })).toBe(0);
     expect(await built.prisma.defenseZone.count({ where: { sceneId } })).toBe(0);
     expect(sheetOf('Depozyt broni').weapons).toHaveLength(2);
+    // Depozyt tylko na klucz Miry — bez Testu zamka (28.11).
+    expect(sheetOf('Depozyt broni').container).toMatchObject({ lock: 'locked', skills: [] });
     expect(sheetOf('Szafa z lekami').gear.map((row) => row.name)).toEqual([
       'Apteczka polowa',
       'Apteczka polowa',

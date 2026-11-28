@@ -299,7 +299,8 @@ export const openingLockConfigEvent = defineEvent<OpeningLockConfigPayload, void
       lock.dv = dv;
     }
     if (payload.skills !== undefined) {
-      if (!Array.isArray(payload.skills) || payload.skills.length === 0) {
+      // Pusta lista — zamek tylko na klucz.
+      if (!Array.isArray(payload.skills)) {
         throw new RealtimeError('BAD_REQUEST');
       }
       if (!payload.skills.every(isCpredLockSkill)) throw new RealtimeError('BAD_REQUEST');

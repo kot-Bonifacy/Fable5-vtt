@@ -101,6 +101,8 @@ export function openingPickErrorText(code: string | undefined, kind: WallKind | 
       return 'Ta postać już próbowała otworzyć ten zamek i się nie udało. Spróbować znowu pozwala MG.';
     case 'LOCK_SKILL':
       return 'Tego zamka nie otworzysz tą Umiejętnością — spróbuj drugiej.';
+    case 'LOCK_KEY_ONLY':
+      return 'Tego zamka nie otworzysz bez klucza.';
     default:
       return openingErrorText(code, kind);
   }

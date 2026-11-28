@@ -2162,6 +2162,8 @@ export function inventoryErrorText(code: string): string {
       return 'Ta postać już próbowała otworzyć ten zamek i się nie udało. Spróbować znowu pozwala MG.';
     case 'LOCK_SKILL':
       return 'Tego zamka nie otworzysz tą Umiejętnością.';
+    case 'LOCK_KEY_ONLY':
+      return 'Tego zamka nie da się otworzyć bez klucza.';
     case 'TOO_MANY_PILES':
       return 'Na tej scenie leży już za dużo stosów i pojemników — pozbierajcie coś najpierw.';
     case 'BAD_REQUEST':

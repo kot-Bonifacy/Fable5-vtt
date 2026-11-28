@@ -42,7 +42,10 @@ export function isCpredKeyId(value: unknown): value is string {
 export interface CpredLock {
   /** PT Testu zamka. */
   dv: number;
-  /** Czym wolno próbować; nigdy pusta. */
+  /**
+   * Czym wolno próbować. Pusta — zamek tylko na klucz (bez Testu; 28.11,
+   * depozyt broni w „Klinice weterynaryjnej”).
+   */
   skills: CpredLockSkill[];
   /** Uchwyt kluczy wydanych przez MG; `null` — żadnego klucza jeszcze nie ma. */
   keyId: string | null;
@@ -62,9 +65,10 @@ export function createCpredLock(overrides: Partial<CpredLock> = {}): CpredLock {
 
 /**
  * Zamek z zapisu — zawsze jakiś. Wyrozumiałe dla drobiazgów: nieznana
- * Umiejętność wypada z listy, pusta lista wraca do Otwierania zamków, a zły PT
- * do domyślnego — zamek z literówką ma się dać otworzyć, a nie wywrócić kartę
- * albo ścianę. Brak zapisu (drzwi zaryglowane przed etapem 58c) to zamek
+ * Umiejętność wypada z listy, lista z samych literówek wraca do Otwierania
+ * zamków, a zły PT do domyślnego — zamek z literówką ma się dać otworzyć, a nie
+ * wywrócić kartę albo ścianę. Jawnie pusta lista zostaje: to zamek tylko na
+ * klucz. Brak zapisu (drzwi zaryglowane przed etapem 58c) to zamek
  * domyślny.
  */
 export function readCpredLock(raw: unknown): CpredLock {
@@ -79,6 +83,9 @@ export function readCpredLock(raw: unknown): CpredLock {
     value.dv <= CHECK_CALL_DV_MAX
       ? value.dv
       : CPRED_LOCK_DV_DEFAULT;
+  // Jawnie pusta lista to zamek tylko na klucz; brak listy albo same
+  // literówki — Otwieranie zamków.
+  const keyOnly = Array.isArray(value.skills) && value.skills.length === 0;
   const skills = Array.isArray(value.skills)
     ? [...new Set(value.skills.filter(isCpredLockSkill))]
     : [];
@@ -91,7 +98,7 @@ export function readCpredLock(raw: unknown): CpredLock {
     : [];
   return {
     dv,
-    skills: skills.length > 0 ? skills : ['pick-lock'],
+    skills: skills.length > 0 || keyOnly ? skills : ['pick-lock'],
     keyId: isCpredKeyId(value.keyId) ? value.keyId : null,
     tried,
   };
@@ -105,7 +112,7 @@ export type CpredLockOpening =
   | { kind: 'already-open' }
   | { kind: 'open'; via: 'click' | 'key' | 'gm' }
   | { kind: 'test'; skillId: CpredLockSkill; dv: number }
-  | { kind: 'refused'; error: 'LOCK_TRIED' | 'LOCK_SKILL' };
+  | { kind: 'refused'; error: 'LOCK_TRIED' | 'LOCK_SKILL' | 'LOCK_KEY_ONLY' };
 
 export function cpredLockOpening(
   state: CpredLockState,
@@ -118,6 +125,7 @@ export function cpredLockOpening(
   // działa także po nieudanej próbie: nie wytrych zawiódł, tylko postać.
   if (opener.isGm) return { kind: 'open', via: 'gm' };
   if (opener.hasKey) return { kind: 'open', via: 'key' };
+  if (lock.skills.length === 0) return { kind: 'refused', error: 'LOCK_KEY_ONLY' };
   if (lock.tried.includes(opener.characterId)) return { kind: 'refused', error: 'LOCK_TRIED' };
   const skillId = opener.skillId ?? lock.skills[0]!;
   if (!isCpredLockSkill(skillId) || !lock.skills.includes(skillId)) {

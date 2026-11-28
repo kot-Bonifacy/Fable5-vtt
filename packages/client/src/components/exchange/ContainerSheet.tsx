@@ -12,7 +12,7 @@ import {
   isContainerCard,
   type ContainerLock,
 } from '@vtt/shared';
-import { noteAck, notifyInfo, notifyRefusal } from '../../notices.js';
+import { noteAck, notifyInfo } from '../../notices.js';
 import { configContainer, inventoryErrorText } from '../../socket.js';
 import { useCharacterStore, type CharacterSheetView } from '../../stores/characterStore.js';
 import { useOutsideHands } from '../../outside-hands.js';
@@ -76,10 +76,6 @@ export function ContainerSheet({
     const next = on
       ? [...new Set([...container.skills, id])]
       : container.skills.filter((skill) => skill !== id);
-    if (next.length === 0) {
-      notifyRefusal('character', 'Zamek musi dać się otworzyć przynajmniej jedną Umiejętnością.');
-      return;
-    }
     void config({ characterId: character.id, skills: next });
   }
 
@@ -155,6 +151,7 @@ export function ContainerSheet({
             className="cp-field container-sheet-row"
             role="group"
             aria-label="Czym otworzyć zamek"
+            title="Bez zaznaczonej Umiejętności zamek otwiera tylko klucz"
           >
             <span className="cp-label">Test</span>
             {CPRED_LOCK_SKILLS.map((id) => (

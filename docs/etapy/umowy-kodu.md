@@ -15,6 +15,7 @@ indeksu i pełny wpis pod spodem.
 
 ## mapa — Figury, narzędzia i obiekty sceny
 
+- **Zamek tylko na klucz: jawnie pusta lista `skills` (28.11, zlecenie MG — depozyt broni w „Klinice weterynaryjnej”)** — `readCpredLock` zostawia `skills: []` (brak listy albo same literówki dalej dają Otwieranie zamków), a `cpredLockOpening` bez klucza i bez MG odmawia `LOCK_KEY_ONLY` (przed `LOCK_TRIED` i `LOCK_SKILL`, nie zużywa próby). Wzorzec pisze `"skills": []` w `system` pojemnika; `container:config` i `opening:lock-config` przyjmują pustą listę, a MG odznacza obie Umiejętności w `ContainerSheet` / `OpeningLockFields`. Gracz w `ContainerPane` widzi przy takim zamku tylko zdanie „Zamek otworzy tylko klucz.”.
 - **Medycyna, PW i Rany NPC-a we wzorcu: `system.medicine`, `system.hpCurrent`, `system.injuries` (28.11, etap 66h1 „Klinika weterynaryjna”)** — przydział Medycyny Medyka to lustro `system.fabrication`: `readCpredTemplateNpcExtras` czyta wyrozumiale (`readCpredMedicine`), `cpredTemplateNpcFinish` kładzie `medicine` i `pharmaPicks` w kolejności tabeli (`cpredLegacyPharmaPicks`), `cpredTemplateProblems` łapie kształt, przydział ponad Rangę (`cpredMedicineProblem`) i Medycynę poza `roleId: 'medtech'`. `hpCurrent` przycina się do `cpredSheetHpMax` **gotowej** karty (na końcu `cpredTemplateNpcFinish`). Rany to sloty alternatyw (najwyżej `CPRED_TEMPLATE_INJURIES_MAX`); **wiersze buduje serwer** w `instantiateSceneTemplate` przez `campaignEntry` + `namedCriticalInjuryRow` (rana „nadana”, jak „Nadaj ranę” MG) i podaje je czwartym argumentem `cpredTemplateNpcFinish`, nieznany slot idzie do `missing` pierwszym id. Próbka z repo nie ma ran ani farmaceutyków (te drugie `loadCompendium` dokłada tylko obok `data/private`), więc test serwera wpisuje ranę jako wpis kampanii. Nowe pole karty NPC-a ze wzorca — ten sam tor: czytnik w `readCpredTemplateNpcExtras`, ścisłość w `cpredTemplateProblems`, test w `scene-templates-map.test.ts`.
 - **Zderzenie zrzuca jadących motocyklem — `throwOffMotorcycles` w `resolveRam` i `crashIntoConcrete` (`chase-ram.ts`, 28.11, zasada domowa MG)** — decyzję podejmuje `cpredRamThrowsOff(stats, occupantsHurt)` (`vehiclecombat.ts`: motocykl i jadący ranni — `rammerInjured` taranującego, uderzony zawsze). Figura ląduje obok fotela przez `exitPosition` (`chase.ts`, ta sama co `vehicle:exit`), dostaje `prone` (`addTokenStatus`), a wiersz walki ma `actionId: 'chase-thrown-off'`. Nowa droga zderzenia, która nie idzie przez `resolveRam`, musi wołać `throwOffMotorcycles` sama.
 - **Jedna miara drogi pościgu: `CHASE_MOVE_PER_SQUARE` w `shared/chase.ts` (26.11, zlecenie MG — „tempo ×2”)** — tyle punktów Ruchu to kratka drogi na rundę (do 26.11 było 4, teraz 2). Z niej liczą się przewijanie tła (`chaseScrollSpeed`), dryf przeszkód (`chaseObstacleDriftSquares`), toczenie się stojących aut (`chase-coast.ts`), jazda aut bez tury (`chase-drive.ts`) i przez `CPRED_MOVE_PER_SQUARE` (alias w `systems/cpred/chase-drive.ts`) przesunięcie w turze, Nitro, prognozy i autopilot. Nowy rachunek drogi w kratkach bierze tę stałą, nigdy wpisanego `/ 4`. Zryw z Wyścigu (`CPRED_RACE_POINTS_PER_SQUARE`, sufit 5) jest w kratkach wprost i podwojenia nie dostał. Podpowiedzi Nitro w UI (`HudVehicle.tsx`, `ChaseVehicleMenu.tsx`) piszą liczbę tekstem — zmieniasz stałą, zmieniasz i je.
@@ -1150,6 +1151,7 @@ serwera potrzebuje tego samego. Odmowa „Zapłać” (`QUOTE_CHANGED`, `MERCHAN
 `OUT_OF_STOCK`) zawsze pobiera półkę od nowa.
 
 ---
+
 **Panel decyzji MG zamiast kafla (24.10.2026, zlecenie MG).**
 Prośba gracza o Test (od 19.10 jedyna droga do Testu z karty) dzwoniła kaflem „Czeka na MG”,
 który po 9 s znikał i miał tylko „Przejdź” — MG szedł na czat, żeby ustalić PT. Teraz prośba
@@ -1161,7 +1163,6 @@ rzut przeciwstawny tylko przez „Ustaw…”, a panel ma być **wzorcem dla inn
 którego używają karta czatu i panel — obie drogi rozstrzygają tę samą prośbę tym samym
 żądaniem. Pole odmowy ma `useId`, bo prośba stoi naraz w dwóch miejscach. Testy:
 `gm-attention-store.test.ts`, `gm-attention.test.ts` › „decision queue”.
-
 
 **Hak testów `window.__vttE2E` — tylko build `--mode e2e`, tylko odczyt (26.09.2026, T1 testów bety).**
 Zgoda MG z 26.09 (`testy.md` 4.3). `installE2EHook()` z `main.tsx` wystawia magazyny, a `MapArea`
@@ -3084,7 +3085,6 @@ w tym samym kroku (`settleAccept`, ta sama ścieżka co `trade:accept`, z blokad
 Zgoda na nieaktualną wersję odpada (`TRADE_CHANGED`), ale zaproszenie zostaje przyjęte — okno
 pokaże zmianę. „Negocjuj” przyjmuje bez zgody.
 
-
 **Kule, śrut i strzały się nie kończą (23.10.2026, zasada domowa MG).** Podręcznik liczy każdy
 nabój (s. 94: „10 ed za 10 sztuk”, s. 169: Przeładowanie), ale MG nie chce przy stole księgowości
 naboi. Od 23.10 magazynek broni dalej się opróżnia, ogień ciągły dalej zjada 10 naboi, a
@@ -3099,7 +3099,6 @@ i strzał sprzed zasady znikają dwiema drogami: `normalizeCharacterData` przy k
 starcie serwera (surowy JSON w bazie, bez normalizacji reszty arkusza). Linia koszyka kreatora
 sprzed zasady przestaje kosztować (`creationPurchases`), zamiast odmawiać „Utwórz postać”.
 Gracz dalej nie podniesie magazynka łatą karty (`AMMO_LOCKED`) — magazynek napełnia Przeładowanie.
-
 
 **Gracz wskazuje po id wyłącznie drużynę (30.09.2026, #40, decyzja MG).** Do 30.09 lista odbiorców
 przelewu (`economy:history`, „lista nie kurczy się o nikogo” z 12.09) i lista celów przekazania
@@ -3188,8 +3187,8 @@ przerwa między scenami. **Przy `take` tej furtki nie ma**: figura biorącego mu
 ciała (`NOT_ON_SCENE`), bo nie da się przeszukać kogoś, przy kim się nie stoi.
 
 **Gracz przeszukuje wyłącznie kartę BEZ właściciela, i tylko leżącą albo martwą (06.09).**
-*Od 24.10.2026 nieaktualne co do właściciela — zlecenie MG: ciało każdej postaci, które leży
-otworem (`bodySearchable`), przeszukuje każdy obok; poniżej stan sprzed zmiany.*
+_Od 24.10.2026 nieaktualne co do właściciela — zlecenie MG: ciało każdej postaci, które leży
+otworem (`bodySearchable`), przeszukuje każdy obok; poniżej stan sprzed zmiany._
 Trzy warunki razem, w `inventory:take` i w `inventory:sources`: `ownerId === null`,
 `tokenCondition` = `down`/`dead` (liczone tak, jak rysuje to mapa od 27j) i zasięg. Z karty innego
 **gracza** przenosi wyłącznie MG — „pierwsza kłótnia przy stole nie rozgrywa się przez interfejs".
