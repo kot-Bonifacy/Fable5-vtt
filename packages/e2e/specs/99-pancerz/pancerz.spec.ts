@@ -133,7 +133,7 @@ test.describe.serial('Pancerz w walce — dwie Akcje na zamianę (29.11)', () =>
     const page = ola.page;
     const region = await openSheet(ola, 'Iskra');
     await region.locator('.sheet-tab', { hasText: 'Ekwipunek' }).click();
-    const wear = region.getByRole('button', { name: 'Załóż (Akcja)', exact: true });
+    const wear = region.getByRole('button', { name: 'Załóż', exact: true });
     await wear.scrollIntoViewIfNeeded();
     log('przycisk Załóż title', await wear.getAttribute('title'));
     await page.screenshot({ path: `${SHOTS}1-karta.png` });
@@ -145,12 +145,12 @@ test.describe.serial('Pancerz w walce — dwie Akcje na zamianę (29.11)', () =>
     expect(worn()).toMatchObject({ 'p-kurtka': true, 'p-kamizelka': false });
     await closeNotices(page);
 
-    await region.getByRole('button', { name: 'Zdejmij (Akcja)', exact: true }).first().click();
+    await region.getByRole('button', { name: 'Zdejmij', exact: true }).first().click();
     await expect.poll(() => worn()['p-kurtka']).toBe(false);
     await page.waitForTimeout(800);
     await page.screenshot({ path: `${SHOTS}3-zdjeta.png` });
 
-    await region.getByRole('button', { name: 'Załóż (Akcja)', exact: true }).first().click();
+    await region.getByRole('button', { name: 'Załóż', exact: true }).first().click();
     await page.waitForTimeout(800);
     log('po Załóż (bez Akcji)', worn());
     await page.screenshot({ path: `${SHOTS}4-bez-akcji.png` });

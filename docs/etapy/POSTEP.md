@@ -191,8 +191,9 @@ Zasada domowa na górze `decyzje-i-uproszczenia.md`, umowa na górze `ekwipunek`
 - **Serwer:** `armor:wear` w `realtime/characters.ts` — figura z `characterFigure`, Akcja przed
   zapisem (`requireTurnSpend`, MG za NPC-a poza turą dostaje „Poza zasadami”); łata karty ze
   zmianą `equipped` istniejącego wiersza → `ARMOR_WEAR_VIA_EVENT` (dla wszystkich, także MG).
-- **Klient:** `wearArmor` w `socket.ts`; przyciski „Załóż (Akcja)” / „Zdejmij (Akcja)” na karcie
-  (jak „Schowaj (Akcja)” przy broni).
+- **Klient:** `wearArmor` w `socket.ts`; przyciski „Załóż” / „Zdejmij” na karcie, koszt w podpowiedzi.
+  Na życzenie MG dopisek „(Akcja)” zniknął ze wszystkich przycisków ekwipunku (także „Schowaj”
+  i „Dobądź” przy broni) — koszt mówią podpowiedzi.
 - Testy: `shared` `armorwear.test.ts` (6), serwer `armor-wear.test.ts` (5) + wiersz w macierzy
   izolacji. Całość: `shared` 3378, serwer 1947, klient 546; `tsc` serwera i klienta czysty
   (`shared` ma dwa stare błędy w `clinic.test.ts`), ESLint czysty.

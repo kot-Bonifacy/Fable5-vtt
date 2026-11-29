@@ -2295,7 +2295,7 @@ function WeaponStrip({
                           title="Broń wraca do plecaka. Schowanie do kabury zabiera Akcję (s. 168)."
                           onClick={() => drawWeapon(character.id, row.id, 'holster')}
                         >
-                          Schowaj (Akcja)
+                          Schowaj
                         </button>
                         <button
                           type="button"
@@ -2324,7 +2324,7 @@ function WeaponStrip({
                         }
                         onClick={() => drawWeapon(character.id, row.id, 'draw')}
                       >
-                        {inHands.length > 0 ? 'Dobądź (Akcja)' : 'Dobądź'}
+                        Dobądź
                       </button>
                     )}
                     {/* Etap 31: trzy gniazda i to, co w nich siedzi. */}
@@ -2911,7 +2911,7 @@ function ArmorStrip({
                         title="Sztuka wraca do plecaka i przestaje chronić. W walce kosztuje Akcję."
                         onClick={() => void wearArmor(character.id, row.id, 'remove')}
                       >
-                        Zdejmij (Akcja)
+                        Zdejmij
                       </button>
                     </div>
                   ) : null}
@@ -3106,7 +3106,7 @@ function ArmorStrip({
                           title="Zakładasz sztukę — wraca na swoje miejsce w „Używanych” i chroni. W walce kosztuje Akcję, a zajęte miejsce trzeba najpierw zwolnić."
                           onClick={() => void wearArmor(character.id, row.id, 'wear')}
                         >
-                          Załóż (Akcja)
+                          Załóż
                         </button>
                       ) : (
                         <>
@@ -3122,7 +3122,7 @@ function ArmorStrip({
                             title="Sztuka wraca do plecaka. W walce kosztuje Akcję."
                             onClick={() => void wearArmor(character.id, row.id, 'remove')}
                           >
-                            Zdejmij (Akcja)
+                            Zdejmij
                           </button>
                         </>
                       )}
@@ -4718,7 +4718,7 @@ function GearInUse({ character, data, saveData }: TabProps & { character: Charac
                       </MapDropHandle>
                       <span className="cp-loadout-gear-name">{row.name}</span>
                     </span>
-                    {/* Pod nazwą, jak „Schowaj (Akcja)” przy broni w rękach. */}
+                    {/* Pod nazwą, jak „Schowaj” przy broni w rękach. */}
                     <div className="gear-hands">
                       <button
                         type="button"
