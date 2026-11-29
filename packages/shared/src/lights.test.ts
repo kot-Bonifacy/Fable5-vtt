@@ -273,6 +273,62 @@ describe('buildLightMask', () => {
     expect(levelAt(mask, { x: 700, y: 500 })).toBe(LIGHT_BRIGHT);
   });
 
+  describe('night sight (etap 75)', () => {
+    const nightAt = (mask: ReturnType<typeof buildLightMask>, point: { x: number; y: number }) => {
+      if (!mask.night) return 0;
+      const col = Math.floor((point.x - mask.x) / mask.cell);
+      const row = Math.floor((point.y - mask.y) / mask.cell);
+      return decodeLevelRuns(mask.night, mask.cols * mask.rows)[row * mask.cols + col]!;
+    };
+    const goggles: LightSource = { ...lamp(500, 500, 0, 200), night: true };
+
+    it('marks the cells only night sight shows, as dim — and nothing else', () => {
+      const mask = buildLightMask({
+        bounds: { x: 0, y: 0, width: 1000, height: 1000 },
+        cellPx: 50,
+        // Lampa na wschodzie świeci jasno do 100 px; noktowizja sięga 200 px.
+        sources: [lamp(700, 500, 100, 100), goggles],
+        segments: BORDER,
+        polygons: openView,
+      });
+      // Zachód: tylko noktowizja — półmrok z flagą.
+      expect(levelAt(mask, { x: 360, y: 510 })).toBe(LIGHT_DIM);
+      expect(nightAt(mask, { x: 360, y: 510 })).toBe(1);
+      // Pod lampą: prawdziwe światło, bez flagi, choć noktowizja też tam sięga.
+      expect(levelAt(mask, { x: 660, y: 510 })).toBe(LIGHT_BRIGHT);
+      expect(nightAt(mask, { x: 660, y: 510 })).toBe(0);
+      // Poza zasięgiem obu — ciemno, bez flagi.
+      expect(levelAt(mask, { x: 110, y: 110 })).toBe(LIGHT_DARK);
+      expect(nightAt(mask, { x: 110, y: 110 })).toBe(0);
+    });
+
+    it('is clipped to the field of view like any light', () => {
+      const wall: Segment = { x1: 400, y1: 0, x2: 400, y2: 1000 };
+      const segments = [wall, ...BORDER];
+      const mask = buildLightMask({
+        bounds: { x: 0, y: 0, width: 1000, height: 1000 },
+        cellPx: 50,
+        sources: [goggles],
+        segments,
+        polygons: [computeVisionPolygon({ x: 500, y: 500 }, segments, null)],
+      });
+      expect(levelAt(mask, { x: 360, y: 510 })).toBe(LIGHT_DARK);
+      expect(nightAt(mask, { x: 360, y: 510 })).toBe(0);
+      expect(nightAt(mask, { x: 560, y: 510 })).toBe(1);
+    });
+
+    it('leaves the field out entirely without night sight', () => {
+      const mask = buildLightMask({
+        bounds: { x: 0, y: 0, width: 1000, height: 1000 },
+        cellPx: 50,
+        sources: [lamp(500, 500, 100, 200)],
+        segments: BORDER,
+        polygons: openView,
+      });
+      expect(mask.night).toBeUndefined();
+    });
+  });
+
   it('is entirely dark when the viewer sees nothing', () => {
     const mask = buildLightMask({
       bounds: { x: 0, y: 0, width: 200, height: 200 },

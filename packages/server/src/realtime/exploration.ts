@@ -296,7 +296,15 @@ export async function recordSight(
   prisma: PrismaClient,
   scene: Scene,
   viewer: MemoryViewer,
-  sight: { polygons: readonly (readonly ScenePoint[])[]; mask?: LightMask | null },
+  sight: {
+    polygons: readonly (readonly ScenePoint[])[];
+    mask?: LightMask | null;
+    /**
+     * Maska do własnej pamięci gracza zamiast `mask` — z kratkami noktowizji
+     * (etap 75), których pamięć drużyny nie dostaje. Brak — ta sama co `mask`.
+     */
+    personalMask?: LightMask | null;
+  },
 ): Promise<boolean> {
   if (!usesExploration(scene)) return false;
   const shown = memoryKeyFor(scene, viewer);
@@ -305,7 +313,11 @@ export async function recordSight(
   let grew = false;
   for (const key of keys) {
     const grid = await loadMemory(prisma, scene, key);
-    if (mergeExploration(grid, sight) === 0) continue;
+    const seen =
+      key.userId !== null && sight.personalMask !== undefined
+        ? { polygons: sight.polygons, mask: sight.personalMask }
+        : { polygons: sight.polygons, mask: sight.mask ?? null };
+    if (mergeExploration(grid, seen) === 0) continue;
     schedulePersist(prisma, key);
     if (key.userId === shown.userId) grew = true;
   }

@@ -102,6 +102,15 @@ const RING_NPC = 0xf87171;
 const RING_NPC_NEUTRAL = 0xcbd5e1;
 const RING_NPC_FRIENDLY = 0x2dd4bf;
 
+/**
+ * Znaczek gogli (etap 75): figura widzi w ciemności. Sylwetka „Night vision”
+ * z game-icons (Delapouite, CC BY 3.0, `public/icons/ATTRIBUTION.md`) na
+ * ciemnym krążku w prawym dolnym rogu, przy podstawce — lewy górny zajmują
+ * naklejki, prawy górny „⚔”. Ten sam chłodny odcień co kratki noktowizji.
+ */
+const SENSES_ICON_URL = '/icons/hud/night-vision.svg';
+export const NIGHT_SIGHT_TINT = 0x8fd9b0;
+
 /** Halo around whoever is taking their turn — amber, like the tracker. */
 const TURN_RING_COLOR = 0xfacc15;
 const TURN_RING_WIDTH = 5;
@@ -336,6 +345,9 @@ export class TokenNode extends Container {
   private readonly nameText: Text;
   private readonly statusLayer = new Container();
   private readonly combatMark = new Graphics();
+  private readonly sensesMark = new Container();
+  private readonly sensesDisc = new Graphics();
+  private readonly sensesIcon = new Sprite();
   private imageUrl: string | null = null;
   /**
    * Kadr, którym jest ujęty aktualnie wczytany portret (12.09).
@@ -407,6 +419,11 @@ export class TokenNode extends Container {
     // marsz o jedno pole nie ruszał. Też tylko rysunek.
     this.turnRing.eventMode = 'none';
     this.combatMark.eventMode = 'none';
+    this.sensesMark.eventMode = 'none';
+    this.sensesMark.visible = false;
+    this.sensesIcon.anchor.set(0.5);
+    this.sensesIcon.tint = NIGHT_SIGHT_TINT;
+    this.sensesMark.addChild(this.sensesDisc, this.sensesIcon);
     for (const fx of [this.ringGlow, this.ringWave, this.ringSweep, this.ringFlash]) {
       fx.eventMode = 'none';
     }
@@ -431,6 +448,7 @@ export class TokenNode extends Container {
       this.nameText,
       this.statusLayer,
       this.combatMark,
+      this.sensesMark,
     );
   }
 
@@ -473,6 +491,7 @@ export class TokenNode extends Container {
       ctx.activeTokenId === token.id,
       ctx.combatTokenIds.has(token.id),
       ctx.captionAbove?.has(token.id) === true,
+      token.senses?.night === true,
       // Bez tego przestawienie kadru przez MG nie przerysowałoby figury:
       // podpis nie zmienia się, gdy zmienia się sam sposób ujęcia obrazka.
       cropFor(token.imageUrl, ctx),
@@ -596,6 +615,36 @@ export class TokenNode extends Container {
 
     this.updateStatuses(token, ctx, extent, condition);
     this.drawCombatMark(extent, ctx.combatTokenIds.has(token.id));
+    this.drawSensesMark(extent, token.senses?.night === true);
+  }
+
+  /**
+   * Znaczek gogli (etap 75) — figura ma noktowizję. Serwer daje `senses` tylko
+   * właścicielowi figury i MG, więc kolega znaczka nie dostaje: obraz
+   * noktowizji jest prywatny (decyzja MG 3 z 29.11).
+   */
+  private drawSensesMark(extent: number, night: boolean): void {
+    this.sensesMark.visible = night;
+    if (!night) return;
+    const r = Math.max(7, extent * 0.12);
+    const cx = extent - r - 1;
+    const cy = extent - r - 1;
+    this.sensesDisc
+      .clear()
+      .circle(cx, cy, r)
+      .fill({ color: 0x0b1220, alpha: 0.85 })
+      .stroke({ color: NIGHT_SIGHT_TINT, width: Math.max(1, r * 0.12) });
+    const side = r * 1.5;
+    this.sensesIcon.position.set(cx, cy);
+    this.sensesIcon.setSize(side, side);
+    if (this.sensesIcon.texture !== Texture.EMPTY) return;
+    Assets.load<Texture>(SENSES_ICON_URL)
+      .then((texture) => {
+        if (this.destroyed) return;
+        this.sensesIcon.texture = texture;
+        this.sensesIcon.setSize(side, side);
+      })
+      .catch(() => undefined);
   }
 
   /**

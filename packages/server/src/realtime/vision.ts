@@ -1,6 +1,7 @@
 import type {
   BlockerSyncBroadcast,
   CoverView,
+  FigureSenses,
   FogShapeView,
   LightGlow,
   LightLevel,
@@ -13,6 +14,7 @@ import type {
   WallView,
 } from '@vtt/shared';
 import {
+  NIGHT_SIGHT_RANGE_M,
   ROLE_GM,
   ROLE_PLAYER,
   WALL_REACH_M,
@@ -55,6 +57,7 @@ import { fetchSceneCovers } from './covers-io.js';
 import { fetchSceneLights, lightSourceOf, toLightScene, tokenLightOf } from './lights-io.js';
 import { campaignRoom, emitToCampaignUser } from './state.js';
 import { loadNetDeviceSights } from './net-cameras.js';
+import { loadFigureSenses } from './senses.js';
 
 /**
  * Server-side field of view (stages 18a, 18b, 18d) — core VTT, no game system.
@@ -207,6 +210,14 @@ export interface SceneVisionContext {
   maskCellPx: number;
   /** Figures lending their eyes to particular players (`BorrowedSight`). */
   borrowed: BorrowedSight[];
+  /**
+   * Noktowizja i termowizja figur tej sceny (etap 75, `senses.ts`), po id
+   * figury — tylko te, które coś mają, i tylko na ciemnej scenie (na jasnej
+   * oba tryby nic nie zmieniają, więc karty nie są czytane).
+   */
+  senses: Map<string, FigureSenses>;
+  /** Zasięg noktowizji w pikselach sceny; 0 bez skali. */
+  nightSightPx: number;
 }
 
 export async function loadVisionContext(
@@ -258,6 +269,8 @@ export async function loadVisionContext(
       grid: measure.grid,
     }),
     borrowed: await loadNetDeviceSights(prisma, scene),
+    senses: dark ? await loadFigureSenses(prisma, scene) : new Map(),
+    nightSightPx: perPixel > 0 ? NIGHT_SIGHT_RANGE_M / perPixel : 0,
   };
 }
 
@@ -390,8 +403,9 @@ async function fetchVisionTokens(
   prisma: PrismaClient,
   scene: Pick<Scene, 'id' | 'partySight'>,
   userId: string,
-): Promise<Token[]> {
+): Promise<(Token & { character: { ownerId: string | null } | null })[]> {
   return prisma.token.findMany({
+    include: { character: { select: { ownerId: true } } },
     where: {
       sceneId: scene.id,
       OR: [
@@ -494,6 +508,45 @@ function darkSightSources(sources: readonly SightSource[], darkSightPx: number):
 }
 
 /**
+ * Noktowizja (etap 75): półmrok do 20 m — nie dalej niż własny wzrok figury —
+ * wokół figur, które widz **sam prowadzi** i które ją mają.
+ *
+ * Jak krąg „po omacku”: źródło dla jednego widza, a nie światło. Nikogo nie
+ * oświetla, nie zdradza figury i nie wchodzi do `lightLevelForRules` (rzut
+ * liczy prawdziwe światło). Figura kolegi, przez którą widz patrzy przy
+ * „Gracze dzielą się widokiem” (`partySight`), noktowizji mu nie pożycza —
+ * decyzja MG 3 z 29.11: obraz ma wyłącznie gracz, który prowadzi figurę.
+ */
+function nightSightSources(
+  tokens: readonly (Pick<Token, 'id' | 'ownerId'> & {
+    character: { ownerId: string | null } | null;
+  })[],
+  sources: readonly SightSource[],
+  context: SceneVisionContext,
+  userId: string,
+): LightSource[] {
+  if (context.senses.size === 0 || context.nightSightPx <= 0) return [];
+  const found: LightSource[] = [];
+  tokens.forEach((token, index) => {
+    const source = sources[index];
+    if (!source || context.senses.get(token.id)?.night !== true) return;
+    if (token.ownerId !== userId && token.character?.ownerId !== userId) return;
+    found.push({
+      origin: source.origin,
+      brightPx: 0,
+      dimPx:
+        source.radiusPx === null
+          ? context.nightSightPx
+          : Math.min(context.nightSightPx, source.radiusPx),
+      color: '#ffffff',
+      flicker: false,
+      night: true,
+    });
+  });
+  return found;
+}
+
+/**
  * The polygons one player sees on this scene. Empty means „sees nothing" —
  * which is exactly what a player with no token on the scene gets, and is a
  * deliberate answer rather than a missing one.
@@ -527,10 +580,16 @@ export interface ViewerSight {
   /**
    * `lighting` without what the borrowed eyes add (a taken camera sees in the
    * dark, 07.11) — for everything the viewer's *own* figures do: doors, the
-   * walk planner, the party's memory of the map. Same object when nothing was
-   * borrowed.
+   * walk planner, the player's own memory of the map (z noktowizją, etap 75).
+   * Same object when nothing was borrowed.
    */
   ownLighting: ViewerLighting | null;
+  /**
+   * `ownLighting` bez noktowizji (etap 75) — to, co idzie do **pamięci
+   * drużyny**: kratki odsłonięte noktowizją zna tylko ten, kto patrzył
+   * (decyzja MG 3). Ten sam obiekt, gdy widz noktowizji nie ma.
+   */
+  partyLighting: ViewerLighting | null;
   /** The sight sources themselves — the door test and the glow list need them. */
   sources: SightSource[];
   /**
@@ -584,7 +643,7 @@ export async function viewerSightFor(
       ),
     ),
   ];
-  const ownLighting: ViewerLighting | null = context.dark
+  const partyLighting: ViewerLighting | null = context.dark
     ? {
         sources: [
           ...lightSourcesOf(scene, context, userId, liveOverride),
@@ -594,6 +653,11 @@ export async function viewerSightFor(
         windows: context.windows,
       }
     : null;
+  const nightSight = partyLighting ? nightSightSources(tokens, sources, context, userId) : [];
+  const ownLighting: ViewerLighting | null =
+    partyLighting && nightSight.length > 0
+      ? { ...partyLighting, sources: [...partyLighting.sources, ...nightSight] }
+      : partyLighting;
   const eyesInTheDark = borrowedDarkSightSources(borrowed);
   const lighting: ViewerLighting | null =
     ownLighting && eyesInTheDark.length > 0
@@ -605,6 +669,7 @@ export async function viewerSightFor(
     borrowedCount: borrowed.length,
     lighting,
     ownLighting,
+    partyLighting,
     sources,
     figurePolygons,
     borrowedEyes: borrowed.map((eye) => ({ source: eye.source, moves: eye.moves })),
@@ -742,6 +807,7 @@ export function tokenSightFor(
     borrowedCount: 0,
     lighting,
     ownLighting: lighting,
+    partyLighting: lighting,
     sources: [source],
     figurePolygons: figurePolygonsOf(scene, context, [source]),
   };
@@ -1078,7 +1144,19 @@ export interface ViewerVision {
   light: LightMask | null;
   glows: LightGlow[];
   /** What goes into the party's memory — the body's eyes, never a camera's. */
-  memory: { polygons: ScenePoint[][]; mask: LightMask | null };
+  memory: ViewerMemory;
+}
+
+/**
+ * Co wzrok widza dopisuje do pamięci mapy (`recordSight`). `mask` idzie do
+ * pamięci drużyny; `personalMask` — gdy jest — do własnej pamięci gracza
+ * zamiast niej: to ta sama maska z kratkami noktowizji (etap 75), których
+ * drużyna nie dostaje.
+ */
+export interface ViewerMemory {
+  polygons: ScenePoint[][];
+  mask: LightMask | null;
+  personalMask?: LightMask | null;
 }
 
 /** A carried lamp's glow marks its bearer; a static lamp belongs to the map. */
@@ -1147,7 +1225,7 @@ export async function computeViewerVision(
     light,
     glows: sight.lighting ? viewerGlows(scene, ctx, user.id, sight) : [],
     // Off a dynamic scene the polygons never reached the memory; the mask did.
-    memory: dynamic ? memory : { polygons: [], mask: memory.mask },
+    memory: dynamic ? memory : { ...memory, polygons: [] },
   };
 }
 
@@ -1156,17 +1234,27 @@ export async function computeViewerVision(
  * everything they see with their own figures. A camera's cone is left out — the
  * netrunner alone looks through it (decision of 20.10), and the memory is drawn
  * for the whole party.
+ *
+ * Noktowizja (etap 75) idzie wyłącznie do własnej pamięci gracza
+ * (`personalMask`); pamięć drużyny dostaje maskę bez niej (`partyLighting`).
  */
 function memoryOf(
   context: SceneVisionContext,
   sight: ViewerSight,
   light: LightMask | null,
-): { polygons: ScenePoint[][]; mask: LightMask | null } {
-  if (sight.borrowedCount === 0) return { polygons: sight.polygons, mask: light };
+): ViewerMemory {
   const own = ownPolygonsOf(sight);
+  const ownMask =
+    sight.borrowedCount === 0
+      ? light
+      : sight.ownLighting
+        ? lightMaskFor(context, own, sight.ownLighting)
+        : null;
+  if (sight.partyLighting === sight.ownLighting) return { polygons: own, mask: ownMask };
   return {
     polygons: own,
-    mask: sight.ownLighting ? lightMaskFor(context, own, sight.ownLighting) : null,
+    mask: sight.partyLighting ? lightMaskFor(context, own, sight.partyLighting) : null,
+    personalMask: ownMask,
   };
 }
 

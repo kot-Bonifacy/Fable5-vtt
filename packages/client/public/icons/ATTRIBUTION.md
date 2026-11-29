@@ -109,7 +109,7 @@ czarne tło usunięte jak w reszcie katalogu. Licencja: CC BY 3.0.
 | `hud/rockets.svg`      | Rocket           | Lorc       | amunicja: rakiety                                |
 | `hud/ammo-box.svg`     | Ammo box         | Sbed       | amunicja robiona w kilku kształtach              |
 | `hud/bayonet.svg`      | Bayonet          | Skoll      | dodatek: doczepione ostrze                       |
-| `hud/night-vision.svg` | Night vision     | Delapouite | dodatek: celownik noktowizyjny                   |
+| `hud/night-vision.svg` | Night vision     | Delapouite | celownik noktowizyjny; znaczek noktowizji (75)   |
 | `hud/smartlink.svg`    | Processor        | Lorc       | dodatek: złącze smartguna                        |
 | `hud/scope.svg`        | Crosshair        | Delapouite | dodatek: luneta                                  |
 | `hud/attachment.svg`   | Gear hammer      | Lorc       | dodatek bez rozpoznanego efektu                  |

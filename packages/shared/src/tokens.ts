@@ -1,7 +1,7 @@
 import type { TokenContainerView } from './containers.js';
 import type { TokenCondition, TokenHpShare } from './figures.js';
 import { sanitizeFacing } from './figures.js';
-import { sanitizeTokenLight, type TokenLight } from './lights.js';
+import { sanitizeTokenLight, type FigureSenses, type TokenLight } from './lights.js';
 // Type-only, like `measure.ts` imports `TokenView` back — erased at runtime,
 // so the two modules describing the same map never form a real cycle.
 import type { ScenePoint } from './measure.js';
@@ -102,6 +102,13 @@ export interface TokenView {
    * glow and a lit corridor — through their own `vision:sync`.
    */
   light?: TokenLight | null;
+  /**
+   * Noktowizja i termowizja figury (etap 75) — prywatne jak PW: dostaje je
+   * właściciel figury (znaczek gogli, granica 20 m wokół własnej figury) i MG.
+   * Kolega z drużyny tego nie wie z mapy, tylko z karty postaci. `null` —
+   * figura bez karty.
+   */
+  senses?: FigureSenses | null;
   /**
    * Whom this figure backed down from and has not got even with (stage 23c) —
    * the second half of the −2 the „Onieśmielony" sticker only *suggests*.

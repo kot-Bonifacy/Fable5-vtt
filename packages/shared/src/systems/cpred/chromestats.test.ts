@@ -23,6 +23,7 @@ import {
   cpredSkillLevel,
   normalizeChromeName,
   cpredChromeIgnoresObscurement,
+  cpredChromeSenses,
   describeCpredChromeMod,
 } from './chromestats.js';
 import { cpredSheetInitiative } from './initiative.js';
@@ -502,6 +503,25 @@ describe('Widzenie w ciemności/podczerwieni/UV (29.11.2026)', () => {
     expect(cpredChromeIgnoresObscurement(row('Teleskop'))).toBe(false);
     expect(cpredChromeIgnoresObscurement({})).toBe(false);
     const mod = cpredChromeModOf({ name: 'Widzenie w ciemności' }, 'cyberware');
-    expect(mod && describeCpredChromeMod(mod)).toBe('bez kar za ciemność i dym przy ataku');
+    expect(mod && describeCpredChromeMod(mod)).toBe(
+      'bez kar za ciemność i dym przy ataku · noktowizja na mapie do 20 m',
+    );
+  });
+
+  it('daje figurze noktowizję i termowizję na mapie (etap 75), a celownik — nie', () => {
+    expect(
+      cpredChromeSenses({ cyberware: [{ name: 'Widzenie w ciemności/podczerwieni/UV' }] }),
+    ).toEqual({ night: true, thermal: true });
+    expect(cpredChromeSenses({ cyberware: [{ name: 'Teleskop' }] })).toEqual({
+      night: false,
+      thermal: false,
+    });
+    expect(cpredChromeSenses({})).toEqual({ night: false, thermal: false });
+    // Celownik noktowizyjny to dodatek broni, nie wiersz chromu — mapy nie zmienia.
+    expect(
+      cpredChromeSenses({
+        gear: [{ name: 'Celownik noktowizyjny (podczerwień)', qty: 1 }],
+      }),
+    ).toEqual({ night: false, thermal: false });
   });
 });

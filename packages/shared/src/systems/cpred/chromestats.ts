@@ -43,6 +43,7 @@
  * — ten plik. Wiersze są więc strukturalne, jak w `cyberware.ts`.
  */
 
+import { NIGHT_SIGHT_RANGE_M, type FigureSenses } from '../../lights.js';
 import { CPRED_STAT_LABELS, CPRED_STAT_MAX, type CpredStatId, type CpredStats } from './stats.js';
 
 /** Z której listy karty rzecz jest czytana. */
@@ -89,6 +90,14 @@ export interface CpredChromeMod {
    * w ciemności, dymie, mgle…” (s. 360). Ta sama brama co celownik noktowizyjny.
    */
   ignoresObscurement?: true;
+  /**
+   * Obraz mapy (etap 75): noktowizja — teren i figury w ciemności do 20 m —
+   * i termowizja — sygnatury ciepła dalej. Osobno od `ignoresObscurement`, bo
+   * kara przy ataku i to, co widać na mapie, to dwie różne rzeczy: celownik
+   * noktowizyjny zeruje karę, a mapy nie zmienia.
+   */
+  nightSight?: true;
+  thermalSight?: true;
   /** Czip Umiejętności — wybrana Umiejętność na tym poziomie, chyba że wyuczona jest wyższa. */
   skillChip?: number;
   /** Ile sztuk trzeba mieć, zanim skutek zadziała („co najmniej trzy tatuaże”). */
@@ -229,6 +238,8 @@ export const CPRED_CHROME_MODS: readonly CpredChromeMod[] = [
     compendiumIds: ['cyberware.widzenie-w-ciemnosci-podczerwieni-uv'],
     names: ['Widzenie w ciemności/podczerwieni/UV', 'Widzenie w ciemności'],
     ignoresObscurement: true,
+    nightSight: true,
+    thermalSight: true,
   },
   {
     id: 'skill-chip',
@@ -561,6 +572,7 @@ export function describeCpredChromeMod(
     );
   }
   if (mod.ignoresObscurement) parts.push('bez kar za ciemność i dym przy ataku');
+  if (mod.nightSight) parts.push(`noktowizja na mapie do ${NIGHT_SIGHT_RANGE_M} m`);
   if (mod.skillChip) parts.push(`wybrana Umiejętność na poziomie ${mod.skillChip}`);
   if (mod.minCount) parts.push(`od ${mod.minCount} sztuk`);
   if (mod.tableNote) parts.push(mod.tableNote);
@@ -682,6 +694,19 @@ export function cpredChromeAttackModifiers(
  */
 export function cpredChromeIgnoresObscurement(sheet: CpredChromeSheet): boolean {
   return cpredActiveChrome(sheet).some(({ mod }) => mod.ignoresObscurement === true);
+}
+
+/**
+ * Zmysły figury z tą kartą (etap 75) — czym chrom zmienia obraz mapy. Rdzeń
+ * zna tylko `FigureSenses`; most `realtime/senses.ts` woła to dla każdej karty
+ * stojącej na ciemnej scenie.
+ */
+export function cpredChromeSenses(sheet: CpredChromeSheet): FigureSenses {
+  const active = cpredActiveChrome(sheet);
+  return {
+    night: active.some(({ mod }) => mod.nightSight === true),
+    thermal: active.some(({ mod }) => mod.thermalSight === true),
+  };
 }
 
 /* ------------------------------------------------------------------ *

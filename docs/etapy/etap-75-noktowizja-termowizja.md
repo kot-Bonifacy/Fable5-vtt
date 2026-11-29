@@ -64,24 +64,24 @@ Wszystkie ukończone.
 
 ## 75a — Noktowizja na mapie
 
-- [ ] `shared` (rdzeń): `NIGHT_SIGHT_RANGE_M = 20`, typ `FigureSenses { night: boolean;
+- [x] `shared` (rdzeń): `NIGHT_SIGHT_RANGE_M = 20`, typ `FigureSenses { night: boolean;
       thermal: boolean }`, pole `night?` w `LightMask` (komórki odsłonięte **wyłącznie**
       noktowizją: z noktowizją ≥ półmrok, bez niej ciemno); testy budowy maski.
-- [ ] `shared` (CP RED): flagi `nightSight` / `thermalSight` w wierszu chromu,
+- [x] `shared` (CP RED): flagi `nightSight` / `thermalSight` w wierszu chromu,
       `cpredChromeSenses(sheet)`, test.
-- [ ] Serwer: most `realtime/senses.ts` (strona systemu, jak `net-cameras.ts`) — `loadFigureSenses
+- [x] Serwer: most `realtime/senses.ts` (strona systemu, jak `net-cameras.ts`) — `loadFigureSenses
       (prisma, scene)` → `Map<tokenId, FigureSenses>` z kart figur; `SceneVisionContext.senses`.
-- [ ] Serwer: `viewerSightFor` dokłada źródło półmroku 20 m (nie dalej niż `visionRange`) dla
+- [x] Serwer: `viewerSightFor` dokłada źródło półmroku 20 m (nie dalej niż `visionRange`) dla
       figur, które **widz sam prowadzi** (właściciel figury albo karty — nie figury kolegi
       z `partySight`) i które mają `night`. Wchodzi do oświetlenia widza, drzwi i planera; do
       pamięci drużyny nie (`memoryOf` / `recordSight`).
-- [ ] Serwer: `concealedFrom` i reszta ukrywania czyta to samo oświetlenie — figura w ciemności
+- [x] Serwer: `concealedFrom` i reszta ukrywania czyta to samo oświetlenie — figura w ciemności
       w 20 m od posiadacza trafia do jego widoku i tylko do jego.
-- [ ] Klient (`MapRenderer`): komórki `night` w osobnym odcieniu (chłodna, odbarwiona zieleń pod
+- [x] Klient (`MapRenderer`): komórki `night` w osobnym odcieniu (chłodna, odbarwiona zieleń pod
       tą samą przezroczystością co półmrok), cienka przerywana granica 20 m wokół własnej figury
       przycięta do pola widzenia, znaczek gogli przy podstawce (ikona z darmową licencją
       z `public/icons/`, wpis w `ATTRIBUTION.md`).
-- [ ] Testy serwera (`vision-senses.test.ts`): posiadacz widzi figurę w ciemności w 15 m, nie
+- [x] Testy serwera (`vision-senses.test.ts`): posiadacz widzi figurę w ciemności w 15 m, nie
       w 25 m; ten sam gracz bez cyberoka nie widzi; kolega przy `partySight` nie widzi; pamięć
       drużyny bez kratek z noktowizji, pamięć własna z nimi; drzwi w 20 m w ciemności na liście
       otwieranych; lampa ukrytej figury dalej niewidoczna.

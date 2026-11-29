@@ -242,6 +242,8 @@ export function toTokenView(
     // The lamp itself is private (the GM configures it, the controller flips
     // it); what everybody else gets is the lit corridor it produces.
     view.light = tokenLightOf(token);
+    // Noktowizja i termowizja (etap 75) — znaczek gogli tylko u właściciela i MG.
+    view.senses = linked && !linked.container ? linked.senses : null;
     view.hp = hp;
     view.sharedVision = token.sharedVision;
     // Pula Eksploracji (etap 45) — prywatna jak PW: ile mieści, gdy pełna.

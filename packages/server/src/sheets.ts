@@ -26,6 +26,7 @@ import type {
   CpredTimedEffect,
   CpredTimedInjury,
   DiceRng,
+  FigureSenses,
   RollBreakdownEntry,
   ReinforcementView,
   TokenHp,
@@ -40,6 +41,7 @@ import {
   cpredIsGearLightShape,
   cpredOffersMedicalService,
   cpredOffersRepairService,
+  cpredChromeSenses,
   cpredSetGearLight,
   cpredSheetLight,
   cpredExpireStatEffects,
@@ -208,6 +210,11 @@ export interface LinkedSheet {
   clinic: boolean;
   /** Płatna naprawa u tego NPC-a (29.11, `cpredOffersRepairService`) — jak `clinic`. */
   repairShop: boolean;
+  /**
+   * Noktowizja i termowizja figury z tą kartą (etap 75) — jadą w **prywatnej**
+   * części żetonu (właściciel i MG: znaczek gogli przy podstawce).
+   */
+  senses: FigureSenses;
 }
 
 /**
@@ -1740,7 +1747,34 @@ export function toLinkedSheet(character: Character, registry: SheetRegistry): Li
     repairShop:
       character.ownerId === null &&
       cpredOffersRepairService(parseCharacterData(character.data, registry)),
+    senses: readSheetSenses(character),
   };
+}
+
+/**
+ * Zmysły figury z tą kartą (etap 75): noktowizja i termowizja z chromu.
+ *
+ * Bez rejestru: chrom rozpoznaje się po nazwie i id kompendium wiersza, więc
+ * wystarczy surowy JSON karty — a woła to `vision.ts` przy każdym liczeniu
+ * widoku ciemnej sceny, gdzie rejestru nie ma. Zepsuta karta nic nie widzi
+ * ponad zwykły wzrok.
+ */
+export function readSheetSenses(character: Pick<Character, 'data'>): FigureSenses {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(character.data);
+  } catch {
+    return { night: false, thermal: false };
+  }
+  const rows = (raw as { cyberware?: unknown } | null)?.cyberware;
+  if (!Array.isArray(rows)) return { night: false, thermal: false };
+  const cyberware = rows.flatMap((row: unknown) => {
+    if (typeof row !== 'object' || row === null) return [];
+    const { name, compendiumId } = row as { name?: unknown; compendiumId?: unknown };
+    if (typeof name !== 'string') return [];
+    return [{ name, ...(typeof compendiumId === 'string' ? { compendiumId } : {}) }];
+  });
+  return cpredChromeSenses({ cyberware });
 }
 
 /** Czy lampa figury pochodzi z ekwipunku (ma kształt przedmiotu), a nie od MG. */

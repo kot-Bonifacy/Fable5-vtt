@@ -96,6 +96,30 @@ const LIGHT_ROOM_FIT_BRIGHT_RATIO = 0.55;
 export const SCENE_DARK_SIGHT_DEFAULT_M = 2;
 export const SCENE_DARK_SIGHT_MAX_M = 30;
 
+/**
+ * Jak daleko sięga noktowizja figury, w metrach (etap 75, decyzja MG z 29.11):
+ * dziesięć kratek CP RED — i nigdy dalej niż własny zasięg wzroku figury.
+ */
+export const NIGHT_SIGHT_RANGE_M = 20;
+
+/**
+ * Zmysły figury ponad zwykły wzrok (etap 75) — rzecz rdzenia, bo każdy system
+ * może mieć noktowizję. Skąd się biorą, mówi system (CP RED: wiersz chromu
+ * „Widzenie w ciemności/podczerwieni/UV”, `cpredChromeSenses`).
+ *
+ *  - `night` — noktowizja: na ciemnej scenie figura rozróżnia teren i figury
+ *    do `NIGHT_SIGHT_RANGE_M`, jak w półmroku. To nie jest światło: nikogo nie
+ *    oświetla i widzi ją wyłącznie gracz, który prowadzi figurę;
+ *  - `thermal` — termowizja: sygnatury ciepła dalej (etap 75b).
+ */
+export interface FigureSenses {
+  night: boolean;
+  thermal: boolean;
+}
+
+/** Figura bez niczego ponad zwykły wzrok. */
+export const NO_FIGURE_SENSES: FigureSenses = { night: false, thermal: false };
+
 /** One stored light on the map — GM data, like a wall. */
 export interface LightView {
   /** Autoincrement id. */
@@ -220,6 +244,13 @@ export interface LightSource {
    * cone spans `spreadDeg` around it. Absent on every real lamp.
    */
   cone?: { facingDeg: number; spreadDeg: number };
+  /**
+   * Noktowizja jednego widza (etap 75), a nie lampa: świeci półmrokiem jak krąg
+   * „po omacku”, ale maska oznacza komórki, które odsłoniła **tylko** ona
+   * (`LightMask.night`), żeby klient narysował je osobnym odcieniem. Nigdy nie
+   * opuszcza serwera — na drut idzie maska, a nie źródła.
+   */
+  night?: true;
 }
 
 /** Is `point` inside the cone of this light? A light without a cone reaches all round. */
@@ -271,6 +302,13 @@ export interface LightMask {
    * both smaller than a byte array and cheaper than base64 on either end.
    */
   runs: number[];
+  /**
+   * Komórki odsłonięte **wyłącznie** noktowizją widza (etap 75) — te same pary
+   * `[flaga, liczba, …]` co `runs`, z flagą 0/1. W `runs` takie komórki mają
+   * półmrok (bez noktowizji byłyby ciemne), więc klient, który pola nie zna,
+   * rysuje je zwykłym półmrokiem. Brak pola — żadna komórka nie jest taka.
+   */
+  night?: number[];
 }
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
@@ -641,12 +679,9 @@ export interface LightMaskInput {
 }
 
 /**
- * Builds the light mask of one viewer.
- *
- * Cell centres are the sample points, and the loops are ordered light-first so
- * the expensive part — a line-of-sight test per cell — only runs for cells a
- * light could actually reach. A source that lights nothing inside `bounds`
- * costs two comparisons.
+ * Builds the light mask of one viewer — every source painted on (`paintSource`),
+ * then clipped to the viewer's field of view. Sources marked `night` (etap 75)
+ * go on a sheet of their own and mark `LightMask.night` where they alone lit.
  */
 export function buildLightMask(input: LightMaskInput): LightMask {
   const cell = Math.max(1, Math.round(input.cellPx));
@@ -656,43 +691,24 @@ export function buildLightMask(input: LightMaskInput): LightMask {
   const originY = Math.floor(input.bounds.y / cell) * cell;
   const cols = Math.max(1, Math.ceil((input.bounds.x + input.bounds.width - originX) / cell) + 1);
   const rows = Math.max(1, Math.ceil((input.bounds.y + input.bounds.height - originY) / cell) + 1);
+  const grid: MaskGrid = { originX, originY, cell, cols, rows };
   const levels = new Uint8Array(cols * rows);
-
+  // Noktowizja (etap 75) maluje osobno: komórka „tylko z noktowizji” to ta,
+  // którą ona rozjaśniła, a prawdziwe światło zostawiło ciemną.
+  const nightLevels = new Uint8Array(cols * rows);
+  let anyNight = false;
   for (const source of input.sources) {
-    const reach = lightReachPx(source);
-    if (reach <= 0) continue;
-    // Only walls near the light can shadow it; on a full floor plan this is the
-    // difference between eight segment tests per cell and two hundred.
-    const near = input.segments.filter((segment) =>
-      segmentWithinRadius(source.origin, segment, reach),
-    );
-    const colFrom = Math.max(0, Math.floor((source.origin.x - reach - originX) / cell));
-    const colTo = Math.min(cols - 1, Math.ceil((source.origin.x + reach - originX) / cell));
-    const rowFrom = Math.max(0, Math.floor((source.origin.y - reach - originY) / cell));
-    const rowTo = Math.min(rows - 1, Math.ceil((source.origin.y + reach - originY) / cell));
-
-    // Panes near this light, for the same reason as the blockers: a window on
-    // the other side of the map cannot dim anything here.
-    const panes = (input.windows ?? []).filter((pane) =>
-      segmentWithinRadius(source.origin, pane, reach),
-    );
-
-    for (let row = rowFrom; row <= rowTo; row++) {
-      const py = originY + row * cell + cell / 2;
-      for (let col = colFrom; col <= colTo; col++) {
-        const index = row * cols + col;
-        if (levels[index] === LIGHT_BRIGHT) continue;
-        const px = originX + col * cell + cell / 2;
-        const straight = Math.hypot(px - source.origin.x, py - source.origin.y);
-        if (straight > reach) continue;
-        if (!isWithinLightCone(source, { x: px, y: py })) continue;
-        if (!isSegmentClear(source.origin, { x: px, y: py }, near)) continue;
-        const distance = apparentLightDistance(source.origin, { x: px, y: py }, panes);
-        if (distance > reach) continue;
-        const level = distance <= source.brightPx ? LIGHT_BRIGHT : LIGHT_DIM;
-        if (level <= levels[index]!) continue;
-        levels[index] = level;
-      }
+    if (source.night) {
+      anyNight = true;
+      paintSource(source, nightLevels, grid, input);
+    } else paintSource(source, levels, grid, input);
+  }
+  const night = anyNight ? new Uint8Array(cols * rows) : null;
+  if (night) {
+    for (let index = 0; index < levels.length; index++) {
+      if (levels[index] !== LIGHT_DARK || nightLevels[index] === LIGHT_DARK) continue;
+      levels[index] = LIGHT_DIM;
+      night[index] = 1;
     }
   }
 
@@ -705,9 +721,80 @@ export function buildLightMask(input: LightMaskInput): LightMask {
       if (levels[index] === LIGHT_DARK) continue;
       if (!isPointVisible({ x: originX + col * cell + cell / 2, y: py }, input.polygons)) {
         levels[index] = LIGHT_DARK;
+        if (night) night[index] = 0;
       }
     }
   }
 
-  return { x: originX, y: originY, cell, cols, rows, runs: encodeLevelRuns(levels) };
+  const mask: LightMask = {
+    x: originX,
+    y: originY,
+    cell,
+    cols,
+    rows,
+    runs: encodeLevelRuns(levels),
+  };
+  if (night && night.includes(1)) mask.night = encodeLevelRuns(night);
+  return mask;
+}
+
+/** Siatka maski, na którą maluje się jedno źródło. */
+interface MaskGrid {
+  originX: number;
+  originY: number;
+  cell: number;
+  cols: number;
+  rows: number;
+}
+
+/**
+ * Maluje jedno źródło na poziomy maski — najjaśniejszy poziom wygrywa.
+ *
+ * Cell centres are the sample points, and the loops are ordered light-first so
+ * the expensive part — a line-of-sight test per cell — only runs for cells a
+ * light could actually reach. A source that lights nothing inside `bounds`
+ * costs two comparisons.
+ */
+function paintSource(
+  source: LightSource,
+  levels: Uint8Array,
+  grid: MaskGrid,
+  input: LightMaskInput,
+): void {
+  const { originX, originY, cell, cols, rows } = grid;
+  const reach = lightReachPx(source);
+  if (reach <= 0) return;
+  // Only walls near the light can shadow it; on a full floor plan this is the
+  // difference between eight segment tests per cell and two hundred.
+  const near = input.segments.filter((segment) =>
+    segmentWithinRadius(source.origin, segment, reach),
+  );
+  const colFrom = Math.max(0, Math.floor((source.origin.x - reach - originX) / cell));
+  const colTo = Math.min(cols - 1, Math.ceil((source.origin.x + reach - originX) / cell));
+  const rowFrom = Math.max(0, Math.floor((source.origin.y - reach - originY) / cell));
+  const rowTo = Math.min(rows - 1, Math.ceil((source.origin.y + reach - originY) / cell));
+
+  // Panes near this light, for the same reason as the blockers: a window on
+  // the other side of the map cannot dim anything here.
+  const panes = (input.windows ?? []).filter((pane) =>
+    segmentWithinRadius(source.origin, pane, reach),
+  );
+
+  for (let row = rowFrom; row <= rowTo; row++) {
+    const py = originY + row * cell + cell / 2;
+    for (let col = colFrom; col <= colTo; col++) {
+      const index = row * cols + col;
+      if (levels[index] === LIGHT_BRIGHT) continue;
+      const px = originX + col * cell + cell / 2;
+      const straight = Math.hypot(px - source.origin.x, py - source.origin.y);
+      if (straight > reach) continue;
+      if (!isWithinLightCone(source, { x: px, y: py })) continue;
+      if (!isSegmentClear(source.origin, { x: px, y: py }, near)) continue;
+      const distance = apparentLightDistance(source.origin, { x: px, y: py }, panes);
+      if (distance > reach) continue;
+      const level = distance <= source.brightPx ? LIGHT_BRIGHT : LIGHT_DIM;
+      if (level <= levels[index]!) continue;
+      levels[index] = level;
+    }
+  }
 }

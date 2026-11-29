@@ -1,5 +1,31 @@
 # Dziennik sesji — archiwum
 
+### Sesja 29.11 (szósta) — luneta na Midnight Defenderze i dodatki wbudowane
+
+**Pytanie MG (profilaktyczne):** czy „Snajperska luneta celownicza” dobrze działa na Gunmart
+Midnight Defender. Sprawdzone testem na prawdziwym kompendium (skasowanym): pasuje (1 z 2 gniazd),
++1 przy pojedynczym strzale od 51 m, przy Celowaniu (także słaby punkt i koło auta) z każdej
+odległości. **MG potwierdził 29.11 tę wykładnię** — zwykły strzał poniżej 51 m bez premii, tryby
+z karą do celności zawsze z premią; kod bez zmian.
+
+**Zrobione (bez migracji; niewdrożone):** decyzja MG — „wbudowane dodatki powinny być tak samo
+traktowane jak dołożone”. Umowa na górze `atak`.
+
+- **`shared`:** `WeaponEntry.builtInAttachmentIds` (walidacja), `ResolvedWeapon.builtInAttachmentIds`,
+  `fittedAttachmentsFor` montuje je pierwsze (`builtIn: true`, bez gniazd), `ATTACHMENT_BUILT_IN`.
+- **Serwer:** `weapon:attachment` nie zdejmuje wbudowanego i nie zapisuje go na wierszu.
+- **Klient:** chip wbudowanego bez ✕, z przerywaną ramką (`sheet.css`).
+- **Dane:** parser DLC (`extract_built_in_attachments`, `apply_built_in_magazines`); prywatny
+  `weapons.json` poprawiony tą samą logiką bez ponownego importu (17 broni, m.in. Sternmeyer
+  M-95A4: bęben + luneta, Towa Type-12 i Deathstalker, których `features` nie wymieniały);
+  publiczna próbka `weapon.nocny-stroz` (wbudowany bęben) dla testu serwera.
+- Testy: `shared` 2137 (nowe w `attachments.test.ts` i `compendium.test.ts`), serwer 1952
+  (+1 w `attacks.test.ts`), klient 546; `tsc` serwera i klienta czysty (w `shared` 2 stare błędy
+  w `clinic.test.ts`, bez związku), ESLint i Prettier czyste.
+- **Oglądane w Firefoksie** (Playwright, dev, kampania Test1, NPC testowy usunięty): Midnight
+  Defender w „Ekwipunku” — „Gniazda 0 z 2”, chip „Celownik noktowizyjny (podczerwień)” bez ✕.
+- Nowe zaległości: ciemność bez kary (noktowizor działa tylko w dymie) i `weapons.json` na VPS.
+
 ### Sesja 29.11 (piąta) — drużyna idzie za aktywną sceną
 
 **Zrobione (bez migracji; niewdrożone):** zlecenie MG — „przy aktywowaniu innej sceny gracze
