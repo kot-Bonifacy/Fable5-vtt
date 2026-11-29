@@ -18,6 +18,7 @@ import {
   type ChaseBody,
   chaseBodyNearestPoint,
   vehicleSideFacing,
+  vehiclePlainShot,
 } from './chase.js';
 import { sanitizeScenePatch } from './scenes.js';
 
@@ -262,5 +263,67 @@ describe('burty auta i punkt celowania (etap 65d1)', () => {
       x: 375,
       y: 225,
     });
+  });
+});
+
+describe('vehiclePlainShot — strzał w auto „Bez celowania” (29.11.2026)', () => {
+  // Auto 3 × 5 kratek jedzie w prawo, środek (1000, 1000); strzelec z prawej burty (pod autem).
+  const pane = { hp: 10, max: 10 };
+  const glass = { front: pane, rear: pane, left: pane, right: pane };
+  const car = { x: 1000, y: 1000, widthSq: 3, lengthSq: 5, windows: null };
+  const shooter = { x: 1000, y: 1600 };
+  const driver = { tokenId: 'driver', seat: 0, centre: { x: 1060, y: 940 } };
+  const back = { tokenId: 'back', seat: 3, centre: { x: 900, y: 1060 } };
+
+  it('puste auto — kadłub', () => {
+    expect(vehiclePlainShot(car, [], 'right', shooter, { x: 1000, y: 1000 })).toEqual({
+      kind: 'hull',
+    });
+  });
+
+  it('bez szyb kuloodpornych — figura najbliżej kliknięcia', () => {
+    const occupants = [driver, back];
+    expect(vehiclePlainShot(car, occupants, 'right', shooter, { x: 1100, y: 950 })).toEqual({
+      kind: 'occupant',
+      tokenId: 'driver',
+    });
+    expect(vehiclePlainShot(car, occupants, 'right', shooter, { x: 850, y: 1080 })).toEqual({
+      kind: 'occupant',
+      tokenId: 'back',
+    });
+  });
+
+  it('szyby kuloodporne — szyba burty zwróconej do strzelca', () => {
+    const armoured = { ...car, windows: glass };
+    expect(vehiclePlainShot(armoured, [driver], 'right', shooter, driver.centre)).toEqual({
+      kind: 'window',
+      side: 'right',
+    });
+  });
+
+  it('wybita szyba tej burty — figura za nią', () => {
+    const broken = { ...car, windows: { ...glass, right: { hp: 0, max: 10 } } };
+    expect(vehiclePlainShot(broken, [driver], 'right', shooter, driver.centre)).toEqual({
+      kind: 'occupant',
+      tokenId: 'driver',
+    });
+  });
+
+  it('fotel bez osłony szyb (motocykl) — figura, nie szyba', () => {
+    const bike = { ...car, windows: glass, unglazedSeats: [0, 1] };
+    expect(vehiclePlainShot(bike, [driver], 'right', shooter, driver.centre)).toEqual({
+      kind: 'occupant',
+      tokenId: 'driver',
+    });
+    expect(vehiclePlainShot(bike, [back], 'right', shooter, back.centre)).toEqual({
+      kind: 'window',
+      side: 'right',
+    });
+  });
+
+  it('puste auto z szybami — dalej kadłub', () => {
+    expect(
+      vehiclePlainShot({ ...car, windows: glass }, [], 'right', shooter, { x: 1000, y: 1000 }),
+    ).toEqual({ kind: 'hull' });
   });
 });

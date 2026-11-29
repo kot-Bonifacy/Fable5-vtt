@@ -713,6 +713,44 @@ export function vehicleSideFacing(
 }
 
 /**
+ * W co idzie atak w auto „Bez celowania” (zasada domowa MG z 29.11.2026).
+ * Kadłub z kimś w środku bierze się wyłącznie Celowaniem (słaby punkt, koło),
+ * więc zwykły strzał w karoserię idzie w figurę w fotelu najbliższym
+ * kliknięcia — a gdy ta siedzi za szybą kuloodporną burty zwróconej do
+ * strzelca, która ma jeszcze PW, w tę szybę (tak jak `windowBlockFor`
+ * serwera). Puste auto — kadłub, jak dotąd.
+ */
+export type VehiclePlainShot =
+  | { kind: 'hull' }
+  | { kind: 'window'; side: VehicleWindowSide }
+  | { kind: 'occupant'; tokenId: string };
+
+export function vehiclePlainShot(
+  vehicle: Pick<SceneVehicleView, 'x' | 'y' | 'widthSq' | 'lengthSq' | 'windows' | 'unglazedSeats'>,
+  occupants: readonly { tokenId: string; seat: number; centre: ScenePoint }[],
+  direction: ChaseDirection,
+  shooter: ScenePoint,
+  click: ScenePoint,
+): VehiclePlainShot {
+  let nearest: (typeof occupants)[number] | null = null;
+  let best = Infinity;
+  for (const occupant of occupants) {
+    const distance = Math.hypot(occupant.centre.x - click.x, occupant.centre.y - click.y);
+    if (distance < best) {
+      best = distance;
+      nearest = occupant;
+    }
+  }
+  if (!nearest) return { kind: 'hull' };
+  const glazed = vehicle.windows !== null && !(vehicle.unglazedSeats ?? []).includes(nearest.seat);
+  if (glazed && vehicle.windows) {
+    const side = vehicleSideFacing(vehicle, vehicle, direction, shooter);
+    if (vehicle.windows[side].hp > 0) return { kind: 'window', side };
+  }
+  return { kind: 'occupant', tokenId: nearest.tokenId };
+}
+
+/**
  * Fotel najbliższy punktu, o ile punkt leży w promieniu połowy kratki od jego
  * środka — upuszczenie figury przez MG i klik gracza w znacznik fotela.
  */
@@ -867,6 +905,12 @@ export interface SceneVehicleView {
   armorSp: number;
   /** Szyby, które są osłoną (kuloodporne) — PW każdej burty; `null` = szyby nie chronią. */
   windows: Record<VehicleWindowSide, { hp: number; max: number }> | null;
+  /**
+   * Fotele, których szyby nie osłaniają (motocykl: kierowca i tandem, 28.11) —
+   * system liczy, rdzeń czyta przy strzale w auto „Bez celowania”
+   * (`vehiclePlainShot`). Brak pola — szyby osłaniają każdy fotel albo ich nie ma.
+   */
+  unglazedSeats?: number[];
   /**
    * Koła (zasada domowa 24.11): ile przestrzelonych z ilu — jawne jak PUK.
    * Brak pola — pojazd bez kół (łódź, żyrokopter); w co celować, mówi `shot < total`.

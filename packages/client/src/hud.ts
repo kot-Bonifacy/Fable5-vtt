@@ -1,4 +1,5 @@
 import type {
+  ScenePoint,
   CpredStatEffect,
   CombatView,
   CombatantView,
@@ -65,7 +66,7 @@ import {
   type OperatedEntry,
 } from './net-operated.js';
 import { useNetRunStore } from './stores/netRunStore.js';
-import { loadAttackFor } from './attack-targeting.js';
+import { loadAttackFor, vehicleShotAt } from './attack-targeting.js';
 import { coverAt } from './stores/coverStore.js';
 import {
   clearWeaponJam,
@@ -1174,12 +1175,14 @@ export function shootCoverAt(worldX: number, worldY: number): boolean {
  * rękami (albo z autem, w którym siedzi strzelec) klik idzie dalej: wolny
  * fotel, menu auta.
  */
-export function shootVehicleAt(sceneVehicleId: string): boolean {
+export function shootVehicleAt(sceneVehicleId: string, click: ScenePoint): boolean {
   const weapon = useHudStore.getState().activeWeapon;
   const selected = useSelectionStore.getState().tokenId;
   if (!weapon || weapon.pointTarget || !selected || weapon.tokenId !== selected) return false;
   const token = useTokenStore.getState().tokens[weapon.tokenId];
   if (!token || token.vehicleSeat?.sceneVehicleId === sceneVehicleId) return false;
+  // Bez Celowania w figurę w środku albo w szybę, nie w kadłub (29.11.2026).
+  const via = vehicleShotAt(sceneVehicleId, token.id, click);
   loadAttackFor(
     {
       ...(token.characterId ? { characterId: token.characterId } : {}),
@@ -1188,7 +1191,8 @@ export function shootVehicleAt(sceneVehicleId: string): boolean {
       ...(weapon.attachmentId ? { attachmentId: weapon.attachmentId } : {}),
       mode: weapon.mode,
     },
-    { kind: 'vehicle', sceneVehicleId },
+    via.plain,
+    { viaVehicle: via },
   );
   return true;
 }

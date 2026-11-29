@@ -355,7 +355,7 @@ function vehicleClickAt(
   // Broń w ręku (65d1): klik w cudze auto to strzał w nie, jak w osłonę.
   const client = toClient(point);
   if (client) useAimMenuStore.getState().placeAt(client.x, client.y);
-  if (shootVehicleAt(vehicle.id)) return true;
+  if (shootVehicleAt(vehicle.id, point)) return true;
   if (free) return sit();
   // Menu auta tylko z prawego przycisku (`vehicleMenuAt`, decyzja MG 21.11):
   // lewy w figurę w fotelu ją zaznacza, a dwuklik otwiera kartę — jak na każdej

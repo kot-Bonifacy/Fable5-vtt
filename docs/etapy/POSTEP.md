@@ -156,7 +156,7 @@ a nie do tego pliku.
 | `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link”, tablica „Jak działa VTT” i okno „Zgłoś” | 49   | 17      |
 | `kosci`     | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG, wezwanie Wyścigu | 27   | 2       |
 | `tura`      | budżet Akcji i metrów, kolejka, trasa, ruch przez ściany, skok, walka z zauważenia, inicjatywa rzucona we własnej turze, pytanie MG o przekroczenie, Percepcja w drodze (z linią wzroku), ukryte figury, skradanie, kropki ataków, kierowca bez Biegu, Test jazdy w Akcji Ruchu, darmowa ręka MG, napis wiersza Akcji, taran raz na turę, spóźniona inicjatywa rundy 1, krok planera w jednym oku, „Następna tura” z widzianą turą, kierowca: Akcja Ruchu w `vehicle:drive` i hak końca tury, runda bez tury (Wyścig), kierowca bez metrów, pasek „Poza zasadami” (budżet, poza turą, wysiadka z jadącego auta) | 48   | 9       |
-| `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy, strzał w koło i sufit prędkości (`cpredVehicleTopSpeed`), szyby motocykla tylko w koszu, stożek śrutu per cel (`judgeCone`) | 60   | 8       |
+| `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy, strzał w koło i sufit prędkości (`cpredVehicleTopSpeed`), szyby motocykla tylko w koszu, stożek śrutu per cel (`judgeCone`), atak w auto bez Celowania (`vehiclePlainShot`) | 61   | 8       |
 | `statysta`  | figura z kartą, `statBlock`, Wartość bojowa, `token:stat` (tylko zmienione grupy), wzorce, pełna karta bez sześciu pól, rany każdej karty na żetonie | 20   | 3       |
 | `karta`     | strony i zakładki, panele, `sheet.css`, walidacja list, usuwanie przedmiotu, „Używane” i „Plecak”, czekanie na autozapis (`characterSaved`) | 13   | 12      |
 | `postac`    | kreator, PD i awanse, koszyk i cofanie awansów, Role i Zdolności, cyborgizacje, chrom zmieniający liczby, ekonomia, Test montażu gracza, pojazdy i Tabor, Tabor jako stan auta (`fleet.ts`), naprawa i montaż Technikiem (`repair-work.ts`), skutki Ulepszania na wierszu (`itemupgrade.ts`), Praca Twórcy (`fabrication.ts`), kriopompa (`cryo.ts`), Lojalność na zamknięciu sesji (`teamloyalty.ts`), zasoby narracyjne Ról (`role-records.ts`: fani, Pogłoski, publikacje, wezwania), pakiet Krawędziarza (`edgerunnerKits`, `kitPicks`), wybór Farmaceutyków (`pharmaPicks`), zamiana Roli MG (`gmSwap`), testy Ról w `52-role` | 69   | 3       |
@@ -173,6 +173,24 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 29.11 (druga) — atak w auto bez Celowania trafia jadących
+
+**Zrobione (bez migracji; niewdrożone):** zlecenie MG — „Bez celowania” w oknie przy aucie biło
+w kadłub. Decyzje MG z 29.11: zwykły atak idzie w **figurę w fotelu najbliżej kliknięcia**, za
+szybą kuloodporną (burta do strzelca, PW > 0) **zawsze w szybę**, **puste auto — kadłub** jak
+dotąd, a kadłub z kimś w środku tylko słabym punktem albo kołem; dotyczy **każdego** trybu (seria,
+śrut, broń biała). Zasada domowa na górze `decyzje-i-uproszczenia.md`, umowa na górze `atak`.
+
+- **`shared`:** `vehiclePlainShot` w `chase.ts`, pole widoku `SceneVehicleView.unglazedSeats`.
+- **Serwer:** `unglazedSeatsOf` w `realtime/chase.ts` (motocykl: kierowca i tandem bez osłony).
+- **Klient:** `vehicleShotAt` i `loadAttackFor(…, { viaVehicle })` w `attack-targeting.ts`,
+  `shootVehicleAt(id, click)`, `AimOffer.plain`; `AimMenu` — „Bez celowania” ładuje cel jadących,
+  podpowiedź mówi w kogo („strzał w przednią szybę”, „strzał w <imię>”).
+- Testy: `shared` `chase.test.ts` (+6). Całość: `shared` 3372, klient 546, serwer chase/vehicle
+  122; `tsc` i ESLint czyste. E2E `99-kolo` 3/3 z nową asercją (furgon → „przednia szyba”).
+  Oglądane w **Firefoksie** (Playwright, instancja E2E, „Reklamacja”): furgon za szybami → szyba,
+  puste kombi → kadłub, kombi z posadzonym pasażerem → pasażer; „Koło” dalej przestrzeliwuje koło.
 
 ### Sesja 29.11 — płatna naprawa u technika-NPC-a (Piotrówna)
 
@@ -199,28 +217,3 @@ także **auta postaci**. Zasada domowa na górze `decyzje-i-uproszczenia.md`, um
   przy ladzie — menu „🔧 Naprawa…”, lekka kurtka 500 ed (cennik kampanii ×10, katalog 1000),
   OB 6/11 → 11/11; **MG w Chromium** — karta „Naprawa: … 29 > PT 17” z „Przesuń zegar o 1 dzień”,
   rachunek, przełącznik na karcie; po wyłączeniu menu bez pozycji.
-
-### Sesja 28.11 (piąta) — piesi i dym na jezdni pościgu zostają w tyle
-
-**Zrobione (bez migracji; niewdrożone):** zlecenie MG — figury na jezdni jechały na ekranie razem
-z autem drużyny, bo przesuwały się tylko auta i przeszkody. Decyzje MG z 28.11: figura za tylną
-krawędzią **znika graczom** (ukryta, poza kolejką walki, wiersz „Zostaje w tyle” tylko dla MG),
-auto ją **przenika**, z innych rzeczy **zostaje w tyle dym**, poza walką krokami zegara jak
-zatrzymane auta. Umowa na górze `mapa`.
-
-- **`shared`:** `chaseRoadsideStep` w `chase.ts` (przesunięcie + „cała za tylną krawędzią”, za nią
-  już nie jedzie).
-- **Serwer:** `realtime/chase-roadside.ts` (`driftRoadside`) — figury bez fotela i `Smoke`; woła go
-  `startChaseRound` (przesunięcie kadru + droga rundy jak przeszkody) i `chase-coast.ts`. Krok
-  zegara budzą teraz też figura piesza (`emitTokenUpsert`), `placeSmoke` i zmiana „Droga jedzie” /
-  tempa (`nudgeChaseCoast`) — ostatnie naprawia też dawną lukę zatrzymanych aut. `logGmAction`
-  w `combat-log.ts`.
-- **Klient:** figura cofająca się w tył drogi dojeżdża płynnie (`ChaseLayer.setLooseTokens`,
-  w walce z najazdem kadru, poza walką liniowo przez krok); inne ruchy figur bez zmian.
-- Testy: `shared` `chase.test.ts` (+1), serwer `chase-drive.test.ts` (+2: krok zegara, rundy
-  i zniknięcie z kolejki i listy gracza). Całość: `shared` 3356, serwer 1936, klient 546; E2E
-  `48-poscig` 46/46. Oglądane w **Firefoksie** (Playwright) na scenie „Zastaw” z kampanii
-  „Oględziny 12.09”: Hak i Śrubka odjeżdżają w tył z pasami jezdni i znikają za krawędzią, MG
-  dostaje dwa wiersze. Stan sceny przywrócony ręką w `dev.db`, MG z powrotem w „Test1”. Walki
-  w przeglądarce nie oglądano (pokrywa ją test serwera). Nowa zaległość (podpowiedź „Droga jedzie”)
-  i pomysł (potrącenie pieszego).

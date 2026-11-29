@@ -1,5 +1,30 @@
 # Dziennik sesji — archiwum
 
+### Sesja 28.11 (piąta) — piesi i dym na jezdni pościgu zostają w tyle
+
+**Zrobione (bez migracji; niewdrożone):** zlecenie MG — figury na jezdni jechały na ekranie razem
+z autem drużyny, bo przesuwały się tylko auta i przeszkody. Decyzje MG z 28.11: figura za tylną
+krawędzią **znika graczom** (ukryta, poza kolejką walki, wiersz „Zostaje w tyle” tylko dla MG),
+auto ją **przenika**, z innych rzeczy **zostaje w tyle dym**, poza walką krokami zegara jak
+zatrzymane auta. Umowa na górze `mapa`.
+
+- **`shared`:** `chaseRoadsideStep` w `chase.ts` (przesunięcie + „cała za tylną krawędzią”, za nią
+  już nie jedzie).
+- **Serwer:** `realtime/chase-roadside.ts` (`driftRoadside`) — figury bez fotela i `Smoke`; woła go
+  `startChaseRound` (przesunięcie kadru + droga rundy jak przeszkody) i `chase-coast.ts`. Krok
+  zegara budzą teraz też figura piesza (`emitTokenUpsert`), `placeSmoke` i zmiana „Droga jedzie” /
+  tempa (`nudgeChaseCoast`) — ostatnie naprawia też dawną lukę zatrzymanych aut. `logGmAction`
+  w `combat-log.ts`.
+- **Klient:** figura cofająca się w tył drogi dojeżdża płynnie (`ChaseLayer.setLooseTokens`,
+  w walce z najazdem kadru, poza walką liniowo przez krok); inne ruchy figur bez zmian.
+- Testy: `shared` `chase.test.ts` (+1), serwer `chase-drive.test.ts` (+2: krok zegara, rundy
+  i zniknięcie z kolejki i listy gracza). Całość: `shared` 3356, serwer 1936, klient 546; E2E
+  `48-poscig` 46/46. Oglądane w **Firefoksie** (Playwright) na scenie „Zastaw” z kampanii
+  „Oględziny 12.09”: Hak i Śrubka odjeżdżają w tył z pasami jezdni i znikają za krawędzią, MG
+  dostaje dwa wiersze. Stan sceny przywrócony ręką w `dev.db`, MG z powrotem w „Test1”. Walki
+  w przeglądarce nie oglądano (pokrywa ją test serwera). Nowa zaległość (podpowiedź „Droga jedzie”)
+  i pomysł (potrącenie pieszego).
+
 ### Sesja 28.11 (czwarta) — płatne leczenie u lekarza-NPC-a (66h2)
 
 **Zrobione (bez migracji; niewdrożone):** podetap 66h2 wg decyzji MG z 28.11 i trzech nowych

@@ -23,6 +23,7 @@ import {
   cpredVehicleHasPlow,
   cpredVehicleUpgradeNames,
   cpredVehicleWheels,
+  cpredVehicleSeatBehindGlass,
   cpredVehicleWindows,
   cpredVehicleWrecked,
   cpredManeuversFor,
@@ -49,7 +50,9 @@ import {
   snapTokenPosition,
   type ChaseBody,
   type ChaseControl,
+  type CpredVehicleStats,
   type ScenePoint,
+  type VehicleLayoutId,
 } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import type {
@@ -126,6 +129,21 @@ export function driverCapable(token: Pick<Token, 'statuses'>): boolean {
  * Widok auta. `driverTokens` to figury sceny z kartą z listy zgód, a `driver`
  * — figura w fotelu kierowcy; podaje je `placedViews`, który zna figury.
  */
+/**
+ * Fotele bez osłony szyb (motocykl: kierowca i tandem) — do strzału w auto
+ * „Bez celowania” u klienta (`vehiclePlainShot`, 29.11.2026). Bez szyb albo
+ * gdy osłaniają każdy fotel — bez pola.
+ */
+function unglazedSeatsOf(
+  stats: CpredVehicleStats,
+  layout: VehicleLayoutId,
+): { unglazedSeats?: number[] } {
+  if (!cpredVehicleWindows(stats)) return {};
+  const seats = VEHICLE_LAYOUTS[layout].map((_, seat) => seat);
+  const open = seats.filter((seat) => !cpredVehicleSeatBehindGlass(stats, seat));
+  return open.length > 0 ? { unglazedSeats: open } : {};
+}
+
 function toSceneVehicleView(
   row: PlacedVehicle,
   context: {
@@ -180,6 +198,7 @@ function toSceneVehicleView(
     hpMax: derived.hpMax,
     armorSp: derived.hullSp,
     windows: cpredVehicleWindows(stats),
+    ...unglazedSeatsOf(stats, body.layout),
     ...(cpredVehicleWheels(stats.kind) > 0
       ? { wheels: { shot: stats.wheelsShot, total: cpredVehicleWheels(stats.kind) } }
       : {}),

@@ -31,6 +31,11 @@ export interface AimOffer {
    * pościgu (etap 65d1) — wtedy słaby punkt (s. 191) albo koło (24.11).
    */
   target: AttackTargetRef;
+  /**
+   * Auto (29.11.2026): w co idzie „Bez celowania” — figura w fotelu, szyba
+   * kuloodporna albo (puste auto) kadłub. Brak — kadłub, jak przed tą zasadą.
+   */
+  plain?: AttackTargetRef;
   /** Punkt już wybrany dla tego strzału; brak znaczy zwykły strzał w korpus. */
   aimedAt?: CpredAimPoint;
   /** Słaby punkt pojazdu już wybrany dla tego strzału (65d1). */

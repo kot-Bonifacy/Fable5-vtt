@@ -21,6 +21,7 @@ import {
   WALL_REACH_M,
   chaseBodyNearestPoint,
   isVehicleWindowSide,
+  vehiclePlainShot,
   barrierArmorAlong,
   barrierConcealPenaltyAlong,
   cpredBarrierModifiers,
@@ -526,7 +527,11 @@ function coverBlockingShot(
  * intent straight in. Everything after that is the same code the sheet's
  * „Atakuj" runs.
  */
-export function loadAttackFor(intent: AttackIntent, target: string | AttackTargetRef): void {
+export function loadAttackFor(
+  intent: AttackIntent,
+  target: string | AttackTargetRef,
+  options: { viaVehicle?: VehicleShot } = {},
+): void {
   const ref: AttackTargetRef =
     typeof target === 'string' ? { kind: 'token', tokenId: target } : target;
   // Poprzedni wybór Celowania schodzi razem z poprzednim ładunkiem kubka —
@@ -580,7 +585,19 @@ export function loadAttackFor(intent: AttackIntent, target: string | AttackTarge
   // drogę ataku, bo każda kończy się tutaj: kafel paska, „Atak" z karty, menu
   // żetonu i karta odmowy z osłoną. Do 31.08 guziki Celowania wisiały wyłącznie
   // na banerze uzbrojonego krzyżyka, więc dwie z tych dróg reguły nie znały.
-  if (mayAimShot(intent, ref)) {
+  const via = options.viaVehicle;
+  if (via && intent.mode === 'single') {
+    // Klik w karoserię (29.11.2026): okno auta zostaje, choć kubek mierzy
+    // w figurę albo w szybę — „Bez celowania” to ten cel, słaby punkt i koło
+    // biorą kadłub.
+    useAimMenuStore.getState().open({
+      intent,
+      target: { kind: 'vehicle', sceneVehicleId: via.sceneVehicleId },
+      plain: via.plain,
+      ...(intent.weakSpot ? { weakSpot: true } : {}),
+      ...(intent.wheel ? { wheel: true } : {}),
+    });
+  } else if (mayAimShot(intent, ref)) {
     useAimMenuStore.getState().open({
       intent,
       target: ref,
@@ -596,6 +613,50 @@ export function loadAttackFor(intent: AttackIntent, target: string | AttackTarge
       ...(intent.wheel ? { wheel: true } : {}),
     });
   }
+}
+
+/** Klik w karoserię auta: które to auto i w co idzie atak „Bez celowania”. */
+export interface VehicleShot {
+  sceneVehicleId: string;
+  plain: AttackTargetRef;
+}
+
+/**
+ * W co idzie atak w auto bez Celowania (zasada domowa MG z 29.11.2026,
+ * `vehiclePlainShot`): szyba kuloodporna, figura w fotelu najbliżej
+ * kliknięcia, a w pustym aucie kadłub. Kadłub z kimś w środku — tylko
+ * słabym punktem albo kołem z okna Celowania.
+ */
+export function vehicleShotAt(
+  sceneVehicleId: string,
+  attackerTokenId: string,
+  click: ScenePoint,
+): VehicleShot {
+  const hull: AttackTargetRef = { kind: 'vehicle', sceneVehicleId };
+  const scene = useSceneStore.getState().effectiveScene;
+  const tokens = useTokenStore.getState().tokens;
+  const attacker = tokens[attackerTokenId];
+  const vehicle = useChaseStore.getState().vehicles.find((entry) => entry.id === sceneVehicleId);
+  if (!scene || !attacker || !vehicle) return { sceneVehicleId, plain: hull };
+  const occupants = Object.values(tokens).flatMap((token) =>
+    token.vehicleSeat?.sceneVehicleId === sceneVehicleId
+      ? [{ tokenId: token.id, seat: token.vehicleSeat.seat, centre: tokenCentre(token, scene) }]
+      : [],
+  );
+  const shot = vehiclePlainShot(
+    vehicle,
+    occupants,
+    scene.chase.direction,
+    tokenCentre(attacker, scene),
+    click,
+  );
+  const plain: AttackTargetRef =
+    shot.kind === 'occupant'
+      ? { kind: 'token', tokenId: shot.tokenId }
+      : shot.kind === 'window'
+        ? { ...hull, window: shot.side }
+        : hull;
+  return { sceneVehicleId, plain };
 }
 
 /**

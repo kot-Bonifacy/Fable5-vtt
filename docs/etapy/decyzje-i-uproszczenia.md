@@ -9,6 +9,19 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Atak w auto bez Celowania trafia jadących, nie kadłub (29.11.2026, zlecenie i decyzje MG — zasada domowa)
+
+Podręcznik (s. 191) pozwala strzelać w pojazd jak w każdy cel, a zwykły atak schodzi z jego PUK.
+U nas klik w karoserię „Bez celowania” mierzy w ludzi w środku:
+
+- **Figura w fotelu najbliżej kliknięcia**; gdy siedzi za szybą kuloodporną, a szyba burty
+  zwróconej do strzelca ma jeszcze PW — **w tę szybę** (bez karty wyboru; „strzelaj mimo szyby”
+  zostaje przy kliknięciu wprost w figurę). W motocyklu szyby osłaniają tylko kosz.
+- **Kadłub tylko Celowaniem:** słaby punkt pojazdu albo koło. Wyjątek: **puste auto** (także
+  z szybami) — zwykły atak idzie w kadłub jak dotąd.
+- Dotyczy **każdego** ataku bez Celowania: ogień ciągły, śrut i broń biała też idą w jadących
+  albo w szybę.
+
 ## Naprawa u technika-NPC-a za ed (29.11.2026, zlecenie i decyzje MG — zasada domowa)
 
 Podręcznik podaje PT i czas naprawy (s. 140 dla przedmiotów, s. 147 dla pojazdów), ale nie mówi,
