@@ -2421,9 +2421,9 @@ function attackAckErrorText(code: string): string {
       return 'Ten wpis nie jest atakiem.';
     case 'WEAPON_HAS_NO_MAGAZINE':
       return 'Ta broń nie ma magazynka do przeładowania.';
-    // Kafel „Wzrok” (29.11.2026).
+    // Rządek „Wzrok” (29.11.2026).
     case 'VISION_MODE_UNAVAILABLE':
-      return 'Nie masz czym tak patrzeć — noktowizja wymaga cyberoka albo broni z noktowizorem w rękach, termowizja cyberoka.';
+      return 'Nie masz czym tak patrzeć — noktowizja i termowizja wymagają cyberoka albo broni z noktowizorem w rękach.';
     // Etap 41. Od 29.10 pada już tylko przy broni dwuręcznej i tarczy w ręce.
     case 'HANDS_FULL':
       return 'Tarcza zajmuje ci rękę — odłóż ją, zanim dobędziesz broni dwuręcznej.';

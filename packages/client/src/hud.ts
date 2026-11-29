@@ -8,6 +8,7 @@ import type {
   CpredHotbarGroup,
   CpredHotbarSlot,
   CpredHotbarWeaponGroup,
+  CpredVisionMode,
   NetDeviceKind,
   NetDeviceMoveSlot,
   NetDeviceVerbSlot,
@@ -557,7 +558,7 @@ function standingTargetOf(token: TokenView): HudContext['target'] {
  * Wyjście ze skradania jest darmowe zawsze (etap 61), a przydział Zmysłu Walki
  * „gdy rozpoczyna się walka” (s. 146) — w rundzie 0 kafel otwiera panel,
  * zamiast odmawiać jak reszta (#87, etap 71c0). Akcję i tak liczy serwer.
- * Kafel „Wzrok” (29.11.2026) nic nie kosztuje, więc działa zawsze.
+ * Rządek „Wzrok” (29.11.2026) nic nie kosztuje, więc działa zawsze.
  */
 export function hudSlotsUnderRefusal<T extends CpredHotbarSlot>(
   slots: readonly T[],
@@ -566,7 +567,7 @@ export function hudSlotsUnderRefusal<T extends CpredHotbarSlot>(
 ): T[] {
   if (!refusal) return [...slots];
   return slots.map((slot) => {
-    // Kafel „Wzrok” (29.11.2026) to pstryczek bez kosztu — cudza tura
+    // Rządek „Wzrok” (29.11.2026) to pstryczek bez kosztu — cudza tura
     // i runda 0 go nie gaszą.
     if (slot.kind === 'vision') return slot;
     if (slot.kind !== 'action') return { ...slot, disabled: refusal };
@@ -793,7 +794,7 @@ export function hudSignature(context: HudContext): string {
       slot.kind === 'weapon' ? slot.outOfHand : null,
       // Etap 70b: „Akcja Sieciowa” zamienia się w czynność po aktywacji.
       slot.cost,
-      // Kafel „Wzrok” zmienia ikonę i świeci wg trybu (29.11.2026).
+      // Rządek „Wzrok” podświetla bieżący tryb (29.11.2026).
       slot.kind === 'vision' ? slot.mode : null,
     ]),
   ]);
@@ -924,6 +925,15 @@ async function toggleSneak(tokenId: string): Promise<void> {
 }
 
 /**
+ * Wzrok (29.11.2026): pstryczek z rządka ikon pod PANCERZ · RUCH · EMP, bez
+ * Akcji i bez celu. Czy postać ma czym patrzeć w tym trybie, sprawdza serwer.
+ */
+export function pickVisionMode(tokenId: string, mode: CpredVisionMode): void {
+  const token = useTokenStore.getState().tokens[tokenId];
+  if (token?.characterId) setVisionMode(token.characterId, mode);
+}
+
+/**
  * Runs a slot.
  *
  * A weapon slot only *arms* — the shot is the click on the target that follows,
@@ -1000,12 +1010,9 @@ export function activateSlot(slot: CpredHotbarSlot, tokenId: string): void {
     return;
   }
 
-  // Wzrok (29.11.2026): pstryczek, bez Akcji i bez celu — następny tryb.
-  if (slot.kind === 'vision') {
-    const token = useTokenStore.getState().tokens[tokenId];
-    if (token?.characterId) setVisionMode(token.characterId, slot.next);
-    return;
-  }
+  // Wzrok nie jest kaflem do „uruchomienia” — tryb wybiera ikona rządka
+  // pod PANCERZ · RUCH · EMP (`pickVisionMode`).
+  if (slot.kind === 'vision') return;
 
   if (slot.kind === 'reload') {
     // Broń pokładowa (65d2) ładuje się w aucie, na postoju — osobne zdarzenie.

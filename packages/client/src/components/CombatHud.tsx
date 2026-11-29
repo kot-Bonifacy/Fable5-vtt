@@ -5,6 +5,8 @@ import type {
   CpredHotbarSingleGroup,
   CpredHotbarSlot,
   CpredHotbarWeaponGroup,
+  CpredHotbarVisionOption,
+  CpredHotbarVisionSlot,
   CpredHotbarWeaponSlot,
   CpredSlotCost,
   NetDeviceMoveSlot,
@@ -38,6 +40,7 @@ import {
   activateSlot,
   currentHudContext,
   hudSignature,
+  pickVisionMode,
   takeFigure,
   type HudContext,
   type HudVitals,
@@ -271,11 +274,6 @@ const MEDIUM_ACTION_IDS: ReadonlySet<string> = new Set([
 
 function isMediumAction(slot: CpredHotbarSlot): boolean {
   return slot.kind === 'action' && MEDIUM_ACTION_IDS.has(slot.actionId);
-}
-
-/** Kafel „Wzrok” (29.11.2026) też jest średni — tryb ma być widać bez dymka. */
-function isMediumSlot(slot: CpredHotbarSlot): boolean {
-  return isMediumAction(slot) || slot.kind === 'vision';
 }
 
 /** Czym się płaci, słowami — to samo, co znaczek na przycisku mówi kształtem. */
@@ -837,6 +835,59 @@ function Vitals({ vitals }: { vitals: HudVitals }) {
 }
 
 /**
+ * Wzrok (MG 29.11.2026): własny rządek ikon pod PANCERZ · RUCH · EMP, a nie
+ * kafel w „Akcjach” — tryb wzroku mówi, jaka postać jest, a nie co robi.
+ * Same ikony, bez ramek i napisów; nazwę i skutek trybu mówi dymek. Klik
+ * wybiera tryb od razu, bez kręcenia w kółko.
+ */
+function VisionBar({
+  slot,
+  onPick,
+}: {
+  slot: CpredHotbarVisionSlot;
+  onPick: (option: CpredHotbarVisionOption) => void;
+}) {
+  return (
+    <div className="hud-sight" role="radiogroup" aria-label="Wzrok" data-testid="hud-sight">
+      {slot.options.map((option) => (
+        <VisionOption
+          key={option.mode}
+          option={option}
+          on={option.mode === slot.mode}
+          onPick={() => onPick(option)}
+        />
+      ))}
+    </div>
+  );
+}
+
+function VisionOption({
+  option,
+  on,
+  onPick,
+}: {
+  option: CpredHotbarVisionOption;
+  on: boolean;
+  onPick: () => void;
+}) {
+  const tip = useHudTip({ title: option.label, body: option.hint });
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={on}
+      className={`hud-sight-mode${on ? ' hud-sight-mode--on' : ''}`}
+      data-mode={option.mode}
+      onClick={on ? undefined : onPick}
+      {...tip}
+    >
+      <HudIcon name={option.icon} className="hud-sight-icon" />
+      <span className="visually-hidden">{option.label}</span>
+    </button>
+  );
+}
+
+/**
  * Keeps a fresh `HudContext` without re-rendering on every frame of a march.
  *
  * The stores it watches change at pointer rate; what the panel *shows* changes
@@ -916,9 +967,12 @@ export function CombatHud() {
   // A reload is not a weapon: it is an Action that happens to name one, and
   // leaving it among the guns is what made a character with a single pistol
   // look like a character with an arsenal.
+  // Wzrok ma własny rządek pod tożsamością (MG 29.11.2026), nie stoi w „Akcjach”.
   const actions = context.groups.filter(
-    (group): group is CpredHotbarSingleGroup => group.kind !== 'weapon',
+    (group): group is CpredHotbarSingleGroup => group.kind !== 'weapon' && group.kind !== 'vision',
   );
+  const vision =
+    context.slots.find((slot): slot is CpredHotbarVisionSlot => slot.kind === 'vision') ?? null;
 
   /**
    * A freshly selected figure comes with its first weapon in hand.
@@ -1053,11 +1107,8 @@ export function CombatHud() {
   }
   // Grupa „Pojazd” zajmuje miejsce Biegu, Skoku i Skradania — w fotelu
   // kierowcy i tak odmawiają (etap 72, punkt 5).
-  // Wzrok (29.11.2026) zostaje i za kierownicą — przełączenie nic nie kosztuje.
-  const medium = loose.filter(
-    (group) => isMediumSlot(group.slot) && (!cockpit || group.slot.kind === 'vision'),
-  );
-  const small = loose.filter((group) => !isMediumSlot(group.slot));
+  const medium = cockpit ? [] : loose.filter((group) => isMediumAction(group.slot));
+  const small = loose.filter((group) => !isMediumAction(group.slot));
   const isArmedGroup = (group: CpredHotbarWeaponGroup) =>
     armed !== null &&
     armed.weaponRowId === group.weaponRowId &&
@@ -1115,6 +1166,10 @@ export function CombatHud() {
               vitals={context.vitals}
               container={token.container}
             />
+            {/* Wzrok (MG 29.11.2026): zostaje i za kierownicą — nic nie kosztuje. */}
+            {vision && !context.device && (
+              <VisionBar slot={vision} onPick={(option) => pickVisionMode(token.id, option.mode)} />
+            )}
 
             <StatusChips statuses={token.statuses} />
             <StatEffectChips effects={context.statEffects} />
@@ -1329,12 +1384,10 @@ export function CombatHud() {
                   medium={medium}
                   small={small}
                   isArmed={(slot) =>
-                    // Wzrok inny niż zwykły świeci jak tryb (29.11.2026).
-                    (slot.kind === 'vision' && slot.mode !== 'normal') ||
-                    (slot.kind === 'action' &&
-                      ((jumping && slot.actionId === CPRED_ACTION_JUMP) ||
-                        // Etap 61: slot trybu świeci, póki figura się skrada.
-                        (token.sneaking === true && slot.actionId === CPRED_ACTION_SNEAK)))
+                    slot.kind === 'action' &&
+                    ((jumping && slot.actionId === CPRED_ACTION_JUMP) ||
+                      // Etap 61: slot trybu świeci, póki figura się skrada.
+                      (token.sneaking === true && slot.actionId === CPRED_ACTION_SNEAK))
                   }
                   onActivate={(group) => activateGroup(group, token.id)}
                 />

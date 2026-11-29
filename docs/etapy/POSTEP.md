@@ -96,14 +96,14 @@ Piotrówna przyjmuje; umowa na górze `ekwipunek`), niewdrożona.
 Od 29.11 **„Resetuj” przy scenie ze wzorca** wstawia ją od nowa i kasuje karty, sklepy, auta
 i Sieć starej kopii (`scene:reset`, umowa na górze `mapa`), niewdrożone (migracja).
 Od 29.11 **cel w ciemności daje −4, w półmroku −1 do ataku**, a noktowizor (dodatek, wbudowany,
-cyberoko) je zeruje (umowa na górze `atak`), niewdrożone. **Tryb wzroku ma jeden kafel „Wzrok”** w lewej belce (zwykłe → noktowizja → termowizja,
-pomija tryby bez źródła): **oba tryby z cyberoka albo z noktowizora broni w rękach** (co ma
+cyberoko) je zeruje (umowa na górze `atak`), niewdrożone. **Tryb wzroku wybiera rządek trzech ikon „Wzrok”** w lewej belce pod PANCERZ · RUCH · EMP
+(zwykłe / noktowizja / termowizja, klik wybiera tryb od razu; jest tylko przy postaci, która ma czym patrzeć): **oba tryby z cyberoka albo z noktowizora broni w rękach** (co ma
 noktowizję, ma i termowizję — CP RED łączy je w jedną mechanikę); tryby rozłączne, oba zerują kary za ciemność i dym, **domyślnie zwykłe — także
 z cyberokiem** (umowa na górze `atak`), niewdrożony.
 
 **Noktowizja i termowizja na mapie (etap 75) — ✅ 29.11, niewdrożone** (migracje
 `20261129200000_token_heat` i `20261129230000_token_hot_until_round`). Posiadacz cyberoka
-„Widzenie w ciemności/podczerwieni/UV” na ciemnej scenie widzi — wg trybu z kafla „Wzrok” —
+„Widzenie w ciemności/podczerwieni/UV” na ciemnej scenie widzi — wg trybu z rządka „Wzrok” —
 w noktowizji teren i figury do 20 m zielonymi kratkami, a w termowizji ciepłe figury jako plamy
 bez nazwy (`thermal:sync`, „?” po zgubionej), ma pasek
 wykrytych przy prawej krawędzi, a jego własna figura — plamę światła pod stopami („Stoisz
@@ -193,6 +193,30 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
+### Sesja 29.11 (piętnasta) — „Wzrok” jako własny rządek ikon pod PANCERZ · RUCH · EMP (zlecenie MG)
+
+**Zrobione (bez migracji; niewdrożone).** MG: ikony trybów wzroku na liście akcji mylą. Odrzucił
+ikony w nagłówku „Postać” i w wierszu SP · RUCH · EMP; wybrał **osobny rządek trzech ikon tuż pod
+PANCERZ · RUCH · EMP**. Umowa na górze `atak` zaktualizowana.
+
+- **Rozstrzygnięcia bez pytań (do słowa MG):** same ikony, bez ramek i napisów (nazwa i skutek
+  w dymku); bieżący tryb ma pełny tusz i plamę jak skok czy skradanie, reszta przygaszona; klik
+  wybiera tryb od razu, bez kręcenia w kółko (z termowizji do zwykłego jednym klikiem); rządek
+  jest tylko przy ≥ 2 trybach, czyli w praktyce zawsze trzy ikony (każde źródło daje oba tryby);
+  zostaje za kierownicą, chowa się przy przejętym urządzeniu.
+- **`shared`:** slot `vision` ma `options` (tryb, ikona, nazwa, dymek) zamiast `next`;
+  `cpredNextVisionMode` usunięte.
+- **Klient:** `VisionBar` / `VisionOption` w `CombatHud` (`role="radiogroup"`,
+  `data-testid="hud-sight"`, `data-mode`), `pickVisionMode` w `hud.ts`; slot `vision` nie trafia już
+  do „Akcji” (`isMediumSlot` usunięte); CSS `.hud-sight*`. Odmowa `VISION_MODE_UNAVAILABLE` mówi
+  już, że noktowizor broni daje też termowizję.
+- **Oglądane** w **Firefoksie** (Ola, zrzuty belki z E2E `t75-noktowizor-broni` i `t75-noktowizja`):
+  rządek stoi pod SP · RUCH · EMP, aktywna noktowizja / termowizja podświetlona, w „Akcjach” wzroku
+  nie ma. Na dev (Chromium, MG) figura bez noktowizora — rządka słusznie brak.
+- Testy: `shared` 3425 (−1: test kręcenia w kółko), klient 555, serwer (testy wzroku) 37; E2E obu
+  speców `t75` zielone (9/9). `tsc` w `shared` — dalej tylko 2 stare błędy w `clinic.test.ts`.
+- **Następne:** wdrożenie etapów 66h–75 z rządkiem „Wzrok” (sprawdź `git log` na VPS) albo 66h3.
+
 ### Sesja 29.11 (czternasta) — noktowizor broni daje też termowizję (zlecenie MG)
 
 **Zrobione (bez migracji; niewdrożone).** Zlecenie MG: CP RED łączy noktowizję i termowizję
@@ -213,33 +237,4 @@ w jedną mechanikę, więc wszystko, co ma noktowizję, ma dostać oba tryby. Um
 - Testy: `shared` 3426, serwer 1990, klient 555 (przypadki zmienione i dopisane w istniejących
   testach); E2E obu speców `t75` zielone (9/9). `tsc` w `shared` zgłasza 2 stare błędy
   w `clinic.test.ts` (były przed tą sesją).
-- **Następne:** wdrożenie etapów 66h–75 z kaflem „Wzrok” (sprawdź `git log` na VPS) albo 66h3.
-
-### Sesja 29.11 (trzynasta) — kafel „Wzrok”: zwykłe / noktowizja / termowizja (zlecenie MG)
-
-**Zrobione (bez migracji; niewdrożone).** Zlecenie MG: przełączanie między termowizją,
-noktowizją i zwykłym widzeniem jednym przyciskiem w tym samym miejscu. Umowa na górze `atak`
-(zastąpiła wpis o włączniku noktowizora z dwunastej sesji).
-
-- **Decyzje MG z pytań:** jeden kafel „Wzrok” w belce dla cyberoka i noktowizora broni (włącznik
-  z kafla broni zniknął); tryby rozłączne (noktowizja — kratki do 20 m bez plam, termowizja —
-  same plamy, także tuż obok); noktowizja i termowizja zerują kary za ciemność i dym, zwykłe —
-  nie; domyślnie zwykłe, także cyberoko, które do dziś działało zawsze.
-- **Rozstrzygnięcia bez pytań (do słowa MG):** kafel średni w „Akcjach” z nazwą trybu
-  („Wzrok: Noktowizja”, „za darmo”), świeci poza zwykłym, zostaje za kierownicą; tryb zapisany
-  na karcie, ale bez źródła działa jak zwykły (schowana broń); kafel jest tylko przy ≥ 2 trybach;
-  znaczek na figurze ma ikonę i odcień trybu; ikony `plain-sight` (Semi-closed eye) i
-  `thermal-vision` (Heat haze), Lorc, CC BY.
-- **`shared`:** `visionMode` na karcie (parser; łata — `FORBIDDEN`), `nightsight.ts`
-  (`cpredVisionModesAvailable`, `cpredEffectiveVisionMode`, `cpredNextVisionMode`,
-  `cpredSeesThroughObscurement`, `cpredSheetSenses` wg trybu), slot `vision` zamiast `night-sight`
-  (`visionSlotOf`), opis chromu na karcie.
-- **Serwer:** `vision:mode` zamiast `weapon:night-sight` (flagę `nightSightOn` stawia teraz
-  serwer z trybem), `weapon:draw` zapala noktowizor dobytej broni w trybie noktowizji.
-- **Klient:** `setVisionMode`, kafel w `CombatHud` (`isMediumSlot`), znaczek trybu w `TokenNode`.
-- **Oglądane** w **Firefoksie** (Ola, E2E `t75-noktowizor-broni` i `t75-noktowizja` ze zrzutami
-  belki): „Wzrok: Noktowizja” i „Wzrok: Termowizja” świecą, Szerszeń pojawia się w noktowizji,
-  a w termowizji znika i zostaje plamą; ikony oglądane osobno w Chromium (pierwsze oko z „Eyeball”
-  wyglądało jak opona — wymienione).
-- Testy: `shared` 3426 (+10), serwer 1990 (+3), klient 555; E2E obu speców `t75` zielone (9/9).
 - **Następne:** wdrożenie etapów 66h–75 z kaflem „Wzrok” (sprawdź `git log` na VPS) albo 66h3.

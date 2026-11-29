@@ -11,7 +11,6 @@ import { cpredTakeRows } from './inventory.js';
 import { cpredPlayerItemPatchProblem } from './itemlocks.js';
 import {
   cpredEffectiveVisionMode,
-  cpredNextVisionMode,
   cpredSeesThroughObscurement,
   cpredSheetSenses,
   cpredSheetWeaponNightSight,
@@ -20,8 +19,8 @@ import {
 } from './nightsight.js';
 
 /**
- * Tryb wzroku i noktowizor broni w ręku (zlecenia MG z 29.11.2026): kafel
- * „Wzrok” przełącza zwykłe / noktowizję / termowizję, noktowizor daje oba
+ * Tryb wzroku i noktowizor broni w ręku (zlecenia MG z 29.11.2026): rządek
+ * „Wzrok” wybiera zwykłe / noktowizję / termowizję, noktowizor daje oba
  * tryby i działa tylko w rękach, a z planera ataku — zerowanie kar za ciemność (testy przy
  * `attacks.test.ts` › „dodatki do broni”).
  */
@@ -85,15 +84,6 @@ describe('tryby wzroku', () => {
       'night',
       'thermal',
     ]);
-  });
-
-  it('kafel przechodzi po kolei i pomija tryby bez źródła', () => {
-    const all = ['normal', 'night', 'thermal'] as const;
-    expect(cpredNextVisionMode('normal', all)).toBe('night');
-    expect(cpredNextVisionMode('night', all)).toBe('thermal');
-    expect(cpredNextVisionMode('thermal', all)).toBe('normal');
-    expect(cpredNextVisionMode('night', ['normal', 'night'])).toBe('normal');
-    expect(cpredNextVisionMode('normal', ['normal', 'thermal'])).toBe('thermal');
   });
 
   it('zapisany tryb bez źródła działa jak zwykły', () => {
@@ -186,7 +176,7 @@ describe('kary za ciemność przy ataku wg trybu', () => {
   });
 });
 
-describe('kafel „Wzrok” na pasku akcji', () => {
+describe('rządek „Wzrok” w belce', () => {
   const bar = (
     weapon: CpredWeaponRow,
     resolved: ResolvedWeapon = defender,
@@ -203,28 +193,31 @@ describe('kafel „Wzrok” na pasku akcji', () => {
       isGm: false,
     });
 
-  it('broń z wbudowanym noktowizorem w rękach daje darmowy kafel z trzema trybami', () => {
-    expect(bar(row()).find((entry) => entry.kind === 'vision')).toMatchObject({
+  it('broń z wbudowanym noktowizorem w rękach daje darmowy rządek z trzema trybami', () => {
+    const slot = bar(row()).find((entry) => entry.kind === 'vision');
+    expect(slot).toMatchObject({
       kind: 'vision',
       id: 'vision',
       icon: 'plain-sight',
       mode: 'normal',
-      next: 'night',
       cost: 'free',
       disabled: null,
       label: 'Wzrok: Zwykłe widzenie',
     });
+    expect(slot?.kind === 'vision' && slot.options).toEqual([
+      expect.objectContaining({ mode: 'normal', icon: 'plain-sight', label: 'Zwykłe widzenie' }),
+      expect.objectContaining({ mode: 'night', icon: 'night-vision', label: 'Noktowizja' }),
+      expect.objectContaining({ mode: 'thermal', icon: 'thermal-vision', label: 'Termowizja' }),
+    ]);
     const on = bar(row({ nightSightOn: true }), defender, ['w1'], { visionMode: 'night' });
     expect(on.find((entry) => entry.kind === 'vision')).toMatchObject({
       mode: 'night',
-      next: 'thermal',
       icon: 'night-vision',
       label: 'Wzrok: Noktowizja',
     });
     const hot = bar(row({ nightSightOn: true }), defender, ['w1'], { visionMode: 'thermal' });
     expect(hot.find((entry) => entry.kind === 'vision')).toMatchObject({
       mode: 'thermal',
-      next: 'normal',
       icon: 'thermal-vision',
       label: 'Wzrok: Termowizja',
     });
@@ -232,24 +225,20 @@ describe('kafel „Wzrok” na pasku akcji', () => {
 
   it('cyberoko daje trzy tryby — także bez broni z noktowizorem', () => {
     const night = bar(row(), pistol, ['w1'], { cyberware: OWL_EYE, visionMode: 'night' });
-    expect(night.find((entry) => entry.kind === 'vision')).toMatchObject({
-      mode: 'night',
-      next: 'thermal',
-    });
+    expect(night.find((entry) => entry.kind === 'vision')).toMatchObject({ mode: 'night' });
     const thermal = bar(row(), pistol, ['w1'], { cyberware: OWL_EYE, visionMode: 'thermal' });
     expect(thermal.find((entry) => entry.kind === 'vision')).toMatchObject({
       mode: 'thermal',
-      next: 'normal',
       icon: 'thermal-vision',
     });
   });
 
-  it('dołożony celownik noktowizyjny też daje kafel', () => {
+  it('dołożony celownik noktowizyjny też daje rządek', () => {
     const slots = bar(row({ attachmentIds: ['attachment.night-sight'] }), pistol);
     expect(slots.some((entry) => entry.kind === 'vision')).toBe(true);
   });
 
-  it('bez noktowizora w rękach i bez chromu kafla nie ma', () => {
+  it('bez noktowizora w rękach i bez chromu rządka nie ma', () => {
     expect(bar(row(), pistol).some((entry) => entry.kind === 'vision')).toBe(false);
     expect(bar(row(), defender, ['w2']).some((entry) => entry.kind === 'vision')).toBe(false);
   });
@@ -261,7 +250,7 @@ describe('kafel „Wzrok” na pasku akcji', () => {
     expect(owl.find((entry) => entry.kind === 'vision')).toMatchObject({ mode: 'thermal' });
   });
 
-  it('wydana Akcja kafla nie blokuje — przełączenie nic nie kosztuje', () => {
+  it('wydana Akcja rządka nie blokuje — przełączenie nic nie kosztuje', () => {
     const slots = hotbarSlotsFor({
       sheet: { weapons: [row()], drawnWeaponRowIds: ['w1'] },
       resolve: () => defender,

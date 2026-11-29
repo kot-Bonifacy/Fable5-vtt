@@ -86,12 +86,12 @@ describe('hudSlotsUnderRefusal', () => {
     expect(shown.map((slot) => slot.disabled)).toEqual(['nie twoja tura', 'nie twoja tura', null]);
   });
 
-  it('kafel „Wzrok” działa w cudzej turze i w rundzie 0 (29.11.2026)', () => {
+  it('rządek „Wzrok” działa w cudzej turze i w rundzie 0 (29.11.2026)', () => {
     const toggle = {
       kind: 'vision',
       id: 'vision',
       mode: 'normal',
-      next: 'night',
+      options: [],
       disabled: null,
     } as unknown as CpredHotbarSlot;
     for (const roundZero of [true, false]) {

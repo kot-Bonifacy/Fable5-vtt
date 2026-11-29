@@ -53,7 +53,6 @@ import {
   CPRED_VISION_MODE_LABELS,
   cpredEffectiveVisionMode,
   cpredHasNightSight,
-  cpredNextVisionMode,
   cpredStoredVisionMode,
   cpredVisionModesAvailable,
   type CpredVisionMode,
@@ -184,7 +183,7 @@ export interface CpredAttachmentLookup {
 /** Tyle karty, ile pasek akcji czyta — pancerz tylko po to, by wiedzieć o tarczy w ręce. */
 export type CpredHotbarSheet = Pick<CpredCharacterData, 'weapons' | 'drawnWeaponRowIds'> & {
   armor?: readonly CpredArmorRow[];
-  /** Chrom w oku i tryb wzroku — kafel „Wzrok” (29.11.2026). */
+  /** Chrom w oku i tryb wzroku — rządek „Wzrok” (29.11.2026). */
   cyberware?: CpredChromeSheet['cyberware'];
   visionMode?: CpredCharacterData['visionMode'];
 };
@@ -676,10 +675,19 @@ export interface CpredHotbarReloadSlot {
   cost: CpredSlotCost;
 }
 
+/** Jeden tryb na pasku „Wzrok”: ikona do kliknięcia i jej dymek. */
+export interface CpredHotbarVisionOption {
+  mode: CpredVisionMode;
+  icon: CpredSlotIcon;
+  label: string;
+  hint: string;
+}
+
 /**
- * Kafel „Wzrok” (zlecenie MG z 29.11.2026) — tryb wzroku postaci, za darmo:
- * klik przechodzi do następnego trybu, na który postać ma czym patrzeć
- * (`cpredNextVisionMode`). Jest na pasku tylko przy więcej niż jednym trybie.
+ * Wzrok (zlecenie MG z 29.11.2026) — tryb wzroku postaci, za darmo. Od 29.11
+ * (druga decyzja MG) nie kafel w „Akcjach”, tylko własny rządek ikon pod
+ * PANCERZ · RUCH · EMP: klik w ikonę wybiera jej tryb. W `options` są tryby,
+ * na które postać ma czym patrzeć; slot jest tylko przy więcej niż jednym.
  */
 export interface CpredHotbarVisionSlot {
   kind: 'vision';
@@ -687,10 +695,10 @@ export interface CpredHotbarVisionSlot {
   id: string;
   label: string;
   hint: string;
-  /** Tryb, w którym postać patrzy teraz — inny niż zwykły świeci. */
+  /** Tryb, w którym postać patrzy teraz. */
   mode: CpredVisionMode;
-  /** Tryb po kliknięciu. */
-  next: CpredVisionMode;
+  /** Tryby do wyboru, w kolejności `CPRED_VISION_MODES`. */
+  options: CpredHotbarVisionOption[];
   disabled: string | null;
   cost: CpredSlotCost;
 }
@@ -934,16 +942,20 @@ function visionSlotOf(
   const available = cpredVisionModesAvailable(sheet, scoped);
   if (available.length < 2) return null;
   const mode = cpredEffectiveVisionMode(cpredStoredVisionMode(sheet), available);
-  const next = cpredNextVisionMode(mode, available);
   const label = CPRED_VISION_MODE_LABELS[mode];
   return {
     kind: 'vision',
     icon: VISION_MODE_ICONS[mode],
     id: 'vision',
     label: `Wzrok: ${label}`,
-    hint: `${label}: ${VISION_MODE_HINTS[mode]}. Klik — ${CPRED_VISION_MODE_LABELS[next].toLowerCase()}.`,
+    hint: `${label}: ${VISION_MODE_HINTS[mode]}.`,
     mode,
-    next,
+    options: available.map((option) => ({
+      mode: option,
+      icon: VISION_MODE_ICONS[option],
+      label: CPRED_VISION_MODE_LABELS[option],
+      hint: `${VISION_MODE_HINTS[option].charAt(0).toUpperCase()}${VISION_MODE_HINTS[option].slice(1)}.`,
+    })),
     disabled: null,
     cost: 'free',
   };
@@ -1085,7 +1097,7 @@ export function hotbarSlotsFor(input: CpredHotbarInput): CpredHotbarSlot[] {
     });
   }
 
-  // Wzrok (29.11.2026): jeden kafel na tryb wzroku, bez kosztu i bez odmów —
+  // Wzrok (29.11.2026): jeden slot na tryb wzroku, bez kosztu i bez odmów —
   // przełączenie niczego nie zużywa, więc ani status, ani wydana Akcja go nie
   // blokują. Noktowizor liczy się tylko na broni w rękach.
   const vision = input.sheet ? visionSlotOf(input.sheet, options) : null;

@@ -2,9 +2,9 @@
  * Tryb wzroku postaci i noktowizor broni w ręku (zlecenia MG z 29.11.2026).
  *
  * Postać patrzy w jednym z trzech trybów (`CpredCharacterData.visionMode`),
- * przełączanych **jednym kaflem „Wzrok”** w lewej belce: Zwykłe → Noktowizja
- * → Termowizja → Zwykłe, z pominięciem trybów, na które postać nie ma czym
- * patrzeć. Decyzje MG:
+ * wybieranych w lewej belce **rządkiem ikon „Wzrok”** pod PANCERZ · RUCH · EMP
+ * (do 29.11 wieczorem: kafel w „Akcjach” kręcący w kółko). Na rządku są tylko
+ * tryby, na które postać ma czym patrzeć. Decyzje MG:
  *
  *  - **tryby są rozłączne**: noktowizja to teren i figury do
  *    `NIGHT_SIGHT_RANGE_M` (`FigureSenses.night`), bez plam ciepła;
@@ -41,10 +41,10 @@ import {
 /** Tryb wzroku postaci. Na karcie brak pola znaczy `normal`. */
 export type CpredVisionMode = 'normal' | 'night' | 'thermal';
 
-/** Kolejność, w której kafel „Wzrok” przechodzi po trybach. */
+/** Kolejność ikon na rządku „Wzrok”. */
 export const CPRED_VISION_MODES: readonly CpredVisionMode[] = ['normal', 'night', 'thermal'];
 
-/** Nazwy trybów na kaflu i w podpowiedziach — jedna pisownia. */
+/** Nazwy trybów w dymkach i podpowiedziach — jedna pisownia. */
 export const CPRED_VISION_MODE_LABELS: Readonly<Record<CpredVisionMode, string>> = {
   normal: 'Zwykłe widzenie',
   night: 'Noktowizja',
@@ -82,19 +82,6 @@ export function cpredEffectiveVisionMode(
   available: readonly CpredVisionMode[],
 ): CpredVisionMode {
   return available.includes(stored) ? stored : 'normal';
-}
-
-/** Następny tryb po kliknięciu kafla — po kolei, z pominięciem niedostępnych. */
-export function cpredNextVisionMode(
-  current: CpredVisionMode,
-  available: readonly CpredVisionMode[],
-): CpredVisionMode {
-  const start = CPRED_VISION_MODES.indexOf(current);
-  for (let step = 1; step <= CPRED_VISION_MODES.length; step += 1) {
-    const mode = CPRED_VISION_MODES[(start + step) % CPRED_VISION_MODES.length]!;
-    if (available.includes(mode)) return mode;
-  }
-  return 'normal';
 }
 
 /** Nazwa noktowizora na pasku i w odmowach — jedna pisownia. */

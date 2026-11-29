@@ -15,7 +15,7 @@ import { clickOnMap } from '../../fixtures/scene.ts';
  * w tym pasie Szerszenia 16 m przed Iskrą, a dalej — 36 m — na zmianę zimną
  * „Sowę” i gołą (ciepłą) figurę.
  *
- * Sprawdza decyzje MG z 29.11: tryb wybiera kafel „Wzrok” w lewej belce
+ * Sprawdza decyzje MG z 29.11: tryb wybiera rządek ikon „Wzrok” w lewej belce
  * (domyślnie zwykłe widzenie), noktowizja 20 m, termowizja jako sygnatury bez
  * nazwy — tryby rozłączne — i oba obrazy **wyłącznie** u posiadacza — także przy
  * „Gracze dzielą się widokiem”, także w ramkach gniazda kolegi. Na koniec
@@ -72,7 +72,8 @@ test.describe.serial('t75 noktowizja i termowizja na mapie @szybkie', () => {
         ),
       id,
     );
-  const visionTile = (actor: Actor) => actor.page.locator('.hud-rail .hud-slot--vision').first();
+  const sight = (actor: Actor, mode: 'normal' | 'night' | 'thermal') =>
+    actor.page.locator(`.hud-rail [data-testid="hud-sight"] [data-mode="${mode}"]`);
   const blipCount = async (actor: Actor) =>
     ((await actor.store<{ blips: unknown[] } | null>('thermal'))?.blips ?? []).length;
   const standing = async (actor: Actor) =>
@@ -144,12 +145,12 @@ test.describe.serial('t75 noktowizja i termowizja na mapie @szybkie', () => {
     for (const actor of [marek, ola]) {
       await expect.poll(() => viewedScene(actor), { message: actor.name }).toBe(SCENE);
     }
-    // Cyberoko startuje w zwykłym widzeniu (29.11, MG) — Ola przełącza kaflem.
+    // Cyberoko startuje w zwykłym widzeniu (29.11, MG) — Ola wybiera ikoną rządka.
     await clickOnMap(ola.page, { x: ISKRA_AT.x + GRID / 2, y: ISKRA_AT.y + GRID / 2 });
-    await expect(visionTile(ola).locator('.hud-slot-label')).toHaveText('Wzrok: Zwykłe widzenie');
-    await visionTile(ola).click();
-    await expect(visionTile(ola).locator('.hud-slot-label')).toHaveText('Wzrok: Noktowizja');
-    await expect(visionTile(ola)).toHaveClass(/hud-slot--armed/);
+    await expect(sight(ola, 'normal')).toHaveAttribute('aria-checked', 'true');
+    await sight(ola, 'night').click();
+    await expect(sight(ola, 'night')).toHaveAttribute('aria-checked', 'true');
+    await expect(sight(ola, 'normal')).toHaveAttribute('aria-checked', 'false');
     // Znaczek gogli: zmysły jadą tylko właścicielce figury.
     await expect
       .poll(async () =>
@@ -180,9 +181,9 @@ test.describe.serial('t75 noktowizja i termowizja na mapie @szybkie', () => {
   });
 
   test('w termowizji Iskra ma sygnatury ciepła, a zimna „Sowa” żadnej nie daje', async () => {
-    // Drugi klik kafla: termowizja — bez kratek noktowizji, Szerszeń staje się plamą.
-    await visionTile(ola).click();
-    await expect(visionTile(ola).locator('.hud-slot-label')).toHaveText('Wzrok: Termowizja');
+    // Ikona termowizji: bez kratek noktowizji, Szerszeń staje się plamą.
+    await sight(ola, 'thermal').click();
+    await expect(sight(ola, 'thermal')).toHaveAttribute('aria-checked', 'true');
     await expect.poll(() => seesToken(ola, tokenId('Szerszeń patrolowy'))).toBe(false);
     expect(
       Boolean((await ola.store<{ mask: { night?: unknown } | null }>('light'))?.mask?.night),

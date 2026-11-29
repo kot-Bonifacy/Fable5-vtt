@@ -1,5 +1,34 @@
 # Dziennik sesji — archiwum
 
+### Sesja 29.11 (trzynasta) — kafel „Wzrok”: zwykłe / noktowizja / termowizja (zlecenie MG)
+
+**Zrobione (bez migracji; niewdrożone).** Zlecenie MG: przełączanie między termowizją,
+noktowizją i zwykłym widzeniem jednym przyciskiem w tym samym miejscu. Umowa na górze `atak`
+(zastąpiła wpis o włączniku noktowizora z dwunastej sesji).
+
+- **Decyzje MG z pytań:** jeden kafel „Wzrok” w belce dla cyberoka i noktowizora broni (włącznik
+  z kafla broni zniknął); tryby rozłączne (noktowizja — kratki do 20 m bez plam, termowizja —
+  same plamy, także tuż obok); noktowizja i termowizja zerują kary za ciemność i dym, zwykłe —
+  nie; domyślnie zwykłe, także cyberoko, które do dziś działało zawsze.
+- **Rozstrzygnięcia bez pytań (do słowa MG):** kafel średni w „Akcjach” z nazwą trybu
+  („Wzrok: Noktowizja”, „za darmo”), świeci poza zwykłym, zostaje za kierownicą; tryb zapisany
+  na karcie, ale bez źródła działa jak zwykły (schowana broń); kafel jest tylko przy ≥ 2 trybach;
+  znaczek na figurze ma ikonę i odcień trybu; ikony `plain-sight` (Semi-closed eye) i
+  `thermal-vision` (Heat haze), Lorc, CC BY.
+- **`shared`:** `visionMode` na karcie (parser; łata — `FORBIDDEN`), `nightsight.ts`
+  (`cpredVisionModesAvailable`, `cpredEffectiveVisionMode`, `cpredNextVisionMode`,
+  `cpredSeesThroughObscurement`, `cpredSheetSenses` wg trybu), slot `vision` zamiast `night-sight`
+  (`visionSlotOf`), opis chromu na karcie.
+- **Serwer:** `vision:mode` zamiast `weapon:night-sight` (flagę `nightSightOn` stawia teraz
+  serwer z trybem), `weapon:draw` zapala noktowizor dobytej broni w trybie noktowizji.
+- **Klient:** `setVisionMode`, kafel w `CombatHud` (`isMediumSlot`), znaczek trybu w `TokenNode`.
+- **Oglądane** w **Firefoksie** (Ola, E2E `t75-noktowizor-broni` i `t75-noktowizja` ze zrzutami
+  belki): „Wzrok: Noktowizja” i „Wzrok: Termowizja” świecą, Szerszeń pojawia się w noktowizji,
+  a w termowizji znika i zostaje plamą; ikony oglądane osobno w Chromium (pierwsze oko z „Eyeball”
+  wyglądało jak opona — wymienione).
+- Testy: `shared` 3426 (+10), serwer 1990 (+3), klient 555; E2E obu speców `t75` zielone (9/9).
+- **Następne:** wdrożenie etapów 66h–75 z kaflem „Wzrok” (sprawdź `git log` na VPS) albo 66h3.
+
 ### Sesja 29.11 (dwunasta) — włącznik noktowizora broni w ręku (zlecenie MG)
 
 **Zrobione (bez migracji; niewdrożone).** Zlecenie MG: broń z wbudowaną noktowizją (Gunmart

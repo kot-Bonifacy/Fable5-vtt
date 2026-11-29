@@ -788,6 +788,57 @@ body:has(.dice-cup--moved) .hud-foot {
   color: var(--warn);
 }
 
+/* ---- Wzrok ---- */
+
+/* Własny rządek pod SP · RUCH · EMP (MG 29.11.2026): trzy ikony bez ramek
+   i bez napisów — nazwę i skutek trybu mówi dymek. Bieżący tryb ma pełny tusz
+   i tę samą plamę, co skok czy skradanie na pasku; pozostałe są przygaszone,
+   bo to wybór, a nie trzy akcje do wzięcia. */
+.hud-sight {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.hud-sight-mode {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  color: var(--text-dim);
+  background: transparent;
+  border: none;
+  border-radius: 52% 48% 46% 54% / 48% 54% 46% 52%;
+  opacity: 0.55;
+  cursor: pointer;
+  transition:
+    opacity 120ms ease-out,
+    background-color 120ms ease-out;
+}
+
+.hud-sight-mode:hover {
+  opacity: 1;
+  background: var(--hud-hover);
+}
+
+.hud-sight-mode:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.hud-sight-mode--on,
+.hud-sight-mode--on:hover {
+  opacity: 1;
+  color: var(--accent-ink);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  cursor: default;
+}
+
+.hud-sight-icon {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
 /* ---- Statusy ---- */
 
 /* Chips with names since 27h: seventeen registry icons at 15 px are a rebus,

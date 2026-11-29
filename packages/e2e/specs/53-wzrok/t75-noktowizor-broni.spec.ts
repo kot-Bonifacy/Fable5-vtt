@@ -10,12 +10,12 @@ import { clickOnMap } from '../../fixtures/scene.ts';
  *
  * Iskra (Ola, Firefox) nie ma cyberoka — trzyma Gunmart Midnight Defender
  * z wbudowanym celownikiem noktowizyjnym. Stoi za dolną bramą, a MG stawia
- * Szerszenia 16 m przed nią (w zasięgu noktowizji). W lewej belce stoi kafel
- * „Wzrok” (29.11.2026, MG): zwykłe widzenie — Szerszenia nie widać, noktowizja
- * — widać i kafel świeci, klik znowu — termowizja z tego samego celownika
- * (druga decyzja MG z 29.11: co ma noktowizję, ma i termowizję), Szerszeń
- * znika z mapy, a zostaje jego plama ciepła; klik — zwykłe. Za darmo, także
- * poza walką.
+ * Szerszenia 16 m przed nią (w zasięgu noktowizji). W lewej belce, pod
+ * PANCERZ · RUCH · EMP, stoi rządek ikon „Wzrok” (29.11.2026, MG): zwykłe
+ * widzenie — Szerszenia nie widać, noktowizja — widać, termowizja z tego samego
+ * celownika (druga decyzja MG z 29.11: co ma noktowizję, ma i termowizję) —
+ * Szerszeń znika z mapy, a zostaje jego plama ciepła; ikona zwykłego wzroku
+ * wraca do początku. Za darmo, także poza walką.
  */
 
 const SCENE = 'Fabryka dronów';
@@ -60,7 +60,10 @@ test.describe.serial('t75 noktowizor broni w ręku @szybkie', () => {
         ),
       id,
     );
-  const toggle = (actor: Actor) => actor.page.locator('.hud-rail .hud-slot--vision').first();
+  const sight = (actor: Actor, mode: 'normal' | 'night' | 'thermal') =>
+    actor.page.locator(`.hud-rail [data-testid="hud-sight"] [data-mode="${mode}"]`);
+  const current = (actor: Actor) =>
+    actor.page.locator('.hud-rail [data-testid="hud-sight"] [aria-checked="true"]');
 
   test.beforeAll(async ({ cast }) => {
     await startFromPoT6(DEAD_GATEWAY);
@@ -117,18 +120,20 @@ test.describe.serial('t75 noktowizor broni w ręku @szybkie', () => {
     expect(await seesToken(ola, hornet)).toBe(false);
   });
 
-  test('w belce stoi kafel „Wzrok” w zwykłym widzeniu, a Szerszenia w ciemności nie widać', async () => {
+  test('w belce stoi rządek „Wzrok” w zwykłym widzeniu, a Szerszenia w ciemności nie widać', async () => {
     await clickOnMap(ola.page, { x: ISKRA_AT.x + GRID / 2, y: ISKRA_AT.y + GRID / 2 });
-    await expect(toggle(ola)).toBeVisible();
-    await expect(toggle(ola)).not.toHaveClass(/hud-slot--armed/);
-    await expect(toggle(ola).locator('.hud-slot-label')).toHaveText('Wzrok: Zwykłe widzenie');
+    for (const mode of ['normal', 'night', 'thermal'] as const) {
+      await expect(sight(ola, mode), mode).toBeVisible();
+    }
+    await expect(current(ola)).toHaveAttribute('data-mode', 'normal');
+    // Rządek ma własne miejsce — w „Akcjach” wzroku już nie ma.
+    await expect(ola.page.locator('.hud-rail .hud-slot--vision')).toHaveCount(0);
   });
 
-  test('noktowizja pokazuje Szerszenia, termowizja jego plamę, a klik wraca do zwykłego', async () => {
-    await toggle(ola).click();
+  test('noktowizja pokazuje Szerszenia, termowizja jego plamę, a ikona zwykłego wzroku wraca', async () => {
+    await sight(ola, 'night').click();
     await expect.poll(() => seesToken(ola, hornet)).toBe(true);
-    await expect(toggle(ola)).toHaveClass(/hud-slot--armed/);
-    await expect(toggle(ola).locator('.hud-slot-label')).toHaveText('Wzrok: Noktowizja');
+    await expect(current(ola)).toHaveAttribute('data-mode', 'night');
     const nightOf = async (actor: Actor) =>
       Boolean((await actor.store<{ mask: { night?: unknown } | null }>('light'))?.mask?.night);
     expect(await nightOf(ola)).toBe(true);
@@ -139,18 +144,16 @@ test.describe.serial('t75 noktowizor broni w ręku @szybkie', () => {
     // Ten sam celownik daje termowizję: Szerszenia nie widać, jest jego plama ciepła.
     const blipCount = async (actor: Actor) =>
       ((await actor.store<{ blips: unknown[] } | null>('thermal'))?.blips ?? []).length;
-    await toggle(ola).click();
-    await expect(toggle(ola).locator('.hud-slot-label')).toHaveText('Wzrok: Termowizja');
-    await expect(toggle(ola)).toHaveClass(/hud-slot--armed/);
+    await sight(ola, 'thermal').click();
+    await expect(current(ola)).toHaveAttribute('data-mode', 'thermal');
     await expect.poll(() => seesToken(ola, hornet)).toBe(false);
     await expect.poll(() => blipCount(ola), { message: 'plama Szerszenia' }).toBeGreaterThan(0);
     expect(await nightOf(ola)).toBe(false);
 
-    // Następny klik to zwykłe widzenie.
-    await toggle(ola).click();
+    // Prosto z termowizji do zwykłego — jednym klikiem, bez kręcenia w kółko.
+    await sight(ola, 'normal').click();
     await expect.poll(() => blipCount(ola)).toBe(0);
     await expect.poll(() => seesToken(ola, hornet)).toBe(false);
-    await expect(toggle(ola)).not.toHaveClass(/hud-slot--armed/);
-    await expect(toggle(ola).locator('.hud-slot-label')).toHaveText('Wzrok: Zwykłe widzenie');
+    await expect(current(ola)).toHaveAttribute('data-mode', 'normal');
   });
 });
