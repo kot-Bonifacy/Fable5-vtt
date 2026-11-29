@@ -353,4 +353,65 @@ describe('noktowizja na mapie (etap 75a)', () => {
       thermal: false,
     });
   });
+
+  // Etap 75d — „Stoisz w świetle”: serwer mówi graczowi, ile światła pada na
+  // jego własne figury, i tylko o nich.
+  const standingOf = (sync: StateSyncPayload, tokenId: string) =>
+    sync.vision?.standingLight?.find((entry) => entry.tokenId === tokenId)?.level;
+
+  it('„Stoisz w świetle”: w mroku ciemno, a o cudzej figurze gracz nic nie wie', async () => {
+    const ownerSync = await roundTrip(owner);
+    expect(ownerSync.vision?.standingLight).toEqual([{ tokenId: ownerTokenId, level: 0 }]);
+    await emitAck(gm, 'scene:party-sight', { sceneId, partySight: true });
+    const mateSync = await roundTrip(mate);
+    // Kolega patrzy oczami Sowy, ale światło pod nią to jej sprawa.
+    expect(standingOf(mateSync, ownerTokenId)).toBeUndefined();
+    expect(mateSync.vision?.standingLight).toHaveLength(1);
+    await emitAck(gm, 'scene:party-sight', { sceneId, partySight: false });
+  });
+
+  it('„Stoisz w świetle”: lampa 3 m od Sowy — jasno, Kolega 7 m od niej — półmrok', async () => {
+    const lamp = data(
+      await emitAck<{ id: number }>(gm, 'light:create', {
+        sceneId,
+        x: 50,
+        y: 300,
+        brightM: 4,
+        dimM: 8,
+      }),
+      'light:create',
+    );
+    const ownerSync = await roundTrip(owner);
+    expect(standingOf(ownerSync, ownerTokenId)).toBe(2);
+    const mateSync = await roundTrip(mate);
+    expect(mateSync.vision?.standingLight?.[0]?.level).toBe(1);
+    await emitAck(gm, 'light:delete', { lightId: lamp.id });
+  });
+
+  it('„Stoisz w świetle”: latarka ukrytej figury obok nie zapala obwódki', async () => {
+    const lurker = data(
+      await emitAck<TokenView>(gm, 'token:create', {
+        sceneId,
+        name: 'Czatownik',
+        x: 100,
+        y: 400,
+        hidden: true,
+      }),
+      'token:create',
+    ).id;
+    await emitAck(gm, 'token:update', {
+      tokenId: lurker,
+      patch: { light: { brightM: 2, dimM: 4, color: '#ffd9a0', flicker: false, on: true } },
+    });
+    const ownerSync = await roundTrip(owner);
+    expect(standingOf(ownerSync, ownerTokenId)).toBe(0);
+    await emitAck(gm, 'token:delete', { tokenId: lurker });
+  });
+
+  it('„Stoisz w świetle”: na jasnej scenie lista jest pusta', async () => {
+    await emitAck(gm, 'scene:lighting', { sceneId, dark: false });
+    const ownerSync = await roundTrip(owner);
+    expect(ownerSync.vision?.standingLight ?? []).toEqual([]);
+    await emitAck(gm, 'scene:lighting', { sceneId, dark: true, darkSightM: 2 });
+  });
 });

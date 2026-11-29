@@ -1617,7 +1617,9 @@ export function connectSocket(userId: string): Socket {
     // inside it in a single pass, and splitting the payload here would only mean
     // two chances for the map to draw a mask that belongs to another position.
     useWallStore.getState().setVision(broadcast.polygons, broadcast.figurePolygons);
-    useLightStore.getState().setVisionLight(broadcast.light ?? null, broadcast.glows ?? []);
+    useLightStore
+      .getState()
+      .setVisionLight(broadcast.light ?? null, broadcast.glows ?? [], broadcast.standingLight);
   });
   // Termowizja (etap 75b) — celowana w gniazdo posiadacza, bez seq jak wzrok.
   onPresented('thermal:sync', (broadcast: ThermalSyncBroadcast) => {

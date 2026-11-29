@@ -5,6 +5,7 @@ import type {
   FogShapeView,
   LightGlow,
   LightLevel,
+  StandingLight,
   LightMask,
   LightSource,
   LightView,
@@ -618,6 +619,11 @@ export interface ViewerSight {
    * na jasnej scenie i u widza bez termowizji.
    */
   thermalPolygons?: ScenePoint[][];
+  /**
+   * „Stoisz w świetle” (etap 75d): poziom światła pod każdą figurą, którą widz
+   * sam prowadzi (`standingLightOf`). Puste na jasnej scenie.
+   */
+  standingLight: StandingLight[];
 }
 
 /**
@@ -699,7 +705,44 @@ export async function viewerSightFor(
     figurePolygons,
     borrowedEyes: borrowed.map((eye) => ({ source: eye.source, moves: eye.moves })),
     thermalPolygons,
+    standingLight: partyLighting
+      ? standingLightOf(scene, context, userId, tokens, sources, liveOverride)
+      : [],
   };
+}
+
+/**
+ * „Stoisz w świetle” (etap 75d) — ile światła pada na figury, które widz **sam
+ * prowadzi** (właściciel figury albo karty; nie figura kolegi z `partySight`).
+ *
+ * Ta sama miara co `lightLevelForRules` (lampy i niesione światła, bez kręgu
+ * „po omacku” i bez noktowizji — to nie światło), z jednym zastrzeżeniem:
+ * lampa ukrytej figury liczy się tylko u tego, kto ją prowadzi
+ * (`lightSourcesOf` z widzem). Inaczej żółta obwódka zdradziłaby graczowi, że
+ * obok stoi ktoś ukryty z latarką, której on na mapie nie widzi.
+ */
+function standingLightOf(
+  scene: Scene,
+  context: SceneVisionContext,
+  userId: string,
+  tokens: readonly (Pick<Token, 'id' | 'ownerId'> & {
+    character: { ownerId: string | null } | null;
+  })[],
+  sources: readonly SightSource[],
+  liveOverride?: { tokenId: string; x: number; y: number },
+): StandingLight[] {
+  const lights = lightSourcesOf(scene, context, userId, liveOverride);
+  const found: StandingLight[] = [];
+  tokens.forEach((token, index) => {
+    const source = sources[index];
+    if (!source) return;
+    if (token.ownerId !== userId && token.character?.ownerId !== userId) return;
+    found.push({
+      tokenId: token.id,
+      level: lightLevelAt(source.origin, lights, context.segments, context.windows),
+    });
+  });
+  return found;
 }
 
 /**
@@ -836,6 +879,8 @@ export function tokenSightFor(
     partyLighting: lighting,
     sources: [source],
     figurePolygons: figurePolygonsOf(scene, context, [source]),
+    // Obwódka „Stoisz w świetle” jest dla gracza przy ekranie, nie dla bota.
+    standingLight: [],
   };
 }
 
@@ -1169,6 +1214,8 @@ export interface ViewerVision {
   /** Light levels inside the polygons; null on a scene that is not dark. */
   light: LightMask | null;
   glows: LightGlow[];
+  /** „Stoisz w świetle” (etap 75d) — światło pod własnymi figurami widza. */
+  standingLight: StandingLight[];
   /** What goes into the party's memory — the body's eyes, never a camera's. */
   memory: ViewerMemory;
 }
@@ -1250,6 +1297,7 @@ export async function computeViewerVision(
     blockers: dynamic ? visibleWalkBlockersFor(ctx, sight) : [],
     light,
     glows: sight.lighting ? viewerGlows(scene, ctx, user.id, sight) : [],
+    standingLight: sight.standingLight,
     // Off a dynamic scene the polygons never reached the memory; the mask did.
     memory: dynamic ? memory : { ...memory, polygons: [] },
   };
@@ -1323,6 +1371,7 @@ export async function emitDragVision(
     figurePolygons: sight.figurePolygons,
     light,
     glows: sight.lighting ? viewerGlows(scene, context, userId, sight, live) : [],
+    standingLight: sight.standingLight,
   });
   // Walking is how a map gets discovered, so the memory grows mid-drag too —
   // and only when it actually grew does anybody hear about it. Wzrok w marszu
@@ -1363,6 +1412,7 @@ export async function emitVisionToPlayers(
         figurePolygons: null,
         light: null,
         glows: [],
+        standingLight: [],
       });
       continue;
     }
@@ -1372,6 +1422,7 @@ export async function emitVisionToPlayers(
       figurePolygons: vision.figurePolygons,
       light: vision.light,
       glows: vision.glows,
+      standingLight: vision.standingLight,
     });
     if (usesDynamicVision(scene))
       member.emit('opening:sync', { sceneId: scene.id, openings: vision.openings });

@@ -1,5 +1,38 @@
 # Dziennik sesji — archiwum
 
+### Sesja 29.11 (dziewiąta) — etap 75b: termowizja na mapie
+
+**Zrobione (migracja `20261129200000_token_heat`; niewdrożone):** 75b wg pliku etapu, wszystkie
+pozycje odhaczone (dwa odstępstwa niżej). Umowy na górze `mapa` i `kopie`, pułapka na górze `mapa`.
+
+- **`shared`:** `thermal.ts` (rdzeń): `HeatLevel`, `heatOfToken` / `autoHeatOfToken` (kamera,
+  mina, czujnik, terminal, pojemnik zimne; reszta ciepła), `ThermalBlip`, `ThermalSyncBroadcast`;
+  `TokenView.heat` (prywatne), `TokenPatch.heat`, `SceneTemplateFigure.heat`,
+  `StateSyncPayload.thermal`.
+- **Serwer:** `ViewerSight.thermalPolygons` (`ownSense` — tylko figury, które widz sam prowadzi),
+  `realtime/thermal.ts` (`thermalViewFor`, id sygnatury z HMAC, `emitThermalTo`,
+  `emitDragThermalFrames`); wysyłka z `emitSceneTokensToPlayers`, klatek marszu, zrzutu stanu
+  i `emitTokenDelete`. Ciepło w paczce, wzorcu, kopii figury i przenosinach drużyny.
+- **Klient:** `thermalStore`, `map/thermal-ghosts.ts` („?” do końca następnej rundy, poza walką
+  10 s), `map/ThermalLayer.ts` nad zasłoną ciemności, pole „Ciepło” w edytorze figury MG
+  (z wynikiem „Samo (…)”), magazyn `thermal` w haku E2E.
+- **„Fabryka dronów”:** „Sowa” `"heat": "cold"` + zdanie w notatce MG przy prototypie.
+- **Odstępstwa od planu:** sygnatury jadą osobnym `thermal:sync` (i w zrzucie stanu), nie
+  w `vision:sync` — ten nie dochodzi do posiadacza, gdy rusza się cudzy NPC; „Ciepło” zmienia
+  łata `token:update`, nie osobne `token:heat`.
+- **Znalezione w oględzinach i naprawione:** schowanie albo skasowanie figury przez MG zostawiało
+  jej plamę (pułapka na górze `mapa`); obwódka ciepła pod figurami ginęła pod zasłoną ciemności
+  i pod pierścieniem PW — leży teraz nad zasłoną, za `furnitureRadius`, jako pierścień.
+- Testy: `shared` 3396 (+4, `thermal.test.ts`), serwer 1970 (+10, nowy `vision-thermal.test.ts`;
+  pod pełną suitą raz mrugnął znany `net-encounter`, osobno zielony), klient 551 (+5); `tsc`
+  serwera i klienta czysty (`shared` — 2 stare błędy `clinic.test.ts`), ESLint i Prettier czyste.
+- **Oglądane** tymczasowym specem E2E (skasowany) na „Fabryce dronów”: Iskra (Ola, **Firefox**)
+  z cyberokiem — plama małego ciepłego drona na końcu hali, Strażnik w 10 m z pomarańczową
+  obwódką, kamera bez obwódki, po schowaniu drona „?” znikające po 10 s; Kowal (Marek,
+  **Chromium**) — czerń bez plam, także przy „Gracze dzielą się widokiem”; MG (Chromium) —
+  „Ciepło: Zimna” przy „Sowie”, „Samo (Ciepła)”.
+- **Następne: 75c** (pasek wykrytych, gorące ślady, migracja `Token.hotUntilRound`).
+
 ### Sesja 29.11 (ósma) — etap 75a: noktowizja na mapie
 
 **Zrobione (bez migracji; niewdrożone):** 75a wg pliku etapu, wszystkie pozycje odhaczone.

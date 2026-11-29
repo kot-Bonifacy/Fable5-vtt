@@ -6,6 +6,24 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**29.11.2026 — kolejka „Przed walką” zdradza koledze wroga, którego widzi tylko noktowizja (etap 75d).**
+W rozegraniu „Fabryki dronów” starcie założone, gdy Iskra z cyberokiem zobaczyła Szerszenia
+z 16 m, wpisało go do kolejki — i Marek (Kowal obok, w ciemności) czyta „Szerszeń patrolowy”
+w pasie „Przed walką” i dostaje jego figurę w `combat:update`, choć na mapie go nie ma. To stara
+reguła (kolejka filtruje tylko ukryte przez MG, nie „niewidziane przeze mnie”) i tak samo działa
+z latarką jednego gracza, ale decyzja MG 3 z 29.11 („obraz noktowizji ma tylko posiadacz”) tu
+przecieka. Decyzja MG: zostawić (drużyna wie, że jest walka i z kim) albo pokazywać koledze
+uczestnika jako „?” do czasu, aż sam go zobaczy.
+
+**29.11.2026 — rozegranie 75d: drobne uwagi do „Fabryki dronów” i paska wykrytych.**
+(1) Górny korytarz hali przecina taśmociąg (bariera, „Coś stoi na drodze”), więc z lewej połowy
+hali do lądowiska Sowy idzie się z powrotem pod dolną bramę i prawą stroną — czy tak miało być,
+czy przy górnej bramie ma być przejście? (2) Pod lądowiskiem Kowal z cyberokiem ma w pasku
+wykrytych 9 kwadratów (2 widziane wrogie, 7 sygnatur) — do oceny przy stole, czy to nie za gęsto
+(plik etapu: przełącznik dopiero, gdyby obraz okazał się za gęsty). (3) Uśpione Szerszenie
+widziane noktowizją z 16 m nie zakładają starcia, patrolowy i „Sowa” zakładają — zgodnie
+z naklejką, tylko odnotowane.
+
 **29.11.2026 — wdrożenie: `weapons.json` z wbudowanymi dodatkami na VPS.**
 `data/private/cpred/compendium/weapons.json` ma od 29.11 `builtInAttachmentIds` przy 17 broniach
 DLC i powiększony `magazine` przy wbudowanych magazynkach — przy wdrożeniu skopiować na VPS do

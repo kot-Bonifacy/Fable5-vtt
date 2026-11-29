@@ -20,7 +20,7 @@
  * the polygon finite when the observer looks out of an open door.
  */
 
-import type { LightGlow, LightMask } from './lights.js';
+import type { LightGlow, LightLevel, LightMask } from './lights.js';
 import type { ScenePoint } from './measure.js';
 
 /** A blocking edge in scene pixels. Walls, doors and the scene border alike. */
@@ -65,6 +65,22 @@ export interface VisionSyncBroadcast {
   light?: LightMask | null;
   /** Lamps this viewer can see, for the coloured layer; empty on a lit scene. */
   glows?: LightGlow[];
+  /**
+   * „Stoisz w świetle” (etap 75d): poziom światła w punkcie każdej figury,
+   * którą widz **sam prowadzi** — pod obwódkę jej podstawki. Puste na jasnej
+   * scenie. Tylko ten widz to dostaje, i tylko o własnych figurach.
+   */
+  standingLight?: StandingLight[];
+}
+
+/**
+ * Ile światła pada na własną figurę gracza (etap 75d) — liczy serwer z lamp
+ * i niesionych świateł, które ten widz widzi (bez kręgu „po omacku” i bez
+ * noktowizji, bo to nie światło).
+ */
+export interface StandingLight {
+  tokenId: string;
+  level: LightLevel;
 }
 
 /** Default sight limit in metres offered by the UI; null stays „unlimited". */

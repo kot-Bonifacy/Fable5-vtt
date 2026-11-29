@@ -128,31 +128,31 @@ Wszystkie ukończone.
 
 ## 75d — „Stoisz w świetle”, oględziny i rozegranie
 
-- [ ] Klient: figura, którą gracz prowadzi, na ciemnej scenie ma obwódkę podstawki wg światła
+- [x] *(29.11: `VisionSyncBroadcast.standingLight` z lampami widocznymi dla widza — lampa ukrytej figury się nie liczy, żeby nie zdradzać czatownika; elipsa pod stopami od brzegu oprawy, bo podstawka ginie pod portretem)* Klient: figura, którą gracz prowadzi, na ciemnej scenie ma obwódkę podstawki wg światła
       w jej punkcie (jasno — żółta, półmrok — przygaszona, ciemno — brak). Dostaje ją tylko
       właściciel; poziom liczy serwer (`lightLevelForRules` w punkcie figury), wysyła go w jej
       widoku tylko jemu.
-- [ ] E2E `53-wzrok/t75-noktowizja` (dwie sesje graczy + MG na „Fabryce dronów”): posiadacz
+- [x] *(29.11: 6 testów, ~30 s; Szerszeń przeniesiony 16 m przed Iskrę, „Sowa” i ciepły Strażnik 36 m; podsłuch ramek Marka)* E2E `53-wzrok/t75-noktowizja` (dwie sesje graczy + MG na „Fabryce dronów”): posiadacz
       widzi Szerszenia w 20 m i sygnatury dalej, kolega przy `partySight` — nie; „Sowa” bez
       sygnatury. Skrót `@szybkie` (bez LLM).
-- [ ] Oględziny w **Firefoksie** (Playwright MCP) i Chromium — skrypt `playwright` z dwoma
+- [x] *(29.11: tymczasowy spec E2E — Ola posiadaczka w Firefoksie, Marek w Chromium, MG w Chromium)* Oględziny w **Firefoksie** (Playwright MCP) i Chromium — skrypt `playwright` z dwoma
       kontekstami (posiadacz i kolega obok siebie); zrzuty kratek noktowizji, sygnatur, „?”,
       paska i obwódki.
-- [ ] Rozegranie „Fabryki dronów” bojowcem z cyberokiem od dolnej bramy do lądowiska Sowy;
+- [x] *(29.11: Kowal (Solo, Firefox) klikami w Eksploracji, Iskra bez cyberoka przy bramie; starcia kończył MG — bez strzelania; uwagi w `zaleglosci.md`)* Rozegranie „Fabryki dronów” bojowcem z cyberokiem od dolnej bramy do lądowiska Sowy;
       znaleziska do `zaleglosci.md`.
 
 ## Kryteria ukończenia
 
-- [ ] Gracz, którego postać ma cyberoko „Widzenie w ciemności/podczerwieni/UV”, na ciemnej scenie
+- [x] Gracz, którego postać ma cyberoko „Widzenie w ciemności/podczerwieni/UV”, na ciemnej scenie
       widzi teren i figury do 20 m (odrębnym odcieniem kratek), a ciepłe figury dalej jako
       sygnatury bez nazwy; drugi gracz — także przy wspólnym widoku drużyny — widzi tylko to, co
       przed etapem.
-- [ ] Żadna dana z noktowizji ani termowizji nie trafia do gniazda innego widza ani do pamięci
+- [x] Żadna dana z noktowizji ani termowizji nie trafia do gniazda innego widza ani do pamięci
       drużyny (testy serwera, podgląd ruchu w narzędziach przeglądarki kolegi).
-- [ ] „Sowa” w „Fabryce dronów” nie daje sygnatury; kamery są zimne; Szerszenie i Pająki ciepłe.
-- [ ] Pasek wykrytych centruje kamerę; ślady ciepła stygną runda po rundzie.
-- [ ] Testy `shared` i serwera, E2E `t75-noktowizja`, oględziny w Firefoksie i Chromium.
-- [ ] Umowy: `mapa` (zmysły figury, ciepło, sygnatury, pasek), `atak` (strzał podgrzewa),
+- [x] „Sowa” w „Fabryce dronów” nie daje sygnatury; kamery są zimne; Szerszenie i Pająki ciepłe.
+- [x] Pasek wykrytych centruje kamerę; ślady ciepła stygną runda po rundzie.
+- [x] Testy `shared` i serwera, E2E `t75-noktowizja`, oględziny w Firefoksie i Chromium.
+- [x] Umowy: `mapa` (zmysły figury, ciepło, sygnatury, pasek), `atak` (strzał podgrzewa),
       `kopie` (`heat` we wzorcu i paczce).
 
 ## Poza zakresem (w `POMYSLY.md`)

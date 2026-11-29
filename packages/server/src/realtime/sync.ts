@@ -289,6 +289,7 @@ export async function buildStateSync(
           figurePolygons: vision.figurePolygons,
           light: vision.light,
           glows: vision.glows,
+          standingLight: vision.standingLight,
         }
       : null,
     thermal,

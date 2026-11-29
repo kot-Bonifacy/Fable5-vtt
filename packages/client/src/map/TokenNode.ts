@@ -8,6 +8,7 @@ import {
   type PortraitCrop,
   type TokenCondition,
   type TokenGlyph,
+  type LightLevel,
   type TokenHpRung,
   type TokenView,
 } from '@vtt/shared';
@@ -85,7 +86,23 @@ export interface TokenNodeCtx {
    * — z rejestru, więc mapa nie wie, że to „Wyłączony” z Sieci.
    */
   dimmedStatuses?: ReadonlySet<string>;
+  /**
+   * „Stoisz w świetle” (etap 75d): ile światła pada na figury, które ten gracz
+   * sam prowadzi — z `vision:sync`, liczone na serwerze. Brak wpisu (MG, jasna
+   * scena, cudza figura) — bez obwódki.
+   */
+  standingLight?: ReadonlyMap<string, LightLevel>;
 }
+
+/**
+ * Plama światła pod stopami (etap 75d) — kolor lampy, nie żółć aureoli tury:
+ * aureola to okrąg wokół figury, a to elipsa na podłodze, na której ta stoi.
+ */
+const STANDING_LIGHT_COLOR = 0xfde68a;
+/** Jasno — wyraźna plama i obrys; półmrok — ten sam kształt, przygaszony. */
+const STANDING_LIGHT_ALPHA = { 1: { fill: 0.12, stroke: 0.6 }, 2: { fill: 0.3, stroke: 1 } };
+/** Ciemny podkład pod obrysem — żółć na oświetlonej, jasnej posadzce ginęła. */
+const STANDING_LIGHT_CASING = 0x1c1404;
 
 /** Wygaszona figura (urządzenie wyłączone w Sieci) — szarość bez krzyżyka śmierci. */
 const DIMMED_TINT = 0x6b7280;
@@ -317,6 +334,8 @@ export class TokenNode extends Container {
   /** Shadow and base go *under* everything, in that order. */
   private readonly shadow = new Graphics();
   private readonly base = new Graphics();
+  /** „Stoisz w świetle” (etap 75d) — pod podstawką, nad cieniem. */
+  private readonly standLight = new Graphics();
   private readonly image = new Sprite();
   private readonly imageMask = new Graphics();
   private readonly placeholder = new Graphics();
@@ -419,6 +438,7 @@ export class TokenNode extends Container {
     // marsz o jedno pole nie ruszał. Też tylko rysunek.
     this.turnRing.eventMode = 'none';
     this.combatMark.eventMode = 'none';
+    this.standLight.eventMode = 'none';
     this.sensesMark.eventMode = 'none';
     this.sensesMark.visible = false;
     this.sensesIcon.anchor.set(0.5);
@@ -430,6 +450,7 @@ export class TokenNode extends Container {
     this.ringWave.visible = false;
     this.addChild(
       this.shadow,
+      this.standLight,
       this.base,
       this.turnRing,
       this.ringGlow,
@@ -492,6 +513,7 @@ export class TokenNode extends Container {
       ctx.combatTokenIds.has(token.id),
       ctx.captionAbove?.has(token.id) === true,
       token.senses?.night === true,
+      ctx.standingLight?.get(token.id) ?? 0,
       // Bez tego przestawienie kadru przez MG nie przerysowałoby figury:
       // podpis nie zmienia się, gdy zmienia się sam sposób ujęcia obrazka.
       cropFor(token.imageUrl, ctx),
@@ -522,6 +544,9 @@ export class TokenNode extends Container {
     // Podstawka i cień liczone od brzegu portretu, jak przed #71 — obwódka
     // wyjechała dalej, ale figura stoi na tej samej podstawce.
     this.drawGround(center, extent / 2 + RING_WIDTH / 2, condition);
+    // Od brzegu oprawy (`furnitureRadius`), nie od podstawki: ta leży pod
+    // portretem i obrączką PW, więc plama na jej miarę ginęła pod figurą.
+    this.drawStandingLight(center, this.furniture, ctx.standingLight?.get(token.id));
 
     // Pojemnik (szafka, skrzynia, bagażnik) jest rzeczą, nie kimś: sama ikona,
     // bez pierścienia i podstawki — obwódka czytała się jak „to coś żyje”
@@ -903,6 +928,28 @@ export class TokenNode extends Container {
       .fill({ color: BASE_COLORS[condition], alpha: condition === 'ok' ? 0.55 : 0.9 })
       .ellipse(center, center + radius * 0.78, radius * 1.0, radius * 0.34)
       .stroke({ color: BASE_COLORS[condition], width: rim, alpha: 0.95 });
+  }
+
+  /**
+   * „Stoisz w świetle” (etap 75d): plama światła pod stopami własnej figury
+   * na ciemnej scenie — jasno wyraźna, półmrok przygaszona, ciemno nic. Mówi
+   * graczowi, czy jego figurę widać z ciemności, zanim ktoś do niej strzeli.
+   */
+  private drawStandingLight(center: number, radius: number, level: LightLevel | undefined): void {
+    this.standLight.clear();
+    if (level === undefined || level === 0) return;
+    const alpha = STANDING_LIGHT_ALPHA[level];
+    // Elipsa zsunięta w dół i szersza od oprawy: wystaje spod stóp i z boków
+    // jak światło na podłodze, a górą chowa się pod figurą.
+    const cy = center + radius * 0.62;
+    const width = Math.max(2, radius * (level === 2 ? 0.08 : 0.05));
+    this.standLight
+      .ellipse(center, cy, radius * 1.22, radius * 0.62)
+      .fill({ color: STANDING_LIGHT_COLOR, alpha: alpha.fill })
+      .ellipse(center, cy, radius * 1.14, radius * 0.56)
+      .stroke({ color: STANDING_LIGHT_CASING, width: width + 2, alpha: 0.5 * alpha.stroke })
+      .ellipse(center, cy, radius * 1.14, radius * 0.56)
+      .stroke({ color: STANDING_LIGHT_COLOR, width, alpha: alpha.stroke });
   }
 
   private updateImage(url: string | null, extent: number): void {
