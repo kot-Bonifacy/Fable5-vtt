@@ -1,4 +1,5 @@
 import type {
+  ArmorWearPayload,
   CharacterBackupCallPayload,
   CharacterCombatAwarenessPayload,
   CharacterCreatePayload,
@@ -14,6 +15,10 @@ import type {
 import {
   CPRED_ACTION_BACKUP,
   cpredFieldRepairEnded,
+  cpredArmorWearActionId,
+  cpredArmorWearChanges,
+  cpredArmorWearProblem,
+  cpredArmorWearPatched,
   CPRED_ACTION_COMBAT_AWARENESS,
   CPRED_BACKUP_ABILITY,
   CPRED_COMBAT_AWARENESS_ABILITY,
@@ -72,6 +77,7 @@ import {
   removeCharacterFigures,
 } from './tokens.js';
 import { characterFigure, requireTurnSpend } from './combat-actions.js';
+import { findCombatantForToken } from './combat.js';
 import { scheduleBackup } from './backup.js';
 import { recordBackupCall } from './role-records.js';
 import { dropFromTeams, syncTeamMemberName } from './team.js';
@@ -404,6 +410,13 @@ export const characterUpdateEvent = defineEvent<CharacterUpdatePayload, Characte
       // gracza z `fleetGift: null` oddałaby mu drugą broń za darmo.
       if (!isGm && sheet.fleetGift !== undefined) throw new RealtimeError('FORBIDDEN');
       const current = parseCharacterData(character.data, deps.ctx.cpred);
+      // 29.11.2026 (zlecenie MG): pancerz zakłada i zdejmuje wyłącznie
+      // `armor:wear` — w walce to Akcja, a łata karty nie ma czym jej zapłacić.
+      // Dla wszystkich, także dla MG (jego karta woła to samo zdarzenie). Nowy
+      // wiersz i wyrzucenie sztuki zostają łacie.
+      if (sheet.armor && cpredArmorWearPatched(current.armor, sheet.armor)) {
+        throw new RealtimeError('ARMOR_WEAR_VIA_EVENT');
+      }
       // Etap 48c (decyzje MG z 10.10): rzeczy z mechaniką przybywają graczowi
       // tylko z zakupu, wymiany, łupu, kreatora i od MG — łatą karty nie
       // dopisze wiersza, sztuki ani punktu OB, nie zmieni liczb broni
@@ -854,6 +867,82 @@ export const characterFieldRepairEvent = defineEvent<CharacterFieldRepairPayload
     const view = toCharacterView(saved, deps.ctx.cpred);
     await emitCharacterUpsert(deps, campaignId, view);
     // The armour bar on the figure's card reads the sheet, so it has to hear.
+    await emitTokensOfCharacter(deps, campaignId, saved);
+    return view;
+  },
+});
+
+/**
+ * Założenie albo zdjęcie sztuki pancerza (zlecenie MG z 29.11.2026, `armorwear.ts`).
+ *
+ * Jedyna droga zmiany `equipped` — łata karty jej odmawia, bo nie ma czym
+ * zapłacić Akcji. W trwającej walce (od rundy 1) każdy gest kosztuje Akcję
+ * figury tej karty — także w ręku MG, który za NPC-a poza jego turą dostaje
+ * pasek „Poza zasadami” — a założenie na miejsce zajęte inną sztuką jest
+ * odmową. Akcja księguje się **przed** zapisem, jak przy schowaniu broni.
+ * Poza walką i bez figury na scenie gest jest darmowy.
+ */
+export const armorWearEvent = defineEvent<ArmorWearPayload, CharacterView>({
+  name: 'armor:wear',
+  handler: async ({ deps, socket, user, payload }) => {
+    const campaignId = requireCampaignId(socket.data);
+    const character = await requireCampaignCharacter(
+      deps.ctx.prisma,
+      campaignId,
+      payload?.characterId,
+    );
+    const isGm = user.role === ROLE_GM;
+    if (!isGm && character.ownerId !== user.id) throw new RealtimeError('CHARACTER_NOT_FOUND');
+    refuseAwaitingGm(character, user);
+    const mode = payload?.mode;
+    if (mode !== 'wear' && mode !== 'remove') throw new RealtimeError('BAD_REQUEST');
+
+    const data = parseCharacterData(character.data, deps.ctx.cpred);
+    const row = data.armor.find((entry) => entry.id === payload?.armorRowId);
+    if (!row) throw new RealtimeError('UNKNOWN_ARMOR');
+    // Omyłkowy gest (już założona / już zdjęta) nie jest Akcją.
+    if (!cpredArmorWearChanges(row, mode)) return toCharacterView(character, deps.ctx.cpred);
+
+    const figure = await characterFigure(
+      deps,
+      campaignId,
+      character.id,
+      undefined,
+      socket.data.viewedSceneId,
+    );
+    const inCombat =
+      figure !== null &&
+      (await findCombatantForToken(deps.ctx.prisma, figure.scene.id, figure.token.id)) !== null;
+    const problem = cpredArmorWearProblem(data.armor, row, mode, inCombat);
+    if (problem) throw new RealtimeError(problem);
+    if (figure && inCombat) {
+      const actionId = cpredArmorWearActionId(row, mode);
+      await requireTurnSpend(
+        deps,
+        campaignId,
+        figure.scene,
+        figure.token.id,
+        { kind: 'action', actionId },
+        user,
+        actionId,
+        { silent: false, note: row.name },
+      );
+    }
+
+    const armor = data.armor.map((entry) =>
+      entry.id === row.id
+        ? mode === 'wear'
+          ? { ...entry, equipped: true }
+          : { ...entry, equipped: false }
+        : entry,
+    );
+    const saved = await deps.ctx.prisma.character.update({
+      where: { id: character.id },
+      data: { data: JSON.stringify(mergeCharacterData(data, { armor })) },
+    });
+    const view = toCharacterView(saved, deps.ctx.cpred);
+    await emitCharacterUpsert(deps, campaignId, view);
+    // Pasek pancerza na karcie figury i kara do RUCH-u czytają kartę.
     await emitTokensOfCharacter(deps, campaignId, saved);
     return view;
   },

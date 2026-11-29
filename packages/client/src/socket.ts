@@ -321,6 +321,7 @@ import type {
   WeaponAttachmentResult,
   WeaponClearJamPayload,
   WeaponDrawPayload,
+  ArmorWearPayload,
   WeaponReloadPayload,
   VehicleCreatePayload,
   VehicleDeleteBroadcast,
@@ -374,6 +375,7 @@ import {
   CPRED_PHARMA_PICK_PROBLEMS,
   CPRED_ROLE_CHANGE_PROBLEMS,
   CPRED_ATTACHMENT_PROBLEM_MESSAGES,
+  CPRED_ARMOR_WEAR_MESSAGES,
   CPRED_ATTACK_PROBLEM_MESSAGES,
   NET_DEVICE_MESSAGES,
   CPRED_TURN_PROBLEM_MESSAGES,
@@ -4443,6 +4445,30 @@ export const saveCombatAwareness = (
     ...(tokenId ? { tokenId } : {}),
   });
 
+/**
+ * Założenie / zdjęcie pancerza (29.11.2026). W walce każdy gest kosztuje Akcję
+ * i rozlicza go serwer — klient prosi, nie liczy.
+ */
+export async function wearArmor(
+  characterId: string,
+  armorRowId: string,
+  mode: 'wear' | 'remove',
+): Promise<void> {
+  const payload: ArmorWearPayload = { characterId, armorRowId, mode };
+  const ack = await emitSceneAck<CharacterView>('armor:wear', payload);
+  noteAck('character', ack, armorWearErrorText);
+}
+
+function armorWearErrorText(code: string): string {
+  if (code in CPRED_ARMOR_WEAR_MESSAGES) {
+    return CPRED_ARMOR_WEAR_MESSAGES[code as keyof typeof CPRED_ARMOR_WEAR_MESSAGES];
+  }
+  if (code in CPRED_TURN_PROBLEM_MESSAGES) {
+    return CPRED_TURN_PROBLEM_MESSAGES[code as keyof typeof CPRED_TURN_PROBLEM_MESSAGES];
+  }
+  return fieldRepairErrorText(code);
+}
+
 /** Koniec prowizorki — starte OB wraca na wiersz. Nie kosztuje nic. */
 export async function endFieldRepair(characterId: string, armorRowId: string): Promise<void> {
   const ack = await emitSceneAck<CharacterView>('character:field-repair', {
@@ -4862,6 +4888,9 @@ export function characterSaveErrorText(code: string): string {
     // Etap 48c (decyzje MG z 10.10): rzeczy z mechaniką nie przybywają z ręki.
     case 'ITEM_LOCKED':
       return 'Przedmioty i ich liczby przychodzą z zakupu, wymiany, łupu albo od MG — na karcie piszesz uwagi, wyrzucasz i zużywasz.';
+    // 29.11.2026: pancerz zakłada i zdejmuje „Załóż” / „Zdejmij” (w walce Akcja).
+    case 'ARMOR_WEAR_VIA_EVENT':
+      return 'Pancerz zakładasz i zdejmujesz przyciskami „Załóż” / „Zdejmij” — w walce każdy kosztuje Akcję.';
     // Etap 48a (decyzja MG z 10.10): kwaterunek od Korporacji wg Pracy Zespołowej.
     case 'HOUSING_LOCKED':
       return 'To zakwaterowanie daje Korporacja od odpowiedniej rangi Pracy Zespołowej — ustawia je MG.';

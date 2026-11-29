@@ -1443,6 +1443,18 @@ export interface WeaponDrawPayload {
   mode?: 'draw' | 'holster' | 'drop';
 }
 
+/**
+ * Założenie albo zdjęcie sztuki pancerza (zlecenie MG z 29.11.2026) — jedyna
+ * droga zmiany `equipped`. W walce każdy gest kosztuje Akcję (tarcza: „Przygotuj/
+ * upuść tarczę"), a założenie na miejsce zajęte inną sztuką jest odmową
+ * `ARMOR_SLOT_TAKEN`. Poza walką oba gesty są darmowe.
+ */
+export interface ArmorWearPayload {
+  characterId: string;
+  armorRowId: string;
+  mode: 'wear' | 'remove';
+}
+
 /** Reloading a weapon row to a full magazine (an Action at the table). */
 export interface WeaponReloadPayload {
   /**

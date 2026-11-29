@@ -93,6 +93,8 @@ zapłata z góry bez zwrotów, Testy rzuca serwer z karty lekarza. **Następne: 
 `49-leczenie/t66h-*` wg macierzy w pliku etapu (wzór przebiegu: `99-klinika/leczenie.spec.ts`).
 Bliźniak kliniki od 29.11: **płatna naprawa u technika-NPC-a** (`repairService`, „🔧 Naprawa…”,
 Piotrówna przyjmuje; umowa na górze `ekwipunek`), niewdrożona.
+Od 29.11 **zmiana pancerza w walce kosztuje Akcję za gest** (`armor:wear`, zasada domowa na górze
+`decyzje-i-uproszczenia.md`), niewdrożona.
 
 **Tablica nowego MG i zgłoszenia (etap 74) — ✅ 26.11, niewdrożone** (dwie migracje). Zgłoszenia
 czyta administrator w panelu; plik `etap-74-tablica-zgloszenia.md`.
@@ -129,7 +131,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (29.11: `shared` 3366, serwer 1942,
+- Liczby testów — w notatce ostatniej sesji niżej (29.11: `shared` 3378, serwer 1947,
   klient 546). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
@@ -160,7 +162,7 @@ a nie do tego pliku.
 | `statysta`  | figura z kartą, `statBlock`, Wartość bojowa, `token:stat` (tylko zmienione grupy), wzorce, pełna karta bez sześciu pól, rany każdej karty na żetonie | 20   | 3       |
 | `karta`     | strony i zakładki, panele, `sheet.css`, walidacja list, usuwanie przedmiotu, „Używane” i „Plecak”, czekanie na autozapis (`characterSaved`) | 13   | 12      |
 | `postac`    | kreator, PD i awanse, koszyk i cofanie awansów, Role i Zdolności, cyborgizacje, chrom zmieniający liczby, ekonomia, Test montażu gracza, pojazdy i Tabor, Tabor jako stan auta (`fleet.ts`), naprawa i montaż Technikiem (`repair-work.ts`), skutki Ulepszania na wierszu (`itemupgrade.ts`), Praca Twórcy (`fabrication.ts`), kriopompa (`cryo.ts`), Lojalność na zamknięciu sesji (`teamloyalty.ts`), zasoby narracyjne Ról (`role-records.ts`: fani, Pogłoski, publikacje, wezwania), pakiet Krawędziarza (`edgerunnerKits`, `kitPicks`), wybór Farmaceutyków (`pharmaPicks`), zamiana Roli MG (`gmSwap`), testy Ról w `52-role` | 69   | 3       |
-| `ekwipunek` | płatne leczenie u lekarza-NPC-a (`clinic.ts`), wiersze wyposażenia, przekazanie, łup (także ciała graczy), handel, sklepy, asortyment handlarza z kompendium, zasięg, amunicja bez dna, egzoszkielet, latarka z ekwipunku, narkotyki i fiolki, siatka okna „Wymiana”, zgoda z góry, odświeżanie po naklejkach, znaczek „w użyciu”, zakup auta z modelu, warsztat (ulepszenia i naprawa auta), auto bokiem i „w garażu”, grafika auta to model i skala miniatur, postać na karcie przekazania, zasięg ręki do figury spoza siatki, targ przy ladzie i raty Fixera (`haggling.ts`), obudowa maszyny (`casing.ts`) | 53   | 3       |
+| `ekwipunek` | płatne leczenie u lekarza-NPC-a (`clinic.ts`), wiersze wyposażenia, przekazanie, łup (także ciała graczy), handel, sklepy, asortyment handlarza z kompendium, zasięg, amunicja bez dna, egzoszkielet, latarka z ekwipunku, narkotyki i fiolki, siatka okna „Wymiana”, zgoda z góry, odświeżanie po naklejkach, znaczek „w użyciu”, zakup auta z modelu, warsztat (ulepszenia i naprawa auta), auto bokiem i „w garażu”, grafika auta to model i skala miniatur, postać na karcie przekazania, zasięg ręki do figury spoza siatki, targ przy ladzie i raty Fixera (`haggling.ts`), obudowa maszyny (`casing.ts`), pancerz w walce za Akcję (`armorwear.ts`) | 54   | 3       |
 | `czas`      | zegar świata, kalendarz, `statEffects`, leczenie po dobie, dawki i uzależnienia (`chems`), czas pracy z karty rzutu (`roll:clock`), Prowizorka w przemiataniach i czas zabiegu, tydzień w kriośnie, tydzień kalendarza (`gameWeekIndex`) | 23   | 2       |
 | `siec`      | Programy, LOD, demony, piętra architektury, dek jako towar, strefy bronione, kamery (także w ciemności), rozbrajanie, Sieć ze sceny, jedna próba i pamięć sukcesów, strzał z urządzenia, strefa tylko z marszu gracza, widok runu z rundą, strefa rozbrojona w Sieci, okno jednego piętra i ładunek bez szybu, pełny wiersz czatu zamiast skrótu, przejęta figura urządzenia (`operatorOf`, `netDeviceUse`), marsz drona, oczy urządzeń, figury wyciszone (`net-off`), pasek „Oczy i urządzenia”, Sieć ze sceny wg rodzaju, strefy i drzwi w „Instalacjach”, obszar straży od figury, okienko strefy, automat obrony Sieci i hamulec MG, „Włącz / Wyłącz w Sieci” MG i przeszukanie wyłączonego, Maskowanie piętro po piętrze, czerwone ślady bez Maskowania, Programy za wyjściem, rzut Sieci na kubek ze Szczęściem, „Zapomnij” sceny czyści Sieć, wykrycie w Sieci zakłada starcie | 33   | 12      |
 | `boty`      | llama-server, RAG, reindeks, dziennik i baza wiedzy, brama AI  | 10   | 10      |
@@ -173,6 +175,32 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 29.11 (trzecia) — zmiana pancerza w walce kosztuje dwie Akcje
+
+**Zrobione (bez migracji; niewdrożone):** zlecenie MG — „zmiana pancerza w trakcie walki
+kosztuje dwie akcje (zdjęcie starego jedna plus założenie nowego też jedna)”. Decyzje MG z 29.11:
+**każdy gest osobno** (zamiana = dwie tury), **w walce nie zakłada się na zajęte miejsce**
+(poza walką „słabsza” pod spodem zostaje), **tarcza tak samo** („Przygotuj/upuść tarczę”).
+Zasada domowa na górze `decyzje-i-uproszczenia.md`, umowa na górze `ekwipunek`.
+
+- **`shared`:** `systems/cpred/armorwear.ts` (`cpredArmorWearProblem`, `cpredArmorSlotBlocker` —
+  kaptur zajmuje głowę i korpus, `cpredArmorWearActionId`, `cpredArmorWearPatched`), Akcje
+  `armor-on` / `armor-off` i stała `CPRED_ACTION_SHIELD` w `turn.ts` (wszystkie trzy
+  `handledElsewhere`), `ArmorWearPayload`.
+- **Serwer:** `armor:wear` w `realtime/characters.ts` — figura z `characterFigure`, Akcja przed
+  zapisem (`requireTurnSpend`, MG za NPC-a poza turą dostaje „Poza zasadami”); łata karty ze
+  zmianą `equipped` istniejącego wiersza → `ARMOR_WEAR_VIA_EVENT` (dla wszystkich, także MG).
+- **Klient:** `wearArmor` w `socket.ts`; przyciski „Załóż (Akcja)” / „Zdejmij (Akcja)” na karcie
+  (jak „Schowaj (Akcja)” przy broni).
+- Testy: `shared` `armorwear.test.ts` (6), serwer `armor-wear.test.ts` (5) + wiersz w macierzy
+  izolacji. Całość: `shared` 3378, serwer 1947, klient 546; `tsc` serwera i klienta czysty
+  (`shared` ma dwa stare błędy w `clinic.test.ts`), ESLint czysty.
+  Oględziny `99-pancerz/pancerz.spec.ts` (instancja E2E od `po-T6`, „Sklep Piotrówny”), 1/1:
+  **Iskra w Firefoksie** w swojej turze — „Załóż” kamizelki na kurtkę → odmowa „zajęte miejsce”,
+  „Zdejmij” kurtki → Akcja, „Załóż” kamizelki → „Nie masz już Akcji w tej turze”.
+- Niezamknięte: przełożenie założonej sztuki na inne miejsce (select „Korpus/Głowa”) łatą karty
+  dalej nic nie kosztuje — rzadkie, nie ruszane.
 
 ### Sesja 29.11 (druga) — atak w auto bez Celowania trafia jadących
 
@@ -191,29 +219,3 @@ dotąd, a kadłub z kimś w środku tylko słabym punktem albo kołem; dotyczy *
   122; `tsc` i ESLint czyste. E2E `99-kolo` 3/3 z nową asercją (furgon → „przednia szyba”).
   Oglądane w **Firefoksie** (Playwright, instancja E2E, „Reklamacja”): furgon za szybami → szyba,
   puste kombi → kadłub, kombi z posadzonym pasażerem → pasażer; „Koło” dalej przestrzeliwuje koło.
-
-### Sesja 29.11 — płatna naprawa u technika-NPC-a (Piotrówna)
-
-**Zrobione (bez migracji; niewdrożone):** zlecenie MG — naprawa rzeczy u technika „podobnie jak
-leczenie u medyka”. Podręcznik ceny usługi nie zna (tylko PT i czas, s. 140 i s. 147), więc
-decyzje MG z 29.11: pancerz za **połowę ceny katalogowej**, auto ceną warsztatu (50 ed/PUK),
-technik **poprawia do skutku** (porażka = połowa czasu i próba od nowa; po 5 porażkach zwrot —
-rozstrzygnięcie bez pytania), czas to **propozycje zegara dla MG** na kartach rzutu, w oknie
-także **auta postaci**. Zasada domowa na górze `decyzje-i-uproszczenia.md`, umowa na górze
-`ekwipunek`, pomysł (Ulepszanie u NPC-a, Gwint) w `POMYSLY.md`.
-
-- **`shared`:** `systems/cpred/repairshop.ts` (`cpredRepairShopOffer`, `cpredRepairShopBill`,
-  `cpredRepairShopArmorPrice`), pole karty `repairService`, wzorzec `system.repairService`,
-  rodzaj księgi `repair` („Naprawa”), `TokenView.repairShop`.
-- **Serwer:** `realtime/repairshop.ts` (`repairshop:offer`, `repairshop:repair`) — zasięg ramienia,
-  zapłata z góry, każda rzecz Testem `performCharacterRoll` kontem MG z żądaniem `repair`
-  (ten sam planer i `settleWork` co kubek Technika drużyny), zwrot po 5 porażkach.
-- **Klient:** „🔧 Naprawa…” w menu figury, `RepairShopWindow.tsx`, panel „Naprawy” z „Przyjmuje
-  naprawy” na karcie NPC-a u MG. Piotrówna we wzorcu przyjmuje; notatka MG „Handel” o tym mówi.
-- Testy: `shared` `repairshop.test.ts` (9), serwer `repairshop.test.ts` (6: oferta, odmowy,
-  porażka + sukces z zegarem 180/360/180, zwrot po 5 porażkach, wyłączenie), izolacja kampanii
-  i wzorzec. Całość: `shared` 3366, serwer 1942, klient 546; `tsc` i ESLint czyste.
-  Oględziny `99-naprawa/naprawa.spec.ts` (instancja E2E od `po-T6`), 3/3: **Iskra w Firefoksie**
-  przy ladzie — menu „🔧 Naprawa…”, lekka kurtka 500 ed (cennik kampanii ×10, katalog 1000),
-  OB 6/11 → 11/11; **MG w Chromium** — karta „Naprawa: … 29 > PT 17” z „Przesuń zegar o 1 dzień”,
-  rachunek, przełącznik na karcie; po wyłączeniu menu bez pozycji.

@@ -67,6 +67,13 @@ export const CPRED_ACTION_RELOAD = 'reload';
 export const CPRED_ACTION_CLEAR_JAM = 'clear-jam';
 /** „Schowanie broni" — jedyny z trzech gestów rąk, który kosztuje Akcję (s. 168). */
 export const CPRED_ACTION_HOLSTER = 'holster';
+/**
+ * Pancerz w walce (zlecenie MG z 29.11.2026, `armorwear.ts`): założenie i zdjęcie
+ * to po Akcji, tarcza płaci „Przygotuj/upuść tarczę". Księguje je `armor:wear`.
+ */
+export const CPRED_ACTION_ARMOR_ON = 'armor-on';
+export const CPRED_ACTION_ARMOR_OFF = 'armor-off';
+export const CPRED_ACTION_SHIELD = 'shield';
 export const CPRED_ACTION_RUN = 'run';
 export const CPRED_ACTION_STAND_UP = 'stand-up';
 export const CPRED_ACTION_HOLD = 'hold';
@@ -324,10 +331,25 @@ export const CPRED_ACTIONS: readonly CpredActionDefinition[] = [
     hint: 'Schowanie trzymanej broni do kabury lub kieszeni zabiera Akcję.',
   },
   {
-    id: 'shield',
+    id: CPRED_ACTION_SHIELD,
     name: 'Przygotuj/upuść tarczę',
     cost: 'action',
-    hint: 'Przygotowanie lub odrzucenie tarczy zabiera Akcję.',
+    hint: 'Przygotowanie lub odrzucenie tarczy zabiera Akcję — „Załóż” / „Zdejmij” przy tarczy na karcie.',
+    handledElsewhere: true,
+  },
+  {
+    id: CPRED_ACTION_ARMOR_ON,
+    name: 'Założenie pancerza',
+    cost: 'action',
+    hint: 'Zakładasz pancerz na wolne miejsce — „Załóż” na karcie.',
+    handledElsewhere: true,
+  },
+  {
+    id: CPRED_ACTION_ARMOR_OFF,
+    name: 'Zdjęcie pancerza',
+    cost: 'action',
+    hint: 'Zdejmujesz pancerz do plecaka — „Zdejmij” na karcie.',
+    handledElsewhere: true,
   },
   {
     id: CPRED_ACTION_VEHICLE_ENTER,

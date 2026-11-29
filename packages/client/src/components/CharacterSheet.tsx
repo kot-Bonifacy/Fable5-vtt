@@ -217,6 +217,7 @@ import {
   characterSaveErrorText,
   economyErrorText,
   endFieldRepair,
+  wearArmor,
   fetchLedger,
   flushCharacterSave,
   queueCharacterSave,
@@ -2907,10 +2908,10 @@ function ArmorStrip({
                       <button
                         type="button"
                         className="small-button"
-                        title="Sztuka wraca do plecaka i przestaje chronić"
-                        onClick={() => update(row.id, { equipped: false })}
+                        title="Sztuka wraca do plecaka i przestaje chronić. W walce kosztuje Akcję."
+                        onClick={() => void wearArmor(character.id, row.id, 'remove')}
                       >
-                        Zdejmij
+                        Zdejmij (Akcja)
                       </button>
                     </div>
                   ) : null}
@@ -3102,10 +3103,10 @@ function ArmorStrip({
                         <button
                           type="button"
                           className="small-button"
-                          title="Zakładasz sztukę — wraca na swoje miejsce w „Używanych” i chroni"
-                          onClick={() => update(row.id, { equipped: true })}
+                          title="Zakładasz sztukę — wraca na swoje miejsce w „Używanych” i chroni. W walce kosztuje Akcję, a zajęte miejsce trzeba najpierw zwolnić."
+                          onClick={() => void wearArmor(character.id, row.id, 'wear')}
                         >
-                          Załóż
+                          Załóż (Akcja)
                         </button>
                       ) : (
                         <>
@@ -3118,10 +3119,10 @@ function ArmorStrip({
                           <button
                             type="button"
                             className="small-button"
-                            title="Sztuka wraca do plecaka"
-                            onClick={() => update(row.id, { equipped: false })}
+                            title="Sztuka wraca do plecaka. W walce kosztuje Akcję."
+                            onClick={() => void wearArmor(character.id, row.id, 'remove')}
                           >
-                            Zdejmij
+                            Zdejmij (Akcja)
                           </button>
                         </>
                       )}

@@ -9,6 +9,18 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Zmiana pancerza w walce to dwie Akcje (29.11.2026, zlecenie i decyzje MG — zasada domowa)
+
+Podręcznik nie mówi, ile trwa zakładanie pancerza; w katalogu akcji ma tylko „Przygotuj/upuść
+tarczę” za Akcję. U nas w trwającej walce:
+
+- **Zdjęcie sztuki to Akcja i założenie to Akcja** — tura ma jedną Akcję, więc zamiana kurtki na
+  kamizelkę zajmuje dwie tury tej postaci.
+- **Na zajęte miejsce się nie zakłada** — najpierw stara sztuka musi zejść. Poza walką słabszą
+  sztukę dalej można nosić pod spodem („słabsza”).
+- **Tarcza tak samo** — przygotowanie i odrzucenie po Akcji.
+- Poza walką oba gesty są darmowe.
+
 ## Atak w auto bez Celowania trafia jadących, nie kadłub (29.11.2026, zlecenie i decyzje MG — zasada domowa)
 
 Podręcznik (s. 191) pozwala strzelać w pojazd jak w każdy cel, a zwykły atak schodzi z jego PUK.

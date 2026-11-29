@@ -1,5 +1,31 @@
 # Dziennik sesji — archiwum
 
+### Sesja 29.11 — płatna naprawa u technika-NPC-a (Piotrówna)
+
+**Zrobione (bez migracji; niewdrożone):** zlecenie MG — naprawa rzeczy u technika „podobnie jak
+leczenie u medyka”. Podręcznik ceny usługi nie zna (tylko PT i czas, s. 140 i s. 147), więc
+decyzje MG z 29.11: pancerz za **połowę ceny katalogowej**, auto ceną warsztatu (50 ed/PUK),
+technik **poprawia do skutku** (porażka = połowa czasu i próba od nowa; po 5 porażkach zwrot —
+rozstrzygnięcie bez pytania), czas to **propozycje zegara dla MG** na kartach rzutu, w oknie
+także **auta postaci**. Zasada domowa na górze `decyzje-i-uproszczenia.md`, umowa na górze
+`ekwipunek`, pomysł (Ulepszanie u NPC-a, Gwint) w `POMYSLY.md`.
+
+- **`shared`:** `systems/cpred/repairshop.ts` (`cpredRepairShopOffer`, `cpredRepairShopBill`,
+  `cpredRepairShopArmorPrice`), pole karty `repairService`, wzorzec `system.repairService`,
+  rodzaj księgi `repair` („Naprawa”), `TokenView.repairShop`.
+- **Serwer:** `realtime/repairshop.ts` (`repairshop:offer`, `repairshop:repair`) — zasięg ramienia,
+  zapłata z góry, każda rzecz Testem `performCharacterRoll` kontem MG z żądaniem `repair`
+  (ten sam planer i `settleWork` co kubek Technika drużyny), zwrot po 5 porażkach.
+- **Klient:** „🔧 Naprawa…” w menu figury, `RepairShopWindow.tsx`, panel „Naprawy” z „Przyjmuje
+  naprawy” na karcie NPC-a u MG. Piotrówna we wzorcu przyjmuje; notatka MG „Handel” o tym mówi.
+- Testy: `shared` `repairshop.test.ts` (9), serwer `repairshop.test.ts` (6: oferta, odmowy,
+  porażka + sukces z zegarem 180/360/180, zwrot po 5 porażkach, wyłączenie), izolacja kampanii
+  i wzorzec. Całość: `shared` 3366, serwer 1942, klient 546; `tsc` i ESLint czyste.
+  Oględziny `99-naprawa/naprawa.spec.ts` (instancja E2E od `po-T6`), 3/3: **Iskra w Firefoksie**
+  przy ladzie — menu „🔧 Naprawa…”, lekka kurtka 500 ed (cennik kampanii ×10, katalog 1000),
+  OB 6/11 → 11/11; **MG w Chromium** — karta „Naprawa: … 29 > PT 17” z „Przesuń zegar o 1 dzień”,
+  rachunek, przełącznik na karcie; po wyłączeniu menu bez pozycji.
+
 ### Sesja 28.11 (piąta) — piesi i dym na jezdni pościgu zostają w tyle
 
 **Zrobione (bez migracji; niewdrożone):** zlecenie MG — figury na jezdni jechały na ekranie razem
