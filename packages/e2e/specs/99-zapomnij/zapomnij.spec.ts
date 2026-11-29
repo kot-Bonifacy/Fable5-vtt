@@ -11,6 +11,7 @@ const SHOTS =
   'C:/Users/pawel/AppData/Local/Temp/claude/ca83eaeb1d0197b4/1d92bd34-6965-4075-90f9-c5e666706452/scratchpad/';
 const SCENE = 'Fabryka dronów';
 const GRID = 30.166667;
+/** Punkt w hali tuż za bramą (nie spawn wzorca — ten stoi przed bramą). */
 const SPAWN = { x: 24 * GRID, y: 32.42 * GRID };
 
 type Mask = { cell: number; cols: number; rows: number; runs: number[] } | null;
