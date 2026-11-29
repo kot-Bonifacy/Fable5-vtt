@@ -1,5 +1,31 @@
 # Dziennik sesji — archiwum
 
+### Sesja 29.11 (dziesiąta) — etap 75c: gorące ślady i pasek wykrytych
+
+**Zrobione (migracja `20261129230000_token_hot_until_round`; niewdrożone):** 75c wg pliku etapu.
+Umowy na górze `mapa` i `atak`.
+
+- **`shared`:** `heatOfToken` czyta `hotUntilRound`, rundę walki i wrak (`isWreck`: dron, dron
+  naziemny, wieżyczka, robot z PW ≤ 0); `hotUntilAfterShot` (+1), `hotUntilAfterWreck` (+3),
+  `WRECK_WARM_ROUNDS` 3, `raiseHotUntil`. CP RED: `cpredShotHeatsShooter` (palna, miotacz,
+  wyrzutnie — nie łuk, kusza, biała, rzut).
+- **Serwer:** `realtime/heat.ts` — `heatAfterShot` po karcie ataku, `heatAfterWreck` w
+  `applyDamageToFigure`, `clearSceneHeat` przy `combat:start` / `combat:end` / `foundEncounter`,
+  `refreshHeatOnRoundChange` z `writeTurnPointer`; `thermalViewFor` liczy z rundą i PW
+  (`readSheetHpCurrent`); `emitThermalToPlayers` wyeksportowane.
+- **Klient:** `map/detected.ts` (czyste), `DetectedBar.tsx` w `MapArea`, narożniki
+  `ThermalLayer.setMark` / `MapRenderer.setDetectedMark`, CSS w `10-map-combat.css` (tokeny motywu).
+- **Rozstrzygnięcia bez pytań (do słowa MG):** strzał poza walką nie grzeje (nie ma rund);
+  gorący ślad wygrywa z „Zimną” MG, potem wraca ręka MG; wrakiem robią maszynę tylko obrażenia,
+  nie ręczne PW; wrak gorący do końca rundy padnięcia i trzech kolejnych, potem trzy ciepłe.
+- Testy: `shared` 3402 (+6), serwer 1976 (+6, blok „gorące ślady” w `vision-thermal.test.ts`),
+  klient 553 (+2, `detected.test.ts`); `tsc` serwera i klienta czysty, ESLint i Prettier czyste.
+- **Oglądane** tymczasowym specem E2E (skasowany) na „Fabryce dronów”: Iskra (Ola, **Firefox**)
+  z cyberokiem za bramą — pasek z jednym pustym kwadratem (dron na końcu hali), najechanie
+  rysuje czerwone narożniki, klik przesuwa kamerę na plamę; Kowal (Marek, Firefox) i MG — bez
+  paska. Pełnego kwadratu wroga nie oglądano (wróg w 20 m zakłada starcie) — pokrywa go test.
+- **Następne: 75d** („Stoisz w świetle”, E2E `t75-noktowizja`, oględziny, rozegranie).
+
 ### Sesja 29.11 (dziewiąta) — etap 75b: termowizja na mapie
 
 **Zrobione (migracja `20261129200000_token_heat`; niewdrożone):** 75b wg pliku etapu, wszystkie

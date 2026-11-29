@@ -38,6 +38,7 @@ export * from './attacks.js';
 export * from './statblock.js';
 export * from './inventory.js';
 export * from './lightgear.js';
+export * from './nightsight.js';
 export * from './cyberdeck.js';
 export * from './itemlocks.js';
 export * from './armorwear.js';

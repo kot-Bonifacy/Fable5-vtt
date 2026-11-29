@@ -86,6 +86,20 @@ describe('hudSlotsUnderRefusal', () => {
     expect(shown.map((slot) => slot.disabled)).toEqual(['nie twoja tura', 'nie twoja tura', null]);
   });
 
+  it('włącznik noktowizora działa w cudzej turze i w rundzie 0 (29.11.2026)', () => {
+    const toggle = {
+      kind: 'night-sight',
+      id: 'night-sight:w1',
+      weaponRowId: 'w1',
+      on: false,
+      disabled: null,
+    } as unknown as CpredHotbarSlot;
+    for (const roundZero of [true, false]) {
+      const [shown] = hudSlotsUnderRefusal([toggle], refusal, { roundZero, sneaking: false });
+      expect(shown?.disabled).toBeNull();
+    }
+  });
+
   it('bez odmowy niczego nie rusza', () => {
     expect(hudSlotsUnderRefusal(slots, null, { roundZero: true, sneaking: false })).toEqual(slots);
   });

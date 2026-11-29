@@ -1364,6 +1364,9 @@ describe('dodatki do broni', () => {
     ).toBe(true);
   });
 
+  // Od 29.11 (MG) noktowizor ma włącznik na wierszu broni — wyłączony nie działa.
+  const nightSightOn = () => ({ ...weaponRow(), nightSightOn: true as const });
+
   it('noktowizor zdejmuje karę za dym, ale nie rusza Trzymania', () => {
     const context: CpredAttackContext = {
       modifiers: [
@@ -1372,7 +1375,7 @@ describe('dodatki do broni', () => {
       ],
     };
     expect(breakdownOf(shoot([], { context })).some((e) => e.label === 'Dym')).toBe(true);
-    const sighted = breakdownOf(shoot([NIGHT_SIGHT], { context }));
+    const sighted = breakdownOf(shoot([NIGHT_SIGHT], { context, row: nightSightOn() }));
     expect(sighted.some((e) => e.label === 'Dym')).toBe(false);
     // „modyfikatory ujemne za strzelanie do celu ukrytego" — nie każda kara.
     expect(sighted.some((e) => e.label === 'Trzymanie')).toBe(true);
@@ -1394,13 +1397,30 @@ describe('dodatki do broni', () => {
     expect(cpredDarknessModifiers(LIGHT_BRIGHT)).toEqual([]);
     expect(cpredDarknessModifiers(null)).toEqual([]);
     const plain = shoot([], { context: dark });
-    const sighted = shoot([NIGHT_SIGHT], { context: dark });
+    const sighted = shoot([NIGHT_SIGHT], { context: dark, row: nightSightOn() });
     if (!plain.ok || !sighted.ok) throw new Error('plan');
     expect(sighted.plan.breakdown.some((e) => e.label === 'Cel w ciemności')).toBe(false);
     expect(sighted.plan.modifierTotal - plain.plan.modifierTotal).toBe(4);
-    expect(breakdownOf(shoot([NIGHT_SIGHT], { context: dim })).some((e) => e.value === -1)).toBe(
-      false,
-    );
+    expect(
+      breakdownOf(shoot([NIGHT_SIGHT], { context: dim, row: nightSightOn() })).some(
+        (e) => e.value === -1,
+      ),
+    ).toBe(false);
+  });
+
+  it('wyłączony noktowizor nie zeruje ciemności ani dymu (29.11, MG)', () => {
+    const context: CpredAttackContext = {
+      modifiers: [
+        ...cpredDarknessModifiers(LIGHT_DARK),
+        { label: 'Dym', value: -4, kind: CPRED_OBSCUREMENT_KIND },
+      ],
+    };
+    const off = breakdownOf(shoot([NIGHT_SIGHT], { context }));
+    expect(off.some((e) => e.label === 'Cel w ciemności')).toBe(true);
+    expect(off.some((e) => e.label === 'Dym')).toBe(true);
+    // Sama flaga bez noktowizora na broni też niczego nie zeruje.
+    const flagOnly = breakdownOf(shoot([], { context, row: nightSightOn() }));
+    expect(flagOnly.some((e) => e.label === 'Cel w ciemności')).toBe(true);
   });
 
   it('Widzenie w ciemności w cyberoku zeruje ciemność i dym bez dodatku na broni', () => {

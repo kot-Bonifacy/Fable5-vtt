@@ -63,11 +63,11 @@ import { CPRED_OBSCUREMENT_KIND } from './environment.js';
 import {
   attachmentAttackModifiers,
   attachmentRangedBonusApplies,
-  attachmentIgnoresObscurement,
   hasRequiredCyberware,
   type CpredAttachmentProfile,
 } from './attachments.js';
 import { hasCyberarm } from './cyberware.js';
+import { cpredNightSightWorks } from './nightsight.js';
 import type { VehicleWindowSide } from '../../chase.js';
 import {
   CPRED_VEHICLE_MOVING_MELEE_DV,
@@ -1158,8 +1158,11 @@ export function planCpredAttack(
   // Od 29.11.2026 to samo robi chrom w oku (Widzenie w ciemności/podczerwieni/UV,
   // s. 360), a ciemność i półmrok przy celu (`cpredDarknessModifiers`) dokłada
   // serwer z oświetlenia sceny — wcześniej rodzaj `obscurement` dawał tylko dym.
+  //
+  // Od 29.11.2026 (MG) noktowizor broni ma włącznik — wyłączony nie zeruje
+  // niczego (`cpredNightSightWorks`, flaga na wierszu nosiciela).
   const seesThroughObscurement =
-    attachmentIgnoresObscurement(attachments) || cpredChromeIgnoresObscurement(data);
+    cpredNightSightWorks(hostRow, attachments) || cpredChromeIgnoresObscurement(data);
   for (const entry of context.modifiers ?? []) {
     const obscures = entry.kind === CPRED_OBSCUREMENT_KIND && entry.value < 0;
     if (seesThroughObscurement && obscures) continue;

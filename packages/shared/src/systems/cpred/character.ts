@@ -606,6 +606,17 @@ export interface CpredWeaponRow extends CpredItemRow {
    * what every weapon that is not of poor quality always is.
    */
   jammed?: boolean;
+  /**
+   * Noktowizor tej broni jest włączony (zlecenie MG z 29.11.2026) — celownik
+   * noktowizyjny wbudowany (Gunmart Midnight Defender) albo dołożony.
+   *
+   * Działa tylko w rękach: wtedy figura widzi na ciemnej scenie jak z cyberokiem
+   * (`cpredSheetSenses`), a planer ataku zeruje kary za ciemność i dym. Brak
+   * pola to wyłączony. Gracz nie zmienia go łatą karty (`WEAPON_FREE` go nie
+   * ma) — wyłącznie zdarzeniem `weapon:night-sight`, które sprawdza, że
+   * noktowizor na broni jest.
+   */
+  nightSightOn?: true;
 }
 
 /** Rounds a magazine may hold on the sheet — the compendium's own cap. */
@@ -2346,6 +2357,7 @@ function collectCharacterDataPatch(
         ...(Object.keys(attachmentAmmo).length > 0 ? { attachmentAmmo } : {}),
         ...(Object.keys(attachmentAmmoId).length > 0 ? { attachmentAmmoId } : {}),
         ...(row.jammed === true ? { jammed: true } : {}),
+        ...(row.nightSightOn === true ? { nightSightOn: true as const } : {}),
       };
     });
     if (weapons) patch.weapons = weapons;

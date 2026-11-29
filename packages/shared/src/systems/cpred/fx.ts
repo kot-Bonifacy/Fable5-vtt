@@ -59,6 +59,7 @@ const ICON_FX: Readonly<Record<CpredSlotIcon, CpredWeaponFx>> = {
   'combat-awareness': { style: 'melee', sound: null },
   backup: { style: 'melee', sound: null },
   sneak: { style: 'melee', sound: null },
+  'night-vision': { style: 'melee', sound: null },
 };
 
 /**

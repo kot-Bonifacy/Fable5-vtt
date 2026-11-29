@@ -96,7 +96,10 @@ Piotrówna przyjmuje; umowa na górze `ekwipunek`), niewdrożona.
 Od 29.11 **„Resetuj” przy scenie ze wzorca** wstawia ją od nowa i kasuje karty, sklepy, auta
 i Sieć starej kopii (`scene:reset`, umowa na górze `mapa`), niewdrożone (migracja).
 Od 29.11 **cel w ciemności daje −4, w półmroku −1 do ataku**, a noktowizor (dodatek, wbudowany,
-cyberoko) je zeruje (umowa na górze `atak`), niewdrożone.
+cyberoko) je zeruje (umowa na górze `atak`), niewdrożone. **Noktowizor broni ma włącznik** na
+kaflu broni w lewej belce (Midnight Defender i spółka, także dołożony celownik): działa tylko
+włączony i w rękach — wtedy noktowizja na mapie jak z cyberoka (bez termowizji) i bez kar za
+ciemność; domyślnie wyłączony (umowa na górze `atak`), niewdrożony.
 
 **Noktowizja i termowizja na mapie (etap 75) — ✅ 29.11, niewdrożone** (migracje
 `20261129200000_token_heat` i `20261129230000_token_hot_until_round`). Posiadacz cyberoka
@@ -144,8 +147,8 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (29.11: `shared` 3402, serwer 1980,
-  klient 554). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
+- Liczby testów — w notatce ostatniej sesji niżej (29.11: `shared` 3416, serwer 1987,
+  klient 555). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
 
@@ -171,7 +174,7 @@ a nie do tego pliku.
 | `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link”, tablica „Jak działa VTT” i okno „Zgłoś” | 49   | 17      |
 | `kosci`     | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG, wezwanie Wyścigu | 27   | 2       |
 | `tura`      | budżet Akcji i metrów, kolejka, trasa, ruch przez ściany, skok, walka z zauważenia, inicjatywa rzucona we własnej turze, pytanie MG o przekroczenie, Percepcja w drodze (z linią wzroku), ukryte figury, skradanie, kropki ataków, kierowca bez Biegu, Test jazdy w Akcji Ruchu, darmowa ręka MG, napis wiersza Akcji, taran raz na turę, spóźniona inicjatywa rundy 1, krok planera w jednym oku, „Następna tura” z widzianą turą, kierowca: Akcja Ruchu w `vehicle:drive` i hak końca tury, runda bez tury (Wyścig), kierowca bez metrów, pasek „Poza zasadami” (budżet, poza turą, wysiadka z jadącego auta) | 48   | 9       |
-| `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy, strzał w koło i sufit prędkości (`cpredVehicleTopSpeed`), szyby motocykla tylko w koszu, stożek śrutu per cel (`judgeCone`), atak w auto bez Celowania (`vehiclePlainShot`), dodatki wbudowane (`builtInAttachmentIds`), ciemność przy celu i noktowizja (`cpredDarknessModifiers`), strzał podgrzewa strzelca (`cpredShotHeatsShooter`) | 64   | 8       |
+| `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy, strzał w koło i sufit prędkości (`cpredVehicleTopSpeed`), szyby motocykla tylko w koszu, stożek śrutu per cel (`judgeCone`), atak w auto bez Celowania (`vehiclePlainShot`), dodatki wbudowane (`builtInAttachmentIds`), ciemność przy celu i noktowizja (`cpredDarknessModifiers`), strzał podgrzewa strzelca (`cpredShotHeatsShooter`), włącznik noktowizora broni (`nightSightOn`, `weapon:night-sight`) | 65   | 8       |
 | `statysta`  | figura z kartą, `statBlock`, Wartość bojowa, `token:stat` (tylko zmienione grupy), wzorce, pełna karta bez sześciu pól, rany każdej karty na żetonie | 20   | 3       |
 | `karta`     | strony i zakładki, panele, `sheet.css`, walidacja list, usuwanie przedmiotu, „Używane” i „Plecak”, czekanie na autozapis (`characterSaved`) | 13   | 12      |
 | `postac`    | kreator, PD i awanse, koszyk i cofanie awansów, Role i Zdolności, cyborgizacje, chrom zmieniający liczby, ekonomia, Test montażu gracza, pojazdy i Tabor, Tabor jako stan auta (`fleet.ts`), naprawa i montaż Technikiem (`repair-work.ts`), skutki Ulepszania na wierszu (`itemupgrade.ts`), Praca Twórcy (`fabrication.ts`), kriopompa (`cryo.ts`), Lojalność na zamknięciu sesji (`teamloyalty.ts`), zasoby narracyjne Ról (`role-records.ts`: fani, Pogłoski, publikacje, wezwania), pakiet Krawędziarza (`edgerunnerKits`, `kitPicks`), wybór Farmaceutyków (`pharmaPicks`), zamiana Roli MG (`gmSwap`), testy Ról w `52-role` | 69   | 3       |
@@ -188,6 +191,31 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 29.11 (dwunasta) — włącznik noktowizora broni w ręku (zlecenie MG)
+
+**Zrobione (bez migracji; niewdrożone).** Zlecenie MG: broń z wbudowaną noktowizją (Gunmart
+Midnight Defender) ma dać się włączyć, gdy jest w ręku. Umowa na górze `atak`.
+
+- **Decyzje MG z pytań:** efekt jak cyberoko (zielone kratki do 20 m), bez termowizji; włącznik
+  w lewej belce; wyłączony noktowizor nie zeruje też kar za ciemność i dym przy ataku; dotyczy
+  wbudowanego i dołożonego celownika; za darmo.
+- **Rozstrzygnięcia bez pytań (do słowa MG):** domyślnie wyłączony (także u NPC-ów ze wzorców —
+  MG włącza im z belki); stan pamięta wiersz broni, więc schowanie gasi efekt, a dobycie go
+  przywraca; włącznik działa w cudzej turze i w rundzie 0; broń oddana ląduje wyłączona.
+- **`shared`:** `nightsight.ts` (`cpredNightSightWorks`, `cpredSheetWeaponNightSight`,
+  `cpredSheetSenses`), pole `CpredWeaponRow.nightSightOn`, planer ataku, slot `night-sight` paska,
+  `cpredTakeRows` zdejmuje flagę.
+- **Serwer:** `weapon:night-sight` (`attacks.ts`), `readSheetSenses` czyta broń w rękach,
+  `weapon:draw` i zdjęcie celownika odświeżają wzrok (`emitTokensOfCharacter`).
+- **Klient:** `setWeaponNightSight`, gałąź w `activateSlot`, narzędzie na kaflu broni świeci przy
+  włączonym, wyjątek w `hudSlotsUnderRefusal`.
+- **Oglądane** w **Firefoksie** (gracz Ola, E2E): ikona gogli obok przeładowania, włączona
+  podświetlona, Szerszeń 16 m w ciemności pojawia się i znika z włącznikiem.
+- Testy: `shared` 3416 (+14, `nightsight.test.ts` i `attacks.test.ts`), serwer 1987 (+7,
+  `weapon-night-sight.test.ts`, izolacja, `attacks.test.ts`), klient 555 (+1); E2E
+  `53-wzrok/t75-noktowizor-broni` (`@szybkie`, 3 testy, ~20 s) zielony.
+- **Następne:** wdrożenie etapów 66h–75 z włącznikiem (sprawdź `git log` na VPS) albo 66h3.
 
 ### Sesja 29.11 (jedenasta) — etap 75d: „Stoisz w świetle”, E2E, oględziny i rozegranie
 
@@ -217,30 +245,3 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
 - Testy: `shared` 3402, serwer 1980 (+4, `vision-senses.test.ts`), klient 554 (+1,
   `lightStore.test.ts`); `tsc` serwera i klienta czysty, ESLint i Prettier czyste.
 - **Następne:** wdrożenie etapów 66h–75 (sprawdź `git log` na VPS) albo 66h3.
-
-### Sesja 29.11 (dziesiąta) — etap 75c: gorące ślady i pasek wykrytych
-
-**Zrobione (migracja `20261129230000_token_hot_until_round`; niewdrożone):** 75c wg pliku etapu.
-Umowy na górze `mapa` i `atak`.
-
-- **`shared`:** `heatOfToken` czyta `hotUntilRound`, rundę walki i wrak (`isWreck`: dron, dron
-  naziemny, wieżyczka, robot z PW ≤ 0); `hotUntilAfterShot` (+1), `hotUntilAfterWreck` (+3),
-  `WRECK_WARM_ROUNDS` 3, `raiseHotUntil`. CP RED: `cpredShotHeatsShooter` (palna, miotacz,
-  wyrzutnie — nie łuk, kusza, biała, rzut).
-- **Serwer:** `realtime/heat.ts` — `heatAfterShot` po karcie ataku, `heatAfterWreck` w
-  `applyDamageToFigure`, `clearSceneHeat` przy `combat:start` / `combat:end` / `foundEncounter`,
-  `refreshHeatOnRoundChange` z `writeTurnPointer`; `thermalViewFor` liczy z rundą i PW
-  (`readSheetHpCurrent`); `emitThermalToPlayers` wyeksportowane.
-- **Klient:** `map/detected.ts` (czyste), `DetectedBar.tsx` w `MapArea`, narożniki
-  `ThermalLayer.setMark` / `MapRenderer.setDetectedMark`, CSS w `10-map-combat.css` (tokeny motywu).
-- **Rozstrzygnięcia bez pytań (do słowa MG):** strzał poza walką nie grzeje (nie ma rund);
-  gorący ślad wygrywa z „Zimną” MG, potem wraca ręka MG; wrakiem robią maszynę tylko obrażenia,
-  nie ręczne PW; wrak gorący do końca rundy padnięcia i trzech kolejnych, potem trzy ciepłe.
-- Testy: `shared` 3402 (+6), serwer 1976 (+6, blok „gorące ślady” w `vision-thermal.test.ts`),
-  klient 553 (+2, `detected.test.ts`); `tsc` serwera i klienta czysty, ESLint i Prettier czyste.
-- **Oglądane** tymczasowym specem E2E (skasowany) na „Fabryce dronów”: Iskra (Ola, **Firefox**)
-  z cyberokiem za bramą — pasek z jednym pustym kwadratem (dron na końcu hali), najechanie
-  rysuje czerwone narożniki, klik przesuwa kamerę na plamę; Kowal (Marek, Firefox) i MG — bez
-  paska. Pełnego kwadratu wroga nie oglądano (wróg w 20 m zakłada starcie) — pokrywa go test.
-- **Następne: 75d** („Stoisz w świetle”, E2E `t75-noktowizja`, oględziny, rozegranie).
-

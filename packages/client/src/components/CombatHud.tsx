@@ -597,7 +597,8 @@ function WeaponTile({
             <IconSlot
               key={group.id}
               slot={group.slot}
-              armed={false}
+              // Włączony noktowizor świeci jak broń w ręku (29.11.2026).
+              armed={group.slot.kind === 'night-sight' && group.slot.on}
               tool
               onActivate={() => onTool(group)}
             />

@@ -31,6 +31,7 @@ import type {
   WeaponAttachmentResult,
   WeaponClearJamPayload,
   WeaponDrawPayload,
+  WeaponNightSightPayload,
   WeaponReloadPayload,
 } from '@vtt/shared';
 import {
@@ -39,8 +40,11 @@ import {
   dvForRange,
   cpredGrenadesOutsideHands,
   cpredShieldInHand,
+  cpredHasNightSight,
+  cpredSheetWeaponNightSight,
   cpredThrowsFromStock,
   cpredDrawnWeapons,
+  cpredWeaponInHands,
   cpredEffectiveStats,
   cpredWeaponOutsideHands,
   CPRED_DRAWN_WEAPONS_MAX,
@@ -2606,12 +2610,57 @@ export const weaponDrawEvent = defineEvent<WeaponDrawPayload, { hands: string[] 
       hands = before.filter((id) => id !== row.id);
     }
 
+    const next = mergeCharacterData(data, { drawnWeaponRowIds: hands });
     const saved = await deps.ctx.prisma.character.update({
       where: { id: character.id },
-      data: { data: JSON.stringify(mergeCharacterData(data, { drawnWeaponRowIds: hands })) },
+      data: { data: JSON.stringify(next) },
     });
     await emitCharacterUpsert(deps, campaignId, toCharacterView(saved, deps.ctx.cpred));
+    // Włączony noktowizor wchodzi do rąk albo z nich wychodzi (29.11.2026) —
+    // figura zaczyna albo przestaje widzieć w ciemności, więc widok sceny
+    // liczy się na nowo (figura na scenie dynamicznej przelicza wzrok graczy).
+    if (cpredSheetWeaponNightSight(data) !== cpredSheetWeaponNightSight(next)) {
+      await emitTokensOfCharacter(deps, campaignId, saved);
+    }
     return { hands };
+  },
+});
+
+/**
+ * weapon:night-sight — włącznik noktowizora broni w rękach (zlecenie MG
+ * z 29.11.2026).
+ *
+ * Za darmo i bez wpisu na czacie, jak latarka: to pstryczek, nie Akcja.
+ * Noktowizor musi być na broni (wbudowany albo dołożony — `fittedAttachmentsFor`
+ * w `resolveWeaponRow`), a broń w rękach; wyłączyć wolno zawsze, żeby flaga,
+ * której katalog już nie potwierdza, nie została na zawsze. Stan zostaje na
+ * wierszu, więc schowanie broni gasi efekt, a ponowne dobycie go przywraca.
+ */
+export const weaponNightSightEvent = defineEvent<WeaponNightSightPayload, { on: boolean }>({
+  name: 'weapon:night-sight',
+  handler: async ({ deps, socket, user, payload }) => {
+    const campaignId = requireCampaignId(socket.data);
+    const character = await requireRollableCharacter(deps, campaignId, user, payload?.characterId);
+    if (typeof payload?.on !== 'boolean') throw new RealtimeError('BAD_REQUEST');
+    const data = parseCharacterData(character.data, deps.ctx.cpred);
+    const row = data.weapons.find((weapon) => weapon.id === payload.weaponRowId);
+    if (!row) throw new RealtimeError('UNKNOWN_WEAPON');
+    const on = payload.on;
+    if ((row.nightSightOn === true) === on) return { on };
+    if (on) {
+      const { attachments } = await resolveWeaponRow(deps, campaignId, data, row.id);
+      if (!cpredHasNightSight(attachments)) throw new RealtimeError('NO_NIGHT_SIGHT');
+      const outside = await outsideHandsOf(deps, campaignId, data);
+      if (!cpredWeaponInHands(data, row.id, outside)) {
+        throw new RealtimeError('WEAPON_NOT_IN_HANDS');
+      }
+    }
+    await saveWeaponRow(deps, campaignId, character, data, row.id, {
+      nightSightOn: on ? true : undefined,
+    });
+    const saved = await deps.ctx.prisma.character.findUnique({ where: { id: character.id } });
+    if (saved) await emitTokensOfCharacter(deps, campaignId, saved);
+    return { on };
   },
 });
 
@@ -2910,6 +2959,8 @@ export const weaponAttachmentEvent = defineEvent<WeaponAttachmentPayload, Weapon
     const attachmentIds = next
       .filter((candidate) => !candidate.builtIn)
       .map((candidate) => candidate.id);
+    // Zdjęty celownik noktowizyjny zabiera włącznik ze sobą (29.11.2026).
+    const sightLost = row.nightSightOn === true && !cpredHasNightSight(next);
     await saveWeaponRow(
       deps,
       campaignId,
@@ -2922,9 +2973,14 @@ export const weaponAttachmentEvent = defineEvent<WeaponAttachmentPayload, Weapon
         attachmentAmmoId,
         ammoMax,
         ammoCurrent,
+        ...(sightLost ? { nightSightOn: undefined } : {}),
       },
       { gear },
     );
+    if (sightLost) {
+      const saved = await deps.ctx.prisma.character.findUnique({ where: { id: character.id } });
+      if (saved) await emitTokensOfCharacter(deps, campaignId, saved);
+    }
     return {
       attachmentIds,
       slotsFree: attachmentSlotsFree(resolved, next),

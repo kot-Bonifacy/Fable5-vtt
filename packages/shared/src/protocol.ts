@@ -1451,6 +1451,17 @@ export interface WeaponDrawPayload {
 }
 
 /**
+ * Włączenie albo wyłączenie noktowizora broni w rękach (zlecenie MG
+ * z 29.11.2026) — za darmo, także w walce. Serwer odmawia broni bez
+ * noktowizora (`NO_NIGHT_SIGHT`) i broni spoza rąk (`WEAPON_NOT_IN_HANDS`).
+ */
+export interface WeaponNightSightPayload {
+  characterId: string;
+  weaponRowId: string;
+  on: boolean;
+}
+
+/**
  * Założenie albo zdjęcie sztuki pancerza (zlecenie MG z 29.11.2026) — jedyna
  * droga zmiany `equipped`. W walce każdy gest kosztuje Akcję (tarcza: „Przygotuj/
  * upuść tarczę"), a założenie na miejsce zajęte inną sztuką jest odmową

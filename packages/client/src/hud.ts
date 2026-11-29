@@ -70,6 +70,7 @@ import { loadAttackFor, vehicleShotAt } from './attack-targeting.js';
 import { coverAt } from './stores/coverStore.js';
 import {
   clearWeaponJam,
+  setWeaponNightSight,
   combatErrorText,
   reloadWeapon,
   reloadVehicleMount,
@@ -552,10 +553,11 @@ function standingTargetOf(token: TokenView): HudContext['target'] {
 
 /** Slot „Przestań się skradać” — tryb trwa, więc ten sam przycisk go kończy. */
 /**
- * Kafle pod odmową tury: każdy dostaje jej zdanie, poza dwoma wyjątkami.
+ * Kafle pod odmową tury: każdy dostaje jej zdanie, poza trzema wyjątkami.
  * Wyjście ze skradania jest darmowe zawsze (etap 61), a przydział Zmysłu Walki
  * „gdy rozpoczyna się walka” (s. 146) — w rundzie 0 kafel otwiera panel,
  * zamiast odmawiać jak reszta (#87, etap 71c0). Akcję i tak liczy serwer.
+ * Włącznik noktowizora broni (29.11.2026) nic nie kosztuje, więc działa zawsze.
  */
 export function hudSlotsUnderRefusal<T extends CpredHotbarSlot>(
   slots: readonly T[],
@@ -564,6 +566,9 @@ export function hudSlotsUnderRefusal<T extends CpredHotbarSlot>(
 ): T[] {
   if (!refusal) return [...slots];
   return slots.map((slot) => {
+    // Włącznik noktowizora (29.11.2026) to pstryczek bez kosztu — cudza tura
+    // i runda 0 go nie gaszą.
+    if (slot.kind === 'night-sight') return slot;
     if (slot.kind !== 'action') return { ...slot, disabled: refusal };
     if (slot.actionId === CPRED_ACTION_SNEAK && state.sneaking) return slot;
     if (slot.actionId === CPRED_ACTION_COMBAT_AWARENESS && state.roundZero) return slot;
@@ -788,6 +793,8 @@ export function hudSignature(context: HudContext): string {
       slot.kind === 'weapon' ? slot.outOfHand : null,
       // Etap 70b: „Akcja Sieciowa” zamienia się w czynność po aktywacji.
       slot.cost,
+      // Włącznik noktowizora świeci, gdy jest włączony (29.11.2026).
+      slot.kind === 'night-sight' ? slot.on : null,
     ]),
   ]);
 }
@@ -990,6 +997,13 @@ export function activateSlot(slot: CpredHotbarSlot, tokenId: string): void {
   if (slot.kind === 'clear-jam') {
     const token = useTokenStore.getState().tokens[tokenId];
     if (token?.characterId) clearWeaponJam(token.characterId, slot.weaponRowId);
+    return;
+  }
+
+  // Noktowizor broni w rękach (29.11.2026): pstryczek, bez Akcji i bez celu.
+  if (slot.kind === 'night-sight') {
+    const token = useTokenStore.getState().tokens[tokenId];
+    if (token?.characterId) setWeaponNightSight(token.characterId, slot.weaponRowId, !slot.on);
     return;
   }
 

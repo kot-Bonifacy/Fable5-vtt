@@ -2479,12 +2479,25 @@ describe('ranged combat from the map', () => {
       });
       data(await mount(SIGHT), 'weapon:attachment');
       await emitAck(gm, 'light:update', { lightId: lamp.id, patch: { brightM: 0.5 } });
+      // Od 29.11 (MG) noktowizor ma włącznik — zamontowany, ale wyłączony nie działa.
+      expect(await shotRows()).toEqual([DIM]);
+      data(
+        await emitAck(player, 'weapon:night-sight', {
+          characterId,
+          weaponRowId: 'w-rifle',
+          on: true,
+        }),
+        'weapon:night-sight',
+      );
       expect(await shotRows()).toEqual([]);
       await emitAck(gm, 'light:update', { lightId: lamp.id, patch: { enabled: false } });
       expect(await shotRows()).toEqual([]);
 
       // Sprzątanie: reszta pliku strzela na jasnej scenie i bez noktowizora.
+      // Zdjęty celownik zabiera włącznik ze sobą.
       data(await mount(SIGHT, 'unmount'), 'weapon:attachment');
+      const rifle = (await sheetOf(characterId)).weapons.find((row) => row.id === 'w-rifle');
+      expect(rifle?.nightSightOn).toBeUndefined();
       await emitAck(gm, 'light:delete', { lightId: lamp.id });
       await emitAck(gm, 'scene:lighting', { sceneId, dark: false, darkSightM: 2 });
       await emitAck(gm, 'scene:visibility', { sceneId, visibility: 'open' });

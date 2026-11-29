@@ -49,6 +49,7 @@ import {
 } from './compendium.js';
 import type { CpredWeaponIcon } from './weaponicons.js';
 import type { CpredAttachmentProfile } from './attachments.js';
+import { CPRED_NIGHT_SIGHT_LABEL, cpredHasNightSight } from './nightsight.js';
 import {
   CPRED_ATTACK_MODE_LABELS,
   CPRED_ATTACK_MODE_SHORT,
@@ -65,6 +66,7 @@ import { cpredBareHandsIcon, unarmedDamage } from './barehands.js';
 import { cpredActionBlock, cpredMovementBlock } from './statuses.js';
 import type { TurnBudgetView } from '../../combat.js';
 import { JUMP_COST_M } from '../../jump.js';
+import { NIGHT_SIGHT_RANGE_M } from '../../lights.js';
 import { formatMetres } from '../../measure.js';
 import {
   CPRED_ACTION_GRAPPLE,
@@ -140,6 +142,12 @@ export interface CpredWeaponOption {
   stockSwap?: { ammoId: string | null; name: string; count: number };
   /** Granat ręczny bez magazynka: rzut bierze sztukę prosto z zapasu. */
   throwsFromStock?: boolean;
+  /**
+   * Noktowizor na broni (wbudowany albo dołożony, 29.11.2026): czy włączony.
+   * Brak pola — broń noktowizora nie ma (albo wołający nie podał katalogu
+   * dodatków). Tylko przy samej broni, nie przy broni doczepionej.
+   */
+  nightSight?: { on: boolean };
 }
 
 /** Compendium lookup the caller supplies — the registry lives in its store. */
@@ -273,6 +281,15 @@ function weaponOptionsOf(
         ...(row.jammed === true ? { jammed: true } : {}),
         ...(notDrawn ? { notDrawn } : {}),
         ...(blocked && inHands ? { heldBlocked: true as const } : {}),
+        // Stara flaga bez noktowizora (MG zmienił katalog) też dostaje włącznik
+        // — inaczej nie dałoby się jej zgasić.
+        ...(row.nightSightOn === true ||
+        (attachments &&
+          cpredHasNightSight(
+            fittedAttachmentsFor(row.attachmentIds, attachments.catalogue, resolved),
+          ))
+          ? { nightSight: { on: row.nightSightOn === true } }
+          : {}),
       };
       const secondary = secondaryOptionsOf(row, resolved, lookup, attachments).map((option) =>
         notDrawn
@@ -354,7 +371,8 @@ export type CpredSlotIcon =
   | 'scanner'
   | 'combat-awareness'
   | 'backup'
-  | 'sneak';
+  | 'sneak'
+  | 'night-vision';
 
 /**
  * Weapon type id (last segment) → picture.
@@ -649,6 +667,23 @@ export interface CpredHotbarReloadSlot {
   cost: CpredSlotCost;
 }
 
+/**
+ * Włącznik noktowizora broni w ręku (zlecenie MG z 29.11.2026) — za darmo,
+ * na kaflu swojej broni, jak przeładowanie. Patrz `nightsight.ts`.
+ */
+export interface CpredHotbarNightSightSlot {
+  kind: 'night-sight';
+  icon: CpredSlotIcon;
+  id: string;
+  label: string;
+  hint: string;
+  weaponRowId: string;
+  /** Włączony teraz — kafel świeci jak broń w ręku. */
+  on: boolean;
+  disabled: string | null;
+  cost: CpredSlotCost;
+}
+
 /** A catalogue action (14b). Some spend, some open a form — the UI decides. */
 export interface CpredHotbarActionSlot {
   kind: 'action';
@@ -666,7 +701,11 @@ export interface CpredHotbarActionSlot {
 }
 
 export type CpredHotbarSlot =
-  CpredHotbarWeaponSlot | CpredHotbarReloadSlot | CpredHotbarClearJamSlot | CpredHotbarActionSlot;
+  | CpredHotbarWeaponSlot
+  | CpredHotbarReloadSlot
+  | CpredHotbarClearJamSlot
+  | CpredHotbarNightSightSlot
+  | CpredHotbarActionSlot;
 
 /** Everything the bar reads. All of it is state somebody else already owns. */
 export interface CpredHotbarInput {
@@ -997,6 +1036,27 @@ export function hotbarSlotsFor(input: CpredHotbarInput): CpredHotbarSlot[] {
     });
   }
 
+  // Noktowizor (29.11.2026): włącznik broni w rękach, bez kosztu i bez odmów —
+  // przełączenie niczego nie zużywa, więc ani status, ani wydana Akcja go nie
+  // blokują. Schowana broń nie ma włącznika na pasku (i tak z niego znika).
+  for (const option of options) {
+    if (!option.nightSight || option.attachmentId !== null || option.notDrawn) continue;
+    const on = option.nightSight.on;
+    slots.push({
+      kind: 'night-sight',
+      icon: 'night-vision',
+      id: `night-sight:${weaponOptionKey(option.rowId, null)}`,
+      label: on ? `Wyłącz noktowizor: ${option.name}` : `Włącz noktowizor: ${option.name}`,
+      hint: on
+        ? `${CPRED_NIGHT_SIGHT_LABEL} włączony: w ciemności widzisz do ${NIGHT_SIGHT_RANGE_M} m, a ciemność i dym przy celu nie dają kary.`
+        : `${CPRED_NIGHT_SIGHT_LABEL} wyłączony. Włącz, żeby widzieć w ciemności do ${NIGHT_SIGHT_RANGE_M} m i strzelać bez kar za ciemność i dym.`,
+      weaponRowId: option.rowId,
+      on,
+      disabled: null,
+      cost: 'free',
+    });
+  }
+
   const actionIds = [
     ...CPRED_HOTBAR_ACTION_IDS,
     ...(input.netrunner ? CPRED_HOTBAR_NETRUNNER_ACTION_IDS : []),
@@ -1224,7 +1284,7 @@ export interface CpredHotbarWeaponGroup {
 
 /** A reload, a jam or a catalogue action — one thing, one box, nothing to fold. */
 export interface CpredHotbarSingleGroup {
-  kind: 'reload' | 'clear-jam' | 'action';
+  kind: 'reload' | 'clear-jam' | 'night-sight' | 'action';
   id: string;
   label: string;
   icon: CpredSlotIcon;
@@ -1308,7 +1368,7 @@ export function cpredHotbarInHand(slots: readonly CpredHotbarSlot[]): {
   const hidden = (slot: CpredHotbarSlot): boolean => {
     if (slot.kind === 'weapon')
       return away.has(weaponOptionKey(slot.weaponRowId, slot.attachmentId));
-    if (slot.kind === 'reload' || slot.kind === 'clear-jam') {
+    if (slot.kind === 'reload' || slot.kind === 'clear-jam' || slot.kind === 'night-sight') {
       const key = slot.id.slice(slot.id.indexOf(':') + 1);
       return away.has(key);
     }

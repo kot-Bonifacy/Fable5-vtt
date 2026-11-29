@@ -154,6 +154,7 @@ import {
   weaponAttachmentEvent,
   weaponClearJamEvent,
   weaponDrawEvent,
+  weaponNightSightEvent,
   weaponReloadEvent,
 } from './attacks.js';
 import { sightingLookEvent } from './sighting.js';
@@ -601,6 +602,7 @@ export const EVENTS: RealtimeEvent<never, unknown>[] = [
   weaponAttachmentEvent,
   weaponClearJamEvent,
   weaponDrawEvent,
+  weaponNightSightEvent,
   weaponReloadEvent,
   sightingLookEvent,
   rulerUpdateEvent,

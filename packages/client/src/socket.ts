@@ -321,6 +321,7 @@ import type {
   WeaponAttachmentPayload,
   WeaponAttachmentResult,
   WeaponClearJamPayload,
+  WeaponNightSightPayload,
   WeaponDrawPayload,
   ArmorWearPayload,
   WeaponReloadPayload,
@@ -2420,6 +2421,11 @@ function attackAckErrorText(code: string): string {
       return 'Ten wpis nie jest atakiem.';
     case 'WEAPON_HAS_NO_MAGAZINE':
       return 'Ta broń nie ma magazynka do przeładowania.';
+    // Noktowizor broni (29.11.2026).
+    case 'NO_NIGHT_SIGHT':
+      return 'Ta broń nie ma noktowizora.';
+    case 'WEAPON_NOT_IN_HANDS':
+      return 'Noktowizor włączysz dopiero z bronią w rękach — dobądź ją na karcie postaci.';
     // Etap 41. Od 29.10 pada już tylko przy broni dwuręcznej i tarczy w ręce.
     case 'HANDS_FULL':
       return 'Tarcza zajmuje ci rękę — odłóż ją, zanim dobędziesz broni dwuręcznej.';
@@ -2672,6 +2678,17 @@ export function reloadWeapon(
 export function clearWeaponJam(characterId: string, weaponRowId: string): void {
   const payload: WeaponClearJamPayload = { characterId, weaponRowId };
   socket?.emit('weapon:clear-jam', payload, (ack: SocketAck<{ jammed: boolean }>) => {
+    noteAttackAck(ack);
+  });
+}
+
+/**
+ * Włącznik noktowizora broni w rękach (zlecenie MG z 29.11.2026) — za darmo.
+ * Noktowizję na mapie i zerowanie kar przy ataku liczy serwer.
+ */
+export function setWeaponNightSight(characterId: string, weaponRowId: string, on: boolean): void {
+  const payload: WeaponNightSightPayload = { characterId, weaponRowId, on };
+  socket?.emit('weapon:night-sight', payload, (ack: SocketAck<{ on: boolean }>) => {
     noteAttackAck(ack);
   });
 }

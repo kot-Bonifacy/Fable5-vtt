@@ -343,6 +343,12 @@ export function cpredTakeRows(
     }
 
     rows.splice(index, 1);
+    // Broń oddana z ręki ląduje u odbiorcy z wyłączonym noktowizorem — jak latarka.
+    if (ref.list === 'weapons' && (row as CpredWeaponRow).nightSightOn) {
+      const { nightSightOn: _on, ...rest } = row as CpredWeaponRow;
+      taken.push({ list: ref.list, row: rest, view: cpredItemView(ref.list, rest) });
+      continue;
+    }
     taken.push({ list: ref.list, row, view: cpredItemView(ref.list, row) });
   }
   return { ok: true, taken };
