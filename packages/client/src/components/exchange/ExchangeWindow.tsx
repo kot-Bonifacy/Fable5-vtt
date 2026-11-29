@@ -232,7 +232,7 @@ function ExchangeWindowBody({ win }: { win: ExchangeWindowState }) {
   return (
     <section
       ref={placement.ref}
-      className={`inventory-window exchange-window${wide ? ' exchange-window--wide' : ''}`}
+      className={`inventory-window exchange-window${wide ? ' exchange-window--wide' : ''}${kind ? ` exchange-window--pane exchange-window--${kind}` : ''}`}
       style={placement.style}
       aria-label="Wymiana"
       data-exchange-mode={kind ?? 'none'}

@@ -381,197 +381,202 @@ export function MerchantPane({ anchorId, merchantId }: { anchorId: string; merch
           {MERCHANT_CLOSED_LABELS[closed]} — półkę widać, kupić się nie da.
         </InlineNotice>
       )}
-      <div ref={columnsRef} className="exchange-columns exchange-columns--three">
-        <div
-          className={`trade-column trade-inventory${hoverZone === 'inventory' && drag?.source.from === 'sell' ? ' trade-zone--hover' : ''}`}
-          data-exchange-drop="inventory"
-        >
-          <p className="trade-column-title">Mój ekwipunek — {anchor?.name}</p>
-          <ItemGrid
-            tiles={inventoryTiles}
-            selection={inventorySelection}
-            label="Mój ekwipunek"
-            hint="Dwuklik albo przeciągnięcie kładzie w polu sprzedaży · Ctrl/Shift+klik — kilka"
-            action={{
-              label: 'Sprzedaj →',
-              title: 'Połóż zaznaczone w polu sprzedaży',
-              disabled: busy,
-              run: sellItems,
-            }}
-            drag={grab('inventory')}
-            onInspect={setInspected}
-            minRows={3}
-          />
-          <div className="inventory-money">
-            <span className="inventory-row-name">Gotówka</span>
-            <span className="inventory-row-detail">{formatEd(wallet)}</span>
-          </div>
-        </div>
-
-        <div className="trade-column">
+      {/* 29.11.2026 (zgłoszenie graczy): kolumny wypełniają widoczną wysokość
+          okna i każda siatka przewija się sama; salon i warsztat leżą niżej
+          w tym samym przewijanym obszarze, a stopka z „Zapłać” — poza nim. */}
+      <div className="exchange-scroll">
+        <div ref={columnsRef} className="exchange-columns exchange-columns--three">
           <div
-            className={`trade-zone trade-zone--mine${hoverZone === 'sell' && drag?.source.from === 'inventory' ? ' trade-zone--hover' : ''}`}
-            data-exchange-drop="sell"
+            className={`trade-column trade-inventory${hoverZone === 'inventory' && drag?.source.from === 'sell' ? ' trade-zone--hover' : ''}`}
+            data-exchange-drop="inventory"
           >
-            <p className="trade-column-title">Sprzedaję</p>
+            <p className="trade-column-title">Mój ekwipunek — {anchor?.name}</p>
             <ItemGrid
-              tiles={sellTiles}
-              selection={sellSelection}
-              label="Sprzedaję"
-              emptyText={
-                view.buyBackPct > 0
-                  ? `Handlarz skupuje za ${view.buyBackPct}% ceny katalogowej.`
-                  : 'Ten handlarz nic nie skupuje.'
-              }
-              hint="Dwuklik albo przeciągnięcie z powrotem zdejmuje"
+              tiles={inventoryTiles}
+              selection={inventorySelection}
+              label="Mój ekwipunek"
+              hint="Dwuklik albo przeciągnięcie kładzie w polu sprzedaży · Ctrl/Shift+klik — kilka"
               action={{
-                label: '← Nie sprzedawaj',
-                title: 'Zdejmij zaznaczone z pola sprzedaży',
+                label: 'Sprzedaj →',
+                title: 'Połóż zaznaczone w polu sprzedaży',
                 disabled: busy,
-                run: unsell,
+                run: sellItems,
               }}
-              qty={{
-                label: (t) => `Ile sztuk sprzedajesz: ${t.name}`,
-                value: (t) => String(selling[t.key] ?? ''),
-                min: 0,
-                show: (t) => t.stackable === true,
-                onChange: (t, raw) => {
-                  const item = myByKey.get(t.key);
-                  if (item) setSellQty(item, raw);
-                },
-              }}
-              drag={grab('sell')}
+              drag={grab('inventory')}
               onInspect={setInspected}
-              minRows={1}
+              minRows={3}
             />
+            <div className="inventory-money">
+              <span className="inventory-row-name">Gotówka</span>
+              <span className="inventory-row-detail">{formatEd(wallet)}</span>
+            </div>
           </div>
-          <div
-            className={`trade-zone trade-zone--mine${hoverZone === 'basket' && drag?.source.from === 'shelf' ? ' trade-zone--hover' : ''}`}
-            data-exchange-drop="basket"
-          >
-            <p className="trade-column-title">Kupuję</p>
-            <ItemGrid
-              tiles={basketTiles}
-              selection={basketSelection}
-              label="Kupuję"
-              emptyText="Przeciągnij tu towar z półki."
-              hint="Dwuklik albo przeciągnięcie z powrotem odkłada na półkę"
-              action={{
-                label: 'Odłóż →',
-                title: 'Odłóż zaznaczone na półkę',
-                disabled: busy,
-                run: unbuy,
-              }}
-              qty={{
-                label: (t) => `Ile sztuk kupujesz: ${t.name}`,
-                value: (t) => String(basket[t.key] ?? ''),
-                min: 0,
-                show: (t) => t.stackable === true,
-                onChange: (t, raw) => {
-                  const row = rowByKey.get(t.key);
-                  if (row) setBasketQty(row, raw);
-                },
-              }}
-              drag={grab('basket')}
-              onInspect={setInspected}
-              minRows={1}
-            />
-          </div>
-        </div>
 
-        <div
-          className={`trade-zone${hoverZone === 'shelf' && drag?.source.from === 'basket' ? ' trade-zone--hover' : ''}`}
-          data-exchange-drop="shelf"
-        >
-          <p className="trade-column-title">Towar: {view.name}</p>
-          {view.assortment && (
-            <p
-              className="inventory-hint"
-              title="Poziomy dostępności, do których handlarz prowadzi kategorie"
+          <div className="trade-column">
+            <div
+              className={`trade-zone trade-zone--mine${hoverZone === 'sell' && drag?.source.from === 'inventory' ? ' trade-zone--hover' : ''}`}
+              data-exchange-drop="sell"
             >
-              Asortyment: {cpredAssortmentSummary(view.assortment)}
-            </p>
-          )}
-          {shelf.length > SHELF_SEARCH_FROM && (
-            <input
-              type="search"
-              className="trade-shelf-search"
-              placeholder="Szukaj na półce…"
-              aria-label="Szukaj na półce"
-              value={shelfQuery}
-              onChange={(e) => setShelfQuery(e.target.value)}
+              <p className="trade-column-title">Sprzedaję</p>
+              <ItemGrid
+                tiles={sellTiles}
+                selection={sellSelection}
+                label="Sprzedaję"
+                emptyText={
+                  view.buyBackPct > 0
+                    ? `Handlarz skupuje za ${view.buyBackPct}% ceny katalogowej.`
+                    : 'Ten handlarz nic nie skupuje.'
+                }
+                hint="Dwuklik albo przeciągnięcie z powrotem zdejmuje"
+                action={{
+                  label: '← Nie sprzedawaj',
+                  title: 'Zdejmij zaznaczone z pola sprzedaży',
+                  disabled: busy,
+                  run: unsell,
+                }}
+                qty={{
+                  label: (t) => `Ile sztuk sprzedajesz: ${t.name}`,
+                  value: (t) => String(selling[t.key] ?? ''),
+                  min: 0,
+                  show: (t) => t.stackable === true,
+                  onChange: (t, raw) => {
+                    const item = myByKey.get(t.key);
+                    if (item) setSellQty(item, raw);
+                  },
+                }}
+                drag={grab('sell')}
+                onInspect={setInspected}
+                minRows={1}
+              />
+            </div>
+            <div
+              className={`trade-zone trade-zone--mine${hoverZone === 'basket' && drag?.source.from === 'shelf' ? ' trade-zone--hover' : ''}`}
+              data-exchange-drop="basket"
+            >
+              <p className="trade-column-title">Kupuję</p>
+              <ItemGrid
+                tiles={basketTiles}
+                selection={basketSelection}
+                label="Kupuję"
+                emptyText="Przeciągnij tu towar z półki."
+                hint="Dwuklik albo przeciągnięcie z powrotem odkłada na półkę"
+                action={{
+                  label: 'Odłóż →',
+                  title: 'Odłóż zaznaczone na półkę',
+                  disabled: busy,
+                  run: unbuy,
+                }}
+                qty={{
+                  label: (t) => `Ile sztuk kupujesz: ${t.name}`,
+                  value: (t) => String(basket[t.key] ?? ''),
+                  min: 0,
+                  show: (t) => t.stackable === true,
+                  onChange: (t, raw) => {
+                    const row = rowByKey.get(t.key);
+                    if (row) setBasketQty(row, raw);
+                  },
+                }}
+                drag={grab('basket')}
+                onInspect={setInspected}
+                minRows={1}
+              />
+            </div>
+          </div>
+
+          <div
+            className={`trade-zone${hoverZone === 'shelf' && drag?.source.from === 'basket' ? ' trade-zone--hover' : ''}`}
+            data-exchange-drop="shelf"
+          >
+            <p className="trade-column-title">Towar: {view.name}</p>
+            {view.assortment && (
+              <p
+                className="inventory-hint"
+                title="Poziomy dostępności, do których handlarz prowadzi kategorie"
+              >
+                Asortyment: {cpredAssortmentSummary(view.assortment)}
+              </p>
+            )}
+            {shelf.length > SHELF_SEARCH_FROM && (
+              <input
+                type="search"
+                className="trade-shelf-search"
+                placeholder="Szukaj na półce…"
+                aria-label="Szukaj na półce"
+                value={shelfQuery}
+                onChange={(e) => setShelfQuery(e.target.value)}
+              />
+            )}
+            <ItemGrid
+              tiles={shelfTiles}
+              selection={shelfSelection}
+              label={`Towar: ${view.name}`}
+              emptyText={needle === '' ? 'Półka jest pusta.' : 'Nic nie pasuje do szukanego.'}
+              hint="Dwuklik albo przeciągnięcie wkłada do koszyka · Ctrl/Shift+klik — kilka"
+              action={{
+                label: '← Do koszyka',
+                title: 'Włóż zaznaczone do koszyka',
+                disabled: busy,
+                run: buyRows,
+              }}
+              drag={grab('shelf')}
+              onInspect={setInspected}
+              minRows={3}
             />
-          )}
-          <ItemGrid
-            tiles={shelfTiles}
-            selection={shelfSelection}
-            label={`Towar: ${view.name}`}
-            emptyText={needle === '' ? 'Półka jest pusta.' : 'Nic nie pasuje do szukanego.'}
-            hint="Dwuklik albo przeciągnięcie wkłada do koszyka · Ctrl/Shift+klik — kilka"
-            action={{
-              label: '← Do koszyka',
-              title: 'Włóż zaznaczone do koszyka',
-              disabled: busy,
-              run: buyRows,
-            }}
-            drag={grab('shelf')}
-            onInspect={setInspected}
-            minRows={3}
-          />
-          <div className="inventory-money">
-            <span className="inventory-row-name">Kasa handlarza</span>
-            <span className="inventory-row-detail">
-              {view.cash === null ? 'bez dna' : formatEd(view.cash)}
-            </span>
+            <div className="inventory-money">
+              <span className="inventory-row-name">Kasa handlarza</span>
+              <span className="inventory-row-detail">
+                {view.cash === null ? 'bez dna' : formatEd(view.cash)}
+              </span>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Etap 67: salon — auta z zakresu „Pojazdy”. Pojazd nie jest wierszem
+        {/* Etap 67: salon — auta z zakresu „Pojazdy”. Pojazd nie jest wierszem
           karty, więc nie idzie przez koszyk: każde ma własne „Kup” (`vehicle:buy`). */}
-      {(view.vehicles ?? []).length > 0 && (
-        <section className="trade-salon" aria-label="Salon — auta">
-          <p className="trade-column-title">Salon — auta ({view.vehicles!.length})</p>
-          <ul className="vehicle-offers">
-            {view.vehicles!.map((offer) => (
-              <VehicleOffer
-                key={offer.entryId}
-                characterId={anchorId}
-                entryId={offer.entryId}
-                name={offer.name}
-                art={offer.art}
-                detail={offer.detail}
-                listed={offer.price}
-                merchantId={merchantId}
-                blockedHint={
-                  inCombat
-                    ? COMBAT_LOCKED_HINT
-                    : closed
-                      ? `${MERCHANT_CLOSED_LABELS[closed]} — kupić się nie da.`
-                      : null
-                }
-              />
-            ))}
-          </ul>
-        </section>
-      )}
+        {(view.vehicles ?? []).length > 0 && (
+          <section className="trade-salon" aria-label="Salon — auta">
+            <p className="trade-column-title">Salon — auta ({view.vehicles!.length})</p>
+            <ul className="vehicle-offers">
+              {view.vehicles!.map((offer) => (
+                <VehicleOffer
+                  key={offer.entryId}
+                  characterId={anchorId}
+                  entryId={offer.entryId}
+                  name={offer.name}
+                  art={offer.art}
+                  detail={offer.detail}
+                  listed={offer.price}
+                  merchantId={merchantId}
+                  blockedHint={
+                    inCombat
+                      ? COMBAT_LOCKED_HINT
+                      : closed
+                        ? `${MERCHANT_CLOSED_LABELS[closed]} — kupić się nie da.`
+                        : null
+                  }
+                />
+              ))}
+            </ul>
+          </section>
+        )}
 
-      {/* Etap 68: warsztat — ulepszenia do auta gracza i naprawa (`vehicle:upgrade-buy`,
+        {/* Etap 68: warsztat — ulepszenia do auta gracza i naprawa (`vehicle:upgrade-buy`,
           `vehicle:repair`), u handlarza z kategorią „Ulepszenia pojazdów”. */}
-      <MerchantWorkshop
-        characterId={anchorId}
-        merchantId={merchantId}
-        offers={view.vehicleUpgrades ?? []}
-        repairs={view.repairsVehicles === true}
-        priceMul={view.priceMul}
-        blockedHint={
-          inCombat
-            ? COMBAT_LOCKED_HINT
-            : closed
-              ? `${MERCHANT_CLOSED_LABELS[closed]} — warsztat nie pracuje.`
-              : null
-        }
-      />
+        <MerchantWorkshop
+          characterId={anchorId}
+          merchantId={merchantId}
+          offers={view.vehicleUpgrades ?? []}
+          repairs={view.repairsVehicles === true}
+          priceMul={view.priceMul}
+          blockedHint={
+            inCombat
+              ? COMBAT_LOCKED_HINT
+              : closed
+                ? `${MERCHANT_CLOSED_LABELS[closed]} — warsztat nie pracuje.`
+                : null
+          }
+        />
+      </div>
 
       <div className="trade-footer">
         <CounterHaggle

@@ -441,6 +441,88 @@
   }
 }
 
+/* 29.11.2026 (zgłoszenie graczy: 20 rzeczy w koszyku sklepu): okno z wybraną
+   drugą stroną nie rośnie razem z siatkami. Kolumny dzielą wysokość okna,
+   każda siatka kafli przewija się sama, a stopka zostaje na dole okna. */
+.exchange-window--pane .inventory-window-body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.exchange-window--pane .exchange-columns {
+  flex: 1 1 auto;
+  min-height: 18rem;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.exchange-window--pane .exchange-columns > * {
+  min-height: 0;
+}
+
+/* W kolumnie i w polu ustępują tylko siatka i pole zagnieżdżone (środek
+   sklepu i handlu: „Sprzedaję” nad „Kupuję”); podpisy, gotówka i pasek pod
+   siatką zostają w całości. */
+.exchange-window--pane :is(.trade-column, .trade-zone) > :is(.item-grid-wrap, .trade-zone) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.exchange-window--pane :is(.trade-column, .trade-zone) > .trade-zone {
+  min-height: 7rem;
+}
+
+.exchange-window--pane :is(.trade-column, .trade-zone) > :not(.item-grid-wrap, .trade-zone),
+.exchange-window--pane .item-grid-strip {
+  flex-shrink: 0;
+}
+
+.exchange-window--pane .item-grid-frame {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Sklep ma pod kolumnami salon i warsztat (razem ponad 1000 px), więc okno ma
+   stałą wysokość, a kolumny, salon i warsztat leżą we własnym przewijanym
+   obszarze. Kolumny zajmują w nim całą widoczną wysokość — salon i warsztat
+   są niżej — a stopka z „Zapłać” stoi poza nim i nie ucieka. */
+.exchange-window--merchant {
+  height: min(78vh, 760px);
+}
+
+.exchange-scroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+  overflow-y: auto;
+  container-type: size;
+}
+
+.exchange-scroll > .exchange-columns {
+  flex: none;
+  height: max(100cqh, 18rem);
+}
+
+/* Wąsko kolumny stoją jedna pod drugą — wtedy przewija się całość, a siatka
+   ma tylko sufit, żeby długa półka nie zepchnęła reszty o kilka ekranów. */
+@media (width <= 720px) {
+  .exchange-window--pane .exchange-columns {
+    grid-template-rows: none;
+  }
+
+  .exchange-scroll > .exchange-columns {
+    height: auto;
+  }
+
+  .exchange-window--pane .item-grid-frame {
+    max-height: 20rem;
+  }
+}
+
 /* Cena przy wierszu: odkup u mnie, cena na półce, suma w polu. */
 .exchange-price {
   flex: none;
