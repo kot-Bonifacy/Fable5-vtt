@@ -987,6 +987,8 @@ describe('25.11: „Sklep Piotrówny” — Technik R10 z Twórcą, sklep z bron
     const piotrowna = sheetOf('Piotrówna');
     expect(piotrowna.roleId).toBe('tech');
     expect(piotrowna.fabrication).toEqual({ upgrade: 10, repair: 6, fabricate: 2, invent: 2 });
+    // 29.11: Piotrówna przyjmuje naprawy („🔧 Naprawa…”) od startu sceny.
+    expect(piotrowna.repairService).toBe(true);
     expect(sheetOf('Gwint').fabrication).toEqual({ repair: 2, upgrade: 2 });
 
     const piotrownaToken = tokens.find((token) => token.name === 'Piotrówna')!;

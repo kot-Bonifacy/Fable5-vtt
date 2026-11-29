@@ -9,6 +9,10 @@ import type {
   ClinicOfferResult,
   ClinicTreatPayload,
   ClinicTreatResult,
+  RepairShopOfferPayload,
+  RepairShopOfferResult,
+  RepairShopRepairPayload,
+  RepairShopRepairResult,
   NetForgetSceneResult,
   AiAskPayload,
   AiChunkBroadcast,
@@ -5872,6 +5876,46 @@ export function deleteCompendiumEntry(id: string): Promise<SocketAck> {
     }
     socket.emit('compendium:delete', { id }, (ack: SocketAck) => resolve(ack));
   });
+}
+
+/* ------------------------------------------------------------------ *
+ * 29.11: płatna naprawa u technika-NPC-a (`repairshop:*`)
+ * ------------------------------------------------------------------ */
+
+/** Co ten technik naprawi tej postaci i za ile — liczy serwer z karty i aut klienta. */
+export const repairShopOffer = (payload: RepairShopOfferPayload) =>
+  emitSceneAck<RepairShopOfferResult>('repairshop:offer', payload);
+
+/** „Zapłać i napraw”: gotówka schodzi z góry, Testy rzuca serwer z karty technika. */
+export const repairShopRepair = (payload: RepairShopRepairPayload) =>
+  emitSceneAck<RepairShopRepairResult>('repairshop:repair', payload);
+
+export function repairShopErrorText(code: string): string {
+  if (code === 'COMBAT_LOCKED') return COMBAT_LOCKED_TEXT;
+  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
+  switch (code) {
+    case 'REPAIR_SHOP_CLOSED':
+      return 'Ta osoba teraz nie przyjmuje napraw.';
+    case 'REPAIR_SHOP_NOT_ON_SCENE':
+      return 'Klient musi być na tej samej scenie co technik.';
+    case 'REPAIR_SHOP_OUT_OF_REACH':
+      return 'Za daleko — podejdź do technika, na wyciągnięcie ręki.';
+    case 'REPAIR_SHOP_BUSY':
+      return 'To zlecenie właśnie trwa — poczekaj na wynik.';
+    case 'QUOTE_CHANGED':
+      return 'Rachunek zmienił się, zanim zapłaciłeś — sprawdź nową cenę i zapłać jeszcze raz.';
+    case 'NOT_ENOUGH_EDDIES':
+      return 'Za mało eurodolców — technik nie naprawia na kredyt.';
+    case 'NOTHING_SELECTED':
+      return 'Zaznacz co najmniej jedną rzecz do naprawy.';
+    case 'UNKNOWN_REPAIR_ITEM':
+      return 'Tej rzeczy już nie ma w ofercie — otwórz okno jeszcze raz.';
+    case 'CHARACTER_NOT_FOUND':
+    case 'TOKEN_NOT_FOUND':
+      return 'Nie ma tu takiej postaci.';
+    default:
+      return rollAckErrorText(code);
+  }
 }
 
 /* ------------------------------------------------------------------ *

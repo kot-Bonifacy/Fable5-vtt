@@ -49,6 +49,7 @@
       "system": {
         "roleId": "tech",
         "roleRank": 10,
+        "repairService": true,
         "fabrication": {
           "upgrade": 10,
           "repair": 6,
@@ -1445,7 +1446,7 @@
       "x": 17.5,
       "y": 12.5,
       "icon": "💰",
-      "text": "HANDEL — sklep „U Piotra — broń i tuning”\n\nPrawy klik w Piotrównę → „🤝 Wymiana…” (trzeba stać przy ladzie: 2 m). Asortyment z kompendium:\n• Broń, Dodatki do broni, Pancerz i Sprzęt — do sprzętu wojskowego (3).\n• Pojazdy (3) — przerabiane auta z dziupli, bez superaut.\n• Ulepszenia pojazdów — aż po czarny rynek (4) i naprawa auta — warsztat w tym samym oknie. Auto nie musi stać przy ladzie.\n\nSkup 50% katalogu w tych samych kategoriach. Kasa nie jest bez dna: Piotrówna ma 6000 ed przy sobie, utarg leży w kasetce pod ladą. Sklep działa też Między sesjami.\n\nTarg: Piotrówna ma Handel 7 — Fixer drużyny ma tu trudno. Sprzęt Militechu „z dziupli” to dobre miejsce na upust za przysługę zamiast ed."
+      "text": "HANDEL — sklep „U Piotra — broń i tuning”\n\nPrawy klik w Piotrównę → „🤝 Wymiana…” (trzeba stać przy ladzie: 2 m). Asortyment z kompendium:\n• Broń, Dodatki do broni, Pancerz i Sprzęt — do sprzętu wojskowego (3).\n• Pojazdy (3) — przerabiane auta z dziupli, bez superaut.\n• Ulepszenia pojazdów — aż po czarny rynek (4) i naprawa auta — warsztat w tym samym oknie. Auto nie musi stać przy ladzie.\n\nNaprawa na zlecenie: prawy klik w Piotrównę → „🔧 Naprawa…”. Starty pancerz i tarcza za połowę ceny katalogowej, auto jak w warsztacie. Płatne z góry, Testy rzuca serwer z jej karty i poprawia do skutku (po 5 porażkach zwrot), a czas pracy wpada na karty rzutu jako propozycja zegara dla MG.\n\nSkup 50% katalogu w tych samych kategoriach. Kasa nie jest bez dna: Piotrówna ma 6000 ed przy sobie, utarg leży w kasetce pod ladą. Sklep działa też Między sesjami.\n\nTarg: Piotrówna ma Handel 7 — Fixer drużyny ma tu trudno. Sprzęt Militechu „z dziupli” to dobre miejsce na upust za przysługę zamiast ed."
     },
     {
       "x": 19.5,

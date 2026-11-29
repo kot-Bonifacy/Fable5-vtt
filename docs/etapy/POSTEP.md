@@ -91,6 +91,8 @@ Kolec na stole, depozyt broni, bez Sieci) i plan testów leczenia (30 kroków) w
 figurze → „🩺 Leczenie…” → zabiegi z PT do odznaczenia i nocleg, cena = próg najwyższego PT (s. 225),
 zapłata z góry bez zwrotów, Testy rzuca serwer z karty lekarza. **Następne: 66h3** — stałe E2E
 `49-leczenie/t66h-*` wg macierzy w pliku etapu (wzór przebiegu: `99-klinika/leczenie.spec.ts`).
+Bliźniak kliniki od 29.11: **płatna naprawa u technika-NPC-a** (`repairService`, „🔧 Naprawa…”,
+Piotrówna przyjmuje; umowa na górze `ekwipunek`), niewdrożona.
 
 **Tablica nowego MG i zgłoszenia (etap 74) — ✅ 26.11, niewdrożone** (dwie migracje). Zgłoszenia
 czyta administrator w panelu; plik `etap-74-tablica-zgloszenia.md`.
@@ -127,7 +129,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (28.11: `shared` 3356, serwer 1936,
+- Liczby testów — w notatce ostatniej sesji niżej (29.11: `shared` 3366, serwer 1942,
   klient 546). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
@@ -172,6 +174,32 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
+### Sesja 29.11 — płatna naprawa u technika-NPC-a (Piotrówna)
+
+**Zrobione (bez migracji; niewdrożone):** zlecenie MG — naprawa rzeczy u technika „podobnie jak
+leczenie u medyka”. Podręcznik ceny usługi nie zna (tylko PT i czas, s. 140 i s. 147), więc
+decyzje MG z 29.11: pancerz za **połowę ceny katalogowej**, auto ceną warsztatu (50 ed/PUK),
+technik **poprawia do skutku** (porażka = połowa czasu i próba od nowa; po 5 porażkach zwrot —
+rozstrzygnięcie bez pytania), czas to **propozycje zegara dla MG** na kartach rzutu, w oknie
+także **auta postaci**. Zasada domowa na górze `decyzje-i-uproszczenia.md`, umowa na górze
+`ekwipunek`, pomysł (Ulepszanie u NPC-a, Gwint) w `POMYSLY.md`.
+
+- **`shared`:** `systems/cpred/repairshop.ts` (`cpredRepairShopOffer`, `cpredRepairShopBill`,
+  `cpredRepairShopArmorPrice`), pole karty `repairService`, wzorzec `system.repairService`,
+  rodzaj księgi `repair` („Naprawa”), `TokenView.repairShop`.
+- **Serwer:** `realtime/repairshop.ts` (`repairshop:offer`, `repairshop:repair`) — zasięg ramienia,
+  zapłata z góry, każda rzecz Testem `performCharacterRoll` kontem MG z żądaniem `repair`
+  (ten sam planer i `settleWork` co kubek Technika drużyny), zwrot po 5 porażkach.
+- **Klient:** „🔧 Naprawa…” w menu figury, `RepairShopWindow.tsx`, panel „Naprawy” z „Przyjmuje
+  naprawy” na karcie NPC-a u MG. Piotrówna we wzorcu przyjmuje; notatka MG „Handel” o tym mówi.
+- Testy: `shared` `repairshop.test.ts` (9), serwer `repairshop.test.ts` (6: oferta, odmowy,
+  porażka + sukces z zegarem 180/360/180, zwrot po 5 porażkach, wyłączenie), izolacja kampanii
+  i wzorzec. Całość: `shared` 3366, serwer 1942, klient 546; `tsc` i ESLint czyste.
+  Oględziny `99-naprawa/naprawa.spec.ts` (instancja E2E od `po-T6`), 3/3: **Iskra w Firefoksie**
+  przy ladzie — menu „🔧 Naprawa…”, lekka kurtka 500 ed (cennik kampanii ×10, katalog 1000),
+  OB 6/11 → 11/11; **MG w Chromium** — karta „Naprawa: … 29 > PT 17” z „Przesuń zegar o 1 dzień”,
+  rachunek, przełącznik na karcie; po wyłączeniu menu bez pozycji.
+
 ### Sesja 28.11 (piąta) — piesi i dym na jezdni pościgu zostają w tyle
 
 **Zrobione (bez migracji; niewdrożone):** zlecenie MG — figury na jezdni jechały na ekranie razem
@@ -196,27 +224,3 @@ zatrzymane auta. Umowa na górze `mapa`.
   dostaje dwa wiersze. Stan sceny przywrócony ręką w `dev.db`, MG z powrotem w „Test1”. Walki
   w przeglądarce nie oglądano (pokrywa ją test serwera). Nowa zaległość (podpowiedź „Droga jedzie”)
   i pomysł (potrącenie pieszego).
-
-### Sesja 28.11 (czwarta) — płatne leczenie u lekarza-NPC-a (66h2)
-
-**Zrobione (bez migracji; niewdrożone):** podetap 66h2 wg decyzji MG z 28.11 i trzech nowych
-(gracz odznacza pozycje pakietu, płaci tylko pacjent, nocleg w tym samym oknie). Szczegóły
-w pliku etapu („66h2 — co powstało”), umowa na górze `ekwipunek`.
-
-- **`shared`:** `systems/cpred/clinic.ts` — cennik s. 225 (PT 17+ / 15 / 13 / niżej → 1000 / 500 /
-  100 / 50 ed), nocleg 100 ed, `cpredClinicOffer` (Ustabilizowanie + Rany gałęzią, którą lekarz zna
-  najlepiej), `cpredClinicBill`; pole karty `medicalService`, wzorzec `system.medicalService`,
-  wpis księgi `medical` („Leczenie”), `TokenView.clinic`.
-- **Serwer:** `realtime/clinic.ts` (`clinic:offer`, `clinic:treat`): zasięg ramienia, brak ed —
-  odmowa, zapłata przed Testami, Testy `performCharacterRoll` kontem MG z karty lekarza (nowa
-  opcja `clock` — jedna propozycja 4 h na wizytę), nocleg przez `performRestDay` (wyciągnięte
-  z `character:rest`). Macierz izolacji kampanii zna oba zdarzenia.
-- **Klient:** „🩺 Leczenie…” w menu figury (gracz poza walką i MG), `ClinicWindow.tsx`, panel
-  „Leczenie” z „Przyjmuje pacjentów” na karcie NPC-a u MG. Doktor Wróbel we wzorcu przyjmuje.
-- Testy: `shared` `clinic.test.ts` (14) i wzorzec, serwer `clinic.test.ts` (6, kości ze skryptu),
-  `scene-templates.test.ts`, `campaign-isolation.test.ts`. Oględziny `99-klinika/leczenie.spec.ts`
-  (instancja E2E od `po-T6`): **Iskra w Firefoksie** płaci 200 ed (Ustabilizowanie PT 13, żebra
-  Chirurgią PT 13, nocleg), MG w **Chromium** — karty rzutu Doktor, rachunek, „Noc w klinice”,
-  przełącznik na karcie; 3/3. Całość: `shared` 3354, serwer 1932 (5 w `net-cameras.test.ts`
-  migocze pod obciążeniem — osobno 3/3 zielone, zaległość z 28.11), klient 546; `tsc`, ESLint
-  i Prettier czyste na zmienionych plikach.

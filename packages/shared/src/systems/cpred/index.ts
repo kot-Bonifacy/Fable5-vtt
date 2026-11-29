@@ -73,6 +73,7 @@ export * from './backuplog.js';
 export * from './initiative.js';
 export * from './treatment.js';
 export * from './clinic.js';
+export * from './repairshop.js';
 export * from './recovery.js';
 export * from './advancement.js';
 export * from './readiness.js';

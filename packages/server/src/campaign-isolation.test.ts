@@ -890,6 +890,14 @@ const CASES: Record<string, Case> = {
     night: false,
     expectTotal: 100,
   })),
+  // naprawa u technika-NPC-a (29.11)
+  'repairshop:offer': foreign((a) => ({ techTokenId: a.tokenId, characterId: a.characterId })),
+  'repairshop:repair': foreign((a) => ({
+    techTokenId: a.tokenId,
+    characterId: a.characterId,
+    items: ['armor:a1'],
+    expectTotal: 25,
+  })),
   // surgery
   'cyberware:surgeons': own('lista Medyków kampanii gniazda'),
   'cyberware:request': foreign(

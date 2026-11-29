@@ -154,6 +154,11 @@ export interface TokenView {
    */
   clinic?: boolean;
   /**
+   * Figura przyjmuje naprawy (29.11) — publicznie, jak `clinic`: gracz ma
+   * w jej menu „🔧 Naprawa…”, a co i za ile mówi `repairshop:offer`.
+   */
+  repairShop?: boolean;
+  /**
    * Surowa kolumna `Token.sharedVision` dla edytora MG: `null` — samo (figura
    * gracza dzieli wzrok, figura MG nie), `true`/`false` — ręka MG. Prywatne.
    */

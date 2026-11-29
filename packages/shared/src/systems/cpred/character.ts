@@ -1282,6 +1282,13 @@ export interface CpredCharacterData {
    * znaczy nie. Liczy się tylko na karcie bez właściciela; przełącza MG.
    */
   medicalService?: boolean;
+  /**
+   * Płatna naprawa u tego NPC-a (29.11.2026) — technik przyjmuje zlecenia:
+   * gracz przy jego figurze płaci i dostaje zwykłą naprawę pancerza i aut
+   * Testem z tej karty (`repairshop.ts`, `repairshop:repair`). Brak pola
+   * znaczy nie. Liczy się tylko na karcie bez właściciela; przełącza MG.
+   */
+  repairService?: boolean;
   armor: CpredArmorRow[];
   gear: CpredGearRow[];
   cyberware: CpredCyberwareRow[];
@@ -2367,6 +2374,9 @@ function collectCharacterDataPatch(
   // Etap 66h2: tylko prawdziwa wartość logiczna; śmieć zostawia pole nietknięte.
   if ('medicalService' in input && typeof input.medicalService === 'boolean') {
     patch.medicalService = input.medicalService;
+  }
+  if ('repairService' in input && typeof input.repairService === 'boolean') {
+    patch.repairService = input.repairService;
   }
   if ('armor' in input) {
     const armor = validateRows<CpredArmorRow>(input.armor, 'armor', issues, (base, row) => {

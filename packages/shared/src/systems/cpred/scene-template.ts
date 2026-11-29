@@ -246,6 +246,11 @@ export interface CpredTemplateNpcExtras {
    * lekarz kliniki przyjmuje pacjentów od startu sceny (`clinic.ts`).
    */
   medicalService: boolean;
+  /**
+   * Płatna naprawa u tego NPC-a (`system.repairService: true`, 29.11) —
+   * technik przyjmuje zlecenia od startu sceny (`repairshop.ts`).
+   */
+  repairService: boolean;
 }
 
 const GEAR_NAME_MAX = 80;
@@ -296,6 +301,7 @@ export function readCpredTemplateNpcExtras(raw: unknown): CpredTemplateNpcExtras
           .filter((slot) => slot.length > 0)
       : [],
     medicalService: input.medicalService === true,
+    repairService: input.repairService === true,
   };
 }
 
@@ -344,6 +350,7 @@ export function cpredTemplateNpcFinish(
     ...(medicine ? { medicine, pharmaPicks: cpredLegacyPharmaPicks(medicine.pharma ?? 0) } : {}),
     ...(injuries.length > 0 ? { criticalInjuries: [...sheet.criticalInjuries, ...injuries] } : {}),
     ...(extras.medicalService ? { medicalService: true } : {}),
+    ...(extras.repairService ? { repairService: true } : {}),
   };
   // PW na końcu: maksimum liczy się z gotowej karty (statblok, pancerz bez wpływu).
   if (extras.hpCurrent === null) return finished;
@@ -896,6 +903,9 @@ export function cpredTemplateProblems(template: SceneTemplate): string[] {
     }
     if (raw.medicalService !== undefined && typeof raw.medicalService !== 'boolean') {
       problems.push(`figura ${figure.key ?? figure.name}: medicalService to nie tak / nie`);
+    }
+    if (raw.repairService !== undefined && typeof raw.repairService !== 'boolean') {
+      problems.push(`figura ${figure.key ?? figure.name}: repairService to nie tak / nie`);
     }
     if (raw.injuries !== undefined) {
       const where = `figura ${figure.key ?? figure.name}`;

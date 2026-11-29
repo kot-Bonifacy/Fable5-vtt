@@ -214,6 +214,7 @@ export function toTokenView(
   if (linked?.container) view.container = linked.container;
   // Płatne leczenie (66h2) jedzie do wszystkich: gracz otwiera je z menu figury.
   if (linked && !linked.container) view.clinic = linked.clinic;
+  if (linked && !linked.container) view.repairShop = linked.repairShop;
   // A link to a deleted/unreadable sheet falls back to the token's own HP.
   const hp: TokenHp | null = linked
     ? linked.container

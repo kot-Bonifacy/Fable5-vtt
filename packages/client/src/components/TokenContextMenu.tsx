@@ -63,6 +63,7 @@ import { askAboutFigureCard } from '../figure-cards.js';
 import { tokenErrorText } from '../mapErrors.js';
 import { useCharacterStore } from '../stores/characterStore.js';
 import { useClinicStore } from '../stores/clinicStore.js';
+import { useRepairShopStore } from '../stores/repairShopStore.js';
 import { useExchangeStore } from '../stores/exchangeStore.js';
 import { openExchangeAtToken } from './exchange/open.js';
 import { useCombatStore } from '../stores/combatStore.js';
@@ -1135,6 +1136,13 @@ export function TokenContextMenu({ menu, onClose }: { menu: TokenMenuState; onCl
     onClose();
   }
 
+  /** 29.11: okno płatnej naprawy u tej figury. */
+  function openRepairShop() {
+    if (!token) return;
+    useRepairShopStore.getState().open(token.id);
+    onClose();
+  }
+
   /** Etap 46a: jedno wejście do okna „Wymiana” — handel, łup, sklep, tryb MG. */
   function openExchange() {
     if (!token) return;
@@ -1198,6 +1206,11 @@ export function TokenContextMenu({ menu, onClose }: { menu: TokenMenuState; onCl
           {token.clinic === true && !own && !fightOn && (
             <button type="button" className="context-menu-item" onClick={openClinic}>
               🩺 Leczenie…
+            </button>
+          )}
+          {token.repairShop === true && !own && !fightOn && (
+            <button type="button" className="context-menu-item" onClick={openRepairShop}>
+              🔧 Naprawa…
             </button>
           )}
           {disarmable.map((zone) => (
@@ -1337,6 +1350,11 @@ export function TokenContextMenu({ menu, onClose }: { menu: TokenMenuState; onCl
         {token.clinic === true && (
           <button type="button" className="context-menu-item" onClick={openClinic}>
             🩺 Leczenie…
+          </button>
+        )}
+        {token.repairShop === true && (
+          <button type="button" className="context-menu-item" onClick={openRepairShop}>
+            🔧 Naprawa…
           </button>
         )}
         {!isContainer && (

@@ -4041,6 +4041,27 @@ function GearTab({ character, data, saveData }: TabProps & { character: Characte
           </div>
         </div>
       )}
+      {/* 29.11: karta NPC-a bywa technikiem warsztatu (płatna naprawa pancerza i aut). */}
+      {isGm && character.ownerId === null && !data.container && (
+        <div className="cp-panel cp-shop">
+          <div className="cp-field cp-field--notch cp-shop-head">
+            <span className="cp-label">Naprawy</span>
+            <label
+              className="cp-shop-toggle"
+              title="Gracz przy tej figurze otwiera „🔧 Naprawa…”: pancerz za połowę ceny, auto jak w warsztacie, płatne z góry; Testy rzuca serwer z tej karty i poprawia do skutku"
+            >
+              <input
+                type="checkbox"
+                checked={data.repairService === true}
+                onChange={(event) =>
+                  saveData({ repairService: event.target.checked }, 'repairService')
+                }
+              />
+              Przyjmuje naprawy
+            </label>
+          </div>
+        </div>
+      )}
       {/* 03.11.2026 (zlecenie MG, wzór z cRPG — Pillars, Divinity, BG3): na
           górze to, czego postać używa (ręce, pancerz na sobie, sprzęt
           w użyciu), pod spodem plecak. Rzecz przechodzi między sekcjami

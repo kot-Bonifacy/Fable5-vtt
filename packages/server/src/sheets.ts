@@ -39,6 +39,7 @@ import {
   CPRED_STAT_EFFECTS_MAX,
   cpredIsGearLightShape,
   cpredOffersMedicalService,
+  cpredOffersRepairService,
   cpredSetGearLight,
   cpredSheetLight,
   cpredExpireStatEffects,
@@ -205,6 +206,8 @@ export interface LinkedSheet {
    * w menu figury lekarza „🩺 Leczenie…”. Tylko karta bez właściciela.
    */
   clinic: boolean;
+  /** Płatna naprawa u tego NPC-a (29.11, `cpredOffersRepairService`) — jak `clinic`. */
+  repairShop: boolean;
 }
 
 /**
@@ -1734,6 +1737,9 @@ export function toLinkedSheet(character: Character, registry: SheetRegistry): Li
     clinic:
       character.ownerId === null &&
       cpredOffersMedicalService(parseCharacterData(character.data, registry)),
+    repairShop:
+      character.ownerId === null &&
+      cpredOffersRepairService(parseCharacterData(character.data, registry)),
   };
 }
 

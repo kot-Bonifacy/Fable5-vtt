@@ -9,6 +9,23 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Naprawa u technika-NPC-a za ed (29.11.2026, zlecenie i decyzje MG — zasada domowa)
+
+Podręcznik podaje PT i czas naprawy (s. 140 dla przedmiotów, s. 147 dla pojazdów), ale nie mówi,
+ile kosztuje oddanie rzeczy do naprawy komuś innemu. Cennik szpitala (s. 225) przy rzeczach daje
+absurdy (naprawa kurtki za 100 ed kosztowałaby 1000 ed). Decyzje MG z 29.11:
+
+- **Pancerz i tarcza: połowa ceny katalogowej sztuki**, bez względu na to, jak bardzo jest starta;
+  auto: cena warsztatu z etapu 68 (50 ed za brakujący PUK). Oba razy z „Cena %” sklepu technika,
+  jeśli ten ma sklep; bez targu.
+- **Fachowiec poprawia do skutku:** Test rzuca serwer z karty technika (jak u Technika drużyny),
+  oblany Test kosztuje połowę czasu i rusza od nowa (s. 140), cena się nie zmienia.
+  _Rozstrzygnięcie bez pytania:_ po 5 porażkach z rzędu technik się poddaje i oddaje pieniądze
+  za tę rzecz.
+- **Czas pracy to propozycje zegara dla MG** na każdej karcie rzutu (porażka — połowa, sukces —
+  całość), jak przy naprawie Technikiem drużyny. Rzecz wraca naprawiona od razu.
+- Broń, sprzęt i chrom nie mają w VTT stanu uszkodzenia, więc ich naprawy za ed nie ma.
+
 ## Śrut: wąski stożek do 25 m, PT z tabeli zasięgów (28.11.2026, zlecenie MG — zasada domowa)
 
 Podręcznik (s. 174): jeden atak REF + Broń długa + 1k10 przeciw **PT 13**, a przy sukcesie 3k6

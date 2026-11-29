@@ -1,5 +1,12 @@
 # Pomysły poza zakresem etapów
 
+**29.11.2026 (naprawa u technika) — Ulepszanie i Wytwarzanie za ed u NPC-a.** Piotrówna ma
+Ulepszanie 10, a gracz nie zleci jej przeróbki broni ani pancerza inaczej niż przez MG z karty
+(notatka sceny). Ta sama droga co `repairshop:repair`: oferta z `cpredTechUpgradesForTarget`
+przy rzeczach klienta, cena = surowce (`cpredUpgradeMaterialsCost`) + robocizna, Test
+`itemUpgrade` z karty technika kontem MG. Przy okazji Gwint („Sklep Piotrówny”) jako tańszy
+i słabszy warsztat — dziś tylko pole `repairService` na jego karcie. Wycena M.
+
 **28.11.2026 (pościg) — potrącenie pieszego i reszta rzeczy na jezdni.** Od 28.11 figura piesza
 i dym zostają w tyle z drogą (`driftRoadside`), a auto figurę przenika (decyzja MG). Gdyby MG
 chciał potrącenia: figura w torze cofania staje przed zderzakiem jak przeszkoda (`chaseObstacleSweep`

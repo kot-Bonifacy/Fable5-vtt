@@ -1,5 +1,29 @@
 # Dziennik sesji — archiwum
 
+### Sesja 28.11 (czwarta) — płatne leczenie u lekarza-NPC-a (66h2)
+
+**Zrobione (bez migracji; niewdrożone):** podetap 66h2 wg decyzji MG z 28.11 i trzech nowych
+(gracz odznacza pozycje pakietu, płaci tylko pacjent, nocleg w tym samym oknie). Szczegóły
+w pliku etapu („66h2 — co powstało”), umowa na górze `ekwipunek`.
+
+- **`shared`:** `systems/cpred/clinic.ts` — cennik s. 225 (PT 17+ / 15 / 13 / niżej → 1000 / 500 /
+  100 / 50 ed), nocleg 100 ed, `cpredClinicOffer` (Ustabilizowanie + Rany gałęzią, którą lekarz zna
+  najlepiej), `cpredClinicBill`; pole karty `medicalService`, wzorzec `system.medicalService`,
+  wpis księgi `medical` („Leczenie”), `TokenView.clinic`.
+- **Serwer:** `realtime/clinic.ts` (`clinic:offer`, `clinic:treat`): zasięg ramienia, brak ed —
+  odmowa, zapłata przed Testami, Testy `performCharacterRoll` kontem MG z karty lekarza (nowa
+  opcja `clock` — jedna propozycja 4 h na wizytę), nocleg przez `performRestDay` (wyciągnięte
+  z `character:rest`). Macierz izolacji kampanii zna oba zdarzenia.
+- **Klient:** „🩺 Leczenie…” w menu figury (gracz poza walką i MG), `ClinicWindow.tsx`, panel
+  „Leczenie” z „Przyjmuje pacjentów” na karcie NPC-a u MG. Doktor Wróbel we wzorcu przyjmuje.
+- Testy: `shared` `clinic.test.ts` (14) i wzorzec, serwer `clinic.test.ts` (6, kości ze skryptu),
+  `scene-templates.test.ts`, `campaign-isolation.test.ts`. Oględziny `99-klinika/leczenie.spec.ts`
+  (instancja E2E od `po-T6`): **Iskra w Firefoksie** płaci 200 ed (Ustabilizowanie PT 13, żebra
+  Chirurgią PT 13, nocleg), MG w **Chromium** — karty rzutu Doktor, rachunek, „Noc w klinice”,
+  przełącznik na karcie; 3/3. Całość: `shared` 3354, serwer 1932 (5 w `net-cameras.test.ts`
+  migocze pod obciążeniem — osobno 3/3 zielone, zaległość z 28.11), klient 546; `tsc`, ESLint
+  i Prettier czyste na zmienionych plikach.
+
 ### Sesja 28.11 (trzecia) — scena przykładowa „Klinika weterynaryjna” (66h1)
 
 **Zrobione (bez migracji; niewdrożone):** zlecenie MG — scena z mapy MG: klinika weterynaryjna,
