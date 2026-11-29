@@ -199,6 +199,8 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
 ikony w nagłówku „Postać” i w wierszu SP · RUCH · EMP; wybrał **osobny rządek trzech ikon tuż pod
 PANCERZ · RUCH · EMP**. Umowa na górze `atak` zaktualizowana.
 
+- **Uwaga MG po obejrzeniu:** ikony przyklejone do lewej zostawiały pusty pas — rozłożone na całą
+  szerokość (`justify-content: space-between`), pod PANCERZ, RUCH i EMP.
 - **Rozstrzygnięcia bez pytań (do słowa MG):** same ikony, bez ramek i napisów (nazwa i skutek
   w dymku); bieżący tryb ma pełny tusz i plamę jak skok czy skradanie, reszta przygaszona; klik
   wybiera tryb od razu, bez kręcenia w kółko (z termowizji do zwykłego jednym klikiem); rządek

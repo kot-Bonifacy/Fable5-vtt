@@ -793,9 +793,12 @@ body:has(.dice-cup--moved) .hud-foot {
 /* Własny rządek pod SP · RUCH · EMP (MG 29.11.2026): trzy ikony bez ramek
    i bez napisów — nazwę i skutek trybu mówi dymek. Bieżący tryb ma pełny tusz
    i tę samą plamę, co skok czy skradanie na pasku; pozostałe są przygaszone,
-   bo to wybór, a nie trzy akcje do wzięcia. */
+   bo to wybór, a nie trzy akcje do wzięcia. Ikony rozkładają się na całą
+   szerokość jak SP · RUCH · EMP nad nimi — przyklejone do lewej zostawiały
+   pusty pas (MG 29.11). */
 .hud-sight {
   display: flex;
+  justify-content: space-between;
   gap: 0.35rem;
 }
 
