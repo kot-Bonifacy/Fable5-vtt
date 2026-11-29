@@ -12,8 +12,10 @@ import { clickOnMap } from '../../fixtures/scene.ts';
  * z wbudowanym celownikiem noktowizyjnym. Stoi za dolną bramą, a MG stawia
  * Szerszenia 16 m przed nią (w zasięgu noktowizji). W lewej belce stoi kafel
  * „Wzrok” (29.11.2026, MG): zwykłe widzenie — Szerszenia nie widać, noktowizja
- * — widać i kafel świeci, klik znowu — zwykłe, Szerszeń znika (bez cyberoka
- * termowizji nie ma). Za darmo, także poza walką.
+ * — widać i kafel świeci, klik znowu — termowizja z tego samego celownika
+ * (druga decyzja MG z 29.11: co ma noktowizję, ma i termowizję), Szerszeń
+ * znika z mapy, a zostaje jego plama ciepła; klik — zwykłe. Za darmo, także
+ * poza walką.
  */
 
 const SCENE = 'Fabryka dronów';
@@ -122,7 +124,7 @@ test.describe.serial('t75 noktowizor broni w ręku @szybkie', () => {
     await expect(toggle(ola).locator('.hud-slot-label')).toHaveText('Wzrok: Zwykłe widzenie');
   });
 
-  test('noktowizja pokazuje Szerszenia i zapala kafel, klik wraca do zwykłego', async () => {
+  test('noktowizja pokazuje Szerszenia, termowizja jego plamę, a klik wraca do zwykłego', async () => {
     await toggle(ola).click();
     await expect.poll(() => seesToken(ola, hornet)).toBe(true);
     await expect(toggle(ola)).toHaveClass(/hud-slot--armed/);
@@ -134,8 +136,19 @@ test.describe.serial('t75 noktowizor broni w ręku @szybkie', () => {
       path: test.info().outputPath('noktowizor-wlaczony.png'),
     });
 
-    // Bez cyberoka termowizji nie ma — następny klik to zwykłe widzenie.
+    // Ten sam celownik daje termowizję: Szerszenia nie widać, jest jego plama ciepła.
+    const blipCount = async (actor: Actor) =>
+      ((await actor.store<{ blips: unknown[] } | null>('thermal'))?.blips ?? []).length;
     await toggle(ola).click();
+    await expect(toggle(ola).locator('.hud-slot-label')).toHaveText('Wzrok: Termowizja');
+    await expect(toggle(ola)).toHaveClass(/hud-slot--armed/);
+    await expect.poll(() => seesToken(ola, hornet)).toBe(false);
+    await expect.poll(() => blipCount(ola), { message: 'plama Szerszenia' }).toBeGreaterThan(0);
+    expect(await nightOf(ola)).toBe(false);
+
+    // Następny klik to zwykłe widzenie.
+    await toggle(ola).click();
+    await expect.poll(() => blipCount(ola)).toBe(0);
     await expect.poll(() => seesToken(ola, hornet)).toBe(false);
     await expect(toggle(ola)).not.toHaveClass(/hud-slot--armed/);
     await expect(toggle(ola).locator('.hud-slot-label')).toHaveText('Wzrok: Zwykłe widzenie');

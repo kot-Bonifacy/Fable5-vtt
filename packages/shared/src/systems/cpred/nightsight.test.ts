@@ -21,8 +21,8 @@ import {
 
 /**
  * Tryb wzroku i noktowizor broni w ręku (zlecenia MG z 29.11.2026): kafel
- * „Wzrok” przełącza zwykłe / noktowizję / termowizję, noktowizor działa tylko
- * w rękach, a z planera ataku — zerowanie kar za ciemność (testy przy
+ * „Wzrok” przełącza zwykłe / noktowizję / termowizję, noktowizor daje oba
+ * tryby i działa tylko w rękach, a z planera ataku — zerowanie kar za ciemność (testy przy
  * `attacks.test.ts` › „dodatki do broni”).
  */
 
@@ -77,9 +77,9 @@ describe('tryby wzroku', () => {
     expect(cpredStoredVisionMode({ visionMode: 'thermal' })).toBe('thermal');
   });
 
-  it('dostępne: zwykłe zawsze, noktowizja z chromu albo broni, termowizja z chromu', () => {
+  it('dostępne: zwykłe zawsze, noktowizja i termowizja z chromu albo broni', () => {
     expect(cpredVisionModesAvailable({}, false)).toEqual(['normal']);
-    expect(cpredVisionModesAvailable({}, true)).toEqual(['normal', 'night']);
+    expect(cpredVisionModesAvailable({}, true)).toEqual(['normal', 'night', 'thermal']);
     expect(cpredVisionModesAvailable({ cyberware: OWL_EYE }, false)).toEqual([
       'normal',
       'night',
@@ -103,13 +103,17 @@ describe('tryby wzroku', () => {
 });
 
 describe('cpredSheetSenses — tryb wzroku z karty', () => {
-  it('noktowizja z noktowizora broni w rękach, bez termowizji', () => {
+  it('noktowizja i termowizja z noktowizora broni w rękach — rozłączne', () => {
     const sheet = {
       weapons: [row({ nightSightOn: true })],
       drawnWeaponRowIds: ['w1'],
       visionMode: 'night',
     };
     expect(cpredSheetSenses(sheet)).toEqual({ night: true, thermal: false });
+    expect(cpredSheetSenses({ ...sheet, visionMode: 'thermal' })).toEqual({
+      night: false,
+      thermal: true,
+    });
   });
 
   it('zwykły tryb nie daje niczego, nawet z flagą na broni', () => {
@@ -150,11 +154,11 @@ describe('cpredSheetSenses — tryb wzroku z karty', () => {
     });
   });
 
-  it('termowizja bez cyberoka nie działa', () => {
+  it('termowizja bez cyberoka i bez noktowizora w rękach nie działa', () => {
     expect(
       cpredSheetSenses({
-        weapons: [row({ nightSightOn: true })],
-        drawnWeaponRowIds: ['w1'],
+        weapons: [row({ nightSightOn: true }), knife()],
+        drawnWeaponRowIds: ['w2'],
         visionMode: 'thermal',
       }),
     ).toEqual({ night: false, thermal: false });
@@ -172,9 +176,10 @@ describe('kary za ciemność przy ataku wg trybu', () => {
     ).toBe(true);
   });
 
-  it('noktowizor broni zeruje tylko w noktowizji i tylko na swojej broni', () => {
+  it('noktowizor broni zeruje w noktowizji i termowizji, tylko na swojej broni', () => {
     const lit = row({ nightSightOn: true });
     expect(cpredSeesThroughObscurement({ visionMode: 'night' }, lit, [NIGHT_SIGHT])).toBe(true);
+    expect(cpredSeesThroughObscurement({ visionMode: 'thermal' }, lit, [NIGHT_SIGHT])).toBe(true);
     expect(cpredSeesThroughObscurement({}, lit, [NIGHT_SIGHT])).toBe(false);
     expect(cpredSeesThroughObscurement({ visionMode: 'night' }, row(), [NIGHT_SIGHT])).toBe(false);
     expect(cpredSeesThroughObscurement({ visionMode: 'night' }, lit, [])).toBe(false);
@@ -198,7 +203,7 @@ describe('kafel „Wzrok” na pasku akcji', () => {
       isGm: false,
     });
 
-  it('broń z wbudowanym noktowizorem w rękach daje darmowy kafel zwykłe ↔ noktowizja', () => {
+  it('broń z wbudowanym noktowizorem w rękach daje darmowy kafel z trzema trybami', () => {
     expect(bar(row()).find((entry) => entry.kind === 'vision')).toMatchObject({
       kind: 'vision',
       id: 'vision',
@@ -212,9 +217,16 @@ describe('kafel „Wzrok” na pasku akcji', () => {
     const on = bar(row({ nightSightOn: true }), defender, ['w1'], { visionMode: 'night' });
     expect(on.find((entry) => entry.kind === 'vision')).toMatchObject({
       mode: 'night',
-      next: 'normal',
+      next: 'thermal',
       icon: 'night-vision',
       label: 'Wzrok: Noktowizja',
+    });
+    const hot = bar(row({ nightSightOn: true }), defender, ['w1'], { visionMode: 'thermal' });
+    expect(hot.find((entry) => entry.kind === 'vision')).toMatchObject({
+      mode: 'thermal',
+      next: 'normal',
+      icon: 'thermal-vision',
+      label: 'Wzrok: Termowizja',
     });
   });
 

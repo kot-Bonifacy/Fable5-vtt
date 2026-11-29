@@ -1,5 +1,30 @@
 # Dziennik sesji — archiwum
 
+### Sesja 29.11 (dwunasta) — włącznik noktowizora broni w ręku (zlecenie MG)
+
+**Zrobione (bez migracji; niewdrożone).** Zlecenie MG: broń z wbudowaną noktowizją (Gunmart
+Midnight Defender) ma dać się włączyć, gdy jest w ręku. Umowa na górze `atak`.
+
+- **Decyzje MG z pytań:** efekt jak cyberoko (zielone kratki do 20 m), bez termowizji; włącznik
+  w lewej belce; wyłączony noktowizor nie zeruje też kar za ciemność i dym przy ataku; dotyczy
+  wbudowanego i dołożonego celownika; za darmo.
+- **Rozstrzygnięcia bez pytań (do słowa MG):** domyślnie wyłączony (także u NPC-ów ze wzorców —
+  MG włącza im z belki); stan pamięta wiersz broni, więc schowanie gasi efekt, a dobycie go
+  przywraca; włącznik działa w cudzej turze i w rundzie 0; broń oddana ląduje wyłączona.
+- **`shared`:** `nightsight.ts` (`cpredNightSightWorks`, `cpredSheetWeaponNightSight`,
+  `cpredSheetSenses`), pole `CpredWeaponRow.nightSightOn`, planer ataku, slot `night-sight` paska,
+  `cpredTakeRows` zdejmuje flagę.
+- **Serwer:** `weapon:night-sight` (`attacks.ts`), `readSheetSenses` czyta broń w rękach,
+  `weapon:draw` i zdjęcie celownika odświeżają wzrok (`emitTokensOfCharacter`).
+- **Klient:** `setWeaponNightSight`, gałąź w `activateSlot`, narzędzie na kaflu broni świeci przy
+  włączonym, wyjątek w `hudSlotsUnderRefusal`.
+- **Oglądane** w **Firefoksie** (gracz Ola, E2E): ikona gogli obok przeładowania, włączona
+  podświetlona, Szerszeń 16 m w ciemności pojawia się i znika z włącznikiem.
+- Testy: `shared` 3416 (+14, `nightsight.test.ts` i `attacks.test.ts`), serwer 1987 (+7,
+  `weapon-night-sight.test.ts`, izolacja, `attacks.test.ts`), klient 555 (+1); E2E
+  `53-wzrok/t75-noktowizor-broni` (`@szybkie`, 3 testy, ~20 s) zielony.
+- **Następne:** wdrożenie etapów 66h–75 z włącznikiem (sprawdź `git log` na VPS) albo 66h3.
+
 ### Sesja 29.11 (jedenasta) — etap 75d: „Stoisz w świetle”, E2E, oględziny i rozegranie
 
 **Zrobione (bez migracji; niewdrożone): 75d i cały etap 75 ✅.** Umowa na górze `mapa`.

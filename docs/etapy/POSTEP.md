@@ -97,8 +97,8 @@ Od 29.11 **„Resetuj” przy scenie ze wzorca** wstawia ją od nowa i kasuje ka
 i Sieć starej kopii (`scene:reset`, umowa na górze `mapa`), niewdrożone (migracja).
 Od 29.11 **cel w ciemności daje −4, w półmroku −1 do ataku**, a noktowizor (dodatek, wbudowany,
 cyberoko) je zeruje (umowa na górze `atak`), niewdrożone. **Tryb wzroku ma jeden kafel „Wzrok”** w lewej belce (zwykłe → noktowizja → termowizja,
-pomija tryby bez źródła): noktowizja z cyberoka albo noktowizora broni w rękach, termowizja
-z cyberoka; tryby rozłączne, oba zerują kary za ciemność i dym, **domyślnie zwykłe — także
+pomija tryby bez źródła): **oba tryby z cyberoka albo z noktowizora broni w rękach** (co ma
+noktowizję, ma i termowizję — CP RED łączy je w jedną mechanikę); tryby rozłączne, oba zerują kary za ciemność i dym, **domyślnie zwykłe — także
 z cyberokiem** (umowa na górze `atak`), niewdrożony.
 
 **Noktowizja i termowizja na mapie (etap 75) — ✅ 29.11, niewdrożone** (migracje
@@ -193,6 +193,28 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
+### Sesja 29.11 (czternasta) — noktowizor broni daje też termowizję (zlecenie MG)
+
+**Zrobione (bez migracji; niewdrożone).** Zlecenie MG: CP RED łączy noktowizję i termowizję
+w jedną mechanikę, więc wszystko, co ma noktowizję, ma dostać oba tryby. Umowa na górze `atak`.
+
+- **Decyzje MG z pytań:** celownik noktowizyjny (wbudowany i dołożony) na broni w rękach
+  odblokowuje na kaflu „Wzrok” też termowizję, która tak samo zeruje kary za ciemność i dym przy
+  strzale z tej broni; **lornetka** (wzmacniacz obrazu w opisie) zostaje bez mechaniki.
+  Cyberoko „Widzenie w ciemności/podczerwieni/UV” dawało oba tryby już wcześniej.
+- **`shared`:** `cpredVisionModesAvailable` — termowizja z chromu albo noktowizora broni;
+  `cpredSeesThroughObscurement` — noktowizor zeruje w obu trybach; opis dodatku z
+  `ignoresObscurement` mówi o obu trybach.
+- **Serwer:** `vision:mode` zapala `nightSightOn` w noktowizji i termowizji, `weapon:draw` zapala ją
+  w trybie innym niż zwykły.
+- **Oglądane** w **Firefoksie** (Ola, E2E `t75-noktowizor-broni`): z Midnight Defenderem
+  w rękach kafel przechodzi zwykłe → noktowizja → termowizja (Szerszeń znika, zostaje plama
+  ciepła) → zwykłe.
+- Testy: `shared` 3426, serwer 1990, klient 555 (przypadki zmienione i dopisane w istniejących
+  testach); E2E obu speców `t75` zielone (9/9). `tsc` w `shared` zgłasza 2 stare błędy
+  w `clinic.test.ts` (były przed tą sesją).
+- **Następne:** wdrożenie etapów 66h–75 z kaflem „Wzrok” (sprawdź `git log` na VPS) albo 66h3.
+
 ### Sesja 29.11 (trzynasta) — kafel „Wzrok”: zwykłe / noktowizja / termowizja (zlecenie MG)
 
 **Zrobione (bez migracji; niewdrożone).** Zlecenie MG: przełączanie między termowizją,
@@ -221,29 +243,3 @@ noktowizją i zwykłym widzeniem jednym przyciskiem w tym samym miejscu. Umowa n
   wyglądało jak opona — wymienione).
 - Testy: `shared` 3426 (+10), serwer 1990 (+3), klient 555; E2E obu speców `t75` zielone (9/9).
 - **Następne:** wdrożenie etapów 66h–75 z kaflem „Wzrok” (sprawdź `git log` na VPS) albo 66h3.
-
-### Sesja 29.11 (dwunasta) — włącznik noktowizora broni w ręku (zlecenie MG)
-
-**Zrobione (bez migracji; niewdrożone).** Zlecenie MG: broń z wbudowaną noktowizją (Gunmart
-Midnight Defender) ma dać się włączyć, gdy jest w ręku. Umowa na górze `atak`.
-
-- **Decyzje MG z pytań:** efekt jak cyberoko (zielone kratki do 20 m), bez termowizji; włącznik
-  w lewej belce; wyłączony noktowizor nie zeruje też kar za ciemność i dym przy ataku; dotyczy
-  wbudowanego i dołożonego celownika; za darmo.
-- **Rozstrzygnięcia bez pytań (do słowa MG):** domyślnie wyłączony (także u NPC-ów ze wzorców —
-  MG włącza im z belki); stan pamięta wiersz broni, więc schowanie gasi efekt, a dobycie go
-  przywraca; włącznik działa w cudzej turze i w rundzie 0; broń oddana ląduje wyłączona.
-- **`shared`:** `nightsight.ts` (`cpredNightSightWorks`, `cpredSheetWeaponNightSight`,
-  `cpredSheetSenses`), pole `CpredWeaponRow.nightSightOn`, planer ataku, slot `night-sight` paska,
-  `cpredTakeRows` zdejmuje flagę.
-- **Serwer:** `weapon:night-sight` (`attacks.ts`), `readSheetSenses` czyta broń w rękach,
-  `weapon:draw` i zdjęcie celownika odświeżają wzrok (`emitTokensOfCharacter`).
-- **Klient:** `setWeaponNightSight`, gałąź w `activateSlot`, narzędzie na kaflu broni świeci przy
-  włączonym, wyjątek w `hudSlotsUnderRefusal`.
-- **Oglądane** w **Firefoksie** (gracz Ola, E2E): ikona gogli obok przeładowania, włączona
-  podświetlona, Szerszeń 16 m w ciemności pojawia się i znika z włącznikiem.
-- Testy: `shared` 3416 (+14, `nightsight.test.ts` i `attacks.test.ts`), serwer 1987 (+7,
-  `weapon-night-sight.test.ts`, izolacja, `attacks.test.ts`), klient 555 (+1); E2E
-  `53-wzrok/t75-noktowizor-broni` (`@szybkie`, 3 testy, ~20 s) zielony.
-- **Następne:** wdrożenie etapów 66h–75 z włącznikiem (sprawdź `git log` na VPS) albo 66h3.
-

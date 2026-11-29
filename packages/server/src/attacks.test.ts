@@ -2486,6 +2486,9 @@ describe('ranged combat from the map', () => {
       expect(await shotRows()).toEqual([]);
       await emitAck(gm, 'light:update', { lightId: lamp.id, patch: { enabled: false } });
       expect(await shotRows()).toEqual([]);
+      // Ten sam celownik daje termowizję (druga decyzja MG z 29.11) — też bez kary.
+      data(await emitAck(player, 'vision:mode', { characterId, mode: 'thermal' }), 'thermal');
+      expect(await shotRows()).toEqual([]);
 
       // Sprzątanie: reszta pliku strzela na jasnej scenie i bez noktowizora.
       // Zdjęty celownik zabiera flagę ze sobą.

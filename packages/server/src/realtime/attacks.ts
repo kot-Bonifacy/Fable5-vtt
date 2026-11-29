@@ -2611,10 +2611,10 @@ export const weaponDrawEvent = defineEvent<WeaponDrawPayload, { hands: string[] 
       hands = before.filter((id) => id !== row.id);
     }
 
-    // Tryb noktowizji (29.11.2026): dobyta broń z noktowizorem patrzy od razu
+    // Noktowizja albo termowizja (29.11.2026): dobyta broń z noktowizorem patrzy od razu
     // — ten sam stan, który `vision:mode` daje broni już trzymanej.
     let weapons = data.weapons;
-    if (mode === 'draw' && cpredStoredVisionMode(data) === 'night' && row.nightSightOn !== true) {
+    if (mode === 'draw' && cpredStoredVisionMode(data) !== 'normal' && row.nightSightOn !== true) {
       const { attachments } = await resolveWeaponRow(deps, campaignId, data, row.id);
       if (cpredHasNightSight(attachments)) {
         weapons = data.weapons.map((weapon) =>
@@ -2645,11 +2645,12 @@ export const weaponDrawEvent = defineEvent<WeaponDrawPayload, { hands: string[] 
  * noktowizja albo termowizja, z kafla „Wzrok” w lewej belce.
  *
  * Za darmo i bez wpisu na czacie, jak latarka: to pstryczek, nie Akcja.
- * Tryb musi mieć źródło — noktowizja chrom w oku albo noktowizor (wbudowany
- * albo dołożony, `fittedAttachmentsFor` w `resolveWeaponRow`) na broni
- * w rękach, termowizja chrom; zwykłe wolno zawsze. Noktowizja zapala flagę
- * `nightSightOn` na każdej broni z noktowizorem w rękach (zmysły czyta się bez
- * katalogu), każdy inny tryb gasi ją na wszystkich wierszach.
+ * Tryb musi mieć źródło — chrom w oku albo noktowizor (wbudowany albo
+ * dołożony, `fittedAttachmentsFor` w `resolveWeaponRow`) na broni w rękach;
+ * każde z nich daje i noktowizję, i termowizję; zwykłe wolno zawsze.
+ * Noktowizja i termowizja zapalają flagę `nightSightOn` na każdej broni
+ * z noktowizorem w rękach (zmysły czyta się bez katalogu), zwykłe gasi ją
+ * na wszystkich wierszach.
  */
 export const visionModeEvent = defineEvent<VisionModePayload, { mode: VisionModePayload['mode'] }>({
   name: 'vision:mode',
@@ -2672,7 +2673,7 @@ export const visionModeEvent = defineEvent<VisionModePayload, { mode: VisionMode
       throw new RealtimeError('VISION_MODE_UNAVAILABLE');
     }
     const weapons = data.weapons.map((row) => {
-      const on = mode === 'night' && scoped.has(row.id);
+      const on = mode !== 'normal' && scoped.has(row.id);
       if ((row.nightSightOn === true) === on) return row;
       const { nightSightOn: _off, ...rest } = row;
       return on ? { ...rest, nightSightOn: true as const } : rest;

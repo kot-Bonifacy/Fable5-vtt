@@ -14,10 +14,13 @@
  *    ataku (s. 343, s. 360); w trybie zwykłym kary obowiązują nawet z chromem;
  *  - **domyślnie zwykłe** — także cyberoko, które do 29.11 działało zawsze.
  *
- * Skąd tryby: noktowizja z cyberoka „Widzenie w ciemności/podczerwieni/UV”
- * albo z celownika noktowizyjnego (wbudowanego w model — Gunmart Midnight
+ * Skąd tryby: z cyberoka „Widzenie w ciemności/podczerwieni/UV” albo
+ * z celownika noktowizyjnego (wbudowanego w model — Gunmart Midnight
  * Defender, Midnight Hunter, Militech Starshot — albo dołożonego) na broni
- * **w rękach**; termowizja wyłącznie z cyberoka.
+ * **w rękach**. **Każde z tych źródeł daje oba tryby** (decyzja MG
+ * z 29.11.2026, druga decyzja): CP RED łączy noktowizję i termowizję w jedną mechanikę
+ * („Celownik noktowizyjny (podczerwień)”, s. 343), więc co ma noktowizję,
+ * ma i termowizję. Lornetka ze wzmacniaczem obrazu zostaje bez mechaniki.
  *
  * Noktowizor broni ma dalej flagę na wierszu (`CpredWeaponRow.nightSightOn`),
  * ale ustawia ją wyłącznie serwer razem z trybem (`vision:mode`, `weapon:draw`):
@@ -69,7 +72,7 @@ export function cpredVisionModesAvailable(
     (mode) =>
       mode === 'normal' ||
       (mode === 'night' && (chrome.night || weaponNightSight)) ||
-      (mode === 'thermal' && chrome.thermal),
+      (mode === 'thermal' && (chrome.thermal || weaponNightSight)),
   );
 }
 
@@ -118,7 +121,7 @@ export function cpredNightSightWorks(
 /**
  * Czy atak z tej broni nie dostaje kar za ciemność, półmrok i dym (s. 343,
  * s. 360). Tylko w noktowizji albo termowizji (decyzja MG z 29.11.2026):
- * chrom w oku zeruje je w obu trybach, a noktowizor broni — w noktowizji,
+ * chrom w oku zeruje je w obu trybach, a noktowizor broni też w obu (druga decyzja z 29.11),
  * gdy patrzy właśnie ten celownik. W trybie zwykłym kary zostają.
  */
 export function cpredSeesThroughObscurement(
@@ -129,7 +132,7 @@ export function cpredSeesThroughObscurement(
   const mode = cpredStoredVisionMode(sheet);
   if (mode === 'normal') return false;
   if (cpredChromeIgnoresObscurement(sheet)) return true;
-  return mode === 'night' && cpredNightSightWorks(row, fitted);
+  return cpredNightSightWorks(row, fitted);
 }
 
 /** Tyle karty, ile trzeba, żeby wiedzieć, czy broń w rękach ma włączony noktowizor. */

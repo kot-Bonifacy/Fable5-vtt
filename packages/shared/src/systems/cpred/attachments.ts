@@ -482,7 +482,11 @@ export function describeAttachment(attachment: CpredAttachmentProfile): string {
         : `+${bonus.bonus} do Testu`,
     );
   }
-  if (attachment.ignoresObscurement) parts.push('bez kar za ciemność i dym');
+  if (attachment.ignoresObscurement) {
+    parts.push(
+      'noktowizja i termowizja w rękach (kafel „Wzrok”), w nich bez kar za ciemność i dym',
+    );
+  }
   if (attachment.secondary) parts.push('druga broń');
   if (attachment.blocksConcealment) parts.push('broni nie da się ukryć');
   return parts.join(' · ');

@@ -23,7 +23,8 @@ import { joinUrl } from './test-join.js';
  * Sowa nie ma cyberoka, tylko pistolet z celownikiem noktowizyjnym (dodatek
  * z kompendium przykładowego) i drugi pistolet bez niego. Tryb noktowizji
  * (`vision:mode`) z tą bronią w rękach daje jej noktowizję na ciemnej scenie
- * Dynamicznej; schowana broń i zwykłe widzenie — nie. Kolega widzi tyle, co zawsze.
+ * Dynamicznej, a termowizja — plamy ciepła (celownik daje oba tryby, druga
+ * decyzja MG z 29.11); schowana broń i zwykłe widzenie — nic. Kolega widzi tyle, co zawsze.
  *
  * Mapa 3000 × 1000, jedno pole to 100 px i 2 m. Sowa (50, 450), „Blisko”
  * (800, 450) — 15 m od Sowy. Żadnej lampy.
@@ -283,14 +284,19 @@ describe('noktowizor broni w ręku (29.11.2026)', () => {
     expect(mode).toEqual({ ok: false, error: 'FORBIDDEN' });
   });
 
-  it('termowizja bez cyberoka odmawia', async () => {
-    expect(await emitAck(owner, 'vision:mode', { characterId, mode: 'thermal' })).toEqual({
-      ok: false,
-      error: 'VISION_MODE_UNAVAILABLE',
-    });
+  it('termowizja z noktowizora broni w rękach — bez cyberoka, rozłączna z noktowizją', async () => {
+    const ack = await emitAck(owner, 'vision:mode', { characterId, mode: 'thermal' });
+    expect(ack).toEqual({ ok: true, data: { mode: 'thermal' } });
+    expect((await pistolRow())?.nightSightOn).toBe(true);
+    const sync = await roundTrip(owner);
+    expect(ownSenses(sync)).toEqual({ night: false, thermal: true });
+    // Termowizja to same plamy ciepła — teren i figury w mroku zostają niewidoczne.
+    expect(names(sync)).not.toContain('Blisko');
+    data(await emitAck(owner, 'vision:mode', { characterId, mode: 'normal' }), 'back to normal');
+    expect((await pistolRow())?.nightSightOn).toBeUndefined();
   });
 
-  it('noktowizja z bronią w rękach działa tylko u Sowy — za darmo, bez termowizji', async () => {
+  it('noktowizja z bronią w rękach działa tylko u Sowy — za darmo, bez plam ciepła', async () => {
     const seen = waitFor<StateSyncPayload['vision']>(owner, 'vision:sync');
     const ack = await emitAck(owner, 'vision:mode', { characterId, mode: 'night' });
     expect(ack).toEqual({ ok: true, data: { mode: 'night' } });
@@ -330,10 +336,12 @@ describe('noktowizor broni w ręku (29.11.2026)', () => {
     let sync = await roundTrip(owner);
     expect(names(sync)).not.toContain('Blisko');
     // Tryb noktowizji został, ale bez noktowizora w rękach nie ma czym patrzeć.
-    expect(await emitAck(owner, 'vision:mode', { characterId, mode: 'night' })).toEqual({
-      ok: false,
-      error: 'VISION_MODE_UNAVAILABLE',
-    });
+    for (const mode of ['night', 'thermal'] as const) {
+      expect(await emitAck(owner, 'vision:mode', { characterId, mode })).toEqual({
+        ok: false,
+        error: 'VISION_MODE_UNAVAILABLE',
+      });
+    }
     data(
       await emitAck(owner, 'weapon:draw', { characterId, weaponRowId: PISTOL.id }),
       'weapon:draw back',
@@ -368,6 +376,14 @@ describe('noktowizor broni w ręku (29.11.2026)', () => {
     data(await emitAck(owner, 'weapon:draw', { characterId, weaponRowId: PISTOL.id }), 'pistol');
     expect((await pistolRow())?.nightSightOn).toBe(true);
     expect(names(await roundTrip(owner))).toContain('Blisko');
+    // Termowizja też: dobyty noktowizor patrzy od razu.
+    data(await emitAck(owner, 'vision:mode', { characterId, mode: 'thermal' }), 'thermal');
+    data(await emitAck(owner, 'weapon:draw', { characterId, weaponRowId: PLAIN.id }), 'plain 2');
+    expect(ownSenses(await roundTrip(owner))?.thermal ?? false).toBe(false);
+    data(await emitAck(owner, 'weapon:draw', { characterId, weaponRowId: PISTOL.id }), 'pistol 2');
+    expect((await pistolRow())?.nightSightOn).toBe(true);
+    expect(ownSenses(await roundTrip(owner))).toEqual({ night: false, thermal: true });
+    data(await emitAck(owner, 'vision:mode', { characterId, mode: 'night' }), 'night after');
   });
 
   it('cudza postać i zły tryb odmawiają', async () => {
