@@ -321,7 +321,7 @@ import type {
   WeaponAttachmentPayload,
   WeaponAttachmentResult,
   WeaponClearJamPayload,
-  WeaponNightSightPayload,
+  VisionModePayload,
   WeaponDrawPayload,
   ArmorWearPayload,
   WeaponReloadPayload,
@@ -2421,11 +2421,9 @@ function attackAckErrorText(code: string): string {
       return 'Ten wpis nie jest atakiem.';
     case 'WEAPON_HAS_NO_MAGAZINE':
       return 'Ta broń nie ma magazynka do przeładowania.';
-    // Noktowizor broni (29.11.2026).
-    case 'NO_NIGHT_SIGHT':
-      return 'Ta broń nie ma noktowizora.';
-    case 'WEAPON_NOT_IN_HANDS':
-      return 'Noktowizor włączysz dopiero z bronią w rękach — dobądź ją na karcie postaci.';
+    // Kafel „Wzrok” (29.11.2026).
+    case 'VISION_MODE_UNAVAILABLE':
+      return 'Nie masz czym tak patrzeć — noktowizja wymaga cyberoka albo broni z noktowizorem w rękach, termowizja cyberoka.';
     // Etap 41. Od 29.10 pada już tylko przy broni dwuręcznej i tarczy w ręce.
     case 'HANDS_FULL':
       return 'Tarcza zajmuje ci rękę — odłóż ją, zanim dobędziesz broni dwuręcznej.';
@@ -2683,12 +2681,12 @@ export function clearWeaponJam(characterId: string, weaponRowId: string): void {
 }
 
 /**
- * Włącznik noktowizora broni w rękach (zlecenie MG z 29.11.2026) — za darmo.
- * Noktowizję na mapie i zerowanie kar przy ataku liczy serwer.
+ * Tryb wzroku postaci z kafla „Wzrok” (zlecenie MG z 29.11.2026) — za darmo.
+ * Co tryb daje na mapie i przy ataku, liczy serwer.
  */
-export function setWeaponNightSight(characterId: string, weaponRowId: string, on: boolean): void {
-  const payload: WeaponNightSightPayload = { characterId, weaponRowId, on };
-  socket?.emit('weapon:night-sight', payload, (ack: SocketAck<{ on: boolean }>) => {
+export function setVisionMode(characterId: string, mode: VisionModePayload['mode']): void {
+  const payload: VisionModePayload = { characterId, mode };
+  socket?.emit('vision:mode', payload, (ack: SocketAck<{ mode: VisionModePayload['mode'] }>) => {
     noteAttackAck(ack);
   });
 }

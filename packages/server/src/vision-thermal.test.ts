@@ -229,6 +229,8 @@ describe('termowizja na mapie (etap 75b)', () => {
       }),
       'character:update',
     );
+    // Od 29.11.2026 (MG) cyberoko patrzy w trybie z kafla „Wzrok” — domyślnie zwykłym.
+    data(await emitAck(gm, 'vision:mode', { characterId, mode: 'thermal' }), 'vision:mode');
 
     sceneId = data(await emitAck<SceneView>(gm, 'scene:create', { name: 'Hala nocą' }), 'scene').id;
     await emitAck(gm, 'scene:update', {
@@ -271,20 +273,21 @@ describe('termowizja na mapie (etap 75b)', () => {
     );
   });
 
-  it('posiadacz dostaje sygnaturę ciepłej figury w 24 m, a „Blisko” widzi wprost z ciepłem', async () => {
+  it('posiadacz w termowizji dostaje sygnatury w 24 m i tuż obok — bez noktowizji', async () => {
     const sync = await roundTrip(owner);
     expect(sync.thermal).not.toBeNull();
     const thermal = sync.thermal!;
     expect(sync.tokens.map((token) => token.name)).not.toContain('Daleko');
     expect(blipAt(thermal, 1200, 400)).toMatchObject({ size: 'medium', heat: 'warm' });
     expect(blipAt(thermal, 1200, 800)).toMatchObject({ heat: 'hot' });
-    // Widziana wprost (noktowizja do 20 m): bez sygnatury, z ciepłem pod obwódkę.
-    expect(blipAt(thermal, 700, 400)).toBeUndefined();
-    expect(thermal.heat).toContainEqual({ tokenId: ids.get('Blisko'), level: 'warm' });
+    // Tryby są rozłączne (29.11.2026, MG): „Blisko” w 14 m też jest plamą, nie figurą.
+    expect(sync.tokens.map((token) => token.name)).not.toContain('Blisko');
+    expect(blipAt(thermal, 700, 400)).toMatchObject({ heat: 'warm' });
+    expect(sync.vision?.light?.night).toBeUndefined();
     // Własne figury i figury drużyny nie dostają ani sygnatury, ani ciepła.
     expect(thermal.heat.map((entry) => entry.tokenId)).not.toContain(ownerTokenId);
     expect(thermal.heat.map((entry) => entry.tokenId)).not.toContain(ids.get('Kolega'));
-    expect(thermal.blips).toHaveLength(2);
+    expect(thermal.blips).toHaveLength(3);
   });
 
   it('bez sygnatury: za ścianą, ukryta przez MG, kamera i „zimna” ręką MG', async () => {
@@ -448,6 +451,10 @@ describe('gorące ślady: strzał i wrak (etap 75c)', () => {
         patch: { data: { cyberware: [CHROME] } },
       }),
       'character:update',
+    );
+    data(
+      await emitAck(gm, 'vision:mode', { characterId: eyes.id, mode: 'thermal' }),
+      'vision:mode',
     );
     const npc = data(
       await emitAck<CharacterView>(gm, 'character:create', { name: 'Strzelec' }),

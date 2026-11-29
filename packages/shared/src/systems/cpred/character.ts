@@ -613,8 +613,8 @@ export interface CpredWeaponRow extends CpredItemRow {
    * Działa tylko w rękach: wtedy figura widzi na ciemnej scenie jak z cyberokiem
    * (`cpredSheetSenses`), a planer ataku zeruje kary za ciemność i dym. Brak
    * pola to wyłączony. Gracz nie zmienia go łatą karty (`WEAPON_FREE` go nie
-   * ma) — wyłącznie zdarzeniem `weapon:night-sight`, które sprawdza, że
-   * noktowizor na broni jest.
+   * ma) — ustawia go wyłącznie serwer razem z trybem wzroku (`vision:mode`,
+   * `weapon:draw`), sprawdziwszy, że noktowizor na broni jest.
    */
   nightSightOn?: true;
 }
@@ -1278,6 +1278,14 @@ export interface CpredCharacterData {
    * `combatAwareness` zawarło w 30a, a `eddies` w 23b.
    */
   drawnWeaponRowIds?: string[];
+  /**
+   * Tryb wzroku postaci (zlecenie MG z 29.11.2026): noktowizja albo
+   * termowizja; brak pola to zwykłe widzenie. Działa tylko, gdy postać ma
+   * czym tak patrzeć (`cpredSheetSenses`, `nightsight.ts`). Pisane **tylko**
+   * przez `vision:mode`, które sprawdza chrom i noktowizor broni w rękach —
+   * łata karty z tym polem to `FORBIDDEN`.
+   */
+  visionMode?: 'night' | 'thermal';
   /**
    * „Unik i Odskok automatycznie” (etap 63b, decyzja MG z 28.10) — checkbox
    * w menu kubka. **Brak pola znaczy tak**: domyślnie zaznaczony, więc
@@ -2378,6 +2386,10 @@ function collectCharacterDataPatch(
     if (Array.isArray(value) && value.every((row) => typeof row === 'string' && row.length > 0)) {
       patch.drawnWeaponRowIds = value.slice(0, CPRED_HANDS) as string[];
     }
+  }
+  // Tryb wzroku (29.11.2026): tylko znany tryb; `normal` i śmieć znaczą brak pola.
+  if ('visionMode' in input && (input.visionMode === 'night' || input.visionMode === 'thermal')) {
+    patch.visionMode = input.visionMode;
   }
   // Etap 63b: tylko prawdziwa wartość logiczna; śmieć zostawia domyślne „tak”.
   if ('autoDodge' in input && typeof input.autoDodge === 'boolean') {

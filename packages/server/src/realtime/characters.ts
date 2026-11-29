@@ -395,6 +395,9 @@ export const characterUpdateEvent = defineEvent<CharacterUpdatePayload, Characte
       // wszystkich, także dla MG**: MG przestawia ręce figury tym samym
       // zdarzeniem, którym robi to gracz, więc niczego mu to nie odbiera.
       if (sheet.drawnWeaponRowIds !== undefined) throw new RealtimeError('FORBIDDEN');
+      // Tryb wzroku (29.11.2026) zmienia wyłącznie `vision:mode`, które sprawdza
+      // chrom i noktowizor w rękach — łata dałaby termowizję bez cyberoka.
+      if (sheet.visionMode !== undefined) throw new RealtimeError('FORBIDDEN');
       // Etap 46b: stan pojemnika (zamek, PT, klucz, lista prób) pisze wyłącznie
       // serwer — `container:*` i rozliczenie Testu zamka. Dla wszystkich, także
       // dla MG: jego autozapis karty skrzyni zamknąłby zamek, który gracz właśnie

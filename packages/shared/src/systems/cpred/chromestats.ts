@@ -571,8 +571,15 @@ export function describeCpredChromeMod(
         : `+${mod.attack.value} przy strzale ≥ 51 m albo Celowaniu`,
     );
   }
-  if (mod.ignoresObscurement) parts.push('bez kar za ciemność i dym przy ataku');
-  if (mod.nightSight) parts.push(`noktowizja na mapie do ${NIGHT_SIGHT_RANGE_M} m`);
+  // Od 29.11.2026 (MG) oba działają w trybie z kafla „Wzrok”, domyślnie zwykłym.
+  if (mod.ignoresObscurement) parts.push('bez kar za ciemność i dym w noktowizji i termowizji');
+  if (mod.nightSight) {
+    parts.push(
+      mod.thermalSight
+        ? `noktowizja do ${NIGHT_SIGHT_RANGE_M} m albo termowizja na mapie (kafel „Wzrok”)`
+        : `noktowizja na mapie do ${NIGHT_SIGHT_RANGE_M} m (kafel „Wzrok”)`,
+    );
+  }
   if (mod.skillChip) parts.push(`wybrana Umiejętność na poziomie ${mod.skillChip}`);
   if (mod.minCount) parts.push(`od ${mod.minCount} sztuk`);
   if (mod.tableNote) parts.push(mod.tableNote);

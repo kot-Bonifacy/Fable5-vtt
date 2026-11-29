@@ -492,11 +492,7 @@ const CASES: Record<string, Case> = {
   })),
   'weapon:clear-jam': foreign((a) => ({ characterId: a.characterId, weaponRowId: 'x' })),
   'weapon:draw': foreign((a) => ({ characterId: a.characterId, weaponRowId: 'x' })),
-  'weapon:night-sight': foreign((a) => ({
-    characterId: a.characterId,
-    weaponRowId: 'x',
-    on: true,
-  })),
+  'vision:mode': foreign((a) => ({ characterId: a.characterId, mode: 'night' })),
   'weapon:attachment': foreign((a) => ({
     characterId: a.characterId,
     weaponRowId: 'x',

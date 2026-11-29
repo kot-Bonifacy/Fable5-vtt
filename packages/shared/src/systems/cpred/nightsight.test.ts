@@ -9,13 +9,24 @@ import type { ResolvedWeapon } from './compendium.js';
 import { cpredHotbarGroups, cpredHotbarInHand, hotbarSlotsFor } from './hotbar.js';
 import { cpredTakeRows } from './inventory.js';
 import { cpredPlayerItemPatchProblem } from './itemlocks.js';
-import { cpredSheetSenses, cpredSheetWeaponNightSight } from './nightsight.js';
+import {
+  cpredEffectiveVisionMode,
+  cpredNextVisionMode,
+  cpredSeesThroughObscurement,
+  cpredSheetSenses,
+  cpredSheetWeaponNightSight,
+  cpredStoredVisionMode,
+  cpredVisionModesAvailable,
+} from './nightsight.js';
 
 /**
- * Noktowizor broni w ręku (zlecenie MG z 29.11.2026): włącznik na wierszu
- * broni, działa tylko w rękach, daje noktowizję na mapie, a z planera ataku —
- * zerowanie kar za ciemność (testy przy `attacks.test.ts` › „dodatki do broni”).
+ * Tryb wzroku i noktowizor broni w ręku (zlecenia MG z 29.11.2026): kafel
+ * „Wzrok” przełącza zwykłe / noktowizję / termowizję, noktowizor działa tylko
+ * w rękach, a z planera ataku — zerowanie kar za ciemność (testy przy
+ * `attacks.test.ts` › „dodatki do broni”).
  */
+
+const OWL_EYE = [{ name: 'Widzenie w ciemności/podczerwieni/UV' }];
 
 const NIGHT_SIGHT: CpredAttachmentProfile = {
   id: 'attachment.night-sight',
@@ -59,23 +70,61 @@ const knife = (): CpredWeaponRow =>
 
 const lookup = { catalogue: [NIGHT_SIGHT], weaponTypeById: new Map() };
 
-describe('cpredSheetSenses — noktowizja z broni w rękach', () => {
-  it('włączony noktowizor broni w rękach daje noktowizję, bez termowizji', () => {
-    const sheet = { weapons: [row({ nightSightOn: true })], drawnWeaponRowIds: ['w1'] };
+describe('tryby wzroku', () => {
+  it('brak pola i śmieć to zwykłe widzenie', () => {
+    expect(cpredStoredVisionMode({})).toBe('normal');
+    expect(cpredStoredVisionMode({ visionMode: 'x-ray' })).toBe('normal');
+    expect(cpredStoredVisionMode({ visionMode: 'thermal' })).toBe('thermal');
+  });
+
+  it('dostępne: zwykłe zawsze, noktowizja z chromu albo broni, termowizja z chromu', () => {
+    expect(cpredVisionModesAvailable({}, false)).toEqual(['normal']);
+    expect(cpredVisionModesAvailable({}, true)).toEqual(['normal', 'night']);
+    expect(cpredVisionModesAvailable({ cyberware: OWL_EYE }, false)).toEqual([
+      'normal',
+      'night',
+      'thermal',
+    ]);
+  });
+
+  it('kafel przechodzi po kolei i pomija tryby bez źródła', () => {
+    const all = ['normal', 'night', 'thermal'] as const;
+    expect(cpredNextVisionMode('normal', all)).toBe('night');
+    expect(cpredNextVisionMode('night', all)).toBe('thermal');
+    expect(cpredNextVisionMode('thermal', all)).toBe('normal');
+    expect(cpredNextVisionMode('night', ['normal', 'night'])).toBe('normal');
+    expect(cpredNextVisionMode('normal', ['normal', 'thermal'])).toBe('thermal');
+  });
+
+  it('zapisany tryb bez źródła działa jak zwykły', () => {
+    expect(cpredEffectiveVisionMode('thermal', ['normal', 'night'])).toBe('normal');
+    expect(cpredEffectiveVisionMode('night', ['normal', 'night'])).toBe('night');
+  });
+});
+
+describe('cpredSheetSenses — tryb wzroku z karty', () => {
+  it('noktowizja z noktowizora broni w rękach, bez termowizji', () => {
+    const sheet = {
+      weapons: [row({ nightSightOn: true })],
+      drawnWeaponRowIds: ['w1'],
+      visionMode: 'night',
+    };
     expect(cpredSheetSenses(sheet)).toEqual({ night: true, thermal: false });
   });
 
-  it('wyłączony nie daje niczego', () => {
-    expect(cpredSheetSenses({ weapons: [row()], drawnWeaponRowIds: ['w1'] })).toEqual({
-      night: false,
-      thermal: false,
-    });
+  it('zwykły tryb nie daje niczego, nawet z flagą na broni', () => {
+    const sheet = { weapons: [row({ nightSightOn: true })], drawnWeaponRowIds: ['w1'] };
+    expect(cpredSheetSenses(sheet)).toEqual({ night: false, thermal: false });
   });
 
-  it('schowana broń nie patrzy, choć włącznik pamięta „włączony”', () => {
+  it('schowana broń nie patrzy, choć flaga pamięta „włączony”', () => {
     const weapons = [row({ nightSightOn: true }), knife()];
     expect(cpredSheetWeaponNightSight({ weapons, drawnWeaponRowIds: ['w2'] })).toBe(false);
     expect(cpredSheetWeaponNightSight({ weapons, drawnWeaponRowIds: [] })).toBe(false);
+    expect(cpredSheetSenses({ weapons, drawnWeaponRowIds: [], visionMode: 'night' })).toEqual({
+      night: false,
+      thermal: false,
+    });
     // Po ponownym dobyciu działa od razu.
     expect(cpredSheetWeaponNightSight({ weapons, drawnWeaponRowIds: ['w1'] })).toBe(true);
   });
@@ -89,20 +138,58 @@ describe('cpredSheetSenses — noktowizja z broni w rękach', () => {
     );
   });
 
-  it('chrom w oku dalej daje oba zmysły, z bronią czy bez', () => {
-    const owl = {
-      cyberware: [{ name: 'Widzenie w ciemności/podczerwieni/UV' }],
-      weapons: [row()],
-    };
-    expect(cpredSheetSenses(owl)).toEqual({ night: true, thermal: true });
-    expect(cpredSheetSenses({ cyberware: owl.cyberware })).toEqual({ night: true, thermal: true });
+  it('cyberoko: tryby są rozłączne, a domyślnie zwykłe', () => {
+    expect(cpredSheetSenses({ cyberware: OWL_EYE })).toEqual({ night: false, thermal: false });
+    expect(cpredSheetSenses({ cyberware: OWL_EYE, visionMode: 'night' })).toEqual({
+      night: true,
+      thermal: false,
+    });
+    expect(cpredSheetSenses({ cyberware: OWL_EYE, visionMode: 'thermal' })).toEqual({
+      night: false,
+      thermal: true,
+    });
+  });
+
+  it('termowizja bez cyberoka nie działa', () => {
+    expect(
+      cpredSheetSenses({
+        weapons: [row({ nightSightOn: true })],
+        drawnWeaponRowIds: ['w1'],
+        visionMode: 'thermal',
+      }),
+    ).toEqual({ night: false, thermal: false });
   });
 });
 
-describe('włącznik na pasku akcji', () => {
-  const bar = (weapon: CpredWeaponRow, resolved: ResolvedWeapon = defender, drawn = ['w1']) =>
+describe('kary za ciemność przy ataku wg trybu', () => {
+  it('chrom zeruje w noktowizji i termowizji, w zwykłym nie', () => {
+    expect(cpredSeesThroughObscurement({ cyberware: OWL_EYE }, row(), [])).toBe(false);
+    expect(
+      cpredSeesThroughObscurement({ cyberware: OWL_EYE, visionMode: 'night' }, row(), []),
+    ).toBe(true);
+    expect(
+      cpredSeesThroughObscurement({ cyberware: OWL_EYE, visionMode: 'thermal' }, row(), []),
+    ).toBe(true);
+  });
+
+  it('noktowizor broni zeruje tylko w noktowizji i tylko na swojej broni', () => {
+    const lit = row({ nightSightOn: true });
+    expect(cpredSeesThroughObscurement({ visionMode: 'night' }, lit, [NIGHT_SIGHT])).toBe(true);
+    expect(cpredSeesThroughObscurement({}, lit, [NIGHT_SIGHT])).toBe(false);
+    expect(cpredSeesThroughObscurement({ visionMode: 'night' }, row(), [NIGHT_SIGHT])).toBe(false);
+    expect(cpredSeesThroughObscurement({ visionMode: 'night' }, lit, [])).toBe(false);
+  });
+});
+
+describe('kafel „Wzrok” na pasku akcji', () => {
+  const bar = (
+    weapon: CpredWeaponRow,
+    resolved: ResolvedWeapon = defender,
+    drawn = ['w1'],
+    extra: { cyberware?: typeof OWL_EYE; visionMode?: 'night' | 'thermal' } = {},
+  ) =>
     hotbarSlotsFor({
-      sheet: { weapons: [weapon, knife()], drawnWeaponRowIds: drawn },
+      sheet: { weapons: [weapon, knife()], drawnWeaponRowIds: drawn, ...extra },
       resolve: (id) =>
         id === 'weapon.knife' ? { ...pistol, melee: true, magazine: null } : resolved,
       attachments: lookup,
@@ -111,33 +198,58 @@ describe('włącznik na pasku akcji', () => {
       isGm: false,
     });
 
-  it('broń z wbudowanym noktowizorem w rękach ma darmowy włącznik', () => {
-    const slot = bar(row()).find((entry) => entry.kind === 'night-sight');
-    expect(slot).toMatchObject({
-      kind: 'night-sight',
-      id: 'night-sight:w1',
-      icon: 'night-vision',
-      weaponRowId: 'w1',
-      on: false,
+  it('broń z wbudowanym noktowizorem w rękach daje darmowy kafel zwykłe ↔ noktowizja', () => {
+    expect(bar(row()).find((entry) => entry.kind === 'vision')).toMatchObject({
+      kind: 'vision',
+      id: 'vision',
+      icon: 'plain-sight',
+      mode: 'normal',
+      next: 'night',
       cost: 'free',
       disabled: null,
-      label: 'Włącz noktowizor: Gunmart Midnight Defender',
+      label: 'Wzrok: Zwykłe widzenie',
     });
-    const on = bar(row({ nightSightOn: true })).find((entry) => entry.kind === 'night-sight');
-    expect(on).toMatchObject({ on: true, label: 'Wyłącz noktowizor: Gunmart Midnight Defender' });
+    const on = bar(row({ nightSightOn: true }), defender, ['w1'], { visionMode: 'night' });
+    expect(on.find((entry) => entry.kind === 'vision')).toMatchObject({
+      mode: 'night',
+      next: 'normal',
+      icon: 'night-vision',
+      label: 'Wzrok: Noktowizja',
+    });
   });
 
-  it('dołożony celownik noktowizyjny też ma włącznik', () => {
+  it('cyberoko daje trzy tryby — także bez broni z noktowizorem', () => {
+    const night = bar(row(), pistol, ['w1'], { cyberware: OWL_EYE, visionMode: 'night' });
+    expect(night.find((entry) => entry.kind === 'vision')).toMatchObject({
+      mode: 'night',
+      next: 'thermal',
+    });
+    const thermal = bar(row(), pistol, ['w1'], { cyberware: OWL_EYE, visionMode: 'thermal' });
+    expect(thermal.find((entry) => entry.kind === 'vision')).toMatchObject({
+      mode: 'thermal',
+      next: 'normal',
+      icon: 'thermal-vision',
+    });
+  });
+
+  it('dołożony celownik noktowizyjny też daje kafel', () => {
     const slots = bar(row({ attachmentIds: ['attachment.night-sight'] }), pistol);
-    expect(slots.some((entry) => entry.kind === 'night-sight')).toBe(true);
+    expect(slots.some((entry) => entry.kind === 'vision')).toBe(true);
   });
 
-  it('broń bez noktowizora i broń schowana włącznika nie mają', () => {
-    expect(bar(row(), pistol).some((entry) => entry.kind === 'night-sight')).toBe(false);
-    expect(bar(row(), defender, ['w2']).some((entry) => entry.kind === 'night-sight')).toBe(false);
+  it('bez noktowizora w rękach i bez chromu kafla nie ma', () => {
+    expect(bar(row(), pistol).some((entry) => entry.kind === 'vision')).toBe(false);
+    expect(bar(row(), defender, ['w2']).some((entry) => entry.kind === 'vision')).toBe(false);
   });
 
-  it('wydana Akcja włącznika nie blokuje — przełączenie nic nie kosztuje', () => {
+  it('noktowizja zapisana przy schowanej broni pokazuje się jako zwykłe', () => {
+    const away = bar(row({ nightSightOn: true }), defender, ['w2'], { visionMode: 'night' });
+    expect(away.some((entry) => entry.kind === 'vision')).toBe(false);
+    const owl = bar(row(), defender, ['w2'], { cyberware: OWL_EYE, visionMode: 'thermal' });
+    expect(owl.find((entry) => entry.kind === 'vision')).toMatchObject({ mode: 'thermal' });
+  });
+
+  it('wydana Akcja kafla nie blokuje — przełączenie nic nie kosztuje', () => {
     const slots = hotbarSlotsFor({
       sheet: { weapons: [row()], drawnWeaponRowIds: ['w1'] },
       resolve: () => defender,
@@ -146,30 +258,34 @@ describe('włącznik na pasku akcji', () => {
       turn: { actionSpent: true, moveLeft: 0, moveMax: 6 } as never,
       isGm: false,
     });
-    expect(slots.find((entry) => entry.kind === 'night-sight')?.disabled).toBeNull();
+    expect(slots.find((entry) => entry.kind === 'vision')?.disabled).toBeNull();
   });
 
-  it('w grupach stoi jako narzędzie broni i znika z nią, gdy broń wychodzi z rąk', () => {
+  it('w grupach stoi sam, a nie przy broni', () => {
     const groups = cpredHotbarGroups(cpredHotbarInHand(bar(row())).slots);
-    expect(groups.map((group) => group.id)).toContain('night-sight:w1');
-    const slots = bar(row()).map((entry) =>
-      entry.kind === 'weapon' && entry.weaponRowId === 'w1' ? { ...entry, outOfHand: true } : entry,
-    );
-    expect(cpredHotbarInHand(slots).slots.some((entry) => entry.kind === 'night-sight')).toBe(
-      false,
-    );
+    expect(groups.find((group) => group.id === 'vision')?.kind).toBe('vision');
   });
 });
 
-describe('flaga na wierszu broni', () => {
-  it('przechodzi przez walidację karty', () => {
+describe('flaga na wierszu broni i tryb na karcie', () => {
+  it('tryb wzroku przechodzi przez walidację karty, a nieznany odpada', () => {
+    const registry = buildCpredRegistry({ skills: [] }, { roles: [] });
+    const ok = validateCharacterDataPatch({ visionMode: 'thermal' }, registry);
+    if (!ok.ok) throw new Error('patch');
+    expect(ok.patch.visionMode).toBe('thermal');
+    const junk = validateCharacterDataPatch({ visionMode: 'normal' }, registry);
+    if (!junk.ok) throw new Error('patch');
+    expect(junk.patch.visionMode).toBeUndefined();
+  });
+
+  it('flaga przechodzi przez walidację karty', () => {
     const registry = buildCpredRegistry({ skills: [] }, { roles: [] });
     const result = validateCharacterDataPatch({ weapons: [row({ nightSightOn: true })] }, registry);
     if (!result.ok) throw new Error('patch');
     expect(result.patch.weapons?.[0]?.nightSightOn).toBe(true);
   });
 
-  it('gracz nie włącza jej łatą karty — tylko zdarzeniem', () => {
+  it('gracz nie włącza jej łatą karty — tylko serwer z trybem wzroku', () => {
     const current = { weapons: [row()], armor: [], gear: [], cyberware: [] };
     expect(cpredPlayerItemPatchProblem(current, { weapons: [row({ nightSightOn: true })] })).toBe(
       'ITEM_LOCKED',

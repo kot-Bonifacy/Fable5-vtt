@@ -1366,6 +1366,8 @@ describe('dodatki do broni', () => {
 
   // Od 29.11 (MG) noktowizor ma włącznik na wierszu broni — wyłączony nie działa.
   const nightSightOn = () => ({ ...weaponRow(), nightSightOn: true as const });
+  // Od 29.11 (MG) noktowizor patrzy tylko w trybie noktowizji postaci.
+  const nightGunner = () => ({ ...gunner(), visionMode: 'night' as const });
 
   it('noktowizor zdejmuje karę za dym, ale nie rusza Trzymania', () => {
     const context: CpredAttackContext = {
@@ -1375,7 +1377,9 @@ describe('dodatki do broni', () => {
       ],
     };
     expect(breakdownOf(shoot([], { context })).some((e) => e.label === 'Dym')).toBe(true);
-    const sighted = breakdownOf(shoot([NIGHT_SIGHT], { context, row: nightSightOn() }));
+    const sighted = breakdownOf(
+      shoot([NIGHT_SIGHT], { data: nightGunner(), context, row: nightSightOn() }),
+    );
     expect(sighted.some((e) => e.label === 'Dym')).toBe(false);
     // „modyfikatory ujemne za strzelanie do celu ukrytego" — nie każda kara.
     expect(sighted.some((e) => e.label === 'Trzymanie')).toBe(true);
@@ -1397,14 +1401,18 @@ describe('dodatki do broni', () => {
     expect(cpredDarknessModifiers(LIGHT_BRIGHT)).toEqual([]);
     expect(cpredDarknessModifiers(null)).toEqual([]);
     const plain = shoot([], { context: dark });
-    const sighted = shoot([NIGHT_SIGHT], { context: dark, row: nightSightOn() });
+    const sighted = shoot([NIGHT_SIGHT], {
+      data: nightGunner(),
+      context: dark,
+      row: nightSightOn(),
+    });
     if (!plain.ok || !sighted.ok) throw new Error('plan');
     expect(sighted.plan.breakdown.some((e) => e.label === 'Cel w ciemności')).toBe(false);
     expect(sighted.plan.modifierTotal - plain.plan.modifierTotal).toBe(4);
     expect(
-      breakdownOf(shoot([NIGHT_SIGHT], { context: dim, row: nightSightOn() })).some(
-        (e) => e.value === -1,
-      ),
+      breakdownOf(
+        shoot([NIGHT_SIGHT], { data: nightGunner(), context: dim, row: nightSightOn() }),
+      ).some((e) => e.value === -1),
     ).toBe(false);
   });
 
@@ -1418,12 +1426,15 @@ describe('dodatki do broni', () => {
     const off = breakdownOf(shoot([NIGHT_SIGHT], { context }));
     expect(off.some((e) => e.label === 'Cel w ciemności')).toBe(true);
     expect(off.some((e) => e.label === 'Dym')).toBe(true);
+    // Flaga z noktowizorem, ale postać w zwykłym widzeniu — też nie.
+    const normal = breakdownOf(shoot([NIGHT_SIGHT], { context, row: nightSightOn() }));
+    expect(normal.some((e) => e.label === 'Cel w ciemności')).toBe(true);
     // Sama flaga bez noktowizora na broni też niczego nie zeruje.
-    const flagOnly = breakdownOf(shoot([], { context, row: nightSightOn() }));
+    const flagOnly = breakdownOf(shoot([], { data: nightGunner(), context, row: nightSightOn() }));
     expect(flagOnly.some((e) => e.label === 'Cel w ciemności')).toBe(true);
   });
 
-  it('Widzenie w ciemności w cyberoku zeruje ciemność i dym bez dodatku na broni', () => {
+  it('Widzenie w ciemności w cyberoku zeruje ciemność i dym w noktowizji i termowizji', () => {
     const owl = sheet({
       weapons: [weaponRow()],
       skills: { handgun: 6 },
@@ -1436,9 +1447,14 @@ describe('dodatki do broni', () => {
         { label: 'Trzymanie', value: -2, kind: 'situational' as const },
       ],
     };
-    const rows = breakdownOf(shoot([], { data: owl, context }));
-    expect(rows.some((e) => e.kind === CPRED_OBSCUREMENT_KIND)).toBe(false);
-    expect(rows.some((e) => e.label === 'Trzymanie')).toBe(true);
+    // Od 29.11 (MG) tylko w noktowizji i termowizji — zwykłe widzenie kary zostawia.
+    const plain = breakdownOf(shoot([], { data: owl, context }));
+    expect(plain.some((e) => e.kind === CPRED_OBSCUREMENT_KIND)).toBe(true);
+    for (const visionMode of ['night', 'thermal'] as const) {
+      const rows = breakdownOf(shoot([], { data: { ...owl, visionMode }, context }));
+      expect(rows.some((e) => e.kind === CPRED_OBSCUREMENT_KIND)).toBe(false);
+      expect(rows.some((e) => e.label === 'Trzymanie')).toBe(true);
+    }
   });
 
   it('celownik noktowizyjny nie usuwa kary fizycznej bariery', () => {

@@ -227,6 +227,8 @@ describe('noktowizja na mapie (etap 75a)', () => {
       }),
       'character:update',
     );
+    // Od 29.11.2026 (MG) cyberoko patrzy w trybie z kafla „Wzrok” — domyślnie zwykłym.
+    data(await emitAck(owner, 'vision:mode', { characterId, mode: 'night' }), 'vision:mode');
 
     sceneId = data(await emitAck<SceneView>(gm, 'scene:create', { name: 'Hala nocą' }), 'scene').id;
     await emitAck(gm, 'scene:update', {
@@ -277,7 +279,8 @@ describe('noktowizja na mapie (etap 75a)', () => {
     expect(sync.vision?.glows ?? []).toEqual([]);
     // Znaczek gogli: zmysły jadą w prywatnej części własnej figury.
     const own = sync.tokens.find((token) => token.id === ownerTokenId);
-    expect(own?.senses).toEqual({ night: true, thermal: true });
+    // Tryb noktowizji (29.11.2026, MG): bez termowizji — tryby są rozłączne.
+    expect(own?.senses).toEqual({ night: true, thermal: false });
   });
 
   it('kolega bez cyberoka nie widzi ani figury, ani kratek, ani zmysłów Sowy', async () => {

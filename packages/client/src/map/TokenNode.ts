@@ -124,9 +124,21 @@ const RING_NPC_FRIENDLY = 0x2dd4bf;
  * z game-icons (Delapouite, CC BY 3.0, `public/icons/ATTRIBUTION.md`) na
  * ciemnym krążku w prawym dolnym rogu, przy podstawce — lewy górny zajmują
  * naklejki, prawy górny „⚔”. Ten sam chłodny odcień co kratki noktowizji.
+ * Od 29.11.2026 tryby są rozłączne, więc termowizja ma własny znaczek
+ * („Heat haze”, Lorc) w odcieniu plam ciepła.
  */
-const SENSES_ICON_URL = '/icons/hud/night-vision.svg';
-export const NIGHT_SIGHT_TINT = 0x8fd9b0;
+const SENSES_MARKS = {
+  night: { url: '/icons/hud/night-vision.svg', tint: 0x8fd9b0 },
+  thermal: { url: '/icons/hud/thermal-vision.svg', tint: 0xffb347 },
+} as const;
+export const NIGHT_SIGHT_TINT = SENSES_MARKS.night.tint;
+type SensesMark = keyof typeof SENSES_MARKS;
+
+function sensesMarkOf(token: { senses?: { night: boolean; thermal: boolean } | null }) {
+  if (token.senses?.night === true) return 'night' as const;
+  if (token.senses?.thermal === true) return 'thermal' as const;
+  return null;
+}
 
 /** Halo around whoever is taking their turn — amber, like the tracker. */
 const TURN_RING_COLOR = 0xfacc15;
@@ -367,6 +379,7 @@ export class TokenNode extends Container {
   private readonly sensesMark = new Container();
   private readonly sensesDisc = new Graphics();
   private readonly sensesIcon = new Sprite();
+  private sensesShown: SensesMark | null = null;
   private imageUrl: string | null = null;
   /**
    * Kadr, którym jest ujęty aktualnie wczytany portret (12.09).
@@ -442,7 +455,6 @@ export class TokenNode extends Container {
     this.sensesMark.eventMode = 'none';
     this.sensesMark.visible = false;
     this.sensesIcon.anchor.set(0.5);
-    this.sensesIcon.tint = NIGHT_SIGHT_TINT;
     this.sensesMark.addChild(this.sensesDisc, this.sensesIcon);
     for (const fx of [this.ringGlow, this.ringWave, this.ringSweep, this.ringFlash]) {
       fx.eventMode = 'none';
@@ -512,7 +524,7 @@ export class TokenNode extends Container {
       ctx.activeTokenId === token.id,
       ctx.combatTokenIds.has(token.id),
       ctx.captionAbove?.has(token.id) === true,
-      token.senses?.night === true,
+      sensesMarkOf(token),
       ctx.standingLight?.get(token.id) ?? 0,
       // Bez tego przestawienie kadru przez MG nie przerysowałoby figury:
       // podpis nie zmienia się, gdy zmienia się sam sposób ujęcia obrazka.
@@ -640,17 +652,18 @@ export class TokenNode extends Container {
 
     this.updateStatuses(token, ctx, extent, condition);
     this.drawCombatMark(extent, ctx.combatTokenIds.has(token.id));
-    this.drawSensesMark(extent, token.senses?.night === true);
+    this.drawSensesMark(extent, sensesMarkOf(token));
   }
 
   /**
-   * Znaczek gogli (etap 75) — figura ma noktowizję. Serwer daje `senses` tylko
-   * właścicielowi figury i MG, więc kolega znaczka nie dostaje: obraz
-   * noktowizji jest prywatny (decyzja MG 3 z 29.11).
+   * Znaczek gogli (etap 75) — figura patrzy w noktowizji albo termowizji.
+   * Serwer daje `senses` tylko właścicielowi figury i MG, więc kolega znaczka
+   * nie dostaje: obraz noktowizji jest prywatny (decyzja MG 3 z 29.11).
    */
-  private drawSensesMark(extent: number, night: boolean): void {
-    this.sensesMark.visible = night;
-    if (!night) return;
+  private drawSensesMark(extent: number, mark: SensesMark | null): void {
+    this.sensesMark.visible = mark !== null;
+    if (mark === null) return;
+    const { url, tint } = SENSES_MARKS[mark];
     const r = Math.max(7, extent * 0.12);
     const cx = extent - r - 1;
     const cy = extent - r - 1;
@@ -658,14 +671,16 @@ export class TokenNode extends Container {
       .clear()
       .circle(cx, cy, r)
       .fill({ color: 0x0b1220, alpha: 0.85 })
-      .stroke({ color: NIGHT_SIGHT_TINT, width: Math.max(1, r * 0.12) });
+      .stroke({ color: tint, width: Math.max(1, r * 0.12) });
     const side = r * 1.5;
+    this.sensesIcon.tint = tint;
     this.sensesIcon.position.set(cx, cy);
     this.sensesIcon.setSize(side, side);
-    if (this.sensesIcon.texture !== Texture.EMPTY) return;
-    Assets.load<Texture>(SENSES_ICON_URL)
+    if (this.sensesShown === mark && this.sensesIcon.texture !== Texture.EMPTY) return;
+    this.sensesShown = mark;
+    Assets.load<Texture>(url)
       .then((texture) => {
-        if (this.destroyed) return;
+        if (this.destroyed || this.sensesShown !== mark) return;
         this.sensesIcon.texture = texture;
         this.sensesIcon.setSize(side, side);
       })

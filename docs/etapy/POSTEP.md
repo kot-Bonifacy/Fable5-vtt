@@ -96,15 +96,16 @@ Piotrówna przyjmuje; umowa na górze `ekwipunek`), niewdrożona.
 Od 29.11 **„Resetuj” przy scenie ze wzorca** wstawia ją od nowa i kasuje karty, sklepy, auta
 i Sieć starej kopii (`scene:reset`, umowa na górze `mapa`), niewdrożone (migracja).
 Od 29.11 **cel w ciemności daje −4, w półmroku −1 do ataku**, a noktowizor (dodatek, wbudowany,
-cyberoko) je zeruje (umowa na górze `atak`), niewdrożone. **Noktowizor broni ma włącznik** na
-kaflu broni w lewej belce (Midnight Defender i spółka, także dołożony celownik): działa tylko
-włączony i w rękach — wtedy noktowizja na mapie jak z cyberoka (bez termowizji) i bez kar za
-ciemność; domyślnie wyłączony (umowa na górze `atak`), niewdrożony.
+cyberoko) je zeruje (umowa na górze `atak`), niewdrożone. **Tryb wzroku ma jeden kafel „Wzrok”** w lewej belce (zwykłe → noktowizja → termowizja,
+pomija tryby bez źródła): noktowizja z cyberoka albo noktowizora broni w rękach, termowizja
+z cyberoka; tryby rozłączne, oba zerują kary za ciemność i dym, **domyślnie zwykłe — także
+z cyberokiem** (umowa na górze `atak`), niewdrożony.
 
 **Noktowizja i termowizja na mapie (etap 75) — ✅ 29.11, niewdrożone** (migracje
 `20261129200000_token_heat` i `20261129230000_token_hot_until_round`). Posiadacz cyberoka
-„Widzenie w ciemności/podczerwieni/UV” na ciemnej scenie widzi teren i figury do 20 m zielonymi
-kratkami, dalej ciepłe figury jako plamy bez nazwy (`thermal:sync`, „?” po zgubionej), ma pasek
+„Widzenie w ciemności/podczerwieni/UV” na ciemnej scenie widzi — wg trybu z kafla „Wzrok” —
+w noktowizji teren i figury do 20 m zielonymi kratkami, a w termowizji ciepłe figury jako plamy
+bez nazwy (`thermal:sync`, „?” po zgubionej), ma pasek
 wykrytych przy prawej krawędzi, a jego własna figura — plamę światła pod stopami („Stoisz
 w świetle”, `standingLight`). Wszystko tylko u niego, także przy wspólnym widoku. Umowy na górze
 `mapa`, E2E `53-wzrok/t75-noktowizja`. Czeka na wdrożenie i stół MG; dwie uwagi z rozegrania
@@ -147,7 +148,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (29.11: `shared` 3416, serwer 1987,
+- Liczby testów — w notatce ostatniej sesji niżej (29.11: `shared` 3426, serwer 1990,
   klient 555). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
@@ -192,6 +193,35 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
+### Sesja 29.11 (trzynasta) — kafel „Wzrok”: zwykłe / noktowizja / termowizja (zlecenie MG)
+
+**Zrobione (bez migracji; niewdrożone).** Zlecenie MG: przełączanie między termowizją,
+noktowizją i zwykłym widzeniem jednym przyciskiem w tym samym miejscu. Umowa na górze `atak`
+(zastąpiła wpis o włączniku noktowizora z dwunastej sesji).
+
+- **Decyzje MG z pytań:** jeden kafel „Wzrok” w belce dla cyberoka i noktowizora broni (włącznik
+  z kafla broni zniknął); tryby rozłączne (noktowizja — kratki do 20 m bez plam, termowizja —
+  same plamy, także tuż obok); noktowizja i termowizja zerują kary za ciemność i dym, zwykłe —
+  nie; domyślnie zwykłe, także cyberoko, które do dziś działało zawsze.
+- **Rozstrzygnięcia bez pytań (do słowa MG):** kafel średni w „Akcjach” z nazwą trybu
+  („Wzrok: Noktowizja”, „za darmo”), świeci poza zwykłym, zostaje za kierownicą; tryb zapisany
+  na karcie, ale bez źródła działa jak zwykły (schowana broń); kafel jest tylko przy ≥ 2 trybach;
+  znaczek na figurze ma ikonę i odcień trybu; ikony `plain-sight` (Semi-closed eye) i
+  `thermal-vision` (Heat haze), Lorc, CC BY.
+- **`shared`:** `visionMode` na karcie (parser; łata — `FORBIDDEN`), `nightsight.ts`
+  (`cpredVisionModesAvailable`, `cpredEffectiveVisionMode`, `cpredNextVisionMode`,
+  `cpredSeesThroughObscurement`, `cpredSheetSenses` wg trybu), slot `vision` zamiast `night-sight`
+  (`visionSlotOf`), opis chromu na karcie.
+- **Serwer:** `vision:mode` zamiast `weapon:night-sight` (flagę `nightSightOn` stawia teraz
+  serwer z trybem), `weapon:draw` zapala noktowizor dobytej broni w trybie noktowizji.
+- **Klient:** `setVisionMode`, kafel w `CombatHud` (`isMediumSlot`), znaczek trybu w `TokenNode`.
+- **Oglądane** w **Firefoksie** (Ola, E2E `t75-noktowizor-broni` i `t75-noktowizja` ze zrzutami
+  belki): „Wzrok: Noktowizja” i „Wzrok: Termowizja” świecą, Szerszeń pojawia się w noktowizji,
+  a w termowizji znika i zostaje plamą; ikony oglądane osobno w Chromium (pierwsze oko z „Eyeball”
+  wyglądało jak opona — wymienione).
+- Testy: `shared` 3426 (+10), serwer 1990 (+3), klient 555; E2E obu speców `t75` zielone (9/9).
+- **Następne:** wdrożenie etapów 66h–75 z kaflem „Wzrok” (sprawdź `git log` na VPS) albo 66h3.
+
 ### Sesja 29.11 (dwunasta) — włącznik noktowizora broni w ręku (zlecenie MG)
 
 **Zrobione (bez migracji; niewdrożone).** Zlecenie MG: broń z wbudowaną noktowizją (Gunmart
@@ -217,31 +247,3 @@ Midnight Defender) ma dać się włączyć, gdy jest w ręku. Umowa na górze `a
   `53-wzrok/t75-noktowizor-broni` (`@szybkie`, 3 testy, ~20 s) zielony.
 - **Następne:** wdrożenie etapów 66h–75 z włącznikiem (sprawdź `git log` na VPS) albo 66h3.
 
-### Sesja 29.11 (jedenasta) — etap 75d: „Stoisz w świetle”, E2E, oględziny i rozegranie
-
-**Zrobione (bez migracji; niewdrożone): 75d i cały etap 75 ✅.** Umowa na górze `mapa`.
-
-- **„Stoisz w świetle”:** `VisionSyncBroadcast.standingLight` (`shared/vision.ts`) —
-  `standingLightOf` w `viewerSightFor` liczy światło w środku każdej figury, którą widz sam
-  prowadzi; jedzie w `vision:sync` i zrzucie stanu. Klient: `lightStore.standing`, przerysowanie
-  żetonów tylko przy zmianie, `TokenNode.drawStandingLight` (elipsa koloru lampy pod stopami).
-- **Rozstrzygnięcie bez pytań:** poziom z lamp, które widz widzi (`lightSourcesOf` z widzem), a nie
-  `lightLevelForRules` — latarka ukrytej figury nie zapala obwódki, żeby nie zdradzać czatownika.
-- **Znalezione w oględzinach i naprawione:** elipsa na miarę podstawki ginęła pod portretem
-  i obrączką PW — liczy się teraz od `furnitureRadius`; półmrok był niewidoczny na jasnej
-  posadzce — mocniejszy obrys z ciemnym podkładem.
-- **E2E `53-wzrok/t75-noktowizja` (`@szybkie`, 6 testów, ~30 s):** Iskra z cyberokiem widzi
-  Szerszenia 16 m, Kowal obok — nie (także przy `partySight`); „Sowa” 36 m bez sygnatury, ciepły
-  Strażnik +1; pasek tylko u Oli; lampa zapala obwódkę; podsłuch ramek Marka bez `thermal:sync`,
-  `"night":true` i światła Iskry. `token:move` MG w testach z `final: true` (bez niego to klatka
-  przeciągania i lista figur gracza się nie odświeża).
-- **Oglądane** tymczasowym specem (skasowany): Ola posiadaczka w **Firefoksie**, Marek
-  w **Chromium** — kratki i granica 20 m, obwódka ciepła Szerszenia, pasek, „?”, plama światła
-  jasno / półmrok tylko pod własną figurą.
-- **Rozegranie** (tymczasowy spec, skasowany): Kowal (Solo) z cyberokiem w **Firefoksie** klikami
-  od dolnej bramy prawą stroną do lądowiska Sowy; sygnatury rosną krok po kroku, uśpione
-  Szerszenie z 16 m widać z obwódką, „Sowę” — bez; starcia (patrolowy, „Sowa”) kończył MG, bez
-  strzelania. Lewą stroną górny korytarz przecina taśmociąg. Uwagi w `zaleglosci.md` (dwa wpisy).
-- Testy: `shared` 3402, serwer 1980 (+4, `vision-senses.test.ts`), klient 554 (+1,
-  `lightStore.test.ts`); `tsc` serwera i klienta czysty, ESLint i Prettier czyste.
-- **Następne:** wdrożenie etapów 66h–75 (sprawdź `git log` na VPS) albo 66h3.

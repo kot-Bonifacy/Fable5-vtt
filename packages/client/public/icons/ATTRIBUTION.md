@@ -46,51 +46,51 @@ dźwigniowiec bez lunety zamiast snajperki, rakieta na wyrzutni naziemnej zamias
 Obowiązuje na nie ta sama licencja co na kod repozytorium, a nie CC BY 3.0; w tabeli mają
 „rysunek własny” zamiast tytułu ikony z game-icons.
 
-| Plik                        | Oryginalna ikona     | Autor         | Gdzie używana                            |
-| --------------------------- | -------------------- | ------------- | ---------------------------------------- |
-| `hud/aim-body.svg`          | Human target         | Delapouite    | Celowanie: strzał bez celowania (korpus) |
-| `hud/aim-hand.svg`          | Hand                 | Lorc          | Celowanie: trzymany przedmiot            |
-| `hud/aim-head.svg`          | Headshot             | Skoll         | Celowanie: głowa                         |
-| `hud/aim-leg.svg`           | Leg                  | Delapouite    | Celowanie: noga                          |
-| `hud/aim-weak-spot.svg`     | Jerrycan             | Delapouite    | Celowanie: słaby punkt pojazdu (24.11)   |
-| `hud/aim-wheel.svg`         | Car wheel            | Delapouite    | Celowanie: koło auta (24.11)             |
-| `hud/ammo.svg`              | Machine gun magazine | Delapouite    | zapas amunicji (rezerwa etapu 27i)       |
-| `hud/armor.svg`             | Kevlar vest          | Skoll         | chip SP w panelu postaci                 |
+| Plik                        | Oryginalna ikona     | Autor         | Gdzie używana                                 |
+| --------------------------- | -------------------- | ------------- | --------------------------------------------- |
+| `hud/aim-body.svg`          | Human target         | Delapouite    | Celowanie: strzał bez celowania (korpus)      |
+| `hud/aim-hand.svg`          | Hand                 | Lorc          | Celowanie: trzymany przedmiot                 |
+| `hud/aim-head.svg`          | Headshot             | Skoll         | Celowanie: głowa                              |
+| `hud/aim-leg.svg`           | Leg                  | Delapouite    | Celowanie: noga                               |
+| `hud/aim-weak-spot.svg`     | Jerrycan             | Delapouite    | Celowanie: słaby punkt pojazdu (24.11)        |
+| `hud/aim-wheel.svg`         | Car wheel            | Delapouite    | Celowanie: koło auta (24.11)                  |
+| `hud/ammo.svg`              | Machine gun magazine | Delapouite    | zapas amunicji (rezerwa etapu 27i)            |
+| `hud/armor.svg`             | Kevlar vest          | Skoll         | chip SP w panelu postaci                      |
 | `hud/armor-hood.svg`        | rysunek MG (24.11)   | MG            | pancerz na głowę i korpus (kurtka z kapturem) |
-| `hud/bow.svg`               | Bow arrow            | Delapouite    | slot broni: łuk                          |
-| `hud/backup.svg`            | Police officer head  | Delapouite    | akcja „Wezwanie Wsparcia” (30c)          |
-| `hud/broadsword.svg`        | Broadsword           | Lorc          | slot broni: duża broń biała              |
-| `hud/crossbow.svg`          | Crossbow             | Carl Olsen    | slot broni: kusza                        |
-| `hud/combat-awareness.svg`  | Awareness            | Lorc          | akcja „Zmysł Walki” (30a)                |
-| `hud/emp.svg`               | Brain                | Lorc          | chip EMP w panelu postaci                |
-| `hud/first-aid.svg`         | First aid kit        | Delapouite    | akcja „Ustabilizowanie”                  |
-| `hud/fist.svg`              | Fist                 | Skoll         | slot broni: bijatyka                     |
-| `hud/flamethrower.svg`      | Flamethrower         | Delapouite    | slot broni: miotacz ognia                |
-| `hud/grab.svg`              | Grab                 | Lorc          | akcja „Zwarcie” / „Pochwycenie”          |
-| `hud/grenade.svg`           | Grenade              | Lorc          | slot broni: granat                       |
-| `hud/hourglass.svg`         | Hourglass            | Lorc          | akcja „Wstrzymanie Akcji”                |
-| `hud/hp.svg`                | Heart beats          | Delapouite    | rezerwa: znacznik PW                     |
-| `hud/knife.svg`             | Bowie knife          | Lorc          | slot broni: lekka broń biała             |
-| `hud/launcher.svg`          | rysunek własny       | projekt (VTT) | slot broni: granatnik, też podwieszany   |
-| `hud/jump.svg`              | Jump across          | Delapouite    | akcja „Skok” (19.10.2026)                |
-| `hud/martial-arts.svg`      | High kick            | Delapouite    | slot broni: sztuki walki                 |
-| `hud/move.svg`              | Running shoe         | Delapouite    | chip RUCH w panelu postaci               |
-| `hud/pistol.svg`            | Pistol gun           | John Colburn  | slot broni: średni pistolet              |
-| `hud/pistol-very-heavy.svg` | rysunek własny       | projekt (VTT) | slot broni: bardzo ciężki pistolet       |
-| `hud/reload.svg`            | rysunek własny       | projekt (VTT) | slot „Przeładuj”                         |
-| `hud/rifle.svg`             | rysunek własny       | projekt (VTT) | slot broni: karabin szturmowy            |
-| `hud/rocket.svg`            | rysunek własny       | projekt (VTT) | slot broni: wyrzutnia rakiet             |
-| `hud/scanner.svg`           | Radar sweep          | Lorc          | akcja „Skaner” (26b) w panelu postaci    |
-| `hud/run.svg`               | Run                  | Lorc          | akcja „Bieg”                             |
-| `hud/shotgun.svg`           | Sawed off shotgun    | Delapouite    | slot broni: strzelba, też podwieszana    |
-| `hud/sneak.svg`             | Hooded figure        | DarkZaitzev   | akcja „Skradanie” (etap 61)              |
-| `hud/smg.svg`               | Uzi                  | Delapouite    | slot broni: pistolet maszynowy           |
-| `hud/smg-heavy.svg`         | Spectre m4           | Skoll         | slot broni: ciężki pistolet maszynowy    |
-| `hud/sniper.svg`            | rysunek własny       | projekt (VTT) | slot broni: karabin snajperski           |
-| `hud/stand-up.svg`          | Person               | Delapouite    | akcja „Wstanie”; stan pusty panelu       |
-| `hud/sword.svg`             | Katana               | Delapouite    | slot broni: średnia broń biała           |
-| `hud/trash-can.svg`         | Trash can            | Delapouite    | karta postaci: usuń przedmiot (24.10)    |
-| `hud/two-handed-sword.svg`  | Two handed sword     | Delapouite    | slot broni: bardzo duża broń biała       |
+| `hud/bow.svg`               | Bow arrow            | Delapouite    | slot broni: łuk                               |
+| `hud/backup.svg`            | Police officer head  | Delapouite    | akcja „Wezwanie Wsparcia” (30c)               |
+| `hud/broadsword.svg`        | Broadsword           | Lorc          | slot broni: duża broń biała                   |
+| `hud/crossbow.svg`          | Crossbow             | Carl Olsen    | slot broni: kusza                             |
+| `hud/combat-awareness.svg`  | Awareness            | Lorc          | akcja „Zmysł Walki” (30a)                     |
+| `hud/emp.svg`               | Brain                | Lorc          | chip EMP w panelu postaci                     |
+| `hud/first-aid.svg`         | First aid kit        | Delapouite    | akcja „Ustabilizowanie”                       |
+| `hud/fist.svg`              | Fist                 | Skoll         | slot broni: bijatyka                          |
+| `hud/flamethrower.svg`      | Flamethrower         | Delapouite    | slot broni: miotacz ognia                     |
+| `hud/grab.svg`              | Grab                 | Lorc          | akcja „Zwarcie” / „Pochwycenie”               |
+| `hud/grenade.svg`           | Grenade              | Lorc          | slot broni: granat                            |
+| `hud/hourglass.svg`         | Hourglass            | Lorc          | akcja „Wstrzymanie Akcji”                     |
+| `hud/hp.svg`                | Heart beats          | Delapouite    | rezerwa: znacznik PW                          |
+| `hud/knife.svg`             | Bowie knife          | Lorc          | slot broni: lekka broń biała                  |
+| `hud/launcher.svg`          | rysunek własny       | projekt (VTT) | slot broni: granatnik, też podwieszany        |
+| `hud/jump.svg`              | Jump across          | Delapouite    | akcja „Skok” (19.10.2026)                     |
+| `hud/martial-arts.svg`      | High kick            | Delapouite    | slot broni: sztuki walki                      |
+| `hud/move.svg`              | Running shoe         | Delapouite    | chip RUCH w panelu postaci                    |
+| `hud/pistol.svg`            | Pistol gun           | John Colburn  | slot broni: średni pistolet                   |
+| `hud/pistol-very-heavy.svg` | rysunek własny       | projekt (VTT) | slot broni: bardzo ciężki pistolet            |
+| `hud/reload.svg`            | rysunek własny       | projekt (VTT) | slot „Przeładuj”                              |
+| `hud/rifle.svg`             | rysunek własny       | projekt (VTT) | slot broni: karabin szturmowy                 |
+| `hud/rocket.svg`            | rysunek własny       | projekt (VTT) | slot broni: wyrzutnia rakiet                  |
+| `hud/scanner.svg`           | Radar sweep          | Lorc          | akcja „Skaner” (26b) w panelu postaci         |
+| `hud/run.svg`               | Run                  | Lorc          | akcja „Bieg”                                  |
+| `hud/shotgun.svg`           | Sawed off shotgun    | Delapouite    | slot broni: strzelba, też podwieszana         |
+| `hud/sneak.svg`             | Hooded figure        | DarkZaitzev   | akcja „Skradanie” (etap 61)                   |
+| `hud/smg.svg`               | Uzi                  | Delapouite    | slot broni: pistolet maszynowy                |
+| `hud/smg-heavy.svg`         | Spectre m4           | Skoll         | slot broni: ciężki pistolet maszynowy         |
+| `hud/sniper.svg`            | rysunek własny       | projekt (VTT) | slot broni: karabin snajperski                |
+| `hud/stand-up.svg`          | Person               | Delapouite    | akcja „Wstanie”; stan pusty panelu            |
+| `hud/sword.svg`             | Katana               | Delapouite    | slot broni: średnia broń biała                |
+| `hud/trash-can.svg`         | Trash can            | Delapouite    | karta postaci: usuń przedmiot (24.10)         |
+| `hud/two-handed-sword.svg`  | Two handed sword     | Delapouite    | slot broni: bardzo duża broń biała            |
 
 ## Miniatury rodzaju na listach (24.09.2026)
 
@@ -99,23 +99,25 @@ sylwetkę **rodzaju** przedmiotu. Broń dzieli pliki ze slotami panelu postaci (
 pliki dołożone dla list. Nazwę sylwetki wybiera `shared` (`cpredEntryIcon`, `cpredItemRowIcon`),
 czarne tło usunięte jak w reszcie katalogu. Licencja: CC BY 3.0.
 
-| Plik                   | Oryginalna ikona | Autor      | Gdzie używana                                    |
-| ---------------------- | ---------------- | ---------- | ------------------------------------------------ |
-| `hud/pistol-heavy.svg` | Colt M1911       | Skoll      | ciężki pistolet (też slot broni)                 |
-| `hud/revolver.svg`     | Revolver         | Delapouite | rewolwer — model z `weapon-icons.json` lub od MG |
-| `hud/bullets.svg`      | Heavy bullets    | Delapouite | amunicja: same kule                              |
-| `hud/shells.svg`       | Shotgun rounds   | Delapouite | amunicja: naboje śrutowe                         |
-| `hud/arrows.svg`       | Arrow flights    | Lorc       | amunicja: strzały                                |
-| `hud/rockets.svg`      | Rocket           | Lorc       | amunicja: rakiety                                |
-| `hud/ammo-box.svg`     | Ammo box         | Sbed       | amunicja robiona w kilku kształtach              |
-| `hud/bayonet.svg`      | Bayonet          | Skoll      | dodatek: doczepione ostrze                       |
-| `hud/night-vision.svg` | Night vision     | Delapouite | celownik noktowizyjny; znaczek noktowizji (75)   |
-| `hud/smartlink.svg`    | Processor        | Lorc       | dodatek: złącze smartguna                        |
-| `hud/scope.svg`        | Crosshair        | Delapouite | dodatek: luneta                                  |
-| `hud/attachment.svg`   | Gear hammer      | Lorc       | dodatek bez rozpoznanego efektu                  |
-| `hud/shield.svg`       | Riot shield      | Lorc       | pancerz: tarcza                                  |
-| `hud/casing.svg`       | Robot golem      | Lorc       | pancerna obudowa wieżyczki i drona (26.11)       |
-| `hud/swap-bag.svg`     | Swap bag         | Lorc       | kafel okna „Wymiana” bez sylwetki rodzaju (64b)  |
+| Plik                     | Oryginalna ikona | Autor      | Gdzie używana                                    |
+| ------------------------ | ---------------- | ---------- | ------------------------------------------------ |
+| `hud/pistol-heavy.svg`   | Colt M1911       | Skoll      | ciężki pistolet (też slot broni)                 |
+| `hud/revolver.svg`       | Revolver         | Delapouite | rewolwer — model z `weapon-icons.json` lub od MG |
+| `hud/bullets.svg`        | Heavy bullets    | Delapouite | amunicja: same kule                              |
+| `hud/shells.svg`         | Shotgun rounds   | Delapouite | amunicja: naboje śrutowe                         |
+| `hud/arrows.svg`         | Arrow flights    | Lorc       | amunicja: strzały                                |
+| `hud/rockets.svg`        | Rocket           | Lorc       | amunicja: rakiety                                |
+| `hud/ammo-box.svg`       | Ammo box         | Sbed       | amunicja robiona w kilku kształtach              |
+| `hud/bayonet.svg`        | Bayonet          | Skoll      | dodatek: doczepione ostrze                       |
+| `hud/night-vision.svg`   | Night vision     | Delapouite | celownik noktowizyjny; znaczek noktowizji (75)   |
+| `hud/plain-sight.svg`    | Semi-closed eye  | Lorc       | kafel „Wzrok”: zwykłe widzenie (29.11)           |
+| `hud/thermal-vision.svg` | Heat haze        | Lorc       | kafel „Wzrok”: termowizja; znaczek termowizji    |
+| `hud/smartlink.svg`      | Processor        | Lorc       | dodatek: złącze smartguna                        |
+| `hud/scope.svg`          | Crosshair        | Delapouite | dodatek: luneta                                  |
+| `hud/attachment.svg`     | Gear hammer      | Lorc       | dodatek bez rozpoznanego efektu                  |
+| `hud/shield.svg`         | Riot shield      | Lorc       | pancerz: tarcza                                  |
+| `hud/casing.svg`         | Robot golem      | Lorc       | pancerna obudowa wieżyczki i drona (26.11)       |
+| `hud/swap-bag.svg`       | Swap bag         | Lorc       | kafel okna „Wymiana” bez sylwetki rodzaju (64b)  |
 
 Magazynki (wydłużony, bębnowy) używają `hud/ammo.svg`, pancerz poza tarczą — `hud/armor.svg`,
 a pancerz na głowę i korpus naraz (zasada domowa MG z 24.11.2026) — `hud/armor-hood.svg`, rysunek
@@ -137,10 +139,10 @@ Licencja: CC BY 3.0.
 
 ## Akcje auta w grupie „Pojazd” lewej belki (`hud/`, etap 72d, 20.11.2026)
 
-| Plik                       | Oryginalna ikona | Autor      | Gdzie używana               |
-| -------------------------- | ---------------- | ---------- | --------------------------- |
-| `hud/nitro.svg`            | Afterburn        | Lorc       | Nitro                       |
-| `hud/steering-wheel.svg`   | Steering wheel   | Delapouite | Manewr (szuflada Manewrów)  |
-| `hud/spikes.svg`           | Caltrops         | Delapouite | Zrzuć kolczatkę             |
-| `hud/engine.svg`           | Car key          | Delapouite | Uruchom / Zgaś silnik       |
-| `hud/road.svg`             | Road             | Delapouite | Mistrz prostej              |
+| Plik                     | Oryginalna ikona | Autor      | Gdzie używana              |
+| ------------------------ | ---------------- | ---------- | -------------------------- |
+| `hud/nitro.svg`          | Afterburn        | Lorc       | Nitro                      |
+| `hud/steering-wheel.svg` | Steering wheel   | Delapouite | Manewr (szuflada Manewrów) |
+| `hud/spikes.svg`         | Caltrops         | Delapouite | Zrzuć kolczatkę            |
+| `hud/engine.svg`         | Car key          | Delapouite | Uruchom / Zgaś silnik      |
+| `hud/road.svg`           | Road             | Delapouite | Mistrz prostej             |

@@ -31,7 +31,7 @@ import type {
   WeaponAttachmentResult,
   WeaponClearJamPayload,
   WeaponDrawPayload,
-  WeaponNightSightPayload,
+  VisionModePayload,
   WeaponReloadPayload,
 } from '@vtt/shared';
 import {
@@ -41,10 +41,11 @@ import {
   cpredGrenadesOutsideHands,
   cpredShieldInHand,
   cpredHasNightSight,
-  cpredSheetWeaponNightSight,
+  cpredSheetSenses,
+  cpredStoredVisionMode,
+  cpredVisionModesAvailable,
   cpredThrowsFromStock,
   cpredDrawnWeapons,
-  cpredWeaponInHands,
   cpredEffectiveStats,
   cpredWeaponOutsideHands,
   CPRED_DRAWN_WEAPONS_MAX,
@@ -2610,16 +2611,29 @@ export const weaponDrawEvent = defineEvent<WeaponDrawPayload, { hands: string[] 
       hands = before.filter((id) => id !== row.id);
     }
 
-    const next = mergeCharacterData(data, { drawnWeaponRowIds: hands });
+    // Tryb noktowizji (29.11.2026): dobyta broń z noktowizorem patrzy od razu
+    // — ten sam stan, który `vision:mode` daje broni już trzymanej.
+    let weapons = data.weapons;
+    if (mode === 'draw' && cpredStoredVisionMode(data) === 'night' && row.nightSightOn !== true) {
+      const { attachments } = await resolveWeaponRow(deps, campaignId, data, row.id);
+      if (cpredHasNightSight(attachments)) {
+        weapons = data.weapons.map((weapon) =>
+          weapon.id === row.id ? { ...weapon, nightSightOn: true as const } : weapon,
+        );
+      }
+    }
+    const next = mergeCharacterData(data, { drawnWeaponRowIds: hands, weapons });
     const saved = await deps.ctx.prisma.character.update({
       where: { id: character.id },
       data: { data: JSON.stringify(next) },
     });
     await emitCharacterUpsert(deps, campaignId, toCharacterView(saved, deps.ctx.cpred));
-    // Włączony noktowizor wchodzi do rąk albo z nich wychodzi (29.11.2026) —
-    // figura zaczyna albo przestaje widzieć w ciemności, więc widok sceny
-    // liczy się na nowo (figura na scenie dynamicznej przelicza wzrok graczy).
-    if (cpredSheetWeaponNightSight(data) !== cpredSheetWeaponNightSight(next)) {
+    // Noktowizor wchodzi do rąk albo z nich wychodzi (29.11.2026) — figura
+    // zaczyna albo przestaje widzieć w ciemności, więc widok sceny liczy się
+    // na nowo (figura na scenie dynamicznej przelicza wzrok graczy).
+    const sensesBefore = cpredSheetSenses(data);
+    const sensesAfter = cpredSheetSenses(next);
+    if (sensesBefore.night !== sensesAfter.night || sensesBefore.thermal !== sensesAfter.thermal) {
       await emitTokensOfCharacter(deps, campaignId, saved);
     }
     return { hands };
@@ -2627,40 +2641,53 @@ export const weaponDrawEvent = defineEvent<WeaponDrawPayload, { hands: string[] 
 });
 
 /**
- * weapon:night-sight — włącznik noktowizora broni w rękach (zlecenie MG
- * z 29.11.2026).
+ * vision:mode — tryb wzroku postaci (zlecenie MG z 29.11.2026): zwykłe,
+ * noktowizja albo termowizja, z kafla „Wzrok” w lewej belce.
  *
  * Za darmo i bez wpisu na czacie, jak latarka: to pstryczek, nie Akcja.
- * Noktowizor musi być na broni (wbudowany albo dołożony — `fittedAttachmentsFor`
- * w `resolveWeaponRow`), a broń w rękach; wyłączyć wolno zawsze, żeby flaga,
- * której katalog już nie potwierdza, nie została na zawsze. Stan zostaje na
- * wierszu, więc schowanie broni gasi efekt, a ponowne dobycie go przywraca.
+ * Tryb musi mieć źródło — noktowizja chrom w oku albo noktowizor (wbudowany
+ * albo dołożony, `fittedAttachmentsFor` w `resolveWeaponRow`) na broni
+ * w rękach, termowizja chrom; zwykłe wolno zawsze. Noktowizja zapala flagę
+ * `nightSightOn` na każdej broni z noktowizorem w rękach (zmysły czyta się bez
+ * katalogu), każdy inny tryb gasi ją na wszystkich wierszach.
  */
-export const weaponNightSightEvent = defineEvent<WeaponNightSightPayload, { on: boolean }>({
-  name: 'weapon:night-sight',
+export const visionModeEvent = defineEvent<VisionModePayload, { mode: VisionModePayload['mode'] }>({
+  name: 'vision:mode',
   handler: async ({ deps, socket, user, payload }) => {
     const campaignId = requireCampaignId(socket.data);
     const character = await requireRollableCharacter(deps, campaignId, user, payload?.characterId);
-    if (typeof payload?.on !== 'boolean') throw new RealtimeError('BAD_REQUEST');
-    const data = parseCharacterData(character.data, deps.ctx.cpred);
-    const row = data.weapons.find((weapon) => weapon.id === payload.weaponRowId);
-    if (!row) throw new RealtimeError('UNKNOWN_WEAPON');
-    const on = payload.on;
-    if ((row.nightSightOn === true) === on) return { on };
-    if (on) {
-      const { attachments } = await resolveWeaponRow(deps, campaignId, data, row.id);
-      if (!cpredHasNightSight(attachments)) throw new RealtimeError('NO_NIGHT_SIGHT');
-      const outside = await outsideHandsOf(deps, campaignId, data);
-      if (!cpredWeaponInHands(data, row.id, outside)) {
-        throw new RealtimeError('WEAPON_NOT_IN_HANDS');
-      }
+    const mode = payload?.mode;
+    if (mode !== 'normal' && mode !== 'night' && mode !== 'thermal') {
+      throw new RealtimeError('BAD_REQUEST');
     }
-    await saveWeaponRow(deps, campaignId, character, data, row.id, {
-      nightSightOn: on ? true : undefined,
+    const data = parseCharacterData(character.data, deps.ctx.cpred);
+    // Które bronie w rękach mają noktowizor — o to pyta się katalogu.
+    const outside = await outsideHandsOf(deps, campaignId, data);
+    const scoped = new Set<string>();
+    for (const row of cpredDrawnWeapons(data, outside)) {
+      const { attachments } = await resolveWeaponRow(deps, campaignId, data, row.id);
+      if (cpredHasNightSight(attachments)) scoped.add(row.id);
+    }
+    if (!cpredVisionModesAvailable(data, scoped.size > 0).includes(mode)) {
+      throw new RealtimeError('VISION_MODE_UNAVAILABLE');
+    }
+    const weapons = data.weapons.map((row) => {
+      const on = mode === 'night' && scoped.has(row.id);
+      if ((row.nightSightOn === true) === on) return row;
+      const { nightSightOn: _off, ...rest } = row;
+      return on ? { ...rest, nightSightOn: true as const } : rest;
     });
-    const saved = await deps.ctx.prisma.character.findUnique({ where: { id: character.id } });
-    if (saved) await emitTokensOfCharacter(deps, campaignId, saved);
-    return { on };
+    const next = mergeCharacterData(data, {
+      weapons,
+      visionMode: mode === 'normal' ? undefined : mode,
+    });
+    const saved = await deps.ctx.prisma.character.update({
+      where: { id: character.id },
+      data: { data: JSON.stringify(next) },
+    });
+    await emitCharacterUpsert(deps, campaignId, toCharacterView(saved, deps.ctx.cpred));
+    await emitTokensOfCharacter(deps, campaignId, saved);
+    return { mode };
   },
 });
 
@@ -2959,7 +2986,7 @@ export const weaponAttachmentEvent = defineEvent<WeaponAttachmentPayload, Weapon
     const attachmentIds = next
       .filter((candidate) => !candidate.builtIn)
       .map((candidate) => candidate.id);
-    // Zdjęty celownik noktowizyjny zabiera włącznik ze sobą (29.11.2026).
+    // Zdjęty celownik noktowizyjny zabiera flagę ze sobą (29.11.2026).
     const sightLost = row.nightSightOn === true && !cpredHasNightSight(next);
     await saveWeaponRow(
       deps,

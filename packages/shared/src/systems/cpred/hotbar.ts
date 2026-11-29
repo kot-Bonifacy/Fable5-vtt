@@ -49,7 +49,16 @@ import {
 } from './compendium.js';
 import type { CpredWeaponIcon } from './weaponicons.js';
 import type { CpredAttachmentProfile } from './attachments.js';
-import { CPRED_NIGHT_SIGHT_LABEL, cpredHasNightSight } from './nightsight.js';
+import {
+  CPRED_VISION_MODE_LABELS,
+  cpredEffectiveVisionMode,
+  cpredHasNightSight,
+  cpredNextVisionMode,
+  cpredStoredVisionMode,
+  cpredVisionModesAvailable,
+  type CpredVisionMode,
+} from './nightsight.js';
+import type { CpredChromeSheet } from './chromestats.js';
 import {
   CPRED_ATTACK_MODE_LABELS,
   CPRED_ATTACK_MODE_SHORT,
@@ -143,11 +152,11 @@ export interface CpredWeaponOption {
   /** Granat ręczny bez magazynka: rzut bierze sztukę prosto z zapasu. */
   throwsFromStock?: boolean;
   /**
-   * Noktowizor na broni (wbudowany albo dołożony, 29.11.2026): czy włączony.
-   * Brak pola — broń noktowizora nie ma (albo wołający nie podał katalogu
-   * dodatków). Tylko przy samej broni, nie przy broni doczepionej.
+   * Na broni siedzi noktowizor (wbudowany albo dołożony, 29.11.2026) — w rękach
+   * daje kaflowi „Wzrok” tryb noktowizji. Brak pola — broń noktowizora nie ma
+   * (albo wołający nie podał katalogu dodatków). Tylko przy samej broni.
    */
-  nightSight?: { on: boolean };
+  nightScope?: true;
 }
 
 /** Compendium lookup the caller supplies — the registry lives in its store. */
@@ -175,6 +184,9 @@ export interface CpredAttachmentLookup {
 /** Tyle karty, ile pasek akcji czyta — pancerz tylko po to, by wiedzieć o tarczy w ręce. */
 export type CpredHotbarSheet = Pick<CpredCharacterData, 'weapons' | 'drawnWeaponRowIds'> & {
   armor?: readonly CpredArmorRow[];
+  /** Chrom w oku i tryb wzroku — kafel „Wzrok” (29.11.2026). */
+  cyberware?: CpredChromeSheet['cyberware'];
+  visionMode?: CpredCharacterData['visionMode'];
 };
 
 /**
@@ -281,14 +293,9 @@ function weaponOptionsOf(
         ...(row.jammed === true ? { jammed: true } : {}),
         ...(notDrawn ? { notDrawn } : {}),
         ...(blocked && inHands ? { heldBlocked: true as const } : {}),
-        // Stara flaga bez noktowizora (MG zmienił katalog) też dostaje włącznik
-        // — inaczej nie dałoby się jej zgasić.
-        ...(row.nightSightOn === true ||
-        (attachments &&
-          cpredHasNightSight(
-            fittedAttachmentsFor(row.attachmentIds, attachments.catalogue, resolved),
-          ))
-          ? { nightSight: { on: row.nightSightOn === true } }
+        ...(attachments &&
+        cpredHasNightSight(fittedAttachmentsFor(row.attachmentIds, attachments.catalogue, resolved))
+          ? { nightScope: true as const }
           : {}),
       };
       const secondary = secondaryOptionsOf(row, resolved, lookup, attachments).map((option) =>
@@ -372,7 +379,9 @@ export type CpredSlotIcon =
   | 'combat-awareness'
   | 'backup'
   | 'sneak'
-  | 'night-vision';
+  | 'night-vision'
+  | 'plain-sight'
+  | 'thermal-vision';
 
 /**
  * Weapon type id (last segment) → picture.
@@ -668,18 +677,20 @@ export interface CpredHotbarReloadSlot {
 }
 
 /**
- * Włącznik noktowizora broni w ręku (zlecenie MG z 29.11.2026) — za darmo,
- * na kaflu swojej broni, jak przeładowanie. Patrz `nightsight.ts`.
+ * Kafel „Wzrok” (zlecenie MG z 29.11.2026) — tryb wzroku postaci, za darmo:
+ * klik przechodzi do następnego trybu, na który postać ma czym patrzeć
+ * (`cpredNextVisionMode`). Jest na pasku tylko przy więcej niż jednym trybie.
  */
-export interface CpredHotbarNightSightSlot {
-  kind: 'night-sight';
+export interface CpredHotbarVisionSlot {
+  kind: 'vision';
   icon: CpredSlotIcon;
   id: string;
   label: string;
   hint: string;
-  weaponRowId: string;
-  /** Włączony teraz — kafel świeci jak broń w ręku. */
-  on: boolean;
+  /** Tryb, w którym postać patrzy teraz — inny niż zwykły świeci. */
+  mode: CpredVisionMode;
+  /** Tryb po kliknięciu. */
+  next: CpredVisionMode;
   disabled: string | null;
   cost: CpredSlotCost;
 }
@@ -704,7 +715,7 @@ export type CpredHotbarSlot =
   | CpredHotbarWeaponSlot
   | CpredHotbarReloadSlot
   | CpredHotbarClearJamSlot
-  | CpredHotbarNightSightSlot
+  | CpredHotbarVisionSlot
   | CpredHotbarActionSlot;
 
 /** Everything the bar reads. All of it is state somebody else already owns. */
@@ -900,6 +911,44 @@ const ACTION_SPENT_REFUSAL = 'Akcja w tej turze już wykorzystana.';
  * selected figure takes in hand. (Klawisze `1`–`9` zniknęły 11.11.2026, decyzja
  * MG: nikt ich nie używał.)
  */
+const VISION_MODE_HINTS: Readonly<Record<CpredVisionMode, string>> = {
+  normal: 'w ciemności widzisz tylko to, co oświetlone, a ciemność i dym przy celu dają kary',
+  night: `w ciemności widzisz teren i figury do ${NIGHT_SIGHT_RANGE_M} m, a ciemność i dym przy celu nie dają kary`,
+  thermal: 'widzisz ciepło figur jako plamy, bez terenu, a ciemność i dym przy celu nie dają kary',
+};
+
+const VISION_MODE_ICONS: Readonly<Record<CpredVisionMode, CpredSlotIcon>> = {
+  normal: 'plain-sight',
+  night: 'night-vision',
+  thermal: 'thermal-vision',
+};
+
+/** Kafel „Wzrok” albo `null`, gdy postać ma tylko zwykłe widzenie. */
+function visionSlotOf(
+  sheet: CpredHotbarSheet,
+  options: readonly CpredWeaponOption[],
+): CpredHotbarVisionSlot | null {
+  const scoped = options.some(
+    (option) => option.nightScope === true && option.attachmentId === null && !option.notDrawn,
+  );
+  const available = cpredVisionModesAvailable(sheet, scoped);
+  if (available.length < 2) return null;
+  const mode = cpredEffectiveVisionMode(cpredStoredVisionMode(sheet), available);
+  const next = cpredNextVisionMode(mode, available);
+  const label = CPRED_VISION_MODE_LABELS[mode];
+  return {
+    kind: 'vision',
+    icon: VISION_MODE_ICONS[mode],
+    id: 'vision',
+    label: `Wzrok: ${label}`,
+    hint: `${label}: ${VISION_MODE_HINTS[mode]}. Klik — ${CPRED_VISION_MODE_LABELS[next].toLowerCase()}.`,
+    mode,
+    next,
+    disabled: null,
+    cost: 'free',
+  };
+}
+
 export function hotbarSlotsFor(input: CpredHotbarInput): CpredHotbarSlot[] {
   const options = cpredWeaponOptions(
     input.sheet,
@@ -1036,26 +1085,11 @@ export function hotbarSlotsFor(input: CpredHotbarInput): CpredHotbarSlot[] {
     });
   }
 
-  // Noktowizor (29.11.2026): włącznik broni w rękach, bez kosztu i bez odmów —
+  // Wzrok (29.11.2026): jeden kafel na tryb wzroku, bez kosztu i bez odmów —
   // przełączenie niczego nie zużywa, więc ani status, ani wydana Akcja go nie
-  // blokują. Schowana broń nie ma włącznika na pasku (i tak z niego znika).
-  for (const option of options) {
-    if (!option.nightSight || option.attachmentId !== null || option.notDrawn) continue;
-    const on = option.nightSight.on;
-    slots.push({
-      kind: 'night-sight',
-      icon: 'night-vision',
-      id: `night-sight:${weaponOptionKey(option.rowId, null)}`,
-      label: on ? `Wyłącz noktowizor: ${option.name}` : `Włącz noktowizor: ${option.name}`,
-      hint: on
-        ? `${CPRED_NIGHT_SIGHT_LABEL} włączony: w ciemności widzisz do ${NIGHT_SIGHT_RANGE_M} m, a ciemność i dym przy celu nie dają kary.`
-        : `${CPRED_NIGHT_SIGHT_LABEL} wyłączony. Włącz, żeby widzieć w ciemności do ${NIGHT_SIGHT_RANGE_M} m i strzelać bez kar za ciemność i dym.`,
-      weaponRowId: option.rowId,
-      on,
-      disabled: null,
-      cost: 'free',
-    });
-  }
+  // blokują. Noktowizor liczy się tylko na broni w rękach.
+  const vision = input.sheet ? visionSlotOf(input.sheet, options) : null;
+  if (vision) slots.push(vision);
 
   const actionIds = [
     ...CPRED_HOTBAR_ACTION_IDS,
@@ -1284,7 +1318,7 @@ export interface CpredHotbarWeaponGroup {
 
 /** A reload, a jam or a catalogue action — one thing, one box, nothing to fold. */
 export interface CpredHotbarSingleGroup {
-  kind: 'reload' | 'clear-jam' | 'night-sight' | 'action';
+  kind: 'reload' | 'clear-jam' | 'vision' | 'action';
   id: string;
   label: string;
   icon: CpredSlotIcon;
@@ -1368,7 +1402,7 @@ export function cpredHotbarInHand(slots: readonly CpredHotbarSlot[]): {
   const hidden = (slot: CpredHotbarSlot): boolean => {
     if (slot.kind === 'weapon')
       return away.has(weaponOptionKey(slot.weaponRowId, slot.attachmentId));
-    if (slot.kind === 'reload' || slot.kind === 'clear-jam' || slot.kind === 'night-sight') {
+    if (slot.kind === 'reload' || slot.kind === 'clear-jam') {
       const key = slot.id.slice(slot.id.indexOf(':') + 1);
       return away.has(key);
     }

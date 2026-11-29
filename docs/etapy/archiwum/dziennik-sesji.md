@@ -1,5 +1,34 @@
 # Dziennik sesji — archiwum
 
+### Sesja 29.11 (jedenasta) — etap 75d: „Stoisz w świetle”, E2E, oględziny i rozegranie
+
+**Zrobione (bez migracji; niewdrożone): 75d i cały etap 75 ✅.** Umowa na górze `mapa`.
+
+- **„Stoisz w świetle”:** `VisionSyncBroadcast.standingLight` (`shared/vision.ts`) —
+  `standingLightOf` w `viewerSightFor` liczy światło w środku każdej figury, którą widz sam
+  prowadzi; jedzie w `vision:sync` i zrzucie stanu. Klient: `lightStore.standing`, przerysowanie
+  żetonów tylko przy zmianie, `TokenNode.drawStandingLight` (elipsa koloru lampy pod stopami).
+- **Rozstrzygnięcie bez pytań:** poziom z lamp, które widz widzi (`lightSourcesOf` z widzem), a nie
+  `lightLevelForRules` — latarka ukrytej figury nie zapala obwódki, żeby nie zdradzać czatownika.
+- **Znalezione w oględzinach i naprawione:** elipsa na miarę podstawki ginęła pod portretem
+  i obrączką PW — liczy się teraz od `furnitureRadius`; półmrok był niewidoczny na jasnej
+  posadzce — mocniejszy obrys z ciemnym podkładem.
+- **E2E `53-wzrok/t75-noktowizja` (`@szybkie`, 6 testów, ~30 s):** Iskra z cyberokiem widzi
+  Szerszenia 16 m, Kowal obok — nie (także przy `partySight`); „Sowa” 36 m bez sygnatury, ciepły
+  Strażnik +1; pasek tylko u Oli; lampa zapala obwódkę; podsłuch ramek Marka bez `thermal:sync`,
+  `"night":true` i światła Iskry. `token:move` MG w testach z `final: true` (bez niego to klatka
+  przeciągania i lista figur gracza się nie odświeża).
+- **Oglądane** tymczasowym specem (skasowany): Ola posiadaczka w **Firefoksie**, Marek
+  w **Chromium** — kratki i granica 20 m, obwódka ciepła Szerszenia, pasek, „?”, plama światła
+  jasno / półmrok tylko pod własną figurą.
+- **Rozegranie** (tymczasowy spec, skasowany): Kowal (Solo) z cyberokiem w **Firefoksie** klikami
+  od dolnej bramy prawą stroną do lądowiska Sowy; sygnatury rosną krok po kroku, uśpione
+  Szerszenie z 16 m widać z obwódką, „Sowę” — bez; starcia (patrolowy, „Sowa”) kończył MG, bez
+  strzelania. Lewą stroną górny korytarz przecina taśmociąg. Uwagi w `zaleglosci.md` (dwa wpisy).
+- Testy: `shared` 3402, serwer 1980 (+4, `vision-senses.test.ts`), klient 554 (+1,
+  `lightStore.test.ts`); `tsc` serwera i klienta czysty, ESLint i Prettier czyste.
+- **Następne:** wdrożenie etapów 66h–75 (sprawdź `git log` na VPS) albo 66h3.
+
 ### Sesja 29.11 (dziesiąta) — etap 75c: gorące ślady i pasek wykrytych
 
 **Zrobione (migracja `20261129230000_token_hot_until_round`; niewdrożone):** 75c wg pliku etapu.

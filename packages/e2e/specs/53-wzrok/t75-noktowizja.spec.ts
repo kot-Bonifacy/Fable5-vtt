@@ -4,6 +4,7 @@ import { queryOne, seat, startFromPoT6, viewedScene } from '../../fixtures/regre
 import { DEAD_GATEWAY } from '../../fixtures/security.ts';
 import { Sniffer } from '../../fixtures/sniffer.ts';
 import { emitAck } from '../../fixtures/socket.ts';
+import { clickOnMap } from '../../fixtures/scene.ts';
 
 /**
  * Etap 75 „Noktowizja i termowizja na mapie” na wzorcu „Fabryka dronów”.
@@ -14,8 +15,9 @@ import { emitAck } from '../../fixtures/socket.ts';
  * w tym pasie Szerszenia 16 m przed Iskrą, a dalej — 36 m — na zmianę zimną
  * „Sowę” i gołą (ciepłą) figurę.
  *
- * Sprawdza decyzje MG z 29.11: noktowizja 20 m, termowizja dalej jako
- * sygnatury bez nazwy, i oba obrazy **wyłącznie** u posiadacza — także przy
+ * Sprawdza decyzje MG z 29.11: tryb wybiera kafel „Wzrok” w lewej belce
+ * (domyślnie zwykłe widzenie), noktowizja 20 m, termowizja jako sygnatury bez
+ * nazwy — tryby rozłączne — i oba obrazy **wyłącznie** u posiadacza — także przy
  * „Gracze dzielą się widokiem”, także w ramkach gniazda kolegi. Na koniec
  * „Stoisz w świetle” (75d): lampa nad Iskrą zapala jej obwódkę, a Marek
  * dostaje światło tylko pod Kowalem.
@@ -70,6 +72,7 @@ test.describe.serial('t75 noktowizja i termowizja na mapie @szybkie', () => {
         ),
       id,
     );
+  const visionTile = (actor: Actor) => actor.page.locator('.hud-rail .hud-slot--vision').first();
   const blipCount = async (actor: Actor) =>
     ((await actor.store<{ blips: unknown[] } | null>('thermal'))?.blips ?? []).length;
   const standing = async (actor: Actor) =>
@@ -141,6 +144,12 @@ test.describe.serial('t75 noktowizja i termowizja na mapie @szybkie', () => {
     for (const actor of [marek, ola]) {
       await expect.poll(() => viewedScene(actor), { message: actor.name }).toBe(SCENE);
     }
+    // Cyberoko startuje w zwykłym widzeniu (29.11, MG) — Ola przełącza kaflem.
+    await clickOnMap(ola.page, { x: ISKRA_AT.x + GRID / 2, y: ISKRA_AT.y + GRID / 2 });
+    await expect(visionTile(ola).locator('.hud-slot-label')).toHaveText('Wzrok: Zwykłe widzenie');
+    await visionTile(ola).click();
+    await expect(visionTile(ola).locator('.hud-slot-label')).toHaveText('Wzrok: Noktowizja');
+    await expect(visionTile(ola)).toHaveClass(/hud-slot--armed/);
     // Znaczek gogli: zmysły jadą tylko właścicielce figury.
     await expect
       .poll(async () =>
@@ -170,7 +179,17 @@ test.describe.serial('t75 noktowizja i termowizja na mapie @szybkie', () => {
     expect(await nightOf(marek)).toBe(false);
   });
 
-  test('dalej Iskra ma sygnatury ciepła, a zimna „Sowa” żadnej nie daje', async () => {
+  test('w termowizji Iskra ma sygnatury ciepła, a zimna „Sowa” żadnej nie daje', async () => {
+    // Drugi klik kafla: termowizja — bez kratek noktowizji, Szerszeń staje się plamą.
+    await visionTile(ola).click();
+    await expect(visionTile(ola).locator('.hud-slot-label')).toHaveText('Wzrok: Termowizja');
+    await expect.poll(() => seesToken(ola, tokenId('Szerszeń patrolowy'))).toBe(false);
+    expect(
+      Boolean((await ola.store<{ mask: { night?: unknown } | null }>('light'))?.mask?.night),
+    ).toBe(false);
+    await ola.page.locator('.hud-rail').screenshot({
+      path: test.info().outputPath('wzrok-termowizja.png'),
+    });
     // Ile sygnatur Iskra ma już stąd (drony na końcu hali) — liczy się przyrost.
     await ola.page.waitForTimeout(1000);
     const before = await blipCount(ola);
@@ -208,7 +227,7 @@ test.describe.serial('t75 noktowizja i termowizja na mapie @szybkie', () => {
     await marek.page.waitForTimeout(1500);
     expect(await seesToken(marek, tokenId('Szerszeń patrolowy'))).toBe(false);
     expect(await blipCount(marek)).toBe(0);
-    expect(await seesToken(ola, tokenId('Szerszeń patrolowy'))).toBe(true);
+    expect(await blipCount(ola)).toBeGreaterThan(0);
     dataOf(await emitAck(gm, 'scene:party-sight', { sceneId, partySight: false }), 'party-sight');
   });
 

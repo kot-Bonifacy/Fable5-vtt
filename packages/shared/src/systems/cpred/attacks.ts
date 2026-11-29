@@ -67,7 +67,7 @@ import {
   type CpredAttachmentProfile,
 } from './attachments.js';
 import { hasCyberarm } from './cyberware.js';
-import { cpredNightSightWorks } from './nightsight.js';
+import { cpredSeesThroughObscurement } from './nightsight.js';
 import type { VehicleWindowSide } from '../../chase.js';
 import {
   CPRED_VEHICLE_MOVING_MELEE_DV,
@@ -95,7 +95,6 @@ import { CPRED_STAT_LABELS, type CpredStatId } from './stats.js';
 import { cpredEffectiveStats, cpredStatModifierRows } from './stateffects.js';
 import {
   cpredChromeAttackModifiers,
-  cpredChromeIgnoresObscurement,
   cpredChromeSkillBonus,
   cpredSkillChipLevel,
   cpredSkillLevel,
@@ -1161,8 +1160,10 @@ export function planCpredAttack(
   //
   // Od 29.11.2026 (MG) noktowizor broni ma włącznik — wyłączony nie zeruje
   // niczego (`cpredNightSightWorks`, flaga na wierszu nosiciela).
-  const seesThroughObscurement =
-    cpredNightSightWorks(hostRow, attachments) || cpredChromeIgnoresObscurement(data);
+  //
+  // Od 29.11.2026 (MG) liczy się tryb wzroku postaci: zeruje noktowizja
+  // i termowizja, zwykłe widzenie nie — nawet z chromem w oku.
+  const seesThroughObscurement = cpredSeesThroughObscurement(data, hostRow, attachments);
   for (const entry of context.modifiers ?? []) {
     const obscures = entry.kind === CPRED_OBSCUREMENT_KIND && entry.value < 0;
     if (seesThroughObscurement && obscures) continue;

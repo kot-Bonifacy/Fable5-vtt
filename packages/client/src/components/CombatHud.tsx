@@ -273,6 +273,11 @@ function isMediumAction(slot: CpredHotbarSlot): boolean {
   return slot.kind === 'action' && MEDIUM_ACTION_IDS.has(slot.actionId);
 }
 
+/** Kafel „Wzrok” (29.11.2026) też jest średni — tryb ma być widać bez dymka. */
+function isMediumSlot(slot: CpredHotbarSlot): boolean {
+  return isMediumAction(slot) || slot.kind === 'vision';
+}
+
 /** Czym się płaci, słowami — to samo, co znaczek na przycisku mówi kształtem. */
 function costText(slot: CpredHotbarSlot): string {
   if (slot.cost === 'net') return 'Akcja Sieciowa';
@@ -597,8 +602,7 @@ function WeaponTile({
             <IconSlot
               key={group.id}
               slot={group.slot}
-              // Włączony noktowizor świeci jak broń w ręku (29.11.2026).
-              armed={group.slot.kind === 'night-sight' && group.slot.on}
+              armed={false}
               tool
               onActivate={() => onTool(group)}
             />
@@ -1049,8 +1053,11 @@ export function CombatHud() {
   }
   // Grupa „Pojazd” zajmuje miejsce Biegu, Skoku i Skradania — w fotelu
   // kierowcy i tak odmawiają (etap 72, punkt 5).
-  const medium = cockpit ? [] : loose.filter((group) => isMediumAction(group.slot));
-  const small = loose.filter((group) => !isMediumAction(group.slot));
+  // Wzrok (29.11.2026) zostaje i za kierownicą — przełączenie nic nie kosztuje.
+  const medium = loose.filter(
+    (group) => isMediumSlot(group.slot) && (!cockpit || group.slot.kind === 'vision'),
+  );
+  const small = loose.filter((group) => !isMediumSlot(group.slot));
   const isArmedGroup = (group: CpredHotbarWeaponGroup) =>
     armed !== null &&
     armed.weaponRowId === group.weaponRowId &&
@@ -1322,10 +1329,12 @@ export function CombatHud() {
                   medium={medium}
                   small={small}
                   isArmed={(slot) =>
-                    slot.kind === 'action' &&
-                    ((jumping && slot.actionId === CPRED_ACTION_JUMP) ||
-                      // Etap 61: slot trybu świeci, póki figura się skrada.
-                      (token.sneaking === true && slot.actionId === CPRED_ACTION_SNEAK))
+                    // Wzrok inny niż zwykły świeci jak tryb (29.11.2026).
+                    (slot.kind === 'vision' && slot.mode !== 'normal') ||
+                    (slot.kind === 'action' &&
+                      ((jumping && slot.actionId === CPRED_ACTION_JUMP) ||
+                        // Etap 61: slot trybu świeci, póki figura się skrada.
+                        (token.sneaking === true && slot.actionId === CPRED_ACTION_SNEAK)))
                   }
                   onActivate={(group) => activateGroup(group, token.id)}
                 />

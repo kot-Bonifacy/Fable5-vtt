@@ -504,7 +504,7 @@ describe('Widzenie w ciemności/podczerwieni/UV (29.11.2026)', () => {
     expect(cpredChromeIgnoresObscurement({})).toBe(false);
     const mod = cpredChromeModOf({ name: 'Widzenie w ciemności' }, 'cyberware');
     expect(mod && describeCpredChromeMod(mod)).toBe(
-      'bez kar za ciemność i dym przy ataku · noktowizja na mapie do 20 m',
+      'bez kar za ciemność i dym w noktowizji i termowizji · noktowizja do 20 m albo termowizja na mapie (kafel „Wzrok”)',
     );
   });
 

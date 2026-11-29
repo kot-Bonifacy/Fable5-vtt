@@ -21,9 +21,9 @@ import { joinUrl } from './test-join.js';
  * Noktowizor broni w ręku (zlecenie MG z 29.11.2026) na żywych gniazdach.
  *
  * Sowa nie ma cyberoka, tylko pistolet z celownikiem noktowizyjnym (dodatek
- * z kompendium przykładowego) i drugi pistolet bez niego. Włączony noktowizor
- * broni w rękach daje jej noktowizję na ciemnej scenie Dynamicznej; schowana
- * broń i wyłączony noktowizor — nie. Kolega widzi tyle, co zawsze.
+ * z kompendium przykładowego) i drugi pistolet bez niego. Tryb noktowizji
+ * (`vision:mode`) z tą bronią w rękach daje jej noktowizję na ciemnej scenie
+ * Dynamicznej; schowana broń i zwykłe widzenie — nie. Kolega widzi tyle, co zawsze.
  *
  * Mapa 3000 × 1000, jedno pole to 100 px i 2 m. Sowa (50, 450), „Blisko”
  * (800, 450) — 15 m od Sowy. Żadnej lampy.
@@ -270,22 +270,30 @@ describe('noktowizor broni w ręku (29.11.2026)', () => {
     expect(ownSenses(sync)?.night ?? false).toBe(false);
   });
 
-  it('gracz nie włącza go łatą karty — ITEM_LOCKED', async () => {
+  it('gracz nie włącza go łatą karty — ITEM_LOCKED i FORBIDDEN', async () => {
     const ack = await emitAck(owner, 'character:update', {
       characterId,
       patch: { data: { weapons: [{ ...PISTOL, nightSightOn: true }, PLAIN] } },
     });
     expect(ack).toEqual({ ok: false, error: 'ITEM_LOCKED' });
+    const mode = await emitAck(owner, 'character:update', {
+      characterId,
+      patch: { data: { visionMode: 'night' } },
+    });
+    expect(mode).toEqual({ ok: false, error: 'FORBIDDEN' });
   });
 
-  it('włączony w rękach daje noktowizję tylko Sowie — za darmo, bez termowizji', async () => {
-    const seen = waitFor<StateSyncPayload['vision']>(owner, 'vision:sync');
-    const ack = await emitAck<{ on: boolean }>(owner, 'weapon:night-sight', {
-      characterId,
-      weaponRowId: PISTOL.id,
-      on: true,
+  it('termowizja bez cyberoka odmawia', async () => {
+    expect(await emitAck(owner, 'vision:mode', { characterId, mode: 'thermal' })).toEqual({
+      ok: false,
+      error: 'VISION_MODE_UNAVAILABLE',
     });
-    expect(ack).toEqual({ ok: true, data: { on: true } });
+  });
+
+  it('noktowizja z bronią w rękach działa tylko u Sowy — za darmo, bez termowizji', async () => {
+    const seen = waitFor<StateSyncPayload['vision']>(owner, 'vision:sync');
+    const ack = await emitAck(owner, 'vision:mode', { characterId, mode: 'night' });
+    expect(ack).toEqual({ ok: true, data: { mode: 'night' } });
     // Widok liczy się na nowo bez ruchu figury.
     expect((await seen)?.light?.night).toBeDefined();
     expect((await pistolRow())?.nightSightOn).toBe(true);
@@ -297,7 +305,7 @@ describe('noktowizor broni w ręku (29.11.2026)', () => {
     expect(mateSync.vision?.light?.night).toBeUndefined();
   });
 
-  it('broń upuszczona gasi efekt, dobyta przywraca — włącznik pamięta stan', async () => {
+  it('broń upuszczona gasi efekt, dobyta przywraca — tryb zostaje', async () => {
     data(
       await emitAck(owner, 'weapon:draw', { characterId, weaponRowId: PISTOL.id, mode: 'drop' }),
       'weapon:draw drop',
@@ -305,7 +313,6 @@ describe('noktowizor broni w ręku (29.11.2026)', () => {
     let sync = await roundTrip(owner);
     expect(names(sync)).not.toContain('Blisko');
     expect(ownSenses(sync)?.night ?? false).toBe(false);
-    expect((await pistolRow())?.nightSightOn).toBe(true);
 
     data(
       await emitAck(owner, 'weapon:draw', { characterId, weaponRowId: PISTOL.id }),
@@ -315,43 +322,60 @@ describe('noktowizor broni w ręku (29.11.2026)', () => {
     expect(names(sync)).toContain('Blisko');
   });
 
-  it('broń bez noktowizora i broń spoza rąk odmawiają włączenia', async () => {
-    expect(
-      await emitAck(owner, 'weapon:night-sight', {
-        characterId,
-        weaponRowId: PLAIN.id,
-        on: true,
-      }),
-    ).toEqual({ ok: false, error: 'NO_NIGHT_SIGHT' });
-    // Wyłącz, odłóż i spróbuj włączyć poza rękami.
+  it('broń bez noktowizora w rękach nie daje noktowizji', async () => {
     data(
-      await emitAck(owner, 'weapon:night-sight', {
-        characterId,
-        weaponRowId: PISTOL.id,
-        on: false,
-      }),
-      'off',
+      await emitAck(owner, 'weapon:draw', { characterId, weaponRowId: PLAIN.id }),
+      'weapon:draw plain',
     );
+    let sync = await roundTrip(owner);
+    expect(names(sync)).not.toContain('Blisko');
+    // Tryb noktowizji został, ale bez noktowizora w rękach nie ma czym patrzeć.
+    expect(await emitAck(owner, 'vision:mode', { characterId, mode: 'night' })).toEqual({
+      ok: false,
+      error: 'VISION_MODE_UNAVAILABLE',
+    });
     data(
-      await emitAck(owner, 'weapon:draw', { characterId, weaponRowId: PISTOL.id, mode: 'drop' }),
-      'drop',
+      await emitAck(owner, 'weapon:draw', { characterId, weaponRowId: PISTOL.id }),
+      'weapon:draw back',
     );
-    expect(
-      await emitAck(owner, 'weapon:night-sight', {
-        characterId,
-        weaponRowId: PISTOL.id,
-        on: true,
-      }),
-    ).toEqual({ ok: false, error: 'WEAPON_NOT_IN_HANDS' });
-    expect((await pistolRow())?.nightSightOn).toBeUndefined();
+    sync = await roundTrip(owner);
+    expect(names(sync)).toContain('Blisko');
   });
 
-  it('cudza postać odmawia', async () => {
-    const ack = await emitAck(mate, 'weapon:night-sight', {
-      characterId,
-      weaponRowId: PISTOL.id,
-      on: true,
-    });
+  it('zwykłe widzenie gasi noktowizję i flagę', async () => {
+    const ack = await emitAck(owner, 'vision:mode', { characterId, mode: 'normal' });
+    expect(ack).toEqual({ ok: true, data: { mode: 'normal' } });
+    expect((await pistolRow())?.nightSightOn).toBeUndefined();
+    const sync = await roundTrip(owner);
+    expect(names(sync)).not.toContain('Blisko');
+  });
+
+  it('dobycie broni z noktowizorem w trybie noktowizji zapala ją od razu', async () => {
+    data(await emitAck(owner, 'vision:mode', { characterId, mode: 'night' }), 'night');
+    data(
+      await emitAck(owner, 'weapon:draw', { characterId, weaponRowId: PLAIN.id }),
+      'swap to plain',
+    );
+    // Przy zwykłym pistolecie w rękach tryb i tak zostaje na karcie.
+    data(
+      await emitAck(owner, 'vision:mode', { characterId, mode: 'normal' }),
+      'normal while plain',
+    );
+    data(await emitAck(owner, 'weapon:draw', { characterId, weaponRowId: PISTOL.id }), 'draw');
+    expect((await pistolRow())?.nightSightOn).toBeUndefined();
+    data(await emitAck(owner, 'vision:mode', { characterId, mode: 'night' }), 'night again');
+    data(await emitAck(owner, 'weapon:draw', { characterId, weaponRowId: PLAIN.id }), 'plain');
+    data(await emitAck(owner, 'weapon:draw', { characterId, weaponRowId: PISTOL.id }), 'pistol');
+    expect((await pistolRow())?.nightSightOn).toBe(true);
+    expect(names(await roundTrip(owner))).toContain('Blisko');
+  });
+
+  it('cudza postać i zły tryb odmawiają', async () => {
+    const ack = await emitAck(mate, 'vision:mode', { characterId, mode: 'night' });
     expect(ack.ok).toBe(false);
+    expect(await emitAck(owner, 'vision:mode', { characterId, mode: 'x-ray' })).toEqual({
+      ok: false,
+      error: 'BAD_REQUEST',
+    });
   });
 });

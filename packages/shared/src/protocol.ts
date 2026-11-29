@@ -1451,14 +1451,14 @@ export interface WeaponDrawPayload {
 }
 
 /**
- * Włączenie albo wyłączenie noktowizora broni w rękach (zlecenie MG
- * z 29.11.2026) — za darmo, także w walce. Serwer odmawia broni bez
- * noktowizora (`NO_NIGHT_SIGHT`) i broni spoza rąk (`WEAPON_NOT_IN_HANDS`).
+ * Tryb wzroku postaci (zlecenie MG z 29.11.2026) — kafel „Wzrok” w lewej
+ * belce, za darmo, także w walce i w cudzej turze. Serwer odmawia trybu, na
+ * który postać nie ma czym patrzeć (`VISION_MODE_UNAVAILABLE`): noktowizja
+ * wymaga cyberoka albo noktowizora na broni w rękach, termowizja — cyberoka.
  */
-export interface WeaponNightSightPayload {
+export interface VisionModePayload {
   characterId: string;
-  weaponRowId: string;
-  on: boolean;
+  mode: 'normal' | 'night' | 'thermal';
 }
 
 /**

@@ -1753,7 +1753,8 @@ export function toLinkedSheet(character: Character, registry: SheetRegistry): Li
 
 /**
  * Zmysły figury z tą kartą (etap 75): noktowizja i termowizja z chromu, a od
- * 29.11.2026 także noktowizja z włączonego noktowizora broni w rękach.
+ * 29.11.2026 także noktowizja z noktowizora broni w rękach — zawsze wg trybu
+ * wzroku z karty (`visionMode`, kafel „Wzrok”; domyślnie zwykłe).
  *
  * Bez rejestru: chrom rozpoznaje się po nazwie i id kompendium wiersza, więc
  * wystarczy surowy JSON karty — a woła to `vision.ts` przy każdym liczeniu
@@ -1772,6 +1773,7 @@ export function readSheetSenses(character: Pick<Character, 'data'>): FigureSense
     weapons?: unknown;
     drawnWeaponRowIds?: unknown;
     container?: unknown;
+    visionMode?: unknown;
   } | null;
   const rows = Array.isArray(sheet?.cyberware) ? (sheet.cyberware as unknown[]) : [];
   const cyberware = rows.flatMap((row: unknown) => {
@@ -1797,6 +1799,7 @@ export function readSheetSenses(character: Pick<Character, 'data'>): FigureSense
       ? { drawnWeaponRowIds: hands as string[] }
       : {}),
     ...(sheet?.container ? { container: sheet.container as CpredCharacterData['container'] } : {}),
+    visionMode: sheet?.visionMode,
   });
 }
 

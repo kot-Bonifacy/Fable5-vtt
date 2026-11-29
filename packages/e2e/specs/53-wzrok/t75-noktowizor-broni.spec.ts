@@ -10,9 +10,10 @@ import { clickOnMap } from '../../fixtures/scene.ts';
  *
  * Iskra (Ola, Firefox) nie ma cyberoka — trzyma Gunmart Midnight Defender
  * z wbudowanym celownikiem noktowizyjnym. Stoi za dolną bramą, a MG stawia
- * Szerszenia 16 m przed nią (w zasięgu noktowizji). Na kaflu broni w lewej
- * belce jest włącznik: wyłączony — Szerszenia nie widać, włączony — widać
- * i przycisk świeci, wyłączony znowu — znika. Za darmo, także poza walką.
+ * Szerszenia 16 m przed nią (w zasięgu noktowizji). W lewej belce stoi kafel
+ * „Wzrok” (29.11.2026, MG): zwykłe widzenie — Szerszenia nie widać, noktowizja
+ * — widać i kafel świeci, klik znowu — zwykłe, Szerszeń znika (bez cyberoka
+ * termowizji nie ma). Za darmo, także poza walką.
  */
 
 const SCENE = 'Fabryka dronów';
@@ -57,7 +58,7 @@ test.describe.serial('t75 noktowizor broni w ręku @szybkie', () => {
         ),
       id,
     );
-  const toggle = (actor: Actor) => actor.page.locator('.hud-rail .hud-slot--night-sight').first();
+  const toggle = (actor: Actor) => actor.page.locator('.hud-rail .hud-slot--vision').first();
 
   test.beforeAll(async ({ cast }) => {
     await startFromPoT6(DEAD_GATEWAY);
@@ -114,22 +115,18 @@ test.describe.serial('t75 noktowizor broni w ręku @szybkie', () => {
     expect(await seesToken(ola, hornet)).toBe(false);
   });
 
-  test('na kaflu broni stoi wyłączony włącznik, a Szerszenia w ciemności nie widać', async () => {
+  test('w belce stoi kafel „Wzrok” w zwykłym widzeniu, a Szerszenia w ciemności nie widać', async () => {
     await clickOnMap(ola.page, { x: ISKRA_AT.x + GRID / 2, y: ISKRA_AT.y + GRID / 2 });
     await expect(toggle(ola)).toBeVisible();
     await expect(toggle(ola)).not.toHaveClass(/hud-slot--armed/);
-    await expect(toggle(ola).locator('.hud-slot-label')).toHaveText(
-      'Włącz noktowizor: Gunmart Midnight Defender',
-    );
+    await expect(toggle(ola).locator('.hud-slot-label')).toHaveText('Wzrok: Zwykłe widzenie');
   });
 
-  test('włączenie pokazuje Szerszenia i zapala przycisk, wyłączenie chowa', async () => {
+  test('noktowizja pokazuje Szerszenia i zapala kafel, klik wraca do zwykłego', async () => {
     await toggle(ola).click();
     await expect.poll(() => seesToken(ola, hornet)).toBe(true);
     await expect(toggle(ola)).toHaveClass(/hud-slot--armed/);
-    await expect(toggle(ola).locator('.hud-slot-label')).toHaveText(
-      'Wyłącz noktowizor: Gunmart Midnight Defender',
-    );
+    await expect(toggle(ola).locator('.hud-slot-label')).toHaveText('Wzrok: Noktowizja');
     const nightOf = async (actor: Actor) =>
       Boolean((await actor.store<{ mask: { night?: unknown } | null }>('light'))?.mask?.night);
     expect(await nightOf(ola)).toBe(true);
@@ -137,8 +134,10 @@ test.describe.serial('t75 noktowizor broni w ręku @szybkie', () => {
       path: test.info().outputPath('noktowizor-wlaczony.png'),
     });
 
+    // Bez cyberoka termowizji nie ma — następny klik to zwykłe widzenie.
     await toggle(ola).click();
     await expect.poll(() => seesToken(ola, hornet)).toBe(false);
     await expect(toggle(ola)).not.toHaveClass(/hud-slot--armed/);
+    await expect(toggle(ola).locator('.hud-slot-label')).toHaveText('Wzrok: Zwykłe widzenie');
   });
 });
