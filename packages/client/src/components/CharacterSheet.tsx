@@ -1905,7 +1905,7 @@ function WeaponAttachments({
   );
 
   const slots = resolved?.attachmentSlots ?? 0;
-  if (slots <= 0) return null;
+  if (slots <= 0 && !fitted.some((attachment) => attachment.builtIn)) return null;
   const used = attachmentSlotsUsed(fitted);
   const free = attachmentSlotsFree(resolved, fitted);
 
@@ -1924,17 +1924,27 @@ function WeaponAttachments({
           />
         ))}
       </span>
-      {fitted.map((attachment) => (
-        <button
-          key={attachment.id}
-          type="button"
-          className="weapon-slot-chip"
-          title={`${describeAttachment(attachment)} — kliknij, żeby zdjąć (wraca do Wyposażenia)`}
-          onClick={() => setWeaponAttachment(characterId, row.id, attachment.id, 'unmount')}
-        >
-          {attachment.name} <span aria-hidden>✕</span>
-        </button>
-      ))}
+      {fitted.map((attachment) =>
+        attachment.builtIn ? (
+          <span
+            key={attachment.id}
+            className="weapon-slot-chip weapon-slot-chip--built-in"
+            title={`${describeAttachment(attachment)} — wbudowany w broń, nie zajmuje gniazda i nie da się go zdjąć`}
+          >
+            {attachment.name}
+          </span>
+        ) : (
+          <button
+            key={attachment.id}
+            type="button"
+            className="weapon-slot-chip"
+            title={`${describeAttachment(attachment)} — kliknij, żeby zdjąć (wraca do Wyposażenia)`}
+            onClick={() => setWeaponAttachment(characterId, row.id, attachment.id, 'unmount')}
+          >
+            {attachment.name} <span aria-hidden>✕</span>
+          </button>
+        ),
+      )}
       {free > 0 && options.length > 0 && (
         <button
           type="button"

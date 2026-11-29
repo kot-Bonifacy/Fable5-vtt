@@ -2425,6 +2425,8 @@ function attackAckErrorText(code: string): string {
       return CPRED_ATTACHMENT_PROBLEM_MESSAGES.ATTACHMENT_ALREADY_FITTED;
     case 'ATTACHMENT_GROUP_TAKEN':
       return CPRED_ATTACHMENT_PROBLEM_MESSAGES.ATTACHMENT_GROUP_TAKEN;
+    case 'ATTACHMENT_BUILT_IN':
+      return CPRED_ATTACHMENT_PROBLEM_MESSAGES.ATTACHMENT_BUILT_IN;
     // Etap 48c: dodatek jest towarem — montuje się go z Wyposażenia.
     case 'ATTACHMENT_NOT_IN_GEAR':
       return 'Tego dodatku nie masz w Wyposażeniu — kup go, weź od kogoś albo poproś MG.';

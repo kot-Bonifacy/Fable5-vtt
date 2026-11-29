@@ -2423,6 +2423,50 @@ describe('ranged combat from the map', () => {
       data(await mount(LINK, 'unmount'), 'weapon:attachment');
     });
 
+    it('29.11.2026: wbudowanego bębna nie da się zdjąć ani zdublować magazynkiem', async () => {
+      const base = (await sheetOf(characterId)).weapons;
+      const night = {
+        id: 'w-night',
+        name: 'Nocny Stróż',
+        notes: '',
+        compendiumId: 'weapon.nocny-stroz',
+        damage: '5k6',
+        ammoCurrent: 45,
+        ammoMax: 45,
+        ammoType: '',
+        rof: '1',
+      };
+      expect(
+        (
+          await emitAck(gm, 'character:update', {
+            characterId,
+            patch: { data: { weapons: [...base, night] } },
+          })
+        ).ok,
+      ).toBe(true);
+      const onNight = (attachmentId: string, action: 'mount' | 'unmount') =>
+        emitAck<MountResult>(player, 'weapon:attachment', {
+          characterId,
+          weaponRowId: 'w-night',
+          attachmentId,
+          action,
+        });
+      expect(await onNight(DRUM, 'unmount')).toEqual({ ok: false, error: 'ATTACHMENT_BUILT_IN' });
+      expect(await onNight(EXTENDED, 'mount')).toEqual({
+        ok: false,
+        error: 'ATTACHMENT_GROUP_TAKEN',
+      });
+      // Bagnet idzie w jedno z dwóch drukowanych gniazd; bęben żadnego nie zjada.
+      const mounted = data(await onNight(BAYONET, 'mount'), 'weapon:attachment');
+      expect(mounted.attachmentIds).toEqual([BAYONET]);
+      expect(mounted.slotsFree).toBe(1);
+      expect(mounted.ammoMax).toBe(45);
+      data(await onNight(BAYONET, 'unmount'), 'weapon:attachment');
+      // Sprzątanie: reszta pliku nie zna tej broni.
+      const weapons = (await sheetOf(characterId)).weapons.filter((w) => w.id !== 'w-night');
+      await emitAck(gm, 'character:update', { characterId, patch: { data: { weapons } } });
+    });
+
     /**
      * Etap 71d1 (G14, G15): skutki Ulepszania Technika czyta serwer z wiersza
      * — czwarte gniazdo przy montażu i +1 jakości Doskonałej w ataku.

@@ -6,6 +6,20 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**29.11.2026 — ciemność nie daje kary do ataku, więc noktowizor działa tylko w dymie.**
+„Celownik noktowizyjny (podczerwień)” (dokładany i wbudowany, np. Gunmart Midnight Defender)
+zeruje kary rodzaju `obscurement` (`attachmentIgnoresObscurement` → planer), ale kary takiego
+rodzaju daje dziś wyłącznie dym (`cpredSmokeModifiers`). Ciemna scena („Dynamiczna”, światła)
+niczego nie odejmuje strzelcowi, więc „ułatwia strzelanie w ciemności” nie ma czego ułatwiać.
+Do zrobienia: kara za cel w ciemności z oświetlenia sceny (rodzaj `obscurement`), wtedy
+noktowizor zadziała sam. Zgłoszone przez MG przy sprawdzaniu lunety na Midnight Defenderze.
+
+**29.11.2026 — wdrożenie: `weapons.json` z wbudowanymi dodatkami na VPS.**
+`data/private/cpred/compendium/weapons.json` ma od 29.11 `builtInAttachmentIds` przy 17 broniach
+DLC i powiększony `magazine` przy wbudowanych magazynkach — przy wdrożeniu skopiować na VPS do
+`vtt-data/private/cpred/compendium/`. Wiersze broni kupione wcześniej (np. Nomad .357) mają stary
+`ammoMax`; poprawia go dopiero ręka MG albo ponowny zakup.
+
 **28.11.2026 — podpowiedź „Droga jedzie” mówi, że „w walce droga i tak jedzie”, a nie jedzie.**
 Przy wyłączonym przełączniku (`Scene.chaseRunning = false`) w walce bieżnia u klienta stoi
 (`ChaseLayer.tick`), przeszkody nie dryfują (`chaseObstacleDriftSquares(…, running)`), a od 28.11

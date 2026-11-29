@@ -314,3 +314,69 @@ describe('a hand-edited attachment list', () => {
     expect(fittedAttachmentsFor([SCOPE.id], catalogue, rifle({ attachmentSlots: 0 }))).toEqual([]);
   });
 });
+
+/**
+ * Dodatki wbudowane w model (29.11.2026, decyzja MG: „wbudowane dodatki powinny
+ * być tak samo traktowane jak dołożone"). DLC drukuje gniazda już bez nich.
+ */
+describe('built-in attachments', () => {
+  const catalogue = [DRUM, EXTENDED, SMARTGUN, SCOPE, NIGHT_SIGHT];
+  /** Midnight Defender: ciężki pistolet, 2 gniazda, wbudowany noktowizor. */
+  const defender = rifle({
+    skillId: 'handgun',
+    attachmentSlots: 2,
+    builtInAttachmentIds: [NIGHT_SIGHT.id],
+  });
+
+  it('fits the built-in first, with no sheet list at all', () => {
+    const fitted = fittedAttachmentsFor(undefined, catalogue, defender);
+    expect(fitted.map((entry) => [entry.id, entry.builtIn])).toEqual([[NIGHT_SIGHT.id, true]]);
+    expect(attachmentIgnoresObscurement(fitted)).toBe(true);
+  });
+
+  it('takes none of the printed slots', () => {
+    const fitted = fittedAttachmentsFor([SCOPE.id], catalogue, defender);
+    expect(fitted.map((entry) => entry.id)).toEqual([NIGHT_SIGHT.id, SCOPE.id]);
+    expect(attachmentSlotsUsed(fitted)).toBe(1);
+    expect(attachmentSlotsFree(defender, fitted)).toBe(1);
+  });
+
+  it('refuses a second copy of what the model came with', () => {
+    const fitted = fittedAttachmentsFor([NIGHT_SIGHT.id], catalogue, defender);
+    expect(fitted).toHaveLength(1);
+    expect(attachmentMountProblem(NIGHT_SIGHT, defender, fitted)).toBe('ATTACHMENT_ALREADY_FITTED');
+    expect(attachmentOptionsFor(catalogue, defender, fitted).map((e) => e.id)).not.toContain(
+      NIGHT_SIGHT.id,
+    );
+  });
+
+  it('a built-in magazine blocks the other one and sets the magazine', () => {
+    const nomad = rifle({ builtInAttachmentIds: [EXTENDED.id] });
+    const fitted = fittedAttachmentsFor([DRUM.id], catalogue, nomad);
+    expect(fitted.map((entry) => entry.id)).toEqual([EXTENDED.id]);
+    expect(weaponMagazineWith(nomad, fitted)).toBe(35);
+    expect(attachmentMountProblem(DRUM, nomad, fitted)).toBe('ATTACHMENT_GROUP_TAKEN');
+  });
+
+  it('a built-in smartgun link pays its +1 like a mounted one', () => {
+    const fitted = fittedAttachmentsFor(
+      undefined,
+      catalogue,
+      rifle({ attachmentSlots: 1, builtInAttachmentIds: [SMARTGUN.id] }),
+    );
+    expect(
+      attachmentAttackModifiers(fitted, {
+        metres: 10,
+        single: true,
+        aimed: false,
+        cyberware: ['Złącza interfejsu'],
+      }),
+    ).toEqual([{ label: SMARTGUN.name, value: 1, kind: 'situational' }]);
+  });
+
+  it('a built-in the catalogue lost is simply gone', () => {
+    expect(
+      fittedAttachmentsFor(undefined, [], rifle({ builtInAttachmentIds: [NIGHT_SIGHT.id] })),
+    ).toEqual([]);
+  });
+});

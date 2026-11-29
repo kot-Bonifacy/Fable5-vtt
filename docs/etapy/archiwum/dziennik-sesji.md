@@ -1,5 +1,33 @@
 # Dziennik sesji — archiwum
 
+### Sesja 29.11 (czwarta) — „Resetuj scenę” i podwójny sklep między sesjami
+
+**Zgłoszenie gracza (zrzut):** na ekranie „Między sesjami” dwa razy „U Piotra — broń i tuning”.
+Przyczyna: MG wstawiał „Sklep Piotrówny” drugi raz zamiast resetować, a usunięcie sceny zostawiało
+karty NPC-ów i ich sklepy (lista między sesjami nie patrzy na sceny). **Produkcja posprzątana**
+(serwer zatrzymany na chwilę, kopia `/opt/docker-apps/vtt-data/db/vtt.db.pre-orphans-20261129`):
+w „Ulice Night City - test” usunięte 166 kart bez figury z listopada (resztki skasowanych scen
+ze wzorców, w tym starsza Piotrówna i druga „Apteczka Jannet”); została nowsza Piotrówna
+(16 703 ed), a „Franc 2” i „Funkcjonariusz drogówki 1” nie są ze wzorców, więc zostały.
+
+**Zrobione (migracja `20261129120000_scene_template_origin`; niewdrożone):** decyzje MG z 29.11 —
+(b) druga kopia wzorca nie dostaje „między sesjami”, jeśli kampania ma już czynny sklep pod tym
+szyldem (MG dostaje komunikat); przycisk **„Resetuj”** przy scenie ze wzorca; figury graczy wracają
+na start; reset działa też na aktywnej (z potwierdzeniem), w walce nie. Umowa na górze `mapa`.
+
+- **Serwer:** `Scene.templateId` + `Scene.templateRows` (id kart, aut i Architektur, które wzorzec
+  założył); `instantiateSceneTemplate(…, { replace })` kasuje starą kopię w tej samej transakcji
+  (`removeTemplateScene`), nowa dostaje nazwę, `createdAt` i aktywność; `scene:reset` w
+  `realtime/scene-templates.ts`; `quietShops` w wyniku obu zdarzeń; obie kolumny w paczce sceny.
+- **Klient:** „Resetuj” w `ScenePanel.tsx` (tylko `SceneSummary.fromTemplate`), `noteTemplateGaps`.
+- Testy: serwer `scene-templates.test.ts` (+3) i wiersz w macierzy izolacji. Całość: `shared` 3378,
+  serwer 1950, klient 546; `tsc` serwera i klienta czysty, ESLint czysty.
+  Oglądane w **Firefoksie** (Playwright, dev, kampania Test1): dwa razy „Sklep Piotrówny” →
+  komunikat o sklepie, „Resetuj” przy obu kopiach, reset pierwszej → kolejność listy bez zmian,
+  jeden sklep czynny między sesjami.
+- Niezamknięte: sceny na VPS sprzed migracji („Hacienda Malcolma 3”, „Klinika weterynaryjna”)
+  nie mają `templateId`, więc bez „Resetuj” — po wdrożeniu można im dopisać pochodzenie ręcznie.
+
 ### Sesja 29.11 (trzecia) — zmiana pancerza w walce kosztuje dwie Akcje
 
 **Zrobione (bez migracji; niewdrożone):** zlecenie MG — „zmiana pancerza w trakcie walki

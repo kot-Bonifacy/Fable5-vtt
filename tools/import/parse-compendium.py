@@ -480,7 +480,55 @@ def parse_named_block(block: str, label: str, seen_ids: set[str]) -> dict | None
     features = extract_features(body)
     if features:
         entry["features"] = features
+    built_in = extract_built_in_attachments(body)
+    if built_in:
+        entry["builtInAttachmentIds"] = built_in
     return entry
+
+
+# „It comes equipped with an installed Drum Magazine and Sniping Scope." — the
+# one sentence DLC uses for factory attachments. Only this sentence counts: the
+# Arasaka WSS mentions a smartgun link it does *not* have („you'll need to add
+# the smartgun link … yourself").
+BUILT_IN_RE = re.compile(r"comes\s+equipped\s+with\s+an?\s+installed\s+([^.]+)\.", re.IGNORECASE)
+BUILT_IN_ATTACHMENTS = (
+    (r"smartgun link", "attachment.smartgun-link"),
+    (r"extended magazine", "attachment.extended-magazine"),
+    (r"drum magazine", "attachment.drum-magazine"),
+    (r"infrared nightvision scope", "attachment.night-sight"),
+    (r"sniping scope", "attachment.sniper-scope"),
+    (r"underbarrel grenade launcher", "attachment.underbarrel-grenade-launcher"),
+    (r"underbarrel shotgun", "attachment.underbarrel-shotgun"),
+    (r"bayonet", "attachment.bayonet"),
+)
+MAGAZINE_COLUMNS = {
+    "attachment.extended-magazine": "magazineExtended",
+    "attachment.drum-magazine": "magazineDrum",
+}
+
+
+def extract_built_in_attachments(body: str) -> list[str]:
+    """Attachment ids from the „comes equipped with an installed …" sentence."""
+    match = BUILT_IN_RE.search(re.sub(r"\s+", " ", body))
+    if not match:
+        return []
+    return [
+        attachment_id
+        for pattern, attachment_id in BUILT_IN_ATTACHMENTS
+        if re.search(pattern, match.group(1), re.IGNORECASE)
+    ]
+
+
+def apply_built_in_magazines(weapons: list[dict], weapon_types: list[dict]) -> None:
+    """A factory magazine is the model's own magazine: shops and loot read
+    `magazine` straight off the entry, so the entry carries the column."""
+    by_id = {weapon_type["id"]: weapon_type for weapon_type in weapon_types}
+    for weapon in weapons:
+        weapon_type = by_id.get(weapon["weaponTypeId"], {})
+        for attachment_id in weapon.get("builtInAttachmentIds", []):
+            column = MAGAZINE_COLUMNS.get(attachment_id)
+            if column and weapon_type.get(column):
+                weapon["magazine"] = weapon_type[column]
 
 
 def extract_features(body: str) -> list[str]:
@@ -577,6 +625,7 @@ def main() -> int:
         entry["id"] for entry in weapon_types
     }
     kept_weapons = [w for w in named_weapons if w["weaponTypeId"] in known_types]
+    apply_built_in_magazines(kept_weapons, rulebook_types)
     dropped_types = Counter(
         w["weaponTypeId"] for w in named_weapons if w["weaponTypeId"] not in known_types
     )

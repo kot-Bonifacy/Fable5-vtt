@@ -2855,6 +2855,8 @@ export const weaponAttachmentEvent = defineEvent<WeaponAttachmentPayload, Weapon
     } else {
       const attachment = fitted.find((candidate) => candidate.id === payload.attachmentId);
       if (!attachment) throw new RealtimeError('UNKNOWN_ATTACHMENT');
+      // 29.11.2026: the factory's attachment is part of the gun.
+      if (attachment.builtIn) throw new RealtimeError('ATTACHMENT_BUILT_IN');
       const returned = cpredReturnAttachmentToGear(data, attachment, cpredRowId);
       if (!returned) throw new RealtimeError('TOO_MANY_ROWS');
       gear = returned.gear;
@@ -2892,7 +2894,10 @@ export const weaponAttachmentEvent = defineEvent<WeaponAttachmentPayload, Weapon
       }
     }
 
-    const attachmentIds = next.map((candidate) => candidate.id);
+    // Built-ins come from the catalogue on every read, never from the row.
+    const attachmentIds = next
+      .filter((candidate) => !candidate.builtIn)
+      .map((candidate) => candidate.id);
     await saveWeaponRow(
       deps,
       campaignId,

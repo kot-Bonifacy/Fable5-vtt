@@ -237,6 +237,25 @@ describe('resolveWeapon', () => {
     if (!orphan.ok) return;
     expect(resolveWeapon(orphan.entry as WeaponEntry, registry).damage).toBe('2k6');
   });
+
+  it('carries the attachments the model comes with (29.11.2026)', () => {
+    const built = validateCompendiumEntry(
+      weapon({
+        builtInAttachmentIds: ['attachment.night-sight', 'attachment.night-sight', 'zły id!'],
+      }),
+    );
+    expect(built.ok).toBe(false);
+    const clean = validateCompendiumEntry(
+      weapon({ builtInAttachmentIds: ['attachment.night-sight', 'attachment.night-sight'] }),
+    );
+    expect(clean.ok).toBe(true);
+    if (!clean.ok) return;
+    const resolved = resolveWeapon(clean.entry as WeaponEntry, registry);
+    expect(resolved.builtInAttachmentIds).toEqual(['attachment.night-sight']);
+    expect(resolveWeapon(registry.entries[0] as WeaponEntry, registry)).not.toHaveProperty(
+      'builtInAttachmentIds',
+    );
+  });
 });
 
 describe('dvForRange', () => {

@@ -377,6 +377,15 @@ export interface WeaponEntry extends CompendiumEntryBase {
   /** Free-text features: "Ogień ciągły (4)", "Złącze smartguna". */
   features?: string[];
   /**
+   * Attachments the model comes with (29.11.2026, decyzja MG: „wbudowane
+   * dodatki powinny być tak samo traktowane jak dołożone"). DLC prints them
+   * as „Comes equipped with an installed Extended Magazine", and prints
+   * `attachmentSlots` already **without** the slots they take — so a built-in
+   * attachment does its job like a mounted one but eats none of the slots
+   * listed here, and can never be taken off.
+   */
+  builtInAttachmentIds?: string[];
+  /**
    * The model's own picture, when its type's would mislead (24.09.2026) — the
    * rulebook's revolvers are medium and heavy pistols by type. Absent means
    * „draw the type". Comes from `weapon-icons.json` or the GM's editor.
@@ -970,7 +979,27 @@ function validateWeapon(
 
   const features = validateFeatures(input.features, issues);
   if (features.length > 0) weapon.features = features;
+  const builtIn = validateBuiltInAttachments(input.builtInAttachmentIds, issues);
+  if (builtIn.length > 0) weapon.builtInAttachmentIds = builtIn;
   return weapon;
+}
+
+/** Ids of the attachments a model comes with; duplicates dropped, order kept. */
+function validateBuiltInAttachments(input: unknown, issues: CompendiumIssue[]): string[] {
+  if (input === undefined || input === null) return [];
+  if (!Array.isArray(input)) {
+    issues.push({ field: 'builtInAttachmentIds', message: 'Wbudowane dodatki muszą być listą.' });
+    return [];
+  }
+  const ids: string[] = [];
+  for (const value of input) {
+    if (typeof value !== 'string' || !isValidCompendiumId(value)) {
+      issues.push({ field: 'builtInAttachmentIds', message: 'Niepoprawny identyfikator dodatku.' });
+      continue;
+    }
+    if (!ids.includes(value)) ids.push(value);
+  }
+  return ids.slice(0, CPRED_ATTACHMENT_SLOTS_MAX);
 }
 
 function validateVehicle(
@@ -2221,6 +2250,8 @@ export interface ResolvedWeapon {
    * quality of its own to inherit.
    */
   quality?: WeaponQuality;
+  /** `WeaponEntry.builtInAttachmentIds`, carried for `fittedAttachmentsFor`. */
+  builtInAttachmentIds?: string[];
 }
 
 export function resolveWeapon(
@@ -2255,6 +2286,9 @@ export function resolveWeapon(
     ...(weapon.icon ? { icon: weapon.icon } : {}),
     melee: type?.melee ?? false,
     ...(weapon.quality !== 'standard' ? { quality: weapon.quality } : {}),
+    ...(weapon.builtInAttachmentIds && weapon.builtInAttachmentIds.length > 0
+      ? { builtInAttachmentIds: [...weapon.builtInAttachmentIds] }
+      : {}),
   };
 }
 
@@ -2442,12 +2476,28 @@ export function fittedAttachmentsFor(
   ids: readonly string[] | undefined,
   catalogue: readonly CpredAttachmentProfile[],
   resolved:
-    Pick<ResolvedWeapon, 'attachmentSlots' | 'melee' | 'skillId' | 'magazine'> | null | undefined,
+    | Pick<
+        ResolvedWeapon,
+        'attachmentSlots' | 'melee' | 'skillId' | 'magazine' | 'builtInAttachmentIds'
+      >
+    | null
+    | undefined,
 ): CpredAttachmentProfile[] {
-  if (!ids || ids.length === 0) return [];
+  const builtInIds = resolved?.builtInAttachmentIds ?? [];
+  if ((!ids || ids.length === 0) && builtInIds.length === 0) return [];
   const byId = new Map(catalogue.map((entry) => [entry.id, entry]));
   const fitted: CpredAttachmentProfile[] = [];
-  for (const id of ids) {
+  // 29.11.2026: what the model came with goes first and is judged by nothing
+  // but „is it in the catalogue" — the factory fitted it, the printed slot
+  // count already leaves its room out, and it does its job exactly as one
+  // bolted on later would. A sheet row that also lists it loses the copy below
+  // („Efekty dwóch jednakowych dodatków nie kumulują się").
+  for (const id of builtInIds) {
+    const entry = byId.get(id);
+    if (!entry || fitted.some((kept) => kept.id === id)) continue;
+    fitted.push({ ...entry, builtIn: true });
+  }
+  for (const id of ids ?? []) {
     const entry = byId.get(id);
     if (!entry) continue;
     // Judged against what has already been kept, so „only one magazine at a

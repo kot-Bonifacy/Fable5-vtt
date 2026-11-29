@@ -190,6 +190,13 @@ export interface CpredAttachmentProfile extends CpredAttachmentEffect {
   id: string;
   name: string;
   fit: CpredAttachmentFit;
+  /**
+   * Came with the weapon (`WeaponEntry.builtInAttachmentIds`, 29.11.2026).
+   * Set only by `fittedAttachmentsFor`, never on a catalogue row: it works like
+   * any mounted attachment, takes none of the weapon's printed slots and cannot
+   * be taken off.
+   */
+  builtIn?: true;
 }
 
 /** Slots one attachment eats. */
@@ -203,15 +210,19 @@ export function attachmentSlotCost(attachment: Pick<CpredAttachmentEffect, 'slot
 
 /** Slots the fitted attachments occupy together. */
 export function attachmentSlotsUsed(
-  fitted: readonly Pick<CpredAttachmentEffect, 'slots'>[],
+  fitted: readonly (Pick<CpredAttachmentEffect, 'slots'> & { builtIn?: true })[],
 ): number {
-  return fitted.reduce((sum, attachment) => sum + attachmentSlotCost(attachment), 0);
+  // A built-in attachment's room is already missing from the printed count.
+  return fitted.reduce(
+    (sum, attachment) => (attachment.builtIn ? sum : sum + attachmentSlotCost(attachment)),
+    0,
+  );
 }
 
 /** Slots still open on this weapon; zero for melee and for exotics. */
 export function attachmentSlotsFree(
   resolved: Pick<ResolvedWeapon, 'attachmentSlots'> | null | undefined,
-  fitted: readonly Pick<CpredAttachmentEffect, 'slots'>[],
+  fitted: readonly (Pick<CpredAttachmentEffect, 'slots'> & { builtIn?: true })[],
 ): number {
   const total = Math.max(0, Math.min(resolved?.attachmentSlots ?? 0, CPRED_WEAPON_SLOTS_CEILING));
   return Math.max(0, total - attachmentSlotsUsed(fitted));
@@ -247,7 +258,8 @@ export type CpredAttachmentProblem =
   | 'ATTACHMENT_DOES_NOT_FIT'
   | 'ATTACHMENT_NO_SLOTS'
   | 'ATTACHMENT_ALREADY_FITTED'
-  | 'ATTACHMENT_GROUP_TAKEN';
+  | 'ATTACHMENT_GROUP_TAKEN'
+  | 'ATTACHMENT_BUILT_IN';
 
 export const CPRED_ATTACHMENT_PROBLEM_MESSAGES: Record<CpredAttachmentProblem, string> = {
   UNKNOWN_ATTACHMENT: 'Nie ma takiego dodatku w kompendium.',
@@ -255,6 +267,7 @@ export const CPRED_ATTACHMENT_PROBLEM_MESSAGES: Record<CpredAttachmentProblem, s
   ATTACHMENT_NO_SLOTS: 'Broń nie ma tylu wolnych gniazd.',
   ATTACHMENT_ALREADY_FITTED: 'Ten dodatek jest już zamontowany — efekty się nie kumulują.',
   ATTACHMENT_GROUP_TAKEN: 'Do broni można doczepić tylko jeden magazynek naraz.',
+  ATTACHMENT_BUILT_IN: 'Ten dodatek jest wbudowany w broń — nie da się go zdjąć.',
 };
 
 /**

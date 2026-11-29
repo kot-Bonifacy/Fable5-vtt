@@ -160,7 +160,7 @@ a nie do tego pliku.
 | `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link”, tablica „Jak działa VTT” i okno „Zgłoś” | 49   | 17      |
 | `kosci`     | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG, wezwanie Wyścigu | 27   | 2       |
 | `tura`      | budżet Akcji i metrów, kolejka, trasa, ruch przez ściany, skok, walka z zauważenia, inicjatywa rzucona we własnej turze, pytanie MG o przekroczenie, Percepcja w drodze (z linią wzroku), ukryte figury, skradanie, kropki ataków, kierowca bez Biegu, Test jazdy w Akcji Ruchu, darmowa ręka MG, napis wiersza Akcji, taran raz na turę, spóźniona inicjatywa rundy 1, krok planera w jednym oku, „Następna tura” z widzianą turą, kierowca: Akcja Ruchu w `vehicle:drive` i hak końca tury, runda bez tury (Wyścig), kierowca bez metrów, pasek „Poza zasadami” (budżet, poza turą, wysiadka z jadącego auta) | 48   | 9       |
-| `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy, strzał w koło i sufit prędkości (`cpredVehicleTopSpeed`), szyby motocykla tylko w koszu, stożek śrutu per cel (`judgeCone`), atak w auto bez Celowania (`vehiclePlainShot`) | 61   | 8       |
+| `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy, strzał w koło i sufit prędkości (`cpredVehicleTopSpeed`), szyby motocykla tylko w koszu, stożek śrutu per cel (`judgeCone`), atak w auto bez Celowania (`vehiclePlainShot`), dodatki wbudowane (`builtInAttachmentIds`) | 62   | 8       |
 | `statysta`  | figura z kartą, `statBlock`, Wartość bojowa, `token:stat` (tylko zmienione grupy), wzorce, pełna karta bez sześciu pól, rany każdej karty na żetonie | 20   | 3       |
 | `karta`     | strony i zakładki, panele, `sheet.css`, walidacja list, usuwanie przedmiotu, „Używane” i „Plecak”, czekanie na autozapis (`characterSaved`) | 13   | 12      |
 | `postac`    | kreator, PD i awanse, koszyk i cofanie awansów, Role i Zdolności, cyborgizacje, chrom zmieniający liczby, ekonomia, Test montażu gracza, pojazdy i Tabor, Tabor jako stan auta (`fleet.ts`), naprawa i montaż Technikiem (`repair-work.ts`), skutki Ulepszania na wierszu (`itemupgrade.ts`), Praca Twórcy (`fabrication.ts`), kriopompa (`cryo.ts`), Lojalność na zamknięciu sesji (`teamloyalty.ts`), zasoby narracyjne Ról (`role-records.ts`: fani, Pogłoski, publikacje, wezwania), pakiet Krawędziarza (`edgerunnerKits`, `kitPicks`), wybór Farmaceutyków (`pharmaPicks`), zamiana Roli MG (`gmSwap`), testy Ról w `52-role` | 69   | 3       |
@@ -177,6 +177,32 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 29.11 (szósta) — luneta na Midnight Defenderze i dodatki wbudowane
+
+**Pytanie MG (profilaktyczne):** czy „Snajperska luneta celownicza” dobrze działa na Gunmart
+Midnight Defender. Sprawdzone testem na prawdziwym kompendium (skasowanym): pasuje (1 z 2 gniazd),
++1 przy pojedynczym strzale od 51 m, przy Celowaniu (także słaby punkt i koło auta) z każdej
+odległości. **MG potwierdził 29.11 tę wykładnię** — zwykły strzał poniżej 51 m bez premii, tryby
+z karą do celności zawsze z premią; kod bez zmian.
+
+**Zrobione (bez migracji; niewdrożone):** decyzja MG — „wbudowane dodatki powinny być tak samo
+traktowane jak dołożone”. Umowa na górze `atak`.
+
+- **`shared`:** `WeaponEntry.builtInAttachmentIds` (walidacja), `ResolvedWeapon.builtInAttachmentIds`,
+  `fittedAttachmentsFor` montuje je pierwsze (`builtIn: true`, bez gniazd), `ATTACHMENT_BUILT_IN`.
+- **Serwer:** `weapon:attachment` nie zdejmuje wbudowanego i nie zapisuje go na wierszu.
+- **Klient:** chip wbudowanego bez ✕, z przerywaną ramką (`sheet.css`).
+- **Dane:** parser DLC (`extract_built_in_attachments`, `apply_built_in_magazines`); prywatny
+  `weapons.json` poprawiony tą samą logiką bez ponownego importu (17 broni, m.in. Sternmeyer
+  M-95A4: bęben + luneta, Towa Type-12 i Deathstalker, których `features` nie wymieniały);
+  publiczna próbka `weapon.nocny-stroz` (wbudowany bęben) dla testu serwera.
+- Testy: `shared` 2137 (nowe w `attachments.test.ts` i `compendium.test.ts`), serwer 1952
+  (+1 w `attacks.test.ts`), klient 546; `tsc` serwera i klienta czysty (w `shared` 2 stare błędy
+  w `clinic.test.ts`, bez związku), ESLint i Prettier czyste.
+- **Oglądane w Firefoksie** (Playwright, dev, kampania Test1, NPC testowy usunięty): Midnight
+  Defender w „Ekwipunku” — „Gniazda 0 z 2”, chip „Celownik noktowizyjny (podczerwień)” bez ✕.
+- Nowe zaległości: ciemność bez kary (noktowizor działa tylko w dymie) i `weapons.json` na VPS.
 
 ### Sesja 29.11 (piąta) — drużyna idzie za aktywną sceną
 
@@ -198,31 +224,3 @@ powinni być przenoszeni automatycznie na miejsce startu graczy do nowej sceny�
   wokół chorągiewki przed sklepem, Koleina w kadrze gracza; „Aktywuj” Poligonu Ról — z powrotem.
 - Niezamknięte: spirala `freeSpot` nie patrzy na ściany (stara cecha, ta sama co przy żetonie
   z kreatora) — przy ciasnym starcie figura może stanąć za ścianą. Pełne T3–T6 nie były puszczane.
-
-### Sesja 29.11 (czwarta) — „Resetuj scenę” i podwójny sklep między sesjami
-
-**Zgłoszenie gracza (zrzut):** na ekranie „Między sesjami” dwa razy „U Piotra — broń i tuning”.
-Przyczyna: MG wstawiał „Sklep Piotrówny” drugi raz zamiast resetować, a usunięcie sceny zostawiało
-karty NPC-ów i ich sklepy (lista między sesjami nie patrzy na sceny). **Produkcja posprzątana**
-(serwer zatrzymany na chwilę, kopia `/opt/docker-apps/vtt-data/db/vtt.db.pre-orphans-20261129`):
-w „Ulice Night City - test” usunięte 166 kart bez figury z listopada (resztki skasowanych scen
-ze wzorców, w tym starsza Piotrówna i druga „Apteczka Jannet”); została nowsza Piotrówna
-(16 703 ed), a „Franc 2” i „Funkcjonariusz drogówki 1” nie są ze wzorców, więc zostały.
-
-**Zrobione (migracja `20261129120000_scene_template_origin`; niewdrożone):** decyzje MG z 29.11 —
-(b) druga kopia wzorca nie dostaje „między sesjami”, jeśli kampania ma już czynny sklep pod tym
-szyldem (MG dostaje komunikat); przycisk **„Resetuj”** przy scenie ze wzorca; figury graczy wracają
-na start; reset działa też na aktywnej (z potwierdzeniem), w walce nie. Umowa na górze `mapa`.
-
-- **Serwer:** `Scene.templateId` + `Scene.templateRows` (id kart, aut i Architektur, które wzorzec
-  założył); `instantiateSceneTemplate(…, { replace })` kasuje starą kopię w tej samej transakcji
-  (`removeTemplateScene`), nowa dostaje nazwę, `createdAt` i aktywność; `scene:reset` w
-  `realtime/scene-templates.ts`; `quietShops` w wyniku obu zdarzeń; obie kolumny w paczce sceny.
-- **Klient:** „Resetuj” w `ScenePanel.tsx` (tylko `SceneSummary.fromTemplate`), `noteTemplateGaps`.
-- Testy: serwer `scene-templates.test.ts` (+3) i wiersz w macierzy izolacji. Całość: `shared` 3378,
-  serwer 1950, klient 546; `tsc` serwera i klienta czysty, ESLint czysty.
-  Oglądane w **Firefoksie** (Playwright, dev, kampania Test1): dwa razy „Sklep Piotrówny” →
-  komunikat o sklepie, „Resetuj” przy obu kopiach, reset pierwszej → kolejność listy bez zmian,
-  jeden sklep czynny między sesjami.
-- Niezamknięte: sceny na VPS sprzed migracji („Hacienda Malcolma 3”, „Klinika weterynaryjna”)
-  nie mają `templateId`, więc bez „Resetuj” — po wdrożeniu można im dopisać pochodzenie ręcznie.

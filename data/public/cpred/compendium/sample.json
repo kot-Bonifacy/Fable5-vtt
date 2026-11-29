@@ -221,6 +221,19 @@
       ]
     },
     {
+      "id": "weapon.nocny-stroz",
+      "category": "weapon",
+      "name": "Nocny Stróż",
+      "description": "Grzechotnik z fabrycznie wkręconym bębnem — przykład broni z wbudowanym dodatkiem.",
+      "weaponTypeId": "weapon-type.sample-rifle",
+      "quality": "standard",
+      "cost": 100,
+      "costCategory": "premium",
+      "magazine": 45,
+      "attachmentSlots": 2,
+      "builtInAttachmentIds": ["attachment.sample-drum"]
+    },
+    {
       "id": "weapon.szpon",
       "category": "weapon",
       "name": "Szpon",
