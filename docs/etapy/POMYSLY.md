@@ -1,5 +1,15 @@
 # Pomysły poza zakresem etapów
 
+**29.11.2026 (etap 75, noktowizja i termowizja) — odłożone z projektu.** (1) **Raca do rzucenia**
+jak elektroflara z nocnych misji X-COM: światło niesione, które leży na podłodze N rund — odpowiedź
+na ciemność dla drużyny bez cyberoka. (2) **„Wizjer” celownika noktowizyjnego** w planerze ataku:
+okrągły podgląd celu w ciemności tylko przy broni z celownikiem (mapa bez zmian). (3) **Gogle
+i hełm z samą termowizją** jako zasada domowa — kompendium zna termowizję tylko w łączonym
+cyberoku; nowy wiersz chromu albo przedmiotu z `thermalSight`. (4) **NPC-e i drony widzące
+w ciemności** — `tokenSightFor` bez noktowizji, więc wróg z cyberokiem i Szerszeń patrzą jak
+człowiek; ważne dla skradania (61). (5) **Szkło zatrzymuje podczerwień** — okno jako ściana tylko
+dla termowizji. (6) **Pasek wykrytych dla wszystkich graczy**, nie tylko posiadacza termowizji.
+
 **29.11.2026 (naprawa u technika) — Ulepszanie i Wytwarzanie za ed u NPC-a.** Piotrówna ma
 Ulepszanie 10, a gracz nie zleci jej przeróbki broni ani pancerza inaczej niż przez MG z karty
 (notatka sceny). Ta sama droga co `repairshop:repair`: oferta z `cpredTechUpgradesForTarget`
