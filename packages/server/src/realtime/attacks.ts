@@ -81,6 +81,7 @@ import {
   cpredSmokeModifiers,
   cpredDarknessModifiers,
   cpredReloadSound,
+  cpredShotHeatsShooter,
   cpredWeaponFx,
   distanceToCover,
   loadedAmmoFor,
@@ -156,6 +157,7 @@ import {
   toTokenView,
   turnTokenToward,
 } from './tokens.js';
+import { heatAfterShot } from './heat.js';
 import { buildCompendiumSync } from './compendium.js';
 import {
   coverBetween,
@@ -1540,6 +1542,11 @@ export async function performAttackRoll(
         // happened must not leave the figure staring down a corridor it never
         // fired into.
         await turnTokenToward(deps, campaignId, scene, attacker, aimPoint);
+        // Lufa grzeje (etap 75c): strzelec świeci w termowizji do końca
+        // następnej rundy. Po karcie, z tego samego powodu co obrót.
+        if (cpredShotHeatsShooter(weapon.secondary ?? weapon.resolved)) {
+          await heatAfterShot(deps, campaignId, scene, attacker);
+        }
         // The map hears about it *after* the card has been sent, and holds the
         // bang until that card is revealed (stage 27i): the dice are still
         // rolling on everybody's screen, and a shot that landed before them

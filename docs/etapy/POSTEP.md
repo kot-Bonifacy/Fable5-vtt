@@ -101,8 +101,9 @@ cyberoko) je zeruje (umowa na górze `atak`), niewdrożone. **Obraz mapy** dla p
 widzi teren i figury do 20 m zielonymi kratkami (tylko on, także przy wspólnym widoku);
 **75b ✅ 29.11** — dalej widzi ciepłe figury jako pulsujące plamy bez nazwy (`thermal:sync`),
 po zgubionej plamie „?”, widziane ciepłe z pomarańczową obwódką; MG ustawia „Ciepło” w edytorze
-figury (`Token.heat`, „Sowa” zimna; umowa na górze `mapa`). Następne **75c** (pasek wykrytych,
-gorące ślady po strzale i wraki, migracja `Token.hotUntilRound`).
+figury (`Token.heat`, „Sowa” zimna; umowa na górze `mapa`). **75c 🟨 29.11** — gorące ślady
+zrobione (strzał grzeje strzelca, wrak stygnie, migracja `20261129230000_token_hot_until_round`, testy
+zielone); **zostało: komponent paska wykrytych** (logika `client/src/map/detected.ts` gotowa — szczegóły w pliku etapu), umowy `mapa`/`atak`, oględziny.
 Od 29.11 **zmiana pancerza w walce kosztuje Akcję za gest** (`armor:wear`, zasada domowa na górze
 `decyzje-i-uproszczenia.md`), niewdrożona.
 

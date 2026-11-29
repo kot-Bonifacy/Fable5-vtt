@@ -80,6 +80,33 @@ const LONG_ARMS: ReadonlySet<CpredSlotIcon> = new Set([
   'rocket',
 ]);
 
+/**
+ * Broń, której strzał grzeje strzelca w oczach termowizji (etap 75c) — każda
+ * palna, miotacz ognia i wyrzutnie. Łuk, kusza, granat z ręki i broń biała
+ * nie: nic w nich nie spala prochu. Rdzeń (`hotUntilAfterShot`) mówi, na jak
+ * długo; tutaj tylko, *czy*.
+ */
+const HEATS_SHOOTER: ReadonlySet<CpredSlotIcon> = new Set([
+  'pistol',
+  'pistol-heavy',
+  'pistol-very-heavy',
+  'revolver',
+  'smg',
+  'smg-heavy',
+  'rifle',
+  'sniper',
+  'shotgun',
+  'flamethrower',
+  'launcher',
+  'rocket',
+]);
+
+/** Czy strzał z tej broni podgrzewa strzelca (rzucona nigdy). */
+export function cpredShotHeatsShooter(resolved: ResolvedWeapon | null): boolean {
+  if (!resolved || resolved.melee || resolved.thrown) return false;
+  return HEATS_SHOOTER.has(cpredWeaponIcon(resolved));
+}
+
 /** Odgłos świeżego magazynka w tej właśnie broni. */
 export function cpredReloadSound(resolved: ResolvedWeapon | null): MapFxSound {
   return LONG_ARMS.has(cpredWeaponIcon(resolved)) ? 'reload-rifle' : 'reload-pistol';

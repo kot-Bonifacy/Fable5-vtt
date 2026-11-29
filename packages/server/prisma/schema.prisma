@@ -757,6 +757,13 @@ model Token {
    */
   heat String?
   /**
+   * Hot trace for thermal sight (stage 75c): the figure is hot until the end
+   * of this combat round — a shot from a firearm (`round + 1`) or a machine
+   * wrecked to 0 HP (`round + 3`, then warm for three more, then cold). Null
+   * outside a fight; ending or starting a combat clears it on the scene.
+   */
+  hotUntilRound Int?
+  /**
    * How far this token sees, in metres (stage 18a). Null = as far as the walls
    * allow, which is the right default for a lit scene; darkness and light
    * sources arrive in 18b.

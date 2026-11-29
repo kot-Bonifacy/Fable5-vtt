@@ -8,6 +8,7 @@ import { io as ioClient, type Socket as ClientSocket } from 'socket.io-client';
 import type {
   CampaignSummary,
   CharacterView,
+  CombatView,
   SceneView,
   SocketAck,
   StateSyncPayload,
@@ -376,5 +377,204 @@ describe('termowizja na mapie (etap 75b)', () => {
     await emitAck(gm, 'token:move', { tokenId: ids.get('Daleko'), x: 1300, y: 400 });
     expect(await pushed).toMatchObject({ blips: [], heat: [] });
     expect((await roundTrip(owner)).thermal).toBeNull();
+  });
+});
+
+describe('gorące ślady: strzał i wrak (etap 75c)', () => {
+  let gm: ClientSocket;
+  let owner: ClientSocket;
+  let mate: ClientSocket;
+  let sceneId: string;
+  let npcId: string;
+  let shooterId: string;
+  let droneId: string;
+  let pushedToMate = 0;
+
+  const blipAt = (sync: Pick<ThermalSyncBroadcast, 'blips'>, x: number, y: number) =>
+    sync.blips.find((blip) => blip.x === x + 50 && blip.y === y + 50);
+  // Strzelec stoi w 24 m, dron w 28 m — obaj poza noktowizją, w zasięgu dziennym.
+  const SHOOTER = { x: 1200, y: 400 };
+  const DRONE = { x: 1400, y: 400 };
+
+  async function thermalNow(): Promise<ThermalSyncBroadcast> {
+    const sync = await roundTrip(owner);
+    if (!sync.thermal) throw new Error('posiadacz bez termowizji');
+    return sync.thermal;
+  }
+
+  /** „Następna tura” MG, aż walka dojdzie do rundy `round`. */
+  async function stepToRound(round: number): Promise<void> {
+    for (let guard = 0; guard < 12; guard++) {
+      const view = data(await emitAck<CombatView>(gm, 'combat:next', {}), 'combat:next');
+      if (view.round >= round) return;
+    }
+    throw new Error(`walka nie doszła do rundy ${round}`);
+  }
+
+  async function shoot(): Promise<number> {
+    const message = waitFor(gm, 'chat:message');
+    const attack = data(
+      await emitAck<{ messageId: number }>(gm, 'attack:roll', {
+        characterId: npcId,
+        attackerTokenId: shooterId,
+        targetTokenId: droneId,
+        request: { weaponRowId: 'w-pistol', mode: 'single', modifier: 20 },
+      }),
+      'attack:roll',
+    );
+    await message;
+    return attack.messageId;
+  }
+
+  it('stawia ciemną halę: strzelec z pistoletem i dron w mroku, walka w rundzie 1', async () => {
+    const gmConn = createSocket(gmCookie);
+    const ownerConn = createSocket(ownerCookie);
+    const mateConn = createSocket(mateCookie);
+    gm = gmConn.socket;
+    owner = ownerConn.socket;
+    mate = mateConn.socket;
+    await Promise.all([gmConn.firstSync, ownerConn.firstSync, mateConn.firstSync]);
+    mate.on('thermal:sync', () => {
+      pushedToMate += 1;
+    });
+
+    const eyes = data(
+      await emitAck<CharacterView>(gm, 'character:create', { name: 'Sowa 2', ownerId }),
+      'character:create',
+    );
+    data(
+      await emitAck(gm, 'character:update', {
+        characterId: eyes.id,
+        patch: { data: { cyberware: [CHROME] } },
+      }),
+      'character:update',
+    );
+    const npc = data(
+      await emitAck<CharacterView>(gm, 'character:create', { name: 'Strzelec' }),
+      'character:create',
+    );
+    npcId = npc.id;
+    data(
+      await emitAck(gm, 'character:update', {
+        characterId: npcId,
+        patch: {
+          data: {
+            stats: { ...(npc.data as { stats: object }).stats, ref: 6, dex: 5 },
+            skills: { handgun: 4 },
+            weapons: [
+              {
+                id: 'w-pistol',
+                name: 'Zgrzyt 9',
+                notes: '',
+                compendiumId: 'weapon.zgrzyt-9',
+                damage: '2k6',
+                ammoCurrent: 8,
+                ammoMax: 8,
+                ammoType: '',
+                rof: '2',
+              },
+            ],
+          },
+        },
+      }),
+      'character:update',
+    );
+
+    sceneId = data(
+      await emitAck<SceneView>(gm, 'scene:create', { name: 'Hala w ogniu' }),
+      'scene',
+    ).id;
+    await emitAck(gm, 'scene:update', {
+      sceneId,
+      patch: { width: 3000, height: 1000, grid: { sizePx: 100 }, metersPerSquare: 2 },
+    });
+    const activated = waitFor(owner, 'scene:activate');
+    await emitAck(gm, 'scene:activate', { sceneId });
+    await activated;
+    await emitAck(gm, 'scene:visibility', { sceneId, visibility: 'dynamic' });
+    await emitAck(gm, 'scene:lighting', { sceneId, dark: true, darkSightM: 2 });
+    data(await emitAck(gm, 'scene:view', { sceneId }), 'scene:view');
+    // Aktywacja przeniosła tu figurę Sowy z poprzedniej sceny (drużyna idzie za
+    // sceną) — jej noktowizja widziałaby wszystko wprost.
+    for (const token of (await roundTrip(gm)).tokens) {
+      expect((await emitAck(gm, 'token:delete', { tokenId: token.id })).ok).toBe(true);
+    }
+
+    const create = async (payload: object) =>
+      data(await emitAck<TokenView>(gm, 'token:create', { sceneId, ...payload }), 'token:create')
+        .id;
+    await create({ name: 'Sowa 2', x: 0, y: 400, ownerId, characterId: eyes.id });
+    shooterId = await create({ name: 'Strzelec', ...SHOOTER, characterId: npcId });
+    droneId = await create({ name: 'Dron', ...DRONE, glyph: 'drone', hp: { current: 1, max: 1 } });
+
+    const started = data(
+      await emitAck<CombatView>(gm, 'combat:start', { sceneId, tokenIds: [shooterId, droneId] }),
+      'combat:start',
+    );
+    for (const [index, tokenId] of [shooterId, droneId].entries()) {
+      await built.prisma.combatant.updateMany({
+        where: { combatId: started.id, tokenId },
+        data: { initiative: 20 - index },
+      });
+    }
+    await stepToRound(1);
+    const thermal = await thermalNow();
+    expect(blipAt(thermal, SHOOTER.x, SHOOTER.y)?.heat).toBe('warm');
+    expect(blipAt(thermal, DRONE.x, DRONE.y)).toMatchObject({ heat: 'warm', size: 'small' });
+  });
+
+  it('strzał z pistoletu w mroku daje posiadaczowi gorącą sygnaturę strzelca', async () => {
+    const pushed = waitFor<ThermalSyncBroadcast>(owner, 'thermal:sync');
+    const messageId = await shoot();
+    expect(blipAt(await pushed, SHOOTER.x, SHOOTER.y)?.heat).toBe('hot');
+    const row = await built.prisma.token.findUniqueOrThrow({ where: { id: shooterId } });
+    expect(row.hotUntilRound).toBe(2);
+
+    // Trafienie zdejmuje dronowi ostatni PW: gorący wrak do rundy 4.
+    const wrecked = waitFor<ThermalSyncBroadcast>(owner, 'thermal:sync');
+    data(
+      await emitAck(gm, 'character:roll', {
+        characterId: npcId,
+        request: { kind: 'damage', weaponRowId: 'w-pistol', attackMessageId: messageId },
+      }),
+      'character:roll',
+    );
+    expect(blipAt(await wrecked, DRONE.x, DRONE.y)?.heat).toBe('hot');
+    const drone = await built.prisma.token.findUniqueOrThrow({ where: { id: droneId } });
+    expect(drone.hpCurrent).toBe(0);
+    expect(drone.hotUntilRound).toBe(4);
+  });
+
+  it('strzelec stygnie po następnej rundzie, a wrak runda po rundzie', async () => {
+    await stepToRound(2);
+    expect(blipAt(await thermalNow(), SHOOTER.x, SHOOTER.y)?.heat).toBe('hot');
+    // Nowa runda sama wysyła nowy obraz — gracz nie musi niczego ruszać.
+    const cooled = waitFor<ThermalSyncBroadcast>(owner, 'thermal:sync');
+    await stepToRound(3);
+    expect(blipAt(await cooled, SHOOTER.x, SHOOTER.y)?.heat).toBe('warm');
+    expect(blipAt(await thermalNow(), DRONE.x, DRONE.y)?.heat).toBe('hot');
+    await stepToRound(5);
+    expect(blipAt(await thermalNow(), DRONE.x, DRONE.y)?.heat).toBe('warm');
+    await stepToRound(7);
+    expect(blipAt(await thermalNow(), DRONE.x, DRONE.y)?.heat).toBe('warm');
+    await stepToRound(8);
+    expect(blipAt(await thermalNow(), DRONE.x, DRONE.y)).toBeUndefined();
+  });
+
+  it('koniec walki czyści ślady, a wrak poza walką jest zimny', async () => {
+    // Świeży strzał w rundzie 8 — po końcu walki nie może grzać.
+    await shoot();
+    expect(blipAt(await thermalNow(), SHOOTER.x, SHOOTER.y)?.heat).toBe('hot');
+    const ended = waitFor<ThermalSyncBroadcast>(owner, 'thermal:sync');
+    await emitAck(gm, 'combat:end');
+    expect(blipAt(await ended, SHOOTER.x, SHOOTER.y)?.heat).toBe('warm');
+    const rows = await built.prisma.token.findMany({ where: { sceneId } });
+    expect(rows.every((row) => row.hotUntilRound === null)).toBe(true);
+    expect(blipAt(await thermalNow(), DRONE.x, DRONE.y)).toBeUndefined();
+  });
+
+  it('kolega nie dostał ani jednego obrazu termowizji', async () => {
+    expect((await roundTrip(mate)).thermal).toBeNull();
+    expect(pushedToMate).toBe(0);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cpredReloadSound, cpredWeaponFx } from './fx.js';
+import { cpredReloadSound, cpredShotHeatsShooter, cpredWeaponFx } from './fx.js';
 import type { ResolvedWeapon } from './compendium.js';
 
 function weapon(patch: Partial<ResolvedWeapon>): ResolvedWeapon {
@@ -81,5 +81,24 @@ describe('cpredReloadSound', () => {
 
   it('falls back to the handgun for a weapon nobody could classify', () => {
     expect(cpredReloadSound(null)).toBe('reload-pistol');
+  });
+});
+
+describe('cpredShotHeatsShooter (etap 75c)', () => {
+  it('grzeje po broni palnej, miotaczu i wyrzutni', () => {
+    expect(cpredShotHeatsShooter(weapon({ typeId: 'weapon-type.heavy-pistol' }))).toBe(true);
+    expect(cpredShotHeatsShooter(weapon({ typeId: 'weapon-type.assault-rifle' }))).toBe(true);
+    expect(cpredShotHeatsShooter(weapon({ icon: 'flamethrower' }))).toBe(true);
+    expect(cpredShotHeatsShooter(weapon({ icon: 'launcher' }))).toBe(true);
+  });
+
+  it('nie grzeje po łuku, kuszy, broni białej ani rzucie', () => {
+    expect(cpredShotHeatsShooter(weapon({ icon: 'bow' }))).toBe(false);
+    expect(cpredShotHeatsShooter(weapon({ icon: 'crossbow' }))).toBe(false);
+    expect(
+      cpredShotHeatsShooter(weapon({ typeId: 'weapon-type.medium-melee', melee: true })),
+    ).toBe(false);
+    expect(cpredShotHeatsShooter(weapon({ thrown: true, explosive: true }))).toBe(false);
+    expect(cpredShotHeatsShooter(null)).toBe(false);
   });
 });

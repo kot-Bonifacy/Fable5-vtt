@@ -1,6 +1,7 @@
 import { drivingMoveBudget } from './chase-budget.js';
 import { deferView } from './presentation.js';
 import { emitRunsOnRoundChange, resetNetLedgersOnScene } from './netrun-io.js';
+import { clearSceneHeat, clearSceneHeatAndEmit, refreshHeatOnRoundChange } from './heat.js';
 import type {
   ChatMessageView,
   CombatAddPayload,
@@ -346,6 +347,8 @@ export async function foundEncounter(
   ];
   if (starters.length === 0) throw new RealtimeError('BAD_REQUEST');
   if (starters.length > MAX_COMBATANTS) throw new RealtimeError('TOO_MANY_COMBATANTS');
+  // Nowa walka liczy rundy od zera — ślad z poprzedniej nie może w niej grzać (75c).
+  await clearSceneHeat(prisma, sceneId);
   const created = await prisma.combat.create({
     data: {
       sceneId,
@@ -701,6 +704,8 @@ async function writeTurnPointer(
       data: CLEARED_HOLD,
     });
     await emitRunsOnRoundChange(deps, combat.sceneId);
+    // Gorące ślady stygną o stopień (etap 75c).
+    await refreshHeatOnRoundChange(deps, combat.sceneId);
   }
   if (!startTurn) return;
   await prisma.combatant.updateMany({
@@ -1147,6 +1152,8 @@ export const combatStartEvent = defineEvent<CombatStartPayload, CombatView>({
 
     // Starting a fight replaces whatever was running on that scene.
     await deps.ctx.prisma.combat.deleteMany({ where: { sceneId: scene.id } });
+    // Gorące ślady termowizji (etap 75c) liczyły rundy poprzedniej walki.
+    await clearSceneHeatAndEmit(deps, campaignId, scene);
     // Księga węzłów Sieci liczy rundy tej walki, a nowa zaczyna od rundy 1 (70c).
     await resetNetLedgersOnScene(deps, scene.id);
     // Pytania planu rund z poprzedniej walki gasną (72f3), plan zaczyna od nowa.

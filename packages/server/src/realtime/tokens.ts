@@ -1154,7 +1154,7 @@ function emitTokenDelete(
  * lista figur się nie zmienia u nikogo poza MG (ukrycie, skasowanie), a plama
  * musi zniknąć. Na scenie bez ciemności nic nie liczy.
  */
-async function emitThermalToPlayers(
+export async function emitThermalToPlayers(
   deps: RealtimeDeps,
   campaignId: string,
   scene: Scene,

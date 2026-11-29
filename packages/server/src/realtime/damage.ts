@@ -58,6 +58,7 @@ import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { clearFacedownFear, restoreFacedownFear } from './facedown.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { emitCombatOfScene } from './combat.js';
+import { heatAfterWreck } from './heat.js';
 import { claimRoundOnce, releaseRoundOnce } from './round-once.js';
 import { emitCovers } from './covers.js';
 import { emitVehicleUpsert } from './vehicles.js';
@@ -824,6 +825,8 @@ export async function applyDamageToFigure(
   afterMessageId?: number,
 ): Promise<{ log: SheetDamageLog; character: Character | null }> {
   const landed = await landDamageOnFigure(deps, campaignId, scene, token, request);
+  // Maszyna, która właśnie padła, jest gorącym wrakiem (etap 75c).
+  await heatAfterWreck(deps, campaignId, scene, token, landed.log.hp);
   await emitMapFx(deps, campaignId, scene, damageMapFx(landed.log, token, scene), afterMessageId);
   return landed;
 }

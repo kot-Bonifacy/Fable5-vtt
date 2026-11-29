@@ -1777,6 +1777,20 @@ export function readSheetSenses(character: Pick<Character, 'data'>): FigureSense
   return cpredChromeSenses({ cyberware });
 }
 
+/**
+ * Bieżące PW z surowego JSON-u karty (etap 75c) — bez rejestru, jak
+ * `readSheetSenses`: termowizja pyta o to przy każdym obrazie ciemnej sceny,
+ * żeby poznać wrak. Zepsuta karta — `null` (figura bez PW wrakiem nie jest).
+ */
+export function readSheetHpCurrent(character: Pick<Character, 'data'>): number | null {
+  try {
+    const raw = JSON.parse(character.data) as { hpCurrent?: unknown } | null;
+    return typeof raw?.hpCurrent === 'number' ? raw.hpCurrent : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Czy lampa figury pochodzi z ekwipunku (ma kształt przedmiotu), a nie od MG. */
 export function isSheetLightShape(light: Omit<TokenLight, 'on'>): boolean {
   return cpredIsGearLightShape(light);

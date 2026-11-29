@@ -71,6 +71,7 @@ import { INCLUDE_CHAT_NAMES, deliverChatMessageTo, toChatMessageView } from './c
 import type { SheetTurnSpend } from '../sheets.js';
 import { actionEntry, logRefusedAction, logSpentAction, turnRefusalMessage } from './combat-log.js';
 import { emitTokenUpsert, requireCampaignToken } from './tokens.js';
+import { clearSceneHeatAndEmit } from './heat.js';
 import { clearGrapplesOf } from './grapple-state.js';
 import { advanceTurn, runTurnEnd, runTurnStart } from './turn-effects.js';
 import { emitSceneView, requireCampaignScene } from './scenes.js';
@@ -958,6 +959,8 @@ export const combatEndEvent = defineEvent({
     await calmVisibleFoes(deps, campaignId, scene);
     // Ending clears the state completely — round history is not persisted.
     await deps.ctx.prisma.combat.deleteMany({ where: { sceneId: scene.id } });
+    // Gorące ślady termowizji liczyły rundy tej walki (etap 75c).
+    await clearSceneHeatAndEmit(deps, campaignId, scene);
     // Wyścig czekający na kubki gaśnie z walką (72c) — karta zostaje jako przerwana.
     await cancelChaseRace(deps, campaignId, user, scene.id);
     // Otwarte pytania planu rund (72f3) też — plan zaczyna się od nowa z walką.

@@ -115,15 +115,15 @@ Wszystkie ukończone.
 
 ## 75c — Pasek wykrytych i gorące ślady
 
-- [ ] Klient: pasek przy prawej krawędzi mapy (czerwone ponumerowane kwadraty jak w X-COM) —
+- [ ] *(W TOKU 29.11: gotowa czysta logika `client/src/map/detected.ts` + `detected.test.ts`; brakuje komponentu `DetectedBar.tsx` w `MapArea.tsx` (klik → `renderer.framePoint`), CSS i podświetlenia celu w `ThermalLayer`)* Klient: pasek przy prawej krawędzi mapy (czerwone ponumerowane kwadraty jak w X-COM) —
       jeden na każdą widzianą wrogą figurę i każdą sygnaturę; klik centruje kamerę
       (`map/camera.ts`), najechanie podświetla cel na mapie. Pokazuje się **u posiadacza
       termowizji na ciemnej scenie** (pasek dla wszystkich — `POMYSLY.md`).
-- [ ] Migracja `Token.hotUntilRound` (INT, `null`): strzał z broni palnej podgrzewa strzelca do
+- [x] *(29.11: migracja `20261129230000_token_hot_until_round`, rdzeń `shared/thermal.ts` + `realtime/heat.ts`; wrak: 3 rundy gorący po bieżącej, 3 ciepły, potem zimny; poza walką strzał nie grzeje)* Migracja `Token.hotUntilRound` (INT, `null`): strzał z broni palnej podgrzewa strzelca do
       `hot` do końca następnej rundy; maszyna (dron, wieżyczka) zniszczona do 0 PW jest gorącym
       wrakiem przez 3 rundy, potem ciepła, potem zimna. Koniec walki czyści pole. Zasady są
       w rdzeniu (runda, PW figury), CP RED tylko woła „strzał oddany” z `attack:roll`.
-- [ ] Testy serwera: strzelec w ciemności daje gorącą sygnaturę w tej i następnej rundzie;
+- [x] *(`vision-thermal.test.ts` › „gorące ślady”)* Testy serwera: strzelec w ciemności daje gorącą sygnaturę w tej i następnej rundzie;
       wrak stygnie runda po rundzie; koniec walki czyści.
 
 ## 75d — „Stoisz w świetle”, oględziny i rozegranie

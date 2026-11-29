@@ -45,6 +45,55 @@ const COLD_GLYPHS: ReadonlySet<TokenGlyph> = new Set<TokenGlyph>([
 /** Ikony małych maszyn — sygnatura mniejsza od człowieka. */
 const SMALL_GLYPHS: ReadonlySet<TokenGlyph> = new Set<TokenGlyph>(['drone', 'ground-drone']);
 
+/** Ikony maszyn, które po zniszczeniu są wrakiem: gorącym, potem stygnącym. */
+const MACHINE_GLYPHS: ReadonlySet<TokenGlyph> = new Set<TokenGlyph>([
+  'drone',
+  'ground-drone',
+  'turret',
+  'robot',
+]);
+
+/**
+ * Gorące ślady (etap 75c) liczą się w rundach walki — poza walką rund nie
+ * ma, a koniec walki czyści `Token.hotUntilRound`.
+ *
+ * - **Strzał z broni palnej** podgrzewa strzelca do końca następnej rundy.
+ * - **Maszyna zniszczona do 0 PW** jest gorącym wrakiem przez trzy kolejne
+ *   rundy, przez następne trzy ciepłym, potem zimnym (także poza walką: wrak
+ *   bez rund to wrak, który dawno wystygł).
+ */
+export const SHOT_HOT_ROUNDS = 1;
+export const WRECK_HOT_ROUNDS = 3;
+export const WRECK_WARM_ROUNDS = 3;
+
+/** Do której rundy strzelec jest gorący po strzale w rundzie `round`. */
+export function hotUntilAfterShot(round: number): number {
+  return round + SHOT_HOT_ROUNDS;
+}
+
+/** Do której rundy wrak jest gorący, gdy maszyna padła w rundzie `round`. */
+export function hotUntilAfterWreck(round: number): number {
+  return round + WRECK_HOT_ROUNDS;
+}
+
+/** Nowy ślad nie skraca starszego, dłuższego (wieżyczka strzela, potem pada). */
+export function raiseHotUntil(current: number | null, next: number): number {
+  return current === null ? next : Math.max(current, next);
+}
+
+/** Maszyna z ikony (dron, dron naziemny, wieżyczka, robot) — tylko ona bywa wrakiem. */
+export function isMachineGlyph(glyph: TokenGlyph | null | undefined): boolean {
+  return !!glyph && MACHINE_GLYPHS.has(glyph);
+}
+
+/** Wrak: maszyna bez Punktów Wytrzymałości. Figura bez PW wrakiem nie jest. */
+export function isWreck(token: {
+  glyph: TokenGlyph | null | undefined;
+  hpCurrent: number | null;
+}): boolean {
+  return isMachineGlyph(token.glyph) && token.hpCurrent !== null && token.hpCurrent <= 0;
+}
+
 /** Co o figurze trzeba wiedzieć, żeby powiedzieć, jak grzeje. */
 export interface HeatSubject {
   /** Ustawienie MG (`Token.heat`); `null` — samo. */
@@ -52,21 +101,40 @@ export interface HeatSubject {
   glyph?: TokenGlyph | null;
   /** Figura jest pojemnikiem (skrzynia, szafka) — zimna. */
   container?: boolean;
+  /** `Token.hotUntilRound` (etap 75c): gorąca do końca tej rundy walki. */
+  hotUntilRound?: number | null;
+  /** Bieżąca runda walki na scenie; `null` — poza walką. */
+  round?: number | null;
+  /** Maszyna zniszczona do 0 PW (`isWreck`). */
+  wreck?: boolean;
 }
 
 /**
- * Ciepło figury: ustawienie MG albo „samo” — z ikony (kamera, mina, czujnik
- * i terminal zimne; dron, wieżyczka i robot ciepłe) i z tego, czy figura jest
- * pojemnikiem (zimny). Każda inna figura — z kartą czy bez — to ciało, więc
- * ciepła. Gorąca bywa tylko z ręki MG (i od etapu 75c po strzale).
+ * Ciepło figury. Po kolei:
+ *
+ * 1. gorący ślad z tej walki (`hotUntilRound` — strzał, świeży wrak) wygrywa
+ *    ze wszystkim, także z „Zimną” MG: lufa i płonący wrak grzeją naprawdę;
+ * 2. ustawienie MG;
+ * 3. wrak — ciepły przez `WRECK_WARM_ROUNDS` rund po gorących, potem zimny;
+ * 4. „samo” — z ikony (kamera, mina, czujnik i terminal zimne; dron, wieżyczka
+ *    i robot ciepłe) i z tego, czy figura jest pojemnikiem (zimny). Każda inna
+ *    figura — z kartą czy bez — to ciało, więc ciepła.
  */
 export function heatOfToken(subject: HeatSubject): HeatLevel {
+  const round = subject.round ?? null;
+  const until = subject.hotUntilRound ?? null;
+  // Ile rund po końcu gorącego śladu; `null` — śladu nie ma albo nie ma walki.
+  const past = round !== null && until !== null ? round - until : null;
+  if (past !== null && past <= 0) return 'hot';
   if (subject.heat) return subject.heat;
+  if (subject.wreck) return past !== null && past <= WRECK_WARM_ROUNDS ? 'warm' : 'cold';
   return autoHeatOfToken(subject);
 }
 
 /** „Samo” — to, co pokazuje się w nawiasie w menu MG. */
-export function autoHeatOfToken(subject: Omit<HeatSubject, 'heat'>): HeatLevel {
+export function autoHeatOfToken(
+  subject: Pick<HeatSubject, 'glyph' | 'container'>,
+): HeatLevel {
   if (subject.container) return 'cold';
   if (subject.glyph && COLD_GLYPHS.has(subject.glyph)) return 'cold';
   return 'warm';

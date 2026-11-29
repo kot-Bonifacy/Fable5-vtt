@@ -5,6 +5,7 @@ import {
   fogOverrideAt,
   heatOfToken,
   isPointVisible,
+  isWreck,
   sanitizeHeatLevel,
   sanitizeTokenGlyph,
   thermalBlipSizeOf,
@@ -16,7 +17,7 @@ import {
 } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import type { Scene } from '../generated/prisma/client.js';
-import { sheetIsContainer } from '../sheets.js';
+import { readSheetHpCurrent, sheetIsContainer } from '../sheets.js';
 import { operatedTokenIdsOf } from './net-control.js';
 import { concealedFrom, controllerIds, sharesVision, type Concealment } from './tokens.js';
 import {
@@ -82,6 +83,12 @@ export async function thermalViewFor(
     orderBy: { createdAt: 'asc' },
   });
   const operated = await operatedTokenIdsOf(prisma, scene.campaignId, user.id);
+  // Gorące ślady (etap 75c) liczą się w rundach walki tej sceny.
+  const combat = await prisma.combat.findUnique({
+    where: { sceneId: scene.id },
+    select: { round: true },
+  });
+  const round = combat?.round ?? null;
   const concealment: Concealment = {
     kind: 'vision',
     polygons: sight.polygons,
@@ -107,10 +114,17 @@ export async function thermalViewFor(
     const linked = owner as Parameters<typeof controllerIds>[1];
     // Własne figury i figury drużyny — termowizja nie ma czego o nich mówić.
     if (controllerIds(plain, linked).size > 0 || sharesVision(plain, linked, scene)) continue;
+    const glyph = sanitizeTokenGlyph(row.glyph) ?? null;
     const level = heatOfToken({
       heat: sanitizeHeatLevel(row.heat) ?? null,
-      glyph: sanitizeTokenGlyph(row.glyph) ?? null,
+      glyph,
       container: row.character ? sheetIsContainer(row.character) : false,
+      hotUntilRound: row.hotUntilRound,
+      round,
+      wreck: isWreck({
+        glyph,
+        hpCurrent: row.character ? readSheetHpCurrent(row.character) : row.hpCurrent,
+      }),
     });
     const seen = operated.has(row.id) || !concealedFrom(plain, scene, concealment, linked, user.id);
     if (level === 'cold') continue;
@@ -127,7 +141,7 @@ export async function thermalViewFor(
       id: thermalBlipId(user.id, row.id),
       x: centre.x,
       y: centre.y,
-      size: thermalBlipSizeOf({ size: row.size, glyph: sanitizeTokenGlyph(row.glyph) ?? null }),
+      size: thermalBlipSizeOf({ size: row.size, glyph }),
       heat: level,
     });
   }
