@@ -1,5 +1,31 @@
 # Dziennik sesji — archiwum
 
+### Sesja 29.11 (ósma) — etap 75a: noktowizja na mapie
+
+**Zrobione (bez migracji; niewdrożone):** 75a wg pliku etapu, wszystkie pozycje odhaczone.
+Umowa na górze `mapa` („Zmysły figury…”).
+
+- **`shared`:** `FigureSenses`, `NIGHT_SIGHT_RANGE_M = 20`, `LightSource.night`, `LightMask.night`
+  (komórki tylko z noktowizji, w `runs` półmrok); `buildLightMask` maluje źródła przez
+  `paintSource`. CP RED: flagi `nightSight` / `thermalSight` wiersza „Widzenie w ciemności…”,
+  `cpredChromeSenses`, opis na karcie „… · noktowizja na mapie do 20 m”.
+- **Serwer:** `readSheetSenses` (`sheets.ts`), `realtime/senses.ts`, `SceneVisionContext.senses`
+  (tylko ciemna scena); `nightSightSources` w `viewerSightFor` tylko dla figur, które widz sam
+  prowadzi → `ownLighting` (drzwi, planer, ukrywanie, własna pamięć); `partyLighting` bez niej
+  → pamięć drużyny (`ViewerMemory.personalMask`, `recordSight`). `TokenView.senses` prywatne.
+- **Klient:** kratki noktowizji miętową zielenią (`NIGHT_CELL_RGB`, pierwsza ciemna wersja była
+  nie do odróżnienia od półmroku), przerywana granica 20 m maskowana polem widzenia
+  (`tickNightRange`), znaczek gogli w prawym dolnym rogu figury (`hud/night-vision.svg`).
+- Testy: `shared` 3392 (+4), serwer 1961 (+8, nowy `vision-senses.test.ts` — sprawdzony też
+  „na odwrót”: bez noktowizji i z przeciekiem do pamięci drużyny pada), klient 546; `tsc`
+  serwera i klienta czysty (`shared` — 2 stare błędy `clinic.test.ts`), ESLint i Prettier czyste.
+- **Oglądane** tymczasowym specem E2E (skasowany) na „Fabryce dronów”: Iskra (Ola, **Firefox**)
+  z cyberokiem widzi zieloną halę do 20 m i „Czujkę 16 m”, nie „Czujkę 30 m”; Kowal (Marek,
+  **Chromium**) obok — tylko krąg 4 m, także przy „Gracze dzielą się widokiem”.
+- Świadomie: przy `partySight` ekran posiadacza rysuje pamięć drużyny, więc kratki noktowizji
+  widać na żywo, ale nie zostają w pamięci na jego ekranie (decyzja 3: drużyna ich nie dostaje).
+- **Następne: 75b** (migracja `Token.heat`, sygnatury termowizji).
+
 ### Sesja 29.11 (siódma) — noktowizja: kara za cel w ciemności
 
 **Zlecenie MG:** „dodaj mechanikę noktowizji (nie ma jej w ciemności) testuj na przykładzie

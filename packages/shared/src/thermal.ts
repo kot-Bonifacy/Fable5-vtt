@@ -132,9 +132,7 @@ export function heatOfToken(subject: HeatSubject): HeatLevel {
 }
 
 /** „Samo” — to, co pokazuje się w nawiasie w menu MG. */
-export function autoHeatOfToken(
-  subject: Pick<HeatSubject, 'glyph' | 'container'>,
-): HeatLevel {
+export function autoHeatOfToken(subject: Pick<HeatSubject, 'glyph' | 'container'>): HeatLevel {
   if (subject.container) return 'cold';
   if (subject.glyph && COLD_GLYPHS.has(subject.glyph)) return 'cold';
   return 'warm';

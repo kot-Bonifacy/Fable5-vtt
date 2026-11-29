@@ -210,6 +210,7 @@ import { openExchangeAtToken } from './exchange/open.js';
 import { GmAttention } from './GmAttention.js';
 import { NoFigurePoster } from './NoFigurePoster.js';
 import { TokenGroupBar } from './TokenGroupBar.js';
+import { DetectedBar } from './DetectedBar.js';
 import { DrawingTextEditor } from './DrawingTextEditor.js';
 import { MapTools } from './MapTools.js';
 import { MapLoading } from './MapLoading.js';
@@ -1693,6 +1694,17 @@ export function MapArea() {
     return () => bindMapPing(null, null, null);
   }, [ready, scene]);
 
+  // Pasek wykrytych (etap 75c): klik — kadr na celu, najechanie — narożniki.
+  const frameDetected = useCallback(
+    (x: number, y: number) => rendererRef.current?.framePoint(x, y),
+    [],
+  );
+  const markDetected = useCallback(
+    (target: { x: number; y: number; extent: number } | null) =>
+      rendererRef.current?.setDetectedMark(target),
+    [],
+  );
+
   // Kadr na urządzeniu przejętym w Sieci (20.10) — okno Sieci mówi, gdzie.
   useEffect(() => {
     if (!ready || !scene) {
@@ -3081,6 +3093,8 @@ export function MapArea() {
         !backgroundLoad && <NoFigurePoster />}
       <MapTools />
       <TokenGroupBar />
+      {/* Pasek wykrytych (etap 75c) — tylko u posiadacza termowizji na ciemnej scenie. */}
+      <DetectedBar onFrame={frameDetected} onMark={markDetected} />
       {/* Prawy górny róg to jedna kolumna (25.09): „Czeka na MG” nad dokiem
           wymiany (46a: handle i „Sklepy (N)”), żeby dwie nakładki nie malowały
           się jedna na drugiej. */}

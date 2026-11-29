@@ -25,6 +25,9 @@ const PALETTE = {
   hot: { core: 0xfffbe8, halo: 0xffd23f },
 } as const;
 
+/** Czerwień paska wykrytych — ta sama, co `--accent` motywu. */
+const MARK_RED = 0xe0301f;
+
 /** Jeden oddech plamy w ms — spokojnie, ma dać się znaleźć, nie straszyć. */
 const PULSE_MS = 1600;
 
@@ -40,6 +43,8 @@ export class ThermalLayer {
    */
   readonly over = new Container();
   private readonly under = new Graphics();
+  /** Narożniki celu, nad którym stoi kursor w pasku wykrytych (etap 75c). */
+  private readonly mark = new Graphics();
   private readonly blipNodes = new Map<string, BlipNode>();
   private readonly ghostNodes = new Map<string, Container>();
   private heat: ThermalTokenHeat[] = [];
@@ -49,7 +54,36 @@ export class ThermalLayer {
   constructor() {
     this.over.eventMode = 'none';
     this.under.eventMode = 'none';
+    this.mark.eventMode = 'none';
     this.over.addChild(this.under);
+  }
+
+  /**
+   * Podświetlenie z paska wykrytych (etap 75c): czerwone narożniki wokół celu
+   * — figury albo plamy. `null` gasi. Zawsze na samym wierzchu warstwy.
+   */
+  setMark(target: { x: number; y: number; extent: number } | null): void {
+    this.mark.clear();
+    if (!target) return;
+    const half = target.extent / 2 + Math.max(4, this.gridPx * 0.08);
+    const arm = Math.max(6, half * 0.45);
+    const width = Math.max(2, this.gridPx * 0.05);
+    const { x, y } = target;
+    for (const [sx, sy] of [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ] as const) {
+      const cx = x + sx * half;
+      const cy = y + sy * half;
+      this.mark
+        .moveTo(cx - sx * arm, cy)
+        .lineTo(cx, cy)
+        .lineTo(cx, cy - sy * arm);
+    }
+    this.mark.stroke({ color: MARK_RED, width, alpha: 0.95 });
+    this.over.addChild(this.mark);
   }
 
   set(

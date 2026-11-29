@@ -809,3 +809,47 @@
   font-size: 0.8rem;
   line-height: 1.3;
 }
+
+/* Pasek wykrytych (etap 75c, wzór X-COM): czerwone ponumerowane kwadraty
+   przy prawej krawędzi mapy — pełny to widziany wróg, pusty to sygnatura
+   ciepła. Tylko u posiadacza termowizji na ciemnej scenie. */
+.detected-bar {
+  position: absolute;
+  top: 50%;
+  right: 0.75rem;
+  z-index: 22;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  max-height: 70%;
+  overflow-y: auto;
+  transform: translateY(-50%);
+  user-select: none;
+}
+
+.detected-bar-item {
+  width: 1.9rem;
+  height: 1.9rem;
+  flex: none;
+  padding: 0;
+  border: 2px solid var(--accent);
+  border-radius: 2px;
+  font: 700 0.95rem/1 var(--font-ui-head);
+  cursor: pointer;
+}
+
+.detected-bar-item--foe {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.detected-bar-item--blip {
+  background: var(--map-panel);
+  color: var(--accent);
+}
+
+.detected-bar-item:hover,
+.detected-bar-item:focus-visible {
+  outline: 2px solid var(--map-ink);
+  outline-offset: 1px;
+}

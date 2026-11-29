@@ -95,9 +95,9 @@ describe('cpredShotHeatsShooter (etap 75c)', () => {
   it('nie grzeje po łuku, kuszy, broni białej ani rzucie', () => {
     expect(cpredShotHeatsShooter(weapon({ icon: 'bow' }))).toBe(false);
     expect(cpredShotHeatsShooter(weapon({ icon: 'crossbow' }))).toBe(false);
-    expect(
-      cpredShotHeatsShooter(weapon({ typeId: 'weapon-type.medium-melee', melee: true })),
-    ).toBe(false);
+    expect(cpredShotHeatsShooter(weapon({ typeId: 'weapon-type.medium-melee', melee: true }))).toBe(
+      false,
+    );
     expect(cpredShotHeatsShooter(weapon({ thrown: true, explosive: true }))).toBe(false);
     expect(cpredShotHeatsShooter(null)).toBe(false);
   });

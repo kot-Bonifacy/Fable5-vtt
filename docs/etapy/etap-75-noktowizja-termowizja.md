@@ -115,7 +115,7 @@ Wszystkie ukończone.
 
 ## 75c — Pasek wykrytych i gorące ślady
 
-- [ ] *(W TOKU 29.11: gotowa czysta logika `client/src/map/detected.ts` + `detected.test.ts`; brakuje komponentu `DetectedBar.tsx` w `MapArea.tsx` (klik → `renderer.framePoint`), CSS i podświetlenia celu w `ThermalLayer`)* Klient: pasek przy prawej krawędzi mapy (czerwone ponumerowane kwadraty jak w X-COM) —
+- [x] *(29.11: `map/detected.ts` + `DetectedBar.tsx`; pełny kwadrat — widziany wróg, pusty — sygnatura; najbliższy oczu ma „1”; pusty pasek się nie pokazuje)* Klient: pasek przy prawej krawędzi mapy (czerwone ponumerowane kwadraty jak w X-COM) —
       jeden na każdą widzianą wrogą figurę i każdą sygnaturę; klik centruje kamerę
       (`map/camera.ts`), najechanie podświetla cel na mapie. Pokazuje się **u posiadacza
       termowizji na ciemnej scenie** (pasek dla wszystkich — `POMYSLY.md`).

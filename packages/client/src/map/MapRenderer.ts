@@ -5913,6 +5913,12 @@ export class MapRenderer {
     this.thermal.set(view, this.scene?.grid.sizePx ?? 100);
   }
 
+  /** Podświetlenie celu z paska wykrytych (etap 75c); `null` gasi. */
+  setDetectedMark(target: { x: number; y: number; extent: number } | null): void {
+    if (this.destroyed) return;
+    this.thermal.setMark(target);
+  }
+
   /** Fades the prints a finished march left behind (stage 27j). */
   private readonly tickTrail = (): void => {
     const trail = this.trail;
