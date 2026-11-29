@@ -218,6 +218,32 @@ export function dataOf<T>(ack: unknown, what: string): T {
   return typed.data;
 }
 
+/**
+ * Drużyna idzie za aktywną sceną (29.11): po `scene:activate` figury postaci
+ * graczy stoją już na miejscu startu nowej sceny. Zostawia figury kart z `keep`
+ * (zwraca ich id w tej kolejności), resztę drużyny MG zdejmuje ze sceny.
+ */
+export async function keepPartyOnScene<const K extends readonly string[]>(
+  gm: Socket,
+  sceneId: string,
+  keep: K,
+): Promise<{ [I in keyof K]: string }> {
+  const party = query<{ id: string; card: string }>(
+    `SELECT t.id, c.name AS card FROM Token t JOIN Character c ON c.id = t.characterId
+     WHERE t.sceneId = ? AND c.ownerId IS NOT NULL`,
+    sceneId,
+  );
+  for (const row of party) {
+    if (keep.includes(row.card)) continue;
+    dataOf(await emitAck(gm, 'token:delete', { tokenId: row.id }), `token:delete ${row.card}`);
+  }
+  return keep.map((card) => {
+    const found = party.find((row) => row.card === card);
+    if (!found) throw new Error(`E2E: ${card} did not follow the party to the scene`);
+    return found.id;
+  }) as { [I in keyof K]: string };
+}
+
 /** Dane kreatora tak, jak je dostaje klient (`/api/cpred/data`) — do asercji na danych Ról (71g1). */
 export async function creationDataOf(): Promise<{
   roles: { id: string; skills: string[] }[];

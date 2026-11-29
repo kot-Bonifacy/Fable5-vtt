@@ -460,6 +460,78 @@ describe('scene lifecycle', () => {
     playerAgain.socket.disconnect();
   });
 
+  it('activation carries the party figures from the previous scene to the new start', async () => {
+    const prisma = built.prisma;
+    const sceneA = await prisma.scene.findUniqueOrThrow({ where: { id: sceneAId } });
+    expect(sceneA.active).toBe(true);
+    const rogue = await prisma.user.findFirstOrThrow({ where: { name: 'Rogue' } });
+    const campaignId = sceneA.campaignId;
+    const player = await prisma.character.create({
+      data: { campaignId, name: 'Kosa', ownerId: rogue.id },
+    });
+    const seated = await prisma.character.create({
+      data: { campaignId, name: 'Kierowca', ownerId: rogue.id },
+    });
+    const npc = await prisma.character.create({ data: { campaignId, name: 'Barman' } });
+    const oldFigure = await prisma.token.create({
+      data: {
+        sceneId: sceneAId,
+        name: 'Kosa',
+        x: 100,
+        y: 100,
+        size: 2,
+        imageUrl: '/public/tokens/kosa.webp',
+        ownerId: rogue.id,
+        characterId: player.id,
+        statuses: '["prone"]',
+        sneak: '{"dv":14,"modifier":0,"tried":[]}',
+      },
+    });
+    await prisma.token.create({
+      data: { sceneId: sceneAId, name: 'Kierowca', x: 200, y: 100, characterId: seated.id },
+    });
+    await prisma.token.create({
+      data: { sceneId: sceneAId, name: 'Barman', x: 300, y: 100, characterId: npc.id },
+    });
+    // Figura postawiona już przez MG na nowej scenie zostaje tam, gdzie stoi.
+    await prisma.token.create({
+      data: { sceneId: sceneBId, name: 'Kierowca', x: 50, y: 50, characterId: seated.id },
+    });
+
+    const gm = createSocket(gmCookie);
+    await gm.firstSync;
+    const spawned = await emitAck(gm.socket, 'scene:update', {
+      sceneId: sceneBId,
+      patch: { spawn: { x: 400, y: 300 } },
+    });
+    expect(spawned.ok).toBe(true);
+    expect((await emitAck(gm.socket, 'scene:activate', { sceneId: sceneBId })).ok).toBe(true);
+
+    const onB = await prisma.token.findMany({ where: { sceneId: sceneBId } });
+    const kosa = onB.find((token) => token.characterId === player.id);
+    expect(kosa).toMatchObject({ size: 2, imageUrl: '/public/tokens/kosa.webp', sneak: null });
+    expect(JSON.parse(kosa!.statuses)).toContain('prone');
+    // Przy chorągiewce, nie w rogu mapy.
+    expect(Math.abs(kosa!.x - 400)).toBeLessThanOrEqual(sceneA.gridSizePx * 2);
+    expect(Math.abs(kosa!.y - 300)).toBeLessThanOrEqual(sceneA.gridSizePx * 2);
+    expect(onB.find((token) => token.characterId === seated.id)).toMatchObject({ x: 50, y: 50 });
+    expect(onB.some((token) => token.characterId === npc.id)).toBe(false);
+
+    const onA = await prisma.token.findMany({ where: { sceneId: sceneAId } });
+    expect(onA.some((token) => token.id === oldFigure.id)).toBe(false);
+    expect(onA.some((token) => token.characterId === npc.id)).toBe(true);
+    // Postać z figurą na obu scenach nie traci starej.
+    expect(onA.some((token) => token.characterId === seated.id)).toBe(true);
+
+    // Z powrotem: reszta testów pliku zakłada aktywną scenę A.
+    expect((await emitAck(gm.socket, 'scene:activate', { sceneId: sceneAId })).ok).toBe(true);
+    await prisma.token.deleteMany({
+      where: { characterId: { in: [player.id, seated.id, npc.id] } },
+    });
+    await prisma.character.deleteMany({ where: { id: { in: [player.id, seated.id, npc.id] } } });
+    gm.socket.disconnect();
+  });
+
   it('adopts background dimensions as scene size on upload patch', async () => {
     const gm = createSocket(gmCookie);
     await gm.firstSync;

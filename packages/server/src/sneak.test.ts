@@ -527,6 +527,8 @@ describe('tryb skradania (etap 61)', () => {
     const other = data(await emitAck<SceneView>(gm, 'scene:create', { name: 'Dach' }), 'scene');
     await emitAck(gm, 'scene:activate', { sceneId: other.id });
     expect((await ended).text).toContain('Zmiana sceny');
-    expect(await tokenOf(gm, vexId)).toMatchObject({ sneaking: false });
+    // Figura Vex przeszła z drużyną na „Dach” (29.11) — nowa, bez trybu skradania.
+    const moved = (await stateOf(vex)).tokens.find((token) => token.characterId === vexCardId);
+    expect(moved).toMatchObject({ sneaking: false });
   });
 });

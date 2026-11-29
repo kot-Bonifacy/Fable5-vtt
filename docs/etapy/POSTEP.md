@@ -154,7 +154,7 @@ a nie do tego pliku.
 
 | obszar      | co obejmuje                                                    | umów | pułapek |
 | ----------- | -------------------------------------------------------------- | ---- | ------- |
-| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), reset sceny ze wzorca (`scene:reset`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu, marsz przerywa tylko druga strona, miara drogi pościgu (`CHASE_MOVE_PER_SQUARE`), zderzenie zrzuca jadących motocyklem, Medycyna, PW i Rany NPC-a we wzorcu | 119  | 33      |
+| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), reset sceny ze wzorca (`scene:reset`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu, marsz przerywa tylko druga strona, miara drogi pościgu (`CHASE_MOVE_PER_SQUARE`), zderzenie zrzuca jadących motocyklem, Medycyna, PW i Rany NPC-a we wzorcu, drużyna za aktywną sceną (`bringPartyToScene`) | 120  | 33      |
 | `czat`      | rodzaje wierszy, `visibleTo`, filtr, `seq`, `gmrecovery`, „to dotyczy mnie”, grupy kart, kolor gracza, czyszczenie, gęsta karta rzutu, przebieg ataku, `/jako` za NPC-a, karta rzutu bez konta, karta Wyścigu (`chaserace`), karta planu rund tylko dla MG (`chaseplan`) | 19   | 3       |
 | `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety, tablica nowego MG (`introSeenAt`), zgłoszenia (`Report`, zrzut poza `/uploads/`) | 29   | 21      |
 | `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link”, tablica „Jak działa VTT” i okno „Zgłoś” | 49   | 17      |
@@ -177,6 +177,27 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 29.11 (piąta) — drużyna idzie za aktywną sceną
+
+**Zrobione (bez migracji; niewdrożone):** zlecenie MG — „przy aktywowaniu innej sceny gracze
+powinni być przenoszeni automatycznie na miejsce startu graczy do nowej sceny”. Umowa na górze `mapa`.
+
+- **Serwer:** `bringPartyToScene` w `realtime/tokens.ts`, wołane z `scene:activate` po rozgłoszeniu:
+  figury kart z właścicielem z poprzednio aktywnej sceny przechodzą na start nowej (spirala
+  `freeSpot` wokół `Scene.spawn`, bez niego środek mapy) jako nowy wiersz z wyglądem starej;
+  fotel auta, skradanie, miejsce w walce i obrót zostają ze starą figurą. Postać, która ma już
+  figurę na nowej scenie, stoi tam, gdzie postawił ją MG (stara też zostaje).
+- Testy: serwer `scenes.test.ts` (+1); `sneak.test.ts` i `merchant.test.ts` dopasowane (figura po
+  zmianie sceny ma nowe id; Rico w barze odstawiany ręką MG). Całość serwera 1951 zielona;
+  `tsc` serwera i E2E czysty, ESLint czysty. E2E: `48-poscig`, `t66g`, `45-druzyna`, `t62` i `99-*`
+  zielone po poprawkach — nowy pomocnik `keepPartyOnScene` (`fixtures/role.ts`) w „Reklamacji”
+  (obie), `99-kolo` i `99-auto-unik-poscig`; `99-zapomnij` pada tak samo bez tej zmiany.
+- **Oglądane:** tymczasowy spec E2E z `role-start` (skasowany) — MG w **Chromium** wstawia
+  „Sklep Piotrówny” i klika „Aktywuj”, gracz Damian w **Firefoksie**: cała dziewiątka Ról staje
+  wokół chorągiewki przed sklepem, Koleina w kadrze gracza; „Aktywuj” Poligonu Ról — z powrotem.
+- Niezamknięte: spirala `freeSpot` nie patrzy na ściany (stara cecha, ta sama co przy żetonie
+  z kreatora) — przy ciasnym starcie figura może stanąć za ścianą. Pełne T3–T6 nie były puszczane.
 
 ### Sesja 29.11 (czwarta) — „Resetuj scenę” i podwójny sklep między sesjami
 
@@ -205,30 +226,3 @@ na start; reset działa też na aktywnej (z potwierdzeniem), w walce nie. Umowa 
   jeden sklep czynny między sesjami.
 - Niezamknięte: sceny na VPS sprzed migracji („Hacienda Malcolma 3”, „Klinika weterynaryjna”)
   nie mają `templateId`, więc bez „Resetuj” — po wdrożeniu można im dopisać pochodzenie ręcznie.
-
-### Sesja 29.11 (trzecia) — zmiana pancerza w walce kosztuje dwie Akcje
-
-**Zrobione (bez migracji; niewdrożone):** zlecenie MG — „zmiana pancerza w trakcie walki
-kosztuje dwie akcje (zdjęcie starego jedna plus założenie nowego też jedna)”. Decyzje MG z 29.11:
-**każdy gest osobno** (zamiana = dwie tury), **w walce nie zakłada się na zajęte miejsce**
-(poza walką „słabsza” pod spodem zostaje), **tarcza tak samo** („Przygotuj/upuść tarczę”).
-Zasada domowa na górze `decyzje-i-uproszczenia.md`, umowa na górze `ekwipunek`.
-
-- **`shared`:** `systems/cpred/armorwear.ts` (`cpredArmorWearProblem`, `cpredArmorSlotBlocker` —
-  kaptur zajmuje głowę i korpus, `cpredArmorWearActionId`, `cpredArmorWearPatched`), Akcje
-  `armor-on` / `armor-off` i stała `CPRED_ACTION_SHIELD` w `turn.ts` (wszystkie trzy
-  `handledElsewhere`), `ArmorWearPayload`.
-- **Serwer:** `armor:wear` w `realtime/characters.ts` — figura z `characterFigure`, Akcja przed
-  zapisem (`requireTurnSpend`, MG za NPC-a poza turą dostaje „Poza zasadami”); łata karty ze
-  zmianą `equipped` istniejącego wiersza → `ARMOR_WEAR_VIA_EVENT` (dla wszystkich, także MG).
-- **Klient:** `wearArmor` w `socket.ts`; przyciski „Załóż” / „Zdejmij” na karcie, koszt w podpowiedzi.
-  Na życzenie MG dopisek „(Akcja)” zniknął ze wszystkich przycisków ekwipunku (także „Schowaj”
-  i „Dobądź” przy broni) — koszt mówią podpowiedzi.
-- Testy: `shared` `armorwear.test.ts` (6), serwer `armor-wear.test.ts` (5) + wiersz w macierzy
-  izolacji. Całość: `shared` 3378, serwer 1947, klient 546; `tsc` serwera i klienta czysty
-  (`shared` ma dwa stare błędy w `clinic.test.ts`), ESLint czysty.
-  Oględziny `99-pancerz/pancerz.spec.ts` (instancja E2E od `po-T6`, „Sklep Piotrówny”), 1/1:
-  **Iskra w Firefoksie** w swojej turze — „Załóż” kamizelki na kurtkę → odmowa „zajęte miejsce”,
-  „Zdejmij” kurtki → Akcja, „Załóż” kamizelki → „Nie masz już Akcji w tej turze”.
-- Niezamknięte: przełożenie założonej sztuki na inne miejsce (select „Korpus/Głowa”) łatą karty
-  dalej nic nie kosztuje — rzadkie, nie ruszane.

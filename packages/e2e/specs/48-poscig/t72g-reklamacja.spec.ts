@@ -2,17 +2,17 @@ import type { Socket } from 'socket.io-client';
 import { expect, test, type Actor } from '../../fixtures/actors.ts';
 import { sceneListRow } from '../../fixtures/brama.ts';
 import { queryOne } from '../../fixtures/db.ts';
-import { campaignId, characterId } from '../../fixtures/nocna-zmiana.ts';
+import { campaignId } from '../../fixtures/nocna-zmiana.ts';
 import { MG_ENGINE, PLAYER_ENGINE } from '../../fixtures/regresja.ts';
 import {
   ROLES,
   breakdownRow,
   dataOf,
   gmSocket,
+  keepPartyOnScene,
   lastMessageId,
   rollAfter,
   startFromRoleStart,
-  userIdOf,
 } from '../../fixtures/role.ts';
 import { emitAck } from '../../fixtures/socket.ts';
 import { closeNotices, createInvitation, shakeCup } from '../../fixtures/table.ts';
@@ -157,17 +157,8 @@ test.describe
     expect(police.status).toBe('behind');
 
     // Koleina siada za kierownicą kombi (krok 5 notatki „Zanim ruszycie” robi to ręką MG).
-    koleina = dataOf<{ id: string }>(
-      await emitAck(gm, 'token:create', {
-        sceneId,
-        name: NOMAD.card,
-        characterId: characterId(NOMAD.card),
-        ownerId: userIdOf(NOMAD.player),
-        x: 2950,
-        y: 1600,
-      }),
-      'token:create',
-    ).id;
+    // Przyszła z drużyną na start sceny (29.11); reszty Ról w tym przebiegu nie ma.
+    [koleina] = await keepPartyOnScene(gm, sceneId, [NOMAD.card]);
     dataOf(
       await emitAck(gm, 'vehicle:seat', { tokenId: koleina, sceneVehicleId: kombi.id, seat: 0 }),
       'vehicle:seat',

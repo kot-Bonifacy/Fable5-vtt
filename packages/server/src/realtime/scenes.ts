@@ -35,6 +35,7 @@ import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { requireOwnUploadUrl } from '../campaign-uploads.js';
 import { forgetScene } from './undo-buffer.js';
 import { placeOwedCreationTokens } from './creation.js';
+import { bringPartyToScene } from './tokens.js';
 import { releaseTargetsOffScene } from './target.js';
 import { endCampaignSneaks } from './sneak.js';
 import { nudgeChaseCoast, settleChaseAfterSceneChange } from './chase.js';
@@ -433,6 +434,7 @@ export const sceneActivateEvent = defineEvent<SceneIdPayload>({
   handler: async ({ deps, socket, payload }) => {
     const campaignId = requireCampaignId(socket.data);
     const scene = await requireCampaignScene(deps.ctx.prisma, campaignId, payload?.sceneId);
+    const previous = await getActiveScene(deps.ctx.prisma, campaignId);
 
     const activated = await deps.ctx.prisma.$transaction(async (tx) => {
       await tx.scene.updateMany({ where: { campaignId }, data: { active: false } });
@@ -461,6 +463,10 @@ export const sceneActivateEvent = defineEvent<SceneIdPayload>({
     releaseTargetsOffScene(deps, campaignId, activated.id);
     // Skradanie (etap 61, decyzja MG 5) kończy się ze zmianą sceny.
     await endCampaignSneaks(deps, campaignId);
+    // Drużyna idzie za sceną (29.11): figury graczy ze starej sceny na start nowej.
+    if (previous && previous.id !== activated.id) {
+      await bringPartyToScene(deps, campaignId, { ...previous, active: false }, activated);
+    }
     // #9 (26.09): postać przyjęta do gry bez aktywnej sceny czekała na żeton.
     // Po rozgłoszeniu, żeby gracze stali już na tej scenie, gdy figura wejdzie.
     await placeOwedCreationTokens(deps, campaignId, activated);

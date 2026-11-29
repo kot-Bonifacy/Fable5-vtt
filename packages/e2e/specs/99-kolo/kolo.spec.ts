@@ -4,8 +4,15 @@ import { sceneListRow } from '../../fixtures/brama.ts';
 import { queryOne } from '../../fixtures/db.ts';
 import { campaignId, characterId } from '../../fixtures/nocna-zmiana.ts';
 import { MG_ENGINE, PLAYER_ENGINE } from '../../fixtures/regresja.ts';
-import { ROLES, dataOf, gmSocket, startFromRoleStart, userIdOf } from '../../fixtures/role.ts';
-import { clickOnMap } from '../../fixtures/scene.ts';
+import {
+  ROLES,
+  dataOf,
+  gmSocket,
+  keepPartyOnScene,
+  startFromRoleStart,
+  userIdOf,
+} from '../../fixtures/role.ts';
+import { centreCamera, clickOnMap } from '../../fixtures/scene.ts';
 import { emitAck } from '../../fixtures/socket.ts';
 import { closeNotices, createInvitation, shakeCup } from '../../fixtures/table.ts';
 import { armFirstWeapon, cupHoldsDamage } from '../../fixtures/walka.ts';
@@ -82,6 +89,8 @@ test.describe.serial('Celowanie w koło (Firefox)', () => {
       sceneId,
     )!.gridSizePx;
 
+    // Drużyna przyszła na start sceny (29.11) — MG zdejmuje ją i stawia Koleinę sam.
+    await keepPartyOnScene(gm, sceneId, []);
     // Koleina pieszo na jezdni, za furgonem w jego pasie.
     const card = characterId(NOMAD.card);
     dataOf(
@@ -107,6 +116,8 @@ test.describe.serial('Celowanie w koło (Firefox)', () => {
   test('okno Celowania przy aucie ma „Koło”, a kubek −8 „Celowanie w koło”', async () => {
     const page = damian.page;
     await expect.poll(async () => (await vanOf(damian))?.wheels).toEqual({ shot: 0, total: 4 });
+    // Kadr gracza został na starcie sceny, dokąd przyszła drużyna (29.11).
+    await centreCamera(page, { x: van.x - 4 * grid, y: van.y });
     await clickOnMap(page, { x: van.x - 5.5 * grid, y: van.y });
     await page.waitForTimeout(300);
     await armFirstWeapon(page);

@@ -10,11 +10,11 @@ import {
   ROLES,
   dataOf,
   gmSocket,
+  keepPartyOnScene,
   lastMessageId,
   messagesAfter,
   rollAfter,
   startFromRoleStart,
-  userIdOf,
 } from '../../fixtures/role.ts';
 import { centreCamera, clickOnMap, tokenCentre } from '../../fixtures/scene.ts';
 import { emitAck } from '../../fixtures/socket.ts';
@@ -239,26 +239,17 @@ test.describe
 
     // Krok 4 notatki „Zanim ruszycie”: drużyna w kombi — Koleina za kierownicą,
     // Brzytwa w fotelu pasażera (sadza MG; klik gracza w fotel sprawdza T65).
-    const place = async (role: typeof NOMAD | typeof SOLO, seat: number, x: number) => {
-      const id = dataOf<{ id: string }>(
-        await emitAck(gm, 'token:create', {
-          sceneId,
-          name: role.card,
-          characterId: characterId(role.card),
-          ownerId: userIdOf(role.player),
-          x,
-          y: 1600,
-        }),
-        'token:create',
-      ).id;
+    // Obie przyszły z drużyną na start sceny (29.11); reszty Ról tu nie ma.
+    [koleina, brzytwa] = await keepPartyOnScene(gm, sceneId, [NOMAD.card, SOLO.card]);
+    for (const [id, seat] of [
+      [koleina, 0],
+      [brzytwa, 1],
+    ] as const) {
       dataOf(
         await emitAck(gm, 'vehicle:seat', { tokenId: id, sceneVehicleId: kombi.id, seat }),
         'vehicle:seat',
       );
-      return id;
-    };
-    koleina = await place(NOMAD, 0, 2950);
-    brzytwa = await place(SOLO, 1, 3050);
+    }
     wektor = tokenRow('Wektor').id;
     kamien = tokenRow('Kamień').id;
     for (const actor of [damian, ada]) await closeNotices(actor.page);

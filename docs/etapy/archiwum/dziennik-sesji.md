@@ -1,5 +1,32 @@
 # Dziennik sesji — archiwum
 
+### Sesja 29.11 (trzecia) — zmiana pancerza w walce kosztuje dwie Akcje
+
+**Zrobione (bez migracji; niewdrożone):** zlecenie MG — „zmiana pancerza w trakcie walki
+kosztuje dwie akcje (zdjęcie starego jedna plus założenie nowego też jedna)”. Decyzje MG z 29.11:
+**każdy gest osobno** (zamiana = dwie tury), **w walce nie zakłada się na zajęte miejsce**
+(poza walką „słabsza” pod spodem zostaje), **tarcza tak samo** („Przygotuj/upuść tarczę”).
+Zasada domowa na górze `decyzje-i-uproszczenia.md`, umowa na górze `ekwipunek`.
+
+- **`shared`:** `systems/cpred/armorwear.ts` (`cpredArmorWearProblem`, `cpredArmorSlotBlocker` —
+  kaptur zajmuje głowę i korpus, `cpredArmorWearActionId`, `cpredArmorWearPatched`), Akcje
+  `armor-on` / `armor-off` i stała `CPRED_ACTION_SHIELD` w `turn.ts` (wszystkie trzy
+  `handledElsewhere`), `ArmorWearPayload`.
+- **Serwer:** `armor:wear` w `realtime/characters.ts` — figura z `characterFigure`, Akcja przed
+  zapisem (`requireTurnSpend`, MG za NPC-a poza turą dostaje „Poza zasadami”); łata karty ze
+  zmianą `equipped` istniejącego wiersza → `ARMOR_WEAR_VIA_EVENT` (dla wszystkich, także MG).
+- **Klient:** `wearArmor` w `socket.ts`; przyciski „Załóż” / „Zdejmij” na karcie, koszt w podpowiedzi.
+  Na życzenie MG dopisek „(Akcja)” zniknął ze wszystkich przycisków ekwipunku (także „Schowaj”
+  i „Dobądź” przy broni) — koszt mówią podpowiedzi.
+- Testy: `shared` `armorwear.test.ts` (6), serwer `armor-wear.test.ts` (5) + wiersz w macierzy
+  izolacji. Całość: `shared` 3378, serwer 1947, klient 546; `tsc` serwera i klienta czysty
+  (`shared` ma dwa stare błędy w `clinic.test.ts`), ESLint czysty.
+  Oględziny `99-pancerz/pancerz.spec.ts` (instancja E2E od `po-T6`, „Sklep Piotrówny”), 1/1:
+  **Iskra w Firefoksie** w swojej turze — „Załóż” kamizelki na kurtkę → odmowa „zajęte miejsce”,
+  „Zdejmij” kurtki → Akcja, „Załóż” kamizelki → „Nie masz już Akcji w tej turze”.
+- Niezamknięte: przełożenie założonej sztuki na inne miejsce (select „Korpus/Głowa”) łatą karty
+  dalej nic nie kosztuje — rzadkie, nie ruszane.
+
 ### Sesja 29.11 (druga) — atak w auto bez Celowania trafia jadących
 
 **Zrobione (bez migracji; niewdrożone):** zlecenie MG — „Bez celowania” w oknie przy aucie biło

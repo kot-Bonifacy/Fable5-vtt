@@ -4,7 +4,14 @@ import { sceneListRow } from '../../fixtures/brama.ts';
 import { queryOne } from '../../fixtures/db.ts';
 import { campaignId, characterId } from '../../fixtures/nocna-zmiana.ts';
 import { MG_ENGINE, PLAYER_ENGINE } from '../../fixtures/regresja.ts';
-import { ROLES, dataOf, gmSocket, startFromRoleStart, userIdOf } from '../../fixtures/role.ts';
+import {
+  ROLES,
+  dataOf,
+  gmSocket,
+  keepPartyOnScene,
+  startFromRoleStart,
+  userIdOf,
+} from '../../fixtures/role.ts';
 import { emitAck } from '../../fixtures/socket.ts';
 import { closeNotices, createInvitation } from '../../fixtures/table.ts';
 import { scriptDice } from '../../instance/instance.ts';
@@ -141,6 +148,8 @@ test.describe.serial('Automatyczny Unik w pościgu (Firefox)', () => {
       }),
       'character:update REF 8',
     );
+    // Drużyna przyszła na start sceny (29.11) — MG zdejmuje ją i stawia Koleinę sam.
+    await keepPartyOnScene(gm, sceneId, []);
     koleina = dataOf<{ id: string }>(
       await emitAck(gm, 'token:create', {
         sceneId,

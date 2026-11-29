@@ -608,6 +608,25 @@ describe('handlarze', () => {
       const moved = waitFor(vex, 'scene:activate');
       await emitAck(gm, 'scene:activate', { sceneId: clinic.id });
       await moved;
+      // Drużyna idzie za sceną (29.11): Rico przeszedł do kliniki. MG odstawia
+      // go do baru, w drugi koniec sali — przypadek „gracz na innej scenie”.
+      const ricoInClinic = (
+        await built.prisma.token.findFirstOrThrow({
+          where: { sceneId: clinic.id, characterId: ricoId },
+        })
+      ).id;
+      await emitAck(gm, 'token:delete', { tokenId: ricoInClinic });
+      ricoTokenId = data(
+        await emitAck<TokenView>(gm, 'token:create', {
+          sceneId: barId,
+          name: 'Rico',
+          x: 20 * PX_PER_M,
+          y: 0,
+          ownerId: ricoUserId,
+          characterId: ricoId,
+        }),
+        'token:create Rico',
+      ).id;
       const inClinic = await listFor();
       expect(inClinic.some((row) => row.kind === 'merchant')).toBe(false);
       // Rico stoi 20 m dalej, ale w barze — w klinice to przerwa między scenami:
