@@ -663,6 +663,7 @@ export async function instantiateSceneTemplate(
           glyph: figure.glyph,
           facing: figure.facing,
           visionRange: figure.visionRange,
+          heat: figure.heat,
           statuses: JSON.stringify(figureStatuses[index]!),
           ...(seatCentre && car && figure.vehicle
             ? { sceneVehicleId: car.id, vehicleSeat: figure.vehicle.seat }

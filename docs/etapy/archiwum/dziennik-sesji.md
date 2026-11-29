@@ -1,5 +1,32 @@
 # Dziennik sesji — archiwum
 
+### Sesja 29.11 (siódma) — noktowizja: kara za cel w ciemności
+
+**Zlecenie MG:** „dodaj mechanikę noktowizji (nie ma jej w ciemności) testuj na przykładzie
+Gunmart Midnight Defender” — zaległość z szóstej sesji. **Zrobione (bez migracji; niewdrożone).**
+Umowa na górze `atak`; zaległość zamknięta (`archiwum/zamkniete-zaleglosci.md`).
+
+- **`shared`:** `cpredDarknessModifiers` (`environment.ts`): cel w ciemności −4, w półmroku −1
+  (tabela okoliczności s. 130), rodzaj `obscurement`. Nowy wiersz chromu „Widzenie
+  w ciemności/podczerwieni/UV” (`ignoresObscurement`, `cpredChromeIgnoresObscurement`) — planer
+  zrzuca kary `obscurement` także za nie (s. 360), opis na karcie „bez kar za ciemność i dym przy ataku”.
+- **Serwer:** `lightLevelForRules` (`realtime/vision.ts`) — światło w punkcie ataku z lamp
+  i świateł niesionych (także ukrytych), bez kręgu „po omacku”, tylko na scenie Dynamicznej
+  i ciemnej; `attack:roll` dokłada wiersz obok dymu.
+- Testy: `shared` 3388 (+2 w `attacks.test.ts`, +1 w `chromestats.test.ts`), serwer 1953
+  (+1 w `attacks.test.ts`: jasno / ciemno / półmrok / jasno / noktowizor), klient 546; `tsc`
+  serwera i klienta czysty (`shared` — te same 2 stare błędy w `clinic.test.ts`), ESLint i Prettier czyste.
+- **Oglądane w Chromium** (Playwright, dev, kampania-śmieć „Oględziny kadrów 28.11”, konto
+  `nowy-mg-74`; Firefox MCP miał zablokowane klatki — okno zasłonięte, `bringToFront` nie
+  pomógł): scena „Noktowizja (oględziny)”, ciemna. Strzał Midnight Defenderem w cel w mroku:
+  REF +5, Broń krótka +6, bez kary; ciężkim pistoletem w ten sam cel: „Cel w ciemności −4”;
+  w cel pod lampą: „Cel w półmroku −1”. Scena i karta zostały w tej kampanii.
+- **W Test1 MG (dev) została pusta aktywna scena „Noktowizja (oględziny)”** z nieudanej próby
+  w Firefoksie (karta, figury i lampa skasowane; aktywnej sceny serwer nie usuwa — MG może ją
+  skasować po aktywowaniu innej). Wcześniej Test1 nie miał aktywnej sceny.
+- Niezamknięte: kubek (podgląd klienta) nie zna kary za ciemność, tak jak dymu — widać ją
+  dopiero na karcie rzutu; Testy Umiejętności w ciemności dalej liczy MG modyfikatorem.
+
 ### Sesja 29.11 (szósta) — luneta na Midnight Defenderze i dodatki wbudowane
 
 **Pytanie MG (profilaktyczne):** czy „Snajperska luneta celownicza” dobrze działa na Gunmart

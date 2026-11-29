@@ -667,6 +667,7 @@
       "glyph": "drone",
       "facing": 180,
       "disposition": "hostile",
+      "heat": "cold",
       "system": {
         "stats": {
           "int": 3,
@@ -1433,7 +1434,7 @@
       "x": 43.76,
       "y": 6.3,
       "icon": "💰",
-      "text": "PROTOTYP „SOWA”\n\nDrzazga z danymi leży w ekwipunku karty prototypu. Wartość bojowa 14, 30 PW, pistolet maszynowy. Obszar straży: całe lądowisko — strzela sam do postaci gracza, która na nie wejdzie.\nPrzejęty w Sieci (węzeł „Obrona: lądowiska północ”): netrunner może nim podlecieć do bojowca, a „Wyłącz” na belce zostawia go z naklejką „Wyłączony” — postać obok przeszukuje figurę i zabiera drzazgę (łup z ciała).\nZniszczony: wrak z PW 0 przeszukuje się tak samo."
+      "text": "PROTOTYP „SOWA”\n\nDrzazga z danymi leży w ekwipunku karty prototypu. Wartość bojowa 14, 30 PW, pistolet maszynowy. Obszar straży: całe lądowisko — strzela sam do postaci gracza, która na nie wejdzie.\nPrzejęty w Sieci (węzeł „Obrona: lądowiska północ”): netrunner może nim podlecieć do bojowca, a „Wyłącz” na belce zostawia go z naklejką „Wyłączony” — postać obok przeszukuje figurę i zabiera drzazgę (łup z ciała).\nZniszczony: wrak z PW 0 przeszukuje się tak samo.\n\nChłodzony: termowizja go nie widzi (Ciepło: Zimna). Bojowiec z cyberokiem zobaczy go dopiero noktowizją z 20 m albo przez przejętą kamerę."
     }
   ],
   "system": {

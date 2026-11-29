@@ -14,6 +14,8 @@ import {
 import { Viewport } from 'pixi-viewport';
 import { MapFxLayer } from './MapFxLayer.js';
 import { ChaseLayer } from './ChaseLayer.js';
+import { ThermalLayer } from './ThermalLayer.js';
+import type { ThermalGhost } from './thermal-ghosts.js';
 import type { ChaseGhost } from '../stores/chaseStore.js';
 import { stackedTargetsAt } from './stacked-targets.js';
 import { DESTROY_TREE, releasePooledGraphicsData } from './pixi-destroy.js';
@@ -46,6 +48,8 @@ import type {
   SceneObjectRef,
   SceneObjectShape,
   ScenePoint,
+  ThermalBlip,
+  ThermalTokenHeat,
   TokenGlyph,
   SceneView,
   TokenSnapScene,
@@ -58,6 +62,7 @@ import type {
 } from '@vtt/shared';
 import {
   COVER_MIN_SIZE_PX,
+  tokenHpShare,
   ZONE_MIN_SIZE_PX,
   chaseIsHorizontal,
   chaseRoadCells,
@@ -119,6 +124,7 @@ import {
   FOG_PEEP_CORE_RATIO,
   NOSE_GAP,
   fogPeepRadius,
+  furnitureRadius,
   noseLength,
   nosePolygon,
 } from './token-ring.js';
@@ -1206,6 +1212,8 @@ export class MapRenderer {
   private readonly background = new Sprite();
   /** Scena pościgu (etap 65b): bieżnia zamiast tła i auta pod figurami. */
   private readonly chase = new ChaseLayer();
+  /** Termowizja (etap 75b): obwódki ciepła, sygnatury i „?” nad zasłoną ciemności. */
+  private readonly thermal = new ThermalLayer();
   /**
    * Drugi klik dwukliku w figurę otworzył kartę (21.11.2026) — ten sam gest
    * nie jest już klikiem w mapę. Bez tego puszczenie dwukliku na figurze
@@ -1980,6 +1988,9 @@ export class MapRenderer {
     // szew znikał też po przesunięciu sprite'a, więc to nie treść, tylko rysunek.
     this.visionLayer.isRenderGroup = true;
     viewport.addChild(this.visionLayer);
+    // Sygnatury termowizji (etap 75b) — nad zasłoną ciemności, jak znaczki
+    // drzwi: cały ich sens to plama w czerni.
+    viewport.addChild(this.thermal.over);
     // The GM's own layer: drawings the players never receive, drawn over the
     // fog so the GM can plan through it — the same treatment as note pins.
     viewport.addChild(this.gmDrawLayer);
@@ -2065,6 +2076,7 @@ export class MapRenderer {
     this.app.ticker.add(this.tickTurn);
     this.app.ticker.add(this.tickRings);
     this.app.ticker.add(this.tickNightRange);
+    this.app.ticker.add(this.tickThermal);
     this.app.ticker.add(this.tickFx);
     this.app.ticker.add(this.tickPing);
     this.app.ticker.add(this.tickChase);
@@ -5874,6 +5886,33 @@ export class MapRenderer {
     });
   };
 
+  /** Termowizja (etap 75b): oddech plam i obwódki pod figurami, które idą. */
+  private readonly tickThermal = (): void => {
+    if (this.destroyed) return;
+    const gridPx = this.scene?.grid.sizePx ?? 100;
+    this.thermal.tick(performance.now(), this.reducedMotion, (tokenId) => {
+      const node = this.tokenNodes.get(tokenId);
+      if (!node || node.destroyed || !node.visible) return null;
+      const extent = node.token.size * gridPx;
+      // Za całą oprawą figury (obrączka PW, obwódka właściciela) — pod nią by zginęła.
+      const r = furnitureRadius(extent, tokenHpShare(node.token) !== null);
+      return { x: node.x + extent / 2, y: node.y + extent / 2, r };
+    });
+  };
+
+  /**
+   * Obraz termowizji widza (etap 75b). Puste listy u każdego, kto jej nie ma —
+   * także u MG, który i tak widzi wszystkie figury.
+   */
+  setThermal(view: {
+    blips: readonly ThermalBlip[];
+    ghosts: readonly ThermalGhost[];
+    heat: readonly ThermalTokenHeat[];
+  }): void {
+    if (this.destroyed) return;
+    this.thermal.set(view, this.scene?.grid.sizePx ?? 100);
+  }
+
   /** Fades the prints a finished march left behind (stage 27j). */
   private readonly tickTrail = (): void => {
     const trail = this.trail;
@@ -8899,6 +8938,8 @@ export class MapRenderer {
       this.fx.destroy();
       this.app.ticker.remove(this.tickChase);
       this.chase.destroy();
+      this.app.ticker.remove(this.tickThermal);
+      this.thermal.destroy();
       this.app.destroy(true, DESTROY_TREE);
       this.tokenNodes.clear();
       this.noteNodes.clear();

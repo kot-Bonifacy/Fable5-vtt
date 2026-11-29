@@ -21,7 +21,7 @@ w plikach obok — czytaj je **na żądanie, nigdy rutynowo**:
 
 | stan         | etapy                                                                                          |
 | ------------ | ---------------------------------------------------------------------------------------------- |
-| ⬜ otwarty   | **75** Noktowizja i termowizja na mapie (🟨 projekt 29.11, `etap-75-noktowizja-termowizja.md`; **75a ✅ 29.11** noktowizja na mapie, niewdrożona; następne 75b); **72** Przebudowa pościgu: prędkość, pasy ruchu i kokpit kierowcy (🟨 projekt 15.11, `etap-72-poscig-kokpit.md`; **72a ✅ 19.11** rdzeń w `shared`, **72b1 ✅ 19.11** serwer nowej jazdy z migracją `20261119200000_chase_speed_lanes`, **72b2 ✅ 20.11** grupa „Pojazd” w belce i bieżnia, **72c ✅ 20.11** Wyścig, **72d1 ✅ 20.11** belka w pełnym kształcie z migracją `20261120200000_chase_swerve_round`, **72d2 ✅ 20.11** mapa kokpitu, **72e ✅ 20.11** autopilot aut NPC-ów z migracją `20261120230000_chase_intent_gap`, **72f1 ✅ 20.11** kreator: pasy, prędkość startowa, goni / ucieka, zamiar, wzorzec i paczki, **72f2 ✅ 21.11** okno „Pościg” z migracją `20261121100000_chase_start_speed`, **72f3 ✅ 21.11** plan rund (bez migracji), **72g1 ✅ 21.11** nowa scena przykładowa pościgu „Reklamacja” (`etap-72g-reklamacja.md`) rozegrana w przeglądarce, **72g2 ✅ 21.11** stały E2E `t72g-reklamacja`, sprzątanie starego kodu jazdy, decyzje MG z rozegrania — **wszystkie podetapy zrobione, wdrożone 21.11, czeka na stół MG**); **73** Parafraza zdań podręcznika w reszcie kodu (⬜ decyzja MG 18.11, ~535 ciągów, plik etapu do napisania); **70** Przebudowa netrunningu: okno jednego piętra i przejęte urządzenia na mapie (🟨 zrobione 12–14.11, `etap-70-siec-przebudowa.md`: **70a** okno jednego piętra, **70b** przejęta wieżyczka i kamera, **70c** dron, oczy, pasek, **70d** obszar straży, Sieć ze sceny wg rodzaju, okienko strefy, **70e** automat LOD-u i Demona z hamulcem, **70f ✅ 14.11** wzorce 66b/66e pod nowe reguły i rozegranie; czeka na wdrożenie (70d z migracją `20261113180000_net_scene_installations`) i stół MG); **69** Lewa belka bez ramek (🟨 zrobione 11.11, czeka na wdrożenie i oględziny MG przy stole); **68** Warsztat: ulepszenia auta za ed i naprawa (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **67** Zakup pojazdu (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **66h** Scena przykładowa „Klinika weterynaryjna” i plan testów leczenia (🟨 **66h1 ✅ 28.11** scena + plan, **66h2 ✅ 28.11** płatne leczenie u NPC-a, `etap-66h-klinika-weterynaryjna.md`; 66h3 stałe E2E otwarte); **66g** Scena przykładowa „Sklep Piotrówny” (🟨 zrobione 25.11, `etap-66g-sklep-piotrowny.md`, czeka na wdrożenie i stół MG); **66f** Scena przykładowa „Hacienda Malcolma” (🟨 zrobione 24.11, `etap-66f-hacienda-malcolma.md`, czeka na wdrożenie i stół MG); **66e** Scena przykładowa „Po zamknięciu” (🟨 zrobione 07.11, obejrzane w Firefoksie; rozegrana w przeglądarce do końca 07.11 — znaleziska w `zaleglosci.md` (27; pkt 18 i 19 nie, decyzja MG; 13 naprawionych 07.11); czeka na naprawę reszty, stół MG i wdrożenie); **66** Sceny przykładowe (🟨 zrobione 31.10, czeka na oględziny MG przy stole i wdrożenie; **66b** „Fabryka dronów” 🟨 zrobione 31.10, tak samo (netrunner obejrzany w przeglądarce 07.11, poprawki czekają na wdrożenie)); **65** Scena pościgu i walka pojazdów (🟨 65a–65e ✅ 30–31.10, czeka na oględziny MG przy stole); **62** Sieć ze sceny (🟨 zrobione, czeka na oględziny MG na VPS po wdrożeniu); **61** Skradanie się (🟨 zrobione, czeka na słowo MG o rozstrzygnięciach); **28** Wdrożenie na VPS (🟨 działa na `https://vtt.tatanga.eu` z botami od 18.10; zostały off-site, utwardzenie, monitoring); **43b**, **43c** (UI walki); **60** Czytelny czat (zlecenie MG z 24.10; 🟨 60a–60c ✅, czeka na oględziny MG z pierwszego kryterium); T10; refaktoryzacja odłożona (MG 18.10) |
+| ⬜ otwarty   | **75** Noktowizja i termowizja na mapie (🟨 projekt 29.11, `etap-75-noktowizja-termowizja.md`; **75a ✅ 29.11** noktowizja na mapie, **75b ✅ 29.11** termowizja (sygnatury, migracja `20261129200000_token_heat`), obie niewdrożone; następne 75c); **72** Przebudowa pościgu: prędkość, pasy ruchu i kokpit kierowcy (🟨 projekt 15.11, `etap-72-poscig-kokpit.md`; **72a ✅ 19.11** rdzeń w `shared`, **72b1 ✅ 19.11** serwer nowej jazdy z migracją `20261119200000_chase_speed_lanes`, **72b2 ✅ 20.11** grupa „Pojazd” w belce i bieżnia, **72c ✅ 20.11** Wyścig, **72d1 ✅ 20.11** belka w pełnym kształcie z migracją `20261120200000_chase_swerve_round`, **72d2 ✅ 20.11** mapa kokpitu, **72e ✅ 20.11** autopilot aut NPC-ów z migracją `20261120230000_chase_intent_gap`, **72f1 ✅ 20.11** kreator: pasy, prędkość startowa, goni / ucieka, zamiar, wzorzec i paczki, **72f2 ✅ 21.11** okno „Pościg” z migracją `20261121100000_chase_start_speed`, **72f3 ✅ 21.11** plan rund (bez migracji), **72g1 ✅ 21.11** nowa scena przykładowa pościgu „Reklamacja” (`etap-72g-reklamacja.md`) rozegrana w przeglądarce, **72g2 ✅ 21.11** stały E2E `t72g-reklamacja`, sprzątanie starego kodu jazdy, decyzje MG z rozegrania — **wszystkie podetapy zrobione, wdrożone 21.11, czeka na stół MG**); **73** Parafraza zdań podręcznika w reszcie kodu (⬜ decyzja MG 18.11, ~535 ciągów, plik etapu do napisania); **70** Przebudowa netrunningu: okno jednego piętra i przejęte urządzenia na mapie (🟨 zrobione 12–14.11, `etap-70-siec-przebudowa.md`: **70a** okno jednego piętra, **70b** przejęta wieżyczka i kamera, **70c** dron, oczy, pasek, **70d** obszar straży, Sieć ze sceny wg rodzaju, okienko strefy, **70e** automat LOD-u i Demona z hamulcem, **70f ✅ 14.11** wzorce 66b/66e pod nowe reguły i rozegranie; czeka na wdrożenie (70d z migracją `20261113180000_net_scene_installations`) i stół MG); **69** Lewa belka bez ramek (🟨 zrobione 11.11, czeka na wdrożenie i oględziny MG przy stole); **68** Warsztat: ulepszenia auta za ed i naprawa (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **67** Zakup pojazdu (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **66h** Scena przykładowa „Klinika weterynaryjna” i plan testów leczenia (🟨 **66h1 ✅ 28.11** scena + plan, **66h2 ✅ 28.11** płatne leczenie u NPC-a, `etap-66h-klinika-weterynaryjna.md`; 66h3 stałe E2E otwarte); **66g** Scena przykładowa „Sklep Piotrówny” (🟨 zrobione 25.11, `etap-66g-sklep-piotrowny.md`, czeka na wdrożenie i stół MG); **66f** Scena przykładowa „Hacienda Malcolma” (🟨 zrobione 24.11, `etap-66f-hacienda-malcolma.md`, czeka na wdrożenie i stół MG); **66e** Scena przykładowa „Po zamknięciu” (🟨 zrobione 07.11, obejrzane w Firefoksie; rozegrana w przeglądarce do końca 07.11 — znaleziska w `zaleglosci.md` (27; pkt 18 i 19 nie, decyzja MG; 13 naprawionych 07.11); czeka na naprawę reszty, stół MG i wdrożenie); **66** Sceny przykładowe (🟨 zrobione 31.10, czeka na oględziny MG przy stole i wdrożenie; **66b** „Fabryka dronów” 🟨 zrobione 31.10, tak samo (netrunner obejrzany w przeglądarce 07.11, poprawki czekają na wdrożenie)); **65** Scena pościgu i walka pojazdów (🟨 65a–65e ✅ 30–31.10, czeka na oględziny MG przy stole); **62** Sieć ze sceny (🟨 zrobione, czeka na oględziny MG na VPS po wdrożeniu); **61** Skradanie się (🟨 zrobione, czeka na słowo MG o rozstrzygnięciach); **28** Wdrożenie na VPS (🟨 działa na `https://vtt.tatanga.eu` z botami od 18.10; zostały off-site, utwardzenie, monitoring); **43b**, **43c** (UI walki); **60** Czytelny czat (zlecenie MG z 24.10; 🟨 60a–60c ✅, czeka na oględziny MG z pierwszego kryterium); T10; refaktoryzacja odłożona (MG 18.10) |
 | ✅ ukończone | 01–11, 13–20b, 23a–27f, 27h–27l, 29a–30d, 31–35, 37–42c, 43a, 44a–44d, 45, 46a1, 46a2, 46c1, 46c2, 46b1, 46b2, 47a, 47b, 48a, 48b, 48c, 49a, 49b, 50a, 50b, 50c, 51, 52, 53, 54, 55, 56, 57 (57a–57c), 58 (58a–58d), 59 (59a–59c), 63 (63a–63b; 63c wycofane 29.10), 64 (64a–64c), 71 (71a–71h2), 74 (74a–74b) (ostatni zamknięty: 74, 2026-11-26) |
 | ⛔ wycofane  | 12, 21, 22 (głos), 27g (wydajność), 36 (makra), 66c i 66d (wzorce pościgu skasowane 21.11, MG — zastąpiła je „Reklamacja” z 72g1); 27, 29, 30, 38 rozdzielone na etapy literowane |
 
@@ -98,8 +98,11 @@ i Sieć starej kopii (`scene:reset`, umowa na górze `mapa`), niewdrożone (migr
 Od 29.11 **cel w ciemności daje −4, w półmroku −1 do ataku**, a noktowizor (dodatek, wbudowany,
 cyberoko) je zeruje (umowa na górze `atak`), niewdrożone. **Obraz mapy** dla posiadacza cyberoka
 (kratki do 20 m, sygnatury ciepła, tylko dla niego) to **etap 75**: **75a ✅ 29.11** — posiadacz
-widzi teren i figury do 20 m zielonymi kratkami (tylko on, także przy wspólnym widoku); następne
-**75b** (termowizja, migracja `Token.heat`).
+widzi teren i figury do 20 m zielonymi kratkami (tylko on, także przy wspólnym widoku);
+**75b ✅ 29.11** — dalej widzi ciepłe figury jako pulsujące plamy bez nazwy (`thermal:sync`),
+po zgubionej plamie „?”, widziane ciepłe z pomarańczową obwódką; MG ustawia „Ciepło” w edytorze
+figury (`Token.heat`, „Sowa” zimna; umowa na górze `mapa`). Następne **75c** (pasek wykrytych,
+gorące ślady po strzale i wraki, migracja `Token.hotUntilRound`).
 Od 29.11 **zmiana pancerza w walce kosztuje Akcję za gest** (`armor:wear`, zasada domowa na górze
 `decyzje-i-uproszczenia.md`), niewdrożona.
 
@@ -138,8 +141,8 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (29.11: `shared` 3392, serwer 1961,
-  klient 546). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
+- Liczby testów — w notatce ostatniej sesji niżej (29.11: `shared` 3396, serwer 1970,
+  klient 551). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
 
@@ -159,7 +162,7 @@ a nie do tego pliku.
 
 | obszar      | co obejmuje                                                    | umów | pułapek |
 | ----------- | -------------------------------------------------------------- | ---- | ------- |
-| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), reset sceny ze wzorca (`scene:reset`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu, marsz przerywa tylko druga strona, miara drogi pościgu (`CHASE_MOVE_PER_SQUARE`), zderzenie zrzuca jadących motocyklem, Medycyna, PW i Rany NPC-a we wzorcu, drużyna za aktywną sceną (`bringPartyToScene`), zmysły figury i noktowizja (`FigureSenses`) | 121  | 33      |
+| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), reset sceny ze wzorca (`scene:reset`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu, marsz przerywa tylko druga strona, miara drogi pościgu (`CHASE_MOVE_PER_SQUARE`), zderzenie zrzuca jadących motocyklem, Medycyna, PW i Rany NPC-a we wzorcu, drużyna za aktywną sceną (`bringPartyToScene`), zmysły figury i noktowizja (`FigureSenses`), termowizja (`Token.heat`, `thermal.ts`, `thermal:sync`) | 122  | 34      |
 | `czat`      | rodzaje wierszy, `visibleTo`, filtr, `seq`, `gmrecovery`, „to dotyczy mnie”, grupy kart, kolor gracza, czyszczenie, gęsta karta rzutu, przebieg ataku, `/jako` za NPC-a, karta rzutu bez konta, karta Wyścigu (`chaserace`), karta planu rund tylko dla MG (`chaseplan`) | 19   | 3       |
 | `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety, tablica nowego MG (`introSeenAt`), zgłoszenia (`Report`, zrzut poza `/uploads/`) | 29   | 21      |
 | `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link”, tablica „Jak działa VTT” i okno „Zgłoś” | 49   | 17      |
@@ -174,7 +177,7 @@ a nie do tego pliku.
 | `siec`      | Programy, LOD, demony, piętra architektury, dek jako towar, strefy bronione, kamery (także w ciemności), rozbrajanie, Sieć ze sceny, jedna próba i pamięć sukcesów, strzał z urządzenia, strefa tylko z marszu gracza, widok runu z rundą, strefa rozbrojona w Sieci, okno jednego piętra i ładunek bez szybu, pełny wiersz czatu zamiast skrótu, przejęta figura urządzenia (`operatorOf`, `netDeviceUse`), marsz drona, oczy urządzeń, figury wyciszone (`net-off`), pasek „Oczy i urządzenia”, Sieć ze sceny wg rodzaju, strefy i drzwi w „Instalacjach”, obszar straży od figury, okienko strefy, automat obrony Sieci i hamulec MG, „Włącz / Wyłącz w Sieci” MG i przeszukanie wyłączonego, Maskowanie piętro po piętrze, czerwone ślady bez Maskowania, Programy za wyjściem, rzut Sieci na kubek ze Szczęściem, „Zapomnij” sceny czyści Sieć, wykrycie w Sieci zakłada starcie | 33   | 12      |
 | `boty`      | llama-server, RAG, reindeks, dziennik i baza wiedzy, brama AI  | 10   | 10      |
 | `dane`      | `parse-manual.py`, kompendium poza repo, tabele z podręcznika  | 9    | 12      |
-| `kopie`     | `snapshot`, `archive`, paczki ZIP, wczytanie kampanii, „czeka na gracza”, kopie kampanii i cofnięcie, sklep i bot w paczce, zgłoszenie karty gracza, pojazdy w paczce, auta na scenie pościgu, przeszkody poza paczką, pasy i zamiary aut w paczce | 23   | 6       |
+| `kopie`     | `snapshot`, `archive`, paczki ZIP, wczytanie kampanii, „czeka na gracza”, kopie kampanii i cofnięcie, sklep i bot w paczce, zgłoszenie karty gracza, pojazdy w paczce, auta na scenie pościgu, przeszkody poza paczką, pasy i zamiary aut w paczce, ciepło figury we wzorcu i paczce | 24   | 6       |
 | `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 0    | 130     |
 | `testy`     | vitest, migotanie, `tsc --noEmit`, środowisko dev                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | 0    | 167     |
 
@@ -182,6 +185,39 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 29.11 (dziewiąta) — etap 75b: termowizja na mapie
+
+**Zrobione (migracja `20261129200000_token_heat`; niewdrożone):** 75b wg pliku etapu, wszystkie
+pozycje odhaczone (dwa odstępstwa niżej). Umowy na górze `mapa` i `kopie`, pułapka na górze `mapa`.
+
+- **`shared`:** `thermal.ts` (rdzeń): `HeatLevel`, `heatOfToken` / `autoHeatOfToken` (kamera,
+  mina, czujnik, terminal, pojemnik zimne; reszta ciepła), `ThermalBlip`, `ThermalSyncBroadcast`;
+  `TokenView.heat` (prywatne), `TokenPatch.heat`, `SceneTemplateFigure.heat`,
+  `StateSyncPayload.thermal`.
+- **Serwer:** `ViewerSight.thermalPolygons` (`ownSense` — tylko figury, które widz sam prowadzi),
+  `realtime/thermal.ts` (`thermalViewFor`, id sygnatury z HMAC, `emitThermalTo`,
+  `emitDragThermalFrames`); wysyłka z `emitSceneTokensToPlayers`, klatek marszu, zrzutu stanu
+  i `emitTokenDelete`. Ciepło w paczce, wzorcu, kopii figury i przenosinach drużyny.
+- **Klient:** `thermalStore`, `map/thermal-ghosts.ts` („?” do końca następnej rundy, poza walką
+  10 s), `map/ThermalLayer.ts` nad zasłoną ciemności, pole „Ciepło” w edytorze figury MG
+  (z wynikiem „Samo (…)”), magazyn `thermal` w haku E2E.
+- **„Fabryka dronów”:** „Sowa” `"heat": "cold"` + zdanie w notatce MG przy prototypie.
+- **Odstępstwa od planu:** sygnatury jadą osobnym `thermal:sync` (i w zrzucie stanu), nie
+  w `vision:sync` — ten nie dochodzi do posiadacza, gdy rusza się cudzy NPC; „Ciepło” zmienia
+  łata `token:update`, nie osobne `token:heat`.
+- **Znalezione w oględzinach i naprawione:** schowanie albo skasowanie figury przez MG zostawiało
+  jej plamę (pułapka na górze `mapa`); obwódka ciepła pod figurami ginęła pod zasłoną ciemności
+  i pod pierścieniem PW — leży teraz nad zasłoną, za `furnitureRadius`, jako pierścień.
+- Testy: `shared` 3396 (+4, `thermal.test.ts`), serwer 1970 (+10, nowy `vision-thermal.test.ts`;
+  pod pełną suitą raz mrugnął znany `net-encounter`, osobno zielony), klient 551 (+5); `tsc`
+  serwera i klienta czysty (`shared` — 2 stare błędy `clinic.test.ts`), ESLint i Prettier czyste.
+- **Oglądane** tymczasowym specem E2E (skasowany) na „Fabryce dronów”: Iskra (Ola, **Firefox**)
+  z cyberokiem — plama małego ciepłego drona na końcu hali, Strażnik w 10 m z pomarańczową
+  obwódką, kamera bez obwódki, po schowaniu drona „?” znikające po 10 s; Kowal (Marek,
+  **Chromium**) — czerń bez plam, także przy „Gracze dzielą się widokiem”; MG (Chromium) —
+  „Ciepło: Zimna” przy „Sowie”, „Samo (Ciepła)”.
+- **Następne: 75c** (pasek wykrytych, gorące ślady, migracja `Token.hotUntilRound`).
 
 ### Sesja 29.11 (ósma) — etap 75a: noktowizja na mapie
 
@@ -208,31 +244,4 @@ Umowa na górze `mapa` („Zmysły figury…”).
 - Świadomie: przy `partySight` ekran posiadacza rysuje pamięć drużyny, więc kratki noktowizji
   widać na żywo, ale nie zostają w pamięci na jego ekranie (decyzja 3: drużyna ich nie dostaje).
 - **Następne: 75b** (migracja `Token.heat`, sygnatury termowizji).
-
-### Sesja 29.11 (siódma) — noktowizja: kara za cel w ciemności
-
-**Zlecenie MG:** „dodaj mechanikę noktowizji (nie ma jej w ciemności) testuj na przykładzie
-Gunmart Midnight Defender” — zaległość z szóstej sesji. **Zrobione (bez migracji; niewdrożone).**
-Umowa na górze `atak`; zaległość zamknięta (`archiwum/zamkniete-zaleglosci.md`).
-
-- **`shared`:** `cpredDarknessModifiers` (`environment.ts`): cel w ciemności −4, w półmroku −1
-  (tabela okoliczności s. 130), rodzaj `obscurement`. Nowy wiersz chromu „Widzenie
-  w ciemności/podczerwieni/UV” (`ignoresObscurement`, `cpredChromeIgnoresObscurement`) — planer
-  zrzuca kary `obscurement` także za nie (s. 360), opis na karcie „bez kar za ciemność i dym przy ataku”.
-- **Serwer:** `lightLevelForRules` (`realtime/vision.ts`) — światło w punkcie ataku z lamp
-  i świateł niesionych (także ukrytych), bez kręgu „po omacku”, tylko na scenie Dynamicznej
-  i ciemnej; `attack:roll` dokłada wiersz obok dymu.
-- Testy: `shared` 3388 (+2 w `attacks.test.ts`, +1 w `chromestats.test.ts`), serwer 1953
-  (+1 w `attacks.test.ts`: jasno / ciemno / półmrok / jasno / noktowizor), klient 546; `tsc`
-  serwera i klienta czysty (`shared` — te same 2 stare błędy w `clinic.test.ts`), ESLint i Prettier czyste.
-- **Oglądane w Chromium** (Playwright, dev, kampania-śmieć „Oględziny kadrów 28.11”, konto
-  `nowy-mg-74`; Firefox MCP miał zablokowane klatki — okno zasłonięte, `bringToFront` nie
-  pomógł): scena „Noktowizja (oględziny)”, ciemna. Strzał Midnight Defenderem w cel w mroku:
-  REF +5, Broń krótka +6, bez kary; ciężkim pistoletem w ten sam cel: „Cel w ciemności −4”;
-  w cel pod lampą: „Cel w półmroku −1”. Scena i karta zostały w tej kampanii.
-- **W Test1 MG (dev) została pusta aktywna scena „Noktowizja (oględziny)”** z nieudanej próby
-  w Firefoksie (karta, figury i lampa skasowane; aktywnej sceny serwer nie usuwa — MG może ją
-  skasować po aktywowaniu innej). Wcześniej Test1 nie miał aktywnej sceny.
-- Niezamknięte: kubek (podgląd klienta) nie zna kary za ciemność, tak jak dymu — widać ją
-  dopiero na karcie rzutu; Testy Umiejętności w ciemności dalej liczy MG modyfikatorem.
 

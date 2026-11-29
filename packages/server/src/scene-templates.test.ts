@@ -639,6 +639,9 @@ describe('etap 66b: wzorzec zwykłej mapy — „Fabryka dronów”', () => {
     expect(camera.x + scene.gridSizePx / 2).toBeCloseTo(880, 0);
 
     const prototype = tokens.find((token) => token.name === 'Prototyp „Sowa”')!;
+    // Chłodzony prototyp (etap 75b): termowizja go nie widzi; kamery same zimne.
+    expect(prototype.heat).toBe('cold');
+    expect(camera.heat).toBeNull();
     const sheet = JSON.parse(prototype.character!.data) as CpredCharacterData;
     expect(sheet.gear.map((row) => row.name)).toContain('Drzazga z danymi „Sowa”');
     expect(sheet.statBlock).toMatchObject({ combatValue: 14, hpMax: 30 });

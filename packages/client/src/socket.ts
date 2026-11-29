@@ -312,6 +312,7 @@ import type {
   TradeOfferPayload,
   TradeUpdateBroadcast,
   TradeView,
+  ThermalSyncBroadcast,
   VisionSyncBroadcast,
   WallKind,
   WallSyncBroadcast,
@@ -445,6 +446,7 @@ import { useFogStore } from './stores/fogStore.js';
 import { useNoteStore } from './stores/noteStore.js';
 import { useWallStore } from './stores/wallStore.js';
 import { useLightStore } from './stores/lightStore.js';
+import { useThermalStore } from './stores/thermalStore.js';
 import { useExplorationStore } from './stores/explorationStore.js';
 import { useCoverStore } from './stores/coverStore.js';
 import { useSmokeStore } from './stores/smokeStore.js';
@@ -851,6 +853,7 @@ export function connectSocket(userId: string): Socket {
     useTargetStore.getState().applySync(payload);
     useZoneStore.getState().applySync(payload);
     useLightStore.getState().applySync(payload);
+    useThermalStore.getState().applySync(payload);
     useExplorationStore.getState().applySync(payload);
     // Punkty dostępu i runy (26b) przychodzą już pocięte per widz — store
     // nie ma tu czego filtrować.
@@ -1615,6 +1618,12 @@ export function connectSocket(userId: string): Socket {
     // two chances for the map to draw a mask that belongs to another position.
     useWallStore.getState().setVision(broadcast.polygons, broadcast.figurePolygons);
     useLightStore.getState().setVisionLight(broadcast.light ?? null, broadcast.glows ?? []);
+  });
+  // Termowizja (etap 75b) — celowana w gniazdo posiadacza, bez seq jak wzrok.
+  onPresented('thermal:sync', (broadcast: ThermalSyncBroadcast) => {
+    if (!viewingScene(broadcast.sceneId)) return;
+    const round = useCombatStore.getState().combat?.round ?? null;
+    useThermalStore.getState().setThermal(broadcast, { round, now: Date.now() });
   });
   // Lamp rows are GM-only and targeted at the GM room — no seq, like walls.
   onPresented('light:sync', (broadcast: LightSyncBroadcast) => {

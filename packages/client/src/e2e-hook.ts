@@ -14,6 +14,7 @@ import { useExplorationStore } from './stores/explorationStore.js';
 import { useFogStore } from './stores/fogStore.js';
 import { useHandoutStore } from './stores/handoutStore.js';
 import { useLightStore } from './stores/lightStore.js';
+import { useThermalStore } from './stores/thermalStore.js';
 import { useMusicStore } from './stores/musicStore.js';
 import { useNetRunStore } from './stores/netRunStore.js';
 import { usePaceStore } from './stores/paceStore.js';
@@ -96,6 +97,7 @@ export function installE2EHook(): void {
         fog: useFogStore,
         handout: useHandoutStore,
         light: useLightStore,
+        thermal: useThermalStore,
         notice: useNoticeStore,
         music: useMusicStore,
         netRun: useNetRunStore,

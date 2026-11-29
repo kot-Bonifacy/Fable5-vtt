@@ -34,7 +34,7 @@ const mapTemplate = () => ({
   },
   figures: [
     { key: 'kam', name: 'Kamera', x: 1.5, y: 1.5, glyph: 'camera', facing: 450, visionRange: 30 },
-    { key: 'dron', name: 'Dron', x: 4.5, y: 2.5, glyph: 'drone' },
+    { key: 'dron', name: 'Dron', x: 4.5, y: 2.5, glyph: 'drone', heat: 'cold' },
     { name: 'Strażnik', x: 6.5, y: 2.5 },
   ],
   walls: [
@@ -104,7 +104,9 @@ describe('wzorzec zwykłej mapy (etap 66b)', () => {
       facing: 90,
       visionRange: 30,
     });
-    expect(template.figures[2]).toMatchObject({ key: null, glyph: null, facing: null });
+    // Ciepło dla termowizji (etap 75b): ręka autora albo samo.
+    expect(template.figures[1]).toMatchObject({ heat: 'cold' });
+    expect(template.figures[2]).toMatchObject({ key: null, glyph: null, facing: null, heat: null });
     expect(template.walls.map((wall) => wall.kind)).toEqual(['wall', 'door', 'barrier']);
     expect(template.walls[1]).toMatchObject({ playerToggle: true, locked: true, open: false });
     expect(template.walls[2]).toMatchObject({

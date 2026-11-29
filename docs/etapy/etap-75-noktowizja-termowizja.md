@@ -88,26 +88,28 @@ Wszystkie ukończone.
 
 ## 75b — Termowizja: sygnatury („skaner ruchu”)
 
-- [ ] Migracja `Token.heat` (TEXT, `null`); `shared` (rdzeń): `HeatLevel`, `heatOfToken` („samo”
+- [x] Migracja `Token.heat` (TEXT, `null`); `shared` (rdzeń): `HeatLevel`, `heatOfToken` („samo”
       z `glyph` i karty), `ThermalBlip { id, x, y, size, heat }`; testy.
-- [ ] Wzorzec sceny: `figures[].heat` (`readSceneTemplate`, `instantiateSceneTemplate`, paczka
+- [x] Wzorzec sceny: `figures[].heat` (`readSceneTemplate`, `instantiateSceneTemplate`, paczka
       kampanii — umowa `kopie`); **„Fabryka dronów”: prototyp „Sowa” `"heat": "cold"`** (chłodzony,
       widać go tylko noktowizją albo kamerą), notatka MG w scenie.
-- [ ] Serwer: widz z `thermal` dostaje w `vision:sync` listę `blips` — figury ciepłe i gorące
+- [x] Serwer: widz z `thermal` dostaje *(osobnym `thermal:sync` i w zrzucie stanu, nie
+      w `vision:sync` — ten nie dochodzi do posiadacza, gdy rusza się cudzy NPC)* listę `blips` — figury ciepłe i gorące
       w polu widzenia **własnych** figur z termowizją (zasięg dzienny, ściany zatrzymują), których
       nie widzi wprost wyłącznie z powodu ciemności. Bez sygnatury: figura ukryta przez MG
       (`hidden`), pod pędzlem MG „ukryj”, zimna, własna drużyny, w fotelu auta (auta i pościg poza etapem).
-- [ ] Serwer: widz z `thermal` dostaje też `heat: { tokenId, level }[]` figur, które widzi wprost
+- [x] Serwer: widz z `thermal` dostaje też `heat: { tokenId, level }[]` figur, które widzi wprost
       (ciepłe i gorące) — pod obwódkę ciepła. Inni widzowie nie dostają ani jednego, ani drugiego.
-- [ ] Klient: sygnatura jako pulsująca plama (paleta „żelaza”: ciepła pomarańcz, gorąca biel
+- [x] Klient: sygnatura jako pulsująca plama (paleta „żelaza”: ciepła pomarańcz, gorąca biel
       z żółtym halo; rozmiar z `size`), rysowana nad zasłoną ciemności jak znaczki drzwi; bez
       pulsu przy `prefers-reduced-motion`. Obwódka ciepła pod podstawką widzianej figury.
-- [ ] Klient: ostatnia znana pozycja — sygnatura, która znikła z listy, zostawia wyblakłe „?” do
+- [x] Klient: ostatnia znana pozycja — sygnatura, która znikła z listy, zostawia wyblakłe „?” do
       końca następnej rundy (poza walką 10 s). Liczy klient z tego, co już dostał (nic nowego nie
       wycieka); „?” nie powstaje, gdy w tym miejscu pojawiła się widziana figura.
-- [ ] MG: „Ciepło” w menu figury (Samo · Zimna · Ciepła · Gorąca, przy „Samo” w nawiasie wynik),
-      `token:heat`, tylko MG.
-- [ ] Testy serwera: sygnatura ciepłej figury w ciemności poza 20 m i w zasięgu dziennym; brak
+- [x] MG: „Ciepło” w menu figury (Samo · Zimna · Ciepła · Gorąca, przy „Samo” w nawiasie wynik),
+      `token:heat`, tylko MG. *(Zrobione polem „Ciepło” w edytorze figury i łatą `token:update`
+      — `TokenPatch.heat`, tylko MG — zamiast osobnego zdarzenia.)*
+- [x] Testy serwera: sygnatura ciepłej figury w ciemności poza 20 m i w zasięgu dziennym; brak
       za ścianą, przy `hidden`, pod pędzlem „ukryj”, dla zimnej kamery i „Sowy”; kolega
       z `partySight` nie dostaje `blips` ani `heat`; w sygnaturze nie ma nazwy ani id figury.
 

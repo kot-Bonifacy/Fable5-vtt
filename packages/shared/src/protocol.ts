@@ -48,6 +48,7 @@ import type {
   MerchantSettings,
 } from './merchants.js';
 import type { VisionSyncBroadcast } from './vision.js';
+import type { ThermalSyncBroadcast } from './thermal.js';
 import type { WalkBlocker, WallView } from './walls.js';
 
 /**
@@ -160,6 +161,12 @@ export interface StateSyncPayload {
    * visibility; null in every other mode (and for the GM, who sees all).
    */
   vision: VisionSyncBroadcast | null;
+  /**
+   * Obraz termowizji tego widza (etap 75b): sygnatury i ciepło widzianych
+   * figur — tylko gracz, który sam prowadzi figurę z termowizją, na ciemnej
+   * scenie Dynamicznej; każdy inny `null`. Dalej `thermal:sync`.
+   */
+  thermal: ThermalSyncBroadcast | null;
   /**
    * Doors and windows this player may operate and can currently see; empty for
    * the GM, who works the wall layer directly.

@@ -55,6 +55,7 @@ export * from './smoke.js';
 export * from './sneak.js';
 export * from './surgery.js';
 export * from './tables.js';
+export * from './thermal.js';
 export * from './tokens.js';
 export * from './walk-route.js';
 export * from './trade.js';

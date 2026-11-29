@@ -751,6 +751,12 @@ model Token {
    */
   facing Float?
   /**
+   * How warm the figure is for thermal sight (stage 75b): null = automatic
+   * (`heatOfToken` in shared: cameras and containers cold, the rest warm),
+   * else 'cold' | 'warm' | 'hot'. Set by the GM in the figure menu.
+   */
+  heat String?
+  /**
    * How far this token sees, in metres (stage 18a). Null = as far as the walls
    * allow, which is the right default for a lit scene; darkness and light
    * sources arrive in 18b.

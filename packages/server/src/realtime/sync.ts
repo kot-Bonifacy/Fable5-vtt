@@ -28,7 +28,14 @@ import { fetchSceneSmoke } from './smoke-io.js';
 import { fetchZonesFor } from './zones-io.js';
 import { fetchSceneLights } from './lights-io.js';
 import { fetchAccessPointsFor, fetchRunsFor } from './netrun-io.js';
-import { computeViewerVision, usesDynamicVision, type ViewerVision } from './vision.js';
+import {
+  computeViewerVision,
+  loadVisionContext,
+  usesDarkness,
+  usesDynamicVision,
+  type ViewerVision,
+} from './vision.js';
+import { rememberThermalShown, thermalViewFor } from './thermal.js';
 import { standingOpeningsFor, walkBlockersFor } from './blockers.js';
 import { fetchSceneList, getSceneById, toSceneView } from './scenes.js';
 import { fetchSceneTokensFor } from './tokens.js';
@@ -76,6 +83,7 @@ export async function buildStateSync(
       zones: [],
       lights: [],
       vision: null,
+      thermal: null,
       openings: [],
       blockers: [],
       exploration: null,
@@ -223,6 +231,17 @@ export async function buildStateSync(
     // wiedzieć, czemu w Kompendium nie ma „Kup”.
     campaignCatalogShopping(deps.ctx.prisma, campaign.id),
   ]);
+  // Termowizja (etap 75b): sygnatury tylko dla gracza z własną figurą z nią.
+  const thermal =
+    viewedScene && user.role !== ROLE_GM && usesDarkness(viewedScene)
+      ? await thermalViewFor(
+          deps.ctx.prisma,
+          viewedScene,
+          user,
+          await loadVisionContext(deps.ctx.prisma, viewedScene),
+        )
+      : null;
+  rememberThermalShown(socket.id, thermal);
   // What the player's route planner walks round (stage 42a). A dynamic scene has
   // it measured from the very sight `vision` came from; anywhere else it is one
   // list for the whole table. The mode decides, not whether `vision` came: since
@@ -272,6 +291,7 @@ export async function buildStateSync(
           glows: vision.glows,
         }
       : null,
+    thermal,
     openings,
     blockers,
     exploration,

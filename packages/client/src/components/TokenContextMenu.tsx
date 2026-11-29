@@ -6,9 +6,11 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { StatusIcon } from './HudIcon.js';
+import { HEAT_LEVELS, HEAT_LEVEL_LABELS, autoHeatOfToken } from '@vtt/shared';
 import type {
   CampaignDetail,
   CpredStatistQuick,
+  HeatLevel,
   TokenDisposition,
   TokenPatch,
   TokenView,
@@ -554,6 +556,8 @@ function TokenEditDialog({ token, onClose }: { token: TokenView; onClose: () => 
   const [disposition, setDispositionField] = useState<TokenDisposition | ''>(
     token.disposition ?? '',
   );
+  // Ciepło dla termowizji (etap 75b): '' — samo (z ikony i pojemnika).
+  const [heat, setHeat] = useState<HeatLevel | ''>(token.heat ?? '');
   // PT Percepcji ukrytej figury bez karty (etap 58d): '' — nikt jej sam nie zauważy.
   const [spotDv, setSpotDv] = useState(token.spotDv == null ? '' : String(token.spotDv));
   const [hasLight, setHasLight] = useState(token.light != null);
@@ -631,6 +635,7 @@ function TokenEditDialog({ token, onClose }: { token: TokenView; onClose: () => 
       visionRange: parsedRange,
       sharedVision: sharedVision === '' ? null : sharedVision === 'yes',
       disposition: disposition === '' ? null : disposition,
+      heat: heat === '' ? null : heat,
       spotDv: parsedSpotDv,
       // Taking the lamp away is `null`, not a lamp of radius zero — see
       // `sanitizeTokenLight`. The switch keeps whatever state it was in, so
@@ -786,6 +791,33 @@ function TokenEditDialog({ token, onClose }: { token: TokenView; onClose: () => 
           {TOKEN_DISPOSITIONS.map((value) => (
             <option key={value} value={value}>
               {TOKEN_DISPOSITION_LABELS[value]}
+            </option>
+          ))}
+        </select>
+
+        {/* Ciepło dla termowizji (etap 75b). */}
+        <label className="auth-label" htmlFor="token-heat">
+          Ciepło
+        </label>
+        <select
+          id="token-heat"
+          className="text-input"
+          value={heat}
+          onChange={(e) => setHeat(e.target.value as HeatLevel | '')}
+          title="Jak figurę widzi gracz z termowizją na ciemnej scenie: ciepła i gorąca dają plamę w mroku dalej niż noktowizja, zimnej termowizja nie widzi. „Samo”: kamera, mina, czujnik, terminal i pojemnik zimne, reszta ciepła."
+        >
+          <option value="">
+            Samo (
+            {
+              HEAT_LEVEL_LABELS[
+                autoHeatOfToken({ glyph: token.glyph, container: !!token.container })
+              ]
+            }
+            )
+          </option>
+          {HEAT_LEVELS.map((value) => (
+            <option key={value} value={value}>
+              {HEAT_LEVEL_LABELS[value]}
             </option>
           ))}
         </select>

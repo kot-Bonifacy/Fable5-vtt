@@ -183,6 +183,8 @@ import { ChaseVehicleMenu, chaseErrorText, seatableFigure } from './ChaseVehicle
 import { ChaseObstacleMenu, useObstacleNotice } from './ChaseObstacleMenu.js';
 import { isVehicleDrag, readVehicleDrag } from '../map/vehicle-drag.js';
 import { useTargetStore } from '../stores/targetStore.js';
+import { useThermalStore } from '../stores/thermalStore.js';
+import { liveThermalGhosts, rebaseThermalGhosts } from '../map/thermal-ghosts.js';
 import { NoticeColumn, type PinnedNotice } from './NoticeColumn.js';
 import { useFoesDefeatedNotice } from '../foes-defeated.js';
 import { useSightingNotice } from '../foe-sighting.js';
@@ -2535,6 +2537,69 @@ export function MapArea() {
   const pushSmoke = useCallback(() => {
     rendererRef.current?.setSmoke(useSmokeStore.getState().smoke);
   }, []);
+
+  // Termowizja (etap 75b): sygnatury, „?” po zgubionych i obwódki ciepła.
+  // „?” gaśnie samo (koniec następnej rundy, poza walką 10 s), więc obok
+  // subskrypcji chodzi sekundowy zegar — tylko gdy jakieś „?” wisi.
+  useEffect(() => {
+    if (!ready) return;
+    const push = () => {
+      const renderer = rendererRef.current;
+      const current = useSceneStore.getState().effectiveScene;
+      if (!renderer) return;
+      const thermal = useThermalStore.getState();
+      if (!current) {
+        renderer.setThermal({ blips: [], ghosts: [], heat: [] });
+        return;
+      }
+      const clock = {
+        round: useCombatStore.getState().combat?.round ?? null,
+        now: Date.now(),
+      };
+      const seen = Object.values(useTokenStore.getState().tokens)
+        .filter((token) => token.sceneId === current.id)
+        .map((token) => tokenCentre(token, current));
+      const ghosts = liveThermalGhosts(thermal.ghosts, clock, seen, current.grid.sizePx);
+      if (ghosts.length !== thermal.ghosts.length) {
+        // Zgaszone „?” wypadają ze store — `setGhosts` wróci tu z krótszą listą.
+        useThermalStore.getState().setGhosts(ghosts);
+        return;
+      }
+      renderer.setThermal({ blips: thermal.blips, ghosts, heat: thermal.heat });
+    };
+    push();
+    let inCombat = useCombatStore.getState().combat !== null;
+    const offThermal = useThermalStore.subscribe(push);
+    const offTokens = useTokenStore.subscribe(push);
+    const offScene = useSceneStore.subscribe(push);
+    const offCombat = useCombatStore.subscribe((state) => {
+      const now = state.combat !== null;
+      if (now !== inCombat) {
+        inCombat = now;
+        const thermal = useThermalStore.getState();
+        if (thermal.ghosts.length > 0) {
+          thermal.setGhosts(
+            rebaseThermalGhosts(thermal.ghosts, {
+              round: state.combat?.round ?? null,
+              now: Date.now(),
+            }),
+          );
+          return;
+        }
+      }
+      push();
+    });
+    const timer = window.setInterval(() => {
+      if (useThermalStore.getState().ghosts.length > 0) push();
+    }, 1000);
+    return () => {
+      offThermal();
+      offTokens();
+      offScene();
+      offCombat();
+      window.clearInterval(timer);
+    };
+  }, [ready]);
 
   // Trwałe cele (etap 50c): grot strzelca na cel i narożniki na celu
   // prowadzonej figury.

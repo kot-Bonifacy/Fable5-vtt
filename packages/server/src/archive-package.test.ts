@@ -256,7 +256,15 @@ describe('zrzut kampanii → nowa kampania', () => {
       },
     });
     const turret = await built.prisma.token.create({
-      data: { sceneId: scene.id, name: 'Wieżyczka', x: 100, y: 0, characterId: copy.id },
+      // Ciepło ręką MG (etap 75b) jedzie z figurą.
+      data: {
+        sceneId: scene.id,
+        name: 'Wieżyczka',
+        x: 100,
+        y: 0,
+        characterId: copy.id,
+        heat: 'hot',
+      },
     });
     const door = await built.prisma.wall.create({
       // „Sterowane z Sieci” (70d) jedzie razem z otworem.
@@ -412,6 +420,8 @@ describe('zrzut kampanii → nowa kampania', () => {
     expect(kowal).toMatchObject({ characterId: byName('Kowal').id, ownerId: null });
     expect(JSON.parse(kowal.statusData)).toEqual({ grappledBy: byName('Ganger 1').id });
     expect(wieza.characterId).toBe(byName('Ganger 1').id);
+    expect(wieza.heat).toBe('hot');
+    expect(kowal.heat).toBeNull();
 
     // Sieć: drzwi na nowej ścianie, kamera na nowej figurze, punkt i strefa na nowej architekturze.
     const freshArch = await built.prisma.netArchitecture.findFirstOrThrow({

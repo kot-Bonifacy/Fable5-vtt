@@ -2,6 +2,7 @@ import type { TokenContainerView } from './containers.js';
 import type { TokenCondition, TokenHpShare } from './figures.js';
 import { sanitizeFacing } from './figures.js';
 import { sanitizeTokenLight, type FigureSenses, type TokenLight } from './lights.js';
+import { sanitizeHeatLevel, type HeatLevel } from './thermal.js';
 // Type-only, like `measure.ts` imports `TokenView` back — erased at runtime,
 // so the two modules describing the same map never form a real cycle.
 import type { ScenePoint } from './measure.js';
@@ -109,6 +110,12 @@ export interface TokenView {
    * figura bez karty.
    */
   senses?: FigureSenses | null;
+  /**
+   * Surowa kolumna `Token.heat` (etap 75b) dla menu MG „Ciepło”: `null` — samo
+   * (`heatOfToken`), inaczej ręka MG. Prywatne; obraz termowizji gracz dostaje
+   * osobno (`thermal:sync`), tylko gdy sam ma termowizję.
+   */
+  heat?: HeatLevel | null;
   /**
    * Whom this figure backed down from and has not got even with (stage 23c) —
    * the second half of the −2 the „Onieśmielony" sticker only *suggests*.
@@ -343,6 +350,8 @@ export interface TokenPatch {
   sharedVision?: boolean | null;
   /** Postawa (etap 56): `null` — samo. Patrz `TokenView.disposition`. */
   disposition?: TokenDisposition | null;
+  /** Ciepło dla termowizji (etap 75b): `null` — samo. Patrz `TokenView.heat`. */
+  heat?: HeatLevel | null;
   /** PT Percepcji ukrytej figury bez karty (etap 58d); `null` — bez PT. */
   spotDv?: number | null;
 }
@@ -824,6 +833,11 @@ export function sanitizeTokenPatch(
   if ('disposition' in input) {
     if (input.disposition !== null && !isTokenDisposition(input.disposition)) return null;
     patch.disposition = input.disposition;
+  }
+  if ('heat' in input) {
+    const heat = sanitizeHeatLevel(input.heat);
+    if (heat === undefined) return null;
+    patch.heat = heat;
   }
   if ('spotDv' in input) {
     const dv = sanitizeTokenSpotDv(input.spotDv);

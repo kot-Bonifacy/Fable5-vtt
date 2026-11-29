@@ -88,7 +88,7 @@ import { loadFigureSenses } from './senses.js';
  */
 
 /** Scene fields the measurement helpers need off a database row. */
-function toMeasureScene(scene: Scene): Pick<SceneView, 'grid' | 'metersPerSquare'> {
+export function toMeasureScene(scene: Scene): Pick<SceneView, 'grid' | 'metersPerSquare'> {
   return toLightScene(scene);
 }
 
@@ -508,6 +508,20 @@ function darkSightSources(sources: readonly SightSource[], darkSightPx: number):
 }
 
 /**
+ * Czy widz sam prowadzi tę figurę i czy ma ona ten zmysł (etap 75) — figura
+ * kolegi z `partySight` zmysłów nie pożycza (decyzja MG 3 z 29.11).
+ */
+function ownSense(
+  token: Pick<Token, 'id' | 'ownerId'> & { character: { ownerId: string | null } | null },
+  context: SceneVisionContext,
+  userId: string,
+  sense: keyof FigureSenses,
+): boolean {
+  if (context.senses.get(token.id)?.[sense] !== true) return false;
+  return token.ownerId === userId || token.character?.ownerId === userId;
+}
+
+/**
  * Noktowizja (etap 75): półmrok do 20 m — nie dalej niż własny wzrok figury —
  * wokół figur, które widz **sam prowadzi** i które ją mają.
  *
@@ -529,8 +543,7 @@ function nightSightSources(
   const found: LightSource[] = [];
   tokens.forEach((token, index) => {
     const source = sources[index];
-    if (!source || context.senses.get(token.id)?.night !== true) return;
-    if (token.ownerId !== userId && token.character?.ownerId !== userId) return;
+    if (!source || !ownSense(token, context, userId, 'night')) return;
     found.push({
       origin: source.origin,
       brightPx: 0,
@@ -598,6 +611,13 @@ export interface ViewerSight {
    * barrier list, because a drone plans its march by what it sees itself.
    */
   borrowedEyes?: { source: SightSource; moves: boolean }[];
+  /**
+   * Pole widzenia termowizji (etap 75b): wielokąty tych figur widza, które
+   * **sam prowadzi** i które mają termowizję — zasięg dzienny, ściany
+   * zatrzymują, szyba nie (na ciemnej scenie firanka jest wyłączona). Puste
+   * na jasnej scenie i u widza bez termowizji.
+   */
+  thermalPolygons?: ScenePoint[][];
 }
 
 /**
@@ -664,6 +684,11 @@ export async function viewerSightFor(
       ? { ...ownLighting, sources: [...ownLighting.sources, ...eyesInTheDark] }
       : ownLighting;
   const figurePolygons = figurePolygonsOf(scene, context, sources, borrowed);
+  const thermalPolygons = partyLighting
+    ? polygons.filter(
+        (_, index) => index < tokens.length && ownSense(tokens[index]!, context, userId, 'thermal'),
+      )
+    : [];
   return {
     polygons,
     borrowedCount: borrowed.length,
@@ -673,6 +698,7 @@ export async function viewerSightFor(
     sources,
     figurePolygons,
     borrowedEyes: borrowed.map((eye) => ({ source: eye.source, moves: eye.moves })),
+    thermalPolygons,
   };
 }
 

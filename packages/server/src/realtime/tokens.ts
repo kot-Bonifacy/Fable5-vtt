@@ -35,6 +35,7 @@ import type {
   TokenWalkPayload,
 } from '@vtt/shared';
 import {
+  sanitizeHeatLevel,
   mergeCharacterData,
   parseCharacterData,
   ROLE_GM,
@@ -105,11 +106,13 @@ import {
   emitVisionToPlayers,
   isPointObservable,
   loadVisionContext,
+  usesDarkness,
   usesDynamicVision,
   viewerSightFor,
   type SceneVisionContext,
   type ViewerLighting,
 } from './vision.js';
+import { emitDragThermalFrames, emitThermalTo, thermalViewFor } from './thermal.js';
 import { requireCampaignScene } from './scenes.js';
 import { emitCharacterDelete, emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { emitCombatOfScene, findGrapple, loadCombat } from './combat.js';
@@ -244,6 +247,8 @@ export function toTokenView(
     view.light = tokenLightOf(token);
     // Noktowizja i termowizja (etap 75) — znaczek gogli tylko u właściciela i MG.
     view.senses = linked && !linked.container ? linked.senses : null;
+    // Ciepło dla termowizji (etap 75b) — surowa kolumna pod menu MG.
+    view.heat = sanitizeHeatLevel(token.heat) ?? null;
     view.hp = hp;
     view.sharedVision = token.sharedVision;
     // Pula Eksploracji (etap 45) — prywatna jak PW: ile mieści, gdy pełna.
@@ -511,6 +516,13 @@ export async function emitSceneTokensToPlayers(
       context,
     );
     member.emit('token:sync', { sceneId: scene.id, tokens } satisfies TokenSyncBroadcast);
+    // Termowizja (etap 75b) idzie za listą figur: sygnatury to figury, których
+    // widz nie dostał, więc zmieniają się przy tej samej okazji.
+    emitThermalTo(
+      member,
+      scene.id,
+      await thermalViewFor(deps.ctx.prisma, scene, data.user, context),
+    );
   }
   // Każda zmiana listy figur graczy (mgła, ściany, światła, lądowanie) może
   // pokazać drużynie wroga (etap 56).
@@ -644,6 +656,7 @@ export async function bringPartyToScene(
           lightOn: figure.lightOn,
           sharedVision: figure.sharedVision,
           disposition: figure.disposition,
+          heat: figure.heat,
         },
       });
       await tx.token.delete({ where: { id: figure.id } });
@@ -1129,6 +1142,36 @@ function emitTokenDelete(
       void emitToCampaignUser(deps.io, campaignId, userId, 'token:delete', payload);
     }
   }
+  // Figura skasowana albo schowana przez MG znika też z termowizji (etap 75b):
+  // jej plama nie jechała w liście figur, więc `token:delete` jej nie zabierze.
+  void emitThermalToPlayers(deps, campaignId, scene).catch((error: unknown) => {
+    deps.log.warn({ err: error, sceneId: scene.id }, 'thermal refresh after token delete failed');
+  });
+}
+
+/**
+ * Sam obraz termowizji (etap 75b) dla graczy oglądających scenę — tam, gdzie
+ * lista figur się nie zmienia u nikogo poza MG (ukrycie, skasowanie), a plama
+ * musi zniknąć. Na scenie bez ciemności nic nie liczy.
+ */
+async function emitThermalToPlayers(
+  deps: RealtimeDeps,
+  campaignId: string,
+  scene: Scene,
+): Promise<void> {
+  if (!scene.active || !usesDarkness(scene)) return;
+  const context = await loadVisionContext(deps.ctx.prisma, scene);
+  if (![...context.senses.values()].some((senses) => senses.thermal)) return;
+  const sockets = await deps.io.in(campaignRoom(campaignId)).fetchSockets();
+  for (const member of sockets) {
+    const data = member.data as { user: SessionUser; viewedSceneId: string | null };
+    if (data.user.role === ROLE_GM || data.viewedSceneId !== scene.id) continue;
+    emitThermalTo(
+      member,
+      scene.id,
+      await thermalViewFor(deps.ctx.prisma, scene, data.user, context),
+    );
+  }
 }
 
 /** Komu znika kasowana figura: całemu stołowi albo tym, którzy ją zauważyli (58d). */
@@ -1457,6 +1500,7 @@ export const tokenDuplicateEvent = defineEvent<TokenDuplicatePayload, TokenView>
         ownerId: token.ownerId,
         hidden: token.hidden,
         disposition: token.disposition,
+        heat: token.heat,
         ...(copiedCharacter
           ? { characterId: copiedCharacter.id, hpCurrent: null, hpMax: null }
           : { hpCurrent: hpMax, hpMax }),
@@ -1535,6 +1579,7 @@ export const tokenUpdateEvent = defineEvent<TokenUpdatePayload, TokenView>({
     }
     if (patch.sharedVision !== undefined) data.sharedVision = patch.sharedVision;
     if (patch.disposition !== undefined) data.disposition = patch.disposition;
+    if (patch.heat !== undefined) data.heat = patch.heat;
     if (patch.spotDv !== undefined) data.spotDv = patch.spotDv;
     // Ukrycie i odsłonięcie ręką MG zaczyna zauważanie od nowa (58d): figura
     // schowana drugi raz to nowa kryjówka, a jawna nie potrzebuje listy.
@@ -1599,7 +1644,11 @@ export const tokenUpdateEvent = defineEvent<TokenUpdatePayload, TokenView>({
     }
     // Growing a token re-snaps it, which moves its centre and can therefore
     // push it across the fog boundary — reconcile the players' lists.
-    if (patch.size !== undefined && patch.size !== token.size) {
+    if (
+      (patch.size !== undefined && patch.size !== token.size) ||
+      // Ciepło (etap 75b) zmienia sygnatury termowizji, które jadą za listą figur.
+      (patch.heat !== undefined && patch.heat !== token.heat)
+    ) {
       await emitSceneTokensToPlayers(deps, campaignId, scene);
     }
     // Kto patrzy tą figurą i komu ona znika z oczu (etap 45): „oczy drużyny",
@@ -2028,6 +2077,13 @@ async function emitDynamicMove(
       false,
     );
   }
+  // Termowizja w marszu (etap 75b) — plama sunie w mroku, sygnatury idą za
+  // figurą posiadacza.
+  await emitDragThermalFrames(deps.ctx.prisma, sockets, scene, context, {
+    tokenId: token.id,
+    x: position.x,
+    y: position.y,
+  });
 }
 
 /**

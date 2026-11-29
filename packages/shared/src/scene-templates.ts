@@ -73,6 +73,7 @@ import {
 } from './tokens.js';
 import { VEHICLE_NAME_MAX, isVehicleArtUrl } from './vehicles.js';
 import { VISION_RANGE_MAX_METRES } from './vision.js';
+import { sanitizeHeatLevel, type HeatLevel } from './thermal.js';
 import { WALL_ARMOR_MAX, WALL_KINDS, type WallKind } from './walls.js';
 import { ZONE_NAME_MAX, ZONE_NOTES_MAX } from './zones.js';
 
@@ -235,6 +236,11 @@ export interface SceneTemplateFigure {
   facing: number | null;
   /** Zasięg wzroku w metrach (`Token.visionRange`); `null` — tyle, ile pozwolą ściany. */
   visionRange: number | null;
+  /**
+   * Ciepło dla termowizji (`Token.heat`, etap 75b); `null` — samo (kamera
+   * i pojemnik zimne, reszta ciepła). Prototyp chłodzony to `"cold"`.
+   */
+  heat: HeatLevel | null;
   /**
    * Stany figury na starcie (`Token.statuses`, np. `unconscious`, 66c). Id
    * sprawdza serwer z listą stanów systemu — nieznane idą do `missing`.
@@ -679,6 +685,7 @@ function readFigure(raw: unknown, vehicleKeys: ReadonlySet<string>): SceneTempla
     glyph,
     facing,
     visionRange,
+    heat: sanitizeHeatLevel(raw.heat) ?? null,
     statuses,
     portrait,
     merchant,
