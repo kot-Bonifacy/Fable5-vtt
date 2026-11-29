@@ -1182,7 +1182,7 @@ function IdentityColumn({
         </div>
         <div
           className="cp-field cp-pool cp-pool--flat"
-          title="Próg stanu Poważnie ranny (połowa PW)"
+          title="Próg stanu Poważnie ranny (połowa PW). Poważnie Ranny ma −2 do wszystkich akcji."
         >
           <span className="cp-label">Poważnie Ranny</span>
           <span className="cp-pool-value">≤ {cpredSheetSeriousWoundThreshold(data)}</span>
@@ -1194,7 +1194,6 @@ function IdentityColumn({
           <span className="cp-label">Przeżywalność</span>
           <span className="cp-pool-value">{cpredSheetDeathSaveTarget(data)}</span>
         </div>
-        <p className="cp-note">−2 do wszystkich akcji kiedy Poważnie Ranny</p>
       </div>
 
       {wound !== 'healthy' && (

@@ -2880,6 +2880,13 @@ export function normalizeCharacterData(data: CpredCharacterData): CpredCharacter
     // ustabilizowany" — a single regained HP wipes the counter.
     deathSaves: hpCurrent >= 1 ? 0 : Math.min(data.deathSaves, DEATH_SAVES_MAX),
     deathSaveHits: hpCurrent >= 1 ? 0 : Math.min(data.deathSaveHits, DEATH_SAVES_MAX),
+    // Komplet PW kończy proces naturalnego leczenia — niezależnie od drogi
+    // (dzień odpoczynku, leczenie w klinice, wpis ręką MG). Bez tego karta
+    // zdrowej postaci dalej pokazywała panel „Rekonwalescencja".
+    recovery:
+      data.recovery.stabilized && hpCurrent >= cpredSheetHpMax(data)
+        ? { ...data.recovery, stabilized: false }
+        : data.recovery,
     // Etap 59b: trucizna schodzi z ostrza, którego już nie ma (oddane, sprzedane).
     chems: data.chems.coatings.every((row) => data.weapons.some((w) => w.id === row.weaponRowId))
       ? data.chems

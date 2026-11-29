@@ -6,7 +6,11 @@ import {
   CPRED_ANTIBODIES_CYBERWARE,
   type CpredRestSheet,
 } from './recovery.js';
-import { createDefaultCharacterData, CPRED_ANTIBIOTIC_DAYS } from './character.js';
+import {
+  createDefaultCharacterData,
+  CPRED_ANTIBIOTIC_DAYS,
+  mergeCharacterData,
+} from './character.js';
 import type { CpredArmorRow, CpredCyberwareRow } from './character.js';
 import { hpMax } from './derived.js';
 
@@ -176,5 +180,20 @@ describe('dawka Antybiotyku (s. 150)', () => {
 
   it('nie zaczyna sama procesu leczenia', () => {
     expect(cpredApplyAntibiotic({ stabilized: false, antibioticDays: 0 }).stabilized).toBe(false);
+  });
+});
+
+describe('komplet PW inną drogą niż odpoczynek', () => {
+  it('zamyka proces leczenia, gdy PW wracają do maksimum (klinika, wpis MG)', () => {
+    const wounded = mergeCharacterData(createDefaultCharacterData(), {
+      stats: { ...createDefaultCharacterData().stats, body: 7, will: 6 },
+      hpCurrent: 10,
+      recovery: { stabilized: true, antibioticDays: 3 },
+    });
+    expect(wounded.recovery.stabilized).toBe(true);
+    const max = hpMax(wounded.stats);
+    const healed = mergeCharacterData(wounded, { hpCurrent: max });
+    expect(healed.hpCurrent).toBe(max);
+    expect(healed.recovery).toEqual({ stabilized: false, antibioticDays: 3 });
   });
 });
