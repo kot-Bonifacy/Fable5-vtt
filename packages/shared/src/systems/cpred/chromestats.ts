@@ -83,6 +83,12 @@ export interface CpredChromeMod {
   initiative?: number;
   /** Premia do ataku: `aimed` — przy Celowaniu, `telescope` — ≥ 51 m pojedynczym albo Celowanie. */
   attack?: { when: 'aimed' | 'telescope'; value: number };
+  /**
+   * Zeruje ujemne kary `obscurement` ataku — ciemność, półmrok, dym (29.11.2026):
+   * „Zmniejsza do zera modyfikatory ujemne za strzelanie do celu ukrytego
+   * w ciemności, dymie, mgle…” (s. 360). Ta sama brama co celownik noktowizyjny.
+   */
+  ignoresObscurement?: true;
   /** Czip Umiejętności — wybrana Umiejętność na tym poziomie, chyba że wyuczona jest wyższa. */
   skillChip?: number;
   /** Ile sztuk trzeba mieć, zanim skutek zadziała („co najmniej trzy tatuaże”). */
@@ -215,6 +221,14 @@ export const CPRED_CHROME_MODS: readonly CpredChromeMod[] = [
     compendiumIds: ['cyberware.teleskop'],
     names: ['Teleskop'],
     attack: { when: 'telescope', value: 1 },
+  },
+  {
+    id: 'low-light-infrared-uv',
+    label: 'Widzenie w ciemności/podczerwieni/UV',
+    carriers: ['cyberware'],
+    compendiumIds: ['cyberware.widzenie-w-ciemnosci-podczerwieni-uv'],
+    names: ['Widzenie w ciemności/podczerwieni/UV', 'Widzenie w ciemności'],
+    ignoresObscurement: true,
   },
   {
     id: 'skill-chip',
@@ -546,6 +560,7 @@ export function describeCpredChromeMod(
         : `+${mod.attack.value} przy strzale ≥ 51 m albo Celowaniu`,
     );
   }
+  if (mod.ignoresObscurement) parts.push('bez kar za ciemność i dym przy ataku');
   if (mod.skillChip) parts.push(`wybrana Umiejętność na poziomie ${mod.skillChip}`);
   if (mod.minCount) parts.push(`od ${mod.minCount} sztuk`);
   if (mod.tableNote) parts.push(mod.tableNote);
@@ -657,6 +672,16 @@ export function cpredChromeAttackModifiers(
     }
   }
   return rows;
+}
+
+/**
+ * Czy chrom w oku tej karty widzi przez ciemność i dym (Widzenie
+ * w ciemności/podczerwieni/UV) — wtedy planer ataku zrzuca kary
+ * `obscurement` jak przy celowniku noktowizyjnym. Wymagań (dwoje cyberoczu,
+ * sparowanie) nie sprawdzamy — akapit 4 w nagłówku.
+ */
+export function cpredChromeIgnoresObscurement(sheet: CpredChromeSheet): boolean {
+  return cpredActiveChrome(sheet).some(({ mod }) => mod.ignoresObscurement === true);
 }
 
 /* ------------------------------------------------------------------ *

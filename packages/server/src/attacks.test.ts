@@ -13,6 +13,7 @@ import type {
   CpredAttackMeta,
   CpredCharacterData,
   DamageLogEntry,
+  LightView,
   RulerBroadcast,
   SceneView,
   SocketAck,
@@ -2421,6 +2422,72 @@ describe('ranged combat from the map', () => {
       // Sprzątanie: reszta pliku strzela bez chromu i bez dodatków.
       await emitAck(gm, 'character:update', { characterId, patch: { data: { cyberware: [] } } });
       data(await mount(LINK, 'unmount'), 'weapon:attachment');
+    });
+
+    it('29.11.2026: cel w ciemności −4, w półmroku −1, a noktowizor zeruje oba', async () => {
+      const SIGHT = 'attachment.sample-night-sight';
+      // Dwa metry: w ciemności gracz widzi cel tylko „po omacku” (darkSightM 4),
+      // a w cel, którego nie widzi, w ogóle nie wystrzeli (TOKEN_NOT_FOUND).
+      await placeTargetAt(2);
+      async function shotRows() {
+        const message = waitFor<ChatMessageBroadcast>(gm, 'chat:message');
+        const ack = await emitAck(player, 'attack:roll', {
+          characterId,
+          targetTokenId,
+          attackerTokenId: shooterTokenId,
+          request: { weaponRowId: 'w-rifle', mode: 'single' },
+        });
+        if (!ack.ok) throw new Error(`attack:roll failed: ${JSON.stringify(ack)}`);
+        const rows = (await message).message.roll?.breakdown ?? [];
+        return rows.filter((row) => row.kind === 'obscurement');
+      }
+      const DARK = { label: 'Cel w ciemności', value: -4, kind: 'obscurement' };
+      const DIM = { label: 'Cel w półmroku', value: -1, kind: 'obscurement' };
+
+      // Jasna scena: ciemność nie istnieje.
+      expect(await shotRows()).toEqual([]);
+      await emitAck(gm, 'scene:visibility', { sceneId, visibility: 'dynamic' });
+      await emitAck(gm, 'scene:lighting', { sceneId, dark: true, darkSightM: 4 });
+      // „Po omacku” to nie światło: cel tuż obok w czarnym pokoju jest w ciemności.
+      expect(await shotRows()).toEqual([DARK]);
+
+      // Lampa w rogu pola celu (środek ~1,4 m od niej): pełne światło na 0,5 m,
+      // półmrok do 5 m.
+      const lamp = data(
+        await emitAck<LightView>(gm, 'light:create', {
+          sceneId,
+          x: 4 * PX_PER_M,
+          y: 2 * PX_PER_M,
+          brightM: 0.5,
+          dimM: 5,
+        }),
+        'light:create',
+      );
+      expect(await shotRows()).toEqual([DIM]);
+      await emitAck(gm, 'light:update', { lightId: lamp.id, patch: { brightM: 4 } });
+      expect(await shotRows()).toEqual([]);
+
+      // Noktowizor na karabinie: półmrok i ciemność bez kary.
+      const gear = (await sheetOf(characterId)).gear;
+      await emitAck(gm, 'character:update', {
+        characterId,
+        patch: {
+          data: {
+            gear: [...gear, { id: 'g-sight', name: SIGHT, notes: '', compendiumId: SIGHT, qty: 1 }],
+          },
+        },
+      });
+      data(await mount(SIGHT), 'weapon:attachment');
+      await emitAck(gm, 'light:update', { lightId: lamp.id, patch: { brightM: 0.5 } });
+      expect(await shotRows()).toEqual([]);
+      await emitAck(gm, 'light:update', { lightId: lamp.id, patch: { enabled: false } });
+      expect(await shotRows()).toEqual([]);
+
+      // Sprzątanie: reszta pliku strzela na jasnej scenie i bez noktowizora.
+      data(await mount(SIGHT, 'unmount'), 'weapon:attachment');
+      await emitAck(gm, 'light:delete', { lightId: lamp.id });
+      await emitAck(gm, 'scene:lighting', { sceneId, dark: false, darkSightM: 2 });
+      await emitAck(gm, 'scene:visibility', { sceneId, visibility: 'open' });
     });
 
     it('29.11.2026: wbudowanego bębna nie da się zdjąć ani zdublować magazynkiem', async () => {

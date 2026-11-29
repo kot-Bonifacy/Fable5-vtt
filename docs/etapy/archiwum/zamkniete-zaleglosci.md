@@ -9,6 +9,21 @@ go czytać.
 albo gdy chcesz sprawdzić, czy pozycja, która wygląda na nową, nie jest wracającą starą.
 Treść wpisów jest niezmieniona — łącznie z datami i odsyłaczami do notatek sesji.
 
+## Zamknięte 2026-11-29, mechanika noktowizji
+
+**29.11.2026 — ciemność nie daje kary do ataku, więc noktowizor działa tylko w dymie.**
+„Celownik noktowizyjny (podczerwień)” (dokładany i wbudowany, np. Gunmart Midnight Defender)
+zeruje kary rodzaju `obscurement` (`attachmentIgnoresObscurement` → planer), ale kary takiego
+rodzaju daje dziś wyłącznie dym (`cpredSmokeModifiers`). Ciemna scena („Dynamiczna”, światła)
+niczego nie odejmuje strzelcowi, więc „ułatwia strzelanie w ciemności” nie ma czego ułatwiać.
+Do zrobienia: kara za cel w ciemności z oświetlenia sceny (rodzaj `obscurement`), wtedy
+noktowizor zadziała sam. Zgłoszone przez MG przy sprawdzaniu lunety na Midnight Defenderze.
+
+**Naprawa (29.11, sesja siódma):** serwer dokłada do ataku „Cel w ciemności −4” / „Cel w półmroku −1”
+(rodzaj `obscurement`, s. 130) z oświetlenia sceny w punkcie celu (`lightLevelForRules`,
+`cpredDarknessModifiers`); noktowizor zeruje je istniejącą bramą planera, a od tej sesji także
+cyberoko Widzenie w ciemności/podczerwieni/UV. Umowa na górze `atak`.
+
 ## Zamknięte 2026-11-27, E2E „Reklamacji” (walka o furgon)
 
 **27.11.2026 — kubek inicjatywy gracza zostaje załadowany, gdy MG wpisze inicjatywę ręcznie, i zasłania wezwanie do Wyścigu (błąd; przyczyna migania `t72c` i `t72g-reklamacja`).**

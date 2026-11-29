@@ -95,6 +95,8 @@ Bliźniak kliniki od 29.11: **płatna naprawa u technika-NPC-a** (`repairService
 Piotrówna przyjmuje; umowa na górze `ekwipunek`), niewdrożona.
 Od 29.11 **„Resetuj” przy scenie ze wzorca** wstawia ją od nowa i kasuje karty, sklepy, auta
 i Sieć starej kopii (`scene:reset`, umowa na górze `mapa`), niewdrożone (migracja).
+Od 29.11 **cel w ciemności daje −4, w półmroku −1 do ataku**, a noktowizor (dodatek, wbudowany,
+cyberoko) je zeruje (umowa na górze `atak`), niewdrożone.
 Od 29.11 **zmiana pancerza w walce kosztuje Akcję za gest** (`armor:wear`, zasada domowa na górze
 `decyzje-i-uproszczenia.md`), niewdrożona.
 
@@ -133,7 +135,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (29.11: `shared` 3378, serwer 1950,
+- Liczby testów — w notatce ostatniej sesji niżej (29.11: `shared` 3388, serwer 1953,
   klient 546). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
@@ -160,7 +162,7 @@ a nie do tego pliku.
 | `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link”, tablica „Jak działa VTT” i okno „Zgłoś” | 49   | 17      |
 | `kosci`     | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG, wezwanie Wyścigu | 27   | 2       |
 | `tura`      | budżet Akcji i metrów, kolejka, trasa, ruch przez ściany, skok, walka z zauważenia, inicjatywa rzucona we własnej turze, pytanie MG o przekroczenie, Percepcja w drodze (z linią wzroku), ukryte figury, skradanie, kropki ataków, kierowca bez Biegu, Test jazdy w Akcji Ruchu, darmowa ręka MG, napis wiersza Akcji, taran raz na turę, spóźniona inicjatywa rundy 1, krok planera w jednym oku, „Następna tura” z widzianą turą, kierowca: Akcja Ruchu w `vehicle:drive` i hak końca tury, runda bez tury (Wyścig), kierowca bez metrów, pasek „Poza zasadami” (budżet, poza turą, wysiadka z jadącego auta) | 48   | 9       |
-| `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy, strzał w koło i sufit prędkości (`cpredVehicleTopSpeed`), szyby motocykla tylko w koszu, stożek śrutu per cel (`judgeCone`), atak w auto bez Celowania (`vehiclePlainShot`), dodatki wbudowane (`builtInAttachmentIds`) | 62   | 8       |
+| `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy, strzał w koło i sufit prędkości (`cpredVehicleTopSpeed`), szyby motocykla tylko w koszu, stożek śrutu per cel (`judgeCone`), atak w auto bez Celowania (`vehiclePlainShot`), dodatki wbudowane (`builtInAttachmentIds`), ciemność przy celu i noktowizja (`cpredDarknessModifiers`) | 63   | 8       |
 | `statysta`  | figura z kartą, `statBlock`, Wartość bojowa, `token:stat` (tylko zmienione grupy), wzorce, pełna karta bez sześciu pól, rany każdej karty na żetonie | 20   | 3       |
 | `karta`     | strony i zakładki, panele, `sheet.css`, walidacja list, usuwanie przedmiotu, „Używane” i „Plecak”, czekanie na autozapis (`characterSaved`) | 13   | 12      |
 | `postac`    | kreator, PD i awanse, koszyk i cofanie awansów, Role i Zdolności, cyborgizacje, chrom zmieniający liczby, ekonomia, Test montażu gracza, pojazdy i Tabor, Tabor jako stan auta (`fleet.ts`), naprawa i montaż Technikiem (`repair-work.ts`), skutki Ulepszania na wierszu (`itemupgrade.ts`), Praca Twórcy (`fabrication.ts`), kriopompa (`cryo.ts`), Lojalność na zamknięciu sesji (`teamloyalty.ts`), zasoby narracyjne Ról (`role-records.ts`: fani, Pogłoski, publikacje, wezwania), pakiet Krawędziarza (`edgerunnerKits`, `kitPicks`), wybór Farmaceutyków (`pharmaPicks`), zamiana Roli MG (`gmSwap`), testy Ról w `52-role` | 69   | 3       |
@@ -177,6 +179,33 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 29.11 (siódma) — noktowizja: kara za cel w ciemności
+
+**Zlecenie MG:** „dodaj mechanikę noktowizji (nie ma jej w ciemności) testuj na przykładzie
+Gunmart Midnight Defender” — zaległość z szóstej sesji. **Zrobione (bez migracji; niewdrożone).**
+Umowa na górze `atak`; zaległość zamknięta (`archiwum/zamkniete-zaleglosci.md`).
+
+- **`shared`:** `cpredDarknessModifiers` (`environment.ts`): cel w ciemności −4, w półmroku −1
+  (tabela okoliczności s. 130), rodzaj `obscurement`. Nowy wiersz chromu „Widzenie
+  w ciemności/podczerwieni/UV” (`ignoresObscurement`, `cpredChromeIgnoresObscurement`) — planer
+  zrzuca kary `obscurement` także za nie (s. 360), opis na karcie „bez kar za ciemność i dym przy ataku”.
+- **Serwer:** `lightLevelForRules` (`realtime/vision.ts`) — światło w punkcie ataku z lamp
+  i świateł niesionych (także ukrytych), bez kręgu „po omacku”, tylko na scenie Dynamicznej
+  i ciemnej; `attack:roll` dokłada wiersz obok dymu.
+- Testy: `shared` 3388 (+2 w `attacks.test.ts`, +1 w `chromestats.test.ts`), serwer 1953
+  (+1 w `attacks.test.ts`: jasno / ciemno / półmrok / jasno / noktowizor), klient 546; `tsc`
+  serwera i klienta czysty (`shared` — te same 2 stare błędy w `clinic.test.ts`), ESLint i Prettier czyste.
+- **Oglądane w Chromium** (Playwright, dev, kampania-śmieć „Oględziny kadrów 28.11”, konto
+  `nowy-mg-74`; Firefox MCP miał zablokowane klatki — okno zasłonięte, `bringToFront` nie
+  pomógł): scena „Noktowizja (oględziny)”, ciemna. Strzał Midnight Defenderem w cel w mroku:
+  REF +5, Broń krótka +6, bez kary; ciężkim pistoletem w ten sam cel: „Cel w ciemności −4”;
+  w cel pod lampą: „Cel w półmroku −1”. Scena i karta zostały w tej kampanii.
+- **W Test1 MG (dev) została pusta aktywna scena „Noktowizja (oględziny)”** z nieudanej próby
+  w Firefoksie (karta, figury i lampa skasowane; aktywnej sceny serwer nie usuwa — MG może ją
+  skasować po aktywowaniu innej). Wcześniej Test1 nie miał aktywnej sceny.
+- Niezamknięte: kubek (podgląd klienta) nie zna kary za ciemność, tak jak dymu — widać ją
+  dopiero na karcie rzutu; Testy Umiejętności w ciemności dalej liczy MG modyfikatorem.
 
 ### Sesja 29.11 (szósta) — luneta na Midnight Defenderze i dodatki wbudowane
 
@@ -204,23 +233,3 @@ traktowane jak dołożone”. Umowa na górze `atak`.
   Defender w „Ekwipunku” — „Gniazda 0 z 2”, chip „Celownik noktowizyjny (podczerwień)” bez ✕.
 - Nowe zaległości: ciemność bez kary (noktowizor działa tylko w dymie) i `weapons.json` na VPS.
 
-### Sesja 29.11 (piąta) — drużyna idzie za aktywną sceną
-
-**Zrobione (bez migracji; niewdrożone):** zlecenie MG — „przy aktywowaniu innej sceny gracze
-powinni być przenoszeni automatycznie na miejsce startu graczy do nowej sceny”. Umowa na górze `mapa`.
-
-- **Serwer:** `bringPartyToScene` w `realtime/tokens.ts`, wołane z `scene:activate` po rozgłoszeniu:
-  figury kart z właścicielem z poprzednio aktywnej sceny przechodzą na start nowej (spirala
-  `freeSpot` wokół `Scene.spawn`, bez niego środek mapy) jako nowy wiersz z wyglądem starej;
-  fotel auta, skradanie, miejsce w walce i obrót zostają ze starą figurą. Postać, która ma już
-  figurę na nowej scenie, stoi tam, gdzie postawił ją MG (stara też zostaje).
-- Testy: serwer `scenes.test.ts` (+1); `sneak.test.ts` i `merchant.test.ts` dopasowane (figura po
-  zmianie sceny ma nowe id; Rico w barze odstawiany ręką MG). Całość serwera 1951 zielona;
-  `tsc` serwera i E2E czysty, ESLint czysty. E2E: `48-poscig`, `t66g`, `45-druzyna`, `t62` i `99-*`
-  zielone po poprawkach — nowy pomocnik `keepPartyOnScene` (`fixtures/role.ts`) w „Reklamacji”
-  (obie), `99-kolo` i `99-auto-unik-poscig`; `99-zapomnij` pada tak samo bez tej zmiany.
-- **Oglądane:** tymczasowy spec E2E z `role-start` (skasowany) — MG w **Chromium** wstawia
-  „Sklep Piotrówny” i klika „Aktywuj”, gracz Damian w **Firefoksie**: cała dziewiątka Ról staje
-  wokół chorągiewki przed sklepem, Koleina w kadrze gracza; „Aktywuj” Poligonu Ról — z powrotem.
-- Niezamknięte: spirala `freeSpot` nie patrzy na ściany (stara cecha, ta sama co przy żetonie
-  z kreatora) — przy ciasnym starcie figura może stanąć za ścianą. Pełne T3–T6 nie były puszczane.

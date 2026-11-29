@@ -95,6 +95,7 @@ import { CPRED_STAT_LABELS, type CpredStatId } from './stats.js';
 import { cpredEffectiveStats, cpredStatModifierRows } from './stateffects.js';
 import {
   cpredChromeAttackModifiers,
+  cpredChromeIgnoresObscurement,
   cpredChromeSkillBonus,
   cpredSkillChipLevel,
   cpredSkillLevel,
@@ -1153,7 +1154,12 @@ export function planCpredAttack(
   // penalty stops existing, and „Dym −4 · Noktowizor +4" on a card would be
   // arithmetic theatre. Only the *negative* ones go — a cloud somebody made
   // helpful stays helpful.
-  const seesThroughObscurement = attachmentIgnoresObscurement(attachments);
+  //
+  // Od 29.11.2026 to samo robi chrom w oku (Widzenie w ciemności/podczerwieni/UV,
+  // s. 360), a ciemność i półmrok przy celu (`cpredDarknessModifiers`) dokłada
+  // serwer z oświetlenia sceny — wcześniej rodzaj `obscurement` dawał tylko dym.
+  const seesThroughObscurement =
+    attachmentIgnoresObscurement(attachments) || cpredChromeIgnoresObscurement(data);
   for (const entry of context.modifiers ?? []) {
     const obscures = entry.kind === CPRED_OBSCUREMENT_KIND && entry.value < 0;
     if (seesThroughObscurement && obscures) continue;

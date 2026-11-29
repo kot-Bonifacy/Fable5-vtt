@@ -15,6 +15,7 @@
  */
 
 import type { RollBreakdownEntry } from '../../dice.js';
+import { LIGHT_DARK, LIGHT_DIM, type LightLevel } from '../../lights.js';
 import type { SmokeView } from '../../smoke.js';
 
 /** The penalty the rulebook prints, and what a hand-placed cloud defaults to. */
@@ -55,4 +56,42 @@ export function cpredSmokeModifiers(
       value: Math.round(cloud.penalty),
       kind: CPRED_OBSCUREMENT_KIND,
     }));
+}
+
+/**
+ * „Ograniczona widoczność (dym, ciemność) −4" and „Noc lub słabe oświetlenie
+ * −1" — the two lighting rows of the situational modifiers table (s. 130).
+ */
+export const CPRED_DARKNESS_PENALTY = -4;
+export const CPRED_DIM_LIGHT_PENALTY = -1;
+export const CPRED_DARKNESS_LABEL = 'Cel w ciemności';
+export const CPRED_DIM_LIGHT_LABEL = 'Cel w półmroku';
+
+/**
+ * What the light at the target costs an attack (29.11.2026, zlecenie MG:
+ * „dodaj mechanikę noktowizji") — `null` is „this scene does not do darkness"
+ * and costs nothing, like a lit point does.
+ *
+ * Read at the **target**, not at the shooter: the night sight's sentence is
+ * „strzelanie do celu ukrytego w ciemności", and a gunman in a black doorway
+ * picking off someone under a street lamp is the classic ambush, not a handicap.
+ * Both rows are `obscurement`, so a night sight and the low-light cybereye
+ * zero them through the same gate as smoke, with nothing of their own to know.
+ */
+export function cpredDarknessModifiers(level: LightLevel | null): RollBreakdownEntry[] {
+  if (level === LIGHT_DARK) {
+    return [
+      { label: CPRED_DARKNESS_LABEL, value: CPRED_DARKNESS_PENALTY, kind: CPRED_OBSCUREMENT_KIND },
+    ];
+  }
+  if (level === LIGHT_DIM) {
+    return [
+      {
+        label: CPRED_DIM_LIGHT_LABEL,
+        value: CPRED_DIM_LIGHT_PENALTY,
+        kind: CPRED_OBSCUREMENT_KIND,
+      },
+    ];
+  }
+  return [];
 }

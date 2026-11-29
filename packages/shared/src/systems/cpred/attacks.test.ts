@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatRollNotation } from '../../dice.js';
-import { cpredBarrierModifiers } from './environment.js';
+import { cpredBarrierModifiers, cpredDarknessModifiers } from './environment.js';
+import { LIGHT_BRIGHT, LIGHT_DARK, LIGHT_DIM } from '../../lights.js';
 import {
   cpredAreaEvasionClears,
   cpredSpreadDvTable,
@@ -1375,6 +1376,49 @@ describe('dodatki do broni', () => {
     expect(sighted.some((e) => e.label === 'Dym')).toBe(false);
     // „modyfikatory ujemne za strzelanie do celu ukrytego" — nie każda kara.
     expect(sighted.some((e) => e.label === 'Trzymanie')).toBe(true);
+  });
+
+  it('cel w ciemności kosztuje −4, w półmroku −1, a noktowizor zeruje oba (29.11)', () => {
+    const dark = { modifiers: cpredDarknessModifiers(LIGHT_DARK) };
+    const dim = { modifiers: cpredDarknessModifiers(LIGHT_DIM) };
+    expect(breakdownOf(shoot([], { context: dark }))).toContainEqual({
+      label: 'Cel w ciemności',
+      value: -4,
+      kind: CPRED_OBSCUREMENT_KIND,
+    });
+    expect(breakdownOf(shoot([], { context: dim }))).toContainEqual({
+      label: 'Cel w półmroku',
+      value: -1,
+      kind: CPRED_OBSCUREMENT_KIND,
+    });
+    expect(cpredDarknessModifiers(LIGHT_BRIGHT)).toEqual([]);
+    expect(cpredDarknessModifiers(null)).toEqual([]);
+    const plain = shoot([], { context: dark });
+    const sighted = shoot([NIGHT_SIGHT], { context: dark });
+    if (!plain.ok || !sighted.ok) throw new Error('plan');
+    expect(sighted.plan.breakdown.some((e) => e.label === 'Cel w ciemności')).toBe(false);
+    expect(sighted.plan.modifierTotal - plain.plan.modifierTotal).toBe(4);
+    expect(breakdownOf(shoot([NIGHT_SIGHT], { context: dim })).some((e) => e.value === -1)).toBe(
+      false,
+    );
+  });
+
+  it('Widzenie w ciemności w cyberoku zeruje ciemność i dym bez dodatku na broni', () => {
+    const owl = sheet({
+      weapons: [weaponRow()],
+      skills: { handgun: 6 },
+      cyberware: [{ id: 'cw', name: 'Widzenie w ciemności/ podczerwieni/UV', notes: '' }],
+    });
+    const context = {
+      modifiers: [
+        ...cpredDarknessModifiers(LIGHT_DARK),
+        { label: 'Dym', value: -4, kind: CPRED_OBSCUREMENT_KIND },
+        { label: 'Trzymanie', value: -2, kind: 'situational' as const },
+      ],
+    };
+    const rows = breakdownOf(shoot([], { data: owl, context }));
+    expect(rows.some((e) => e.kind === CPRED_OBSCUREMENT_KIND)).toBe(false);
+    expect(rows.some((e) => e.label === 'Trzymanie')).toBe(true);
   });
 
   it('celownik noktowizyjny nie usuwa kary fizycznej bariery', () => {

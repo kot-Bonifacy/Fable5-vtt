@@ -1,5 +1,26 @@
 # Dziennik sesji — archiwum
 
+### Sesja 29.11 (piąta) — drużyna idzie za aktywną sceną
+
+**Zrobione (bez migracji; niewdrożone):** zlecenie MG — „przy aktywowaniu innej sceny gracze
+powinni być przenoszeni automatycznie na miejsce startu graczy do nowej sceny”. Umowa na górze `mapa`.
+
+- **Serwer:** `bringPartyToScene` w `realtime/tokens.ts`, wołane z `scene:activate` po rozgłoszeniu:
+  figury kart z właścicielem z poprzednio aktywnej sceny przechodzą na start nowej (spirala
+  `freeSpot` wokół `Scene.spawn`, bez niego środek mapy) jako nowy wiersz z wyglądem starej;
+  fotel auta, skradanie, miejsce w walce i obrót zostają ze starą figurą. Postać, która ma już
+  figurę na nowej scenie, stoi tam, gdzie postawił ją MG (stara też zostaje).
+- Testy: serwer `scenes.test.ts` (+1); `sneak.test.ts` i `merchant.test.ts` dopasowane (figura po
+  zmianie sceny ma nowe id; Rico w barze odstawiany ręką MG). Całość serwera 1951 zielona;
+  `tsc` serwera i E2E czysty, ESLint czysty. E2E: `48-poscig`, `t66g`, `45-druzyna`, `t62` i `99-*`
+  zielone po poprawkach — nowy pomocnik `keepPartyOnScene` (`fixtures/role.ts`) w „Reklamacji”
+  (obie), `99-kolo` i `99-auto-unik-poscig`; `99-zapomnij` pada tak samo bez tej zmiany.
+- **Oglądane:** tymczasowy spec E2E z `role-start` (skasowany) — MG w **Chromium** wstawia
+  „Sklep Piotrówny” i klika „Aktywuj”, gracz Damian w **Firefoksie**: cała dziewiątka Ról staje
+  wokół chorągiewki przed sklepem, Koleina w kadrze gracza; „Aktywuj” Poligonu Ról — z powrotem.
+- Niezamknięte: spirala `freeSpot` nie patrzy na ściany (stara cecha, ta sama co przy żetonie
+  z kreatora) — przy ciasnym starcie figura może stanąć za ścianą. Pełne T3–T6 nie były puszczane.
+
 ### Sesja 29.11 (czwarta) — „Resetuj scenę” i podwójny sklep między sesjami
 
 **Zgłoszenie gracza (zrzut):** na ekranie „Między sesjami” dwa razy „U Piotra — broń i tuning”.

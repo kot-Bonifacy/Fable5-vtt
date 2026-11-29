@@ -22,6 +22,8 @@ import {
   cpredChromeStats,
   cpredSkillLevel,
   normalizeChromeName,
+  cpredChromeIgnoresObscurement,
+  describeCpredChromeMod,
 } from './chromestats.js';
 import { cpredSheetInitiative } from './initiative.js';
 import { cpredPlayerItemPatchProblem } from './itemlocks.js';
@@ -483,5 +485,23 @@ describe('chrom w oku przy ataku', () => {
       aimedAt: 'head',
     });
     expect(rows.filter((label) => label === 'Celownik optyczny')).toHaveLength(1);
+  });
+});
+
+describe('Widzenie w ciemności/podczerwieni/UV (29.11.2026)', () => {
+  it('rozpoznaje wiersz z kompendium i wpisany ręką, a opis mówi, co robi', () => {
+    const row = (name: string, compendiumId?: string) => ({
+      cyberware: [{ name, ...(compendiumId ? { compendiumId } : {}) }],
+    });
+    expect(
+      cpredChromeIgnoresObscurement(
+        row('Cokolwiek', 'cyberware.widzenie-w-ciemnosci-podczerwieni-uv'),
+      ),
+    ).toBe(true);
+    expect(cpredChromeIgnoresObscurement(row('Widzenie w ciemności/ podczerwieni/UV'))).toBe(true);
+    expect(cpredChromeIgnoresObscurement(row('Teleskop'))).toBe(false);
+    expect(cpredChromeIgnoresObscurement({})).toBe(false);
+    const mod = cpredChromeModOf({ name: 'Widzenie w ciemności' }, 'cyberware');
+    expect(mod && describeCpredChromeMod(mod)).toBe('bez kar za ciemność i dym przy ataku');
   });
 });

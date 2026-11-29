@@ -3,6 +3,7 @@ import type {
   CoverView,
   FogShapeView,
   LightGlow,
+  LightLevel,
   LightMask,
   LightSource,
   LightView,
@@ -28,6 +29,7 @@ import {
   isOpening,
   isSegmentClear,
   isWallWithinReach,
+  lightLevelAt,
   lightMaskCellPx,
   lightReachPx,
   metresPerPixel,
@@ -257,6 +259,40 @@ export async function loadVisionContext(
     }),
     borrowed: await loadNetDeviceSights(prisma, scene),
   };
+}
+
+/**
+ * How lit this point is for the **rules** (29.11.2026, „mechanika noktowizji") —
+ * `null` on a scene that does not do darkness.
+ *
+ * Not anybody's view of the point: every lamp standing on the map and every
+ * light carried by a figure counts, hidden bearers included, because a torch in
+ * an ambusher's hand lights the man in front of him whether the players know
+ * about it or not. What does **not** count is the „po omacku" disc
+ * (`darkSightSources`) — it is how a player makes out their own square, not
+ * light, so a target standing next to you in a black room is still in the dark.
+ */
+export async function lightLevelForRules(
+  prisma: PrismaClient,
+  scene: Scene,
+  point: ScenePoint,
+): Promise<LightLevel | null> {
+  if (!usesDarkness(scene)) return null;
+  const walls = await fetchSceneWalls(prisma, scene.id);
+  const lamps = await fetchSceneLights(prisma, scene.id);
+  const carried = await loadCarriedLights(prisma, scene);
+  const sources = [
+    ...lamps
+      .map((light) => lightSourceOf(light, scene))
+      .filter((source): source is LightSource => source !== null),
+    ...[...carried.values()].map((entry) => entry.source),
+  ];
+  return lightLevelAt(
+    point,
+    sources,
+    [...blockingSegments(walls), ...sceneBoundsSegments(scene)],
+    tollingWindows(walls),
+  );
 }
 
 /** Torches, lamps and flares carried by tokens on this scene, switched on. */

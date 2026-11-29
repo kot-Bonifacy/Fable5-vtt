@@ -79,6 +79,7 @@ import {
   cpredSheetWithCombatValue,
   concentrationBase,
   cpredSmokeModifiers,
+  cpredDarknessModifiers,
   cpredReloadSound,
   cpredWeaponFx,
   distanceToCover,
@@ -160,6 +161,7 @@ import {
   coverBetween,
   hasClearShot,
   hasLineOfFire,
+  lightLevelForRules,
   loadVisionContext,
   type SceneVisionContext,
 } from './vision.js';
@@ -1353,6 +1355,9 @@ export async function performAttackRoll(
             // stage 16h) — a named row in the breakdown like every other
             // situational modifier, never a silent correction of the total.
             ...cpredSmokeModifiers(await smokeModifiersAt(deps, scene, origin)),
+            // Cel w ciemności −4, w półmroku −1 (s. 130, 29.11.2026) — światło
+            // w punkcie, w który idzie atak; noktowizor zeruje oba w planerze.
+            ...cpredDarknessModifiers(await lightLevelForRules(deps.ctx.prisma, scene, aimPoint)),
           ],
           ...(attackerGrapple.grappled ? { grappled: true } : {}),
           // Kierowca jadącego auta płaci karę za strzał i rzut (zasada domowa
