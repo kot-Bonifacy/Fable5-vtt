@@ -93,6 +93,8 @@ zapłata z góry bez zwrotów, Testy rzuca serwer z karty lekarza. **Następne: 
 `49-leczenie/t66h-*` wg macierzy w pliku etapu (wzór przebiegu: `99-klinika/leczenie.spec.ts`).
 Bliźniak kliniki od 29.11: **płatna naprawa u technika-NPC-a** (`repairService`, „🔧 Naprawa…”,
 Piotrówna przyjmuje; umowa na górze `ekwipunek`), niewdrożona.
+Od 29.11 **„Resetuj” przy scenie ze wzorca** wstawia ją od nowa i kasuje karty, sklepy, auta
+i Sieć starej kopii (`scene:reset`, umowa na górze `mapa`), niewdrożone (migracja).
 Od 29.11 **zmiana pancerza w walce kosztuje Akcję za gest** (`armor:wear`, zasada domowa na górze
 `decyzje-i-uproszczenia.md`), niewdrożona.
 
@@ -131,7 +133,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (29.11: `shared` 3378, serwer 1947,
+- Liczby testów — w notatce ostatniej sesji niżej (29.11: `shared` 3378, serwer 1950,
   klient 546). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
@@ -152,7 +154,7 @@ a nie do tego pliku.
 
 | obszar      | co obejmuje                                                    | umów | pułapek |
 | ----------- | -------------------------------------------------------------- | ---- | ------- |
-| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu, marsz przerywa tylko druga strona, miara drogi pościgu (`CHASE_MOVE_PER_SQUARE`), zderzenie zrzuca jadących motocyklem, Medycyna, PW i Rany NPC-a we wzorcu | 118  | 33      |
+| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), reset sceny ze wzorca (`scene:reset`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu, marsz przerywa tylko druga strona, miara drogi pościgu (`CHASE_MOVE_PER_SQUARE`), zderzenie zrzuca jadących motocyklem, Medycyna, PW i Rany NPC-a we wzorcu | 119  | 33      |
 | `czat`      | rodzaje wierszy, `visibleTo`, filtr, `seq`, `gmrecovery`, „to dotyczy mnie”, grupy kart, kolor gracza, czyszczenie, gęsta karta rzutu, przebieg ataku, `/jako` za NPC-a, karta rzutu bez konta, karta Wyścigu (`chaserace`), karta planu rund tylko dla MG (`chaseplan`) | 19   | 3       |
 | `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety, tablica nowego MG (`introSeenAt`), zgłoszenia (`Report`, zrzut poza `/uploads/`) | 29   | 21      |
 | `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link”, tablica „Jak działa VTT” i okno „Zgłoś” | 49   | 17      |
@@ -175,6 +177,34 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 29.11 (czwarta) — „Resetuj scenę” i podwójny sklep między sesjami
+
+**Zgłoszenie gracza (zrzut):** na ekranie „Między sesjami” dwa razy „U Piotra — broń i tuning”.
+Przyczyna: MG wstawiał „Sklep Piotrówny” drugi raz zamiast resetować, a usunięcie sceny zostawiało
+karty NPC-ów i ich sklepy (lista między sesjami nie patrzy na sceny). **Produkcja posprzątana**
+(serwer zatrzymany na chwilę, kopia `/opt/docker-apps/vtt-data/db/vtt.db.pre-orphans-20261129`):
+w „Ulice Night City - test” usunięte 166 kart bez figury z listopada (resztki skasowanych scen
+ze wzorców, w tym starsza Piotrówna i druga „Apteczka Jannet”); została nowsza Piotrówna
+(16 703 ed), a „Franc 2” i „Funkcjonariusz drogówki 1” nie są ze wzorców, więc zostały.
+
+**Zrobione (migracja `20261129120000_scene_template_origin`; niewdrożone):** decyzje MG z 29.11 —
+(b) druga kopia wzorca nie dostaje „między sesjami”, jeśli kampania ma już czynny sklep pod tym
+szyldem (MG dostaje komunikat); przycisk **„Resetuj”** przy scenie ze wzorca; figury graczy wracają
+na start; reset działa też na aktywnej (z potwierdzeniem), w walce nie. Umowa na górze `mapa`.
+
+- **Serwer:** `Scene.templateId` + `Scene.templateRows` (id kart, aut i Architektur, które wzorzec
+  założył); `instantiateSceneTemplate(…, { replace })` kasuje starą kopię w tej samej transakcji
+  (`removeTemplateScene`), nowa dostaje nazwę, `createdAt` i aktywność; `scene:reset` w
+  `realtime/scene-templates.ts`; `quietShops` w wyniku obu zdarzeń; obie kolumny w paczce sceny.
+- **Klient:** „Resetuj” w `ScenePanel.tsx` (tylko `SceneSummary.fromTemplate`), `noteTemplateGaps`.
+- Testy: serwer `scene-templates.test.ts` (+3) i wiersz w macierzy izolacji. Całość: `shared` 3378,
+  serwer 1950, klient 546; `tsc` serwera i klienta czysty, ESLint czysty.
+  Oglądane w **Firefoksie** (Playwright, dev, kampania Test1): dwa razy „Sklep Piotrówny” →
+  komunikat o sklepie, „Resetuj” przy obu kopiach, reset pierwszej → kolejność listy bez zmian,
+  jeden sklep czynny między sesjami.
+- Niezamknięte: sceny na VPS sprzed migracji („Hacienda Malcolma 3”, „Klinika weterynaryjna”)
+  nie mają `templateId`, więc bez „Resetuj” — po wdrożeniu można im dopisać pochodzenie ręcznie.
 
 ### Sesja 29.11 (trzecia) — zmiana pancerza w walce kosztuje dwie Akcje
 
@@ -202,21 +232,3 @@ Zasada domowa na górze `decyzje-i-uproszczenia.md`, umowa na górze `ekwipunek`
   „Zdejmij” kurtki → Akcja, „Załóż” kamizelki → „Nie masz już Akcji w tej turze”.
 - Niezamknięte: przełożenie założonej sztuki na inne miejsce (select „Korpus/Głowa”) łatą karty
   dalej nic nie kosztuje — rzadkie, nie ruszane.
-
-### Sesja 29.11 (druga) — atak w auto bez Celowania trafia jadących
-
-**Zrobione (bez migracji; niewdrożone):** zlecenie MG — „Bez celowania” w oknie przy aucie biło
-w kadłub. Decyzje MG z 29.11: zwykły atak idzie w **figurę w fotelu najbliżej kliknięcia**, za
-szybą kuloodporną (burta do strzelca, PW > 0) **zawsze w szybę**, **puste auto — kadłub** jak
-dotąd, a kadłub z kimś w środku tylko słabym punktem albo kołem; dotyczy **każdego** trybu (seria,
-śrut, broń biała). Zasada domowa na górze `decyzje-i-uproszczenia.md`, umowa na górze `atak`.
-
-- **`shared`:** `vehiclePlainShot` w `chase.ts`, pole widoku `SceneVehicleView.unglazedSeats`.
-- **Serwer:** `unglazedSeatsOf` w `realtime/chase.ts` (motocykl: kierowca i tandem bez osłony).
-- **Klient:** `vehicleShotAt` i `loadAttackFor(…, { viaVehicle })` w `attack-targeting.ts`,
-  `shootVehicleAt(id, click)`, `AimOffer.plain`; `AimMenu` — „Bez celowania” ładuje cel jadących,
-  podpowiedź mówi w kogo („strzał w przednią szybę”, „strzał w <imię>”).
-- Testy: `shared` `chase.test.ts` (+6). Całość: `shared` 3372, klient 546, serwer chase/vehicle
-  122; `tsc` i ESLint czyste. E2E `99-kolo` 3/3 z nową asercją (furgon → „przednia szyba”).
-  Oglądane w **Firefoksie** (Playwright, instancja E2E, „Reklamacja”): furgon za szybami → szyba,
-  puste kombi → kadłub, kombi z posadzonym pasażerem → pasażer; „Koło” dalej przestrzeliwuje koło.

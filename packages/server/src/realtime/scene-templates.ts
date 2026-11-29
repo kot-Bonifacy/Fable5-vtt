@@ -1,8 +1,10 @@
 import type {
+  SceneIdPayload,
   SceneTemplate,
   SceneTemplateCreatePayload,
   SceneTemplateCreateResult,
   SceneTemplateSummary,
+  SceneViewBroadcast,
 } from '@vtt/shared';
 import {
   CONTAINER_PRESET_LOOKS,
@@ -51,11 +53,11 @@ import {
   type PurchasedRow,
 } from '@vtt/shared';
 import { randomBytes } from 'node:crypto';
-import type { Character, Scene, Vehicle } from '../generated/prisma/client.js';
+import type { Character, Prisma, Scene, Vehicle } from '../generated/prisma/client.js';
 import { loadSamplePortraits, prepareTemplatePortraits } from '../sample-portraits.js';
 import { loadSceneTemplate, loadSceneTemplates, sceneTemplatesRoot } from '../scene-templates.js';
 import { vehicleBodyColumns, vehicleCatalog } from '../vehicles.js';
-import { emitCharacterUpsert, toCharacterView } from './character-io.js';
+import { emitCharacterDelete, emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { npcSheetFrom } from './characters.js';
 import { chaseBodyOf, chaseGeometry } from './chase.js';
 import { chaseKeepGapSq } from './chase-autopilot.js';
@@ -65,8 +67,13 @@ import { emitMerchantShops } from './merchant.js';
 import { emitList as emitNetList } from './netrunning.js';
 import { refreshNetCameraSight } from './netrun-io.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
-import { emitSceneList } from './scenes.js';
-import { emitVehicleUpsert } from './vehicles.js';
+import { emitSceneList, requireCampaignScene, switchViewedScene, toSceneView } from './scenes.js';
+import { endCampaignSneaks } from './sneak.js';
+import { sceneRoom } from './state.js';
+import { releaseTargetsOffScene } from './target.js';
+import { createCharacterToken } from './tokens.js';
+import { forgetScene } from './undo-buffer.js';
+import { emitVehicleGone, emitVehicleUpsert } from './vehicles.js';
 
 /**
  * Sceny przykładowe (etap 66): lista wzorców z repo i założenie kopii
@@ -109,20 +116,157 @@ export const sceneFromTemplateEvent = defineEvent<
     if (!template) throw new RealtimeError('TEMPLATE_NOT_FOUND');
     const created = await instantiateSceneTemplate(deps, campaignId, template);
     await emitSceneList(deps, campaignId);
-    for (const vehicle of created.vehicles) await emitVehicleUpsert(deps, campaignId, vehicle);
-    for (const character of created.characters) {
-      await emitCharacterUpsert(deps, campaignId, toCharacterView(character, deps.ctx.cpred));
-    }
-    if (created.architectures > 0) {
-      await emitNetList(deps, campaignId);
-      // Uśpione drony wzorca (urządzenia z `on: false`) dostają naklejkę
-      // „Wyłączony” od razu, a nie przy pierwszym podłączeniu (70f).
-      await refreshNetCameraSight(deps, campaignId);
-    }
-    if (created.merchants > 0) await emitMerchantShops(deps, campaignId);
-    return { sceneId: created.scene.id, missing: created.missing };
+    await emitTemplateRows(deps, campaignId, created);
+    return { sceneId: created.scene.id, missing: created.missing, quietShops: created.quietShops };
   },
 });
+
+/**
+ * „Resetuj scenę” (29.11, zlecenie MG): scena ze wzorca wraca do stanu
+ * z pliku. MG wstawiał dotąd wzorzec drugi raz, a stara kopia zostawiała karty
+ * NPC-ów i czynny sklep — gracz widział między sesjami dwa razy „U Piotra”.
+ * Nowa kopia stoi pod tą samą nazwą i w tym samym miejscu listy; figury graczy
+ * wracają na miejsce startu, jak przy pierwszym wejściu. Działa także na
+ * scenie aktywnej (gracze dostają świeżą od razu), ale nie w trakcie walki.
+ */
+export const sceneResetEvent = defineEvent<SceneIdPayload, SceneTemplateCreateResult>({
+  name: 'scene:reset',
+  role: ROLE_GM,
+  handler: async ({ deps, socket, payload }) => {
+    const campaignId = requireCampaignId(socket.data);
+    const prisma = deps.ctx.prisma;
+    const old = await requireCampaignScene(prisma, campaignId, payload?.sceneId);
+    if (old.templateId === null) throw new RealtimeError('NOT_FROM_TEMPLATE');
+    if (await prisma.combat.findUnique({ where: { sceneId: old.id }, select: { id: true } })) {
+      throw new RealtimeError('COMBAT_ACTIVE');
+    }
+    const template = await loadSceneTemplate(
+      sceneTemplatesRoot(deps.ctx.config),
+      old.templateId,
+      deps.log,
+    );
+    if (!template) throw new RealtimeError('TEMPLATE_NOT_FOUND');
+    const players = await prisma.character.findMany({
+      where: { campaignId, ownerId: { not: null }, tokens: { some: { sceneId: old.id } } },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    const created = await instantiateSceneTemplate(deps, campaignId, template, { replace: old });
+    forgetScene(campaignId, old.id);
+    const scene = created.scene;
+    for (const id of created.removed.characters) {
+      await emitCharacterDelete(deps, campaignId, id, null);
+    }
+    for (const id of created.removed.vehicles) {
+      await emitVehicleGone(deps, campaignId, id, null);
+    }
+    for (const character of players) {
+      await createCharacterToken(deps, campaignId, scene, character);
+    }
+    // Kto patrzył na starą scenę (przy aktywnej — cały stół), patrzy na nową.
+    const view = toSceneView(scene);
+    for (const viewer of await deps.io.in(sceneRoom(old.id)).fetchSockets()) {
+      await switchViewedScene(viewer, scene.id);
+      const broadcast: SceneViewBroadcast = { scene: view };
+      viewer.emit('scene:view', broadcast);
+    }
+    if (scene.active) {
+      releaseTargetsOffScene(deps, campaignId, scene.id);
+      await endCampaignSneaks(deps, campaignId);
+    }
+    await emitSceneList(deps, campaignId);
+    await emitTemplateRows(deps, campaignId, created, created.removed.architectures > 0);
+    return { sceneId: scene.id, missing: created.missing, quietShops: created.quietShops };
+  },
+});
+
+/** Rozsyła to, co kopia wzorca założyła poza sceną: auta, karty, Sieć, sklepy. */
+async function emitTemplateRows(
+  deps: RealtimeDeps,
+  campaignId: string,
+  created: Awaited<ReturnType<typeof instantiateSceneTemplate>>,
+  netChanged = false,
+): Promise<void> {
+  for (const vehicle of created.vehicles) await emitVehicleUpsert(deps, campaignId, vehicle);
+  for (const character of created.characters) {
+    await emitCharacterUpsert(deps, campaignId, toCharacterView(character, deps.ctx.cpred));
+  }
+  if (created.architectures > 0 || netChanged) {
+    await emitNetList(deps, campaignId);
+    // Uśpione drony wzorca (urządzenia z `on: false`) dostają naklejkę
+    // „Wyłączony” od razu, a nie przy pierwszym podłączeniu (70f).
+    await refreshNetCameraSight(deps, campaignId);
+  }
+  // Reset mógł zdjąć sklep starej kopii, choćby nowa żadnego nie założyła.
+  if (created.merchants > 0 || created.removed.characters.length > 0) {
+    await emitMerchantShops(deps, campaignId);
+  }
+}
+
+/** Id wierszy, które kopia wzorca założyła poza sceną (`Scene.templateRows`). */
+interface TemplateRows {
+  characters: string[];
+  vehicles: string[];
+  architectures: string[];
+}
+
+interface TemplateRowsRemoved {
+  characters: string[];
+  vehicles: string[];
+  architectures: number;
+}
+
+function readTemplateRows(raw: string | null): TemplateRows {
+  const ids = (value: unknown) =>
+    Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : [];
+  try {
+    const parsed = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+    return {
+      characters: ids(parsed.characters),
+      vehicles: ids(parsed.vehicles),
+      architectures: ids(parsed.architectures),
+    };
+  } catch {
+    return { characters: [], vehicles: [], architectures: [] };
+  }
+}
+
+/**
+ * Kasuje scenę ze wzorca i to, co wzorzec założył poza nią. Karta zostaje,
+ * gdy MG dał ją graczowi albo postawił jej figurę na innej scenie; auto —
+ * gdy ma właściciela albo stoi na innej scenie. Sklep idzie kaskadą karty.
+ */
+async function removeTemplateScene(
+  tx: Prisma.TransactionClient,
+  campaignId: string,
+  scene: Scene,
+): Promise<TemplateRowsRemoved> {
+  const rows = readTemplateRows(scene.templateRows);
+  await tx.scene.delete({ where: { id: scene.id } });
+  const characters = (
+    await tx.character.findMany({
+      where: { id: { in: rows.characters }, campaignId, ownerId: null, tokens: { none: {} } },
+      select: { id: true },
+    })
+  ).map((row) => row.id);
+  if (characters.length > 0) await tx.character.deleteMany({ where: { id: { in: characters } } });
+  const vehicles = (
+    await tx.vehicle.findMany({
+      where: {
+        id: { in: rows.vehicles },
+        campaignId,
+        ownerCharacterId: null,
+        placement: { is: null },
+      },
+      select: { id: true },
+    })
+  ).map((row) => row.id);
+  if (vehicles.length > 0) await tx.vehicle.deleteMany({ where: { id: { in: vehicles } } });
+  const architectures = await tx.netArchitecture.deleteMany({
+    where: { id: { in: rows.architectures }, campaignId },
+  });
+  return { characters, vehicles, architectures: architectures.count };
+}
 
 /** Nazwa kopii: nazwa wzorca, a gdy już jest w kampanii — z numerem („… 2”). */
 async function freeSceneName(
@@ -151,6 +295,12 @@ export async function instantiateSceneTemplate(
   deps: RealtimeDeps,
   campaignId: string,
   template: SceneTemplate,
+  /**
+   * „Resetuj scenę” (29.11): ta scena i to, co jej wzorzec założył poza nią
+   * (`Scene.templateRows`), schodzą w tej samej transakcji, a nowa kopia
+   * dostaje jej nazwę, miejsce na liście (`createdAt`) i aktywność.
+   */
+  options: { replace?: Scene } = {},
 ): Promise<{
   scene: Scene;
   vehicles: Vehicle[];
@@ -159,8 +309,13 @@ export async function instantiateSceneTemplate(
   architectures: number;
   /** Ile sklepów założono na kartach figur (lista sklepów do odświeżenia). */
   merchants: number;
+  /** Sklepy założone bez „między sesjami”, bo kampania ma już czynny pod tym szyldem. */
+  quietShops: string[];
+  /** Co reset skasował poza sceną — do rozesłania klientom. */
+  removed: TemplateRowsRemoved;
   missing: string[];
 }> {
+  const replace = options.replace ?? null;
   const prisma = deps.ctx.prisma;
   const missing = new Set<string>();
 
@@ -300,17 +455,33 @@ export async function instantiateSceneTemplate(
       : { urls: new Map<string, string>(), rows: [], missing: [] };
   portraits.missing.forEach((id) => missing.add(id));
 
-  const name = await freeSceneName(deps, campaignId, template.name);
+  const name = replace ? replace.name : await freeSceneName(deps, campaignId, template.name);
   const t = template.scene;
   const point = (at: { x: number; y: number }) => sceneTemplatePoint(t, at);
 
   const result = await prisma.$transaction(async (tx) => {
+    const removed = replace
+      ? await removeTemplateScene(tx, campaignId, replace)
+      : { characters: [], vehicles: [], architectures: 0 };
     if (portraits.rows.length > 0) await tx.portraitAsset.createMany({ data: portraits.rows });
+    // Sklep „między sesjami” pod szyldem, który kampania już ma czynny (29.11):
+    // druga kopia tego samego wzorca dawała graczom dwa identyczne przyciski.
+    const liveShops = new Set(
+      (
+        await tx.merchant.findMany({
+          where: { campaignId, betweenSessions: true },
+          select: { sign: true, character: { select: { name: true } } },
+        })
+      ).map((row) => row.sign || row.character.name),
+    );
+    const quietShops: string[] = [];
     const scene = await tx.scene.create({
       data: {
         campaignId,
         name,
-        active: false,
+        ...(replace ? { createdAt: replace.createdAt } : {}),
+        active: replace?.active ?? false,
+        templateId: template.id,
         backgroundUrl: t.backgroundUrl,
         backgroundWidth: t.backgroundWidth,
         backgroundHeight: t.backgroundHeight,
@@ -435,11 +606,15 @@ export async function instantiateSceneTemplate(
       // MG, asortyment z kompendium w zapisie systemu.
       if (figure.merchant) {
         const assortment = readCpredTemplateAssortment(figure.system);
+        const shopName = figure.merchant.sign || figure.name;
+        const quiet = figure.merchant.betweenSessions === true && liveShops.has(shopName);
+        if (quiet) quietShops.push(shopName);
         await tx.merchant.create({
           data: {
             campaignId,
             characterId: character.id,
             ...figure.merchant,
+            ...(quiet ? { betweenSessions: false } : {}),
             assortment: assortment ? JSON.stringify(assortment) : null,
             // 25.11: własna broń i pancerz handlarza poza półką, gdy wzorzec tak chce.
             rows: JSON.stringify(
@@ -688,7 +863,24 @@ export async function instantiateSceneTemplate(
         data: { sceneId: scene.id, ...point(note), icon: note.icon, text: note.text },
       });
     }
-    return { scene, vehicles, characters, architectures: architectureIds.size, merchants };
+    const rows: TemplateRows = {
+      characters: characters.map((row) => row.id),
+      vehicles: vehicles.map((row) => row.id),
+      architectures: [...architectureIds.values()],
+    };
+    const stamped = await tx.scene.update({
+      where: { id: scene.id },
+      data: { templateRows: JSON.stringify(rows) },
+    });
+    return {
+      scene: stamped,
+      vehicles,
+      characters,
+      architectures: architectureIds.size,
+      merchants,
+      quietShops,
+      removed,
+    };
   });
 
   return { ...result, missing: [...missing] };

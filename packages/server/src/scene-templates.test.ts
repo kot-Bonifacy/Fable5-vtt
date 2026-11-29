@@ -10,6 +10,7 @@ import type {
   CombatView,
   SceneTemplateCreateResult,
   SceneVehicleView,
+  SceneViewBroadcast,
   StateSyncPayload,
   TokenSyncBroadcast,
   SceneTemplateSummary,
@@ -1151,5 +1152,100 @@ describe('28.11: „Klinika weterynaryjna” — Medyk R8, ranny pacjent na stol
     const walls = await built.prisma.wall.findMany({ where: { sceneId } });
     expect(walls.filter((wall) => wall.locked)).toHaveLength(2);
     expect(walls.filter((wall) => wall.kind === 'window')).toHaveLength(2);
+  });
+});
+
+describe('29.11: „Resetuj scenę” i druga kopia sklepu między sesjami', () => {
+  it('druga kopia „Sklepu Piotrówny” stoi bez „między sesjami”, a MG dostaje szyld w `quietShops`', async () => {
+    const gm = await connect(gmCookie);
+    const result = data(
+      await emitAck<SceneTemplateCreateResult>(gm, 'scene:from-template', {
+        templateId: 'sklep-piotrowny',
+      }),
+      'from-template',
+    );
+    expect(result.quietShops).toEqual(['U Piotra — broń i tuning']);
+    const scene = await built.prisma.scene.findUniqueOrThrow({ where: { id: result.sceneId } });
+    expect(scene.templateId).toBe('sklep-piotrowny');
+    const merchants = await built.prisma.merchant.findMany({
+      where: { campaignId, sign: 'U Piotra — broń i tuning' },
+      orderBy: { createdAt: 'asc' },
+    });
+    expect(merchants.map((row) => row.betweenSessions)).toEqual([true, false]);
+  });
+
+  it('reset aktywnej sceny: nowa kopia pod tą samą nazwą i miejscem, bez kart starej, gracz na starcie', async () => {
+    const gm = await connect(gmCookie);
+    const old = await built.prisma.scene.findFirstOrThrow({
+      where: { campaignId, templateId: 'sklep-piotrowny', active: true },
+    });
+    const oldRows = JSON.parse(old.templateRows!) as {
+      characters: string[];
+      architectures: string[];
+    };
+    expect(oldRows.characters.length).toBeGreaterThan(0);
+    expect(oldRows.architectures.length).toBeGreaterThan(0);
+
+    // Figura postaci gracza na starej scenie — po resecie ma stać na nowej.
+    const kord = await built.prisma.user.findFirstOrThrow({ where: { name: 'Kord' } });
+    const hero = await built.prisma.character.create({
+      data: { campaignId, name: 'Bohater Korda', ownerId: kord.id, data: '{}' },
+    });
+    await built.prisma.token.create({
+      data: {
+        sceneId: old.id,
+        name: hero.name,
+        x: 0,
+        y: 0,
+        ownerId: kord.id,
+        characterId: hero.id,
+      },
+    });
+
+    const player = await connect(playerCookie);
+    const moved = waitForMatch<SceneViewBroadcast>(player, 'scene:view', (b) => b.scene !== null);
+    const result = data(
+      await emitAck<SceneTemplateCreateResult>(gm, 'scene:reset', { sceneId: old.id }),
+      'reset',
+    );
+    expect(result.quietShops).toEqual([]);
+    expect((await moved).scene?.id).toBe(result.sceneId);
+
+    expect(await built.prisma.scene.findUnique({ where: { id: old.id } })).toBeNull();
+    const fresh = await built.prisma.scene.findUniqueOrThrow({ where: { id: result.sceneId } });
+    expect(fresh).toMatchObject({
+      name: old.name,
+      createdAt: old.createdAt,
+      active: true,
+      templateId: 'sklep-piotrowny',
+    });
+    expect(await built.prisma.character.count({ where: { id: { in: oldRows.characters } } })).toBe(
+      0,
+    );
+    expect(
+      await built.prisma.netArchitecture.count({ where: { id: { in: oldRows.architectures } } }),
+    ).toBe(0);
+    // Sklep starej kopii zszedł z kartą, nowy znów czynny między sesjami — jeden taki.
+    expect(
+      await built.prisma.merchant.count({
+        where: { campaignId, sign: 'U Piotra — broń i tuning', betweenSessions: true },
+      }),
+    ).toBe(1);
+    const heroToken = await built.prisma.token.findFirstOrThrow({
+      where: { characterId: hero.id },
+    });
+    expect(heroToken.sceneId).toBe(result.sceneId);
+  });
+
+  it('scena MG spoza wzorca nie ma resetu', async () => {
+    const gm = await connect(gmCookie);
+    const created = data(
+      await emitAck<{ id: string }>(gm, 'scene:create', { name: 'Własna' }),
+      'create',
+    );
+    expect(await emitAck(gm, 'scene:reset', { sceneId: created.id })).toMatchObject({
+      ok: false,
+      error: 'NOT_FROM_TEMPLATE',
+    });
   });
 });

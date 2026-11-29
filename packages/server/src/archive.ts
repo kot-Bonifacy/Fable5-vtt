@@ -467,6 +467,9 @@ const SCENE_COLUMNS = {
   chaseAutopilot: true,
   // Etap 72f3: plan rund (auta przez mapę id przy wczytaniu).
   chasePlan: true,
+  // 29.11: scena ze wzorca („Resetuj scenę”) i id wierszy, które wzorzec założył.
+  templateId: true,
+  templateRows: true,
 } as const;
 
 export async function exportScene(
@@ -805,6 +808,10 @@ export async function insertScene(
       chaseLanes: maybeNum(sceneColumns.chaseLanes),
       chaseRole: sceneColumns.chaseRole === 'flee' ? 'flee' : 'pursue',
       chaseAutopilot: bool(sceneColumns.chaseAutopilot, true),
+      templateId: maybeStr(sceneColumns.templateId),
+      // Karty, auta i Sieć wzorca jadą tylko z kampanią (id przez `remap`);
+      // pojedyncza scena w innej kampanii resetuje się bez sprzątania po starej.
+      templateRows: options.vehicleId ? maybeStr(remap(sceneColumns.templateRows)) : null,
     },
     select: { id: true },
   });

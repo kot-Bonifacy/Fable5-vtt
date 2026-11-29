@@ -130,6 +130,7 @@ function toSummary(scene: Scene): SceneSummary {
     active: scene.active,
     hasBackground: scene.backgroundUrl !== null,
     hasSpawn: scene.spawnX !== null && scene.spawnY !== null,
+    fromTemplate: scene.templateId !== null,
   };
 }
 

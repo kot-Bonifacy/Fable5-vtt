@@ -1030,6 +1030,14 @@ model Scene {
   campaignId String
   active     Boolean @default(false)
 
+  /// Scena przykładowa, z której powstała (29.11, „Resetuj scenę”): katalog
+  /// wzorca w `data/public/scenes/`. Null — scena MG albo sprzed 29.11.
+  templateId   String?
+  /// JSON `{ characters, vehicles, architectures }` — id wierszy, które wzorzec
+  /// założył poza samą sceną. Reset kasuje je razem ze sceną, żeby kolejna
+  /// kopia nie dokładała drugiej Piotrówny i drugiego sklepu.
+  templateRows String?
+
   // Background image (uploaded map); scene dimensions default to image size
   // but can exceed it (empty margin around the map).
   backgroundUrl    String?

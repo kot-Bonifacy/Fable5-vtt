@@ -407,6 +407,12 @@ export interface SceneTemplateCreateResult {
    * broń, pancerz) — scena powstaje mimo to, MG dostaje listę.
    */
   missing: string[];
+  /**
+   * Sklepy figur, które wzorzec chciał czynne „między sesjami”, a kampania ma
+   * już czynny sklep pod tym szyldem (29.11, poprzednia kopia wzorca) — nowy
+   * stoi bez tej flagi, żeby gracze nie widzieli dwóch takich samych.
+   */
+  quietShops: string[];
 }
 
 /* ───────────────────────── odczyt pliku ───────────────────────── */

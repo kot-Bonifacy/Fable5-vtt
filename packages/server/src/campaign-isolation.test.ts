@@ -863,6 +863,7 @@ const CASES: Record<string, Case> = {
   })),
   'scene:update': foreign((a) => ({ sceneId: a.sceneId, patch: { name: 'x' } })),
   'scene:delete': foreign((a) => ({ sceneId: a.sceneId })),
+  'scene:reset': foreign((a) => ({ sceneId: a.sceneId })),
   'scene:activate': foreign((a) => ({ sceneId: a.sceneId })),
   'scene:view': foreign((a) => ({ sceneId: a.sceneId })),
   'screamsheet:generate': own('screamsheet kampanii gniazda', () => ({ topic: 'x' })),

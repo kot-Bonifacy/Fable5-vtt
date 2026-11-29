@@ -1,5 +1,23 @@
 # Dziennik sesji — archiwum
 
+### Sesja 29.11 (druga) — atak w auto bez Celowania trafia jadących
+
+**Zrobione (bez migracji; niewdrożone):** zlecenie MG — „Bez celowania” w oknie przy aucie biło
+w kadłub. Decyzje MG z 29.11: zwykły atak idzie w **figurę w fotelu najbliżej kliknięcia**, za
+szybą kuloodporną (burta do strzelca, PW > 0) **zawsze w szybę**, **puste auto — kadłub** jak
+dotąd, a kadłub z kimś w środku tylko słabym punktem albo kołem; dotyczy **każdego** trybu (seria,
+śrut, broń biała). Zasada domowa na górze `decyzje-i-uproszczenia.md`, umowa na górze `atak`.
+
+- **`shared`:** `vehiclePlainShot` w `chase.ts`, pole widoku `SceneVehicleView.unglazedSeats`.
+- **Serwer:** `unglazedSeatsOf` w `realtime/chase.ts` (motocykl: kierowca i tandem bez osłony).
+- **Klient:** `vehicleShotAt` i `loadAttackFor(…, { viaVehicle })` w `attack-targeting.ts`,
+  `shootVehicleAt(id, click)`, `AimOffer.plain`; `AimMenu` — „Bez celowania” ładuje cel jadących,
+  podpowiedź mówi w kogo („strzał w przednią szybę”, „strzał w <imię>”).
+- Testy: `shared` `chase.test.ts` (+6). Całość: `shared` 3372, klient 546, serwer chase/vehicle
+  122; `tsc` i ESLint czyste. E2E `99-kolo` 3/3 z nową asercją (furgon → „przednia szyba”).
+  Oglądane w **Firefoksie** (Playwright, instancja E2E, „Reklamacja”): furgon za szybami → szyba,
+  puste kombi → kadłub, kombi z posadzonym pasażerem → pasażer; „Koło” dalej przestrzeliwuje koło.
+
 ### Sesja 29.11 — płatna naprawa u technika-NPC-a (Piotrówna)
 
 **Zrobione (bez migracji; niewdrożone):** zlecenie MG — naprawa rzeczy u technika „podobnie jak

@@ -3766,6 +3766,10 @@ export const updateScene = (sceneId: string, patch: ScenePatch) =>
 
 export const deleteScene = (sceneId: string) => emitSceneAck('scene:delete', { sceneId });
 
+/** 29.11: scena ze wzorca od nowa — ta sama nazwa i miejsce, bez resztek starej kopii. */
+export const resetScene = (sceneId: string) =>
+  emitSceneAck<SceneTemplateCreateResult>('scene:reset', { sceneId });
+
 export const activateScene = (sceneId: string) => emitSceneAck('scene:activate', { sceneId });
 
 /** GM-only: switches this client's viewed scene (players always follow the active one). */

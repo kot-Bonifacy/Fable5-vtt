@@ -151,6 +151,11 @@ export interface SceneSummary {
    * środku mapy, a to bywa wnętrze pokoju, którego drużyna jeszcze nie zna.
    */
   hasSpawn: boolean;
+  /**
+   * Scena powstała ze sceny przykładowej, którą serwer dalej zna (29.11) —
+   * panel pokazuje przy niej „Resetuj”.
+   */
+  fromTemplate: boolean;
 }
 
 /** Ack data of the map upload endpoint (`POST /api/uploads/maps`). */

@@ -1,5 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type { SceneKind, SceneSummary, SceneTemplateSummary } from '@vtt/shared';
+import type {
+  SceneKind,
+  SceneSummary,
+  SceneTemplateCreateResult,
+  SceneTemplateSummary,
+} from '@vtt/shared';
 import { confirmDestructive } from '../confirm.js';
 import { noteAck, notifyInfo } from '../notices.js';
 import { readinessKey } from '../session-readiness.js';
@@ -9,10 +14,30 @@ import {
   createSceneFromTemplate,
   deleteScene,
   listSceneTemplates,
+  resetScene,
   viewScene,
 } from '../socket.js';
 import { useChatStore } from '../stores/chatStore.js';
 import { useSceneStore } from '../stores/sceneStore.js';
+
+/**
+ * Czego kopia wzorca nie dostała: wpisy spoza kompendium kampanii i sklepy,
+ * które stoją bez „między sesjami”, bo kampania ma już czynny pod tym szyldem.
+ */
+function noteTemplateGaps(title: string, result: SceneTemplateCreateResult) {
+  if (result.missing.length > 0) {
+    notifyInfo(
+      `Kompendium tej kampanii nie zna: ${result.missing.join(', ')}. Scena stoi bez tych rzeczy — dołóż je ręcznie.`,
+      { title },
+    );
+  }
+  if (result.quietShops.length > 0) {
+    notifyInfo(
+      `Sklep ${result.quietShops.map((name) => `„${name}”`).join(', ')} jest już czynny między sesjami w innej kopii tej sceny — nowy działa tylko przy stole. Starą kopię usuń albo zresetuj zamiast dodawać nową.`,
+      { title },
+    );
+  }
+}
 
 /** Ile sekund „Bez miejsca startu — aktywuj?” czeka na drugie kliknięcie. */
 const CONFIRM_MS = 5000;
@@ -56,6 +81,25 @@ function SceneRow({
     );
   }
 
+  async function reset() {
+    const warning = scene.active
+      ? `Zresetować scenę „${scene.name}”? Gracze są na niej teraz — dostaną ją świeżą ze wzorca, a ich figury staną na starcie.`
+      : `Zresetować scenę „${scene.name}”? Wraca do stanu ze wzorca — z nowymi kartami NPC-ów, sklepami i Siecią.`;
+    if (!confirmDestructive(warning)) return;
+    const ack = await resetScene(scene.id);
+    if (
+      !noteAck('scene', ack, (code) =>
+        code === 'COMBAT_ACTIVE'
+          ? 'Na tej scenie trwa walka — najpierw ją zakończ.'
+          : code === 'TEMPLATE_NOT_FOUND'
+            ? 'Tej sceny przykładowej już nie ma na serwerze.'
+            : 'Błąd resetu sceny.',
+      )
+    )
+      return;
+    if (ack.data) noteTemplateGaps(scene.name, ack.data);
+  }
+
   return (
     <li
       className={`scene-row ${isViewed ? 'scene-row--viewed' : ''}`}
@@ -75,6 +119,16 @@ function SceneRow({
         <button type="button" className="small-button" onClick={() => onEdit(scene.id)}>
           Edytuj
         </button>
+        {scene.fromTemplate && (
+          <button
+            type="button"
+            className="small-button"
+            title="Wstawia tę scenę od nowa ze sceny przykładowej — karty NPC-ów, sklepy, auta i Sieć starej kopii znikają razem z nią"
+            onClick={() => void reset()}
+          >
+            Resetuj
+          </button>
+        )}
         {!scene.active && (
           <>
             <button
@@ -126,12 +180,7 @@ function SceneTemplates() {
     if (!noteAck('scene', ack, () => 'Nie udało się dodać sceny przykładowej.')) return;
     if (!ack.data) return;
     await viewScene(ack.data.sceneId);
-    if (ack.data.missing.length > 0) {
-      notifyInfo(
-        `Kompendium tej kampanii nie zna: ${ack.data.missing.join(', ')}. Scena stoi bez tych rzeczy — dołóż je ręcznie.`,
-        { title: template.name },
-      );
-    }
+    noteTemplateGaps(template.name, ack.data);
   }
 
   return (
