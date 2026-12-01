@@ -74,7 +74,7 @@ import { cpredBareHandsIcon, unarmedDamage } from './barehands.js';
 import { cpredActionBlock, cpredMovementBlock } from './statuses.js';
 import type { TurnBudgetView } from '../../combat.js';
 import { JUMP_COST_M } from '../../jump.js';
-import { NIGHT_SIGHT_RANGE_M } from '../../lights.js';
+import { NIGHT_SIGHT_RANGE_M, SENSE_CONE_DEG } from '../../lights.js';
 import { formatMetres } from '../../measure.js';
 import {
   CPRED_ACTION_GRAPPLE,
@@ -921,8 +921,8 @@ const ACTION_SPENT_REFUSAL = 'Akcja w tej turze już wykorzystana.';
  */
 const VISION_MODE_HINTS: Readonly<Record<CpredVisionMode, string>> = {
   normal: 'w ciemności widzisz tylko to, co oświetlone, a ciemność i dym przy celu dają kary',
-  night: `w ciemności widzisz teren i figury do ${NIGHT_SIGHT_RANGE_M} m, a ciemność i dym przy celu nie dają kary`,
-  thermal: 'widzisz ciepło figur jako plamy, bez terenu, a ciemność i dym przy celu nie dają kary',
+  night: `w ciemności widzisz w stożku ${SENSE_CONE_DEG}° przed figurą teren i figury do ${NIGHT_SIGHT_RANGE_M} m, a ciemność i dym przy celu nie dają kary`,
+  thermal: `widzisz w stożku ${SENSE_CONE_DEG}° przed figurą ciepło figur jako plamy, bez terenu, a ciemność i dym przy celu nie dają kary`,
 };
 
 const VISION_MODE_ICONS: Readonly<Record<CpredVisionMode, CpredSlotIcon>> = {

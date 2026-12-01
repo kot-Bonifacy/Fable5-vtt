@@ -148,7 +148,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (01.12: `shared` 3438, serwer 1990,
+- Liczby testów — w notatce ostatniej sesji niżej (01.12: `shared` 3438, serwer 1993,
   klient 555). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
@@ -169,7 +169,7 @@ a nie do tego pliku.
 
 | obszar      | co obejmuje                                                    | umów | pułapek |
 | ----------- | -------------------------------------------------------------- | ---- | ------- |
-| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), reset sceny ze wzorca (`scene:reset`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu, marsz przerywa tylko druga strona, miara drogi pościgu (`CHASE_MOVE_PER_SQUARE`), zderzenie zrzuca jadących motocyklem, Medycyna, PW i Rany NPC-a we wzorcu, drużyna za aktywną sceną (`bringPartyToScene`), zmysły figury i noktowizja (`FigureSenses`), termowizja (`Token.heat`, `thermal.ts`, `thermal:sync`), gorące ślady i pasek wykrytych (`heat.ts`, `DetectedBar.tsx`), „Stoisz w świetle” (`standingLight`) | 124  | 34      |
+| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), reset sceny ze wzorca (`scene:reset`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu, marsz przerywa tylko druga strona, miara drogi pościgu (`CHASE_MOVE_PER_SQUARE`), zderzenie zrzuca jadących motocyklem, Medycyna, PW i Rany NPC-a we wzorcu, drużyna za aktywną sceną (`bringPartyToScene`), zmysły figury i noktowizja (`FigureSenses`), termowizja (`Token.heat`, `thermal.ts`, `thermal:sync`), gorące ślady i pasek wykrytych (`heat.ts`, `DetectedBar.tsx`), „Stoisz w świetle” (`standingLight`), stożek noktowizji i termowizji (`SENSE_CONE_DEG`) | 125  | 34      |
 | `czat`      | rodzaje wierszy, `visibleTo`, filtr, `seq`, `gmrecovery`, „to dotyczy mnie”, grupy kart, kolor gracza, czyszczenie, gęsta karta rzutu, przebieg ataku, `/jako` za NPC-a, karta rzutu bez konta, karta Wyścigu (`chaserace`), karta planu rund tylko dla MG (`chaseplan`) | 19   | 3       |
 | `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety, tablica nowego MG (`introSeenAt`), zgłoszenia (`Report`, zrzut poza `/uploads/`) | 29   | 21      |
 | `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link”, tablica „Jak działa VTT” i okno „Zgłoś” | 49   | 17      |
@@ -192,6 +192,26 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 01.12 (druga) — noktowizja i termowizja w stożku 45° wzdłuż grotu (zlecenie MG)
+
+**Zrobione (bez migracji; niewdrożone).** MG: włączenie noktowizji albo termowizji nie może dawać
+widzenia 360° wokół figury. Umowa na górze `mapa`.
+
+- **Decyzje MG z pytań:** stożek wzdłuż grotu figury (`Token.facing`), **45°**; zwykły wzrok
+  zostaje dookolny (jak był — stożek miały dotąd tylko kamery i drony).
+- **Rozstrzygnięcia bez pytań (do słowa MG):** figura bez grotu patrzy na północ (jak kamera);
+  liczy się grot zapisany, nie ulotne celowanie; zasięg noktowizji dalej 20 m, termowizji —
+  dzienny; dymki trybów mówią „w stożku 45° przed figurą”.
+- **`shared`:** `SENSE_CONE_DEG` w `lights.ts`; dymki w `VISION_MODE_HINTS` (`hotbar.ts`).
+- **Serwer:** `nightSightSources` z `cone`, `thermalPolygons` z `computeVisionCone` (`vision.ts`);
+  `emitSightAfterTurn` w `token:facing` i `turnTokenToward` (`tokens.ts`).
+- **Klient:** `tickNightRange` — przerywany łuk i boki stożka zamiast okręgu 20 m.
+- **Oglądane** w **Firefoksie** (Ola, zrzut z tymczasowo dopisanego kroku E2E `t75-noktowizja`,
+  cofnięty): zielony półmrok i przerywana granica tworzą stożek na północ, reszta hali czarna.
+- Testy: `shared` 3438, serwer 1993 (+2: stożek noktowizji i termowizji z obrotem), E2E obu speców
+  `t75` 10/10. Testy wzroku serwera ustawiają obserwatorowi grot na cele (`facing: 90`).
+- **Następne:** wdrożenie etapów 66h–75 (sprawdź `git log` na VPS) albo 66h3.
 
 ### Sesja 01.12 — filtry i sortowanie w Kompendium i na półce sklepu (zlecenie MG)
 
@@ -219,30 +239,3 @@ i Kompendium, np. broń jedno- i dwuręczna. Umowa na górze `ekwipunek`.
   „Jednoręczna” + „Cena od najdroższych”, „Pancerz” + „OB od najmocniejszych”.
 - Testy: `shared` 3438 (+13 `catalogsort.test.ts`), klient 555; E2E `46-wymiana` 55/55.
 - **Następne:** wdrożenie etapów 66h–75 (sprawdź `git log` na VPS) albo 66h3.
-
-
-### Sesja 29.11 (piętnasta) — „Wzrok” jako własny rządek ikon pod PANCERZ · RUCH · EMP (zlecenie MG)
-
-**Zrobione (bez migracji; niewdrożone).** MG: ikony trybów wzroku na liście akcji mylą. Odrzucił
-ikony w nagłówku „Postać” i w wierszu SP · RUCH · EMP; wybrał **osobny rządek trzech ikon tuż pod
-PANCERZ · RUCH · EMP**. Umowa na górze `atak` zaktualizowana.
-
-- **Uwaga MG po obejrzeniu:** ikony przyklejone do lewej zostawiały pusty pas — rozłożone na całą
-  szerokość (`justify-content: space-between`), pod PANCERZ, RUCH i EMP.
-- **Rozstrzygnięcia bez pytań (do słowa MG):** same ikony, bez ramek i napisów (nazwa i skutek
-  w dymku); bieżący tryb ma pełny tusz i plamę jak skok czy skradanie, reszta przygaszona; klik
-  wybiera tryb od razu, bez kręcenia w kółko (z termowizji do zwykłego jednym klikiem); rządek
-  jest tylko przy ≥ 2 trybach, czyli w praktyce zawsze trzy ikony (każde źródło daje oba tryby);
-  zostaje za kierownicą, chowa się przy przejętym urządzeniu.
-- **`shared`:** slot `vision` ma `options` (tryb, ikona, nazwa, dymek) zamiast `next`;
-  `cpredNextVisionMode` usunięte.
-- **Klient:** `VisionBar` / `VisionOption` w `CombatHud` (`role="radiogroup"`,
-  `data-testid="hud-sight"`, `data-mode`), `pickVisionMode` w `hud.ts`; slot `vision` nie trafia już
-  do „Akcji” (`isMediumSlot` usunięte); CSS `.hud-sight*`. Odmowa `VISION_MODE_UNAVAILABLE` mówi
-  już, że noktowizor broni daje też termowizję.
-- **Oglądane** w **Firefoksie** (Ola, zrzuty belki z E2E `t75-noktowizor-broni` i `t75-noktowizja`):
-  rządek stoi pod SP · RUCH · EMP, aktywna noktowizja / termowizja podświetlona, w „Akcjach” wzroku
-  nie ma. Na dev (Chromium, MG) figura bez noktowizora — rządka słusznie brak.
-- Testy: `shared` 3425 (−1: test kręcenia w kółko), klient 555, serwer (testy wzroku) 37; E2E obu
-  speców `t75` zielone (9/9). `tsc` w `shared` — dalej tylko 2 stare błędy w `clinic.test.ts`.
-- **Następne:** wdrożenie etapów 66h–75 z rządkiem „Wzrok” (sprawdź `git log` na VPS) albo 66h3.

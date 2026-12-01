@@ -260,6 +260,8 @@ describe('noktowizor broni w ręku (29.11.2026)', () => {
       }),
       'token:create',
     ).id;
+    // Noktowizja i termowizja patrzą w stożku wzdłuż grotu (01.12) — na cele.
+    await emitAck(gm, 'token:update', { tokenId: ownerTokenId, patch: { facing: 90 } });
     await emitAck(gm, 'token:create', { sceneId, name: 'Kolega', x: 0, y: 600, ownerId: mateId });
     await emitAck(gm, 'token:create', { sceneId, name: 'Blisko', x: 750, y: 400 });
   });

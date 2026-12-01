@@ -17,6 +17,7 @@ import type {
 import {
   NIGHT_SIGHT_RANGE_M,
   ROLE_GM,
+  SENSE_CONE_DEG,
   ROLE_PLAYER,
   WALL_REACH_M,
   blockingSegments,
@@ -524,7 +525,8 @@ function ownSense(
 
 /**
  * Noktowizja (etap 75): półmrok do 20 m — nie dalej niż własny wzrok figury —
- * wokół figur, które widz **sam prowadzi** i które ją mają.
+ * w stożku `SENSE_CONE_DEG` wzdłuż grotu figur (01.12), które widz **sam
+ * prowadzi** i które ją mają.
  *
  * Jak krąg „po omacku”: źródło dla jednego widza, a nie światło. Nikogo nie
  * oświetla, nie zdradza figury i nie wchodzi do `lightLevelForRules` (rzut
@@ -533,7 +535,7 @@ function ownSense(
  * decyzja MG 3 z 29.11: obraz ma wyłącznie gracz, który prowadzi figurę.
  */
 function nightSightSources(
-  tokens: readonly (Pick<Token, 'id' | 'ownerId'> & {
+  tokens: readonly (Pick<Token, 'id' | 'ownerId' | 'facing'> & {
     character: { ownerId: string | null } | null;
   })[],
   sources: readonly SightSource[],
@@ -555,6 +557,8 @@ function nightSightSources(
       color: '#ffffff',
       flicker: false,
       night: true,
+      // Stożek wzdłuż grotu, nie krąg (01.12): noktowizja patrzy przed siebie.
+      cone: { facingDeg: token.facing ?? 0, spreadDeg: SENSE_CONE_DEG },
     });
   });
   return found;
@@ -613,8 +617,9 @@ export interface ViewerSight {
    */
   borrowedEyes?: { source: SightSource; moves: boolean }[];
   /**
-   * Pole widzenia termowizji (etap 75b): wielokąty tych figur widza, które
-   * **sam prowadzi** i które mają termowizję — zasięg dzienny, ściany
+   * Pole widzenia termowizji (etap 75b): stożki `SENSE_CONE_DEG` wzdłuż grotu
+   * (01.12) tych figur widza, które **sam prowadzi** i które mają
+   * termowizję — zasięg dzienny, ściany
    * zatrzymują, szyba nie (na ciemnej scenie firanka jest wyłączona). Puste
    * na jasnej scenie i u widza bez termowizji.
    */
@@ -690,10 +695,21 @@ export async function viewerSightFor(
       ? { ...ownLighting, sources: [...ownLighting.sources, ...eyesInTheDark] }
       : ownLighting;
   const figurePolygons = figurePolygonsOf(scene, context, sources, borrowed);
+  // Termowizja patrzy w stożku wzdłuż grotu figury, nie dookoła (01.12).
   const thermalPolygons = partyLighting
-    ? polygons.filter(
-        (_, index) => index < tokens.length && ownSense(tokens[index]!, context, userId, 'thermal'),
-      )
+    ? tokens.flatMap((token, index) => {
+        const source = sources[index];
+        if (!source || !ownSense(token, context, userId, 'thermal')) return [];
+        return [
+          computeVisionCone(
+            source.origin,
+            source.segments,
+            source.radiusPx,
+            token.facing ?? 0,
+            SENSE_CONE_DEG,
+          ),
+        ];
+      })
     : [];
   return {
     polygons,

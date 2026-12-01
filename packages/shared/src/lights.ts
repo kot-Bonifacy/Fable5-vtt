@@ -103,6 +103,14 @@ export const SCENE_DARK_SIGHT_MAX_M = 30;
 export const NIGHT_SIGHT_RANGE_M = 20;
 
 /**
+ * Kąt widzenia noktowizji i termowizji, w stopniach (decyzja MG z 01.12.2026):
+ * gogle i cyberoko patrzą przed siebie, wzdłuż grotu figury (`Token.facing`;
+ * figura bez grotu patrzy na północ, jak kamera), a nie dookoła. Zwykły wzrok
+ * zostaje dookolny.
+ */
+export const SENSE_CONE_DEG = 45;
+
+/**
  * Zmysły figury ponad zwykły wzrok (etap 75) — rzecz rdzenia, bo każdy system
  * może mieć noktowizję. Skąd się biorą, mówi system (CP RED: wiersz chromu
  * „Widzenie w ciemności/podczerwieni/UV”, `cpredChromeSenses`).

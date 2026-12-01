@@ -1,5 +1,31 @@
 # Dziennik sesji — archiwum
 
+### Sesja 29.11 (piętnasta) — „Wzrok” jako własny rządek ikon pod PANCERZ · RUCH · EMP (zlecenie MG)
+
+**Zrobione (bez migracji; niewdrożone).** MG: ikony trybów wzroku na liście akcji mylą. Odrzucił
+ikony w nagłówku „Postać” i w wierszu SP · RUCH · EMP; wybrał **osobny rządek trzech ikon tuż pod
+PANCERZ · RUCH · EMP**. Umowa na górze `atak` zaktualizowana.
+
+- **Uwaga MG po obejrzeniu:** ikony przyklejone do lewej zostawiały pusty pas — rozłożone na całą
+  szerokość (`justify-content: space-between`), pod PANCERZ, RUCH i EMP.
+- **Rozstrzygnięcia bez pytań (do słowa MG):** same ikony, bez ramek i napisów (nazwa i skutek
+  w dymku); bieżący tryb ma pełny tusz i plamę jak skok czy skradanie, reszta przygaszona; klik
+  wybiera tryb od razu, bez kręcenia w kółko (z termowizji do zwykłego jednym klikiem); rządek
+  jest tylko przy ≥ 2 trybach, czyli w praktyce zawsze trzy ikony (każde źródło daje oba tryby);
+  zostaje za kierownicą, chowa się przy przejętym urządzeniu.
+- **`shared`:** slot `vision` ma `options` (tryb, ikona, nazwa, dymek) zamiast `next`;
+  `cpredNextVisionMode` usunięte.
+- **Klient:** `VisionBar` / `VisionOption` w `CombatHud` (`role="radiogroup"`,
+  `data-testid="hud-sight"`, `data-mode`), `pickVisionMode` w `hud.ts`; slot `vision` nie trafia już
+  do „Akcji” (`isMediumSlot` usunięte); CSS `.hud-sight*`. Odmowa `VISION_MODE_UNAVAILABLE` mówi
+  już, że noktowizor broni daje też termowizję.
+- **Oglądane** w **Firefoksie** (Ola, zrzuty belki z E2E `t75-noktowizor-broni` i `t75-noktowizja`):
+  rządek stoi pod SP · RUCH · EMP, aktywna noktowizja / termowizja podświetlona, w „Akcjach” wzroku
+  nie ma. Na dev (Chromium, MG) figura bez noktowizora — rządka słusznie brak.
+- Testy: `shared` 3425 (−1: test kręcenia w kółko), klient 555, serwer (testy wzroku) 37; E2E obu
+  speców `t75` zielone (9/9). `tsc` w `shared` — dalej tylko 2 stare błędy w `clinic.test.ts`.
+- **Następne:** wdrożenie etapów 66h–75 z rządkiem „Wzrok” (sprawdź `git log` na VPS) albo 66h3.
+
 ### Sesja 29.11 (czternasta) — noktowizor broni daje też termowizję (zlecenie MG)
 
 **Zrobione (bez migracji; niewdrożone).** Zlecenie MG: CP RED łączy noktowizję i termowizję

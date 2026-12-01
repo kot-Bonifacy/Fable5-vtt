@@ -74,6 +74,7 @@ import type { Character, Scene, Token } from '../generated/prisma/client.js';
 import {
   isSheetLightShape,
   readSheetFearedTokens,
+  readSheetSenses,
   sheetFromQuickStats,
   sheetQuickStats,
   writeSheetQuickStats,
@@ -1875,6 +1876,7 @@ export async function turnTokenToward(
     data: { facing },
   });
   await emitTokenUpsert(deps, campaignId, scene, updated);
+  if (!updated.hidden) await emitSightAfterTurn(deps, campaignId, scene, updated);
 }
 
 /**
@@ -1896,6 +1898,30 @@ export async function requireTokenControl(
     : null;
   const controls = token.ownerId === user.id || character?.ownerId === user.id;
   if (!controls) throw new RealtimeError('FORBIDDEN');
+}
+
+/**
+ * Noktowizja i termowizja patrzą w stożku wzdłuż grotu (01.12.2026): obrót
+ * figury, która ma włączony któryś z tych trybów, zmienia, co widzi jej
+ * prowadzący — pole widzenia i sygnatury ciepła (te idą za listą figur).
+ * Zwykły wzrok jest dookolny, więc obrót innych figur niczego nie rusza.
+ */
+async function emitSightAfterTurn(
+  deps: RealtimeDeps,
+  campaignId: string,
+  scene: Scene,
+  token: Pick<Token, 'characterId'>,
+): Promise<void> {
+  if (!scene.active || !usesDarkness(scene) || !token.characterId) return;
+  const character = await deps.ctx.prisma.character.findUnique({
+    where: { id: token.characterId },
+    select: { data: true },
+  });
+  if (!character) return;
+  const senses = readSheetSenses(character);
+  if (!senses.night && !senses.thermal) return;
+  await emitVisionToPlayers(deps, campaignId, scene);
+  await emitSceneTokensToPlayers(deps, campaignId, scene);
 }
 
 /**
@@ -1933,6 +1959,8 @@ export const tokenFacingEvent = defineEvent<TokenFacingPayload, TokenView>({
     if (updated.hidden && scene.active) {
       await emitSceneTokensToPlayers(deps, campaignId, scene);
       await emitVisionToPlayers(deps, campaignId, scene);
+    } else {
+      await emitSightAfterTurn(deps, campaignId, scene, updated);
     }
     return toTokenView(updated, true);
   },

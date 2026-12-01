@@ -89,6 +89,7 @@ import {
   metresPerPixel,
   NET_ACCESS_RANGE_M,
   NIGHT_SIGHT_RANGE_M,
+  SENSE_CONE_DEG,
   pickSceneHandle,
   pickSceneObject,
   dragSceneShape,
@@ -5846,7 +5847,7 @@ export class MapRenderer {
       this.viewerId !== null &&
       this.visionActive &&
       this.lastLightMask !== null;
-    const rings: { x: number; y: number; r: number }[] = [];
+    const rings: { x: number; y: number; r: number; facing: number }[] = [];
     if (show && scene) {
       const perMetre = scene.grid.sizePx / (scene.metersPerSquare || 2);
       for (const node of this.tokenNodes.values()) {
@@ -5859,6 +5860,8 @@ export class MapRenderer {
           x: Math.round(node.x + extent / 2),
           y: Math.round(node.y + extent / 2),
           r: Math.round(metres * perMetre),
+          // Noktowizja patrzy w stożku wzdłuż grotu (01.12) — jak na serwerze.
+          facing: token.facing ?? 0,
         });
       }
     }
@@ -5873,15 +5876,32 @@ export class MapRenderer {
       if (polygon.length >= 3) this.nightRangeMask.poly(polygon).fill(0xffffff);
     }
     const dash = Math.max(4, scene.grid.sizePx * NIGHT_RANGE_DASH_SQUARES);
+    const half = (SENSE_CONE_DEG * Math.PI) / 360;
     for (const ring of rings) {
       if (ring.r <= 0) continue;
-      const count = Math.max(12, Math.round((Math.PI * ring.r) / dash));
-      const step = (Math.PI * 2) / count;
+      // Grot 0 to góra; kąt Pixi liczy się od osi +x z y w dół.
+      const centre = (ring.facing * Math.PI) / 180 - Math.PI / 2;
+      const start = centre - half;
+      const count = Math.max(3, Math.round((half * ring.r) / dash));
+      const step = (2 * half) / count;
       for (let i = 0; i < count; i++) {
-        const from = i * step;
+        const from = start + i * step;
         this.nightRange
           .moveTo(ring.x + ring.r * Math.cos(from), ring.y + ring.r * Math.sin(from))
           .arc(ring.x, ring.y, ring.r, from, from + step / 2);
+      }
+      // Boki stożka, tą samą kreską co łuk.
+      const sideDashes = Math.max(2, Math.round(ring.r / (2 * dash)));
+      for (const edge of [start, centre + half]) {
+        const cos = Math.cos(edge);
+        const sin = Math.sin(edge);
+        for (let i = 0; i < sideDashes; i++) {
+          const a = (i / sideDashes) * ring.r;
+          const b = a + ring.r / sideDashes / 2;
+          this.nightRange
+            .moveTo(ring.x + a * cos, ring.y + a * sin)
+            .lineTo(ring.x + b * cos, ring.y + b * sin);
+        }
       }
     }
     this.nightRange.stroke({

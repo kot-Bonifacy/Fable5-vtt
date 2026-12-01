@@ -255,7 +255,9 @@ describe('termowizja na mapie (etap 75b)', () => {
       'wall:create',
     );
 
+    // Termowizja patrzy w stożku wzdłuż grotu (01.12) — na wschód, na cele.
     ownerTokenId = await figure('Sowa', 0, 400, { ownerId, characterId });
+    await emitAck(gm, 'token:update', { tokenId: ownerTokenId, patch: { facing: 90 } });
     await figure('Kolega', 0, 600, { ownerId: mateId });
     await figure('Blisko', 700, 400);
     await figure('Daleko', 1200, 400);
@@ -289,6 +291,22 @@ describe('termowizja na mapie (etap 75b)', () => {
     expect(thermal.heat.map((entry) => entry.tokenId)).not.toContain(ownerTokenId);
     expect(thermal.heat.map((entry) => entry.tokenId)).not.toContain(ids.get('Kolega'));
     expect(thermal.blips).toHaveLength(3);
+  });
+
+  it('01.12.2026: termowizja patrzy w stożku 45° wzdłuż grotu — obrót sam przysyła nowe plamy', async () => {
+    const turned = new Promise<ThermalSyncBroadcast>((resolve) =>
+      owner.once('thermal:sync', resolve),
+    );
+    data(
+      await emitAck(owner, 'token:facing', { tokenId: ownerTokenId, facing: 270 }),
+      'token:facing',
+    );
+    expect((await turned).blips).toEqual([]);
+    data(
+      await emitAck(owner, 'token:facing', { tokenId: ownerTokenId, facing: 90 }),
+      'token:facing',
+    );
+    expect(blipAt((await roundTrip(owner)).thermal!, 700, 400)).toBeDefined();
   });
 
   it('bez sygnatury: za ścianą, ukryta przez MG, kamera i „zimna” ręką MG', async () => {
@@ -526,7 +544,8 @@ describe('gorące ślady: strzał i wrak (etap 75c)', () => {
     const create = async (payload: object) =>
       data(await emitAck<TokenView>(gm, 'token:create', { sceneId, ...payload }), 'token:create')
         .id;
-    await create({ name: 'Sowa 2', x: 0, y: 400, ownerId, characterId: eyes.id });
+    const watcherId = await create({ name: 'Sowa 2', x: 0, y: 400, ownerId, characterId: eyes.id });
+    await emitAck(gm, 'token:update', { tokenId: watcherId, patch: { facing: 90 } });
     shooterId = await create({ name: 'Strzelec', ...SHOOTER, characterId: npcId });
     droneId = await create({ name: 'Dron', ...DRONE, glyph: 'drone', hp: { current: 1, max: 1 } });
 

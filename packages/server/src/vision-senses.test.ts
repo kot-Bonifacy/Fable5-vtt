@@ -265,6 +265,8 @@ describe('noktowizja na mapie (etap 75a)', () => {
       }),
       'token:create',
     ).id;
+    // Noktowizja i termowizja patrzą w stożku wzdłuż grotu (01.12) — na cele.
+    await emitAck(gm, 'token:update', { tokenId: ownerTokenId, patch: { facing: 90 } });
     await emitAck(gm, 'token:create', { sceneId, name: 'Kolega', x: 0, y: 600, ownerId: mateId });
     await emitAck(gm, 'token:create', { sceneId, name: 'Blisko', x: 750, y: 400 });
     await emitAck(gm, 'token:create', { sceneId, name: 'Daleko', x: 1250, y: 400 });
@@ -281,6 +283,28 @@ describe('noktowizja na mapie (etap 75a)', () => {
     const own = sync.tokens.find((token) => token.id === ownerTokenId);
     // Tryb noktowizji (29.11.2026, MG): bez termowizji — tryby są rozłączne.
     expect(own?.senses).toEqual({ night: true, thermal: false });
+  });
+
+  it('01.12.2026: noktowizja patrzy w stożku 45° wzdłuż grotu — obrót sam przysyła nowy widok', async () => {
+    // Sowa odwraca się plecami do „Bliska” — zwykły wzrok jest dookolny, noktowizja nie.
+    const turned = new Promise<unknown>((resolve) => owner.once('vision:sync', resolve));
+    data(
+      await emitAck(owner, 'token:facing', { tokenId: ownerTokenId, facing: 270 }),
+      'token:facing',
+    );
+    await turned;
+    expect(names(await roundTrip(owner))).not.toContain('Blisko');
+    // Ćwierć obrotu w bok też wystarcza: stożek ma 45°, nie 180°.
+    data(
+      await emitAck(owner, 'token:facing', { tokenId: ownerTokenId, facing: 0 }),
+      'token:facing',
+    );
+    expect(names(await roundTrip(owner))).not.toContain('Blisko');
+    data(
+      await emitAck(owner, 'token:facing', { tokenId: ownerTokenId, facing: 90 }),
+      'token:facing',
+    );
+    expect(names(await roundTrip(owner))).toContain('Blisko');
   });
 
   it('kolega bez cyberoka nie widzi ani figury, ani kratek, ani zmysłów Sowy', async () => {
@@ -303,6 +327,8 @@ describe('noktowizja na mapie (etap 75a)', () => {
     // Ruch Sowy o krok w tę i z powrotem dopisuje wzrok do obu pamięci.
     await emitAck(gm, 'token:move', { tokenId: ownerTokenId, x: 0, y: 300 });
     await emitAck(gm, 'token:move', { tokenId: ownerTokenId, x: 0, y: 400 });
+    // Krok w dół obrócił Sowę na południe — z powrotem na cele.
+    await emitAck(gm, 'token:update', { tokenId: ownerTokenId, patch: { facing: 90 } });
     const own = (await roundTrip(owner)).exploration;
     expect(remembers(own, { x: 800, y: 450 })).toBe(true);
     // MG dostaje pamięć drużyny.
