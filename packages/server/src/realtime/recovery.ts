@@ -809,6 +809,8 @@ async function applyDose(
     return {
       healed: 0,
       note: 'Cel jest Śmiertelnie Ranny — Turbo uzdrawiacz na niego nie działa.',
+      // Zmarnowana fiolka to ostrzeżenie, jak Stym przy −4 — nie zielony sukces.
+      tone: 'warn',
     };
   }
   const gain = data.stats.body + data.stats.will;

@@ -614,6 +614,64 @@ describe('naturalne leczenie i farmaceutyki', () => {
     });
   });
 
+  it('Turbo uzdrawiacz na Śmiertelnie Rannego: bez leczenia, karta ostrzega, doba nie przepada', async () => {
+    // Dzień świata, żeby dawka z poprzedniego testu nie zasłoniła odmowy limitem.
+    await emitAck(gm, 'time:set', { step: 'day' });
+    const medic = await sheetOf(medicId);
+    const turboRow = {
+      id: 'turbo-mortal-row',
+      name: 'Turbo uzdrawiacz',
+      notes: '',
+      qty: 2,
+      consumable: 'pharma.turbo-uzdrawiacz',
+    };
+    await emitAck(gm, 'character:update', {
+      characterId: medicId,
+      patch: { data: { gear: [...medic.gear, turboRow] } },
+    });
+    await emitAck(gm, 'character:update', {
+      characterId: patientId,
+      patch: { data: { hpCurrent: 0 } },
+    });
+    const card = waitFor<ChatMessageBroadcast>(gm, 'chat:message');
+    const mortal = data(
+      await emitAck<{ healed: number; qtyLeft: number }>(gm, 'character:use-dose', {
+        characterId: medicId,
+        gearRowId: turboRow.id,
+        targetTokenId: patientTokenId,
+      }),
+      'character:use-dose',
+    );
+    expect(mortal).toMatchObject({ healed: 0, qtyLeft: 1 });
+    const entry = (await card).message.recovery;
+    // Do 01.12.2026 zmarnowana fiolka szła na czat zielonym sukcesem.
+    expect(entry?.tone).toBe('warn');
+    expect(entry?.note).toContain('Śmiertelnie Ranny');
+
+    // Dawka bez skutku nie zjada limitu doby: ta sama doba, cel już żywy — leczy.
+    await emitAck(gm, 'character:update', {
+      characterId: patientId,
+      patch: { data: { hpCurrent: 5 } },
+    });
+    const healed = data(
+      await emitAck<{ healed: number }>(gm, 'character:use-dose', {
+        characterId: medicId,
+        gearRowId: turboRow.id,
+        targetTokenId: patientTokenId,
+      }),
+      'character:use-dose',
+    );
+    expect(healed.healed).toBe(13);
+    await emitAck(gm, 'character:update', {
+      characterId: medicId,
+      patch: { data: { gear: medic.gear } },
+    });
+    await emitAck(gm, 'character:update', {
+      characterId: patientId,
+      patch: { data: { hpCurrent: 18 } },
+    });
+  });
+
   it('dawka podana sobie też schodzi z ekwipunku (błąd z oględzin 03.09)', async () => {
     const before = (await sheetOf(medicId)).gear.find((e) => e.consumable === 'pharma.antybiotyk')!;
     const card = waitFor<ChatMessageBroadcast>(gm, 'chat:message');
