@@ -583,6 +583,15 @@
   margin: 0.2rem 0;
 }
 
+.trade-shelf-filters .weapon-type-filter {
+  margin: 0.15rem 0;
+}
+
+/* Filtry nad półką nie mogą zgnieść siatki do zera (oględziny 01.12). */
+.exchange-window--pane .trade-shelf-filters ~ .item-grid-wrap {
+  min-height: 9rem;
+}
+
 .trade-column-title {
   display: flex;
   align-items: baseline;

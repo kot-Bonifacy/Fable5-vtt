@@ -35,7 +35,7 @@ export function ItemIcon({ icon, title }: { icon: CpredItemIcon | null; title?: 
 }
 
 /** Typy broni z magazynu jako `Map` — kształt, którego chce `resolveWeapon`. */
-function useTypeRegistry() {
+export function useTypeRegistry() {
   const weaponTypeById = useCompendiumStore((s) => s.weaponTypeById);
   return useMemo(
     () => ({ weaponTypeById: new Map(Object.entries(weaponTypeById)) }),

@@ -1,5 +1,28 @@
 # Dziennik sesji — archiwum
 
+### Sesja 29.11 (czternasta) — noktowizor broni daje też termowizję (zlecenie MG)
+
+**Zrobione (bez migracji; niewdrożone).** Zlecenie MG: CP RED łączy noktowizję i termowizję
+w jedną mechanikę, więc wszystko, co ma noktowizję, ma dostać oba tryby. Umowa na górze `atak`.
+
+- **Decyzje MG z pytań:** celownik noktowizyjny (wbudowany i dołożony) na broni w rękach
+  odblokowuje na kaflu „Wzrok” też termowizję, która tak samo zeruje kary za ciemność i dym przy
+  strzale z tej broni; **lornetka** (wzmacniacz obrazu w opisie) zostaje bez mechaniki.
+  Cyberoko „Widzenie w ciemności/podczerwieni/UV” dawało oba tryby już wcześniej.
+- **`shared`:** `cpredVisionModesAvailable` — termowizja z chromu albo noktowizora broni;
+  `cpredSeesThroughObscurement` — noktowizor zeruje w obu trybach; opis dodatku z
+  `ignoresObscurement` mówi o obu trybach.
+- **Serwer:** `vision:mode` zapala `nightSightOn` w noktowizji i termowizji, `weapon:draw` zapala ją
+  w trybie innym niż zwykły.
+- **Oglądane** w **Firefoksie** (Ola, E2E `t75-noktowizor-broni`): z Midnight Defenderem
+  w rękach kafel przechodzi zwykłe → noktowizja → termowizja (Szerszeń znika, zostaje plama
+  ciepła) → zwykłe.
+- Testy: `shared` 3426, serwer 1990, klient 555 (przypadki zmienione i dopisane w istniejących
+  testach); E2E obu speców `t75` zielone (9/9). `tsc` w `shared` zgłasza 2 stare błędy
+  w `clinic.test.ts` (były przed tą sesją).
+- **Następne:** wdrożenie etapów 66h–75 z kaflem „Wzrok” (sprawdź `git log` na VPS) albo 66h3.
+
+
 ### Sesja 29.11 (trzynasta) — kafel „Wzrok”: zwykłe / noktowizja / termowizja (zlecenie MG)
 
 **Zrobione (bez migracji; niewdrożone).** Zlecenie MG: przełączanie między termowizją,

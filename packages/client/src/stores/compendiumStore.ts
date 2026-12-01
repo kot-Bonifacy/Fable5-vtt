@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 import type {
   CatalogShopping,
+  CpredCatalogSort,
+  CpredSortDirection,
+  CpredWeaponTraitFilter,
   CompendiumCategory,
   CompendiumEntry,
   CpredShopRoleTools,
@@ -12,6 +15,7 @@ import type {
 import {
   COMPENDIUM_CATEGORIES,
   COMPENDIUM_CATEGORY_LABELS,
+  CPRED_NO_WEAPON_TRAITS,
   SHOP_TIER_MIN,
   cpredIsChemEntry,
   searchCompendium,
@@ -75,6 +79,11 @@ interface CompendiumStoreState {
   /** Browse state of the side panel; null = every shelf at once (31.10). */
   category: CompendiumShelf | null;
   query: string;
+  /** Cechy broni zaznaczone nad listą (01.12.2026). */
+  weaponTraits: CpredWeaponTraitFilter;
+  /** Kolejność listy (01.12.2026); `default` — typami broni, reszta jak z serwera. */
+  sort: CpredCatalogSort;
+  sortDirection: CpredSortDirection;
   /** Entry whose card is open; null shows the list. */
   selectedId: string | null;
   /** Entry being edited by the GM; 'new' opens an empty editor. */
@@ -88,6 +97,8 @@ interface CompendiumStoreState {
   applyDelete: (id: string) => void;
   setCategory: (category: CompendiumShelf | null) => void;
   setQuery: (query: string) => void;
+  setWeaponTraits: (filter: CpredWeaponTraitFilter) => void;
+  setSort: (sort: CpredCatalogSort, direction: CpredSortDirection) => void;
   select: (id: string | null) => void;
   edit: (id: string | null) => void;
 }
@@ -113,6 +124,9 @@ export const useCompendiumStore = create<CompendiumStoreState>((set) => ({
   roleTools: {},
   category: 'weapon',
   query: '',
+  weaponTraits: CPRED_NO_WEAPON_TRAITS,
+  sort: 'default',
+  sortDirection: 'asc',
   selectedId: null,
   editing: null,
 
@@ -165,6 +179,8 @@ export const useCompendiumStore = create<CompendiumStoreState>((set) => ({
 
   setCategory: (category) => set({ category, selectedId: null }),
   setQuery: (query) => set({ query }),
+  setWeaponTraits: (weaponTraits) => set({ weaponTraits }),
+  setSort: (sort, sortDirection) => set({ sort, sortDirection }),
   select: (selectedId) => set({ selectedId }),
   edit: (editing) => set({ editing }),
 }));

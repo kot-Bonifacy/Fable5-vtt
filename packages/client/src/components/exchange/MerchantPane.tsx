@@ -29,6 +29,7 @@ import { ItemGrid, tileGhost, useGridSelection, useItemTile, type GridTile } fro
 import { DragGhost } from './map-drop-item.js';
 import { ItemInfoPopover } from './ItemInfoPopover.js';
 import { formatEd, itemKey } from './items.js';
+import { useShelfFilters } from './ShelfFilters.js';
 
 /**
  * Tryb `merchant` okna „Wymiana” (etap 46a, wzór: *Merchant* z Item Piles).
@@ -50,9 +51,6 @@ type DragSource = { from: 'inventory' | 'sell' | 'shelf' | 'basket'; keys: strin
 
 /** Najwięcej kopii z wiersza „∞” w jednym koszyku — tyle przyjmie serwer. */
 const BUY_QTY_MAX = 999;
-
-/** Od ilu wierszy półki okno pokazuje szukajkę. */
-const SHELF_SEARCH_FROM = 24;
 
 function maxBuy(row: MerchantShelfRowView): number {
   return row.infinite ? BUY_QTY_MAX : row.qty;
@@ -291,10 +289,16 @@ export function MerchantPane({ anchorId, merchantId }: { anchorId: string; merch
     ];
   });
   const needle = shelfQuery.trim().toLocaleLowerCase('pl');
-  const shelfShown =
-    needle === ''
-      ? shelf
-      : shelf.filter((row) => row.name.toLocaleLowerCase('pl').includes(needle));
+  const searched = useMemo(
+    () =>
+      needle === ''
+        ? shelf
+        : shelf.filter((row) => row.name.toLocaleLowerCase('pl').includes(needle)),
+    [shelf, needle],
+  );
+  // Kategorie, cechy i typy broni, sortowanie (01.12.2026) — jak w Kompendium.
+  const shelfFilters = useShelfFilters(searched);
+  const shelfShown = shelfFilters.rows;
   const shelfTiles: GridTile[] = shelfShown.map((row) => {
     const left = row.infinite ? Infinity : row.qty - (basket[itemKey(row)] ?? 0);
     return tile(row, {
@@ -496,7 +500,7 @@ export function MerchantPane({ anchorId, merchantId }: { anchorId: string; merch
                 Asortyment: {cpredAssortmentSummary(view.assortment)}
               </p>
             )}
-            {shelf.length > SHELF_SEARCH_FROM && (
+            {shelf.length > 0 && (
               <input
                 type="search"
                 className="trade-shelf-search"
@@ -506,11 +510,18 @@ export function MerchantPane({ anchorId, merchantId }: { anchorId: string; merch
                 onChange={(e) => setShelfQuery(e.target.value)}
               />
             )}
+            {shelfFilters.bar}
             <ItemGrid
               tiles={shelfTiles}
               selection={shelfSelection}
               label={`Towar: ${view.name}`}
-              emptyText={needle === '' ? 'Półka jest pusta.' : 'Nic nie pasuje do szukanego.'}
+              emptyText={
+                needle !== ''
+                  ? 'Nic nie pasuje do szukanego.'
+                  : shelfFilters.narrowed
+                    ? 'Nic nie pasuje do wybranych filtrów.'
+                    : 'Półka jest pusta.'
+              }
               hint="Dwuklik albo przeciągnięcie wkłada do koszyka · Ctrl/Shift+klik — kilka"
               action={{
                 label: '← Do koszyka',

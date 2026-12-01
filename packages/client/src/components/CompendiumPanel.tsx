@@ -11,6 +11,9 @@ import type {
 import {
   cpredHaggleDiscountAt,
   CPRED_MARTIAL_ARTS_ENTRY_ID,
+  CPRED_NO_WEAPON_TRAITS,
+  cpredEntryStat,
+  cpredSortCatalog,
   cpredIsBareHandsEntry,
   isWeaponEntry,
   NET_DEFENSE_KIND_LABELS,
@@ -101,7 +104,19 @@ import { noteAck, notifyInfo, notifyRefusal } from '../notices.js';
 import { CompendiumEditor } from './CompendiumEditor.js';
 import { EmptyState } from './EmptyState.js';
 import { formatEd } from './exchange/items.js';
-import { ItemIcon, WeaponTypeFilter, filterWeaponsByType, useEntryIcon } from './ItemIcons.js';
+import {
+  ItemIcon,
+  WeaponTypeFilter,
+  filterWeaponsByType,
+  useEntryIcon,
+  useTypeRegistry,
+} from './ItemIcons.js';
+import {
+  CatalogSortBar,
+  WeaponTraitFilter,
+  statLabelOf,
+  useWeaponTraitMatch,
+} from './CatalogFilters.js';
 
 /**
  * Side-panel tab with the item catalogue (stage 13). Everyone browses the same
@@ -151,13 +166,43 @@ export function CompendiumPanel() {
     () => visibleEntries(entriesById, shelf, query, category),
     [entriesById, shelf, query, category],
   );
-  // Broń: filtr typem i kolejność typami (24.09) — reszta kategorii bez zmian.
+  // Broń: filtr typem i kolejność typami (24.09), cechy broni i sortowanie
+  // każdej kategorii (01.12) — cechy zawężają rządek typów, typ zawęża listę.
   const [weaponType, setWeaponType] = useState<string | null>(null);
+  const weaponTraits = useCompendiumStore((s) => s.weaponTraits);
+  const setWeaponTraits = useCompendiumStore((s) => s.setWeaponTraits);
+  const sort = useCompendiumStore((s) => s.sort);
+  const sortDirection = useCompendiumStore((s) => s.sortDirection);
+  const setSort = useCompendiumStore((s) => s.setSort);
+  const matchesTraits = useWeaponTraitMatch();
+  const typeRegistry = useTypeRegistry();
   const foundWeapons = useMemo(() => found.filter(isWeaponEntry), [found]);
-  const entries = useMemo(
-    () => (category === 'weapon' ? filterWeaponsByType(foundWeapons, weaponType) : found),
-    [category, found, foundWeapons, weaponType],
+  const traitWeapons = useMemo(
+    () => foundWeapons.filter((weapon) => matchesTraits(weapon, weaponTraits)),
+    [foundWeapons, matchesTraits, weaponTraits],
   );
+  const statLabel = statLabelOf(category);
+  // „OBR. / OB” po przejściu do kategorii bez tej liczby wraca do domyślnej.
+  const effectiveSort = sort === 'stat' && statLabel === null ? 'default' : sort;
+  const entries = useMemo(() => {
+    const listed: CompendiumEntry[] =
+      category === 'weapon' ? filterWeaponsByType(traitWeapons, weaponType) : found;
+    return cpredSortCatalog(listed, effectiveSort, sortDirection, (entry) => ({
+      name: entry.name,
+      price: entry.category === 'criticalInjury' ? null : entryPrice(entry),
+      tier: entry.category === 'criticalInjury' ? null : shopTierOf(entry, tierContext),
+      stat: cpredEntryStat(entry, typeRegistry),
+    }));
+  }, [
+    category,
+    found,
+    traitWeapons,
+    weaponType,
+    effectiveSort,
+    sortDirection,
+    tierContext,
+    typeRegistry,
+  ]);
   const entryIcon = useEntryIcon();
   const counts = useMemo(
     () => countByCategory(entriesById, shelf, query),
@@ -209,7 +254,22 @@ export function CompendiumPanel() {
       <ShopTierBar isGm={isGm} />
 
       {category === 'weapon' && !selected ? (
-        <WeaponTypeFilter weapons={foundWeapons} value={weaponType} onChange={setWeaponType} />
+        <>
+          <WeaponTraitFilter
+            weapons={foundWeapons}
+            value={weaponTraits}
+            onChange={setWeaponTraits}
+          />
+          <WeaponTypeFilter weapons={traitWeapons} value={weaponType} onChange={setWeaponType} />
+        </>
+      ) : null}
+      {!selected && order.length > 0 ? (
+        <CatalogSortBar
+          sort={effectiveSort}
+          direction={sortDirection}
+          statLabel={statLabel}
+          onChange={setSort}
+        />
       ) : null}
 
       {selected ? (
@@ -223,6 +283,18 @@ export function CompendiumPanel() {
                   szukania na skasowanie frazy — nie na zakładanie niczego. */}
               {order.length === 0 ? (
                 <EmptyState text="Kompendium jest puste — MG wczytuje je z rozdziałów podręcznika (skrypt importu w narzędziach)." />
+              ) : found.length > 0 ? (
+                // Coś jest, tylko cechy albo typ broni to odsiały (01.12).
+                <EmptyState
+                  text="Żadna broń nie ma naraz zaznaczonych cech i typu."
+                  action={{
+                    label: 'Zdejmij filtry broni',
+                    onClick: () => {
+                      setWeaponTraits(CPRED_NO_WEAPON_TRAITS);
+                      setWeaponType(null);
+                    },
+                  }}
+                />
               ) : searching && category && elsewhere[0] ? (
                 <EmptyState
                   text={`Nic nie pasuje do „${query.trim()}” w kategorii „${COMPENDIUM_SHELF_LABELS[category]}”. Znalezione w: ${elsewhere

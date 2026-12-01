@@ -148,7 +148,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (29.11: `shared` 3426, serwer 1990,
+- Liczby testów — w notatce ostatniej sesji niżej (01.12: `shared` 3438, serwer 1990,
   klient 555). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
@@ -179,7 +179,7 @@ a nie do tego pliku.
 | `statysta`  | figura z kartą, `statBlock`, Wartość bojowa, `token:stat` (tylko zmienione grupy), wzorce, pełna karta bez sześciu pól, rany każdej karty na żetonie | 20   | 3       |
 | `karta`     | strony i zakładki, panele, `sheet.css`, walidacja list, usuwanie przedmiotu, „Używane” i „Plecak”, czekanie na autozapis (`characterSaved`) | 13   | 12      |
 | `postac`    | kreator, PD i awanse, koszyk i cofanie awansów, Role i Zdolności, cyborgizacje, chrom zmieniający liczby, ekonomia, Test montażu gracza, pojazdy i Tabor, Tabor jako stan auta (`fleet.ts`), naprawa i montaż Technikiem (`repair-work.ts`), skutki Ulepszania na wierszu (`itemupgrade.ts`), Praca Twórcy (`fabrication.ts`), kriopompa (`cryo.ts`), Lojalność na zamknięciu sesji (`teamloyalty.ts`), zasoby narracyjne Ról (`role-records.ts`: fani, Pogłoski, publikacje, wezwania), pakiet Krawędziarza (`edgerunnerKits`, `kitPicks`), wybór Farmaceutyków (`pharmaPicks`), zamiana Roli MG (`gmSwap`), testy Ról w `52-role` | 69   | 3       |
-| `ekwipunek` | płatne leczenie u lekarza-NPC-a (`clinic.ts`), wiersze wyposażenia, przekazanie, łup (także ciała graczy), handel, sklepy, asortyment handlarza z kompendium, zasięg, amunicja bez dna, egzoszkielet, latarka z ekwipunku, narkotyki i fiolki, siatka okna „Wymiana”, zgoda z góry, odświeżanie po naklejkach, znaczek „w użyciu”, zakup auta z modelu, warsztat (ulepszenia i naprawa auta), auto bokiem i „w garażu”, grafika auta to model i skala miniatur, postać na karcie przekazania, zasięg ręki do figury spoza siatki, targ przy ladzie i raty Fixera (`haggling.ts`), obudowa maszyny (`casing.ts`), pancerz w walce za Akcję (`armorwear.ts`) | 54   | 3       |
+| `ekwipunek` | płatne leczenie u lekarza-NPC-a (`clinic.ts`), wiersze wyposażenia, przekazanie, łup (także ciała graczy), handel, sklepy, asortyment handlarza z kompendium, zasięg, amunicja bez dna, egzoszkielet, latarka z ekwipunku, narkotyki i fiolki, siatka okna „Wymiana”, zgoda z góry, odświeżanie po naklejkach, znaczek „w użyciu”, zakup auta z modelu, warsztat (ulepszenia i naprawa auta), auto bokiem i „w garażu”, grafika auta to model i skala miniatur, postać na karcie przekazania, zasięg ręki do figury spoza siatki, targ przy ladzie i raty Fixera (`haggling.ts`), obudowa maszyny (`casing.ts`), pancerz w walce za Akcję (`armorwear.ts`), filtry i sortowanie Kompendium i półki (`catalogsort.ts`) | 55   | 3       |
 | `czas`      | zegar świata, kalendarz, `statEffects`, leczenie po dobie, dawki i uzależnienia (`chems`), czas pracy z karty rzutu (`roll:clock`), Prowizorka w przemiataniach i czas zabiegu, tydzień w kriośnie, tydzień kalendarza (`gameWeekIndex`) | 23   | 2       |
 | `siec`      | Programy, LOD, demony, piętra architektury, dek jako towar, strefy bronione, kamery (także w ciemności), rozbrajanie, Sieć ze sceny, jedna próba i pamięć sukcesów, strzał z urządzenia, strefa tylko z marszu gracza, widok runu z rundą, strefa rozbrojona w Sieci, okno jednego piętra i ładunek bez szybu, pełny wiersz czatu zamiast skrótu, przejęta figura urządzenia (`operatorOf`, `netDeviceUse`), marsz drona, oczy urządzeń, figury wyciszone (`net-off`), pasek „Oczy i urządzenia”, Sieć ze sceny wg rodzaju, strefy i drzwi w „Instalacjach”, obszar straży od figury, okienko strefy, automat obrony Sieci i hamulec MG, „Włącz / Wyłącz w Sieci” MG i przeszukanie wyłączonego, Maskowanie piętro po piętrze, czerwone ślady bez Maskowania, Programy za wyjściem, rzut Sieci na kubek ze Szczęściem, „Zapomnij” sceny czyści Sieć, wykrycie w Sieci zakłada starcie | 33   | 12      |
 | `boty`      | llama-server, RAG, reindeks, dziennik i baza wiedzy, brama AI  | 10   | 10      |
@@ -192,6 +192,34 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 01.12 — filtry i sortowanie w Kompendium i na półce sklepu (zlecenie MG)
+
+**Zrobione (bez migracji; niewdrożone).** MG: więcej sposobów sortowania przedmiotów w sklepie
+i Kompendium, np. broń jedno- i dwuręczna. Umowa na górze `ekwipunek`.
+
+- **Decyzje MG z pytań:** cechy broni — jedno- / dwuręczna, dystansowa / wręcz, do ukrycia
+  (jakość i ogień automatyczny — nie); sortowanie — domyślnie, nazwa, cena, dostępność, OBR. / OB;
+  półka sklepu dostaje pełny zestaw z Kompendium; inne kategorie (pancerz, cyborgizacje,
+  programy) na razie bez filtrów.
+- **`shared`:** `catalogsort.ts` — `cpredWeaponTraits` (z typu przez `resolveWeapon`),
+  `cpredMatchesWeaponTraits`, `cpredSortCatalog` (brak liczby zawsze na końcu, remis nazwą),
+  `cpredEntryStat` (średnia OBR. z kości, OB pancerza).
+- **Klient:** `CatalogFilters.tsx` — `WeaponTraitFilter` (pigułki z licznikiem „ile zostanie po
+  kliknięciu”), `CatalogSortBar` (pigułki, drugi klik odwraca), `CatalogSortSelect` (lista
+  rozwijana). Kompendium: cechy nad rządkiem typów, „Sortuj” pod nimi, stan w `compendiumStore`
+  (`weaponTraits`, `sort`, `sortDirection`). Półka sklepu (`exchange/ShelfFilters.tsx`):
+  kategorie (od dwóch), cechy broni, typ i sortowanie **listami rozwijanymi** (pigułki zgniatały
+  siatkę do zera — oględziny), szukajka zawsze; siatka ma `min-height` 9rem.
+- **Rozstrzygnięcia bez pytań (do słowa MG):** filtry sklepu żyją w oknie (nie w magazynie) i
+  znikają po zamknięciu; „OBR. / OB” jest tylko w Broni i Pancerzu; wiersz sklepu bez wpisu
+  kompendium odpada przy filtrze cech/typu i idzie na koniec przy sortowaniu liczbą.
+- **Oglądane** w **Firefoksie** (gracz Damian, tymczasowy spec E2E na „Sklepie Piotrówny”,
+  skasowany): Kompendium — „Dwuręczna” + „Cena ↑”, „Wręcz” + „OBR. ↓”; półka — „Broń” +
+  „Jednoręczna” + „Cena od najdroższych”, „Pancerz” + „OB od najmocniejszych”.
+- Testy: `shared` 3438 (+13 `catalogsort.test.ts`), klient 555; E2E `46-wymiana` 55/55.
+- **Następne:** wdrożenie etapów 66h–75 (sprawdź `git log` na VPS) albo 66h3.
+
 
 ### Sesja 29.11 (piętnasta) — „Wzrok” jako własny rządek ikon pod PANCERZ · RUCH · EMP (zlecenie MG)
 
@@ -218,25 +246,3 @@ PANCERZ · RUCH · EMP**. Umowa na górze `atak` zaktualizowana.
 - Testy: `shared` 3425 (−1: test kręcenia w kółko), klient 555, serwer (testy wzroku) 37; E2E obu
   speców `t75` zielone (9/9). `tsc` w `shared` — dalej tylko 2 stare błędy w `clinic.test.ts`.
 - **Następne:** wdrożenie etapów 66h–75 z rządkiem „Wzrok” (sprawdź `git log` na VPS) albo 66h3.
-
-### Sesja 29.11 (czternasta) — noktowizor broni daje też termowizję (zlecenie MG)
-
-**Zrobione (bez migracji; niewdrożone).** Zlecenie MG: CP RED łączy noktowizję i termowizję
-w jedną mechanikę, więc wszystko, co ma noktowizję, ma dostać oba tryby. Umowa na górze `atak`.
-
-- **Decyzje MG z pytań:** celownik noktowizyjny (wbudowany i dołożony) na broni w rękach
-  odblokowuje na kaflu „Wzrok” też termowizję, która tak samo zeruje kary za ciemność i dym przy
-  strzale z tej broni; **lornetka** (wzmacniacz obrazu w opisie) zostaje bez mechaniki.
-  Cyberoko „Widzenie w ciemności/podczerwieni/UV” dawało oba tryby już wcześniej.
-- **`shared`:** `cpredVisionModesAvailable` — termowizja z chromu albo noktowizora broni;
-  `cpredSeesThroughObscurement` — noktowizor zeruje w obu trybach; opis dodatku z
-  `ignoresObscurement` mówi o obu trybach.
-- **Serwer:** `vision:mode` zapala `nightSightOn` w noktowizji i termowizji, `weapon:draw` zapala ją
-  w trybie innym niż zwykły.
-- **Oglądane** w **Firefoksie** (Ola, E2E `t75-noktowizor-broni`): z Midnight Defenderem
-  w rękach kafel przechodzi zwykłe → noktowizja → termowizja (Szerszeń znika, zostaje plama
-  ciepła) → zwykłe.
-- Testy: `shared` 3426, serwer 1990, klient 555 (przypadki zmienione i dopisane w istniejących
-  testach); E2E obu speców `t75` zielone (9/9). `tsc` w `shared` zgłasza 2 stare błędy
-  w `clinic.test.ts` (były przed tą sesją).
-- **Następne:** wdrożenie etapów 66h–75 z kaflem „Wzrok” (sprawdź `git log` na VPS) albo 66h3.

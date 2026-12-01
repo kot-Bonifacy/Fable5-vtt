@@ -68,6 +68,7 @@ export * from './itemupgrade.js';
 export * from './fabrication.js';
 export * from './cryo.js';
 export * from './haggling.js';
+export * from './catalogsort.js';
 export * from './teamloyalty.js';
 export * from './rolefans.js';
 export * from './rolerumours.js';

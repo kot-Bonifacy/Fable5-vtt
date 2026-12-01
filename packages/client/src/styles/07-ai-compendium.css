@@ -945,6 +945,49 @@
   opacity: 0.7;
 }
 
+/* Cechy broni i sortowanie (01.12.2026) — te same pigułki co typy broni. */
+.weapon-type-chip:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.catalog-sort {
+  align-items: center;
+}
+
+.catalog-sort-label {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+}
+
+.catalog-chip-clear {
+  padding-inline: 0.35rem;
+}
+
+.catalog-select-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.6rem;
+  margin: 0.25rem 0;
+}
+
+.catalog-select-row:empty {
+  display: none;
+}
+
+.catalog-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.catalog-select select {
+  min-width: 0;
+  max-width: 13rem;
+  font-size: 0.75rem;
+}
+
 .compendium-card-name .item-icon {
   width: 1.6rem;
   height: 1.6rem;
