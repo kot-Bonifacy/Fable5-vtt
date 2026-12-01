@@ -482,6 +482,11 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* Chrome (01.12.2026, zgłoszenie MG): kafle przewinięte nad górną krawędź
+     siatki były niewidoczne, ale dalej łapały kliknięcia — klik w „Sortuj”
+     zaznaczał ukryty kafel zamiast rozwinąć listę. Własna warstwa kompozycji
+     przycina też trafienia, nie tylko obraz. */
+  will-change: transform;
 }
 
 /* Sklep ma pod kolumnami salon i warsztat (razem ponad 1000 px), więc okno ma
