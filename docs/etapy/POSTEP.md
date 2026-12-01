@@ -148,7 +148,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (01.12: `shared` 3438, serwer 1993,
+- Liczby testów — w notatce ostatniej sesji niżej (01.12: `shared` 3438, serwer 1995,
   klient 555). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
@@ -186,12 +186,30 @@ a nie do tego pliku.
 | `dane`      | `parse-manual.py`, kompendium poza repo, tabele z podręcznika  | 9    | 12      |
 | `kopie`     | `snapshot`, `archive`, paczki ZIP, wczytanie kampanii, „czeka na gracza”, kopie kampanii i cofnięcie, sklep i bot w paczce, zgłoszenie karty gracza, pojazdy w paczce, auta na scenie pościgu, przeszkody poza paczką, pasy i zamiary aut w paczce, ciepło figury we wzorcu i paczce | 24   | 6       |
 | `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 0    | 130     |
-| `testy`     | vitest, migotanie, `tsc --noEmit`, środowisko dev                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | 0    | 167     |
+| `testy`     | vitest, migotanie, `tsc --noEmit`, środowisko dev                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | 0    | 168     |
 
 
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 01.12 (trzecia) — zaległości: testy E2E, migotanie kamer, stare kopie z kurtką
+
+**Zrobione (bez migracji; niewdrożone).** MG: „zrób kilka zaległości”. Pięć zamkniętych, opisy
+napraw w `archiwum/zamkniete-zaleglosci.md` (sekcja z 01.12).
+
+- **`net-cameras.test.ts`:** Kontrola ze skryptu kości zamiast ponawiania do skutku.
+- **`t71-nomada` / `t71-solo` / `t71-technik`:** `calledTest` (`fixtures/role.ts`) bez okna
+  „Weź kubek”, czeka na `PT N` na kubku — 32/32.
+- **`t9a-izolacja`:** eksport czytany jako ZIP (`readPackageBuffer` w `fixtures/archive.ts`),
+  tablica „Jak działa VTT” nowego MG zamykana „Zaczynamy” (nowa pułapka na górze `testy`),
+  nagłówek „Pobierz kopię” — 14/14. **`t9a-konta`:** filtr zerwanego gniazda dla każdego
+  aktora — 7/7 (`t2d` 6/6 bez zmian).
+- **Kurtka z kapturem w starych kopiach:** `hoodArchiveCharacters` (`armor-hood.ts`) po imporcie
+  kampanii, cofnięciu do kopii, karty i kart graczy — tylko paczki z `exportedAt` sprzed 24.11.
+- Bez zmian UI — oględzin w przeglądarce nie było (zmiany w testach i imporcie na serwerze).
+- Testy: serwer 1995/1995 (+1 import karty sprzed kaptura).
+- **Następne:** wdrożenie etapów 66h–75 (sprawdź `git log` na VPS) albo 66h3.
 
 ### Sesja 01.12 (druga) — noktowizja i termowizja w stożku 45° wzdłuż grotu (zlecenie MG)
 
@@ -211,31 +229,4 @@ widzenia 360° wokół figury. Umowa na górze `mapa`.
   cofnięty): zielony półmrok i przerywana granica tworzą stożek na północ, reszta hali czarna.
 - Testy: `shared` 3438, serwer 1993 (+2: stożek noktowizji i termowizji z obrotem), E2E obu speców
   `t75` 10/10. Testy wzroku serwera ustawiają obserwatorowi grot na cele (`facing: 90`).
-- **Następne:** wdrożenie etapów 66h–75 (sprawdź `git log` na VPS) albo 66h3.
-
-### Sesja 01.12 — filtry i sortowanie w Kompendium i na półce sklepu (zlecenie MG)
-
-**Zrobione (bez migracji; niewdrożone).** MG: więcej sposobów sortowania przedmiotów w sklepie
-i Kompendium, np. broń jedno- i dwuręczna. Umowa na górze `ekwipunek`.
-
-- **Decyzje MG z pytań:** cechy broni — jedno- / dwuręczna, dystansowa / wręcz, do ukrycia
-  (jakość i ogień automatyczny — nie); sortowanie — domyślnie, nazwa, cena, dostępność, OBR. / OB;
-  półka sklepu dostaje pełny zestaw z Kompendium; inne kategorie (pancerz, cyborgizacje,
-  programy) na razie bez filtrów.
-- **`shared`:** `catalogsort.ts` — `cpredWeaponTraits` (z typu przez `resolveWeapon`),
-  `cpredMatchesWeaponTraits`, `cpredSortCatalog` (brak liczby zawsze na końcu, remis nazwą),
-  `cpredEntryStat` (średnia OBR. z kości, OB pancerza).
-- **Klient:** `CatalogFilters.tsx` — `WeaponTraitFilter` (pigułki z licznikiem „ile zostanie po
-  kliknięciu”), `CatalogSortBar` (pigułki, drugi klik odwraca), `CatalogSortSelect` (lista
-  rozwijana). Kompendium: cechy nad rządkiem typów, „Sortuj” pod nimi, stan w `compendiumStore`
-  (`weaponTraits`, `sort`, `sortDirection`). Półka sklepu (`exchange/ShelfFilters.tsx`):
-  kategorie (od dwóch), cechy broni, typ i sortowanie **listami rozwijanymi** (pigułki zgniatały
-  siatkę do zera — oględziny), szukajka zawsze; siatka ma `min-height` 9rem.
-- **Rozstrzygnięcia bez pytań (do słowa MG):** filtry sklepu żyją w oknie (nie w magazynie) i
-  znikają po zamknięciu; „OBR. / OB” jest tylko w Broni i Pancerzu; wiersz sklepu bez wpisu
-  kompendium odpada przy filtrze cech/typu i idzie na koniec przy sortowaniu liczbą.
-- **Oglądane** w **Firefoksie** (gracz Damian, tymczasowy spec E2E na „Sklepie Piotrówny”,
-  skasowany): Kompendium — „Dwuręczna” + „Cena ↑”, „Wręcz” + „OBR. ↓”; półka — „Broń” +
-  „Jednoręczna” + „Cena od najdroższych”, „Pancerz” + „OB od najmocniejszych”.
-- Testy: `shared` 3438 (+13 `catalogsort.test.ts`), klient 555; E2E `46-wymiana` 55/55.
 - **Następne:** wdrożenie etapów 66h–75 (sprawdź `git log` na VPS) albo 66h3.

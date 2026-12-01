@@ -1,5 +1,32 @@
 # Dziennik sesji — archiwum
 
+### Sesja 01.12 — filtry i sortowanie w Kompendium i na półce sklepu (zlecenie MG)
+
+**Zrobione (bez migracji; niewdrożone).** MG: więcej sposobów sortowania przedmiotów w sklepie
+i Kompendium, np. broń jedno- i dwuręczna. Umowa na górze `ekwipunek`.
+
+- **Decyzje MG z pytań:** cechy broni — jedno- / dwuręczna, dystansowa / wręcz, do ukrycia
+  (jakość i ogień automatyczny — nie); sortowanie — domyślnie, nazwa, cena, dostępność, OBR. / OB;
+  półka sklepu dostaje pełny zestaw z Kompendium; inne kategorie (pancerz, cyborgizacje,
+  programy) na razie bez filtrów.
+- **`shared`:** `catalogsort.ts` — `cpredWeaponTraits` (z typu przez `resolveWeapon`),
+  `cpredMatchesWeaponTraits`, `cpredSortCatalog` (brak liczby zawsze na końcu, remis nazwą),
+  `cpredEntryStat` (średnia OBR. z kości, OB pancerza).
+- **Klient:** `CatalogFilters.tsx` — `WeaponTraitFilter` (pigułki z licznikiem „ile zostanie po
+  kliknięciu”), `CatalogSortBar` (pigułki, drugi klik odwraca), `CatalogSortSelect` (lista
+  rozwijana). Kompendium: cechy nad rządkiem typów, „Sortuj” pod nimi, stan w `compendiumStore`
+  (`weaponTraits`, `sort`, `sortDirection`). Półka sklepu (`exchange/ShelfFilters.tsx`):
+  kategorie (od dwóch), cechy broni, typ i sortowanie **listami rozwijanymi** (pigułki zgniatały
+  siatkę do zera — oględziny), szukajka zawsze; siatka ma `min-height` 9rem.
+- **Rozstrzygnięcia bez pytań (do słowa MG):** filtry sklepu żyją w oknie (nie w magazynie) i
+  znikają po zamknięciu; „OBR. / OB” jest tylko w Broni i Pancerzu; wiersz sklepu bez wpisu
+  kompendium odpada przy filtrze cech/typu i idzie na koniec przy sortowaniu liczbą.
+- **Oglądane** w **Firefoksie** (gracz Damian, tymczasowy spec E2E na „Sklepie Piotrówny”,
+  skasowany): Kompendium — „Dwuręczna” + „Cena ↑”, „Wręcz” + „OBR. ↓”; półka — „Broń” +
+  „Jednoręczna” + „Cena od najdroższych”, „Pancerz” + „OB od najmocniejszych”.
+- Testy: `shared` 3438 (+13 `catalogsort.test.ts`), klient 555; E2E `46-wymiana` 55/55.
+- **Następne:** wdrożenie etapów 66h–75 (sprawdź `git log` na VPS) albo 66h3.
+
 ### Sesja 29.11 (piętnasta) — „Wzrok” jako własny rządek ikon pod PANCERZ · RUCH · EMP (zlecenie MG)
 
 **Zrobione (bez migracji; niewdrożone).** MG: ikony trybów wzroku na liście akcji mylą. Odrzucił

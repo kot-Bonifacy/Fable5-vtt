@@ -34,8 +34,52 @@ export async function hoodHeadAndBodyArmor(
 ): Promise<number> {
   const done = await prisma.serverSetting.findUnique({ where: { key: ARMOR_HOOD_SETTING_KEY } });
   if (done) return 0;
+  const changed = await hoodCharacters(prisma, compendium, {});
+  await prisma.serverSetting.upsert({
+    where: { key: ARMOR_HOOD_SETTING_KEY },
+    create: { key: ARMOR_HOOD_SETTING_KEY, value: new Date().toISOString() },
+    update: {},
+  });
+  if (changed > 0) log.info({ changed }, 'pancerz na głowę i korpus scalony w kurtki z kapturem');
+  return changed;
+}
+
+/** Dzień zasady: paczki wyeksportowane wcześniej niosą stare pary wierszy. */
+export const ARMOR_HOOD_RULE_DATE = '2026-11-24';
+
+/** Czy paczka z „Kopii” powstała przed zasadą kurtki z kapturem (`manifest.exportedAt`). */
+export function archiveBeforeHoodRule(file: unknown): boolean {
+  const manifest = (file as { manifest?: { exportedAt?: unknown } } | null)?.manifest;
+  const exportedAt = manifest?.exportedAt;
+  return typeof exportedAt === 'string' && exportedAt < ARMOR_HOOD_RULE_DATE;
+}
+
+/**
+ * To samo scalenie dla kart, które właśnie weszły z paczki (kopia kampanii,
+ * cofnięcie do kopii, karta, karty graczy). Jednorazowe przejście przy starcie
+ * ich nie widziało, więc stara paczka wnosiłaby pary korpus + „(głowa)”.
+ * **Tylko paczki sprzed 24.11** — w nowszej kurtka bez kaptura to wybór MG.
+ */
+export async function hoodArchiveCharacters(
+  prisma: PrismaClient,
+  compendium: CompendiumRegistry,
+  file: unknown,
+  where: { campaignId: string; ids?: string[] },
+): Promise<number> {
+  if (!archiveBeforeHoodRule(file)) return 0;
+  return hoodCharacters(prisma, compendium, {
+    campaignId: where.campaignId,
+    ...(where.ids ? { id: { in: where.ids } } : {}),
+  });
+}
+
+async function hoodCharacters(
+  prisma: PrismaClient,
+  compendium: CompendiumRegistry,
+  where: { campaignId?: string; id?: { in: string[] } },
+): Promise<number> {
   const candidates = await prisma.character.findMany({
-    where: { data: { contains: '"compendiumId"' } },
+    where: { ...where, data: { contains: '"compendiumId"' } },
     select: { id: true, campaignId: true, data: true },
   });
   const catalogs = new Map<string, Map<string, boolean>>();
@@ -59,12 +103,6 @@ export async function hoodHeadAndBodyArmor(
     await prisma.character.update({ where: { id: row.id }, data: { data: next } });
     changed += 1;
   }
-  await prisma.serverSetting.upsert({
-    where: { key: ARMOR_HOOD_SETTING_KEY },
-    create: { key: ARMOR_HOOD_SETTING_KEY, value: new Date().toISOString() },
-    update: {},
-  });
-  if (changed > 0) log.info({ changed }, 'pancerz na głowę i korpus scalony w kurtki z kapturem');
   return changed;
 }
 

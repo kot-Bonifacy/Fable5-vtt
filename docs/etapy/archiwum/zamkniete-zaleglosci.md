@@ -9,6 +9,61 @@ go czytać.
 albo gdy chcesz sprawdzić, czy pozycja, która wygląda na nową, nie jest wracającą starą.
 Treść wpisów jest niezmieniona — łącznie z datami i odsyłaczami do notatek sesji.
 
+## Zamknięte 2026-12-01, testy E2E i kopie kampanii sprzed kaptura
+
+**28.11.2026 — `net-cameras.test.ts` migocze w pełnej suicie serwera (`NET_HACK_FAILED`).**
+„po Kontroli netrunner widzi przez kamerę…” rzuca Kontrolę bez `VTT_DICE_SCRIPT` i ponawia do 6
+razy, a po nieudanej próbie serwer odmawia kolejnej (`NET_HACK_FAILED`, reguła „jedna próba”) —
+pięć testów pliku pada łańcuchem. Osobno 3/3 zielone; wyszło w sesji 66h2, kod 66h2 tego nie
+dotyka. Do przepisania na skrypt kości (jak `chase-obstacles.test.ts`).
+
+**Naprawa (01.12):** Kontrola idzie ze skryptu kości (`scriptDice([9])`, plik skryptu w `beforeAll`,
+jak `net-scene.test.ts`), pętla ponowień zniknęła. Pełna suita serwera 1995/1995.
+
+**26.11.2026 — `t71-nomada` NOM-01, `t71-solo` SOL-13, `t71-technik` TEC-02 czekają na dialog „Weź kubek”.**
+Commit `60dcc3b6` (wezwanie MG ładuje Test prosto na kubek, bez dialogu) poprawił część specyfikacji,
+ale te trzy dalej klikają `.dialog … „Weź kubek”` i kończą na limicie 120 s. Do przepisania na nowy
+przebieg (kubek od razu z wezwania). Wyszło w szybkiej suicie z sesji etapu 74; kod 74 tego nie dotyka.
+
+**Naprawa (01.12):** wspólny `calledTest` w `fixtures/role.ts` nie klika już okna „Weź kubek” —
+po „Rzuć” czeka, aż `.dice-cup-label` pokaże `PT N`, i potrząsa kubkiem. `t71-nomada`, `t71-solo`
+i `t71-technik` 32/32.
+
+**26.11.2026 — `t9a` „konsola bez nowych błędów” w szybkiej suicie: zerwane gniazdo Firefoksa.**
+MG (Firefox) zgłosił „connection … was interrupted while the page was loading” na `/socket.io/`
+po przeładowaniu w trakcie testu; w osobnym przebiegu `t9a` tej samej sesji zielony w całości.
+Filtr konsoli `t9a` nie zna tego zdania (`t9b` ma `socketDropped`) — dołożyć ten sam filtr.
+
+**Naprawa (01.12):** zgłoszony przebieg to `t9a-konta` (MG w Firefoksie przechodzi na `/gm`
+w trakcie ładowania, `ws://…/socket.io/… was interrupted`). Filtr `serverEndedSocket` działa
+teraz dla każdego aktora, nie tylko „Bartek-Firefox”; `t9a-izolacja` ma filtr bez wymogu `ws://`
+(łapie też long-polling). `t9a-konta` 7/7.
+
+**26.11.2026 — `t9a` 9.7 „eksport kampanii MG-B bez niczego z A” czyta paczkę jak tekst.**
+Test sprawdza `toContain('Ochroniarz Rezydencji')` na treści odpowiedzi eksportu, a od etapu
+kopii (22.10, paczki ZIP) przychodzi ZIP (`manifest.json` + `data.json` w środku) — trzeba go
+rozpakować przed szukaniem. Przez seryjny opis po nim nie biegną 9.2 „dwie sesje naraz”, konsola
+i 9.7 kopia administratora. Stan sprzed sesji 26.11 (druga); tamta sesja poprawiła tylko 9.3
+(`/api/archive/character` daje graczowi 404 od 57c — oczekiwanie testu było nieaktualne).
+
+**Naprawa (01.12):** `readPackageBuffer` w `fixtures/archive.ts` (paczka prosto z `response.body()`),
+test szuka w manifeście i `data.json`. Po drodze wyszły dwie inne przyczyny czerwieni: nowy MG po
+rejestracji dostaje tablicę „Jak działa VTT” (etap 74), która zasłania „Utwórz” — spec zamyka ją
+„Zaczynamy”; nagłówek „Zrzut całej kampanii” w „Kopiach” to dziś „Pobierz kopię” z przyciskiem
+„Pobierz kampanię”. `t9a-izolacja` 14/14.
+
+**24.11.2026 — kurtka z kapturem: kopia kampanii sprzed zasady i oględziny w Firefoksie.**
+(1) Wczytanie kopii kampanii (`archive-campaign.ts`) z kartami sprzed 24.11 zostawia stare pary
+pancerza (korpus + „(głowa)”) — migracja `armor-hood.ts` biegnie raz, przy starcie. Jeśli MG
+wczytuje stare kopie, podpiąć `withHoodedArmor` pod import. (2) Ikonę `armor-hood` oglądano
+tylko w Chromium (Playwright): Firefox MCP nie wystartował (timeout, Firefox MG otwarty).
+
+**Naprawa pkt 1 (01.12):** `hoodArchiveCharacters` (`armor-hood.ts`) scala pary pancerza w kartach,
+które weszły z paczki — kopia kampanii, cofnięcie do kopii (`campaign-rollback.ts`), karta i karty
+graczy (`routes/archive.ts`) — **tylko gdy `manifest.exportedAt` jest sprzed 24.11**; w nowszej
+paczce kurtka bez kaptura to wybór MG. Test `archive.test.ts` („kartę z paczki sprzed 24.11…”).
+Pkt 2 (Firefox) zostaje w `zaleglosci.md`.
+
 ## Zamknięte 2026-11-29, mechanika noktowizji
 
 **29.11.2026 — ciemność nie daje kary do ataku, więc noktowizor działa tylko w dymie.**

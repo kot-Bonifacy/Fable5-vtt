@@ -21,8 +21,15 @@ export interface ArchivePackage<T = Record<string, unknown>> {
 }
 
 export function readPackage<T = Record<string, unknown>>(path: string): Promise<ArchivePackage<T>> {
+  return readPackageBuffer<T>(readFileSync(path));
+}
+
+/** Ta sama paczka prosto z odpowiedzi trasy (`await response.body()`). */
+export function readPackageBuffer<T = Record<string, unknown>>(
+  buffer: Buffer,
+): Promise<ArchivePackage<T>> {
   return new Promise((resolve, reject) => {
-    yauzl.fromBuffer(readFileSync(path), { lazyEntries: true }, (error, zip) => {
+    yauzl.fromBuffer(buffer, { lazyEntries: true }, (error, zip) => {
       if (error) return reject(error);
       const texts = new Map<string, string>();
       const files: string[] = [];

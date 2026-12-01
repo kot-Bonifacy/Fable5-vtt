@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdtempSync, unlinkSync } from 'node:fs';
+import { mkdtempSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -132,7 +132,21 @@ async function roundTrip(socket: ClientSocket): Promise<StateSyncPayload> {
   return sync;
 }
 
+/**
+ * Kości ze skryptu (`VTT_DICE_SCRIPT`, jak w `net-scene.test.ts`) — pusty plik
+ * to los serwera. Kontrola rzucana do skutku migotała w pełnym przebiegu: po
+ * nieudanej próbie serwer odmawia kolejnej (`NET_HACK_FAILED`, „jedna próba”)
+ * i reszta pliku padała łańcuchem (28.11).
+ */
+const DICE = join(mkdtempSync(join(tmpdir(), 'vtt-net-cameras-dice-')), 'dice.txt');
+const previousDiceScript = process.env.VTT_DICE_SCRIPT;
+function scriptDice(faces: number[]): void {
+  writeFileSync(DICE, faces.join(' '));
+}
+
 beforeAll(async () => {
+  process.env.VTT_DICE_SCRIPT = DICE;
+  scriptDice([]);
   execSync('npx prisma migrate deploy', {
     env: { ...process.env, DATABASE_URL: config.databaseUrl },
     stdio: 'pipe',
@@ -177,6 +191,8 @@ beforeAll(async () => {
 }, 60_000);
 
 afterAll(async () => {
+  if (previousDiceScript === undefined) delete process.env.VTT_DICE_SCRIPT;
+  else process.env.VTT_DICE_SCRIPT = previousDiceScript;
   for (const socket of openSockets) socket.disconnect();
   await built.app.close();
   try {
@@ -335,16 +351,12 @@ describe('kamera przejęta w Sieci (20.10)', () => {
   });
 
   it('po Kontroli netrunner widzi przez kamerę to, co w jej stożku — i tylko on', async () => {
-    let result = data(
+    scriptDice([9]);
+    const result = data(
       await emitAck<NetRunAbilityResult>(player, 'netrun:ability', { runId, ability: 'control' }),
       'netrun:ability',
     );
-    for (let attempt = 1; attempt < 6 && !result.success; attempt += 1) {
-      result = data(
-        await emitAck<NetRunAbilityResult>(player, 'netrun:ability', { runId, ability: 'control' }),
-        'netrun:ability',
-      );
-    }
+    scriptDice([]);
     expect(result.success).toBe(true);
 
     const seen = await namesSeenBy(player);

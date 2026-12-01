@@ -407,6 +407,71 @@ describe('import karty', () => {
     expect(data.team).toBeDefined();
   });
 
+  /**
+   * Zasada domowa z 24.11: pancerz na głowę i korpus to jedna kurtka z kapturem.
+   * Przejście przy starcie scala karty w bazie raz — karta z paczki sprzed
+   * zasady wchodziłaby z parą korpus + „(głowa)”. Nowsza paczka zostaje, jak
+   * jest (kurtka bez kaptura to wtedy wybór MG).
+   */
+  it('kartę z paczki sprzed 24.11 scala w kurtkę z kapturem, nowszej nie rusza', async () => {
+    const original = await makeCharacter('Z kapturem');
+    const { campaignId } = await built.prisma.character.findUniqueOrThrow({
+      where: { id: original.id },
+    });
+    await built.prisma.compendiumEntry.upsert({
+      where: { campaignId_slug: { campaignId, slug: 'armor.kurtka-z-kapturem-test' } },
+      create: {
+        campaignId,
+        slug: 'armor.kurtka-z-kapturem-test',
+        category: 'armor',
+        data: JSON.stringify({
+          id: 'armor.kurtka-z-kapturem-test',
+          category: 'armor',
+          name: 'Kurtka z kapturem (test)',
+          description: 'Wymyślona na potrzeby testu.',
+          sp: 11,
+          locations: ['head', 'body'],
+          cost: 50,
+          costCategory: 'costly',
+        }),
+      },
+      update: {},
+    });
+    const file = await download<CharacterArchive>(
+      `/api/archive/character/${original.id}`,
+      gmCookie,
+    );
+    const row = (id: string, location: string, name: string, spCurrent: number) => ({
+      id,
+      name,
+      compendiumId: 'armor.kurtka-z-kapturem-test',
+      notes: '',
+      sp: 11,
+      spCurrent,
+      location,
+    });
+    (file.payload.data as Record<string, unknown>).armor = [
+      row('b', 'body', 'Kurtka z kapturem (test)', 11),
+      row('h', 'head', 'Kurtka z kapturem (test) (głowa)', 9),
+    ];
+    const armorOf = async (id: string) =>
+      (
+        JSON.parse((await built.prisma.character.findUniqueOrThrow({ where: { id } })).data) as {
+          armor: { location: string; spCurrent: number; coversHead?: boolean }[];
+        }
+      ).armor;
+
+    file.manifest.exportedAt = '2026-11-20T12:00:00.000Z';
+    const old = dataOf(await load(asJson(file)));
+    const merged = await armorOf(old.id);
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({ location: 'body', coversHead: true, spCurrent: 9 });
+
+    file.manifest.exportedAt = '2026-11-30T12:00:00.000Z';
+    const fresh = dataOf(await load(asJson(file)));
+    expect((await armorOf(fresh.id)).map((entry) => entry.location)).toEqual(['body', 'head']);
+  });
+
   it('bez właściciela wchodzi jako NPC i mówi o tym zdaniem', async () => {
     const original = await makeCharacter('Bezpański');
     const file = await download<CharacterArchive>(

@@ -1,6 +1,7 @@
 import { readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { request } from '@playwright/test';
+import { readPackageBuffer } from '../../fixtures/archive.ts';
 import { expect, test, type Actor } from '../../fixtures/actors.ts';
 import { createBot, placeStatist, sceneListRow } from '../../fixtures/brama.ts';
 import { query, queryOne } from '../../fixtures/db.ts';
@@ -77,10 +78,8 @@ interface AuthStore {
 const REFUSALS = /status of (400|401|403|404|409|410|429)/;
 /** Gniazdo zerwane przez serwer przy odtworzeniu kopii albo przełączeniu kampanii (Firefox). */
 function socketDropped(text: string): boolean {
-  return (
-    /ws:\/\/\S*\/socket\.io\//.test(text) &&
-    /can’t establish a connection|was interrupted/.test(text)
-  );
+  // Także long-polling (`http://…/socket.io/?EIO=…`) przerwany przeładowaniem strony.
+  return /\/socket\.io\//.test(text) && /can’t establish a connection|was interrupted/.test(text);
 }
 
 async function cookieOf(actor: Actor): Promise<string> {
@@ -263,6 +262,10 @@ test.describe
     await page.locator('#register-repeat').fill(BARTEK_PASSWORD);
     await page.getByRole('button', { name: 'Załóż konto' }).click();
     await expect.poll(async () => (await authOf(bartek))?.status).toBe('authenticated');
+    // Etap 74: nowy MG wchodzi na tablicę „Jak działa VTT”, która zasłania panel.
+    const intro = page.getByRole('region', { name: 'Jak działa VTT' });
+    await intro.getByRole('button', { name: 'Zaczynamy' }).click();
+    await expect(intro).toHaveCount(0);
     await expect(page.getByLabel('Nowa kampania')).toBeVisible();
     // Pusty stół nowego MG: ani kampanii, ani śladu po A.
     expect(((await (await page.request.get('/api/campaigns')).json()) as unknown[]).length).toBe(0);
@@ -776,7 +779,9 @@ test.describe
     const page = bartek.page;
     const response = await page.request.get('/api/archive/campaign');
     expect(response.status()).toBe(200);
-    const text = await response.text();
+    // Od etapu 57a eksport to paczka ZIP — szukamy w jej manifeście i danych, nie w bajtach.
+    const archive = await readPackageBuffer(await response.body());
+    const text = JSON.stringify(archive.manifest) + JSON.stringify(archive.payload);
     expect(
       aSecrets.filter((code) => text.includes(code)),
       'eksport B',
@@ -786,7 +791,8 @@ test.describe
 
     await expect.poll(async () => (await authOf(bartek))?.activeCampaign?.name).toBe(CAMPAIGN_B);
     await page.getByRole('button', { name: 'Kopie', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Zrzut całej kampanii' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pobierz kopię' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Pobierz kampanię' })).toBeVisible();
     await expect(page.getByRole('heading', { name: /Kopie zapasowe/ })).toHaveCount(0);
     // Od etapu 53 kopie całej bazy są trasami administratora — MG dostaje 403.
     expect((await page.request.get('/api/admin/backups')).status()).toBe(403);

@@ -31,7 +31,10 @@ interface AuthStore {
 
 /** Odmowy formularzy i tras (400–429) lądują w konsoli jako nieudany zasób. */
 const FORM_REFUSALS = /status of (400|401|403|404|409|410|429)/;
-/** Firefox, któremu serwer zerwał gniazdo po zmianie hasła — zamierzony koniec sesji (jak `t2d`). */
+/**
+ * Firefox, któremu serwer zerwał gniazdo po zmianie hasła — zamierzony koniec sesji (jak `t2d`) —
+ * albo który przerwał je sam, przechodząc na `/gm` w trakcie ładowania (MG, 26.11).
+ */
 function serverEndedSocket(text: string): boolean {
   return (
     /ws:\/\/\S*\/socket\.io\//.test(text) &&
@@ -365,7 +368,7 @@ test.describe.serial('@szybkie T9a konta MG: rejestracja, hasła, limity', () =>
         actor
           .unexpectedErrors()
           .filter((text) => !FORM_REFUSALS.test(text))
-          .filter((text) => !(actor.name === 'Bartek-Firefox' && serverEndedSocket(text))),
+          .filter((text) => !serverEndedSocket(text)),
         `${actor.name} (${actor.engine})`,
       ).toEqual([]);
     }

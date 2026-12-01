@@ -37,12 +37,6 @@ tak samo figury piesze i dym — zostaje tylko sztywne przesunięcie kadru. Albo
 w `ChaseSetup.tsx`, albo w walce liczyć drogę bez względu na przełącznik — decyzja MG. Wyszło przy
 oględzinach sceny „Zastaw” (miała przełącznik wyłączony).
 
-**28.11.2026 — `net-cameras.test.ts` migocze w pełnej suicie serwera (`NET_HACK_FAILED`).**
-„po Kontroli netrunner widzi przez kamerę…” rzuca Kontrolę bez `VTT_DICE_SCRIPT` i ponawia do 6
-razy, a po nieudanej próbie serwer odmawia kolejnej (`NET_HACK_FAILED`, reguła „jedna próba”) —
-pięć testów pliku pada łańcuchem. Osobno 3/3 zielone; wyszło w sesji 66h2, kod 66h2 tego nie
-dotyka. Do przepisania na skrypt kości (jak `chase-obstacles.test.ts`).
-
 **28.11.2026 — śrut po zasadzie domowej: oględziny w przeglądarce i kompendium na VPS.**
 (1) Karty ataku śrutem (wiersz „PT N · chybiony”, werdykt stożka, „Unik” zamiast „Odskok”)
 i węższego stożka na mapie (30°, 25 m) nie oglądano w przeglądarce — tylko testy jednostkowe
@@ -51,28 +45,9 @@ i serwerowe. Obejrzeć w Firefoksie (Playwright) strzał strzelbą ze śrutem w 
 przy wdrożeniu skopiować na VPS do `vtt-data/private/cpred/compendium/`. Bez tego VPS strzela
 stożkiem 6 m, choć już wąskim i z PT liczonym per cel.
 
-**26.11.2026 — `t71-nomada` NOM-01, `t71-solo` SOL-13, `t71-technik` TEC-02 czekają na dialog „Weź kubek”.**
-Commit `60dcc3b6` (wezwanie MG ładuje Test prosto na kubek, bez dialogu) poprawił część specyfikacji,
-ale te trzy dalej klikają `.dialog … „Weź kubek”` i kończą na limicie 120 s. Do przepisania na nowy
-przebieg (kubek od razu z wezwania). Wyszło w szybkiej suicie z sesji etapu 74; kod 74 tego nie dotyka.
-
-**26.11.2026 — `t9a` „konsola bez nowych błędów” w szybkiej suicie: zerwane gniazdo Firefoksa.**
-MG (Firefox) zgłosił „connection … was interrupted while the page was loading” na `/socket.io/`
-po przeładowaniu w trakcie testu; w osobnym przebiegu `t9a` tej samej sesji zielony w całości.
-Filtr konsoli `t9a` nie zna tego zdania (`t9b` ma `socketDropped`) — dołożyć ten sam filtr.
-
-**26.11.2026 — `t9a` 9.7 „eksport kampanii MG-B bez niczego z A” czyta paczkę jak tekst.**
-Test sprawdza `toContain('Ochroniarz Rezydencji')` na treści odpowiedzi eksportu, a od etapu
-kopii (22.10, paczki ZIP) przychodzi ZIP (`manifest.json` + `data.json` w środku) — trzeba go
-rozpakować przed szukaniem. Przez seryjny opis po nim nie biegną 9.2 „dwie sesje naraz”, konsola
-i 9.7 kopia administratora. Stan sprzed sesji 26.11 (druga); tamta sesja poprawiła tylko 9.3
-(`/api/archive/character` daje graczowi 404 od 57c — oczekiwanie testu było nieaktualne).
-
-**24.11.2026 — kurtka z kapturem: kopia kampanii sprzed zasady i oględziny w Firefoksie.**
-(1) Wczytanie kopii kampanii (`archive-campaign.ts`) z kartami sprzed 24.11 zostawia stare pary
-pancerza (korpus + „(głowa)”) — migracja `armor-hood.ts` biegnie raz, przy starcie. Jeśli MG
-wczytuje stare kopie, podpiąć `withHoodedArmor` pod import. (2) Ikonę `armor-hood` oglądano
+**24.11.2026 — kurtka z kapturem: oględziny ikony w Firefoksie.** Ikonę `armor-hood` oglądano
 tylko w Chromium (Playwright): Firefox MCP nie wystartował (timeout, Firefox MG otwarty).
+Pkt 1 (stare kopie kampanii) zamknięty 01.12 — `archiwum/zamkniete-zaleglosci.md`.
 
 **24.11.2026 — `48-poscig` w pełnym przebiegu: kubek gracza „Inicjatywa +7” zamiast „Wyścig: …”.**
 Cały `pnpm test:e2e packages/e2e/specs/48-poscig` padł trzy razy z rzędu na jednym teście Wyścigu

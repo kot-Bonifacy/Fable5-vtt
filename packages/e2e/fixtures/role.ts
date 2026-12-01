@@ -545,7 +545,8 @@ export function tokenIdOf(name: string): string {
 
 /**
  * Wezwanie MG do Testu (gniazdo MG — wezwanie nie jest przedmiotem testu) i rzut
- * gracza z karty wezwania na czacie: „Rzuć”, „Weź kubek”, gest kubka.
+ * gracza z karty wezwania na czacie: „Rzuć” ładuje Test prosto na kubek (od 26.11,
+ * bez okna „Weź kubek”), potem gest kubka.
  */
 export async function calledTest(
   gm: Socket,
@@ -569,7 +570,7 @@ export async function calledTest(
   scriptDice(faces);
   const since = lastMessageId();
   await call.getByRole('button', { name: 'Rzuć' }).click();
-  await page.locator('.dialog').last().getByRole('button', { name: 'Weź kubek' }).click();
+  await expect(page.locator('.dice-cup-label')).toContainText(`PT ${dv}`);
   await shakeCup(page);
   return rollAfter(since, 'Wezwanie');
 }

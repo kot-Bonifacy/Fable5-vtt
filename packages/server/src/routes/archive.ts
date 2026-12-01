@@ -30,6 +30,7 @@ import {
   type ImportRefusal,
 } from '../archive.js';
 import { importCampaign, newRowId } from '../archive-campaign.js';
+import { hoodArchiveCharacters } from '../armor-hood.js';
 import {
   exportBot,
   exportPlayerCards,
@@ -358,6 +359,7 @@ export function registerArchiveRoutes(
           await dropFiles();
           return refuse(reply, result.code);
         }
+        await hoodArchiveCharacters(ctx.prisma, ctx.compendium, staged.file, { campaignId });
         // Brama AI (44d) zna kampanie z pamięci — nowa musi do niej trafić.
         await ctx.ai.refresh();
         const notes = ['Kampania jest na liście w Panelu MG — nie została otwarta.'];
@@ -391,6 +393,10 @@ export function registerArchiveRoutes(
           gmId: user.id,
         });
         if ('code' in result) return refuse(reply, result.code);
+        await hoodArchiveCharacters(ctx.prisma, ctx.compendium, file, {
+          campaignId,
+          ids: [result.id],
+        });
         const row = await ctx.prisma.character.findUniqueOrThrow({ where: { id: result.id } });
         const view = toCharacterView(row, ctx.cpred);
         await emitCharacterUpsert(deps, campaignId, view);
@@ -413,6 +419,10 @@ export function registerArchiveRoutes(
           gmId: user.id,
         });
         if ('code' in result) return refuse(reply, result.code);
+        await hoodArchiveCharacters(ctx.prisma, ctx.compendium, file, {
+          campaignId,
+          ids: result.ids,
+        });
         for (const id of result.ids) {
           const row = await ctx.prisma.character.findUniqueOrThrow({ where: { id } });
           await emitCharacterUpsert(deps, campaignId, toCharacterView(row, ctx.cpred));
