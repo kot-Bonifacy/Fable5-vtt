@@ -194,6 +194,7 @@ describe('termowizja na mapie (etap 75b)', () => {
   let mate: ClientSocket;
   let sceneId: string;
   let ownerTokenId: string;
+  let characterId: string;
   const ids = new Map<string, string>();
 
   async function figure(name: string, x: number, y: number, extra: object = {}): Promise<string> {
@@ -218,7 +219,7 @@ describe('termowizja na mapie (etap 75b)', () => {
     mate = mateConn.socket;
     await Promise.all([gmConn.firstSync, ownerConn.firstSync, mateConn.firstSync]);
 
-    const characterId = data(
+    characterId = data(
       await emitAck<CharacterView>(gm, 'character:create', { name: 'Sowa', ownerId }),
       'character:create',
     ).id;
@@ -371,6 +372,21 @@ describe('termowizja na mapie (etap 75b)', () => {
     const tokens = (await roundTrip(gm)).tokens;
     expect(tokens.find((token) => token.name === 'Prototyp')?.heat).toBe('cold');
     expect(tokens.find((token) => token.name === 'Daleko')?.heat).toBeNull();
+  });
+
+  it('01.12.2026: zwykły wzrok gasi obwódki ciepła i zieleń noktowizji od razu', async () => {
+    const off = waitFor<ThermalSyncBroadcast>(owner, 'thermal:sync');
+    data(await emitAck(owner, 'vision:mode', { characterId, mode: 'normal' }), 'vision:mode');
+    expect(await off).toMatchObject({ blips: [], heat: [] });
+
+    data(await emitAck(owner, 'vision:mode', { characterId, mode: 'night' }), 'vision:mode');
+    expect((await roundTrip(owner)).vision?.light?.night).toBeDefined();
+    const cleared = waitFor<{ light?: { night?: unknown } | null }>(owner, 'vision:sync');
+    data(await emitAck(owner, 'vision:mode', { characterId, mode: 'normal' }), 'vision:mode');
+    expect((await cleared).light?.night).toBeUndefined();
+    expect((await roundTrip(owner)).vision?.light?.night).toBeUndefined();
+
+    data(await emitAck(owner, 'vision:mode', { characterId, mode: 'thermal' }), 'vision:mode');
   });
 
   it('na jasnej scenie termowizji nie ma, a posiadacz dostaje puste listy', async () => {

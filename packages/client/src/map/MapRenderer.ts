@@ -1525,6 +1525,8 @@ export class MapRenderer {
   /** Rośnie z każdym nowym polem widzenia — klucz granicy noktowizji. */
   private visionStamp = 0;
   private lastLightMask: LightMask | null = null;
+  /** Ile kratek noktowizji ma narysowana zasłona — dla haka E2E. */
+  private unlitNightCells = 0;
   private lastGlows: RenderGlow[] = [];
   private lastLights: LightMarker[] = [];
   /** Wall tool settings; `armed` decides whether a click traces or erases. */
@@ -3619,6 +3621,9 @@ export class MapRenderer {
         ) / 10,
       assetsCached: cache?.size ?? -1,
       tokenNodes: this.tokenNodes.size,
+      thermalRings: this.thermal.ringsDrawn,
+      nightRange: this.nightRange.visible ? 1 : 0,
+      unlitNightCells: this.unlitNightCells,
     };
   }
 
@@ -7786,6 +7791,7 @@ export class MapRenderer {
   private updateUnlitSheet(mask: LightMask | null): void {
     if (!mask || mask.cols <= 0 || mask.rows <= 0) {
       this.unlitSprite.visible = false;
+      this.unlitNightCells = 0;
       return;
     }
     const width = mask.cols * UNLIT_SUPERSAMPLE;
@@ -7821,6 +7827,7 @@ export class MapRenderer {
     // Etap 75: kratki „tylko z noktowizji” (półmrok, którego bez cyberoka by nie było).
     const night = mask.night ? decodeLevelRuns(mask.night, levels.length) : null;
     const image = cellContext.createImageData(mask.cols, mask.rows);
+    this.unlitNightCells = 0;
     for (let i = 0; i < levels.length; i++) {
       const level = levels[i]!;
       // Black throughout (the RGB bytes stay zero); only the opacity differs,
@@ -7829,6 +7836,7 @@ export class MapRenderer {
       image.data[i * 4 + 3] =
         level === LIGHT_BRIGHT ? 0 : level === LIGHT_DIM ? Math.round(DIM_COVER_ALPHA * 255) : 255;
       if (night?.[i] === 1) {
+        this.unlitNightCells++;
         image.data[i * 4] = NIGHT_CELL_RGB[0];
         image.data[i * 4 + 1] = NIGHT_CELL_RGB[1];
         image.data[i * 4 + 2] = NIGHT_CELL_RGB[2];

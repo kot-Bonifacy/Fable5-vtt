@@ -31,6 +31,9 @@ const MARK_RED = 0xe0301f;
 /** Jeden oddech plamy w ms — spokojnie, ma dać się znaleźć, nie straszyć. */
 const PULSE_MS = 1600;
 
+/** Klucz obwódek, którego żaden prawdziwy zestaw nie da (`JSON.stringify` tablicy). */
+const STALE_KEY = 'stale';
+
 interface BlipNode {
   node: Container;
   phase: number;
@@ -50,6 +53,8 @@ export class ThermalLayer {
   private heat: ThermalTokenHeat[] = [];
   private underKey = '';
   private gridPx = 100;
+  /** Ile obwódek ciepła leży teraz na mapie — dla haka E2E. */
+  ringsDrawn = 0;
 
   constructor() {
     this.over.eventMode = 'none';
@@ -136,7 +141,11 @@ export class ThermalLayer {
       this.ghostNodes.delete(id);
     }
     this.heat = [...view.heat];
-    this.underKey = '';
+    // Wymusza przerysowanie obwódek w następnej klatce. Nie pustym kluczem:
+    // pusty znaczy „nic nie narysowane”, a `tick` przy pustym `heat` czyści
+    // tylko wtedy, gdy klucz pusty nie jest — obwódki zostawały po wyłączeniu
+    // termowizji (01.12.2026).
+    this.underKey = STALE_KEY;
   }
 
   /**
@@ -164,6 +173,7 @@ export class ThermalLayer {
       if (this.underKey !== '') {
         this.under.clear();
         this.underKey = '';
+        this.ringsDrawn = 0;
       }
       return;
     }
@@ -176,6 +186,7 @@ export class ThermalLayer {
     if (key === this.underKey) return;
     this.underKey = key;
     this.under.clear();
+    this.ringsDrawn = rings.length;
     for (const ring of rings) {
       const palette = ring.hot ? PALETTE.hot : PALETTE.warm;
       // `r` to zewnętrzna krawędź oprawy figury — obwódka ciepła leży tuż za nią.

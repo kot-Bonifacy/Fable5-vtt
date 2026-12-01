@@ -220,6 +220,85 @@ test.describe.serial('t75 noktowizja i termowizja na mapie @szybkie', () => {
     await expect(marek.page.locator('.detected-bar')).toHaveCount(0);
   });
 
+  test('01.12.2026: zwykły wzrok gasi obwódki ciepła, pierścień i zieleń noktowizji', async () => {
+    const pixi = async () =>
+      ola.page.evaluate(() => window.__vttE2E?.counts().pixi ?? null) as Promise<Record<
+        string,
+        number
+      > | null>;
+    const greenShare = async () => {
+      // Zrzut, nie odczyt WebGL — płótno Pixi nie trzyma bufora po klatce.
+      const png = (await ola.page.locator('canvas').first().screenshot()).toString('base64');
+      return ola.page.evaluate(async (base64) => {
+        const blob = await (await fetch(`data:image/png;base64,${base64}`)).blob();
+        const bitmap = await createImageBitmap(blob);
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        const context = canvas.getContext('2d')!;
+        context.drawImage(bitmap, 0, 0);
+        const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+        let green = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 1]! > data[i]! + 30 && data[i + 1]! > data[i + 2]! + 10) green++;
+        }
+        return green / (data.length / 4);
+      }, png);
+    };
+    // Obcy w świetle lampy tuż przed Iskrą: widziany wprost, więc w termowizji
+    // dostaje obwódkę ciepła (drużyna jej nie ma).
+    const stranger = at(22, 30.4);
+    const strangerId = dataOf<{ id: string }>(
+      await emitAck(await mg.socket(), 'token:create', {
+        sceneId,
+        name: 'Przechodzień 75',
+        ...stranger,
+        disposition: 'neutral',
+      }),
+      'token:create Przechodzień',
+    ).id;
+    const lamp = dataOf<{ id: number }>(
+      await emitAck(await mg.socket(), 'light:create', {
+        sceneId,
+        x: stranger.x + GRID / 2,
+        y: stranger.y + GRID / 2,
+        brightM: 3,
+        dimM: 6,
+      }),
+      'light:create',
+    );
+    await expect.poll(async () => (await pixi())?.thermalRings ?? 0).toBeGreaterThan(0);
+    await ola.page.screenshot({ path: test.info().outputPath('1-termowizja.png') });
+    await sight(ola, 'normal').click();
+    await expect(sight(ola, 'normal')).toHaveAttribute('aria-checked', 'true');
+    await ola.page.waitForTimeout(1000);
+    await ola.page.screenshot({ path: test.info().outputPath('2-zwykle-po-termowizji.png') });
+    expect(await pixi()).toMatchObject({ thermalRings: 0, nightRange: 0, unlitNightCells: 0 });
+    dataOf(await emitAck(await mg.socket(), 'light:delete', { lightId: lamp.id }), 'light:delete');
+    dataOf(
+      await emitAck(await mg.socket(), 'token:delete', { tokenId: strangerId }),
+      'token:delete',
+    );
+    await ola.page.waitForTimeout(500);
+    const base = await greenShare();
+
+    await sight(ola, 'night').click();
+    await expect.poll(async () => (await pixi())?.unlitNightCells ?? 0).toBeGreaterThan(0);
+    await ola.page.waitForTimeout(500);
+    const lit = await greenShare();
+    await ola.page.screenshot({ path: test.info().outputPath('3-noktowizja.png') });
+
+    await sight(ola, 'normal').click();
+    await expect(sight(ola, 'normal')).toHaveAttribute('aria-checked', 'true');
+    await ola.page.waitForTimeout(1000);
+    const after = await greenShare();
+    await ola.page.screenshot({ path: test.info().outputPath('4-zwykle-po-noktowizji.png') });
+    expect(await pixi()).toMatchObject({ thermalRings: 0, nightRange: 0, unlitNightCells: 0 });
+    expect(after).toBeLessThan(base + (lit - base) / 4);
+
+    await sight(ola, 'thermal').click();
+    await expect(sight(ola, 'thermal')).toHaveAttribute('aria-checked', 'true');
+    await expect.poll(() => blipCount(ola)).toBeGreaterThan(0);
+  });
+
   test('przy „Gracze dzielą się widokiem” Kowal dalej nie widzi ani Szerszenia, ani sygnatur', async () => {
     const gm = await mg.socket();
     dataOf(await emitAck(gm, 'scene:party-sight', { sceneId, partySight: true }), 'party-sight');

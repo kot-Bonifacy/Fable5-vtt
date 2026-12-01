@@ -155,5 +155,20 @@ test.describe.serial('t75 noktowizor broni w ręku @szybkie', () => {
     await expect.poll(() => blipCount(ola)).toBe(0);
     await expect.poll(() => seesToken(ola, hornet)).toBe(false);
     await expect(current(ola)).toHaveAttribute('data-mode', 'normal');
+
+    // 01.12.2026: po wyłączeniu na mapie nie zostaje nic z żadnego trybu —
+    // ani obwódki ciepła, ani pierścień i zielone kratki noktowizji.
+    const pixi = async () =>
+      ola.page.evaluate(() => window.__vttE2E?.counts().pixi ?? null) as Promise<Record<
+        string,
+        number
+      > | null>;
+    const cleared = { thermalRings: 0, nightRange: 0, unlitNightCells: 0 };
+    await expect.poll(pixi).toMatchObject(cleared);
+    await sight(ola, 'night').click();
+    await expect.poll(async () => (await pixi())?.unlitNightCells ?? 0).toBeGreaterThan(0);
+    await sight(ola, 'normal').click();
+    await expect(current(ola)).toHaveAttribute('data-mode', 'normal');
+    await expect.poll(pixi).toMatchObject(cleared);
   });
 });
