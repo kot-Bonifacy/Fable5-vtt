@@ -211,8 +211,12 @@ describe('rachunek', () => {
 describe('pole karty `medicalService`', () => {
   it('brak pola znaczy nie, łata przyjmuje tylko tak / nie, odczyt je zachowuje', () => {
     expect(cpredOffersMedicalService(createDefaultCharacterData())).toBe(false);
-    expect(validateCharacterDataPatch({ medicalService: 'tak' }, registry).patch).toEqual({});
-    expect(validateCharacterDataPatch({ medicalService: true }, registry).patch).toEqual({
+    const patchOf = (input: Record<string, unknown>) => {
+      const result = validateCharacterDataPatch(input, registry);
+      return result.ok ? result.patch : null;
+    };
+    expect(patchOf({ medicalService: 'tak' })).toEqual({});
+    expect(patchOf({ medicalService: true })).toEqual({
       medicalService: true,
     });
     const stored = JSON.stringify({ ...createDefaultCharacterData(), medicalService: true });
