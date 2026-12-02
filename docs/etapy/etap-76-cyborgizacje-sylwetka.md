@@ -47,12 +47,12 @@ i `itemicons.ts` z 24.09. Wszystkie ukończone.
 
 ## Decyzje MG (02.12, druga runda) — czipy i Uchwyt podskórny
 
-Zasada domowa, pełny zapis w `decyzje-i-uproszczenia.md` („Gniazda czipów jak w Edgerunners
-Mission Kit…”).
+Pełny zapis w `decyzje-i-uproszczenia.md` („Gniazda czipów wg podręcznika głównego…”).
 
-5. **Gniazda czipów jak w Edgerunners Mission Kit.** Sprzęg neuralny ma **fabrycznie 2 Gniazda
-   czipów**, które nie zabierają jego 5 gniazd modyfikacji. Każde dokupione Gniazdo czipów
-   zajmuje 1 gniazdo Sprzęgu i dodaje 1 miejsce na czip. **Jedno Gniazdo to jeden czip.** Czipy
+5. **Gniazda czipów wg podręcznika głównego.** Wariant z Edgerunners Mission Kit (2 wbudowane
+   Gniazda) MG odrzucił po namyśle: za bardzo łagodzi koszt chromu w Człowieczeństwie. Sprzęg
+   neuralny **nie ma wbudowanych Gniazd czipów**. Każde Gniazdo czipów zajmuje 1 z 5 gniazd
+   Sprzęgu i daje 1 miejsce na czip. **Jedno Gniazdo to jeden czip.** Czipy
    nie zajmują gniazd Sprzęgu.
 6. **Uchwyt podskórny (MG zostawił decyzję mnie):** zajmuje 1 gniazdo **Sprzęgu**, nie wymaga
    cyberręki i stoi w kratce okna „Sprzęg neuralny”.
@@ -74,9 +74,10 @@ Mission Kit…”).
 - **Wszczepy za 0 gniazd** (Standardowa dłoń i stopa, pokrycia, System nasłuchowy) stoją
   w pasku pod kratkami okna jako małe ikony, a nie w kratkach. Inaczej dłoń „zajęłaby” gniazdo,
   którego nie zajmuje.
-- **Okno „Sprzęg neuralny” ma dwa rzędy:** 5 kratek modyfikacji (w nich dokupione Gniazda
+- **Okno „Sprzęg neuralny” ma dwa rzędy:** 5 kratek modyfikacji (w nich Gniazda
   czipów, Kerenzikov, Sandevistan, Złącza interfejsu, Uchwyt podskórny…) oraz rząd **„Gniazda
-  czipów”**: 2 kratki wbudowane (oznaczone „fabryczne”) i po jednej za każde dokupione Gniazdo.
+  czipów”** z jedną kratką za każde zamontowane Gniazdo czipów. Bez Gniazda rząd mówi „brak
+  Gniazd czipów”, a jego „+” montuje Gniazdo.
   Czip siedzi w kratce tego rzędu z ikoną `cw-chip`. „+” na wolnym gnieździe czipu filtruje
   Kompendium do czipów, a „+” na wolnej kratce modyfikacji do opcji Sprzęgu.
 - **Pola czipów na wpisie i wierszu** (parser z kolumny „Wymaga”, MG w edytorze):
@@ -203,15 +204,15 @@ Każdy podetap to jedna sesja.
 - [ ] `cyberwareicons.ts`: `CPRED_CYBERWARE_ICONS`, ikona z pól wpisu (fallback), `icon` na
       wpisie i w edytorze MG (walidacja jak `isCpredWeaponIcon`), loader
       `cyberware-icons.json` na serwerze, publiczna próbka + strażnik `licensing.test.ts`.
-- [ ] Czipy i Uchwyt podskórny (decyzje 5 i 6): `CYBERWARE_NEURAL_BUILTIN_CHIP_SOCKETS = 2`,
+- [ ] Czipy i Uchwyt podskórny (decyzje 5 i 6): `CYBERWARE_NEURAL_BUILTIN_CHIP_SOCKETS = 0`
+      (jedna stała na wypadek zmiany zdania),
       pola `chip`, `chipSockets`, `slotFamily` (wpis, wiersz, edytor MG, parser),
       `slotCost: 1` dla Gniazda czipów w parserze, pojemność czipów w `cyberwareCapacity`
       (wiersz „Gniazda czipów: N / M” w rodzinie Cybersynaps), Uchwyt liczony w Cybersynapsach,
       odmowa `NO_CHIP_SOCKET` w `cyberwareInstallRefusal` i jej komunikat. Uzupełnianie starych
       wierszy z kompendium. Zapis w `decyzje-i-uproszczenia.md` już jest (02.12).
-- [ ] Testy: `shared` (okna, `limb`, odmowa w pudełku, ikony z pól; dwa fabryczne gniazda
-      czipów, trzeci czip bez dokupionego Gniazda → `NO_CHIP_SOCKET`, dokupione Gniazdo zajmuje
-      gniazdo Sprzęgu, Uchwyt bez cyberręki przechodzi, a bez Sprzęgu nie), serwer (montaż
+- [ ] Testy: `shared` (okna, `limb`, odmowa w pudełku, ikony z pól; czip bez Gniazda czipów →
+      `NO_CHIP_SOCKET`, dwa Gniazda mieszczą dwa czipy i zajmują 2 z 5 gniazd Sprzęgu, Uchwyt bez cyberręki przechodzi, a bez Sprzęgu nie), serwer (montaż
       z `bodySlot`, odmowa `NO_SLOTS_HERE`, prośba do Medyka niesie `bodySlot`, stary wiersz
       Gniazda czipów uzupełniony z kompendium).
 
@@ -250,8 +251,8 @@ Każdy podetap to jedna sesja.
       MG montuje Cyberrękę przez „+” w oknie „Prawa cyberręka” → wiersz ma `bodySlot: armRight`,
       okno ma 4 kratki; Pazury przez „+” zajmują kratkę z ikoną; klik → panel z opisem
       (wpis z publicznej próbki kompendium); gracz zmienia miejsce w panelu; „+” przy pełnej ręce
-      → odmowa `NO_SLOTS_HERE`; dwa czipy w fabrycznych gniazdach Sprzęgu, trzeci → odmowa
-      `NO_CHIP_SOCKET`; usunięcie z panelu zwalnia kratkę; wąska karta pokazuje okna bez
+      → odmowa `NO_SLOTS_HERE`; czip bez Gniazda czipów → odmowa `NO_CHIP_SOCKET`, po
+      montażu Gniazda czip wchodzi do jego kratki; usunięcie z panelu zwalnia kratkę; wąska karta pokazuje okna bez
       sylwetki.
 - [ ] Przegląd starych specyfikacji, które klikały tabelę cyborgizacji (`t6a-handel-rozwoj`,
       `t3a-kampania-postacie`, `t71-technik`, `t8a-ekrany`, `t75-noktowizja`): przepięcie na panel
@@ -271,7 +272,7 @@ Każdy podetap to jedna sesja.
 - [ ] „+” w oknie montuje wszczep **w to miejsce** zwykłą drogą montażu (Test, Utrata
       Człowieczeństwa, prośba do Medyka), a serwer odmawia, gdy w tym pudełku brak gniazd.
 - [ ] Ręce i nogi się nie mylą: wszczepu „do ręki” nie da się umieścić w nodze (`limb`).
-- [ ] Sprzęg ma 2 fabryczne Gniazda czipów, dokupione Gniazdo zajmuje 1 z jego 5 gniazd,
+- [ ] Gniazdo czipów zajmuje 1 z 5 gniazd Sprzęgu i mieści jeden czip (bez wbudowanych),
       czip bez wolnego Gniazda jest odmawiany, a Uchwyt podskórny zajmuje gniazdo Sprzęgu i nie
       wymaga cyberręki.
 - [ ] Ikony z game-icons.net z atrybucją, przydział 96 wpisów poza repo, w repo nie ma nazw

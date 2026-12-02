@@ -9,16 +9,18 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
-## Gniazda czipów jak w Edgerunners Mission Kit, Uchwyt podskórny w Sprzęgu (etap 76, 02.12.2026, decyzje MG — zasada domowa)
+## Gniazda czipów wg podręcznika głównego, Uchwyt podskórny w Sprzęgu (etap 76, 02.12.2026, decyzje MG)
 
-Podręcznik główny: Gniazdo czipów to opcja Sprzęgu neuralnego, która zajmuje 1 z jego 5 gniazd
-i mieści jeden czip. Czipy same nie zajmują gniazd Sprzęgu. U nas, na wzór Edgerunners Mission
-Kit:
+Gniazda czipów liczymy **jak w podręczniku głównym**. MG rozważał wariant z Edgerunners Mission
+Kit (Sprzęg z 2 wbudowanymi Gniazdami), ale go odrzucił: to uproszczenie z pudełka startowego,
+osadzone w latach 2070. Darmowe gniazda oszczędzałyby średnio ok. 14 Człowieczeństwa i 4 punkty
+sufitu na postać z czipami, a koszt chromu w Człowieczeństwie jest sednem CP RED.
 
-- **Sprzęg neuralny ma fabrycznie 2 Gniazda czipów**, które nie zabierają żadnego z jego 5 gniazd
-  modyfikacji (`CYBERWARE_NEURAL_BUILTIN_CHIP_SOCKETS`, 76a).
-- **Każde dokupione Gniazdo czipów zajmuje 1 gniazdo Sprzęgu i dodaje 1 miejsce na czip.**
-  W kompendium miało `slotCost: 0` (błąd parsera), a teraz ma 1.
+- **Sprzęg neuralny nie ma wbudowanych Gniazd czipów**
+  (`CYBERWARE_NEURAL_BUILTIN_CHIP_SOCKETS = 0`, 76a). Gdyby MG kiedyś zmienił zdanie, zmienia
+  się jedna stała.
+- **Każde Gniazdo czipów zajmuje 1 z 5 gniazd Sprzęgu i daje 1 miejsce na czip.** W kompendium
+  miało `slotCost: 0` (błąd parsera), a teraz ma 1.
 - **Jedno Gniazdo mieści jeden czip** (Czip Umiejętności, Czip pamięci, Analizator biochemiczny,
   dopalacze, Edytor bólu). Czip bez wolnego Gniazda to odmowa montażu `NO_CHIP_SOCKET`, a czip
   bez Sprzęgu to `MISSING_FOUNDATION`.
