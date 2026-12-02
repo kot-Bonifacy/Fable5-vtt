@@ -9,6 +9,35 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Gniazda czipów jak w Edgerunners Mission Kit, Uchwyt podskórny w Sprzęgu (etap 76, 02.12.2026, decyzje MG — zasada domowa)
+
+Podręcznik główny: Gniazdo czipów to opcja Sprzęgu neuralnego, która zajmuje 1 z jego 5 gniazd
+i mieści jeden czip. Czipy same nie zajmują gniazd Sprzęgu. U nas, na wzór Edgerunners Mission
+Kit:
+
+- **Sprzęg neuralny ma fabrycznie 2 Gniazda czipów**, które nie zabierają żadnego z jego 5 gniazd
+  modyfikacji (`CYBERWARE_NEURAL_BUILTIN_CHIP_SOCKETS`, 76a).
+- **Każde dokupione Gniazdo czipów zajmuje 1 gniazdo Sprzęgu i dodaje 1 miejsce na czip.**
+  W kompendium miało `slotCost: 0` (błąd parsera), a teraz ma 1.
+- **Jedno Gniazdo mieści jeden czip** (Czip Umiejętności, Czip pamięci, Analizator biochemiczny,
+  dopalacze, Edytor bólu). Czip bez wolnego Gniazda to odmowa montażu `NO_CHIP_SOCKET`, a czip
+  bez Sprzęgu to `MISSING_FOUNDATION`.
+
+**Uchwyt podskórny (decyzja Claude’a, MG zostawił do rozstrzygnięcia).** W tabelach stoi wśród
+Cyberkończyn, ale „wymaga sprzęgu neuralnego i zajmuje gniazdo modyfikacji cybersynaps”. Uchwyt
+siedzi w dłoni, także zwykłej, a pracuje przez Sprzęg, więc:
+
+- **zajmuje 1 gniazdo Sprzęgu** i liczy się do pojemności Cybersynaps, a nie Cyberkończyn (dziś
+  karta liczy go w kończynach i bez cyberręki zgłasza „brak cyborgizacji podstawowej”, co jest
+  błędem);
+- **nie wymaga cyberręki** i nie ma miejsca na ręce (`bodySlot` brak). Na sylwetce stoi
+  w kratce okna „Sprzęg neuralny”, a w szczegółach jest opisany jako „Cyberkończyny · zajmuje
+  gniazdo Sprzęgu”;
+- bez Sprzęgu montaż dostaje odmowę `MISSING_FOUNDATION`.
+
+Mechanizm: pole wpisu i wiersza `slotFamily` (rodzina, której gniazda zajmuje wszczep),
+ustawiane przez parser z kolumny „Wymaga”.
+
 ## Zmiana pancerza w walce to dwie Akcje (29.11.2026, zlecenie i decyzje MG — zasada domowa)
 
 Podręcznik nie mówi, ile trwa zakładanie pancerza; w katalogu akcji ma tylko „Przygotuj/upuść

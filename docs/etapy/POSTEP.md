@@ -204,8 +204,9 @@ wszczepy z wizualizacją (wszczep w prawej ręce widać w oknie „Prawa cyberr�
   przydział poza repo; tabela znika do panelu szczegółów), rozstrzygnięcia do słowa MG
   (strefy wnętrze / pod skórą / moda / borg, pole `limb` ręka–noga, `bodySlot` przy montażu
   z odmową `NO_SLOTS_HERE`, pary jako znaczek bez zmiany mechaniki).
-- **Do sprawdzenia przy 76a:** Gniazdo czipów ma w kompendium `slotCost: 0`; Uchwyt podskórny
-  (`cyberlimb` wymagający Sprzęgu).
+- **Druga runda decyzji MG:** Gniazda czipów jak w Edgerunners Mission Kit (Sprzęg ma 2 fabryczne,
+  dokupione zajmuje 1 z 5 gniazd, jeden czip na Gniazdo); Uchwyt podskórny (decyzja Claude’a)
+  zajmuje gniazdo Sprzęgu, bez cyberręki — zasada domowa na górze `decyzje-i-uproszczenia.md`.
 - Oględzin nie było — serwer dev nie działał (sam Vite), obraz zakładki odtworzony z kodu.
 - **Następne:** 76a albo wdrożenie etapów 66h–75.
 
