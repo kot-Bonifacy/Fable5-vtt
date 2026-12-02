@@ -4,6 +4,7 @@ import type {
   CompendiumEntry,
   CpredCharacterData,
   CpredCyberwareRow,
+  CyberwareBodySlot,
   CyberwareEntry,
   CyberwareSurgeon,
   RollBreakdownEntry,
@@ -20,7 +21,6 @@ import {
   CYBERWARE_INSTALL_COST,
   CYBERWARE_INSTALL_DV,
   CYBERWARE_INSTALL_LABELS,
-  CYBERWARE_INSTALL_REFUSAL_MESSAGES,
   CYBERWARE_SURGEON_SKILL_MAX,
   CYBERWARE_TYPE_LABELS,
   HUMANITY_THERAPY_DEFINITIONS,
@@ -29,12 +29,15 @@ import {
   cpredMedicineSkillLevel,
   cyberpsychosisFor,
   cyberwareAllowsSelfInstall,
+  cyberwareFitsBodySlot,
   cyberwareInstallRefusal,
+  cyberwareInstallRefusalMessage,
   cyberwareInstallationFrom,
   cyberwareNeedsSurgeon,
   entryPrice,
   formatEddies,
   humanityMaxWith,
+  isCyberwareBodySlot,
   isHumanityTherapy,
   mergeCharacterData,
   parseCharacterData,
@@ -74,6 +77,22 @@ export function requireCyberwareEntry(deps: RealtimeDeps, entryId: unknown): Cyb
   const entry: CompendiumEntry | undefined = deps.ctx.compendium.entryById.get(entryId);
   if (!entry || entry.category !== 'cyberware') throw new RealtimeError('ENTRY_NOT_FOUND');
   return entry;
+}
+
+/**
+ * Pudełko sylwetki z żądania montażu (etap 76a: „+" w oknie „Prawa cyberręka").
+ * Brak — montaż jak przed 76a. Pudełko, w którym ten wpis nie może siedzieć
+ * (Pazury w nodze, czip w oku), to błąd żądania, a nie zasada s. 111, więc
+ * odmawia się go także MG: wiersz i tak nie stanąłby w tym miejscu.
+ */
+export function requireInstallBodySlot(
+  entry: CyberwareEntry,
+  raw: unknown,
+): CyberwareBodySlot | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  if (!isCyberwareBodySlot(raw)) throw new RealtimeError('BAD_REQUEST');
+  if (!cyberwareFitsBodySlot(entry, raw)) throw new RealtimeError('BODY_SLOT_MISMATCH');
+  return raw;
 }
 
 /** Row ids are short and random, exactly like the ones the sheet editor mints. */
@@ -446,7 +465,8 @@ async function installCyberware(
   // podstawę i zajęte gniazda, a montaż wchodził mimo to. MG idzie dalej — tak
   // samo jak przy blokadach ruchu i progach sklepu — ale karta to zapisuje,
   // żeby „skąd on ma trzecie cyberoko?" miało jutro odpowiedź.
-  const refusal = cyberwareInstallRefusal(data.cyberware, entry);
+  const bodySlot = requireInstallBodySlot(entry, payload.bodySlot);
+  const refusal = cyberwareInstallRefusal(data.cyberware, entry, bodySlot);
   if (refusal && user.role !== ROLE_GM) throw new RealtimeError(refusal);
 
   const surgeon = await resolveSurgeon(deps, campaignId, user, character, entry, payload.surgeon);
@@ -471,6 +491,7 @@ async function installCyberware(
     gesture,
     refusal,
     fromGear,
+    ...(bodySlot ? { bodySlot } : {}),
   });
 }
 
@@ -496,6 +517,8 @@ export async function performInstall(
      * nieudanym Teście montażu, bo „cyborgizacja ulega zniszczeniu” (s. 226).
      */
     fromGear?: boolean;
+    /** Etap 76a: pudełko sylwetki, w które idzie wszczep — zapisane na wierszu. */
+    bodySlot?: CyberwareBodySlot;
   },
 ): Promise<{ messageId: number; failed: boolean }> {
   const { entry, surgeon, bill, gesture, refusal } = input;
@@ -535,6 +558,7 @@ export async function performInstall(
     compendiumId: entry.id,
     ...(entry.install ? { install: entry.install } : {}),
     ...cyberwareInstallationFrom(entry),
+    ...(input.bodySlot ? { bodySlot: input.bodySlot } : {}),
     humanityLoss: loss,
   };
   // The patch carries both halves at once on purpose: `mergeCharacterData`
@@ -567,7 +591,7 @@ export async function performInstall(
       (bill.cost > 0 ? `${formatEddies(bill.cost)} ed · ` : '') +
       // Odmowa, przez którą MG przeszedł, zostaje na karcie — inaczej jedynym
       // śladem po trzecim cyberoku byłaby pamięć stołu.
-      (refusal ? `${CYBERWARE_INSTALL_REFUSAL_MESSAGES[refusal]} (montaż MG) · ` : '') +
+      (refusal ? `${cyberwareInstallRefusalMessage(refusal, input.bodySlot)} (montaż MG) · ` : '') +
       humanityLine(updated),
   };
   const messageId = await postCard(deps, campaignId, user, character, result);

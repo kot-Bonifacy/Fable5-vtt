@@ -546,4 +546,44 @@ describe('prośba o operację u Medyka innego gracza (#41)', () => {
     expect(count(gmSync)).toBe(8);
     expect(count(obcySync)).toBe(0);
   });
+
+  it('etap 76a: prośba z „+” niesie miejsce na ciele, a wszczep ląduje w nim', async () => {
+    // Ręka od MG (bez Testu, za darmo) — prośba idzie o ostrza do niej.
+    expect(
+      (
+        await emitAck(gm, 'character:cyberware', {
+          characterId: kowalId,
+          action: 'install',
+          entryId: 'cyberware.reka-przykladowa',
+          payment: 'none',
+          bodySlot: 'armLeft',
+        })
+      ).ok,
+    ).toBe(true);
+    const ask = (bodySlot: string) =>
+      emitAck<{ messageId: number }>(marek, 'cyberware:request', {
+        patientId: kowalId,
+        surgeonId: iskraId,
+        entryId: 'cyberware.ostrza-przykladowe',
+        payment: 'full',
+        bodySlot,
+      });
+    expect(await ask('legLeft')).toEqual({ ok: false, error: 'BODY_SLOT_MISMATCH' });
+    expect(await ask('armRight')).toEqual({ ok: false, error: 'MISSING_FOUNDATION' });
+
+    const olaCard = waitFor<ChatMessageBroadcast>(ola, 'chat:message');
+    const messageId = data(await ask('armLeft'), 'cyberware:request').messageId;
+    expect((await olaCard).message.surgery?.bodySlot).toBe('armLeft');
+
+    const roll = waitForSurgeryRoll(marek);
+    scriptDice([10, 9]);
+    expect(
+      (await emitAck(ola, 'cyberware:respond', { messageId, action: 'operate', price: 0 })).ok,
+    ).toBe(true);
+    expect((await roll).message.roll?.outcome?.success).toBe(true);
+    const sheet = await sheetOf(gm, kowalId);
+    expect(
+      sheet.cyberware.find((row) => row.compendiumId === 'cyberware.ostrza-przykladowe'),
+    ).toMatchObject({ bodySlot: 'armLeft', limb: 'arm' });
+  });
 });

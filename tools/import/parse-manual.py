@@ -1021,6 +1021,16 @@ CYBERWARE_REQUIRES = re.compile(r"Wymaga\s+(?P<what>[^.,]{3,60})")
 # A chip pushed into a chip socket does not eat the neural link's own slots
 # („Modyfikacja gniazda czipów nie zajmuje gniazd modyfikacji sprzęgu").
 CYBERWARE_CHIP = "Modyfikacja gniazda czipów"
+# Stage 76a (MG's decision of 02.12): the socket itself takes one neural link
+# slot and holds one chip; the chips sit in sockets („Wymaga gniazda czipów").
+CYBERWARE_CHIP_SOCKETS = re.compile(
+    r"instalację\s+(?P<n>jednej|\d+)\s+modyfikacji\s+gniazda\s+czipów", re.IGNORECASE
+)
+CYBERWARE_NEEDS_CHIP_SOCKET = re.compile(r"gniazd\w*\s+czip", re.IGNORECASE)
+# „zajmuje gniazdo modyfikacji cybersynaps" — a limb option living in the link.
+CYBERWARE_NEURAL_SLOT = re.compile(r"zajmuje\s+gniazd\w*\s+modyfikacji\s+cybersynaps", re.IGNORECASE)
+# „Wymaga dwojga cyberoczu i sparowania" — one piece in each eye or leg.
+CYBERWARE_PAIRED = re.compile(r"sparowani|dwojga\s+cyberocz|dwóch\s+cybernóg", re.IGNORECASE)
 
 
 def parse_cyberware(market: str) -> list[dict]:
@@ -1045,6 +1055,10 @@ def parse_cyberware(market: str) -> list[dict]:
         text = clean(market[begin:end])
         page = page_of(market, begin)
         cursor = 0
+        # Stage 76a: the limb table prints the arm and its options first, then
+        # the leg and its own — an option with nothing in „Wymaga" (claws) is
+        # in the block of the last foundation printed above it.
+        limb_block: str | None = None
         for tail in CYBERWARE_TAIL.finditer(text):
             head = text[cursor : tail.start()]
             cursor = tail.end()
@@ -1063,6 +1077,12 @@ def parse_cyberware(market: str) -> list[dict]:
             entry = build_cyberware(family, head, tail, page)
             if not entry:
                 continue
+            if family == "cyberlimb":
+                limb = cyberware_limb(entry, limb_block)
+                if entry.get("foundation"):
+                    limb_block = limb
+                if limb and limb != "any":
+                    entry["limb"] = limb
             # „Zmiantakty" is printed twice — once as fashionware and once as a
             # cyberoptics option, with different Humanity costs. Two rows in the
             # book are two entries here, so the second one takes its family into
@@ -1123,14 +1143,49 @@ def build_cyberware(family: str, head: str, tail: re.Match[str], page: int | Non
         entry["slots"] = int(slots.group("slots"))
     else:
         cost_match = CYBERWARE_SLOT_COST.search(description)
-        if CYBERWARE_CHIP in description or (cost_match and cost_match.group("no")):
+        sockets = CYBERWARE_CHIP_SOCKETS.search(description)
+        if sockets:
+            # The socket's own text says chips do not take link slots; the
+            # socket itself does (stage 76a) — so the default one stays.
+            entry["chipSockets"] = 1 if sockets.group("n") == "jednej" else int(sockets.group("n"))
+        elif CYBERWARE_CHIP in description or (cost_match and cost_match.group("no")):
             entry["slotCost"] = 0
         elif cost_match and cost_match.group("n"):
             entry["slotCost"] = int(cost_match.group("n"))
+        if family != "neuralware" and CYBERWARE_NEURAL_SLOT.search(description):
+            entry["slotFamily"] = "neuralware"
     requires = CYBERWARE_REQUIRES.search(description)
     if requires:
         entry["requires"] = clean(requires.group("what"))
+        if CYBERWARE_NEEDS_CHIP_SOCKET.search(entry["requires"]) and "chipSockets" not in entry:
+            entry["chip"] = True
+        if CYBERWARE_PAIRED.search(requires.group(0) + description[requires.end() : requires.end() + 40]):
+            entry["paired"] = True
     return entry
+
+
+def cyberware_limb(entry: dict, block: str | None) -> str | None:
+    """Stage 76a: arm, leg or either — from „Wymaga", the foundation's own name,
+    or the block of the table the option is printed in."""
+    if entry.get("slotFamily"):
+        return None  # sits in the neural link, not in a limb
+    name = entry["name"].lower()
+    if entry.get("foundation"):
+        if "ręk" in name or "ramię" in name:
+            return "arm"
+        if "nog" in name:
+            return "leg"
+        return None
+    requires = entry.get("requires", "").lower()
+    arm = "cyberręk" in requires
+    leg = "cybernog" in requires or "cybernóg" in requires
+    if arm and leg:
+        return "any"
+    if arm:
+        return "arm"
+    if leg:
+        return "leg"
+    return block
 
 
 # --- critical injuries -------------------------------------------------------

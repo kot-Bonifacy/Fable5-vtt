@@ -14,6 +14,8 @@ import type {
   WeaponQuality,
 } from '@vtt/shared';
 import {
+  CPRED_CYBERWARE_ICONS,
+  CPRED_CYBERWARE_ICON_LABELS,
   CPRED_WEAPON_ICONS,
   CPRED_WEAPON_ICON_LABELS,
   NET_ABILITIES_AVAILABLE,
@@ -53,7 +55,9 @@ import {
   INJURY_CONDITION_MAX_LENGTH,
   CRITICAL_INJURY_TABLES,
   CRITICAL_INJURY_TABLE_LABELS,
+  CYBERWARE_FOUNDATION_TYPES,
   CYBERWARE_INSTALLS,
+  CYBERWARE_LIMB_LABELS,
   CYBERWARE_INSTALL_LABELS,
   CYBERWARE_SLOTS_MAX,
   CYBERWARE_TYPES,
@@ -687,6 +691,100 @@ export function CompendiumEditor() {
                     placeholder="cyberoka"
                     onChange={(event) => patch({ cyberwareRequires: event.target.value })}
                   />
+                </label>
+              </div>
+              {/* Etap 76a: gdzie na sylwetce wszczep stoi i czego potrzebuje. */}
+              <div className="bot-row-inline">
+                {form.cyberwareType === 'cyberlimb' && !form.slotFamily ? (
+                  <label className="bot-field bot-field--inline">
+                    Kończyna
+                    <select
+                      value={form.cyberwareLimb}
+                      title="Do ręki czy do nogi — karta nie wstawi wszczepu do ręki w nogę"
+                      onChange={(event) => patch({ cyberwareLimb: event.target.value })}
+                    >
+                      <option value="">{CYBERWARE_LIMB_LABELS.any}</option>
+                      <option value="arm">{CYBERWARE_LIMB_LABELS.arm}</option>
+                      <option value="leg">{CYBERWARE_LIMB_LABELS.leg}</option>
+                    </select>
+                  </label>
+                ) : null}
+                {form.foundation ? null : (
+                  <label
+                    className="bot-field bot-field--inline"
+                    title="Gdy wszczep zajmuje gniazda innej rodziny niż własna — np. uchwyt w dłoni, który siedzi w Sprzęgu neuralnym"
+                  >
+                    Siedzi w gniazdach
+                    <select
+                      value={form.slotFamily}
+                      onChange={(event) => patch({ slotFamily: event.target.value })}
+                    >
+                      <option value="">— własnej rodziny —</option>
+                      {CYBERWARE_FOUNDATION_TYPES.filter((type) => type !== form.cyberwareType).map(
+                        (type) => (
+                          <option key={type} value={type}>
+                            {CYBERWARE_TYPE_LABELS[type]}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                  </label>
+                )}
+                {form.cyberwareType === 'neuralware' && !form.foundation ? (
+                  <>
+                    <label
+                      className="bot-checkbox"
+                      title="Czip siedzi w Gnieździe czipów — jedno Gniazdo mieści jeden czip, gniazd Sprzęgu nie zajmuje"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={form.chip}
+                        onChange={(event) => patch({ chip: event.target.checked })}
+                      />
+                      Czip
+                    </label>
+                    <label
+                      className="bot-field bot-field--inline"
+                      title="Ile czipów mieści ta sztuka — Gniazdo czipów: 1"
+                    >
+                      Miejsc na czipy
+                      <input
+                        type="number"
+                        min={0}
+                        max={CYBERWARE_SLOTS_MAX}
+                        value={form.chipSockets}
+                        onChange={(event) => patch({ chipSockets: event.target.value })}
+                      />
+                    </label>
+                  </>
+                ) : null}
+                {form.cyberwareType === 'cyberoptics' || form.cyberwareType === 'cyberlimb' ? (
+                  <label
+                    className="bot-checkbox"
+                    title="Po sztuce w każdym oku albo w każdej nodze — bez drugiej karta pokaże znaczek „bez pary”"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={form.paired}
+                      onChange={(event) => patch({ paired: event.target.checked })}
+                    />
+                    W parze
+                  </label>
+                ) : null}
+                <label className="bot-field bot-field--inline">
+                  Ikona
+                  <select
+                    value={form.cyberwareIcon}
+                    title="Ikona na sylwetce i na liście — bez wyboru wynika z rodziny i rodzaju wszczepu"
+                    onChange={(event) => patch({ cyberwareIcon: event.target.value })}
+                  >
+                    <option value="">— z rodziny —</option>
+                    {CPRED_CYBERWARE_ICONS.map((id) => (
+                      <option key={id} value={id}>
+                        {CPRED_CYBERWARE_ICON_LABELS[id]}
+                      </option>
+                    ))}
+                  </select>
                 </label>
               </div>
             </>
@@ -1836,6 +1934,13 @@ interface EditorForm {
   slotCost: string;
   cyberwareRequires: string;
   foundation: boolean;
+  /** Etap 76a: ręka / noga, czipy, rodzina gniazd, para i ikona. */
+  cyberwareLimb: string;
+  chip: boolean;
+  chipSockets: string;
+  slotFamily: string;
+  paired: boolean;
+  cyberwareIcon: string;
   injuryTable: string;
   injuryRoll: string;
   quickFix: string;
@@ -1980,6 +2085,15 @@ function toForm(entry: CompendiumEntry | undefined): EditorForm {
       entry?.category === 'cyberware' && entry.slotCost !== undefined ? String(entry.slotCost) : '',
     cyberwareRequires: entry?.category === 'cyberware' ? (entry.requires ?? '') : '',
     foundation: entry?.category === 'cyberware' ? Boolean(entry.foundation) : false,
+    cyberwareLimb: entry?.category === 'cyberware' ? (entry.limb ?? '') : '',
+    chip: entry?.category === 'cyberware' ? Boolean(entry.chip) : false,
+    chipSockets:
+      entry?.category === 'cyberware' && entry.chipSockets !== undefined
+        ? String(entry.chipSockets)
+        : '',
+    slotFamily: entry?.category === 'cyberware' ? (entry.slotFamily ?? '') : '',
+    paired: entry?.category === 'cyberware' ? Boolean(entry.paired) : false,
+    cyberwareIcon: entry?.category === 'cyberware' ? (entry.icon ?? '') : '',
     injuryTable: entry?.category === 'criticalInjury' ? entry.table : 'body',
     injuryRoll: entry?.category === 'criticalInjury' ? String(entry.roll) : '',
     quickFix: entry?.category === 'criticalInjury' ? (entry.quickFix ?? '') : '',
@@ -2210,6 +2324,12 @@ function fromForm(form: EditorForm, existingId: string | undefined): Record<stri
       slotCost: numberOrUndefined(form.slotCost),
       requires: form.cyberwareRequires || undefined,
       foundation: form.foundation,
+      limb: form.cyberwareLimb || undefined,
+      chip: form.chip,
+      chipSockets: numberOrUndefined(form.chipSockets),
+      slotFamily: form.slotFamily || undefined,
+      paired: form.paired,
+      icon: form.cyberwareIcon || undefined,
     };
   }
   if (form.category === 'program') {

@@ -4918,6 +4918,9 @@ export function characterSaveErrorText(code: string): string {
     // Etap 48c (decyzje MG z 10.10): rzeczy z mechaniką nie przybywają z ręki.
     case 'ITEM_LOCKED':
       return 'Przedmioty i ich liczby przychodzą z zakupu, wymiany, łupu albo od MG — na karcie piszesz uwagi, wyrzucasz i zużywasz.';
+    // Etap 76a: miejsce na sylwetce musi pasować do wszczepu.
+    case 'BODY_SLOT_MISMATCH':
+      return 'Ten wszczep nie pasuje do tego miejsca na ciele — np. wszczep do ręki nie wejdzie w nogę.';
     // 29.11.2026: pancerz zakłada i zdejmuje „Załóż” / „Zdejmij” (w walce Akcja).
     case 'ARMOR_WEAR_VIA_EVENT':
       return 'Pancerz zakładasz i zdejmujesz przyciskami „Załóż” / „Zdejmij” — w walce każdy kosztuje Akcję.';
@@ -5207,11 +5210,17 @@ function cyberwareErrorText(code: string | undefined): string {
     case 'CHARACTER_NOT_FOUND':
       return 'Nie możesz zmieniać tej karty.';
     // 04.09.2026: trzy odmowy z s. 111 i dwie z s. 226 — do tej pory
-    // arytmetyka gniazd była wyłącznie chipem na karcie.
+    // arytmetyka gniazd była wyłącznie chipem na karcie. Etap 76a dołożył
+    // montaż w konkretne miejsce na ciele i czipy.
     case 'MISSING_FOUNDATION':
     case 'NO_SLOTS':
     case 'POOL_FULL':
+    case 'NO_SLOTS_HERE':
+    case 'PLACE_TAKEN':
+    case 'NO_CHIP_SOCKET':
       return CYBERWARE_INSTALL_REFUSAL_MESSAGES[code];
+    case 'BODY_SLOT_MISMATCH':
+      return 'Ten wszczep nie pasuje do tego miejsca na ciele — np. wszczep do ręki nie wejdzie w nogę.';
     case 'SELF_INSTALL':
       return 'Sam sobie tego nie wszczepisz — poza galerią potrzebny jest ktoś drugi (s. 226).';
     case 'NO_SURGERY_SKILL':

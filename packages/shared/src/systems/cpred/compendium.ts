@@ -9,11 +9,14 @@ import { SMOKE_PENALTY_MIN, SMOKE_SIDE_M_MAX } from '../../smoke.js';
 import {
   CYBERWARE_SLOTS_MAX,
   isCyberwareInstall,
+  isCyberwareLimb,
   isCyberwareType,
   type CyberwareHumanityLoss,
   type CyberwareInstall,
+  type CyberwareLimb,
   type CyberwareType,
 } from './cyberware.js';
+import { isCpredCyberwareIcon, type CpredCyberwareIcon } from './cyberwareicons.js';
 import {
   CPRED_ATTACHMENT_SLOTS_MAX,
   CPRED_MAGAZINE_KINDS,
@@ -492,6 +495,21 @@ export interface CyberwareEntry extends CompendiumEntryBase, CyberwareHumanityLo
   slotCost?: number;
   /** „Wymaga sprzęgu neuralnego" — prose, because the tables are prose. */
   requires?: string;
+  /** Etap 76a: ręka, noga albo jedno i drugie (`cyberlimb`); brak = `any`. */
+  limb?: CyberwareLimb;
+  /** Etap 76a: czip — siedzi w Gnieździe czipów, nie w gnieździe Sprzęgu. */
+  chip?: boolean;
+  /** Etap 76a: miejsca na czipy, które daje ta sztuka (Gniazdo czipów — 1). */
+  chipSockets?: number;
+  /** Etap 76a: rodzina, której gniazda zajmuje (Uchwyt podskórny → Sprzęg). */
+  slotFamily?: CyberwareType;
+  /** Etap 76a: działa w parze — po sztuce w każdym oku albo w każdej nodze. */
+  paired?: boolean;
+  /**
+   * Etap 76a: ikona grupy (`CPRED_CYBERWARE_ICONS`) — z `cyberware-icons.json`
+   * albo z edytora MG. Brak = ikona z pól wpisu (`cpredCyberwareIcon`).
+   */
+  icon?: CpredCyberwareIcon;
 }
 
 /** The two Critical Injury tables of the rulebook (2d6 each). */
@@ -2076,6 +2094,35 @@ function validateCyberware(
   }
   if (typeof input.requires === 'string' && input.requires.trim().length > 0) {
     cyberware.requires = input.requires.trim().slice(0, COMPENDIUM_FEATURE_MAX_LENGTH);
+  }
+  // Etap 76a: miejsce na ciele, czipy i ikona. `any` to brak pola — tak jak
+  // przed 76a, więc nie zapisuje się go wcale.
+  if (isCyberwareLimb(input.limb) && input.limb !== 'any') cyberware.limb = input.limb;
+  if (input.chip === true) cyberware.chip = true;
+  if (input.chipSockets !== undefined && input.chipSockets !== null) {
+    if (
+      !isInteger(input.chipSockets) ||
+      input.chipSockets < 0 ||
+      input.chipSockets > CYBERWARE_SLOTS_MAX
+    ) {
+      issues.push({
+        field: 'chipSockets',
+        message: `Gniazda czipów: liczba od 0 do ${CYBERWARE_SLOTS_MAX}.`,
+      });
+      return undefined;
+    }
+    if (input.chipSockets > 0) cyberware.chipSockets = input.chipSockets;
+  }
+  if (isCyberwareType(input.slotFamily) && input.slotFamily !== cyberware.type) {
+    cyberware.slotFamily = input.slotFamily;
+  }
+  if (input.paired === true) cyberware.paired = true;
+  if (input.icon !== undefined && input.icon !== null && input.icon !== '') {
+    if (!isCpredCyberwareIcon(input.icon)) {
+      issues.push({ field: 'icon', message: 'Nieznana ikona cyborgizacji.' });
+      return undefined;
+    }
+    cyberware.icon = input.icon;
   }
   return cyberware;
 }

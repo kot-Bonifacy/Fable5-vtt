@@ -135,6 +135,32 @@ export const CYBERWARE_FOUNDATION_TYPES: readonly CyberwareType[] = [
 ];
 
 /**
+ * Ręka czy noga (etap 76a). Rodzina `cyberlimb` obejmuje jedno i drugie, więc
+ * sama rodzina nie powie, czy Pazury mogą siedzieć w nodze — odpowiada na to `limb`.
+ * `any` (i brak pola) znaczy „ręka albo noga", czyli zachowanie sprzed 76a.
+ */
+export const CYBERWARE_LIMBS = ['arm', 'leg', 'any'] as const;
+export type CyberwareLimb = (typeof CYBERWARE_LIMBS)[number];
+
+export const CYBERWARE_LIMB_LABELS: Record<CyberwareLimb, string> = {
+  arm: 'Ręka',
+  leg: 'Noga',
+  any: 'Ręka lub noga',
+};
+
+export function isCyberwareLimb(value: unknown): value is CyberwareLimb {
+  return typeof value === 'string' && (CYBERWARE_LIMBS as readonly string[]).includes(value);
+}
+
+/**
+ * Gniazda czipów wbudowane w Sprzęg neuralny (etap 76, decyzja MG z 02.12):
+ * **zero**, jak w podręczniku głównym. Wariant z Edgerunners Mission Kit dawał
+ * dwa — MG go odrzucił, bo za bardzo łagodzi koszt chromu w Człowieczeństwie.
+ * Jedna stała na wypadek zmiany zdania (`decyzje-i-uproszczenia.md`).
+ */
+export const CYBERWARE_NEURAL_BUILTIN_CHIP_SOCKETS = 0;
+
+/**
  * The cyberware half of a sheet row, as the rules see it.
  *
  * Structural rather than the concrete row type, so this module never imports
@@ -156,6 +182,52 @@ export interface CyberwareInstallation {
    * Absent on a row nobody has placed yet, and on the families that have no box.
    */
   bodySlot?: CyberwareBodySlot;
+  /** Etap 76a: ręka, noga albo jedno i drugie — tylko w rodzinie `cyberlimb`. */
+  limb?: CyberwareLimb;
+  /**
+   * Etap 76a: czip — siedzi w Gnieździe czipów, nie w gnieździe Sprzęgu.
+   * Jedno Gniazdo mieści jeden czip (decyzja MG z 02.12).
+   */
+  chip?: boolean;
+  /** Etap 76a: ile miejsc na czipy daje ta sztuka (Gniazdo czipów — 1). */
+  chipSockets?: number;
+  /**
+   * Etap 76a: rodzina, której gniazda zajmuje wszczep, gdy to nie jego własna.
+   * Uchwyt podskórny stoi w tabeli Cyberkończyn, a zajmuje gniazdo Sprzęgu
+   * (decyzja z 02.12) — wtedy `type: 'cyberlimb'`, `slotFamily: 'neuralware'`.
+   */
+  slotFamily?: CyberwareType;
+  /**
+   * Etap 76a: wszczep działa w parze — po jednej sztuce w każdym oku albo
+   * w każdej nodze („wymaga dwojga cyberoczu"). Okno sylwetki rysuje sztuce
+   * bez pary znaczek; montażu to nie blokuje (pozycja z 24.10 w `POMYSLY.md`).
+   */
+  paired?: boolean;
+}
+
+/** Pola wpisu, które wiersz kopiuje przy montażu i które czyta reszta modułu. */
+export type CyberwareSlotFields = Pick<
+  CyberwareInstallation,
+  | 'type'
+  | 'foundation'
+  | 'slots'
+  | 'slotCost'
+  | 'limb'
+  | 'chip'
+  | 'chipSockets'
+  | 'slotFamily'
+  | 'paired'
+>;
+
+/**
+ * Rodzina, której gniazda wszczep zajmuje (etap 76a) — własna, chyba że wpis
+ * mówi inaczej (`slotFamily`). Podstawa zawsze liczy się we własnej rodzinie.
+ */
+export function cyberwareSlotFamily(
+  row: Pick<CyberwareInstallation, 'type' | 'slotFamily' | 'foundation'>,
+): CyberwareType | undefined {
+  if (row.foundation === true) return row.type;
+  return row.slotFamily ?? row.type;
 }
 
 /** What a piece of cyberware costs in Humanity, as printed in the tables. */
@@ -192,8 +264,7 @@ export function cyberwareHumanityMaxPenalty(
  * costs them.
  */
 export function cyberwareInstallationFrom(
-  entry: CyberwareHumanityLoss &
-    Pick<CyberwareInstallation, 'type' | 'foundation' | 'slots' | 'slotCost'>,
+  entry: CyberwareHumanityLoss & CyberwareSlotFields,
 ): CyberwareInstallation {
   const penalty = cyberwareHumanityMaxPenalty(entry);
   return {
@@ -201,7 +272,58 @@ export function cyberwareInstallationFrom(
     ...(penalty > 0 ? { humanityMaxPenalty: penalty } : {}),
     ...(entry.foundation ? { foundation: true as const, slots: entry.slots ?? 0 } : {}),
     ...(!entry.foundation && entry.slotCost !== undefined ? { slotCost: entry.slotCost } : {}),
+    ...cyberwarePlacementFields(entry),
   };
+}
+
+/**
+ * Pola miejsca i czipów, które wiersz kopiuje z wpisu (etap 76a). Osobno, bo
+ * to samo kopiuje uzupełnianie starych wierszy (`cyberwareBackfillRow`).
+ */
+function cyberwarePlacementFields(entry: CyberwareSlotFields): CyberwareInstallation {
+  return {
+    ...(entry.limb && entry.limb !== 'any' ? { limb: entry.limb } : {}),
+    ...(entry.chip ? { chip: true as const } : {}),
+    ...(entry.chipSockets !== undefined && entry.chipSockets > 0
+      ? { chipSockets: entry.chipSockets }
+      : {}),
+    ...(entry.slotFamily && entry.slotFamily !== entry.type && !entry.foundation
+      ? { slotFamily: entry.slotFamily }
+      : {}),
+    ...(entry.paired ? { paired: true as const } : {}),
+  };
+}
+
+/**
+ * Wiersz sprzed etapu 76a uzupełniony z wpisu kompendium — albo `null`, gdy
+ * nie ma czego dopisać.
+ *
+ * Dopisuje **tylko brakujące** pola miejsca i czipów, więc drugie przejście nic
+ * nie zmienia (idempotentne — serwer woła to przy każdym starcie i po imporcie
+ * paczki). Jedyna zmiana liczby: Gniazdo czipów skopiowane przed 76a ze
+ * `slotCost: 0` (błąd parsera, `decyzje-i-uproszczenia.md` z 02.12) dostaje
+ * koszt wpisu razem z `chipSockets` — a wiersz z `chipSockets` tu już nie wraca.
+ */
+export function cyberwareBackfillRow<T extends CyberwareInstallation>(
+  row: T,
+  entry: CyberwareSlotFields,
+): T | null {
+  const fields = cyberwarePlacementFields(entry);
+  const patch: Partial<CyberwareInstallation> = {};
+  for (const key of Object.keys(fields) as (keyof CyberwareInstallation)[]) {
+    if (row[key] === undefined) Object.assign(patch, { [key]: fields[key] });
+  }
+  if (patch.chipSockets !== undefined && !row.foundation) {
+    const cost = entry.slotCost ?? 1;
+    if ((row.slotCost ?? 1) !== cost) {
+      if (entry.slotCost === undefined) patch.slotCost = undefined;
+      else patch.slotCost = entry.slotCost;
+    }
+  }
+  if (Object.keys(patch).length === 0) return null;
+  const next = { ...row, ...patch };
+  if ('slotCost' in patch && patch.slotCost === undefined) delete next.slotCost;
+  return next;
 }
 
 /**
@@ -374,6 +496,47 @@ export function defaultBodySlot(type: CyberwareType | undefined): CyberwareBodyS
 export interface CyberwarePlacement {
   type?: CyberwareType;
   bodySlot?: CyberwareBodySlot;
+  /** Etap 76a: ręka czy noga. */
+  limb?: CyberwareLimb;
+  /** Etap 76a: rodzina, której gniazda wszczep zajmuje (Uchwyt → Sprzęg). */
+  slotFamily?: CyberwareType;
+  foundation?: boolean;
+}
+
+const LIMB_BODY_SLOTS: Record<Exclude<CyberwareLimb, 'any'>, readonly CyberwareBodySlot[]> = {
+  arm: ['armRight', 'armLeft'],
+  leg: ['legRight', 'legLeft'],
+};
+
+/**
+ * Pudełka, w których ten wiersz (albo wpis) może siedzieć — etap 76a, w miejsce
+ * `bodySlotsForType` wszędzie tam, gdzie wybiera się gniazdo. Liczy rodzinę
+ * gniazd (`slotFamily`: Uchwyt podskórny w Sprzęgu) i `limb` (Pazury nie
+ * wchodzą w nogę). Pusta lista — rodzina bez pudełka (strefy pod sylwetką).
+ */
+export function bodySlotsForRow(row: CyberwarePlacement): CyberwareBodySlot[] {
+  const family = cyberwareSlotFamily(row);
+  if (!family) return [];
+  const slots = bodySlotsForType(family);
+  if (family !== 'cyberlimb' || !row.limb || row.limb === 'any') return slots;
+  const allowed = LIMB_BODY_SLOTS[row.limb];
+  return slots.filter((slot) => allowed.includes(slot));
+}
+
+/** Czy wpis albo wiersz może stać w tym pudełku sylwetki (etap 76a). */
+export function cyberwareFitsBodySlot(row: CyberwarePlacement, slot: CyberwareBodySlot): boolean {
+  return bodySlotsForRow(row).includes(slot);
+}
+
+/**
+ * Pudełko, w którym wiersz naprawdę stoi: wybrane, jeśli do niego pasuje,
+ * a inaczej jedyne możliwe (Sprzęg, Cyberaudio). `null` — oko albo kończyna,
+ * o których nikt jeszcze nie powiedział, gdzie są, albo rodzina bez pudełka.
+ */
+export function cyberwarePlacedSlot(row: CyberwarePlacement): CyberwareBodySlot | null {
+  const options = bodySlotsForRow(row);
+  if (row.bodySlot && options.includes(row.bodySlot)) return row.bodySlot;
+  return options.length === 1 ? options[0]! : null;
 }
 
 /** The two boxes on the silhouette that are an arm. */
@@ -446,7 +609,8 @@ export function cyberwareBodyMap<T extends CyberwarePlacement>(
   const unplaced: T[] = [];
 
   for (const row of rows) {
-    const type = row.type;
+    // Etap 76a: rodzina gniazd, nie tabeli — Uchwyt podskórny stoi w Sprzęgu.
+    const type = cyberwareSlotFamily(row);
     if (type && (CYBERWARE_BODY_LISTS as readonly CyberwareType[]).includes(type)) {
       lists[type as CyberwareBodyList].push(row);
       continue;
@@ -455,11 +619,10 @@ export function cyberwareBodyMap<T extends CyberwarePlacement>(
       lists.internal.push(row);
       continue;
     }
-    // A declared box wins, but only when it belongs to this family — a row that
-    // changed family in the catalogue must not stay in a leg.
-    const declared =
-      row.bodySlot && CYBERWARE_BODY_SLOT_TYPES[row.bodySlot] === type ? row.bodySlot : null;
-    const slot = declared ?? defaultBodySlot(type);
+    // A declared box wins, but only when it fits the row — a row that changed
+    // family in the catalogue must not stay in a leg, and since 76a an arm
+    // option must not sit in one either (`limb`).
+    const slot = cyberwarePlacedSlot(row);
     if (slot) slots[slot].push(row);
     else unplaced.push(row);
   }
@@ -494,6 +657,12 @@ export interface CyberwareCapacity {
    * per-limb sum that ignored them would quietly disagree with the family row.
    */
   unplaced?: number;
+  /**
+   * Etap 76a, tylko Cybersynapsy: „Gniazda czipów: N / M". `capacity` to
+   * zamontowane Gniazda czipów (plus wbudowane, dziś zero), `used` — czipy.
+   * Brak pola, gdy w ciele nie ma ani Gniazda, ani czipu.
+   */
+  chips?: { capacity: number; used: number };
 }
 
 /** Slot arithmetic inside one box on the silhouette („prawa cyberręka"). */
@@ -523,7 +692,8 @@ export interface CyberwarePlaceCapacity {
  */
 export function cyberwareCapacity(rows: readonly CyberwareInstallation[]): CyberwareCapacity[] {
   return CYBERWARE_TYPES.flatMap<CyberwareCapacity>((type) => {
-    const family = rows.filter((row) => row.type === type);
+    // Etap 76a: rodzina gniazd — Uchwyt podskórny liczy się w Cybersynapsach.
+    const family = rows.filter((row) => cyberwareSlotFamily(row) === type);
     if (family.length === 0) return [];
     const pool = CYBERWARE_POOL_TYPES.includes(type);
     if (pool) {
@@ -545,16 +715,13 @@ export function cyberwareCapacity(rows: readonly CyberwareInstallation[]): Cyber
     // wiersz rodziny co do liczby i byłoby samym szumem.
     const boxes = bodySlotsForType(type);
     const perBox = boxes.length > 1;
-    const placed = (row: CyberwareInstallation) =>
-      row.bodySlot && CYBERWARE_BODY_SLOT_TYPES[row.bodySlot] === type
-        ? row.bodySlot
-        : defaultBodySlot(type);
+    const chips = cyberwareChipSockets(family);
     return [
       {
         type,
         label: CYBERWARE_TYPE_LABELS[type],
         capacity: foundations.reduce((sum, row) => sum + (row.slots ?? 0), 0),
-        used: options.reduce((sum, row) => sum + (row.slotCost ?? 1), 0),
+        used: options.reduce((sum, row) => sum + cyberwareSlotsTaken(row), 0),
         pool: false,
         missingFoundation:
           CYBERWARE_FOUNDATION_TYPES.includes(type) &&
@@ -563,23 +730,224 @@ export function cyberwareCapacity(rows: readonly CyberwareInstallation[]): Cyber
         ...(perBox
           ? {
               places: boxes.map((slot) => {
-                const here = family.filter((row) => placed(row) === slot);
+                const here = family.filter((row) => cyberwarePlacedSlot(row) === slot);
                 const base = here.filter((row) => row.foundation === true);
                 const opts = here.filter((row) => row.foundation !== true);
                 return {
                   slot,
                   label: CYBERWARE_BODY_SLOT_LABELS[slot],
                   capacity: base.reduce((sum, row) => sum + (row.slots ?? 0), 0),
-                  used: opts.reduce((sum, row) => sum + (row.slotCost ?? 1), 0),
+                  used: opts.reduce((sum, row) => sum + cyberwareSlotsTaken(row), 0),
                   missingFoundation: opts.length > 0 && base.length === 0,
                 };
               }),
-              unplaced: family.filter((row) => placed(row) === null).length,
+              unplaced: family.filter((row) => cyberwarePlacedSlot(row) === null).length,
             }
           : {}),
+        ...(type === 'neuralware' && (chips.capacity > 0 || chips.used > 0) ? { chips } : {}),
       },
     ];
   });
+}
+
+/**
+ * Gniazda modyfikacji, które opcja zajmuje. Czip nie zajmuje żadnego — siedzi
+ * w Gnieździe czipów (decyzja MG z 02.12), więc liczy się wyłącznie w `chips`.
+ */
+export function cyberwareSlotsTaken(row: Pick<CyberwareInstallation, 'chip' | 'slotCost'>): number {
+  return row.chip === true ? 0 : (row.slotCost ?? 1);
+}
+
+/**
+ * Miejsca na czipy w tym ciele: zamontowane Gniazda czipów (plus wbudowane
+ * w Sprzęg — dziś zero, `CYBERWARE_NEURAL_BUILTIN_CHIP_SOCKETS`) i czipy,
+ * które w nich siedzą.
+ */
+export function cyberwareChipSockets(rows: readonly CyberwareInstallation[]): {
+  capacity: number;
+  used: number;
+} {
+  const links = rows.filter((row) => row.foundation === true && row.type === 'neuralware').length;
+  const sockets = rows.reduce((sum, row) => sum + (row.chipSockets ?? 0), 0);
+  return {
+    capacity: links * CYBERWARE_NEURAL_BUILTIN_CHIP_SOCKETS + sockets,
+    used: rows.filter((row) => row.chip === true).length,
+  };
+}
+
+// ───────────────────── okna sylwetki (etap 76a) ─────────────────────
+
+/** Okno na stronie „Cyborgizacje": pudełko sylwetki albo strefa pod nią. */
+export type CyberwareWindowId = CyberwareBodySlot | CyberwareBodyList;
+
+/** Strefy dla rodzin bez miejsca na ciele (etap 76, rozstrzygnięcie do słowa MG). */
+export const CYBERWARE_ZONE_LABELS: Record<CyberwareBodyList, string> = {
+  internal: 'Wnętrze ciała',
+  external: 'Pod skórą',
+  fashionware: 'Cybermoda',
+  borgware: 'Borgizacje',
+};
+
+/** Bliźniacze pudełka wszczepów parowanych. */
+const PAIRED_BODY_SLOTS: Partial<Record<CyberwareBodySlot, CyberwareBodySlot>> = {
+  eyeRight: 'eyeLeft',
+  eyeLeft: 'eyeRight',
+  legRight: 'legLeft',
+  legLeft: 'legRight',
+};
+
+/** Co okno musi wiedzieć o wierszu — reszta (`T`) jedzie do karty bez zmian. */
+export type CyberwareWindowRow = CyberwareInstallation & {
+  name?: string;
+  compendiumId?: string;
+};
+
+export interface CyberwareWindowItem<T> {
+  row: T;
+  /** Kratki, które zajmuje — `slotCost`, co najmniej jedna. */
+  span: number;
+  /** Wszczep parowany bez drugiej sztuki w bliźniaczym oku albo nodze. */
+  unpaired: boolean;
+}
+
+export interface CyberwareBodyWindow<T> {
+  id: CyberwareWindowId;
+  kind: 'place' | 'zone';
+  label: string;
+  /** Rodzina, której gniazda liczy to okno. */
+  family: CyberwareType;
+  /** Podstawy w nagłówku okna (Cyberręka); w strefach zawsze pusto. */
+  foundations: T[];
+  /** Wszczepy w kratkach, w kolejności karty. */
+  items: CyberwareWindowItem<T>[];
+  /** Wszczepy za 0 gniazd (dłoń, pokrycie) — pasek pod kratkami, nie kratka. */
+  strip: CyberwareWindowItem<T>[];
+  /**
+   * Kratki: gniazda podstaw w tym pudełku, w strefie limit sztuk (7). `null` —
+   * Borgizacje, które nie mają ani podstawy, ani limitu, więc i kratek.
+   */
+  capacity: number | null;
+  /** Zajęte kratki (suma `span`), w strefie liczba sztuk. */
+  used: number;
+  /** Wolne kratki („+"). */
+  free: number;
+  /** Zajęte ponad pojemność — kratki rysowane na czerwono. */
+  overflow: number;
+  /** Opcje w pudełku bez podstawy — „nie ma w czym". */
+  missingFoundation: boolean;
+  /** Tylko Sprzęg neuralny: rząd „Gniazda czipów" — kratka na każde Gniazdo. */
+  chips?: {
+    capacity: number;
+    items: CyberwareWindowItem<T>[];
+    free: number;
+    overflow: number;
+  };
+}
+
+export interface CyberwareBodyWindows<T> {
+  /** Osiem pudełek sylwetki, potem cztery strefy — w stałej kolejności. */
+  windows: CyberwareBodyWindow<T>[];
+  /** Oko albo kończyna bez wybranego miejsca — pasek „Bez miejsca". */
+  unplaced: CyberwareWindowItem<T>[];
+}
+
+/**
+ * Strona „Cyborgizacje" jako okna części ciała (etap 76).
+ *
+ * Każdy wiersz trafia **dokładnie raz**: do nagłówka okna (podstawa), do
+ * kratek, do paska za 0 gniazd, do rzędu czipów Sprzęgu, do strefy albo do
+ * paska „Bez miejsca". Rozkład robi `cyberwareBodyMap`, a liczby (pojemność,
+ * zajęte, brak podstawy) pochodzą z `cyberwareCapacity` — okno ich nie liczy
+ * drugi raz, więc karta i odmowa montażu nie mogą się rozjechać.
+ */
+export function cyberwareBodyWindows<T extends CyberwareWindowRow>(
+  rows: readonly T[],
+): CyberwareBodyWindows<T> {
+  const map = cyberwareBodyMap(rows);
+  const capacity = cyberwareCapacity(rows);
+  const familyOf = (type: CyberwareType) => capacity.find((row) => row.type === type);
+  const item = (row: T, unpaired = false): CyberwareWindowItem<T> => ({
+    row,
+    span: Math.max(1, cyberwareSlotsTaken(row)),
+    unpaired,
+  });
+  const sameThing = (a: T, b: T) =>
+    a.compendiumId !== undefined ? a.compendiumId === b.compendiumId : a.name === b.name;
+
+  const windows: CyberwareBodyWindow<T>[] = [];
+  for (const slot of CYBERWARE_BODY_SLOTS) {
+    const type = CYBERWARE_BODY_SLOT_TYPES[slot];
+    const here = map.slots[slot];
+    const family = familyOf(type);
+    const place = family?.places?.find((row) => row.slot === slot);
+    const numbers = place ?? family;
+    const twin = PAIRED_BODY_SLOTS[slot];
+    const unpaired = (row: T) =>
+      row.paired === true &&
+      twin !== undefined &&
+      !map.slots[twin].some((other) => sameThing(row, other));
+    const foundations = here.filter((row) => row.foundation === true);
+    const options = here.filter((row) => row.foundation !== true);
+    const chipRows = options.filter((row) => row.chip === true);
+    const items = options
+      .filter((row) => row.chip !== true && cyberwareSlotsTaken(row) > 0)
+      .map((row) => item(row, unpaired(row)));
+    const strip = options
+      .filter((row) => row.chip !== true && cyberwareSlotsTaken(row) === 0)
+      .map((row) => item(row, unpaired(row)));
+    const cap = numbers?.capacity ?? 0;
+    const used = numbers?.used ?? 0;
+    const chips = family?.chips ?? { capacity: 0, used: 0 };
+    windows.push({
+      id: slot,
+      kind: 'place',
+      label: CYBERWARE_BODY_SLOT_LABELS[slot],
+      family: type,
+      foundations,
+      items,
+      strip,
+      capacity: cap,
+      used,
+      free: Math.max(0, cap - used),
+      overflow: Math.max(0, used - cap),
+      missingFoundation: numbers?.missingFoundation ?? false,
+      ...(slot === 'neural'
+        ? {
+            chips: {
+              capacity: chips.capacity,
+              items: chipRows.map((row) => item(row)),
+              free: Math.max(0, chips.capacity - chips.used),
+              overflow: Math.max(0, chips.used - chips.capacity),
+            },
+          }
+        : {}),
+    });
+  }
+  for (const zone of CYBERWARE_BODY_LISTS) {
+    const here = map.lists[zone];
+    const family = familyOf(zone);
+    const bounded = CYBERWARE_POOL_TYPES.includes(zone);
+    // Strefa liczy sztuki, nie gniazda — każda zajmuje jedną kratkę. Wiersz
+    // bez rodziny (sprzed 23a) stoi we „Wnętrzu ciała", ale rodziny nie ma,
+    // więc `cyberwareCapacity` go nie liczy; okno dolicza go do zajętych.
+    const used = bounded ? Math.max(family?.used ?? 0, here.length) : here.length;
+    const cap = bounded ? CYBERWARE_POOL_LIMIT : null;
+    windows.push({
+      id: zone,
+      kind: 'zone',
+      label: CYBERWARE_ZONE_LABELS[zone],
+      family: zone,
+      foundations: [],
+      items: here.map((row) => ({ row, span: 1, unpaired: false })),
+      strip: [],
+      capacity: cap,
+      used,
+      free: cap === null ? 0 : Math.max(0, cap - used),
+      overflow: cap === null ? 0 : Math.max(0, used - cap),
+      missingFoundation: false,
+    });
+  }
+  return { windows, unplaced: map.unplaced.map((row) => item(row)) };
 }
 
 /**
@@ -641,23 +1009,77 @@ export function isHumanityTherapy(value: unknown): value is HumanityTherapy {
  * potrzebuje podstawy, podstawa ma skończoną liczbę gniazd, a rodziny bez
  * podstawy mają limit sztuk („tylko 7 cyborgizacji").
  */
-export const CYBERWARE_INSTALL_REFUSALS = ['MISSING_FOUNDATION', 'NO_SLOTS', 'POOL_FULL'] as const;
+export const CYBERWARE_INSTALL_REFUSALS = [
+  'MISSING_FOUNDATION',
+  'NO_SLOTS',
+  'POOL_FULL',
+  'NO_SLOTS_HERE',
+  'PLACE_TAKEN',
+  'NO_CHIP_SOCKET',
+] as const;
 export type CyberwareInstallRefusal = (typeof CYBERWARE_INSTALL_REFUSALS)[number];
+
+export function isCyberwareInstallRefusal(value: unknown): value is CyberwareInstallRefusal {
+  return (
+    typeof value === 'string' && (CYBERWARE_INSTALL_REFUSALS as readonly string[]).includes(value)
+  );
+}
 
 export const CYBERWARE_INSTALL_REFUSAL_MESSAGES: Record<CyberwareInstallRefusal, string> = {
   MISSING_FOUNDATION:
     'Nie ma w co tego wszczepić — ta rodzina wymaga najpierw cyborgizacji podstawowej (s. 111).',
   NO_SLOTS: 'Brak wolnych gniazd modyfikacji w tej rodzinie (s. 111).',
   POOL_FULL: `Ciało mieści tylko ${CYBERWARE_POOL_LIMIT} cyborgizacji tej rodziny (s. 111).`,
+  NO_SLOTS_HERE: 'W tym miejscu na ciele nie ma wolnych gniazd (s. 111).',
+  PLACE_TAKEN: 'To miejsce na ciele ma już cyborgizację podstawową.',
+  NO_CHIP_SOCKET: 'Brak wolnego Gniazda czipów — jedno Gniazdo mieści jeden czip.',
 };
+
+/** „w prawej cyberręce" — miejscownik pudełka, do zdań odmowy (etap 76a). */
+export const CYBERWARE_BODY_SLOT_LOCATIVE: Record<CyberwareBodySlot, string> = {
+  neural: 'w Sprzęgu neuralnym',
+  cyberaudio: 'w zestawie cyberaudio',
+  eyeRight: 'w prawym cyberoku',
+  eyeLeft: 'w lewym cyberoku',
+  armRight: 'w prawej cyberręce',
+  armLeft: 'w lewej cyberręce',
+  legRight: 'w prawej cybernodze',
+  legLeft: 'w lewej cybernodze',
+};
+
+/**
+ * Zdanie odmowy — z miejscem, gdy montaż szedł w konkretne pudełko
+ * („W prawej cyberręce nie ma wolnych gniazd").
+ */
+export function cyberwareInstallRefusalMessage(
+  refusal: CyberwareInstallRefusal,
+  bodySlot?: CyberwareBodySlot,
+): string {
+  if (!bodySlot) return CYBERWARE_INSTALL_REFUSAL_MESSAGES[refusal];
+  const where = CYBERWARE_BODY_SLOT_LOCATIVE[bodySlot];
+  const capital = where.charAt(0).toUpperCase() + where.slice(1);
+  if (refusal === 'NO_SLOTS_HERE') return `${capital} nie ma wolnych gniazd (s. 111).`;
+  if (refusal === 'PLACE_TAKEN') return `${capital} jest już cyborgizacja podstawowa.`;
+  if (refusal === 'MISSING_FOUNDATION') {
+    return `${capital} nie ma cyborgizacji podstawowej, w którą można to wszczepić (s. 111).`;
+  }
+  return CYBERWARE_INSTALL_REFUSAL_MESSAGES[refusal];
+}
 
 /**
  * Czy to ciało przyjmie jeszcze tę cyborgizację?
  *
- * Ta sama arytmetyka, którą `cyberwareCapacity` rysuje na karcie — celowo
- * liczona **na rodzinie, nie na pudełku sylwetki**: pudełko („które oko?")
- * wybiera się dopiero na karcie, po montażu, więc pytanie o wolne gniazdo
- * w prawej ręce w chwili instalacji nie ma jeszcze odpowiedzi.
+ * Ta sama arytmetyka, którą `cyberwareCapacity` rysuje na karcie. Bez
+ * `bodySlot` liczona **na rodzinie** — zwykły montaż z Kompendium nie wie
+ * jeszcze, które oko. Z `bodySlot` (etap 76a: „+" w oknie „Prawa cyberręka")
+ * dochodzi to samo pytanie **w tym pudełku**: czy jest w nim podstawa
+ * (`MISSING_FOUNDATION`), czy nie stoi w nim już inna (`PLACE_TAKEN`, przy
+ * montażu podstawy) i czy zostały w nim gniazda (`NO_SLOTS_HERE`). Że wpis
+ * w ogóle pasuje do pudełka (`cyberwareFitsBodySlot`), sprawdza wołający —
+ * to błąd żądania, a nie zasada, którą MG może przejść.
+ *
+ * Czip (etap 76a) nie zajmuje gniazd Sprzęgu, tylko Gniazdo czipów:
+ * `NO_CHIP_SOCKET`, gdy wszystkie są zajęte (albo żadnego nie ma).
  *
  * Wpis bez rodziny nie jest odmawiany. Wiersze sprzed etapu 23a rodziny nie
  * mają, a odmowa oparta na brakującym polu blokowałaby import podręcznika
@@ -665,28 +1087,46 @@ export const CYBERWARE_INSTALL_REFUSAL_MESSAGES: Record<CyberwareInstallRefusal,
  */
 export function cyberwareInstallRefusal(
   rows: readonly CyberwareInstallation[],
-  entry: Pick<CyberwareInstallation, 'type' | 'foundation' | 'slots' | 'slotCost'>,
+  entry: CyberwareSlotFields,
+  bodySlot?: CyberwareBodySlot,
 ): CyberwareInstallRefusal | null {
-  const type = entry.type;
+  const type = cyberwareSlotFamily(entry);
   if (!type) return null;
-  const family = rows.filter((row) => row.type === type);
+  const family = rows.filter((row) => cyberwareSlotFamily(row) === type);
   if (CYBERWARE_POOL_TYPES.includes(type)) {
     return family.length >= CYBERWARE_POOL_LIMIT ? 'POOL_FULL' : null;
   }
   // Borgizacja jest podstawą sama dla siebie: nie ma czego zajmować ani czym
   // się podeprzeć, więc jedyne, co ją ogranicza, to Człowieczeństwo i cena.
   if (!CYBERWARE_FOUNDATION_TYPES.includes(type)) return null;
+  const here = bodySlot ? family.filter((row) => cyberwarePlacedSlot(row) === bodySlot) : [];
   // Podstawa wchodzi zawsze: to ona dopiero tworzy gniazda, więc nie ma ich
   // sobie czym zająć. Druga cyberręka jest legalna i musi być — sylwetka ma
-  // dwa pudełka.
-  if (entry.foundation) return null;
+  // dwa pudełka. Ale nie dwie w jednym (etap 76a).
+  if (entry.foundation) {
+    return bodySlot && here.some((row) => row.foundation === true) ? 'PLACE_TAKEN' : null;
+  }
   const foundations = family.filter((row) => row.foundation === true);
   if (foundations.length === 0) return 'MISSING_FOUNDATION';
+  if (entry.chip === true) {
+    const chips = cyberwareChipSockets(family);
+    return chips.used + 1 > chips.capacity ? 'NO_CHIP_SOCKET' : null;
+  }
+  const cost = cyberwareSlotsTaken(entry);
+  if (bodySlot) {
+    const base = here.filter((row) => row.foundation === true);
+    if (base.length === 0) return 'MISSING_FOUNDATION';
+    const capacityHere = base.reduce((sum, row) => sum + (row.slots ?? 0), 0);
+    const usedHere = here
+      .filter((row) => row.foundation !== true)
+      .reduce((sum, row) => sum + cyberwareSlotsTaken(row), 0);
+    if (usedHere + cost > capacityHere) return 'NO_SLOTS_HERE';
+  }
   const capacity = foundations.reduce((sum, row) => sum + (row.slots ?? 0), 0);
   const used = family
     .filter((row) => row.foundation !== true)
-    .reduce((sum, row) => sum + (row.slotCost ?? 1), 0);
-  return used + (entry.slotCost ?? 1) > capacity ? 'NO_SLOTS' : null;
+    .reduce((sum, row) => sum + cyberwareSlotsTaken(row), 0);
+  return used + cost > capacity ? 'NO_SLOTS' : null;
 }
 
 /**

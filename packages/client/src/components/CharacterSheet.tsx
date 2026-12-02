@@ -130,7 +130,7 @@ import {
   cpredThrowsFromStock,
   cpredWeaponAmmoCounted,
   loadedAmmoFor,
-  bodySlotsForType,
+  bodySlotsForRow,
   cpredReputation,
   cyberpsychosisFor,
   cyberwareCapacity,
@@ -5322,6 +5322,19 @@ function CyberwareSection({
                     ) : null}
                   </ul>
                 )}
+                {/* Etap 76a: czip siedzi w Gnieździe czipów, nie w gnieździe Sprzęgu. */}
+                {family.chips && (
+                  <ul className="cyberware-places">
+                    <li
+                      className={
+                        family.chips.used > family.chips.capacity ? 'capacity-over' : undefined
+                      }
+                      title="Każde Gniazdo czipów zajmuje jedno gniazdo Sprzęgu i mieści jeden czip"
+                    >
+                      Gniazda czipów: {family.chips.used} / {family.chips.capacity}
+                    </li>
+                  </ul>
+                )}
               </li>
             ))}
           </ul>
@@ -5388,7 +5401,9 @@ function CyberwareSection({
                           Sprzęg neuralny) nie mają o co pytać — pokazują
                           gniazdo i nie dają go zmienić. */}
                       {(() => {
-                        const options = row.type ? bodySlotsForType(row.type) : [];
+                        // Etap 76a: z `limb` i rodziny gniazd — Pazury nie
+                        // wchodzą w nogę, Uchwyt podskórny stoi w Sprzęgu.
+                        const options = bodySlotsForRow(row);
                         if (options.length === 0) return <span className="cp-dim">—</span>;
                         if (options.length === 1) {
                           return <span>{CYBERWARE_BODY_SLOT_LABELS[options[0]!]}</span>;

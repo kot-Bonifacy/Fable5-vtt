@@ -191,27 +191,45 @@ Każdy podetap to jedna sesja.
 
 ### 76a — `shared`, parser i serwer: model okien, `limb`, montaż z `bodySlot`
 
-- [ ] `cyberwareBodyWindows(rows)` w `cyberware.ts`: dla 8 pudełek i 4 stref zwraca podstawę(y),
+**✅ 02.12.2026.** Odstępstwa i doprecyzowania:
+
+- **Doszło pole `paired`** (wpis, wiersz, edytor, parser z „sparowania” / „dwojga cyberoczu” /
+  „dwóch cybernóg”, uzupełnianie starych wierszy). Bez niego `cyberwareBodyWindows` nie ma skąd
+  wiedzieć, który wszczep potrzebuje pary, a nazw kod nie zna. Mechaniki pary dalej nie ma.
+- **`limb` dla opcji bez „Wymaga”** (Pazury, Rosomaki, Stopaszpon…) parser bierze z bloku tabeli:
+  opcja stoi pod ostatnią wydrukowaną podstawą (Cyberręka albo Cybernoga). Pokrycia i Wzmocniona
+  osłona — „ręka lub noga” (brak pola).
+- **Nowa odmowa `PLACE_TAKEN`** (druga podstawa w tym samym pudełku, tylko przy montażu
+  z `bodySlot`) i **`BODY_SLOT_MISMATCH`** (pudełko nie do tego wpisu — błąd żądania, odmawiany
+  także MG; również przy łacie gracza, która przestawia wiersz).
+- **Stare wiersze:** uzupełnianie idempotentne (tylko brakujące pola), więc przy każdym starcie
+  serwera i po każdym imporcie paczki, bez znacznika i bez daty eksportu
+  (`server/src/cyberware-backfill.ts`).
+- Publiczna próbka kompendium dostała 8 wymyślonych wpisów (ręka, noga, ostrza, dłoń, Gniazdo,
+  czip, uchwyt, wkładka parowana) — pod testy serwera i E2E 76d.
+- Karta (do czasu 76c) już wybiera gniazdo z `bodySlotsForRow` i pokazuje „Gniazda czipów: N / M”.
+
+- [x] `cyberwareBodyWindows(rows)` w `cyberware.ts`: dla 8 pudełek i 4 stref zwraca podstawę(y),
       kratki (`capacity`, rozkład `slotCost`, przepełnienie), pasek wszczepów za 0 gniazd,
       znaczek „bez pary”, a osobno listę „bez miejsca”. Liczby z `cyberwareCapacity().places`,
       bez drugiej arytmetyki. Test zgodności: suma okien = wiersze rodziny.
-- [ ] `limb` na `CyberwareEntry` i `CpredCyberwareRow` (kopiowany przy montażu jak `slotCost`),
+- [x] `limb` na `CyberwareEntry` i `CpredCyberwareRow` (kopiowany przy montażu jak `slotCost`),
       `bodySlotsForRow(row)` zamiast `bodySlotsForType` tam, gdzie wybiera się gniazdo, walidacja
       łaty gracza (noga dla `limb: 'arm'` → odmowa). Parser: `parse-manual.py` ustawia `limb`,
       a `python tools/import/parse-manual.py` odświeża kompendium.
-- [ ] `cyberwareInstallRefusal(rows, entry, bodySlot?)` + `NO_SLOTS_HERE`, `bodySlot`
+- [x] `cyberwareInstallRefusal(rows, entry, bodySlot?)` + `NO_SLOTS_HERE`, `bodySlot`
       w `character:cyberware` (`install`) i w prośbie o operację, zapis `bodySlot` na nowym wierszu.
-- [ ] `cyberwareicons.ts`: `CPRED_CYBERWARE_ICONS`, ikona z pól wpisu (fallback), `icon` na
+- [x] `cyberwareicons.ts`: `CPRED_CYBERWARE_ICONS`, ikona z pól wpisu (fallback), `icon` na
       wpisie i w edytorze MG (walidacja jak `isCpredWeaponIcon`), loader
       `cyberware-icons.json` na serwerze, publiczna próbka + strażnik `licensing.test.ts`.
-- [ ] Czipy i Uchwyt podskórny (decyzje 5 i 6): `CYBERWARE_NEURAL_BUILTIN_CHIP_SOCKETS = 0`
+- [x] Czipy i Uchwyt podskórny (decyzje 5 i 6): `CYBERWARE_NEURAL_BUILTIN_CHIP_SOCKETS = 0`
       (jedna stała na wypadek zmiany zdania),
       pola `chip`, `chipSockets`, `slotFamily` (wpis, wiersz, edytor MG, parser),
       `slotCost: 1` dla Gniazda czipów w parserze, pojemność czipów w `cyberwareCapacity`
       (wiersz „Gniazda czipów: N / M” w rodzinie Cybersynaps), Uchwyt liczony w Cybersynapsach,
       odmowa `NO_CHIP_SOCKET` w `cyberwareInstallRefusal` i jej komunikat. Uzupełnianie starych
       wierszy z kompendium. Zapis w `decyzje-i-uproszczenia.md` już jest (02.12).
-- [ ] Testy: `shared` (okna, `limb`, odmowa w pudełku, ikony z pól; czip bez Gniazda czipów →
+- [x] Testy: `shared` (okna, `limb`, odmowa w pudełku, ikony z pól; czip bez Gniazda czipów →
       `NO_CHIP_SOCKET`, dwa Gniazda mieszczą dwa czipy i zajmują 2 z 5 gniazd Sprzęgu, Uchwyt bez cyberręki przechodzi, a bez Sprzęgu nie), serwer (montaż
       z `bodySlot`, odmowa `NO_SLOTS_HERE`, prośba do Medyka niesie `bodySlot`, stary wiersz
       Gniazda czipów uzupełniony z kompendium).

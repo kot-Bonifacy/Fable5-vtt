@@ -14,6 +14,7 @@ import type {
   ShopTier,
   WeaponTypeDefinition,
 } from './systems/cpred/compendium.js';
+import type { CyberwareBodySlot } from './systems/cpred/cyberware.js';
 import type { LedgerEntryView } from './systems/cpred/economy.js';
 import type { CpredShopRoleTools } from './systems/cpred/shop.js';
 import type { CpredMerchantAssortment } from './systems/cpred/assortment.js';
@@ -1104,6 +1105,8 @@ export interface CyberwareRequestPayload {
   surgeonId: string;
   entryId: string;
   payment: 'full' | 'installOnly';
+  /** Etap 76a: „+" w oknie sylwetki — wszczep idzie w to pudełko. */
+  bodySlot?: CyberwareBodySlot;
 }
 
 /**
@@ -1134,6 +1137,12 @@ export interface CharacterCyberwarePayload {
   payment?: 'full' | 'installOnly' | 'none';
   /** `install`: kto operuje. Brak znaczy `none` — montaż bez Testu, od 24.10 tylko u MG. */
   surgeon?: CyberwareSurgeon;
+  /**
+   * `install`, etap 76a: pudełko sylwetki, w które idzie wszczep („+" w oknie
+   * „Prawa cyberręka"). Serwer sprawdza, czy pasuje (`BODY_SLOT_MISMATCH`)
+   * i liczy gniazda w tym pudełku (`NO_SLOTS_HERE`). Brak — montaż jak przed 76a.
+   */
+  bodySlot?: CyberwareBodySlot;
   /** Present when the roll was thrown with the dice cup. */
   gesture?: RollGesture;
 }

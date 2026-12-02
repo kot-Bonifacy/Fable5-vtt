@@ -10,6 +10,7 @@ import {
   humanityMaxWith,
   isCyberwareBodySlot,
   isCyberwareInstall,
+  isCyberwareLimb,
   isCyberwareType,
   type CyberwareBodySlot,
   type CyberwareInstall,
@@ -2606,6 +2607,18 @@ function collectCharacterDataPatch(
             ? { humanityMaxPenalty: penalty }
             : {}),
           ...(isInteger(loss) && loss >= 0 && loss <= 999 ? { humanityLoss: loss } : {}),
+          // Etap 76a: miejsce na ciele i czipy — kopiowane z wpisu przy montażu.
+          ...(isCyberwareLimb(row.limb) && row.limb !== 'any' ? { limb: row.limb } : {}),
+          ...(row.chip === true ? { chip: true as const } : {}),
+          ...(isInteger(row.chipSockets) &&
+          row.chipSockets > 0 &&
+          row.chipSockets <= CYBERWARE_SLOTS_MAX
+            ? { chipSockets: row.chipSockets }
+            : {}),
+          ...(isCyberwareType(row.slotFamily) && row.slotFamily !== row.type
+            ? { slotFamily: row.slotFamily }
+            : {}),
+          ...(row.paired === true ? { paired: true as const } : {}),
           // Etap 59a: nieznana Umiejętność odpada, jak każde pole wyżej.
           ...(typeof row.skillId === 'string' && registry.skillIds.has(row.skillId)
             ? { skillId: row.skillId }

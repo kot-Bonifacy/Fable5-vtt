@@ -6,6 +6,14 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**02.12.2026 — wdrożenie: `cyberware.json` z `limb`, czipami i parami na VPS (etap 76a).**
+`data/private/cpred/compendium/cyberware.json` przeparsowany 02.12: `limb` przy kończynach,
+`chip` przy czipach, `chipSockets: 1` i domyślne gniazdo Sprzęgu przy Gnieździe czipów,
+`slotFamily: neuralware` przy Uchwycie podskórnym, `paired` przy wszczepach parowanych. Przy
+wdrożeniu skopiować na VPS do `vtt-data/private/cpred/compendium/` **przed** restartem — stare
+wiersze kart uzupełnia serwer przy starcie z tego pliku (`cyberware-backfill.ts`), a bez niego
+Gniazda czipów zostaną za 0 gniazd.
+
 **29.11.2026 — kolejka „Przed walką” zdradza koledze wroga, którego widzi tylko noktowizja (etap 75d).**
 W rozegraniu „Fabryki dronów” starcie założone, gdy Iskra z cyberokiem zobaczyła Szerszenia
 z 16 m, wpisało go do kolejki — i Marek (Kowal obok, w ciemności) czyta „Szerszeń patrolowy”

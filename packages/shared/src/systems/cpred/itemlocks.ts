@@ -12,7 +12,9 @@
  *  - wyrzucić wiersz broni, pancerza i wyposażenia,
  *  - zmniejszyć ilość wiersza wyposażenia i bieżące OB pancerza,
  *  - założyć, zdjąć i przełożyć pancerz (`equipped`, `location`),
- *  - przypisać cyborgizację do miejsca na sylwetce (`bodySlot`),
+ *  - przypisać cyborgizację do miejsca na sylwetce (`bodySlot`) — od etapu 76a
+ *    tylko do takiego, w którym może siedzieć (`BODY_SLOT_MISMATCH`: Pazury nie
+ *    wchodzą w nogę),
  *  - podłączyć i odłączyć egzoszkielet (`connected`, etap 59a),
  *  - nazwać Umiejętność czipu, **raz** (`skillId`, etap 59a) — czip kupuje się
  *    na jedną Umiejętność, więc zmiana nazwanej to darmowy nowy czip.
@@ -38,8 +40,9 @@ import type {
   CpredWeaponRow,
 } from './character.js';
 import { cpredIsCasingRow } from './casing.js';
+import { cyberwareFitsBodySlot } from './cyberware.js';
 
-export type CpredItemLockError = 'ITEM_LOCKED';
+export type CpredItemLockError = 'ITEM_LOCKED' | 'BODY_SLOT_MISMATCH';
 
 type ItemPatch = Partial<Pick<CpredCharacterData, 'weapons' | 'armor' | 'gear' | 'cyberware'>>;
 
@@ -129,6 +132,15 @@ export function cpredPlayerItemPatchProblem(
     ) {
       return 'ITEM_LOCKED';
     }
+    // Etap 76a: nowe miejsce musi pasować do wiersza (rodzina gniazd i `limb`).
+    const before = new Map(current.cyberware.map((row) => [row.id, row]));
+    const misplaced = patch.cyberware.some(
+      (row) =>
+        row.bodySlot !== undefined &&
+        row.bodySlot !== before.get(row.id)?.bodySlot &&
+        !cyberwareFitsBodySlot(row, row.bodySlot),
+    );
+    if (misplaced) return 'BODY_SLOT_MISMATCH';
   }
   return null;
 }

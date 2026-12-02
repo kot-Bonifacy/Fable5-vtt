@@ -5,6 +5,7 @@ import type { AppContext } from './context.js';
 import { exportCampaign } from './archive.js';
 import { importCampaign, newRowId } from './archive-campaign.js';
 import { hoodArchiveCharacters } from './armor-hood.js';
+import { backfillImportedCyberware } from './cyberware-backfill.js';
 import { buildPackage, placeStagedFiles, rewriteUploadUrls } from './archive-package.js';
 import { localizeArchiveUploads } from './campaign-uploads.js';
 import { linkOrCopy, type CampaignCopies } from './campaign-copies.js';
@@ -145,6 +146,7 @@ export async function rollbackCampaign(
     throw new Error(`copy ${options.copyName} refused: ${restored.code}`);
   }
   await hoodArchiveCharacters(ctx.prisma, ctx.compendium, copy.file, { campaignId });
+  await backfillImportedCyberware(ctx.prisma, ctx.compendium, { campaignId });
 
   return {
     copy: summary,

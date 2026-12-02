@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "$comment": "Przydział cyborgizacji do grup ikon (CPRED_CYBERWARE_ICONS, etap 76). Bez przydziału wpis rysuje ikonę z pól (podstawa — część ciała, czip — czip, reszta — rodzina). Identyfikatory wskazują wymyślone wpisy z compendium/sample.json; prawdziwy plik grupy leży w data/private/cpred/cyberware-icons.json i wygrywa po id.",
+  "source": "Dane przykładowe VTT (wymyślone — wolne od praw autorskich)",
+  "icons": {
+    "cyberware.ostrza-przykladowe": "cw-blade",
+    "cyberware.wkladka-teleoptyczna": "cw-scope",
+    "cyberware.filtr-kolorow-przykladowy": "cw-display"
+  }
+}

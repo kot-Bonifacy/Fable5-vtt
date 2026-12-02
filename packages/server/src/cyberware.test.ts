@@ -864,3 +864,137 @@ describe('chrom zmieniający liczby karty (etap 59a)', () => {
     expect(byGm.ok).toBe(true);
   });
 });
+
+describe('etap 76a: montaż w miejsce na ciele, czipy i Uchwyt', () => {
+  let gm: ClientSocket;
+  let vex: ClientSocket;
+  let id: string;
+
+  const install = (socket: ClientSocket, entryId: string, bodySlot?: unknown) =>
+    emitAck<{ messageId: number }>(socket, 'character:cyberware', {
+      characterId: id,
+      action: 'install',
+      entryId,
+      ...(bodySlot !== undefined ? { bodySlot } : {}),
+    });
+
+  it('zakłada postać gracza z pieniędzmi i Człowieczeństwem', async () => {
+    const gmConn = createSocket(gmCookie);
+    const vexConn = createSocket(vexCookie);
+    gm = gmConn.socket;
+    vex = vexConn.socket;
+    await Promise.all([gmConn.firstSync, vexConn.firstSync]);
+    const created = await emitAck<CharacterView>(gm, 'character:create', {
+      name: 'Chrom',
+      ownerId: vexId,
+    });
+    if (!created.ok || !created.data) throw new Error('character:create failed');
+    id = created.data.id;
+    const stats = (created.data.data as CpredCharacterData).stats;
+    const updated = await emitAck(gm, 'character:update', {
+      characterId: id,
+      patch: { data: { eddies: 500_000, stats: { ...stats, emp: 8 }, humanityCurrent: 80 } },
+    });
+    expect(updated.ok).toBe(true);
+  });
+
+  it('„+” w prawej ręce: podstawa ląduje z bodySlot i limb', async () => {
+    expect((await install(gm, 'cyberware.reka-przykladowa', 'armRight')).ok).toBe(true);
+    const sheet = await sheetOf(gm, id);
+    expect(sheet.cyberware[0]).toMatchObject({
+      compendiumId: 'cyberware.reka-przykladowa',
+      bodySlot: 'armRight',
+      limb: 'arm',
+      foundation: true,
+      slots: 4,
+    });
+  });
+
+  it('wszczepu do ręki nie wstawi w nogę nikt, także MG; bzdura to BAD_REQUEST', async () => {
+    expect(await install(gm, 'cyberware.ostrza-przykladowe', 'legRight')).toEqual({
+      ok: false,
+      error: 'BODY_SLOT_MISMATCH',
+    });
+    expect(await install(gm, 'cyberware.ostrza-przykladowe', 'ogon')).toEqual({
+      ok: false,
+      error: 'BAD_REQUEST',
+    });
+  });
+
+  it('pełna prawa ręka: NO_SLOTS_HERE, druga podstawa w niej: PLACE_TAKEN', async () => {
+    for (let n = 0; n < 4; n += 1) {
+      expect((await install(gm, 'cyberware.ostrza-przykladowe', 'armRight')).ok).toBe(true);
+    }
+    expect(await install(vex, 'cyberware.ostrza-przykladowe', 'armRight')).toEqual({
+      ok: false,
+      error: 'NO_SLOTS_HERE',
+    });
+    expect(await install(vex, 'cyberware.reka-przykladowa', 'armRight')).toEqual({
+      ok: false,
+      error: 'PLACE_TAKEN',
+    });
+    // Lewa ręka bez podstawy — nie ma w czym.
+    expect(await install(vex, 'cyberware.ostrza-przykladowe', 'armLeft')).toEqual({
+      ok: false,
+      error: 'MISSING_FOUNDATION',
+    });
+    const sheet = await sheetOf(gm, id);
+    expect(sheet.cyberware.filter((row) => row.bodySlot === 'armRight')).toHaveLength(5);
+  });
+
+  it('MG przechodzi przez NO_SLOTS_HERE, a karta czatu mówi, w którym miejscu', async () => {
+    const card = waitFor<ChatMessageBroadcast>(gm, 'chat:message');
+    expect((await install(gm, 'cyberware.ostrza-przykladowe', 'armRight')).ok).toBe(true);
+    expect((await card).message.roll?.outcome?.detail).toContain(
+      'W prawej cyberręce nie ma wolnych gniazd',
+    );
+  });
+
+  it('Uchwyt bez Sprzęgu: MISSING_FOUNDATION; czip bez Gniazda: NO_CHIP_SOCKET', async () => {
+    expect(await install(vex, 'cyberware.uchwyt-przykladowy')).toEqual({
+      ok: false,
+      error: 'MISSING_FOUNDATION',
+    });
+    expect((await install(gm, 'cyberware.sprzeg-neuralny-przykladowy')).ok).toBe(true);
+    expect(await install(vex, 'cyberware.czip-przykladowy')).toEqual({
+      ok: false,
+      error: 'NO_CHIP_SOCKET',
+    });
+  });
+
+  it('po Gnieździe czip wchodzi; Gniazdo i Uchwyt zajmują gniazda Sprzęgu', async () => {
+    expect((await install(gm, 'cyberware.gniazdo-czipow-przykladowe')).ok).toBe(true);
+    // Czip „Bez operacji” gracz wkłada sam, bez Testu.
+    expect((await install(vex, 'cyberware.czip-przykladowy')).ok).toBe(true);
+    expect(await install(vex, 'cyberware.czip-przykladowy')).toEqual({
+      ok: false,
+      error: 'NO_CHIP_SOCKET',
+    });
+    expect((await install(gm, 'cyberware.uchwyt-przykladowy', 'neural')).ok).toBe(true);
+    const sheet = await sheetOf(gm, id);
+    const byEntry = (entryId: string) =>
+      sheet.cyberware.find((row) => row.compendiumId === entryId);
+    expect(byEntry('cyberware.gniazdo-czipow-przykladowe')).toMatchObject({ chipSockets: 1 });
+    expect(byEntry('cyberware.czip-przykladowy')).toMatchObject({ chip: true });
+    expect(byEntry('cyberware.uchwyt-przykladowy')).toMatchObject({
+      slotFamily: 'neuralware',
+      bodySlot: 'neural',
+    });
+  });
+
+  it('gracz nie przestawi ostrza do nogi łatą karty', async () => {
+    const sheet = await sheetOf(gm, id);
+    const blade = sheet.cyberware.find(
+      (row) => row.compendiumId === 'cyberware.ostrza-przykladowe',
+    )!;
+    const moved = sheet.cyberware.map((row) =>
+      row.id === blade.id ? { ...row, bodySlot: 'legLeft' } : row,
+    );
+    expect(
+      await emitAck(vex, 'character:update', {
+        characterId: id,
+        patch: { data: { cyberware: moved } },
+      }),
+    ).toEqual({ ok: false, error: 'BODY_SLOT_MISMATCH' });
+  });
+});

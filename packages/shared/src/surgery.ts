@@ -1,3 +1,4 @@
+import type { CyberwareBodySlot } from './systems/cpred/cyberware.js';
 import { formatEddies } from './systems/cpred/pricing.js';
 
 /**
@@ -30,6 +31,8 @@ export interface SurgeryRequestEntry {
   /** PT montażu (s. 226) i miejsce — do zdania na karcie. */
   dv: number;
   place: string;
+  /** Etap 76a: pudełko sylwetki z „+", w które pacjent prosi o wszczep. */
+  bodySlot?: CyberwareBodySlot;
   /** Cena z guzika, który kliknął pacjent — punkt odniesienia dla Medyka. */
   defaultPrice: number;
   /** Chirurgia Medyka w chwili prośby — informacyjnie, Test czyta kartę. */

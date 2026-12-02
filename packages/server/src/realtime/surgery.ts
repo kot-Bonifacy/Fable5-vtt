@@ -38,6 +38,7 @@ import { requireCampaignId } from './combat.js';
 import {
   performInstall,
   requireCyberwareEntry,
+  requireInstallBodySlot,
   requireFoundCyberware,
   surgeonRollFor,
 } from './cyberware.js';
@@ -135,7 +136,8 @@ export const cyberwareRequestEvent = defineEvent<CyberwareRequestPayload, { mess
     if (dv === null || dv === undefined) throw new RealtimeError('NO_SURGERY_NEEDED');
     const data = parseCharacterData(patient.data, deps.ctx.cpred);
     if (data.cyberware.length >= ITEM_ROWS_MAX) throw new RealtimeError('TOO_MANY_ROWS');
-    const refusal = cyberwareInstallRefusal(data.cyberware, entry);
+    const bodySlot = requireInstallBodySlot(entry, payload?.bodySlot);
+    const refusal = cyberwareInstallRefusal(data.cyberware, entry, bodySlot);
     if (refusal) throw new RealtimeError(refusal);
     if (payment === 'installOnly') requireFoundCyberware(data, entry);
     // Te same odmowy, co przy operacji, tylko wcześniej — Medyk nie ma dostać
@@ -152,6 +154,7 @@ export const cyberwareRequestEvent = defineEvent<CyberwareRequestPayload, { mess
       entryId: entry.id,
       entryName: entry.name,
       payment,
+      ...(bodySlot ? { bodySlot } : {}),
       dv,
       place: entry.install ? CYBERWARE_INSTALL_LABELS[entry.install] : '',
       defaultPrice: defaultPriceOf(entry, payment),
@@ -219,7 +222,10 @@ async function operate(
 
   const data = parseCharacterData(patient.data, deps.ctx.cpred);
   if (data.cyberware.length >= ITEM_ROWS_MAX) throw new RealtimeError('TOO_MANY_ROWS');
-  const refusal = cyberwareInstallRefusal(data.cyberware, cyberware);
+  // Etap 76a: pudełko z prośby. Karta mogła się od niej zmienić (druga ręka
+  // zajęta w międzyczasie), więc gniazda w nim liczy się od nowa.
+  const bodySlot = requireInstallBodySlot(cyberware, entry.bodySlot);
+  const refusal = cyberwareInstallRefusal(data.cyberware, cyberware, bodySlot);
   if (refusal && user.role !== ROLE_GM) throw new RealtimeError(refusal);
   // Pieniądze przed kośćmi, jak w `installCyberware`: karta prośby zostaje
   // otwarta, pacjent może dozbierać albo Medyk zejść z ceny.
@@ -238,6 +244,7 @@ async function operate(
     gesture: undefined,
     refusal,
     fromGear,
+    ...(bodySlot ? { bodySlot } : {}),
   });
   return failed ? 'failed' : 'operated';
 }

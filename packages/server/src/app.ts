@@ -16,6 +16,7 @@ import { ensureAdminUser, ensureGmUser } from './auth/seed.js';
 import { dropBottomlessAmmo } from './ammo-sweep.js';
 import { backfillFleetVehicles } from './vehicles.js';
 import { hoodHeadAndBodyArmor } from './armor-hood.js';
+import { backfillCyberwareRows } from './cyberware-backfill.js';
 import { backfillPortraitAssetsInBackground } from './portrait-backfill.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerJoinRoutes } from './routes/join.js';
@@ -291,6 +292,9 @@ export async function buildApp(
   // Zasada domowa MG z 24.11.2026: pancerz na głowę i korpus to jedna kurtka
   // z kapturem — stare pary wierszy scalają się raz, przed pierwszym żądaniem.
   await hoodHeadAndBodyArmor(prisma, ctx.compendium, app.log);
+  // Etap 76a: stare wiersze cyborgizacji dostają `limb`, czipy i pary z kompendium
+  // (idempotentne — dopisuje tylko brakujące pola, więc przy każdym starcie).
+  await backfillCyberwareRows(prisma, ctx.compendium, app.log);
   // Figury w fotelach aut na drogach według bieżącego układu foteli (06.11:
   // furgony za kabiną) — stojące auto nie przesadzi ich samo.
   // Etap 72: auta stoją środkiem na środku pasa — stare sceny przyciąga do najbliższego.

@@ -6,15 +6,16 @@ import {
   EMPTY_COMPENDIUM,
   buildCompendium,
   cpredScaleCatalogPrices,
+  parseCyberwareIcons,
   parseVehicleModels,
   parseWeaponIcons,
   withVehicleModels,
   withoutRetiredVehicles,
+  withCyberwareIcons,
   withVehicleUpgradeEntries,
   withWeaponIcons,
   type CompendiumRegistry,
   type CpredVehicleModel,
-  type CpredWeaponIcon,
 } from '@vtt/shared';
 
 /**
@@ -63,9 +64,19 @@ export async function loadCompendium(
   // Etap 47a: katalog z plików mówi cenami podręcznika, a stół płaci cennikiem
   // domowym. Przelicza się tu, raz — wpisy MG z bazy są już w nowej walucie.
   // 10.11 (MG): jacht, żyrokopter, helikopter, aerodyny i Aerozep wycięte z gry.
-  const withIcons = withWeaponIcons(
-    cpredScaleCatalogPrices(withoutRetiredVehicles(buildCompendium(files))),
-    await loadWeaponIcons(dataPublicDir, dataPrivateDir, log),
+  // Etap 76a: ikony cyborgizacji z `cyberware-icons.json`, tak jak miniatury broni.
+  const withIcons = withCyberwareIcons(
+    withWeaponIcons(
+      cpredScaleCatalogPrices(withoutRetiredVehicles(buildCompendium(files))),
+      await loadIconFile('weapon-icons.json', parseWeaponIcons, dataPublicDir, dataPrivateDir, log),
+    ),
+    await loadIconFile(
+      'cyberware-icons.json',
+      parseCyberwareIcons,
+      dataPublicDir,
+      dataPrivateDir,
+      log,
+    ),
   );
   // Etap 67: modele aut po przeliczeniu cen — ich ceny są już w cenniku domowym.
   const models = withVehicleModels(
@@ -107,18 +118,21 @@ async function readCompendiumDir(dir: string, log: FastifyBaseLogger): Promise<u
 
 /**
  * `cpred/weapon-icons.json` (24.09.2026) — modele, którym sylwetka typu kłamie
- * (rewolwery). Te same dwa katalogi i ta sama kolejność, co przy
+ * (rewolwery) — i `cpred/cyberware-icons.json` (etap 76a) — przydział
+ * cyborgizacji do grup ikon. Te same dwa katalogi i ta sama kolejność, co przy
  * `shop-tiers.json`: publiczna próbka nazywa wymyślone wpisy, prywatny plik
- * grupy wygrywa po id. Brak obu jest normalny — broń rysuje wtedy swój typ.
+ * grupy wygrywa po id. Brak obu jest normalny — wpis rysuje wtedy ikonę z pól.
  */
-async function loadWeaponIcons(
+async function loadIconFile<T>(
+  name: string,
+  parse: (raw: unknown) => { icons: Record<string, T>; issues: string[] },
   dataPublicDir: string,
   dataPrivateDir: string,
   log: FastifyBaseLogger,
-): Promise<Record<string, CpredWeaponIcon>> {
-  let icons: Record<string, CpredWeaponIcon> = {};
+): Promise<Record<string, T>> {
+  let icons: Record<string, T> = {};
   for (const dir of [dataPublicDir, dataPrivateDir]) {
-    const file = join(dir, 'cpred', 'weapon-icons.json');
+    const file = join(dir, 'cpred', name);
     let raw: string;
     try {
       raw = await readFile(file, 'utf8');
@@ -126,13 +140,13 @@ async function loadWeaponIcons(
       continue;
     }
     try {
-      const parsed = parseWeaponIcons(JSON.parse(raw));
+      const parsed = parse(JSON.parse(raw));
       if (parsed.issues.length > 0) {
-        log.warn({ file, issues: parsed.issues }, 'weapon icons: entries skipped');
+        log.warn({ file, issues: parsed.issues }, 'icons: entries skipped');
       }
       icons = { ...icons, ...parsed.icons };
     } catch (error) {
-      log.warn({ err: error, file }, 'weapon icons file skipped');
+      log.warn({ err: error, file }, 'icons file skipped');
     }
   }
   return icons;

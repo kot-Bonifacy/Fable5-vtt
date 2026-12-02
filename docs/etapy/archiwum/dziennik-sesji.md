@@ -1,5 +1,20 @@
 # Dziennik sesji — archiwum
 
+### Sesja 02.12 (druga) — bez stożka noktowizji i bez „Stoisz w świetle” (zlecenie MG)
+
+**Zrobione (bez migracji; niewdrożone).** MG ze zrzutu: linie stożka noktowizji i okrąg pod
+figurą są niepotrzebne. Umowy na górze `mapa` poprawione.
+
+- **Klient:** `MapRenderer` bez `tickNightRange` (przerywany łuk i boki stożka) i bez licznika
+  `nightRange` w `counts().pixi`. Stożek 45° w mechanice zostaje — widać go po zielonych kratkach.
+- **„Stoisz w świetle” (75d) usunięte w całości:** `TokenNode.drawStandingLight`,
+  `lightStore.standing`, `VisionSyncBroadcast.standingLight`, `standingLightOf` na serwerze
+  i ich testy (4 w `vision-senses.test.ts`, `lightStore.test.ts`, krok E2E w `t75-noktowizja`).
+- **Oglądane** w **Firefoksie** (gracz Ola w E2E `t75-noktowizja`, zrzut `3-noktowizja.png`):
+  noktowizja włączona, ani linii, ani elipsy.
+- Testy: klient 557/557, serwer (wzrok, światła) 52/52, E2E `53-wzrok/t75-noktowi` 9/9.
+- **Następne:** wdrożenie etapów 66h–75 (sprawdź `git log` na VPS) albo 66h3.
+
 ### Sesja 02.12 — karta postaci i sklep otwarte naraz (zlecenie MG)
 
 **Zrobione (bez migracji; niewdrożone).** MG: dwa okna naraz, np. karta postaci w trakcie

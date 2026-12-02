@@ -25,6 +25,7 @@ import type { CpredItemList } from './inventory.js';
 import { armorFitsHeadAndBody, type ArmorLocation } from './locations.js';
 import { CPRED_WEAPON_ICONS, isCpredWeaponIcon, type CpredWeaponIcon } from './weaponicons.js';
 import { cpredIsCasingRow } from './casing.js';
+import { isCpredCyberwareIcon, type CpredCyberwareIcon } from './cyberwareicons.js';
 
 /** Sylwetki spoza broni — amunicja, dodatki, pancerz. */
 export const CPRED_GEAR_ICONS = [
@@ -233,6 +234,47 @@ export function withWeaponIcons(
   const entries = registry.entries.map((entry) => {
     const icon = icons[entry.id];
     return icon === undefined || entry.category !== 'weapon' ? entry : { ...entry, icon };
+  });
+  return { ...registry, entries, entryById: new Map(entries.map((entry) => [entry.id, entry])) };
+}
+
+/**
+ * `cyberware-icons.json` (etap 76a) — przydział wpisów cyborgizacji do grup
+ * ikon (`CPRED_CYBERWARE_ICONS`). Działa jak `weapon-icons.json`: publiczna
+ * próbka nazywa wymyślone wpisy, prywatny plik grupy wygrywa po id, a nieznana
+ * grupa jest odrzucana i zgłaszana.
+ */
+export function parseCyberwareIcons(raw: unknown): {
+  icons: Record<string, CpredCyberwareIcon>;
+  issues: string[];
+} {
+  const icons: Record<string, CpredCyberwareIcon> = {};
+  const issues: string[] = [];
+  const table = (raw as { icons?: unknown } | null)?.icons;
+  if (typeof table !== 'object' || table === null) {
+    return { icons, issues: ['Brak obiektu „icons".'] };
+  }
+  for (const [id, icon] of Object.entries(table as Record<string, unknown>)) {
+    if (isCpredCyberwareIcon(icon)) icons[id] = icon;
+    else issues.push(`icons.${id}: nieznana ikona cyborgizacji „${String(icon)}".`);
+  }
+  return { icons, issues };
+}
+
+/**
+ * Zapisuje ikony z pliku na wpisy cyborgizacji jako ich własne `icon`.
+ * Wpis, który ma już `icon` (z pliku danych), też dostaje przydział z pliku
+ * ikon — plik ikon jest od tego, żeby go poprawiać. Wpisy MG z bazy kampanii
+ * przychodzą później i wygrywają (edytor Kompendium).
+ */
+export function withCyberwareIcons(
+  registry: CompendiumRegistry,
+  icons: Readonly<Record<string, CpredCyberwareIcon>>,
+): CompendiumRegistry {
+  if (Object.keys(icons).length === 0) return registry;
+  const entries = registry.entries.map((entry) => {
+    const icon = icons[entry.id];
+    return icon === undefined || entry.category !== 'cyberware' ? entry : { ...entry, icon };
   });
   return { ...registry, entries, entryById: new Map(entries.map((entry) => [entry.id, entry])) };
 }

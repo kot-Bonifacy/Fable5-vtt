@@ -102,6 +102,22 @@ describe('licence guard', () => {
     for (const id of Object.keys(parsed.icons ?? {})) expect(invented).toContain(id);
   });
 
+  it('ships only invented cyberware icon assignments in data/public (etap 76a)', () => {
+    // Same bargain as weapon-icons.json: the real catalogue's ids stay private.
+    const file = join(REPO_ROOT, 'data', 'public', 'cpred', 'cyberware-icons.json');
+    if (!existsSync(file)) return;
+    const parsed = JSON.parse(readFileSync(file, 'utf8')) as {
+      source?: string;
+      icons?: Record<string, string>;
+    };
+    expect(parsed.source ?? '').toMatch(/przykładowe|wymyślone/i);
+    const sample = JSON.parse(
+      readFileSync(join(REPO_ROOT, 'data', 'public', 'cpred', 'compendium', 'sample.json'), 'utf8'),
+    ) as { entries: { id: string }[] };
+    const invented = new Set(sample.entries.map((entry) => entry.id));
+    for (const id of Object.keys(parsed.icons ?? {})) expect(invented).toContain(id);
+  });
+
   it('ships car models that name a class, never a catalogue entry (etap 67)', () => {
     // Models are our own: name, the GM's art, seats and price. Their numbers
     // come from a class looked up in code (`CPRED_VEHICLE_CLASS_IDS`), so the
