@@ -76,12 +76,6 @@ test.describe.serial('t75 noktowizja i termowizja na mapie @szybkie', () => {
     actor.page.locator(`.hud-rail [data-testid="hud-sight"] [data-mode="${mode}"]`);
   const blipCount = async (actor: Actor) =>
     ((await actor.store<{ blips: unknown[] } | null>('thermal'))?.blips ?? []).length;
-  const standing = async (actor: Actor) =>
-    actor.page.evaluate(() => {
-      const state = window.__vttE2E?.stores.light?.getState() as
-        { standing: ReadonlyMap<string, number> } | undefined;
-      return Object.fromEntries(state?.standing ?? []);
-    });
   const move = async (id: string, to: { x: number; y: number }) =>
     dataOf(
       await emitAck(await mg.socket(), 'token:move', { tokenId: id, ...to, final: true }),
@@ -220,7 +214,7 @@ test.describe.serial('t75 noktowizja i termowizja na mapie @szybkie', () => {
     await expect(marek.page.locator('.detected-bar')).toHaveCount(0);
   });
 
-  test('01.12.2026: zwykły wzrok gasi obwódki ciepła, pierścień i zieleń noktowizji', async () => {
+  test('01.12.2026: zwykły wzrok gasi obwódki ciepła i zieleń noktowizji', async () => {
     const pixi = async () =>
       ola.page.evaluate(() => window.__vttE2E?.counts().pixi ?? null) as Promise<Record<
         string,
@@ -271,7 +265,7 @@ test.describe.serial('t75 noktowizja i termowizja na mapie @szybkie', () => {
     await expect(sight(ola, 'normal')).toHaveAttribute('aria-checked', 'true');
     await ola.page.waitForTimeout(1000);
     await ola.page.screenshot({ path: test.info().outputPath('2-zwykle-po-termowizji.png') });
-    expect(await pixi()).toMatchObject({ thermalRings: 0, nightRange: 0, unlitNightCells: 0 });
+    expect(await pixi()).toMatchObject({ thermalRings: 0, unlitNightCells: 0 });
     dataOf(await emitAck(await mg.socket(), 'light:delete', { lightId: lamp.id }), 'light:delete');
     dataOf(
       await emitAck(await mg.socket(), 'token:delete', { tokenId: strangerId }),
@@ -291,7 +285,7 @@ test.describe.serial('t75 noktowizja i termowizja na mapie @szybkie', () => {
     await ola.page.waitForTimeout(1000);
     const after = await greenShare();
     await ola.page.screenshot({ path: test.info().outputPath('4-zwykle-po-noktowizji.png') });
-    expect(await pixi()).toMatchObject({ thermalRings: 0, nightRange: 0, unlitNightCells: 0 });
+    expect(await pixi()).toMatchObject({ thermalRings: 0, unlitNightCells: 0 });
     expect(after).toBeLessThan(base + (lit - base) / 4);
 
     await sight(ola, 'thermal').click();
@@ -311,35 +305,11 @@ test.describe.serial('t75 noktowizja i termowizja na mapie @szybkie', () => {
     dataOf(await emitAck(gm, 'scene:party-sight', { sceneId, partySight: false }), 'party-sight');
   });
 
-  test('„Stoisz w świetle”: lampa nad Iskrą zapala jej obwódkę, Marek wie tylko o Kowalu', async () => {
-    await expect.poll(() => standing(ola)).toEqual({ [iskraToken]: 0 });
-    const lamp = dataOf<{ id: number }>(
-      await emitAck(await mg.socket(), 'light:create', {
-        sceneId,
-        x: ISKRA_AT.x + GRID / 2,
-        y: ISKRA_AT.y - GRID / 2,
-        brightM: 3,
-        dimM: 8,
-      }),
-      'light:create',
-    );
-    await expect.poll(() => standing(ola)).toEqual({ [iskraToken]: 2 });
-    // Kowal 4 m od Iskry, ~4,1 m od lampy — w półmroku.
-    await expect.poll(() => standing(marek)).toEqual({ [kowalToken]: 1 });
-    dataOf(await emitAck(await mg.socket(), 'light:delete', { lightId: lamp.id }), 'light:delete');
-    await expect.poll(() => standing(ola)).toEqual({ [iskraToken]: 0 });
-  });
-
   test('nic z noktowizji ani termowizji nie przeszło przez gniazdo Marka', async () => {
-    const leaks = await sniff.found([
-      'thermal:sync',
-      '"blips":[{',
-      '"night":true',
-      `"tokenId":"${iskraToken}","level"`,
-    ]);
+    const leaks = await sniff.found(['thermal:sync', '"blips":[{', '"night":true']);
     expect(leaks).toEqual([]);
-    // Kontrola podsłuchu: własne światło Marka pod Kowalem przeszło tą samą drogą.
-    expect(await sniff.found([`"tokenId":"${kowalToken}","level"`])).toHaveLength(1);
+    // Kontrola podsłuchu: własna figura Marka przeszła tą samą drogą.
+    expect(await sniff.found([`"${kowalToken}"`])).toHaveLength(1);
     expect(marek.unexpectedErrors()).toEqual([]);
     expect(ola.unexpectedErrors()).toEqual([]);
   });

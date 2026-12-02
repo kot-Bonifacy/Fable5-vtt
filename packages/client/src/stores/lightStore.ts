@@ -1,12 +1,5 @@
 import { create } from 'zustand';
-import type {
-  LightGlow,
-  LightLevel,
-  LightMask,
-  LightView,
-  StandingLight,
-  StateSyncPayload,
-} from '@vtt/shared';
+import type { LightGlow, LightMask, LightView, StateSyncPayload } from '@vtt/shared';
 
 /**
  * Light of the viewed scene (stage 18b).
@@ -31,57 +24,26 @@ interface LightStoreState {
   /** Light levels inside this viewer's field of view; null on a lit scene. */
   mask: LightMask | null;
   glows: LightGlow[];
-  /**
-   * „Stoisz w świetle” (etap 75d): światło pod własnymi figurami gracza, po id
-   * figury. Nowy obiekt tylko przy zmianie treści — mapa przerysowuje żetony,
-   * gdy ten się zmieni, a `vision:sync` w marszu leci dziesięć razy na sekundę.
-   */
-  standing: ReadonlyMap<string, LightLevel>;
 
   applySync: (payload: StateSyncPayload) => void;
   setLights: (sceneId: string, lights: LightView[]) => void;
-  setVisionLight: (
-    mask: LightMask | null,
-    glows: LightGlow[],
-    standing?: readonly StandingLight[],
-  ) => void;
-}
-
-const NO_STANDING: ReadonlyMap<string, LightLevel> = new Map();
-
-/** Ta sama mapa, gdy nic się nie zmieniło — żeby nie budzić przerysowania żetonów. */
-function nextStanding(
-  current: ReadonlyMap<string, LightLevel>,
-  entries: readonly StandingLight[] | undefined,
-): ReadonlyMap<string, LightLevel> {
-  const list = entries ?? [];
-  if (list.length === 0) return current.size === 0 ? current : NO_STANDING;
-  if (
-    list.length === current.size &&
-    list.every((entry) => current.get(entry.tokenId) === entry.level)
-  ) {
-    return current;
-  }
-  return new Map(list.map((entry) => [entry.tokenId, entry.level]));
+  setVisionLight: (mask: LightMask | null, glows: LightGlow[]) => void;
 }
 
 export const useLightStore = create<LightStoreState>((set) => ({
   lights: [],
   mask: null,
   glows: [],
-  standing: NO_STANDING,
 
   applySync: (payload) =>
-    set((state) => ({
+    set({
       lights: payload.lights,
       mask: payload.vision?.light ?? null,
       glows: payload.vision?.glows ?? [],
-      standing: nextStanding(state.standing, payload.vision?.standingLight),
-    })),
+    }),
 
   setLights: (_sceneId, lights) => set({ lights }),
-  setVisionLight: (mask, glows, standing) =>
-    set((state) => ({ mask, glows, standing: nextStanding(state.standing, standing) })),
+  setVisionLight: (mask, glows) => set({ mask, glows }),
 }));
 
 /** The light a click lands on: nearest centre within `tolerance`, else null. */

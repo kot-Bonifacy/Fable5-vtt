@@ -88,8 +88,6 @@ import {
   isOpening,
   metresPerPixel,
   NET_ACCESS_RANGE_M,
-  NIGHT_SIGHT_RANGE_M,
-  SENSE_CONE_DEG,
   pickSceneHandle,
   pickSceneObject,
   dragSceneShape,
@@ -117,7 +115,7 @@ import {
   TOKEN_PATH_MAX_POINTS,
   mapPreviewUrl,
 } from '@vtt/shared';
-import { NIGHT_SIGHT_TINT, TokenNode, type TokenNodeCtx } from './TokenNode.js';
+import { TokenNode, type TokenNodeCtx } from './TokenNode.js';
 import { fetchWithProgress, type BackgroundLoad } from './background-load.js';
 import { marchStopPoint, type MarchLanding } from './march-landing.js';
 import { placeFootprints, trailFadeStrength } from './footprints.js';
@@ -441,10 +439,6 @@ const UNLIT_BLUR_PX = 4;
  * widać.
  */
 const NIGHT_CELL_RGB = [0x3a, 0xa8, 0x72] as const;
-/** Przerywana granica zasięgu noktowizji wokół własnej figury (etap 75). */
-const NIGHT_RANGE_ALPHA = 0.55;
-/** Długość kreski granicy w kratkach — kreska i przerwa po równo. */
-const NIGHT_RANGE_DASH_SQUARES = 0.3;
 /**
  * Peak opacity of the coloured glow at a lamp's centre.
  *
@@ -1515,16 +1509,6 @@ export class MapRenderer {
   private lastOpenings: WallView[] = [];
   private lastVisionPolygons: ScenePoint[][] = [];
   private visionActive = false;
-  /**
-   * Granica 20 m noktowizji wokół własnych figur (etap 75), przycięta maską
-   * pola widzenia — bez niej okrąg przechodziłby przez ściany i rysował plan
-   * pokoju, którego gracz nie widzi.
-   */
-  private readonly nightRange = new Graphics();
-  private readonly nightRangeMask = new Graphics();
-  private nightRangeKey = '';
-  /** Rośnie z każdym nowym polem widzenia — klucz granicy noktowizji. */
-  private visionStamp = 0;
   private lastLightMask: LightMask | null = null;
   /** Ile kratek noktowizji ma narysowana zasłona — dla haka E2E. */
   private unlitNightCells = 0;
@@ -1980,10 +1964,6 @@ export class MapRenderer {
     // cover, and a scene never runs the two at once (one visibility mode).
     this.figureScratch.addChild(this.figureCover, this.figureCutout);
     this.visionLayer.addChild(this.figureSprite, this.visionSprite);
-    this.nightRange.eventMode = 'none';
-    this.nightRangeMask.eventMode = 'none';
-    this.nightRange.mask = this.nightRangeMask;
-    this.visionLayer.addChild(this.nightRangeMask, this.nightRange);
     // Własna grupa renderowania (#53, 03.10): przekształcenie kamery liczy wtedy
     // GPU, a nie batcher. Bez tego czworokąt zasłony rysowany na płótno z MSAA
     // miał szew na przekątnej — gracz bez figury widział przez czarną zasłonę
@@ -2078,7 +2058,6 @@ export class MapRenderer {
     this.app.ticker.add(this.tickTrail);
     this.app.ticker.add(this.tickTurn);
     this.app.ticker.add(this.tickRings);
-    this.app.ticker.add(this.tickNightRange);
     this.app.ticker.add(this.tickThermal);
     this.app.ticker.add(this.tickFx);
     this.app.ticker.add(this.tickPing);
@@ -3623,7 +3602,6 @@ export class MapRenderer {
       assetsCached: cache?.size ?? -1,
       tokenNodes: this.tokenNodes.size,
       thermalRings: this.thermal.ringsDrawn,
-      nightRange: this.nightRange.visible ? 1 : 0,
       unlitNightCells: this.unlitNightCells,
     };
   }
@@ -5833,84 +5811,6 @@ export class MapRenderer {
     }
   };
 
-  /**
-   * Granica zasięgu noktowizji (etap 75) — przerysowana, gdy ruszyła się
-   * własna figura albo przyszło nowe pole widzenia. Co klatkę liczy się tylko
-   * podpis, bo figura idzie trasą i ciągnie się ręką poza store.
-   */
-  private readonly tickNightRange = (): void => {
-    if (this.destroyed) return;
-    const scene = this.scene;
-    const show =
-      !!scene &&
-      !this.viewerIsGm &&
-      this.viewerId !== null &&
-      this.visionActive &&
-      this.lastLightMask !== null;
-    const rings: { x: number; y: number; r: number; facing: number }[] = [];
-    if (show && scene) {
-      const perMetre = scene.grid.sizePx / (scene.metersPerSquare || 2);
-      for (const node of this.tokenNodes.values()) {
-        const token = node.token;
-        // `senses` dostaje tylko ten, kto figurę prowadzi (i MG, którego tu nie ma).
-        if (token.senses?.night !== true) continue;
-        const metres = Math.min(NIGHT_SIGHT_RANGE_M, token.visionRange ?? Number.POSITIVE_INFINITY);
-        const extent = token.size * scene.grid.sizePx;
-        rings.push({
-          x: Math.round(node.x + extent / 2),
-          y: Math.round(node.y + extent / 2),
-          r: Math.round(metres * perMetre),
-          // Noktowizja patrzy w stożku wzdłuż grotu (01.12) — jak na serwerze.
-          facing: token.facing ?? 0,
-        });
-      }
-    }
-    const key = rings.length === 0 ? '' : `${JSON.stringify(rings)}|${this.visionStamp}`;
-    if (key === this.nightRangeKey) return;
-    this.nightRangeKey = key;
-    this.nightRange.clear();
-    this.nightRangeMask.clear();
-    this.nightRange.visible = rings.length > 0;
-    if (rings.length === 0 || !scene) return;
-    for (const polygon of this.lastVisionPolygons) {
-      if (polygon.length >= 3) this.nightRangeMask.poly(polygon).fill(0xffffff);
-    }
-    const dash = Math.max(4, scene.grid.sizePx * NIGHT_RANGE_DASH_SQUARES);
-    const half = (SENSE_CONE_DEG * Math.PI) / 360;
-    for (const ring of rings) {
-      if (ring.r <= 0) continue;
-      // Grot 0 to góra; kąt Pixi liczy się od osi +x z y w dół.
-      const centre = (ring.facing * Math.PI) / 180 - Math.PI / 2;
-      const start = centre - half;
-      const count = Math.max(3, Math.round((half * ring.r) / dash));
-      const step = (2 * half) / count;
-      for (let i = 0; i < count; i++) {
-        const from = start + i * step;
-        this.nightRange
-          .moveTo(ring.x + ring.r * Math.cos(from), ring.y + ring.r * Math.sin(from))
-          .arc(ring.x, ring.y, ring.r, from, from + step / 2);
-      }
-      // Boki stożka, tą samą kreską co łuk.
-      const sideDashes = Math.max(2, Math.round(ring.r / (2 * dash)));
-      for (const edge of [start, centre + half]) {
-        const cos = Math.cos(edge);
-        const sin = Math.sin(edge);
-        for (let i = 0; i < sideDashes; i++) {
-          const a = (i / sideDashes) * ring.r;
-          const b = a + ring.r / sideDashes / 2;
-          this.nightRange
-            .moveTo(ring.x + a * cos, ring.y + a * sin)
-            .lineTo(ring.x + b * cos, ring.y + b * sin);
-        }
-      }
-    }
-    this.nightRange.stroke({
-      color: NIGHT_SIGHT_TINT,
-      width: Math.max(1.5, scene.grid.sizePx * 0.025),
-      alpha: NIGHT_RANGE_ALPHA,
-    });
-  };
-
   /** Termowizja (etap 75b): oddech plam i obwódki pod figurami, które idą. */
   private readonly tickThermal = (): void => {
     if (this.destroyed) return;
@@ -7666,7 +7566,6 @@ export class MapRenderer {
   setVision(polygons: ScenePoint[][], active: boolean, mask?: LightMask | null): void {
     if (this.destroyed) return;
     this.lastVisionPolygons = polygons;
-    this.visionStamp++;
     this.visionActive = active;
     if (mask !== undefined) this.lastLightMask = mask;
     this.redrawVision();

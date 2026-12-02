@@ -1,5 +1,23 @@
 # Dziennik sesji — archiwum
 
+### Sesja 01.12 (trzecia) — zaległości: testy E2E, migotanie kamer, stare kopie z kurtką
+
+**Zrobione (bez migracji; niewdrożone).** MG: „zrób kilka zaległości”. Pięć zamkniętych, opisy
+napraw w `archiwum/zamkniete-zaleglosci.md` (sekcja z 01.12).
+
+- **`net-cameras.test.ts`:** Kontrola ze skryptu kości zamiast ponawiania do skutku.
+- **`t71-nomada` / `t71-solo` / `t71-technik`:** `calledTest` (`fixtures/role.ts`) bez okna
+  „Weź kubek”, czeka na `PT N` na kubku — 32/32.
+- **`t9a-izolacja`:** eksport czytany jako ZIP (`readPackageBuffer` w `fixtures/archive.ts`),
+  tablica „Jak działa VTT” nowego MG zamykana „Zaczynamy” (nowa pułapka na górze `testy`),
+  nagłówek „Pobierz kopię” — 14/14. **`t9a-konta`:** filtr zerwanego gniazda dla każdego
+  aktora — 7/7 (`t2d` 6/6 bez zmian).
+- **Kurtka z kapturem w starych kopiach:** `hoodArchiveCharacters` (`armor-hood.ts`) po imporcie
+  kampanii, cofnięciu do kopii, karty i kart graczy — tylko paczki z `exportedAt` sprzed 24.11.
+- Bez zmian UI — oględzin w przeglądarce nie było (zmiany w testach i imporcie na serwerze).
+- Testy: serwer 1995/1995 (+1 import karty sprzed kaptura).
+- **Następne:** wdrożenie etapów 66h–75 (sprawdź `git log` na VPS) albo 66h3.
+
 ### Sesja 01.12 (druga) — noktowizja i termowizja w stożku 45° wzdłuż grotu (zlecenie MG)
 
 **Zrobione (bez migracji; niewdrożone).** MG: włączenie noktowizji albo termowizji nie może dawać

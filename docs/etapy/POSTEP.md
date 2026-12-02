@@ -106,8 +106,8 @@ z cyberokiem** (umowa na górze `atak`), niewdrożony.
 „Widzenie w ciemności/podczerwieni/UV” na ciemnej scenie widzi — wg trybu z rządka „Wzrok” —
 w noktowizji teren i figury do 20 m zielonymi kratkami, a w termowizji ciepłe figury jako plamy
 bez nazwy (`thermal:sync`, „?” po zgubionej), ma pasek
-wykrytych przy prawej krawędzi, a jego własna figura — plamę światła pod stopami („Stoisz
-w świetle”, `standingLight`). Wszystko tylko u niego, także przy wspólnym widoku. Umowy na górze
+wykrytych przy prawej krawędzi (plama „Stoisz w świetle” i granica zasięgu noktowizji
+usunięte 02.12, MG). Wszystko tylko u niego, także przy wspólnym widoku. Umowy na górze
 `mapa`, E2E `53-wzrok/t75-noktowizja`. Czeka na wdrożenie i stół MG; dwie uwagi z rozegrania
 (kolejka „Przed walką” u kolegi, korytarz za taśmociągiem) w `zaleglosci.md`.
 Od 29.11 **zmiana pancerza w walce kosztuje Akcję za gest** (`armor:wear`, zasada domowa na górze
@@ -193,6 +193,21 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
+### Sesja 02.12 (druga) — bez stożka noktowizji i bez „Stoisz w świetle” (zlecenie MG)
+
+**Zrobione (bez migracji; niewdrożone).** MG ze zrzutu: linie stożka noktowizji i okrąg pod
+figurą są niepotrzebne. Umowy na górze `mapa` poprawione.
+
+- **Klient:** `MapRenderer` bez `tickNightRange` (przerywany łuk i boki stożka) i bez licznika
+  `nightRange` w `counts().pixi`. Stożek 45° w mechanice zostaje — widać go po zielonych kratkach.
+- **„Stoisz w świetle” (75d) usunięte w całości:** `TokenNode.drawStandingLight`,
+  `lightStore.standing`, `VisionSyncBroadcast.standingLight`, `standingLightOf` na serwerze
+  i ich testy (4 w `vision-senses.test.ts`, `lightStore.test.ts`, krok E2E w `t75-noktowizja`).
+- **Oglądane** w **Firefoksie** (gracz Ola w E2E `t75-noktowizja`, zrzut `3-noktowizja.png`):
+  noktowizja włączona, ani linii, ani elipsy.
+- Testy: klient 557/557, serwer (wzrok, światła) 52/52, E2E `53-wzrok/t75-noktowi` 9/9.
+- **Następne:** wdrożenie etapów 66h–75 (sprawdź `git log` na VPS) albo 66h3.
+
 ### Sesja 02.12 — karta postaci i sklep otwarte naraz (zlecenie MG)
 
 **Zrobione (bez migracji; niewdrożone).** MG: dwa okna naraz, np. karta postaci w trakcie
@@ -206,22 +221,4 @@ zakupów u Piotrówny. Umowa na górze `ui`.
 - **Oglądane** w **Firefoksie** (dev, MG, karta Piotrówny + „Wymiana…” z karty): klik w kartę
   wyciąga ją nad sklep, klik w sklep albo ponowne „Wymiana…” — z powrotem.
 - Testy: klient 558 (+3 `window-stack.test.ts`), E2E `46-wymiana --grep @szybkie` 20/20.
-- **Następne:** wdrożenie etapów 66h–75 (sprawdź `git log` na VPS) albo 66h3.
-
-### Sesja 01.12 (trzecia) — zaległości: testy E2E, migotanie kamer, stare kopie z kurtką
-
-**Zrobione (bez migracji; niewdrożone).** MG: „zrób kilka zaległości”. Pięć zamkniętych, opisy
-napraw w `archiwum/zamkniete-zaleglosci.md` (sekcja z 01.12).
-
-- **`net-cameras.test.ts`:** Kontrola ze skryptu kości zamiast ponawiania do skutku.
-- **`t71-nomada` / `t71-solo` / `t71-technik`:** `calledTest` (`fixtures/role.ts`) bez okna
-  „Weź kubek”, czeka na `PT N` na kubku — 32/32.
-- **`t9a-izolacja`:** eksport czytany jako ZIP (`readPackageBuffer` w `fixtures/archive.ts`),
-  tablica „Jak działa VTT” nowego MG zamykana „Zaczynamy” (nowa pułapka na górze `testy`),
-  nagłówek „Pobierz kopię” — 14/14. **`t9a-konta`:** filtr zerwanego gniazda dla każdego
-  aktora — 7/7 (`t2d` 6/6 bez zmian).
-- **Kurtka z kapturem w starych kopiach:** `hoodArchiveCharacters` (`armor-hood.ts`) po imporcie
-  kampanii, cofnięciu do kopii, karty i kart graczy — tylko paczki z `exportedAt` sprzed 24.11.
-- Bez zmian UI — oględzin w przeglądarce nie było (zmiany w testach i imporcie na serwerze).
-- Testy: serwer 1995/1995 (+1 import karty sprzed kaptura).
 - **Następne:** wdrożenie etapów 66h–75 (sprawdź `git log` na VPS) albo 66h3.

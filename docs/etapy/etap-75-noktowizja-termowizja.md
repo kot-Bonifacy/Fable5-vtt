@@ -79,7 +79,7 @@ Wszystkie ukończone.
       w 20 m od posiadacza trafia do jego widoku i tylko do jego.
 - [x] Klient (`MapRenderer`): komórki `night` w osobnym odcieniu (chłodna, odbarwiona zieleń pod
       tą samą przezroczystością co półmrok), cienka przerywana granica 20 m wokół własnej figury
-      przycięta do pola widzenia, znaczek gogli przy podstawce (ikona z darmową licencją
+      przycięta do pola widzenia *(usunięta 02.12, MG)*, znaczek gogli przy podstawce (ikona z darmową licencją
       z `public/icons/`, wpis w `ATTRIBUTION.md`).
 - [x] Testy serwera (`vision-senses.test.ts`): posiadacz widzi figurę w ciemności w 15 m, nie
       w 25 m; ten sam gracz bez cyberoka nie widzi; kolega przy `partySight` nie widzi; pamięć
@@ -127,6 +127,8 @@ Wszystkie ukończone.
       wrak stygnie runda po rundzie; koniec walki czyści.
 
 ## 75d — „Stoisz w świetle”, oględziny i rozegranie
+
+> **02.12.2026: „Stoisz w świetle” wycofane na życzenie MG** — elipsa pod figurą i `standingLight` usunięte z kodu i testów.
 
 - [x] *(29.11: `VisionSyncBroadcast.standingLight` z lampami widocznymi dla widza — lampa ukrytej figury się nie liczy, żeby nie zdradzać czatownika; elipsa pod stopami od brzegu oprawy, bo podstawka ginie pod portretem)* Klient: figura, którą gracz prowadzi, na ciemnej scenie ma obwódkę podstawki wg światła
       w jej punkcie (jasno — żółta, półmrok — przygaszona, ciemno — brak). Dostaje ją tylko

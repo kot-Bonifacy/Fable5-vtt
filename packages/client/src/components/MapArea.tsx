@@ -1555,8 +1555,6 @@ export function MapArea() {
         current?.grid.sizePx ?? 100,
       ),
       operatedTokenIds: myOperatedTokenIds(useNetRunStore.getState().runs),
-      // „Stoisz w świetle” (etap 75d) — serwer daje je tylko o własnych figurach.
-      standingLight: useLightStore.getState().standing,
     });
   }, []);
 
@@ -1826,11 +1824,6 @@ export function MapArea() {
       );
       pushTokens();
     });
-    // „Stoisz w świetle” (etap 75d): sklep świateł zmienia się przy każdym
-    // `vision:sync`, a żetony obchodzi tylko światło pod nimi.
-    const unsubStanding = useLightStore.subscribe((state, previous) => {
-      if (state.standing !== previous.standing) pushTokens();
-    });
     // Pula jest publiczna dla każdego zalogowanego, więc gracz czyta kadry tą
     // samą drogą co MG. Nieudane pobranie nie psuje mapy: bez wpisu figura
     // dostaje kadr domyślny.
@@ -1842,7 +1835,6 @@ export function MapArea() {
       unsubPortraits();
       unsubChase();
       unsubRuns();
-      unsubStanding();
     };
   }, [ready, pushTokens]);
 
