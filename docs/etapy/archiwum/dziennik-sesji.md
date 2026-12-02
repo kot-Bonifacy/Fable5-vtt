@@ -1,5 +1,25 @@
 # Dziennik sesji — archiwum
 
+### Sesja 01.12 (druga) — noktowizja i termowizja w stożku 45° wzdłuż grotu (zlecenie MG)
+
+**Zrobione (bez migracji; niewdrożone).** MG: włączenie noktowizji albo termowizji nie może dawać
+widzenia 360° wokół figury. Umowa na górze `mapa`.
+
+- **Decyzje MG z pytań:** stożek wzdłuż grotu figury (`Token.facing`), **45°**; zwykły wzrok
+  zostaje dookolny (jak był — stożek miały dotąd tylko kamery i drony).
+- **Rozstrzygnięcia bez pytań (do słowa MG):** figura bez grotu patrzy na północ (jak kamera);
+  liczy się grot zapisany, nie ulotne celowanie; zasięg noktowizji dalej 20 m, termowizji —
+  dzienny; dymki trybów mówią „w stożku 45° przed figurą”.
+- **`shared`:** `SENSE_CONE_DEG` w `lights.ts`; dymki w `VISION_MODE_HINTS` (`hotbar.ts`).
+- **Serwer:** `nightSightSources` z `cone`, `thermalPolygons` z `computeVisionCone` (`vision.ts`);
+  `emitSightAfterTurn` w `token:facing` i `turnTokenToward` (`tokens.ts`).
+- **Klient:** `tickNightRange` — przerywany łuk i boki stożka zamiast okręgu 20 m.
+- **Oglądane** w **Firefoksie** (Ola, zrzut z tymczasowo dopisanego kroku E2E `t75-noktowizja`,
+  cofnięty): zielony półmrok i przerywana granica tworzą stożek na północ, reszta hali czarna.
+- Testy: `shared` 3438, serwer 1993 (+2: stożek noktowizji i termowizji z obrotem), E2E obu speców
+  `t75` 10/10. Testy wzroku serwera ustawiają obserwatorowi grot na cele (`facing: 90`).
+- **Następne:** wdrożenie etapów 66h–75 (sprawdź `git log` na VPS) albo 66h3.
+
 ### Sesja 01.12 — filtry i sortowanie w Kompendium i na półce sklepu (zlecenie MG)
 
 **Zrobione (bez migracji; niewdrożone).** MG: więcej sposobów sortowania przedmiotów w sklepie

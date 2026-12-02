@@ -19,6 +19,11 @@ import { useSceneStore } from '../stores/sceneStore.js';
 import { useTokenStore } from '../stores/tokenStore.js';
 import { useVehicleStore } from '../stores/vehicleStore.js';
 import { useWindowPlacement } from '../window-placement.js';
+import {
+  REPAIR_SHOP_WINDOW_KEY,
+  useWindowLayer,
+  useWindowStackStore,
+} from '../stores/windowStackStore.js';
 import { formatEd } from './exchange/items.js';
 
 /**
@@ -40,6 +45,8 @@ export function RepairShopWindow() {
   const fightOn = useCombatStore((s) => (s.combat?.round ?? 0) >= 1);
   const vehicles = useVehicleStore((s) => s.vehicles);
   const placement = useWindowPlacement('repairshop', () => ({ x: 300, y: 160 }));
+  // Nad kartą postaci albo pod nią — kto ostatnio kliknięty (02.12).
+  const layer = useWindowLayer(REPAIR_SHOP_WINDOW_KEY);
   const isGm = user?.role === ROLE_GM;
   const tech = techTokenId ? tokens[techTokenId] : undefined;
 
@@ -135,7 +142,8 @@ export function RepairShopWindow() {
     <section
       ref={placement.ref}
       className="inventory-window clinic-window repairshop-window"
-      style={placement.style}
+      style={{ ...placement.style, zIndex: layer }}
+      onPointerDown={() => useWindowStackStore.getState().raise(REPAIR_SHOP_WINDOW_KEY)}
       aria-label={`Naprawa: ${techName}`}
     >
       <div className="inventory-window-header" {...placement.dragProps}>

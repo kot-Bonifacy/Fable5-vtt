@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { CLINIC_WINDOW_KEY, useWindowStackStore } from './windowStackStore.js';
 
 /**
  * Okno płatnego leczenia (etap 66h2): figura lekarza, od której je otwarto.
@@ -13,6 +14,12 @@ interface ClinicStoreState {
 
 export const useClinicStore = create<ClinicStoreState>((set) => ({
   doctorTokenId: null,
-  open: (doctorTokenId) => set({ doctorTokenId }),
-  close: () => set({ doctorTokenId: null }),
+  open: (doctorTokenId) => {
+    useWindowStackStore.getState().raise(CLINIC_WINDOW_KEY);
+    set({ doctorTokenId });
+  },
+  close: () => {
+    useWindowStackStore.getState().drop(CLINIC_WINDOW_KEY);
+    set({ doctorTokenId: null });
+  },
 }));

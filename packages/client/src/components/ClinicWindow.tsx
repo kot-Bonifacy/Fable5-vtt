@@ -16,6 +16,11 @@ import { useCombatStore } from '../stores/combatStore.js';
 import { useSceneStore } from '../stores/sceneStore.js';
 import { useTokenStore } from '../stores/tokenStore.js';
 import { useWindowPlacement } from '../window-placement.js';
+import {
+  CLINIC_WINDOW_KEY,
+  useWindowLayer,
+  useWindowStackStore,
+} from '../stores/windowStackStore.js';
 import { formatEd } from './exchange/items.js';
 
 /**
@@ -38,6 +43,8 @@ export function ClinicWindow() {
   const user = useAuthStore((s) => s.user);
   const fightOn = useCombatStore((s) => (s.combat?.round ?? 0) >= 1);
   const placement = useWindowPlacement('clinic', () => ({ x: 280, y: 140 }));
+  // Nad kartą postaci albo pod nią — kto ostatnio kliknięty (02.12).
+  const layer = useWindowLayer(CLINIC_WINDOW_KEY);
   const isGm = user?.role === ROLE_GM;
   const doctor = doctorTokenId ? tokens[doctorTokenId] : undefined;
 
@@ -132,7 +139,8 @@ export function ClinicWindow() {
     <section
       ref={placement.ref}
       className="inventory-window clinic-window"
-      style={placement.style}
+      style={{ ...placement.style, zIndex: layer }}
+      onPointerDown={() => useWindowStackStore.getState().raise(CLINIC_WINDOW_KEY)}
       aria-label={`Leczenie: ${doctorName}`}
     >
       <div className="inventory-window-header" {...placement.dragProps}>

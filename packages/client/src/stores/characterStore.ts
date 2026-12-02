@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { sheetWindowKey, useWindowStackStore } from './windowStackStore.js';
 import type {
   CharacterPatch,
   CharacterView,
@@ -248,13 +249,17 @@ export const useCharacterStore = create<CharacterStoreState>((set, get) => ({
     set((state) => {
       if (!(characterId in state.characters)) return state;
       const others = state.openSheets.filter((id) => id !== characterId);
+      useWindowStackStore.getState().raise(sheetWindowKey(characterId));
       return { openSheets: [...others, characterId] };
     }),
 
-  closeSheet: (characterId) =>
-    set((state) => ({ openSheets: state.openSheets.filter((id) => id !== characterId) })),
+  closeSheet: (characterId) => {
+    useWindowStackStore.getState().drop(sheetWindowKey(characterId));
+    set((state) => ({ openSheets: state.openSheets.filter((id) => id !== characterId) }));
+  },
 
   focusSheet: (characterId) => {
+    useWindowStackStore.getState().raise(sheetWindowKey(characterId));
     const { openSheets } = get();
     if (openSheets.at(-1) === characterId) return;
     set((state) => ({

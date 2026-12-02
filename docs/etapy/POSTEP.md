@@ -149,7 +149,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
 - Liczby testów — w notatce ostatniej sesji niżej (01.12: `shared` 3438, serwer 1995,
-  klient 555). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
+  klient 558). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
 
@@ -172,7 +172,7 @@ a nie do tego pliku.
 | `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), reset sceny ze wzorca (`scene:reset`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu, marsz przerywa tylko druga strona, miara drogi pościgu (`CHASE_MOVE_PER_SQUARE`), zderzenie zrzuca jadących motocyklem, Medycyna, PW i Rany NPC-a we wzorcu, drużyna za aktywną sceną (`bringPartyToScene`), zmysły figury i noktowizja (`FigureSenses`), termowizja (`Token.heat`, `thermal.ts`, `thermal:sync`), gorące ślady i pasek wykrytych (`heat.ts`, `DetectedBar.tsx`), „Stoisz w świetle” (`standingLight`), stożek noktowizji i termowizji (`SENSE_CONE_DEG`) | 125  | 34      |
 | `czat`      | rodzaje wierszy, `visibleTo`, filtr, `seq`, `gmrecovery`, „to dotyczy mnie”, grupy kart, kolor gracza, czyszczenie, gęsta karta rzutu, przebieg ataku, `/jako` za NPC-a, karta rzutu bez konta, karta Wyścigu (`chaserace`), karta planu rund tylko dla MG (`chaseplan`) | 19   | 3       |
 | `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety, tablica nowego MG (`introSeenAt`), zgłoszenia (`Report`, zrzut poza `/uploads/`) | 29   | 21      |
-| `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link”, tablica „Jak działa VTT” i okno „Zgłoś” | 49   | 17      |
+| `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link”, tablica „Jak działa VTT” i okno „Zgłoś”, kolejka „kto na wierzchu” (`windowStackStore`) | 50   | 17      |
 | `kosci`     | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG, wezwanie Wyścigu | 27   | 2       |
 | `tura`      | budżet Akcji i metrów, kolejka, trasa, ruch przez ściany, skok, walka z zauważenia, inicjatywa rzucona we własnej turze, pytanie MG o przekroczenie, Percepcja w drodze (z linią wzroku), ukryte figury, skradanie, kropki ataków, kierowca bez Biegu, Test jazdy w Akcji Ruchu, darmowa ręka MG, napis wiersza Akcji, taran raz na turę, spóźniona inicjatywa rundy 1, krok planera w jednym oku, „Następna tura” z widzianą turą, kierowca: Akcja Ruchu w `vehicle:drive` i hak końca tury, runda bez tury (Wyścig), kierowca bez metrów, pasek „Poza zasadami” (budżet, poza turą, wysiadka z jadącego auta) | 48   | 9       |
 | `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy, strzał w koło i sufit prędkości (`cpredVehicleTopSpeed`), szyby motocykla tylko w koszu, stożek śrutu per cel (`judgeCone`), atak w auto bez Celowania (`vehiclePlainShot`), dodatki wbudowane (`builtInAttachmentIds`), ciemność przy celu i noktowizja (`cpredDarknessModifiers`), strzał podgrzewa strzelca (`cpredShotHeatsShooter`), włącznik noktowizora broni (`nightSightOn`, `weapon:night-sight`) | 65   | 8       |
@@ -193,6 +193,21 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
+### Sesja 02.12 — karta postaci i sklep otwarte naraz (zlecenie MG)
+
+**Zrobione (bez migracji; niewdrożone).** MG: dwa okna naraz, np. karta postaci w trakcie
+zakupów u Piotrówny. Umowa na górze `ui`.
+
+- **Diagnoza:** nic nie zamykało żadnego z okien — „Wymiana” miała stałe `z-index: 330`
+  (karty `300 + n`), więc zawsze przykrywała kartę, a klik w kartę nic nie zmieniał.
+- **Klient:** `stores/windowStackStore.ts` — jedna kolejka „kto na wierzchu” dla kart,
+  „Wymiany”, kliniki i warsztatu (te dwa miały ten sam kłopot). Wierzch daje otwarcie i klik
+  w okno; warstwa 300–319, pod handoutami (320+). Zmiana: „Wymiana” stoi teraz pod handoutem.
+- **Oglądane** w **Firefoksie** (dev, MG, karta Piotrówny + „Wymiana…” z karty): klik w kartę
+  wyciąga ją nad sklep, klik w sklep albo ponowne „Wymiana…” — z powrotem.
+- Testy: klient 558 (+3 `window-stack.test.ts`), E2E `46-wymiana --grep @szybkie` 20/20.
+- **Następne:** wdrożenie etapów 66h–75 (sprawdź `git log` na VPS) albo 66h3.
+
 ### Sesja 01.12 (trzecia) — zaległości: testy E2E, migotanie kamer, stare kopie z kurtką
 
 **Zrobione (bez migracji; niewdrożone).** MG: „zrób kilka zaległości”. Pięć zamkniętych, opisy
@@ -209,24 +224,4 @@ napraw w `archiwum/zamkniete-zaleglosci.md` (sekcja z 01.12).
   kampanii, cofnięciu do kopii, karty i kart graczy — tylko paczki z `exportedAt` sprzed 24.11.
 - Bez zmian UI — oględzin w przeglądarce nie było (zmiany w testach i imporcie na serwerze).
 - Testy: serwer 1995/1995 (+1 import karty sprzed kaptura).
-- **Następne:** wdrożenie etapów 66h–75 (sprawdź `git log` na VPS) albo 66h3.
-
-### Sesja 01.12 (druga) — noktowizja i termowizja w stożku 45° wzdłuż grotu (zlecenie MG)
-
-**Zrobione (bez migracji; niewdrożone).** MG: włączenie noktowizji albo termowizji nie może dawać
-widzenia 360° wokół figury. Umowa na górze `mapa`.
-
-- **Decyzje MG z pytań:** stożek wzdłuż grotu figury (`Token.facing`), **45°**; zwykły wzrok
-  zostaje dookolny (jak był — stożek miały dotąd tylko kamery i drony).
-- **Rozstrzygnięcia bez pytań (do słowa MG):** figura bez grotu patrzy na północ (jak kamera);
-  liczy się grot zapisany, nie ulotne celowanie; zasięg noktowizji dalej 20 m, termowizji —
-  dzienny; dymki trybów mówią „w stożku 45° przed figurą”.
-- **`shared`:** `SENSE_CONE_DEG` w `lights.ts`; dymki w `VISION_MODE_HINTS` (`hotbar.ts`).
-- **Serwer:** `nightSightSources` z `cone`, `thermalPolygons` z `computeVisionCone` (`vision.ts`);
-  `emitSightAfterTurn` w `token:facing` i `turnTokenToward` (`tokens.ts`).
-- **Klient:** `tickNightRange` — przerywany łuk i boki stożka zamiast okręgu 20 m.
-- **Oglądane** w **Firefoksie** (Ola, zrzut z tymczasowo dopisanego kroku E2E `t75-noktowizja`,
-  cofnięty): zielony półmrok i przerywana granica tworzą stożek na północ, reszta hali czarna.
-- Testy: `shared` 3438, serwer 1993 (+2: stożek noktowizji i termowizji z obrotem), E2E obu speców
-  `t75` 10/10. Testy wzroku serwera ustawiają obserwatorowi grot na cele (`facing: 90`).
 - **Następne:** wdrożenie etapów 66h–75 (sprawdź `git log` na VPS) albo 66h3.

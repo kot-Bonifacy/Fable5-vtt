@@ -18,6 +18,11 @@ import {
   useExchangeStore,
   type ExchangeWindowState,
 } from '../../stores/exchangeStore.js';
+import {
+  EXCHANGE_WINDOW_KEY,
+  useWindowLayer,
+  useWindowStackStore,
+} from '../../stores/windowStackStore.js';
 import { useWindowPlacement } from '../../window-placement.js';
 import { WindowResizeGrip } from '../WindowResizeGrip.js';
 import { ContainerPane } from './ContainerPane.js';
@@ -178,6 +183,9 @@ function ExchangeWindowBody({ win }: { win: ExchangeWindowState }) {
   }, [stickers, refresh]);
 
   const placement = useWindowPlacement('exchange', () => ({ x: 160, y: 96 }));
+  // Karta postaci i „Wymiana” dzielą kolejkę „kto na wierzchu” (02.12, MG:
+  // karta otwarta w trakcie zakupów) — klik w okno wyciąga je nad kartę.
+  const layer = useWindowLayer(EXCHANGE_WINDOW_KEY);
 
   const liveId = tradeIdOfKey(win.selected);
   const live = liveId ? trades[liveId] : undefined;
@@ -233,7 +241,8 @@ function ExchangeWindowBody({ win }: { win: ExchangeWindowState }) {
     <section
       ref={placement.ref}
       className={`inventory-window exchange-window${wide ? ' exchange-window--wide' : ''}${kind ? ` exchange-window--pane exchange-window--${kind}` : ''}`}
-      style={placement.style}
+      style={{ ...placement.style, zIndex: layer }}
+      onPointerDown={() => useWindowStackStore.getState().raise(EXCHANGE_WINDOW_KEY)}
       aria-label="Wymiana"
       data-exchange-mode={kind ?? 'none'}
       data-owns-keys

@@ -253,6 +253,7 @@ import { useCompendiumStore } from '../stores/compendiumStore.js';
 import { ItemUpgrade } from './ItemUpgrade.js';
 import { CryoPatientNote, CryoPumpSection } from './CryoPump.js';
 import { MerchantSection } from './exchange/MerchantSection.js';
+import { sheetWindowKey, useWindowLayer } from '../stores/windowStackStore.js';
 import { openExchangeForCard } from './exchange/open.js';
 import { MapDropHandle } from './exchange/map-drop-item.js';
 import { ContainerSheet } from './exchange/ContainerSheet.js';
@@ -372,6 +373,8 @@ function CharacterSheetWindow({
     window.setTimeout(() => target.classList.remove('cp-panel--flash'), 1600);
   }, [wanted, tab, clearPanelFocus]);
 
+  // Na wierzchu stoi ostatnio kliknięte okno — karta albo „Wymiana” (02.12).
+  const layer = useWindowLayer(sheetWindowKey(characterId));
   const placement = useWindowPlacement(`sheet:${characterId}`, () => ({
     x: 90 + (stackIndex % 6) * 28,
     y: 70 + (stackIndex % 6) * 24,
@@ -437,7 +440,7 @@ function CharacterSheetWindow({
       <section
         ref={placement.ref}
         className={`sheet-window sheet-window--paper${data.container ? ' sheet-window--container' : ''}`}
-        style={{ ...placement.style, zIndex: 300 + stackIndex }}
+        style={{ ...placement.style, zIndex: layer }}
         onPointerDown={() => focusSheet(characterId)}
         aria-label={`Karta postaci: ${character.name}`}
         // Keys pressed on the sheet's own buttons stay here (naprawa 2b).

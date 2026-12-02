@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { MerchantListItem, MerchantView, TradeView } from '@vtt/shared';
 import { isTradeActive } from '@vtt/shared';
+import { EXCHANGE_WINDOW_KEY, useWindowStackStore } from './windowStackStore.js';
 
 /**
  * Jedno okno „Wymiana” (etap 46a) — handle, sklepy i to, co okno pokazuje.
@@ -77,25 +78,32 @@ export const useExchangeStore = create<ExchangeStoreState>((set) => ({
   shops: [],
   shelves: {},
 
-  openWindow: (anchorId, options) =>
+  openWindow: (anchorId, options) => {
+    useWindowStackStore.getState().raise(EXCHANGE_WINDOW_KEY);
     set({
       window: {
         anchorId,
         tokenId: options?.tokenId ?? null,
         selected: options?.selected ?? null,
       },
-    }),
+    });
+  },
 
   openTrade: (tradeId) =>
     set((state) => {
       const trade = state.trades[tradeId];
-      return trade ? { window: windowForTrade(trade) } : {};
+      if (!trade) return {};
+      useWindowStackStore.getState().raise(EXCHANGE_WINDOW_KEY);
+      return { window: windowForTrade(trade) };
     }),
 
   select: (key) =>
     set((state) => (state.window ? { window: { ...state.window, selected: key } } : {})),
 
-  closeWindow: () => set({ window: null }),
+  closeWindow: () => {
+    useWindowStackStore.getState().drop(EXCHANGE_WINDOW_KEY);
+    set({ window: null });
+  },
 
   applyTrade: (trade) =>
     set((state) => {
@@ -112,6 +120,7 @@ export const useExchangeStore = create<ExchangeStoreState>((set) => ({
           state.trades[trade.id]?.status !== 'open' &&
           trade.sides.some((side) => side.mine) &&
           state.window === null;
+        if (opens) useWindowStackStore.getState().raise(EXCHANGE_WINDOW_KEY);
         return { trades, window: opens ? windowForTrade(trade) : state.window };
       }
       delete trades[trade.id];
