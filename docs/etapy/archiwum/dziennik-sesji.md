@@ -1,5 +1,20 @@
 # Dziennik sesji — archiwum
 
+### Sesja 02.12 — karta postaci i sklep otwarte naraz (zlecenie MG)
+
+**Zrobione (bez migracji; niewdrożone).** MG: dwa okna naraz, np. karta postaci w trakcie
+zakupów u Piotrówny. Umowa na górze `ui`.
+
+- **Diagnoza:** nic nie zamykało żadnego z okien — „Wymiana” miała stałe `z-index: 330`
+  (karty `300 + n`), więc zawsze przykrywała kartę, a klik w kartę nic nie zmieniał.
+- **Klient:** `stores/windowStackStore.ts` — jedna kolejka „kto na wierzchu” dla kart,
+  „Wymiany”, kliniki i warsztatu (te dwa miały ten sam kłopot). Wierzch daje otwarcie i klik
+  w okno; warstwa 300–319, pod handoutami (320+). Zmiana: „Wymiana” stoi teraz pod handoutem.
+- **Oglądane** w **Firefoksie** (dev, MG, karta Piotrówny + „Wymiana…” z karty): klik w kartę
+  wyciąga ją nad sklep, klik w sklep albo ponowne „Wymiana…” — z powrotem.
+- Testy: klient 558 (+3 `window-stack.test.ts`), E2E `46-wymiana --grep @szybkie` 20/20.
+- **Następne:** wdrożenie etapów 66h–75 (sprawdź `git log` na VPS) albo 66h3.
+
 ### Sesja 01.12 (trzecia) — zaległości: testy E2E, migotanie kamer, stare kopie z kurtką
 
 **Zrobione (bez migracji; niewdrożone).** MG: „zrób kilka zaległości”. Pięć zamkniętych, opisy
