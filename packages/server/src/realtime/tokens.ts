@@ -219,6 +219,8 @@ export function toTokenView(
   // Płatne leczenie (66h2) jedzie do wszystkich: gracz otwiera je z menu figury.
   if (linked && !linked.container) view.clinic = linked.clinic;
   if (linked && !linked.container) view.repairShop = linked.repairShop;
+  // Etap 77: chrom u Medyka — „🦾 Cyborgizacje…” w menu jego figury.
+  if (linked && !linked.container) view.chromeClinic = linked.chromeClinic;
   // A link to a deleted/unreadable sheet falls back to the token's own HP.
   const hp: TokenHp | null = linked
     ? linked.container

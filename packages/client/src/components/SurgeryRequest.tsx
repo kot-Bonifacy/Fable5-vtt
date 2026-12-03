@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import type { ChatMessageView, SurgeryRequestEntry } from '@vtt/shared';
 import {
-  EDDIES_MAX,
+  CPRED_CHROME_SERVICE_LABELS,
+  CYBERWARE_BODY_SLOT_LOCATIVE,
   ROLE_GM,
   isSurgeryOpen,
-  isSurgeryQuoted,
   mayPatientAnswer,
   maySurgeonAnswer,
   surgeryHeadline,
-  surgeryNeedsApproval,
   surgeryResolutionLabel,
 } from '@vtt/shared';
 import { respondSurgery, surgeryErrorText } from '../socket.js';
@@ -18,13 +17,15 @@ import { noteAck } from '../notices.js';
 import { formatEd } from './exchange/items.js';
 
 /**
- * Karta prośby o operację u Medyka innego gracza (#41, 30.09.2026).
+ * Karta zamówienia u Medyka gracza (etap 77, decyzja MG z 03.12.2026; do 03.12
+ * prośba o operację z negocjacją ceny, #41).
  *
- * Pacjent prosi, Medyk wpisuje cenę — pole startuje od ceny domyślnej (tej
- * z guzika w Kompendium), którą pacjent widział, prosząc. Cena nie wyższa
- * operuje od razu, wyższa wraca do pacjenta z „Zgadzam się". Test montażu
- * i Utrata Człowieczeństwa lądują potem jako zwykłe karty rzutów. MG widzi
- * guziki obu stron, bo może odpowiedzieć za każdą — wzorem przekazania z 38b.
+ * Pacjent zamówił w oknie „🦾 Cyborgizacje…” przy figurze Medyka montaż,
+ * wyjęcie albo terapię po cenniku; Medyk tylko zatwierdza „Operuję” albo
+ * odmawia, pacjent może wycofać. Test i Utrata Człowieczeństwa lądują potem
+ * jako zwykłe karty rzutów. MG widzi guziki obu stron, bo może odpowiedzieć za
+ * każdą — wzorem przekazania z 38b. Karta sprzed etapu 77 (bez pozycji oferty)
+ * da się już tylko zamknąć.
  */
 export function SurgeryRequestRow({
   message,
@@ -37,30 +38,27 @@ export function SurgeryRequestRow({
   const isGm = useAuthStore((s) => s.user?.role === ROLE_GM);
   // 21.10.2026: w walce się nie operuje — odmowa i wycofanie przechodzą.
   const inCombat = useCombatLocked();
-  const [price, setPrice] = useState(String(entry.defaultPrice));
   const [busy, setBusy] = useState(false);
 
   const open = isSurgeryOpen(entry);
-  const quoted = isSurgeryQuoted(entry);
+  const legacy = entry.itemId === undefined;
   const surgeonSide = maySurgeonAnswer(entry, userId, isGm);
   const patientSide = mayPatientAnswer(entry, userId, isGm);
   const resolution = entry.resolution;
+  const price = entry.price ?? entry.quote ?? entry.defaultPrice;
 
-  const parsed = Number.parseInt(price, 10);
-  const validPrice =
-    /^\d+$/.test(price.trim()) && Number.isInteger(parsed) && parsed >= 0 && parsed <= EDDIES_MAX;
-  const needsApproval = validPrice && surgeryNeedsApproval(entry, parsed);
-
-  async function respond(action: 'operate' | 'approve' | 'decline' | 'cancel') {
+  async function respond(action: 'operate' | 'decline' | 'cancel') {
     setBusy(true);
-    const ack = await respondSurgery({
-      messageId: message.id,
-      action,
-      ...(action === 'operate' ? { price: parsed } : {}),
-    });
+    const ack = await respondSurgery({ messageId: message.id, action });
     setBusy(false);
-    noteAck('character', ack, surgeryErrorText);
+    noteAck('character', ack, (code) => surgeryErrorText(code, entry.bodySlot));
   }
+
+  const what = entry.service
+    ? CPRED_CHROME_SERVICE_LABELS[entry.service]
+    : entry.payment === 'installOnly'
+      ? 'Znaleziony wszczep — sam montaż'
+      : 'Nowy wszczep';
 
   return (
     <div
@@ -74,7 +72,7 @@ export function SurgeryRequestRow({
       data-testid="surgery-request"
     >
       <div className="chat-message-meta">
-        <span className="chat-message-author">Prośba o operację</span>
+        <span className="chat-message-author">Zamówienie u Medyka</span>
         <span className="chat-roll-gm-label">{message.authorName}</span>
       </div>
       <div className="chat-action-body">
@@ -82,14 +80,12 @@ export function SurgeryRequestRow({
       </div>
       <ul className="chat-inventory-lines">
         <li>
-          {entry.payment === 'installOnly' ? 'Znaleziony wszczep — sam montaż' : 'Nowy wszczep'}
-          {entry.place ? ` · ${entry.place}` : ''} · PT {entry.dv}
+          {what}
+          {entry.place ? ` · ${entry.place}` : ''}
+          {entry.bodySlot ? ` · ${CYBERWARE_BODY_SLOT_LOCATIVE[entry.bodySlot]}` : ''}
+          {entry.dv !== null ? ` · PT ${entry.dv}` : ' · bez Testu'}
         </li>
-        <li>
-          {entry.surgeonName}: Chirurgia {entry.surgery}
-        </li>
-        <li>Cena domyślna: {formatEd(entry.defaultPrice)}</li>
-        {quoted && <li>Wycena Medyka: {formatEd(entry.quote ?? 0)} — czeka na zgodę pacjenta</li>}
+        {price !== undefined && <li>Cena: {formatEd(price)}</li>}
       </ul>
 
       {resolution && (
@@ -108,58 +104,30 @@ export function SurgeryRequestRow({
 
       {open && (
         <div className="chat-note-actions">
-          {surgeonSide && !quoted && (
-            <>
-              <input
-                type="number"
-                className="chat-surgery-price"
-                min={0}
-                max={EDDIES_MAX}
-                step={1}
-                value={price}
-                aria-label="Cena operacji w eurodolcach"
-                title={`Cena domyślna: ${formatEd(entry.defaultPrice)}. Zero — operujesz za darmo; wyższą zatwierdza pacjent.`}
-                onChange={(event) => setPrice(event.target.value)}
-              />
-              <button
-                type="button"
-                className="small-button"
-                disabled={busy || !validPrice || inCombat}
-                title={
-                  inCombat
-                    ? COMBAT_LOCKED_HINT
-                    : needsApproval
-                      ? 'Cena wyższa od domyślnej — pacjent musi ją zatwierdzić'
-                      : 'Test montażu rzuca się za twoją postać; pieniądze trafią na jej kartę'
-                }
-                onClick={() => void respond('operate')}
-              >
-                {needsApproval
-                  ? `Wyceń na ${formatEd(parsed)}`
-                  : `Operuję za ${validPrice ? formatEd(parsed) : '? ed'}`}
-              </button>
-            </>
+          {surgeonSide && !legacy && (
+            <button
+              type="button"
+              className="small-button"
+              disabled={busy || inCombat}
+              title={
+                inCombat
+                  ? COMBAT_LOCKED_HINT
+                  : 'Test rzuca się za twoją postać; pieniądze trafią na jej kartę'
+              }
+              onClick={() => void respond('operate')}
+            >
+              Operuję
+            </button>
           )}
           {surgeonSide && (
             <button
               type="button"
               className="small-button"
               disabled={busy}
-              title="Odmów operacji"
+              title="Odmów zabiegu"
               onClick={() => void respond('decline')}
             >
               Odmawiam
-            </button>
-          )}
-          {patientSide && quoted && (
-            <button
-              type="button"
-              className="small-button"
-              disabled={busy || inCombat}
-              title={inCombat ? COMBAT_LOCKED_HINT : 'Zgoda na wycenę — Medyk operuje od razu'}
-              onClick={() => void respond('approve')}
-            >
-              Zgadzam się na {formatEd(entry.quote ?? 0)}
             </button>
           )}
           {patientSide && (
@@ -167,17 +135,14 @@ export function SurgeryRequestRow({
               type="button"
               className="small-button"
               disabled={busy}
-              title={quoted ? 'Odrzuć wycenę i zamknij prośbę' : 'Wycofaj prośbę'}
+              title="Wycofaj zamówienie"
               onClick={() => void respond('cancel')}
             >
-              {quoted ? 'Odrzucam' : 'Wycofaj'}
+              Wycofaj
             </button>
           )}
-          {!isGm && patientSide && !quoted && (
+          {!isGm && patientSide && !surgeonSide && (
             <span className="chat-action-note">Czeka na Medyka.</span>
-          )}
-          {!isGm && surgeonSide && quoted && (
-            <span className="chat-action-note">Czeka na pacjenta.</span>
           )}
         </div>
       )}

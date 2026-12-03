@@ -6,6 +6,10 @@ import { loadOwedDeathSave } from './death-save.js';
 import type {
   CyberwareBodySlot,
   AiAccessView,
+  ChromeOfferPayload,
+  ChromeOfferResult,
+  ChromeOperatePayload,
+  ChromeOperateResult,
   ClinicOfferPayload,
   ClinicOfferResult,
   ClinicTreatPayload,
@@ -120,10 +124,7 @@ import type {
   CreationRandomNpcResult,
   CreationRerolledPush,
   CreationTerms,
-  CyberwareRequestPayload,
   CyberwareRespondPayload,
-  CyberwareSurgeonsPayload,
-  CyberwareSurgeonsResult,
   DamageApplyPayload,
   DamageUndoPayload,
   DefenseZoneCreatePayload,
@@ -394,6 +395,8 @@ import {
   CPRED_FACEDOWN_PROBLEM_MESSAGES,
   CPRED_GRAPPLE_PROBLEM_MESSAGES,
   cyberwareInstallRefusalMessage,
+  isCyberwareInstallRefusal,
+  CPRED_CHROME_BLOCK_MESSAGES,
   MAX_DICE_PER_TERM,
   MAX_DIE_SIDES,
   MAX_ROLL_TERMS,
@@ -5214,6 +5217,11 @@ function cyberwareErrorText(code: string | undefined, bodySlot?: CyberwareBodySl
       return 'Znalezionego wszczepu nie ma w Wyposażeniu — za samą robociznę montuje się tylko to, co postać przyniosła.';
     case 'CHARACTER_NOT_FOUND':
       return 'Nie możesz zmieniać tej karty.';
+    // Etap 77: gracz wszczepia, wyjmuje i leczy chrom tylko u Medyka.
+    case 'CHROME_AT_MEDTECH':
+      return 'Chrom wszczepia, wyjmuje i leczy Medyk z Chirurgią — stań przy jego figurze i otwórz „🦾 Cyborgizacje…”.';
+    case 'NO_MEDTECH_SKILL':
+      return 'Ten Medyk nie ma Technologii Medycznej — terapii nie poprowadzi.';
     // 04.09.2026: trzy odmowy z s. 111 i dwie z s. 226 — do tej pory
     // arytmetyka gniazd była wyłącznie chipem na karcie. Etap 76a dołożył
     // montaż w konkretne miejsce na ciele i czipy.
@@ -5342,50 +5350,25 @@ export function sendCyberwareAction(
   });
 }
 
-/* ----- Prośba o operację u Medyka innego gracza (#41, 30.09.2026) ----- */
+/* ----- Karta zamówienia u Medyka gracza (etap 77; do 03.12 prośba #41) ----- */
 
-/** Medycy innych graczy, u których pacjent może poprosić o operację. */
-export const fetchSurgeons = (patientId: string) =>
-  emitSceneAck<CyberwareSurgeonsResult>('cyberware:surgeons', {
-    patientId,
-  } satisfies CyberwareSurgeonsPayload);
-
-/** „Zainstaluj" z Medykiem innego gracza — karta prośby zamiast montażu. */
-export function requestSurgery(payload: CyberwareRequestPayload) {
-  // Zapis karty pacjenta czekający w buforze wyprzedziłby odczyt serwera.
-  flushCharacterSave(payload.patientId);
-  return emitSceneAck<{ messageId: number }>('cyberware:request', payload);
-}
-
-/** „Operuję", „Zgadzam się", „Odmawiam", „Wycofaj" na karcie prośby. */
+/** „Operuję", „Odmawiam", „Wycofaj" na karcie zamówienia. */
 export const respondSurgery = (payload: CyberwareRespondPayload) =>
   emitSceneAck<{ pending: boolean }>('cyberware:respond', payload);
 
-/** Polskie zdanie odmowy przy prośbie o operację — reszta jak przy montażu. */
+/** Polskie zdanie odmowy przy zamówieniu u Medyka — reszta jak w oknie Medyka. */
 export function surgeryErrorText(code: string | undefined, bodySlot?: CyberwareBodySlot): string {
   if (code === 'COMBAT_LOCKED') return COMBAT_LOCKED_TEXT;
   switch (code) {
     case 'SURGERY_NOT_FOUND':
     case 'SURGERY_CLOSED':
-      return 'Ta prośba jest już zamknięta.';
+      return 'To zamówienie jest już zamknięte.';
     case 'SURGERY_NOT_YOURS':
       return 'To nie twoja decyzja — odpowiada Medyk albo pacjent.';
-    case 'SURGERY_QUOTED':
-      return 'Wycena czeka na zgodę pacjenta.';
-    case 'SURGERY_NOT_QUOTED':
-      return 'Medyk nie podał jeszcze ceny.';
-    case 'BAD_PRICE':
-      return 'Cena musi być liczbą całkowitą od zera w górę.';
-    case 'NO_SURGERY_NEEDED':
-      return 'Ten wszczep wchodzi bez operacji — nie ma o co prosić.';
-    case 'NOT_ENOUGH_EDDIES':
-      return 'Pacjenta na to nie stać — Medyk może zejść z ceny.';
-    case 'CHARACTER_NOT_FOUND':
-      return 'Nie znalazłem tej postaci.';
     case 'NOT_CONNECTED':
       return cyberwareErrorText('OFFLINE');
     default:
-      return cyberwareErrorText(code, bodySlot);
+      return chromeErrorText(code ?? '', bodySlot);
   }
 }
 
@@ -5988,6 +5971,55 @@ export function repairShopErrorText(code: string): string {
       return 'Nie ma tu takiej postaci.';
     default:
       return rollAckErrorText(code);
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Etap 77: chrom u Medyka (`chrome:*`)
+ * ------------------------------------------------------------------ */
+
+/** Co ten Medyk zrobi tej postaci i za ile — półka, plecak, wyjęcie, terapia. */
+export const chromeOffer = (payload: ChromeOfferPayload) =>
+  emitSceneAck<ChromeOfferResult>('chrome:offer', payload);
+
+/** „Operuj” — albo karta zamówienia do Medyka gracza (`pending`). */
+export function chromeOperate(payload: ChromeOperatePayload) {
+  // Zapis karty pacjenta czekający w buforze wyprzedziłby odczyt serwera.
+  flushCharacterSave(payload.characterId);
+  return emitSceneAck<ChromeOperateResult>('chrome:operate', payload);
+}
+
+export function chromeErrorText(code: string, bodySlot?: CyberwareBodySlot): string {
+  if (code === 'COMBAT_LOCKED') return COMBAT_LOCKED_TEXT;
+  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
+  if (isCyberwareInstallRefusal(code)) return cyberwareInstallRefusalMessage(code, bodySlot);
+  switch (code) {
+    case 'CHROME_CLOSED':
+      return 'Ta osoba teraz nie wszczepia chromu.';
+    case 'CHROME_NOT_ON_SCENE':
+      return 'Pacjent musi być na tej samej scenie co Medyk.';
+    case 'CHROME_OUT_OF_REACH':
+      return 'Za daleko — pacjent musi stać przy Medyku, na wyciągnięcie ręki.';
+    case 'CHROME_BUSY':
+      return 'Ten zabieg właśnie trwa — poczekaj na wynik.';
+    case 'QUOTE_CHANGED':
+      return 'Cena zmieniła się, zanim zamówiłeś — sprawdź nową i zamów jeszcze raz.';
+    case 'NOT_ENOUGH_EDDIES':
+      return 'Za mało eurodolców — Medyk nie operuje na kredyt.';
+    case 'UNKNOWN_CHROME_ITEM':
+      return 'Tej pozycji już nie ma w ofercie — otwórz okno jeszcze raz.';
+    case 'BODY_SLOT_REQUIRED':
+      return 'Wybierz miejsce na ciele, w które idzie wszczep.';
+    case 'HAS_OPTIONS':
+    case 'HUMANITY_FULL':
+    case 'NO_MEDTECH_SKILL':
+    case 'SELF_INSTALL':
+      return CPRED_CHROME_BLOCK_MESSAGES[code];
+    case 'CHARACTER_NOT_FOUND':
+    case 'TOKEN_NOT_FOUND':
+      return 'Nie ma tu takiej postaci.';
+    default:
+      return cyberwareErrorText(code, bodySlot);
   }
 }
 

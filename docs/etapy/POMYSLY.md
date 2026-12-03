@@ -1,5 +1,13 @@
 # Pomysły poza zakresem etapów
 
+**03.12.2026 (etap 77a, chrom u Medyka) — poza zakresem.** (1) **Czas operacji i terapii na zegarze
+świata** (tydzień terapii, doba w szpitalu) — z pliku etapu. (2) **Skup wyjętego chromu przez Medyka.**
+(3) **Negocjacja ceny z Medykiem gracza** (odeszła z decyzją 7). (4) **Czip wyjęty u Medyka traci
+nazwę Umiejętności** (`skillId`) — wiersz Wyposażenia jej nie zna, więc po ponownym montażu gracz
+nazywa czip jeszcze raz; gdyby to przeszkadzało, wiersz plecaka dostałby `skillId` jak cyborgizacja.
+(5) **Galeria na sobie** — Medyk-gracz może sam sobie wszczepić chrom z galerii (s. 226) tylko oknem
+przy własnej figurze; osobna droga („wkładam sam”) nie powstała.
+
 **03.12.2026 (etap 76, sylwetka cyborgizacji) — poza zakresem przebudowy.** (1) **Dodatkowe
 kończyny i oczy** ze Stelaża na sztuczne ramiona i Stelaża multioptyki jako nowe okna na sylwetce
 — dziś stoją w oknie „Borgizacje”, a ich opcje nie mają gdzie stanąć. (2) **Sprawdzanie pary przy

@@ -1,0 +1,432 @@
+/**
+ * Chrom u Medyka (etap 77, zlecenie MG z 03.12.2026).
+ *
+ * Gracz kupuje chrom jak każdy towar, ale wszczepia go **wyłącznie u Medyka
+ * z Chirurgią, stojąc obok jego figury** — u NPC-a, który „Przyjmuje
+ * pacjentów” (Doktor Wróbel), albo u postaci gracza z tą Specjalizacją.
+ * Ripperdoc to nie osobna Rola, tylko Medyk z Chirurgią (s. 149).
+ *
+ * Moduł czysty, bliźniak `clinic.ts`: z kart pacjenta i Medyka (i półki, którą
+ * podaje serwer z asortymentu sklepu) składa **ofertę** okna „🦾 Cyborgizacje…”,
+ * a z wybranej pozycji — **rachunek**. Te same dwie funkcje liczą okno gracza
+ * (`chrome:offer`) i zapłatę na serwerze (`chrome:operate`), więc cena w oknie
+ * i cena pobrana nie mają jak się rozjechać.
+ *
+ * Cztery usługi (decyzje MG z 03.12):
+ *
+ *  - **Z półki** — wszczep ze sklepu Medyka-NPC-a za cenę katalogową × mnożnik
+ *    sklepu, operacja w cenie (s. 111). Test montażu z karty Medyka.
+ *  - **Z plecaka** — wszczep z Wyposażenia pacjenta za robociznę s. 375
+ *    (`CYBERWARE_INSTALL_COST`, cennik domowy), także kupiony w Kompendium.
+ *  - **Wyjęcie** — wszczep wraca do Wyposażenia, płaci się tę samą robociznę;
+ *    bez Testu, zablokowane, dopóki w podstawie siedzą opcje.
+ *  - **Terapia** — tydzień terapii (s. 230), Test Technologii Medycznej
+ *    z karty Medyka; Medyk bez tej Umiejętności terapii nie prowadzi.
+ */
+
+import type { CpredCharacterData, CpredRegistry } from './character.js';
+import type { CompendiumEntry, CyberwareEntry } from './compendium.js';
+import {
+  CYBERWARE_INSTALL_COST,
+  CYBERWARE_INSTALL_DV,
+  CYBERWARE_INSTALL_LABELS,
+  HUMANITY_THERAPIES,
+  HUMANITY_THERAPY_DEFINITIONS,
+  bodySlotsForRow,
+  cyberwareAllowsSelfInstall,
+  cyberwareChipSockets,
+  cyberwareInstallRefusal,
+  cyberwarePlacedSlot,
+  cyberwareSlotFamily,
+  cyberwareSlotsTaken,
+  humanityMaxWith,
+  type CyberwareBodySlot,
+  type CyberwareInstall,
+  type CyberwareInstallRefusal,
+  type CyberwareInstallation,
+  type HumanityTherapy,
+} from './cyberware.js';
+import { cpredOffersMedicalService } from './clinic.js';
+import { cpredMedicineSkillLevel } from './roleability.js';
+
+/* ------------------------------------------------------------------ *
+ * Kto jest Medykiem-chirurgiem
+ * ------------------------------------------------------------------ */
+
+/**
+ * Czy ta karta wszczepia chrom innym (rozstrzygnięcie 77): Medyk z Chirurgią
+ * ≥ 1 (`medicine.surgery` — Umiejętność wyłącznie z Medycyny, więc nikt poza
+ * Medykiem jej nie ma). NPC dodatkowo „Przyjmuje pacjentów” (`medicalService`),
+ * jak klinika; Medyk gracza — zawsze, gdy ma Chirurgię. Pojemnik nigdy.
+ */
+export function cpredSurgeonOffers(
+  data: CpredCharacterData,
+  registry: CpredRegistry,
+  owned: boolean,
+): boolean {
+  if (data.container) return false;
+  if (!owned && !cpredOffersMedicalService(data)) return false;
+  return cpredMedicineSkillLevel(data, registry, 'medicine.surgery') >= 1;
+}
+
+/** Czy ten Medyk prowadzi terapię Człowieczeństwa — Technologia Medyczna ≥ 1 (decyzja MG 03.12). */
+export function cpredSurgeonTreatsHumanity(
+  data: CpredCharacterData,
+  registry: CpredRegistry,
+): boolean {
+  return cpredMedicineSkillLevel(data, registry, 'medicine.medtech') >= 1;
+}
+
+/* ------------------------------------------------------------------ *
+ * Wyjęcie: najpierw opcje, potem podstawa
+ * ------------------------------------------------------------------ */
+
+/**
+ * Czy ten wiersz da się wyjąć, nie zostawiając opcji bez podstawy (rozstrzygnięcie
+ * 77: „najpierw wyjmuje się opcje”). Odmowa `HAS_OPTIONS`, gdy po wyjęciu:
+ *
+ *  - w pudełku podstawy zostałaby jakakolwiek opcja jej rodziny (cyberręka
+ *    z Pazurami, Sprzęg z Gniazdem czipów);
+ *  - rodzinie zabrakłoby gniazd na to, co w niej siedzi (podstawa bez pudełka);
+ *  - czipy nie zmieściłyby się w pozostałych Gniazdach czipów.
+ *
+ * `null` — wolno. Nieznany wiersz też `null`; brak wiersza rozstrzyga wołający.
+ */
+export function cyberwareRemovalBlock(
+  rows: readonly (CyberwareInstallation & { id: string; bodySlot?: CyberwareBodySlot })[],
+  rowId: string,
+): 'HAS_OPTIONS' | null {
+  const row = rows.find((entry) => entry.id === rowId);
+  if (!row) return null;
+  const rest = rows.filter((entry) => entry.id !== rowId);
+
+  const chipsAfter = cyberwareChipSockets(rest);
+  if (chipsAfter.used > chipsAfter.capacity) return 'HAS_OPTIONS';
+  if (row.foundation !== true) return null;
+
+  const family = cyberwareSlotFamily(row);
+  if (!family) return null;
+  const options = rest.filter(
+    (entry) => entry.foundation !== true && cyberwareSlotFamily(entry) === family,
+  );
+  if (options.length === 0) return null;
+  const slot = cyberwarePlacedSlot(row);
+  if (slot !== null && options.some((entry) => cyberwarePlacedSlot(entry) === slot)) {
+    return 'HAS_OPTIONS';
+  }
+  const foundations = rest.filter(
+    (entry) => entry.foundation === true && cyberwareSlotFamily(entry) === family,
+  );
+  if (foundations.length === 0) return 'HAS_OPTIONS';
+  const capacity = foundations.reduce((sum, entry) => sum + (entry.slots ?? 0), 0);
+  const used = options.reduce((sum, entry) => sum + cyberwareSlotsTaken(entry), 0);
+  return used > capacity ? 'HAS_OPTIONS' : null;
+}
+
+/* ------------------------------------------------------------------ *
+ * Oferta
+ * ------------------------------------------------------------------ */
+
+export const CPRED_CHROME_SERVICES = ['shelf', 'backpack', 'remove', 'therapy'] as const;
+export type CpredChromeService = (typeof CPRED_CHROME_SERVICES)[number];
+
+export const CPRED_CHROME_SERVICE_LABELS: Record<CpredChromeService, string> = {
+  shelf: 'Z półki',
+  backpack: 'Z plecaka',
+  remove: 'Wyjęcie',
+  therapy: 'Terapia',
+};
+
+/**
+ * Dlaczego pozycja oferty stoi wyszarzona: odmowy gniazd z s. 111, opcje
+ * w podstawie, Człowieczeństwo na suficie, Medyk bez Technologii Medycznej,
+ * wszczep, którego sam sobie nie wszczepisz (s. 226).
+ */
+export type CpredChromeBlock =
+  CyberwareInstallRefusal | 'HAS_OPTIONS' | 'HUMANITY_FULL' | 'NO_MEDTECH_SKILL' | 'SELF_INSTALL';
+
+export const CPRED_CHROME_BLOCK_MESSAGES: Record<
+  Exclude<CpredChromeBlock, CyberwareInstallRefusal>,
+  string
+> = {
+  HAS_OPTIONS: 'Najpierw trzeba wyjąć opcje, które w tym siedzą.',
+  HUMANITY_FULL: 'Człowieczeństwo jest na suficie — terapia nic nie odda.',
+  NO_MEDTECH_SKILL: 'Ten Medyk nie ma Technologii Medycznej — terapii nie poprowadzi.',
+  SELF_INSTALL: 'Sam sobie tego nie wszczepisz — poza galerią potrzebny jest ktoś drugi (s. 226).',
+};
+
+/** Pudełko sylwetki do wyboru przy montażu — z odmową s. 111 w tym miejscu albo bez. */
+export interface CpredChromeSlotChoice {
+  slot: CyberwareBodySlot;
+  refusal: CyberwareInstallRefusal | null;
+}
+
+/** Jedna pozycja okna „🦾 Cyborgizacje…”. */
+export interface CpredChromeItem {
+  /**
+   * `shelf:<wpis>`, `gear:<wpis>`, `remove:<wiersz>`, `therapy:<rodzaj>` —
+   * tym klient wybiera pozycję. Plecak liczy się po wpisie, nie po wierszu:
+   * montaż zdejmuje sztukę wpisu (ulepszoną pierwszą), jak „Znaleziony”.
+   */
+  id: string;
+  service: CpredChromeService;
+  /** Nazwa wszczepu albo terapii. */
+  label: string;
+  /** Wpis Kompendium wszczepu (półka, plecak, wyjęcie wiersza z wpisem). */
+  entryId?: string;
+  /** Wiersz cyborgizacji pacjenta — przy wyjęciu. */
+  rowId?: string;
+  therapy?: HumanityTherapy;
+  /** Sztuk w plecaku. */
+  qty?: number;
+  price: number;
+  /** PT Testu z karty Medyka; `null` — bez Testu (wyjęcie, „Bez operacji”). */
+  dv: number | null;
+  /** Miejsce montażu („Klinika”) — przy montażu i wyjęciu. */
+  place?: string;
+  /** Montaż: pudełka do wyboru; puste — wszczep bez miejsca na sylwetce. */
+  slots?: CpredChromeSlotChoice[];
+  /** Powód wyszarzenia; brak — można zamawiać. */
+  blocked?: CpredChromeBlock;
+}
+
+export interface CpredChromeOffer {
+  items: CpredChromeItem[];
+}
+
+/** Wszczep na półce Medyka z ceną już policzoną przez serwer (katalog × mnożnik sklepu). */
+export interface CpredChromeShelfEntry {
+  entry: CyberwareEntry;
+  price: number;
+}
+
+const SHELF = 'shelf:';
+const GEAR = 'gear:';
+const REMOVE = 'remove:';
+const THERAPY = 'therapy:';
+
+/** Robocizna s. 375 za montaż albo wyjęcie z tego miejsca (cennik domowy). „Bez operacji” — 0. */
+export function cpredChromeLabourPrice(install: CyberwareInstall | undefined): number {
+  return install ? CYBERWARE_INSTALL_COST[install] : 0;
+}
+
+function installDv(install: CyberwareInstall | undefined): number | null {
+  return install ? CYBERWARE_INSTALL_DV[install] : null;
+}
+
+/**
+ * Montaż jednego wpisu w to ciało: pudełka do wyboru z odmową w każdym i odmowa
+ * pozycji — rodzinna, gdy pudełek nie ma, albo pierwsza, gdy żadne nie przyjmie.
+ */
+function installChoice(
+  patient: CpredCharacterData,
+  entry: CyberwareEntry,
+  selfInstall: boolean,
+): Pick<CpredChromeItem, 'slots' | 'blocked'> {
+  if (selfInstall && !cyberwareAllowsSelfInstall(entry.install)) {
+    return { slots: [], blocked: 'SELF_INSTALL' };
+  }
+  const slots: CpredChromeSlotChoice[] = bodySlotsForRow(entry).map((slot) => ({
+    slot,
+    refusal: cyberwareInstallRefusal(patient.cyberware, entry, slot),
+  }));
+  if (slots.length === 0) {
+    const refusal = cyberwareInstallRefusal(patient.cyberware, entry);
+    return refusal ? { slots, blocked: refusal } : { slots };
+  }
+  const open = slots.find((choice) => choice.refusal === null);
+  return open ? { slots } : { slots, blocked: slots[0]!.refusal! };
+}
+
+/**
+ * Co ten Medyk zrobi temu pacjentowi.
+ *
+ * Kolejność okna: półka (kolejność katalogu), plecak (kolejność Wyposażenia),
+ * wyjęcie (kolejność karty), terapie. Wszystkie pozycje są w ofercie także
+ * wtedy, gdy nie da się ich zamówić — z powodem w `blocked`, żeby okno nie
+ * milczało. Pacjent będący Medykiem (sam sobie) dostaje wyłącznie wszczepy
+ * z galerii (s. 226) — wyjęcia i terapii sam sobie nie zrobi.
+ */
+export function cpredChromeOffer(
+  patient: CpredCharacterData,
+  surgeon: CpredCharacterData,
+  shelf: readonly CpredChromeShelfEntry[],
+  registry: CpredRegistry,
+  entryOf: (id: string) => CompendiumEntry | undefined,
+  options: { selfInstall?: boolean } = {},
+): CpredChromeOffer {
+  const selfInstall = options.selfInstall === true;
+  const items: CpredChromeItem[] = [];
+
+  for (const { entry, price } of shelf) {
+    items.push({
+      id: `${SHELF}${entry.id}`,
+      service: 'shelf',
+      label: entry.name,
+      entryId: entry.id,
+      price,
+      dv: installDv(entry.install),
+      ...(entry.install ? { place: CYBERWARE_INSTALL_LABELS[entry.install] } : {}),
+      ...installChoice(patient, entry, selfInstall),
+    });
+  }
+
+  const seen = new Map<string, CpredChromeItem>();
+  for (const row of patient.gear) {
+    if (!row.compendiumId || row.ammo) continue;
+    const known = seen.get(row.compendiumId);
+    if (known) {
+      known.qty = (known.qty ?? 0) + row.qty;
+      continue;
+    }
+    const entry = entryOf(row.compendiumId);
+    if (!entry || entry.category !== 'cyberware') continue;
+    const item: CpredChromeItem = {
+      id: `${GEAR}${entry.id}`,
+      service: 'backpack',
+      label: entry.name,
+      entryId: entry.id,
+      qty: row.qty,
+      price: cpredChromeLabourPrice(entry.install),
+      dv: installDv(entry.install),
+      ...(entry.install ? { place: CYBERWARE_INSTALL_LABELS[entry.install] } : {}),
+      ...installChoice(patient, entry, selfInstall),
+    };
+    seen.set(entry.id, item);
+    items.push(item);
+  }
+
+  for (const row of patient.cyberware) {
+    const entry = row.compendiumId ? entryOf(row.compendiumId) : undefined;
+    const install = row.install ?? (entry?.category === 'cyberware' ? entry.install : undefined);
+    const blocked: CpredChromeBlock | null = selfInstall
+      ? 'SELF_INSTALL'
+      : cyberwareRemovalBlock(patient.cyberware, row.id);
+    items.push({
+      id: `${REMOVE}${row.id}`,
+      service: 'remove',
+      label: row.name,
+      rowId: row.id,
+      ...(row.compendiumId ? { entryId: row.compendiumId } : {}),
+      price: cpredChromeLabourPrice(install),
+      dv: null,
+      ...(install ? { place: CYBERWARE_INSTALL_LABELS[install] } : {}),
+      ...(blocked ? { blocked } : {}),
+    });
+  }
+
+  const treats = cpredSurgeonTreatsHumanity(surgeon, registry);
+  const full = patient.humanityCurrent >= humanityMaxWith(patient.stats, patient.cyberware);
+  for (const therapy of HUMANITY_THERAPIES) {
+    const definition = HUMANITY_THERAPY_DEFINITIONS[therapy];
+    const blocked: CpredChromeBlock | null = selfInstall
+      ? 'SELF_INSTALL'
+      : !treats
+        ? 'NO_MEDTECH_SKILL'
+        : full
+          ? 'HUMANITY_FULL'
+          : null;
+    items.push({
+      id: `${THERAPY}${therapy}`,
+      service: 'therapy',
+      label: definition.label,
+      therapy,
+      price: definition.cost,
+      dv: definition.dv,
+      ...(blocked ? { blocked } : {}),
+    });
+  }
+  return { items };
+}
+
+/* ------------------------------------------------------------------ *
+ * Rachunek
+ * ------------------------------------------------------------------ */
+
+export type CpredChromeProblem =
+  'UNKNOWN_CHROME_ITEM' | 'BODY_SLOT_MISMATCH' | 'BODY_SLOT_REQUIRED' | CpredChromeBlock;
+
+export interface CpredChromeBill {
+  item: CpredChromeItem;
+  /** Pudełko montażu — wybrane albo jedyne możliwe. */
+  bodySlot?: CyberwareBodySlot;
+  price: number;
+}
+
+/**
+ * Rachunek za jedną pozycję oferty. Pozycja spoza oferty to odmowa (oferta
+ * mogła się zmienić między oknem a zapłatą — klient pyta wtedy od nowa),
+ * wyszarzona — odmowa jej powodem. Montaż z kilkoma pudełkami do wyboru
+ * wymaga wskazania jednego; z jednym — bierze je sam.
+ */
+export function cpredChromeBill(
+  offer: CpredChromeOffer,
+  itemId: string,
+  bodySlot?: CyberwareBodySlot,
+): { ok: true; bill: CpredChromeBill } | { ok: false; error: CpredChromeProblem } {
+  const item = offer.items.find((entry) => entry.id === itemId);
+  if (!item) return { ok: false, error: 'UNKNOWN_CHROME_ITEM' };
+  if (item.blocked) return { ok: false, error: item.blocked };
+  const installs = item.service === 'shelf' || item.service === 'backpack';
+  if (!installs) {
+    if (bodySlot !== undefined) return { ok: false, error: 'BODY_SLOT_MISMATCH' };
+    return { ok: true, bill: { item, price: item.price } };
+  }
+  const slots = item.slots ?? [];
+  if (slots.length === 0) {
+    if (bodySlot !== undefined) return { ok: false, error: 'BODY_SLOT_MISMATCH' };
+    return { ok: true, bill: { item, price: item.price } };
+  }
+  let chosen: CpredChromeSlotChoice | undefined;
+  if (bodySlot === undefined) {
+    if (slots.length > 1) return { ok: false, error: 'BODY_SLOT_REQUIRED' };
+    chosen = slots[0];
+  } else {
+    chosen = slots.find((choice) => choice.slot === bodySlot);
+    if (!chosen) return { ok: false, error: 'BODY_SLOT_MISMATCH' };
+  }
+  if (chosen!.refusal) return { ok: false, error: chosen!.refusal };
+  return { ok: true, bill: { item, bodySlot: chosen!.slot, price: item.price } };
+}
+
+/* ------------------------------------------------------------------ *
+ * Protokół (`chrome:offer`, `chrome:operate`)
+ * ------------------------------------------------------------------ */
+
+/** Klient → serwer: co ten Medyk zrobi tej postaci i za ile. */
+export interface ChromeOfferPayload {
+  /** Figura Medyka — uchwytem jest żeton, bo karty NPC-a gracz nie ma. */
+  surgeonTokenId: string;
+  /** Karta pacjenta: własna gracza (MG — dowolna przy Medyku). */
+  characterId: string;
+}
+
+export interface ChromeOfferResult {
+  surgeonName: string;
+  patientName: string;
+  items: CpredChromeItem[];
+  /** Gotówka pacjenta — okno wyszarza zamówienie, gdy nie starcza. */
+  eddies: number;
+  /**
+   * Medyk gracza, którego trzeba zapytać: zamówienie idzie kartą czatu do
+   * właściciela jego karty, a ten zatwierdza „Operuję”. `false` — NPC albo
+   * zamawiający prowadzi obie karty (MG, własny Medyk).
+   */
+  approval: boolean;
+}
+
+/** Klient → serwer: „Operuj” / „Poproś Medyka”. */
+export interface ChromeOperatePayload extends ChromeOfferPayload {
+  itemId: string;
+  /** Pudełko sylwetki przy montażu — wymagane, gdy wpis ma kilka do wyboru. */
+  bodySlot?: CyberwareBodySlot;
+  /** Cena, którą pokazało okno — inna po stronie serwera to `QUOTE_CHANGED`. */
+  expectPrice: number;
+}
+
+export interface ChromeOperateResult {
+  /** Zamówienie czeka na „Operuję” Medyka gracza (karta czatu `surgery`). */
+  pending: boolean;
+  /** Karta prośby albo karta wyniku; `null` — gdy nie było czego pokazać. */
+  messageId: number | null;
+}

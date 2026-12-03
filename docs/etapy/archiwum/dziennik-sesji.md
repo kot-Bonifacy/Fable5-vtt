@@ -1,5 +1,30 @@
 # Dziennik sesji — archiwum
 
+### Sesja 03.12 (druga) — etap 76c: karta „Cyborgizacje” z oknami, panelem szczegółów i „+”
+
+**Zrobione (bez migracji; niewdrożone).** Trzeci podetap przebudowy (`etap-76-cyborgizacje-sylwetka.md`,
+odstępstwa przy 76c). Umowa na górze `karta`.
+
+- **Decyzje MG 03.12:** kratka = ikona + krótka nazwa; panel szczegółów pod sylwetką.
+- **Karta:** `CyberwareBody.tsx` od nowa (okna w kolumnach siatki, odnośniki z pomiaru, kratki
+  `--cw-cols` = gniazda podstawy, wolne z „+”, czerwone ponad pojemność, pasek za 0 gniazd,
+  rząd „Gniazda czipów” w Sprzęgu, kropka „bez pary”, pasek „Bez miejsca”, cztery strefy),
+  nowy `CyberwareDetails.tsx` (miejsce, uwagi, czip, Ulepszanie, „Usuń wszczep”, „Wymaga”,
+  opis z Kompendium). Tabela, liczniki rodzin i ich CSS usunięte; terapia MG pod pulami.
+- **„+”:** `compendiumStore.installTarget` + `startCyberwareInstall`, `SidePanel` przeskakuje na
+  Kompendium, `InstallTargetBar` „Montaż: … ✕”, filtr `cyberwareFitsSpot` (`shared`, z testami),
+  `bodySlot` w „Zainstaluj”, „Znaleziony — montaż”, prośbie o operację i „Dodaj za darmo”.
+- **Odstępstwo:** „zakupy tylko u handlarzy” nigdy nie blokowały montażu wszczepu, więc „+” też nie
+  (plan zakładał inaczej) — zmiana zasady to osobna decyzja MG.
+- `HudTip` odbija dymek w lewo przy prawej krawędzi.
+- **Oglądane w Firefoksie** (Playwright, dev, „Oględziny 12.09” → „Oględziny Stym”, MG wrócił na
+  „Test1”): pełna ścieżka „+” od pustej ręki, oka, Sprzęgu z Gniazdem i czipem, wybór miejsca
+  z paska „Bez miejsca”, dymek, motyw dzienny i nocny, karta 1180 i 640 px. Stym ma teraz
+  cyberrękę, Sprzęg z czipem i Mikrooptykę (kampania-śmietnik). Chrome MG — nie oglądane.
+- Serwer dev stał tylko Vite — `pnpm --filter @vtt/server dev` uruchomiony na czas sesji.
+- Testy: `shared` 3473, serwer 2003, klient 557 — zielone; `tsc` `shared`, serwera i klienta czyste.
+- **Następne:** 76d (E2E `t76-sylwetka`, przegląd starych specyfikacji, umowa `postac`, `POMYSLY.md`).
+
 ### Sesja 03.12 — etap 76b: ikony cyborgizacji i przydział 96 wpisów
 
 **Zrobione (bez migracji; niewdrożone).** Drugi podetap przebudowy zakładki „Cyborgizacje”

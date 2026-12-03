@@ -51,6 +51,14 @@ z Chirurgią (specjalność Zdolności „Medycyna”).
 10. **Osobne okno „🦾 Cyborgizacje…”** w menu figury Medyka-chirurga — nie zakładka w „🩺 Leczenie…”
     (MG 03.12, druga runda). Okno leczenia Ran zostaje bez zmian.
 
+## Decyzje MG (03.12, sesja 77a)
+
+11. **Czipy i „Bez operacji” też tylko u Medyka** — jedna droga; bez Testu i bez robocizny (0 ed),
+    Galeria z Testem PT 13. Wyjątek s. 226 zostaje: Medyk sam sobie wszczepi wyłącznie chrom z galerii.
+12. **Półka: katalog × mnożnik sklepu** (`priceMul`), jak każda półka handlarza.
+13. **Terapia tylko u Medyka z Technologią Medyczną ≥ 1** — bez niej pozycja wyszarzona
+    (`NO_MEDTECH_SKILL`), a nie Test z poziomem 0.
+
 ## Rozstrzygnięcia bez pytań (do słowa MG)
 
 - **Kto jest Medykiem-chirurgiem:** karta z Rolą Medyk i Chirurgią ≥ 1 (`medicine.surgery`);
@@ -91,15 +99,38 @@ z Chirurgią (specjalność Zdolności „Medycyna”).
 
 ### 77a — `shared` i serwer: Medyk-chirurg, oferta, montaż, wyjęcie i terapia przy figurze
 
-- [ ] `shared`: `cpredSurgeonOffers(card)`, `cpredChromeOffer(pacjent, medyk, półka, rejestr)`
+- [x] `shared`: `cpredSurgeonOffers(card)`, `cpredChromeOffer(pacjent, medyk, półka, rejestr)`
       (półka z asortymentu, plecak z robocizną s. 375, wyjęcia z blokadą podstawy, terapie)
       i `cpredChromeBill`; testy.
-- [ ] Serwer `realtime/chrome-clinic.ts`: `chrome:offer`, `chrome:operate` (zasięg, odmowy gniazd
+- [x] Serwer `realtime/chrome-clinic.ts`: `chrome:offer`, `chrome:operate` (zasięg, odmowy gniazd
       z `bodySlot`, Test z karty Medyka, Utrata Człowieczeństwa, pieniądze na kartę Medyka),
       `chrome:remove` (do Wyposażenia), `chrome:therapy`; Medyk-gracz zatwierdza kartą czatu.
-- [ ] Gracz: `character:cyberware` `install`/`remove`/`therapy` odmawiane (`CHROME_AT_MEDTECH`),
+- [x] Gracz: `character:cyberware` `install`/`remove`/`therapy` odmawiane (`CHROME_AT_MEDTECH`),
       MG bez zmian; `cyberware:request` (negocjacja) usunięte.
-- [ ] Testy dymne serwera.
+- [x] Testy dymne serwera.
+
+**Odstępstwa przy 77a (03.12):**
+
+- **Jedno zdarzenie zamówienia dla czterech usług** — `chrome:operate` z `itemId` (`shelf:` /
+  `gear:` / `remove:` / `therapy:`) zamiast osobnych `chrome:remove` i `chrome:therapy`, wzorem
+  `clinic:treat`: oferta i rachunek są jedne, więc i zdarzenie. Zamówienie to jedna pozycja naraz.
+- **Karta zatwierdzenia to dalej rodzaj czatu `surgery`** — `SurgeryRequestEntry` dostał `itemId`,
+  `service`, `price`, `surgeonTokenId` (pola #41 zostały opcjonalne dla starych kart), akcja
+  `approve` i wycena zniknęły. `SurgeryRequest.tsx` przerobiony już teraz (guziki „Operuję” /
+  „Odmawiam” / „Wycofaj”), bo stary kształt nie kompilował się z nowym typem — **nieoglądany**,
+  zamówienia u Medyka gracza nie da się jeszcze złożyć z UI (77c).
+- **Zrobione z wyprzedzeniem:** flaga figury `TokenView.chromeClinic` (serwer, pod menu z 77c)
+  i kategoria `cyberware` w `CPRED_ASSORTMENT_CATEGORIES` (`shared`, półka `cpredAssortmentCyberware`
+  — tylko osobny poziom kategorii, skup bez zmian). Edytor asortymentu MG pokaże „Cyborgizacje”
+  sam z listy; jego oględziny i „Kup do Wyposażenia” w Kompendium — 77b.
+- **Kompendium gracza:** z listy chirurgów zniknęli „Medycy innych graczy · poproś” (zdarzeń nie
+  ma). „Zainstaluj” u gracza zostaje do 77b i kończy się odmową `CHROME_AT_MEDTECH` z polskim zdaniem.
+- **Testy serwera:** `surgery.test.ts` usunięty (cała negocjacja), zastąpił go
+  `chrome-clinic.test.ts` (11 testów: półka, plecak, wyjęcie z blokadą opcji, terapia z porażką,
+  Medyczka gracza z „Operuję” i wycofaniem, odmowy). W `cyberware.test.ts` montaże kontem gracza
+  przeszły na MG, a odmowy gniazd gracza sprawdza teraz okno Medyka.
+- **E2E czerwone do 77d:** `30-rozgrywka/t6a-handel-rozwoj` (krok 6.3 — prośba do Iskry) i
+  `54-cyborgizacje/t76-sylwetka` (montaż gracza z „+” i prośba) — przepięcie jest w planie 77d.
 
 ### 77b — Asortyment „Cyborgizacje” i półka chromu Medyka-NPC-a
 

@@ -151,14 +151,14 @@ export function merchantSettingsOf(row: Merchant): MerchantSettings {
  * reguła co `campaignEntry`), cena to liczba z tabeli albo pasmo
  * (`entryPrice`), a poziom wpisu liczy się z nadpisaniami MG w kampanii.
  */
-interface ShopCatalog {
+export interface ShopCatalog {
   entries: CompendiumEntry[];
   entryOf(id: string): CompendiumEntry | undefined;
   overrides: Record<string, ShopTier>;
   priceCtx: CpredPriceContext;
 }
 
-async function shopCatalogFor(deps: RealtimeDeps, campaignId: string): Promise<ShopCatalog> {
+export async function shopCatalogFor(deps: RealtimeDeps, campaignId: string): Promise<ShopCatalog> {
   const custom = await fetchCustomEntries(deps.ctx.prisma, campaignId);
   const byId = new Map(custom.map((entry) => [entry.id, entry]));
   const entryOf = (id: string) => byId.get(id) ?? deps.ctx.compendium.entryById.get(id);

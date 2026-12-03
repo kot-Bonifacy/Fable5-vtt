@@ -280,7 +280,7 @@ describe('cyborgizacje i człowieczeństwo', () => {
   });
 
   it('odrzuca istniejący wpis, który nie jest cyborgizacją', async () => {
-    const ack = await emitAck(vex, 'character:cyberware', {
+    const ack = await emitAck(gm, 'character:cyberware', {
       characterId,
       action: 'install',
       entryId: 'weapon.zgrzyt-9',
@@ -443,7 +443,7 @@ describe('cyborgizacje i człowieczeństwo', () => {
   it('usunięcie oddaje sufit, ale nie oddaje punktów', async () => {
     const before = await sheetOf(vex, characterId);
     const rowId = before.cyberware.at(-1)?.id;
-    const ack = await emitAck<{ messageId: number }>(vex, 'character:cyberware', {
+    const ack = await emitAck<{ messageId: number }>(gm, 'character:cyberware', {
       characterId,
       action: 'remove',
       rowId,
@@ -455,7 +455,7 @@ describe('cyborgizacje i człowieczeństwo', () => {
   });
 
   it('odmawia usunięcia wiersza, którego na karcie nie ma', async () => {
-    const ack = await emitAck(vex, 'character:cyberware', {
+    const ack = await emitAck(gm, 'character:cyberware', {
       characterId,
       action: 'remove',
       rowId: 'nie-ma-takiego',
@@ -588,19 +588,6 @@ describe('montaż: gniazda i Test operacji', () => {
     expect(patched.ok).toBe(true);
   });
 
-  it('nie wszczepia wkładki, gdy nie ma cyberoka (s. 111)', async () => {
-    const ack = await emitAck(vex, 'character:cyberware', {
-      characterId: patientId,
-      action: 'install',
-      entryId: 'cyberware.wkladka-teleoptyczna',
-    });
-    expect(ack).toEqual({ ok: false, error: 'MISSING_FOUNDATION' });
-    // Odmowa przed rzutem i przed pieniędzmi — karta nietknięta.
-    const sheet = await sheetOf(gm, patientId);
-    expect(sheet.cyberware).toHaveLength(0);
-    expect(sheet.eddies).toBe(50_000);
-  });
-
   it('MG przechodzi przez odmowę, ale karta czatu ją zapisuje', async () => {
     const card = waitFor<ChatMessageBroadcast>(gm, 'chat:message');
     const ack = await emitAck<{ messageId: number }>(gm, 'character:cyberware', {
@@ -623,34 +610,9 @@ describe('montaż: gniazda i Test operacji', () => {
     });
   });
 
-  it('liczy wolne gniazda: dwie wkładki po 2 nie mieszczą się w oku o 3', async () => {
-    // Oko i pierwsza wkładka od MG bez Testu — nieudany Test montażu zostawiłby
-    // gniazda wolne i odmowa niżej nie miałaby czego liczyć.
-    const eye = await emitAck<{ messageId: number }>(gm, 'character:cyberware', {
-      characterId: patientId,
-      action: 'install',
-      entryId: 'cyberware.oko-przykladowe',
-    });
-    expect(eye.ok).toBe(true);
-    const first = await emitAck<{ messageId: number }>(gm, 'character:cyberware', {
-      characterId: patientId,
-      action: 'install',
-      entryId: 'cyberware.wkladka-teleoptyczna',
-    });
-    expect(first.ok).toBe(true);
-    // Zostało jedno gniazdo z trzech, a wkładka bierze dwa.
-    const second = await emitAck(vex, 'character:cyberware', {
-      characterId: patientId,
-      action: 'install',
-      entryId: 'cyberware.wkladka-teleoptyczna',
-      surgeon: { kind: 'character', characterId: medicId },
-    });
-    expect(second).toEqual({ ok: false, error: 'NO_SLOTS' });
-  });
-
   it('borgizacja wchodzi bez podstawy — ramownica jest podstawą sama dla siebie', async () => {
     // Odpowiedź `ok` przychodzi i po nieudanym Teście — liczy się brak odmowy.
-    const ack = await emitAck<{ messageId: number }>(vex, 'character:cyberware', {
+    const ack = await emitAck<{ messageId: number }>(gm, 'character:cyberware', {
       characterId: patientId,
       action: 'install',
       entryId: 'cyberware.ramownica-przykladowa',
@@ -692,7 +654,7 @@ describe('montaż: gniazda i Test operacji', () => {
   it('Medyk z karty rzuca własną Chirurgią', async () => {
     const before = await sheetOf(gm, patientId);
     const surgeryCard = waitFor<ChatMessageBroadcast>(gm, 'chat:message');
-    const ack = await emitAck<{ messageId: number }>(vex, 'character:cyberware', {
+    const ack = await emitAck<{ messageId: number }>(gm, 'character:cyberware', {
       characterId: patientId,
       action: 'install',
       entryId: 'cyberware.tatuaz-przykladowy',
@@ -711,7 +673,7 @@ describe('montaż: gniazda i Test operacji', () => {
   });
 
   it('sam sobie nie wszczepi tego, czego nie ma w galerii (s. 226)', async () => {
-    const ack = await emitAck(vex, 'character:cyberware', {
+    const ack = await emitAck(gm, 'character:cyberware', {
       characterId: medicId,
       action: 'install',
       entryId: 'cyberware.oko-przykladowe',
@@ -721,7 +683,7 @@ describe('montaż: gniazda i Test operacji', () => {
   });
 
   it('sam sobie wszczepia to, co galeria wydaje przez ladę', async () => {
-    const ack = await emitAck<{ messageId: number }>(vex, 'character:cyberware', {
+    const ack = await emitAck<{ messageId: number }>(gm, 'character:cyberware', {
       characterId: medicId,
       action: 'install',
       entryId: 'cyberware.tatuaz-przykladowy',
@@ -731,7 +693,7 @@ describe('montaż: gniazda i Test operacji', () => {
   });
 
   it('postać bez Chirurgii nie operuje — od tego jest ripperdoc MG', async () => {
-    const ack = await emitAck(vex, 'character:cyberware', {
+    const ack = await emitAck(gm, 'character:cyberware', {
       characterId: patientId,
       action: 'install',
       entryId: 'cyberware.tatuaz-przykladowy',
@@ -740,32 +702,25 @@ describe('montaż: gniazda i Test operacji', () => {
     expect(ack).toEqual({ ok: false, error: 'NO_SURGERY_SKILL' });
   });
 
-  it('gracz nie wszczepia bez Testu montażu — to zostaje MG (24.10)', async () => {
+  it('gracz nie montuje wprost — od etapu 77 wyłącznie u Medyka przy figurze', async () => {
     const before = await sheetOf(gm, patientId);
-    for (const payment of ['full', 'installOnly'] as const) {
+    for (const surgeon of [
+      { kind: 'character', characterId: medicId },
+      { kind: 'gm', skill: 12 },
+      { kind: 'none' },
+    ]) {
       const ack = await emitAck(vex, 'character:cyberware', {
         characterId: patientId,
         action: 'install',
         entryId: 'cyberware.tatuaz-przykladowy',
-        payment,
-        ...(payment === 'full' ? { surgeon: { kind: 'none' } } : {}),
+        surgeon,
       });
-      expect(ack).toEqual({ ok: false, error: 'SURGEON_REQUIRED' });
+      expect(ack).toEqual({ ok: false, error: 'CHROME_AT_MEDTECH' });
     }
     // Odmowa przed rzutem i przed pieniędzmi — karta nietknięta.
     const after = await sheetOf(gm, patientId);
     expect(after.cyberware).toHaveLength(before.cyberware.length);
     expect(after.eddies).toBe(before.eddies);
-  });
-
-  it('gracz nie rzuca ripperdokiem MG', async () => {
-    const ack = await emitAck(vex, 'character:cyberware', {
-      characterId: patientId,
-      action: 'install',
-      entryId: 'cyberware.tatuaz-przykladowy',
-      surgeon: { kind: 'gm', skill: 12 },
-    });
-    expect(ack).toEqual({ ok: false, error: 'FORBIDDEN' });
   });
 
   it('odrzuca poziom chirurga spoza skali', async () => {
@@ -921,23 +876,13 @@ describe('etap 76a: montaż w miejsce na ciele, czipy i Uchwyt', () => {
     });
   });
 
-  it('pełna prawa ręka: NO_SLOTS_HERE, druga podstawa w niej: PLACE_TAKEN', async () => {
+  // Odmowy gniazd w pudełku (NO_SLOTS_HERE, PLACE_TAKEN, MISSING_FOUNDATION)
+  // dla gracza sprawdza od etapu 77 okno Medyka (`chrome-clinic.test.ts`,
+  // `chromeclinic.test.ts`) — tędy montuje już tylko MG.
+  it('cztery ostrza wypełniają prawą rękę', async () => {
     for (let n = 0; n < 4; n += 1) {
       expect((await install(gm, 'cyberware.ostrza-przykladowe', 'armRight')).ok).toBe(true);
     }
-    expect(await install(vex, 'cyberware.ostrza-przykladowe', 'armRight')).toEqual({
-      ok: false,
-      error: 'NO_SLOTS_HERE',
-    });
-    expect(await install(vex, 'cyberware.reka-przykladowa', 'armRight')).toEqual({
-      ok: false,
-      error: 'PLACE_TAKEN',
-    });
-    // Lewa ręka bez podstawy — nie ma w czym.
-    expect(await install(vex, 'cyberware.ostrza-przykladowe', 'armLeft')).toEqual({
-      ok: false,
-      error: 'MISSING_FOUNDATION',
-    });
     const sheet = await sheetOf(gm, id);
     expect(sheet.cyberware.filter((row) => row.bodySlot === 'armRight')).toHaveLength(5);
   });
@@ -950,26 +895,14 @@ describe('etap 76a: montaż w miejsce na ciele, czipy i Uchwyt', () => {
     );
   });
 
-  it('Uchwyt bez Sprzęgu: MISSING_FOUNDATION; czip bez Gniazda: NO_CHIP_SOCKET', async () => {
-    expect(await install(vex, 'cyberware.uchwyt-przykladowy')).toEqual({
-      ok: false,
-      error: 'MISSING_FOUNDATION',
-    });
+  it('Sprzęg neuralny wchodzi jako podstawa', async () => {
     expect((await install(gm, 'cyberware.sprzeg-neuralny-przykladowy')).ok).toBe(true);
-    expect(await install(vex, 'cyberware.czip-przykladowy')).toEqual({
-      ok: false,
-      error: 'NO_CHIP_SOCKET',
-    });
   });
 
   it('po Gnieździe czip wchodzi; Gniazdo i Uchwyt zajmują gniazda Sprzęgu', async () => {
     expect((await install(gm, 'cyberware.gniazdo-czipow-przykladowe')).ok).toBe(true);
-    // Czip „Bez operacji” gracz wkłada sam, bez Testu.
-    expect((await install(vex, 'cyberware.czip-przykladowy')).ok).toBe(true);
-    expect(await install(vex, 'cyberware.czip-przykladowy')).toEqual({
-      ok: false,
-      error: 'NO_CHIP_SOCKET',
-    });
+    // Czip „Bez operacji” wchodzi bez Testu.
+    expect((await install(gm, 'cyberware.czip-przykladowy')).ok).toBe(true);
     expect((await install(gm, 'cyberware.uchwyt-przykladowy', 'neural')).ok).toBe(true);
     const sheet = await sheetOf(gm, id);
     const byEntry = (entryId: string) =>

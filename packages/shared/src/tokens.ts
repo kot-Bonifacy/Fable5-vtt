@@ -173,6 +173,12 @@ export interface TokenView {
    */
   repairShop?: boolean;
   /**
+   * Etap 77: Medyk z Chirurgią przy tej figurze wszczepia chrom — publicznie,
+   * jak `clinic`: gracz ma w jej menu „🦾 Cyborgizacje…”, a co i za ile mówi
+   * `chrome:offer`. NPC z „Przyjmuje pacjentów” albo Medyk gracza.
+   */
+  chromeClinic?: boolean;
+  /**
    * Surowa kolumna `Token.sharedVision` dla edytora MG: `null` — samo (figura
    * gracza dzieli wzrok, figura MG nie), `true`/`false` — ręka MG. Prywatne.
    */

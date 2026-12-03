@@ -1,20 +1,23 @@
 import type { CyberwareBodySlot } from './systems/cpred/cyberware.js';
+import type { CpredChromeService } from './systems/cpred/chromeclinic.js';
 import { formatEddies } from './systems/cpred/pricing.js';
 
 /**
- * Prośba o operację u Medyka innego gracza (#41, 30.09.2026).
+ * Zamówienie u Medyka gracza (etap 77, decyzja MG z 03.12.2026; do 03.12 —
+ * prośba o operację z negocjacją ceny, #41).
  *
- * Do 30.09 montaż wszczepu z chirurgiem-postacią uruchamiał wyłącznie ktoś, kto
- * prowadzi **obie** karty — w praktyce MG. Rozstrzygnięcie MG: **pacjent prosi,
- * Medyk przyjmuje**. Medyk podaje cenę (domyślnie to, co pacjent widział na
- * guziku w Kompendium; może zejść do zera — kompan z drużyny), a cała kwota
- * jedzie na jego kartę. Cena nie wyższa od domyślnej to „Operuję" od razu;
- * wyższa wraca do pacjenta do zatwierdzenia — nikt nie zapłaci więcej, niż
- * widział, prosząc. Warunku zasięgu nie ma: operacja to scena między scenami.
+ * Pacjent stoi przy figurze Medyka gracza i wybiera w oknie „🦾 Cyborgizacje…”
+ * to samo, co u NPC-a: montaż z plecaka, wyjęcie albo terapię, po cenniku, bez
+ * negocjacji. Zamówienie trafia kartą czatu do właściciela karty Medyka, a ten
+ * tylko zatwierdza „Operuję” albo odmawia; pacjent może wycofać. Pieniądze
+ * schodzą i Testy padają dopiero po „Operuję” — z karty Medyka, przez tę samą
+ * drogę co u NPC-a (`realtime/chrome-clinic.ts`).
  *
  * Karta czatu rodzaju `surgery` jest **jedynym** źródłem prawdy o tym, co ma się
- * stać — serwer czyta z niej pacjenta, Medyka, wpis i cenę, a klient podaje
- * wyłącznie decyzję. Ta sama umowa, co propozycja przekazania z 38b.
+ * stać — serwer czyta z niej pacjenta, Medyka, figurę, pozycję oferty, pudełko
+ * i cenę, a klient podaje wyłącznie decyzję. Przy „Operuję” serwer składa
+ * ofertę od nowa: inna cena albo pozycja, która zniknęła, to odmowa, a nie
+ * operacja za inne pieniądze.
  */
 export interface SurgeryRequestEntry {
   patientId: string;
@@ -23,21 +26,26 @@ export interface SurgeryRequestEntry {
   surgeonId: string;
   surgeonName: string;
   surgeonOwnerId: string | null;
-  /** Wpis kompendium wszczepu. */
-  entryId: string;
+  /** Etap 77: figura Medyka — zasięg ręki liczy się od nowa przy „Operuję”. */
+  surgeonTokenId?: string;
+  /** Etap 77: pozycja oferty (`CpredChromeItem.id`). Brak — karta #41 sprzed 03.12. */
+  itemId?: string;
+  service?: CpredChromeService;
+  /** Etap 77: cena z cennika, bez negocjacji. */
+  price?: number;
+  /** Nazwa wszczepu albo terapii. */
   entryName: string;
-  /** Nowy wszczep (`full`) albo znaleziony — sam montaż (`installOnly`). */
-  payment: 'full' | 'installOnly';
-  /** PT montażu (s. 226) i miejsce — do zdania na karcie. */
-  dv: number;
+  /** PT Testu z karty Medyka (s. 226, s. 230); `null` — bez Testu. */
+  dv: number | null;
+  /** Miejsce montażu („Klinika”) — do zdania na karcie. */
   place: string;
-  /** Etap 76a: pudełko sylwetki z „+", w które pacjent prosi o wszczep. */
+  /** Pudełko sylwetki przy montażu. */
   bodySlot?: CyberwareBodySlot;
-  /** Cena z guzika, który kliknął pacjent — punkt odniesienia dla Medyka. */
-  defaultPrice: number;
-  /** Chirurgia Medyka w chwili prośby — informacyjnie, Test czyta kartę. */
-  surgery: number;
-  /** Wycena Medyka powyżej domyślnej, czekająca na zgodę pacjenta. */
+  /** #41 (do 03.12): wpis, rodzaj płatności, cena domyślna, Chirurgia i wycena. */
+  entryId?: string;
+  payment?: 'full' | 'installOnly';
+  defaultPrice?: number;
+  surgery?: number;
   quote?: number;
   /** Wypełniane, gdy sprawa jest zamknięta. `price` — ile naprawdę zapłacono. */
   resolution?: { kind: SurgeryResolutionKind; byName: string; price?: number };
@@ -60,11 +68,6 @@ export function isSurgeryOpen(entry: SurgeryRequestEntry): boolean {
   return entry.resolution === undefined;
 }
 
-/** Wycena czeka na pacjenta — Medyk zrobił już swoje. */
-export function isSurgeryQuoted(entry: SurgeryRequestEntry): boolean {
-  return isSurgeryOpen(entry) && entry.quote !== undefined;
-}
-
 /**
  * Strona Medyka: „Operuję" / „Odmawiam". MG w zastępstwie, jak przy przekazaniu
  * (`mayAnswerInventoryMove`) — stół nie ma stać, bo ktoś wyszedł po kawę.
@@ -78,7 +81,7 @@ export function maySurgeonAnswer(
   return isGm || entry.surgeonOwnerId === userId;
 }
 
-/** Strona pacjenta: „Wycofaj", a przy wycenie także „Zgadzam się". */
+/** Strona pacjenta: „Wycofaj". */
 export function mayPatientAnswer(
   entry: SurgeryRequestEntry,
   userId: string,
@@ -88,20 +91,25 @@ export function mayPatientAnswer(
   return isGm || entry.patientOwnerId === userId;
 }
 
-/** Czy ta cena wymaga zgody pacjenta — tylko wyższa od tej, którą widział. */
-export function surgeryNeedsApproval(entry: SurgeryRequestEntry, price: number): boolean {
-  return price > entry.defaultPrice;
-}
-
 /** „Kowal → Iskra: Cyberoko" — nagłówek karty i tekst wiersza czatu. */
 export function surgeryHeadline(entry: SurgeryRequestEntry): string {
   return `${entry.patientName} → ${entry.surgeonName}: ${entry.entryName}`;
 }
 
-/** Plakietka zamkniętej karty: „Zoperowane — 0 ed", „Wycofane". */
+/** Etap 77: wyjęcie i terapia nie są „operacją” — plakietka mówi, co się stało. */
+const SERVICE_RESOLUTION_LABELS: Partial<
+  Record<CpredChromeService, Partial<Record<SurgeryResolutionKind, string>>>
+> = {
+  remove: { operated: 'Wyjęte do Wyposażenia' },
+  therapy: { operated: 'Terapia udana', failed: 'Terapia nieudana' },
+};
+
+/** Plakietka zamkniętej karty: „Zoperowane — 5 000 ed", „Wycofane". */
 export function surgeryResolutionLabel(entry: SurgeryRequestEntry): string {
   const resolution = entry.resolution;
   if (!resolution) return '';
-  const label = SURGERY_RESOLUTION_LABELS[resolution.kind];
+  const label =
+    (entry.service && SERVICE_RESOLUTION_LABELS[entry.service]?.[resolution.kind]) ??
+    SURGERY_RESOLUTION_LABELS[resolution.kind];
   return resolution.price === undefined ? label : `${label} — ${formatEddies(resolution.price)} ed`;
 }

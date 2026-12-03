@@ -7,6 +7,7 @@ import type {
   CyberwareBodySlot,
   CyberwareEntry,
   CyberwareSurgeon,
+  HumanityTherapy,
   RollBreakdownEntry,
   RollFormula,
   RollGesture,
@@ -16,6 +17,7 @@ import type {
 import {
   cpredEffectiveStats,
   cpredGearRowOfEntry,
+  cpredLandInGear,
   cpredUpgradedHumanityLoss,
   cpredTakeOneGear,
   CYBERWARE_INSTALL_COST,
@@ -187,6 +189,12 @@ export const characterCyberwareEvent = defineEvent<
     const data = parseCharacterData(character.data, deps.ctx.cpred);
     const gesture: RollGesture | undefined = sanitizeGesture(payload?.gesture);
 
+    // Etap 77 (decyzja MG z 03.12): gracz wszczepia, wyjmuje i leczy
+    // Człowieczeństwo wyłącznie u Medyka z Chirurgią, stojąc obok jego figury
+    // (`chrome:operate`, `realtime/chrome-clinic.ts`). To zdarzenie zostaje
+    // drogą MG: montaż z Kompendium, „Usuń wszczep”, terapia pod pulami.
+    if (user.role !== ROLE_GM) throw new RealtimeError('CHROME_AT_MEDTECH');
+
     // 21.10.2026: montaż i wyjęcie to zabieg na stole, nie Akcja w starciu.
     if (payload?.action === 'install' || payload?.action === 'remove') {
       await refuseInCombat(deps.ctx.prisma, campaign.id, user);
@@ -293,6 +301,8 @@ export interface CyberwareBill {
   cost: number;
   label: string;
   payee?: Character;
+  /** Rodzaj wpisu w księdze pacjenta; domyślnie `cyberware` (etap 77: terapia — `therapy`). */
+  kind?: 'cyberware' | 'therapy';
 }
 
 async function resolveSurgeon(
@@ -331,7 +341,7 @@ async function resolveSurgeon(
  * Zapłata za montaż: pacjent płaci, a Medyk z prośby o operację (#41) dostaje
  * całość przelewem. Zwraca kartę pacjenta po zapisie.
  */
-async function payBill(
+export async function payBill(
   deps: RealtimeDeps,
   campaignId: string,
   user: SessionUser,
@@ -346,7 +356,7 @@ async function payBill(
     character,
     data,
     {
-      kind: 'cyberware',
+      kind: bill.kind ?? 'cyberware',
       amount: -bill.cost,
       label,
       ...(bill.payee ? { counterpartyId: bill.payee.id } : {}),
@@ -469,13 +479,8 @@ async function installCyberware(
   const refusal = cyberwareInstallRefusal(data.cyberware, entry, bodySlot);
   if (refusal && user.role !== ROLE_GM) throw new RealtimeError(refusal);
 
+  // Od etapu 77 tędy montuje wyłącznie MG — także bez Testu i ripperdokiem.
   const surgeon = await resolveSurgeon(deps, campaignId, user, character, entry, payload.surgeon);
-  // 24.10.2026 (decyzja MG): gracz wszczepia wyłącznie z Testem montażu.
-  // Do tej pory brak chirurga znaczył „bez Testu" także u gracza, więc każdy
-  // wszczep wchodził bez ryzyka, że przepadnie (s. 226). Bez Testu — MG.
-  if (!surgeon && user.role !== ROLE_GM && cyberwareNeedsSurgeon(entry.install)) {
-    throw new RealtimeError('SURGEON_REQUIRED');
-  }
 
   // Money is checked before the dice: a refusal after the roll would mean the
   // table watched somebody lose Humanity to an operation that never happened.
@@ -606,19 +611,66 @@ async function removeCyberware(
   data: CpredCharacterData,
   payload: CharacterCyberwarePayload,
 ): Promise<{ messageId: number }> {
-  const rowId = payload.rowId;
+  return performRemoval(deps, campaignId, user, character, data, payload.rowId, {
+    toGear: false,
+    bill: null,
+  });
+}
+
+/**
+ * Wyjęcie wszczepu — „Usuń wszczep” MG (wiersz znika) albo u Medyka (etap 77:
+ * wiersz wraca do Wyposażenia jako znaleziony wszczep, płaci się robociznę
+ * s. 375 na kartę Medyka). Bez Testu: podręcznik go nie podaje.
+ */
+export async function performRemoval(
+  deps: RealtimeDeps,
+  campaignId: string,
+  user: SessionUser,
+  character: Character,
+  data: CpredCharacterData,
+  rowId: unknown,
+  options: { toGear: boolean; bill: CyberwareBill | null },
+): Promise<{ messageId: number }> {
   if (typeof rowId !== 'string' || rowId.length === 0) throw new RealtimeError('BAD_REQUEST');
   const row = data.cyberware.find((entry) => entry.id === rowId);
   if (!row) throw new RealtimeError('ROW_NOT_FOUND');
+  const { bill } = options;
+  if (bill && data.eddies < bill.cost) throw new RealtimeError('NOT_ENOUGH_EDDIES');
 
   // Pulling the hardware raises the ceiling; it does **not** hand back the
   // points it cost. „Człowieczeństwa nie da się całkowicie odzyskać, nie
   // usuwając cyborgizacji" (s. 230) — removal makes the therapy worth paying
   // for, it is not the therapy.
-  const updated = mergeCharacterData(data, {
+  let updated = mergeCharacterData(data, {
     cyberware: data.cyberware.filter((entry) => entry.id !== rowId),
   });
-  await saveSheet(deps, campaignId, character, updated);
+  if (options.toGear) {
+    // Wyjęty wszczep to znaleziony wszczep (etap 48c): leży w plecaku, da się
+    // go sprzedać, oddać albo wszczepić z powrotem za robociznę. Stempel
+    // Ulepszania jedzie z nim; nazwa czipu Umiejętności — nie (wiersz plecaka
+    // jej nie zna).
+    const landed = cpredLandInGear(
+      updated,
+      [
+        {
+          id: nextRowId(),
+          name: row.name,
+          notes: '',
+          qty: 1,
+          ...(row.compendiumId ? { compendiumId: row.compendiumId } : {}),
+          ...(row.upgrade ? { upgrade: row.upgrade } : {}),
+        },
+      ],
+      nextRowId,
+    );
+    if (!landed) throw new RealtimeError('TOO_MANY_ROWS');
+    updated = landed;
+  }
+  if (bill && bill.cost > 0) {
+    updated = await payBill(deps, campaignId, user, character, updated, bill, bill.label);
+  } else {
+    await saveSheet(deps, campaignId, character, updated);
+  }
 
   // A card with no dice: removal is surgery, not a roll — but it belongs on the
   // chat next to the install it undoes, and the roll card is the only shape the
@@ -632,8 +684,11 @@ async function removeCyberware(
     actor: character.name,
     outcome: {
       success: true,
-      label: 'Wszczep usunięty',
-      detail: `Sufit Człowieczeństwa wraca · ${humanityLine(updated)}`,
+      label: options.toGear ? 'Wszczep wyjęty do Wyposażenia' : 'Wszczep usunięty',
+      detail:
+        (bill?.payee ? `${bill.payee.name} · ` : '') +
+        (bill && bill.cost > 0 ? `${formatEddies(bill.cost)} ed · ` : '') +
+        `Sufit Człowieczeństwa wraca · ${humanityLine(updated)}`,
     },
   };
   const messageId = await postCard(deps, campaignId, user, character, result);
@@ -655,25 +710,106 @@ async function runTherapy(
   // is checked before the dice. `none` is the GM waiving it.
   const cost = payload.payment === 'none' ? 0 : therapy.cost;
   if (payload.payment === 'none' && user.role !== ROLE_GM) throw new RealtimeError('FORBIDDEN');
-  if (data.eddies < cost) throw new RealtimeError('NOT_ENOUGH_EDDIES');
+  const { messageId } = await performTherapy(deps, campaignId, user, character, data, {
+    therapy: payload.therapy,
+    bill: { cost, label: therapy.label, kind: 'therapy' },
+    test: null,
+    gesture,
+  });
+  return { messageId };
+}
+
+/**
+ * Strona Testu terapii (s. 230) za Medyka z karty — TECHNIKA + Technologia
+ * Medyczna, czytane wyłącznie z jego karty (etap 77). Bez tej Umiejętności
+ * Medyk terapii nie prowadzi (decyzja MG z 03.12).
+ */
+export function medtechRollFor(
+  deps: RealtimeDeps,
+  doctor: Character,
+  patient: Character,
+): CyberwareSurgeonRoll {
+  if (doctor.id === patient.id) throw new RealtimeError('SELF_INSTALL');
+  const doctorData = parseCharacterData(doctor.data, deps.ctx.cpred);
+  const medtech = cpredMedicineSkillLevel(doctorData, deps.ctx.cpred, 'medicine.medtech');
+  if (medtech < 1) throw new RealtimeError('NO_MEDTECH_SKILL');
+  const tech = cpredEffectiveStats(doctorData).tech;
+  return {
+    label: doctor.name,
+    bonus: tech + medtech,
+    breakdown: [
+      { label: 'TECHNIKA', value: tech, kind: 'stat' },
+      { label: 'Technologia Medyczna', value: medtech, kind: 'skill' },
+    ],
+  };
+}
+
+/**
+ * Tydzień terapii (s. 230): pula wraca o 2k6 / 4k6, nigdy ponad sufit.
+ *
+ * Z `test` (etap 77, terapia u Medyka) najpierw pada Test Technologii
+ * Medycznej z karty Medyka przeciw PT terapii — porażka zostawia
+ * Człowieczeństwo w miejscu, a pieniądze i tak schodzą (tydzień pracy się
+ * odbył). Bez `test` — terapia MG, jak od etapu 23a.
+ */
+export async function performTherapy(
+  deps: RealtimeDeps,
+  campaignId: string,
+  user: SessionUser,
+  character: Character,
+  data: CpredCharacterData,
+  input: {
+    therapy: HumanityTherapy;
+    bill: CyberwareBill;
+    test: CyberwareSurgeonRoll | null;
+    gesture: RollGesture | undefined;
+  },
+): Promise<{ messageId: number; failed: boolean }> {
+  const therapy = HUMANITY_THERAPY_DEFINITIONS[input.therapy];
+  const { bill, gesture } = input;
+  if (data.eddies < bill.cost) throw new RealtimeError('NOT_ENOUGH_EDDIES');
   const parsed = parseRollNotation(therapy.notation);
   if (!parsed.ok) throw new RealtimeError('BAD_NOTATION');
+
+  if (input.test) {
+    const check = rollFormula(
+      {
+        terms: [
+          { kind: 'dice', sign: 1, count: 1, sides: 10 },
+          { kind: 'modifier', sign: 1, value: input.test.bonus },
+        ],
+      },
+      createMixedRng(gesture?.entropy),
+      { checkRule: true },
+    );
+    const success = check.total > therapy.dv;
+    check.title = `Terapia — ${therapy.label}`;
+    check.actor = input.test.label;
+    check.breakdown = input.test.breakdown;
+    check.outcome = {
+      success,
+      label: success ? 'Terapia udana' : 'Terapia nieudana',
+      detail:
+        `${check.total} vs PT ${therapy.dv} · pacjent: ${character.name}` +
+        (success ? '' : ' · Człowieczeństwo nie wraca, zapłata przepada'),
+    };
+    const messageId = await postCard(deps, campaignId, user, character, check);
+    if (!success) {
+      if (bill.cost > 0) {
+        await payBill(deps, campaignId, user, character, data, bill, `${bill.label} — nieudana`);
+      }
+      return { messageId, failed: true };
+    }
+  }
+
   const result = rollFormula(parsed.formula, createMixedRng(gesture?.entropy), {
     checkRule: false,
   });
-
   const before = data.humanityCurrent;
   const healed = mergeCharacterData(data, { humanityCurrent: before + result.total });
   let updated = healed;
-  if (cost > 0) {
-    updated = await applyBalance(
-      deps,
-      campaignId,
-      character,
-      healed,
-      { kind: 'therapy', amount: -cost, label: therapy.label },
-      user.id,
-    );
+  if (bill.cost > 0) {
+    updated = await payBill(deps, campaignId, user, character, healed, bill, bill.label);
   } else {
     await saveSheet(deps, campaignId, character, healed);
   }
@@ -686,10 +822,10 @@ async function runTherapy(
     label: `+${regained} Człowieczeństwa`,
     detail:
       (regained < result.total ? 'sufit osiągnięty · ' : '') +
-      `PT Technologii medycznej ${therapy.dv} · ` +
-      (cost > 0 ? `${formatEddies(cost)} ed · ` : '') +
+      (input.test ? '' : `PT Technologii medycznej ${therapy.dv} · `) +
+      (bill.cost > 0 ? `${formatEddies(bill.cost)} ed · ` : '') +
       humanityLine(updated),
   };
   const messageId = await postCard(deps, campaignId, user, character, result);
-  return { messageId };
+  return { messageId, failed: false };
 }

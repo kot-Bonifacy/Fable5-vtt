@@ -41,6 +41,7 @@ import {
   cpredIsGearLightShape,
   cpredOffersMedicalService,
   cpredOffersRepairService,
+  cpredSurgeonOffers,
   cpredSheetSenses,
   cpredSetGearLight,
   cpredSheetLight,
@@ -210,6 +211,11 @@ export interface LinkedSheet {
   clinic: boolean;
   /** Płatna naprawa u tego NPC-a (29.11, `cpredOffersRepairService`) — jak `clinic`. */
   repairShop: boolean;
+  /**
+   * Etap 77: Medyk z Chirurgią wszczepia tu chrom (`cpredSurgeonOffers`) —
+   * NPC z „Przyjmuje pacjentów” albo Medyk gracza. Publicznie, jak `clinic`.
+   */
+  chromeClinic: boolean;
   /**
    * Noktowizja i termowizja figury z tą kartą (etap 75) — jadą w **prywatnej**
    * części żetonu (właściciel i MG: znaczek gogli przy podstawce).
@@ -1747,6 +1753,13 @@ export function toLinkedSheet(character: Character, registry: SheetRegistry): Li
     repairShop:
       character.ownerId === null &&
       cpredOffersRepairService(parseCharacterData(character.data, registry)),
+    chromeClinic:
+      (character.ownerId === null || character.playReady) &&
+      cpredSurgeonOffers(
+        parseCharacterData(character.data, registry),
+        registry,
+        character.ownerId !== null,
+      ),
     senses: readSheetSenses(character),
   };
 }

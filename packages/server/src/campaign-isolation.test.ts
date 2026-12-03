@@ -901,14 +901,15 @@ const CASES: Record<string, Case> = {
     items: ['armor:a1'],
     expectTotal: 25,
   })),
-  // surgery
-  'cyberware:surgeons': own('lista Medyków kampanii gniazda'),
-  'cyberware:request': foreign(
-    (a) => ({ patientId: a.characterId, surgeonId: a.npcId, payment: 'full', entryId: 'x' }),
-    // MG nie prosi o operację — prosi gracz.
-    { expect: /^FORBIDDEN$/, player: NOT_FOUND },
-  ),
-  'cyberware:respond': foreign((a) => ({ messageId: a.messageId, action: 'approve' })),
+  // chrom u Medyka (etap 77)
+  'chrome:offer': foreign((a) => ({ surgeonTokenId: a.tokenId, characterId: a.characterId })),
+  'chrome:operate': foreign((a) => ({
+    surgeonTokenId: a.tokenId,
+    characterId: a.characterId,
+    itemId: 'therapy:ordinary',
+    expectPrice: 1000,
+  })),
+  'cyberware:respond': foreign((a) => ({ messageId: a.messageId, action: 'decline' })),
   'state:request': own('pełny stan kampanii gniazda'),
   // tables
   'table:list': own('tabele kampanii gniazda'),
@@ -1216,15 +1217,8 @@ const MIXED: MixedCase[] = [
     }),
   },
   {
-    event: 'cyberware:request',
-    payload: (a, b) => ({
-      patientId: b.characterId,
-      surgeonId: a.characterId,
-      payment: 'full',
-      entryId: 'x',
-    }),
-    expect: /^FORBIDDEN$/,
-    player: NOT_FOUND,
+    event: 'chrome:offer',
+    payload: (a, b) => ({ surgeonTokenId: a.tokenId, characterId: b.characterId }),
   },
   {
     event: 'netpoint:place',

@@ -133,7 +133,8 @@ import {
   tradeRespondEvent,
 } from './trade.js';
 import { characterCyberwareEvent } from './cyberware.js';
-import { cyberwareRequestEvent, cyberwareRespondEvent, cyberwareSurgeonsEvent } from './surgery.js';
+import { cyberwareRespondEvent } from './surgery.js';
+import { chromeOfferEvent, chromeOperateEvent } from './chrome-clinic.js';
 import { clinicOfferEvent, clinicTreatEvent } from './clinic.js';
 import { repairShopOfferEvent, repairShopRepairEvent } from './repairshop.js';
 import {
@@ -571,12 +572,12 @@ export const EVENTS: RealtimeEvent<never, unknown>[] = [
   tradeCancelEvent,
   tradeListEvent,
   characterCyberwareEvent,
-  cyberwareSurgeonsEvent,
   clinicOfferEvent,
   clinicTreatEvent,
   repairShopOfferEvent,
   repairShopRepairEvent,
-  cyberwareRequestEvent,
+  chromeOfferEvent,
+  chromeOperateEvent,
   cyberwareRespondEvent,
   economyBuyEvent,
   economyTransferEvent,

@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type {
   CompendiumEntry,
   CyberwareSurgeon,
-  CyberwareSurgeonView,
   CpredVehicleUpgradeRepeat,
   ShopTier,
   VehicleUpgradeEntry,
@@ -73,10 +72,7 @@ import {
 import {
   deleteCompendiumEntry,
   economyErrorText,
-  fetchSurgeons,
-  requestSurgery,
   sendCyberwareAction,
-  surgeryErrorText,
   setShopEntryTier,
   setCatalogShopping,
   setShopTier,
@@ -559,9 +555,6 @@ function shortStats(
   }
 }
 
-/** Wartość opcji „Medyk innego gracza" w liście chirurgów — prośba, nie montaż (#41). */
-const ASK_SURGEON = 'ask:';
-
 function EntryCard({
   entry,
   isGm,
@@ -661,29 +654,12 @@ function EntryCard({
     entry.category === 'cyberware' && !cyberwareAllowsSelfInstall(entry.install);
   const surgeonIsPatient = (id: string) => selfInstallBlocked && id === target;
 
-  // Medycy innych graczy (#41, 30.09.2026): ich kart klient gracza nie trzyma,
-  // więc listę podaje serwer. Wybór takiego Medyka nie montuje od ręki — wysyła
-  // prośbę, a cenę podaje Medyk na karcie czatu. MG ma wszystkie karty
-  // w `targets` i montuje wprost, więc go to nie dotyczy.
-  const asksOthers = !isGm && installDv !== null && target !== '';
-  const [remoteSurgeons, setRemoteSurgeons] = useState<CyberwareSurgeonView[]>([]);
-  useEffect(() => {
-    if (!asksOthers) return;
-    let alive = true;
-    void fetchSurgeons(target).then((ack) => {
-      if (alive && ack.ok && ack.data) setRemoteSurgeons(ack.data.surgeons);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [asksOthers, target]);
-  const askable = asksOthers ? remoteSurgeons : [];
   // 24.10.2026 (decyzja MG): gracz nie wszczepi niczego z PT bez Testu
   // montażu — serwer odpowiada `SURGEON_REQUIRED`, a guziki czekają na chirurga.
   const surgeonMissing =
     !isGm && installDv !== null && (surgeonId === '' || surgeonIsPatient(surgeonId));
   const surgeonMissingHint =
-    askable.length + surgeons.length > 0
+    surgeons.length > 0
       ? `Wybierz, kto operuje — gracz wszczepia tylko z Testem montażu (PT ${installDv}, s. 226).`
       : `Nikt w drużynie nie ma Chirurgii — montaż z Testem (PT ${installDv}, s. 226) zleca MG ripperdokiem.`;
 
@@ -721,24 +697,6 @@ function EntryCard({
     showItemNote(await buyCompendiumItemForCharacter(target, entry, undefined, ammoChoice));
   }
 
-  /** Prośba do Medyka innego gracza (#41) — pieniądze i Test dopiero po jego „Operuję”. */
-  async function askForSurgery(surgeonCardId: string, payment: 'full' | 'installOnly') {
-    const ack = await requestSurgery({
-      patientId: target,
-      surgeonId: surgeonCardId,
-      entryId: entry.id,
-      payment,
-      ...(bodySlot ? { bodySlot } : {}),
-    });
-    if (!noteAck('character', ack, (code) => surgeryErrorText(code, bodySlot))) return;
-    const name = askable.find((row) => row.characterId === surgeonCardId)?.name ?? 'Medyk';
-    const listed = payment === 'installOnly' ? fitting : (price ?? 0);
-    notifyInfo(
-      `Prośba do: ${name} — czeka na czacie. Medyk poda cenę (domyślnie ${formatEd(listed)}); wyższą zatwierdzasz ty.`,
-      { title: 'Prośba o operację', topic: 'character' },
-    );
-  }
-
   /** Kto operuje, w kształcie, którego oczekuje serwer — albo nikt. */
   function surgeonPayload(): CyberwareSurgeon {
     if (installDv === null || surgeonId === '') return { kind: 'none' };
@@ -750,10 +708,6 @@ function EntryCard({
   /** Cyberware never goes through `economy:buy` — the Humanity is rolled. */
   async function install(payment: 'full' | 'installOnly') {
     if (!target) return;
-    if (surgeonId.startsWith(ASK_SURGEON)) {
-      await askForSurgery(surgeonId.slice(ASK_SURGEON.length), payment);
-      return;
-    }
     const surgeon = surgeonPayload();
     // Notka dopiero po odpowiedzi serwera (13.09). Stała tu przed nią, więc
     // odmowa („Nie ma w co tego wszczepić…") zostawiała na karcie „Instaluję…",
@@ -959,15 +913,6 @@ function EntryCard({
                       </option>
                     )}
                     {isGm ? <option value="gm">Ripperdoc MG — PT {installDv}</option> : null}
-                    {askable.map((row) => (
-                      <option
-                        key={row.characterId}
-                        value={`${ASK_SURGEON}${row.characterId}`}
-                        title="Medyk innego gracza — dostanie prośbę na czacie i poda cenę."
-                      >
-                        {row.name} — Chirurgia {row.surgery} · poproś
-                      </option>
-                    ))}
                     {surgeons.map((row) =>
                       surgeonIsPatient(row.character.id) ? (
                         <option

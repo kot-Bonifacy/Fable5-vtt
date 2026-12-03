@@ -24,8 +24,10 @@
  * ekwipunek karty, skup bez ograniczeń — tak jak od etapu 46a.
  *
  * Amunicji z kompendium handlarz nie wystawia (pudełko wymaga kalibru, 46c) —
- * MG kładzie ją na karcie jako wiersz „∞”. Skup amunicji, cyborgizacji i reszty
- * kategorii spoza listy niżej idzie poziomem „pozostałych”.
+ * MG kładzie ją na karcie jako wiersz „∞”. Skup amunicji i reszty kategorii
+ * spoza listy niżej idzie poziomem „pozostałych”. Cyborgizacje (etap 77) mają
+ * kategorię, ale ich półka stoi w oknie Medyka, nie w „Wymianie”
+ * (`cpredAssortmentCyberware`).
  */
 
 import {
@@ -33,6 +35,7 @@ import {
   resolveWeapon,
   type CompendiumEntry,
   type CompendiumRegistry,
+  type CyberwareEntry,
   type ShopTier,
   type VehicleEntry,
   type VehicleUpgradeEntry,
@@ -53,6 +56,7 @@ export const CPRED_ASSORTMENT_CATEGORIES = [
   'program',
   'vehicle',
   'vehicleUpgrade',
+  'cyberware',
 ] as const;
 export type CpredAssortmentCategory = (typeof CPRED_ASSORTMENT_CATEGORIES)[number];
 
@@ -65,6 +69,7 @@ export const CPRED_ASSORTMENT_CATEGORY_LABELS: Record<CpredAssortmentCategory, s
   program: 'Programy',
   vehicle: 'Pojazdy',
   vehicleUpgrade: 'Ulepszenia pojazdów',
+  cyberware: 'Cyborgizacje',
 };
 
 /**
@@ -258,6 +263,30 @@ export function cpredAssortmentVehicleUpgrades(
     if (cpredVehicleUpgradeForSale(entry) && cpredAssortmentCovers(entry, assortment, context)) {
       offers.push(entry);
     }
+  }
+  return offers;
+}
+
+/**
+ * Półka chromu Medyka (etap 77, decyzja MG 03.12): wszczepy z zakresu
+ * „Cyborgizacje” w kolejności katalogu. Jak salon — nie wiersze półki
+ * „Wymiany” (`purchasedSheetRow` chromu nie zna), bo kupiony wszczep idzie
+ * od razu pod skalpel w oknie Medyka (`chrome:operate`).
+ *
+ * Półkę wystawia **wyłącznie** osobny poziom kategorii — „pozostałe” jej nie
+ * obejmują (apteka z poziomem 4 nie wszczepia chromu). Skup chromu idzie
+ * dalej poziomem kategorii, a bez niego — „pozostałych”, jak przed etapem 77.
+ */
+export function cpredAssortmentCyberware(
+  entries: Iterable<CompendiumEntry>,
+  assortment: CpredMerchantAssortment | null,
+  context: ShopTierContext = {},
+): CyberwareEntry[] {
+  const level = assortment?.categories.cyberware ?? 0;
+  if (level === 0) return [];
+  const offers: CyberwareEntry[] = [];
+  for (const entry of entries) {
+    if (entry.category === 'cyberware' && shopTierOf(entry, context) <= level) offers.push(entry);
   }
   return offers;
 }
