@@ -2716,22 +2716,455 @@
   font-weight: 700;
 }
 
-/* Rysunek i pudełka z nazwami leżą w jednym układzie współrzędnych: SVG
-   wypełnia kontener, a pudełka są pozycjonowane w procentach tego samego
-   `viewBox`, więc odnośniki trafiają dokładnie w ich krawędź. */
-.cp-body {
-  position: relative;
-  width: 100%;
-  max-width: 40rem;
-  margin: 0 auto;
-  aspect-ratio: 2090 / 2206;
+/* --- Okna części ciała (etap 76c, zlecenie MG z 02.12) ---------------------
+
+   Sylwetka w środkowej kolumnie, po bokach okna części ciała (prawe postaci po
+   lewej stronie rysunku), pod nimi cztery strefy i panel szczegółów. Okno to
+   czerwona ramka jak pole arkusza: czarna belka z nazwą i licznikiem, podstawa,
+   siatka kratek gniazd (zajęta — ikona i nazwa, wolna — wyszarzona z „+"),
+   pasek wszczepów za 0 gniazd. Odnośniki rysuje `useLeads` z pomiaru, w px. */
+
+.cw-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
 }
 
-.cp-body-svg {
+.cw-body {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(7rem, 10rem) minmax(0, 1fr);
+  gap: 0.6rem;
+}
+
+.cw-col {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.cw-figure {
+  position: relative;
+  min-height: 24rem;
+}
+
+.cw-figure svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+.cw-leads {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Kreski w pikselach, nie w jednostkach konturu — cieńsze niż przed 76c. */
+.cw-leads .cp-body-lead line {
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.cw-leads .cp-body-lead circle {
+  stroke-width: 2;
+}
+
+.cw-leads .cp-body-lead--on line {
+  stroke-dasharray: none;
+}
+
+.cw-window {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  background: var(--cp-red);
+  padding: var(--cp-gutter);
+}
+
+/* Bez podstawy: przygaszone, z jednym „+" na podstawę. */
+.cw-window--empty {
+  opacity: 0.6;
+}
+
+.cw-window--empty:hover,
+.cw-window--empty:focus-within {
+  opacity: 1;
+}
+
+.cw-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+  background: var(--cp-bar);
+  color: var(--cp-bar-ink);
+  font-family: var(--font-cp-cond);
+  font-weight: 500;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.1rem 0.35rem;
+}
+
+.cw-head-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cw-head-count {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.cw-head-count--over {
+  color: var(--warn);
+}
+
+.cw-base,
+.cw-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+}
+
+.cw-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3.3rem, 1fr));
+  gap: 1px;
+}
+
+.cw-grid--slots {
+  grid-template-columns: repeat(var(--cw-cols, 1), minmax(0, 1fr));
+}
+
+.cw-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-width: 0;
+  height: 3.3rem;
+  padding: 0.25rem 0.2rem;
+  border: none;
+  border-radius: 0;
+  background: var(--cp-paper);
+  color: var(--cp-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.cw-cell:hover {
+  background: var(--cp-hover);
+}
+
+.cw-cell-icon {
+  width: 1.45rem;
+  height: 1.45rem;
+}
+
+.cw-cell-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.66rem;
+  line-height: 1.15;
+}
+
+/* Wolne gniazdo: ciemniejszy papier i blady „+" — widać, że jest, i że puste. */
+.cw-cell--free {
+  background: var(--cp-back);
+  color: var(--cp-ink-dim);
+  font-size: 1.15rem;
+  font-weight: 300;
+}
+
+.cw-cell--free:hover,
+.cw-cell--free:focus-visible {
+  background: var(--cp-hover);
+  color: var(--cp-ink);
+}
+
+.cw-cell--wide {
+  grid-column: 1 / -1;
+  height: 2rem;
+}
+
+/* Zajęte ponad pojemność — kratki na czerwono (`overflow` z `shared`). */
+.cw-cell--over {
+  background: var(--cp-red-deep);
+  color: var(--cp-on-red);
+}
+
+.cw-cell--on,
+.cw-chip--on {
+  background: var(--cp-focus);
+  box-shadow: inset 0 0 0 2px var(--cp-red);
+}
+
+/* Zaznaczona kratka ponad pojemność zostaje czerwona — ramka mówi o wyborze. */
+.cw-cell--over.cw-cell--on {
+  background: var(--cp-red-deep);
+  box-shadow: inset 0 0 0 2px var(--cp-on-red);
+}
+
+.cw-chip {
+  position: relative;
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.14rem 0.35rem;
+  border: none;
+  border-radius: 0;
+  background: var(--cp-paper);
+  color: var(--cp-ink);
+  font: inherit;
+  font-size: 0.74rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cw-chip:hover {
+  background: var(--cp-hover);
+}
+
+.cw-chip-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.cw-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cw-chip--base {
+  width: 100%;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.cw-chip-slots {
+  margin-left: auto;
+  color: var(--cp-ink-dim);
+  font-size: 0.7rem;
+  font-weight: 400;
+}
+
+/* Wszczep parowany bez drugiej sztuki — bursztynowa kropka, zdanie w dymku. */
+.cw-unpaired {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.2rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--warn);
+}
+
+.cw-chip .cw-unpaired {
+  position: static;
+  flex: none;
+}
+
+.cw-warn {
+  margin: 0;
+  padding: 0.1rem 0.35rem;
+  background: var(--cp-paper);
+  color: var(--cp-red);
+  font-size: 0.72rem;
+  font-style: italic;
+}
+
+.cw-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 2px;
+}
+
+.cw-chips-label {
+  background: var(--cp-red-deep);
+  color: var(--cp-on-red);
+  font-family: var(--font-cp-cond);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.08rem 0.35rem;
+}
+
+.cw-chips-none {
+  margin: 0;
+  padding: 0.12rem 0.35rem;
+  background: var(--cp-back);
+  color: var(--cp-ink-dim);
+  font-size: 0.72rem;
+  font-style: italic;
+}
+
+.cw-unplaced {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1px 0.3rem;
+  background: var(--cp-red);
+  color: var(--cp-on-red);
+  padding: 0.3rem 0.45rem;
+  font-size: 0.78rem;
+}
+
+.cw-unplaced .cw-chip {
+  flex: none;
+}
+
+.cw-unplaced-label {
+  font-family: var(--font-cp-cond);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cw-unplaced-hint {
+  font-size: 0.72rem;
+  opacity: 0.85;
+}
+
+.cw-zones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--cp-gutter);
+  align-items: start;
+}
+
+/* Panel szczegółów — na całą szerokość pod sylwetką. */
+.cw-details > * {
+  margin: 0;
+  background: var(--cp-paper);
+  color: var(--cp-ink);
+  padding: 0.35rem 0.5rem;
+}
+
+.cw-details-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.cw-details-icon {
+  width: 2.6rem;
+  height: 2.6rem;
+  color: var(--cp-red);
+}
+
+.cw-details-title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cw-details-title h4 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.cw-details-facts {
+  color: var(--cp-ink-dim);
+  font-size: 0.78rem;
+}
+
+.cw-details-remove {
+  flex: none;
+}
+
+.cw-details-grid {
+  display: grid;
+  grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr);
+  gap: 0.6rem;
+}
+
+.cw-details-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.cw-details-value {
+  font-size: 0.86rem;
+  padding: 0.15rem 0;
+}
+
+.cw-details-field select,
+.cw-details-field input {
+  width: 100%;
+  background: var(--cp-back);
+  border: 1px solid var(--cp-red);
+  border-radius: 0;
+  color: var(--cp-ink);
+  font: inherit;
+  font-size: 0.84rem;
+  padding: 0.15rem 0.3rem;
+}
+
+/* `ItemUpgrade` gracza bez stempla nic nie rysuje — pusty pasek znika. */
+.cw-details-upgrade:empty {
+  display: none;
+}
+
+.cw-details-requires {
+  font-size: 0.84rem;
+}
+
+.cw-details-requires .cp-label {
+  margin-right: 0.35rem;
+}
+
+.cw-details-desc {
+  font-size: 0.86rem;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+
+.cw-details-desc--none {
+  color: var(--cp-ink-dim);
+  font-style: italic;
+}
+
+/* Wąska karta: rysunek znika, okna stają w dwóch kolumnach obok siebie,
+   wierszami głowa → ręce → nogi. Nic nie ginie, zmienia się tylko rysunek. */
+@container (max-width: 720px) {
+  .cw-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .cw-figure,
+  .cw-leads {
+    display: none;
+  }
+
+  .cw-col {
+    justify-content: flex-start;
+  }
+
+  .cw-details-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .cp-body-shape {
@@ -2761,84 +3194,6 @@
   stroke: var(--cp-red);
 }
 
-.cp-slot {
-  position: absolute;
-  transform: translateY(-50%);
-  background: var(--cp-red);
-  padding: var(--cp-gutter);
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.cp-slot-label {
-  background: var(--cp-bar);
-  color: var(--cp-bar-ink);
-  font-family: var(--font-cp-cond);
-  font-weight: 500;
-  font-size: 0.78rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding: 0.1rem 0.35rem;
-}
-
-.cp-slot-empty {
-  background: var(--cp-paper);
-  color: var(--cp-ink-dim);
-  font-size: 0.84rem;
-  font-style: italic;
-  padding: 0.12rem 0.35rem;
-}
-
-.cp-slot-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.cp-slot-list button,
-.cp-body-list-item {
-  width: 100%;
-  background: var(--cp-paper);
-  border: none;
-  color: var(--cp-ink);
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 0.86rem;
-  line-height: 1.25;
-  padding: 0.12rem 0.35rem;
-  text-align: left;
-}
-
-.cp-slot-list button:hover,
-.cp-body-list-item:hover {
-  background: var(--cp-hover);
-}
-
-.cp-slot-item--on {
-  background: var(--cp-focus) !important;
-  font-weight: 700;
-}
-
-.cp-body-unplaced {
-  background: var(--cp-red);
-  color: var(--cp-on-red);
-  font-size: 0.78rem;
-  line-height: 1.35;
-  margin: 0;
-  padding: 0.3rem 0.45rem;
-}
-
-.cp-body-lists {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: var(--cp-gutter);
-  align-items: start;
-}
-
 .cp-body-list-empty {
   color: var(--cp-ink-dim);
   justify-content: center;
@@ -2848,28 +3203,8 @@
   color: var(--cp-ink-dim);
 }
 
-/* Wiersz wskazany na sylwetce — ten sam żółty papier, co pole z ogniskiem. */
-.sheet-window .cyberware-row--focus td {
-  background: var(--cp-focus);
-}
-
-.sheet-window .cyberware-row--focus td:first-child {
-  box-shadow: inset 3px 0 0 var(--cp-red);
-}
-
-.sheet-window .cyberware-slot select {
-  background: var(--cp-back);
-  border: 1px solid var(--cp-red);
-  border-radius: 0;
-  color: var(--cp-ink);
-  font-size: 0.72rem;
-  padding: 0.1rem 0.2rem;
-  width: 100%;
-}
-
-/* Wąskie okno: pudełka gniazd nie mieszczą się obok rysunku, więc rysunek
-   zwęża się razem z nimi. Poniżej ~34 rem czytelniejsza jest jedna kolumna
-   rubryk niż dwie ściśnięte. */
+/* Wąskie okno: poniżej ~34 rem czytelniejsza jest jedna kolumna rubryk
+   „Ścieżki Życia" niż dwie ściśnięte. */
 @container (max-width: 560px) {
   .cp-lifepath,
   .cp-lifepath-enemy {
@@ -2882,16 +3217,6 @@
 
   .cp-lifepath-person {
     grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .cp-slot-label {
-    font-size: 0.58rem;
-  }
-
-  .cp-slot-list button,
-  .cp-slot-empty,
-  .cp-body-list-item {
-    font-size: 0.66rem;
   }
 }
 

@@ -263,22 +263,51 @@ Każdy podetap to jedna sesja.
 
 ### 76c — Karta: sylwetka z oknami, panel szczegółów, „+”, bez tabeli
 
-- [ ] `CyberwareBody.tsx` przebudowany: okna części ciała wokół sylwetki (odnośniki zostają),
+**✅ 03.12.2026.** Decyzje MG z początku sesji i odstępstwa:
+
+- **Decyzja MG 03.12:** kratka ma **ikonę i krótką nazwę** (skróconą do linii), nie samą ikonę;
+  panel szczegółów stoi **pod sylwetką** (po kliknięciu strona przewija się do niego).
+- **Okna stoją w kolumnach siatki, a odnośniki liczy pomiar** (`useLeads`, `ResizeObserver`),
+  nie procenty `viewBox` jak przed 76c — okna rosną z treścią, więc stałe wysokości pudełek by
+  się rozjechały. Okno części ciała ma tyle kolumn, ile gniazd daje podstawa (`--cw-cols`),
+  strefy zawijają 7 kratek po swojemu.
+- **Filtr „+” to `cyberwareFitsSpot(entry, spot)` w `shared`** (nowe: `CyberwareInstallSpot`,
+  rodzaje `foundation` / `option` / `chip` / `chipSocket`, `cyberwareSpotBodySlot`,
+  `cyberwareSpotLabel`). Pojemności nie sprawdza — wpis za dużo gniazd zostaje na liście,
+  a odmowę `NO_SLOTS_HERE` mówi serwer.
+- **Tryb „zakupy tylko u handlarzy” nie dotyczy montażu wszczepów** — plan zakładał, że „+”
+  otworzy wtedy listę tylko do przeglądania, ale „Zainstaluj” w Kompendium nigdy nie podlegało
+  `catalogShopping` (serwer nie odmawia `CATALOG_CLOSED` przy `character:cyberware`). „+” działa
+  więc tak samo jak zwykły montaż z Kompendium; zmiana tej zasady to osobna decyzja MG.
+- Pasek montażu zostaje po montażu (kolejna kratka tej samej ręki), znika z „✕” i ze zmianą
+  kategorii; karta wpisu, który do miejsca nie pasuje, mówi, że wejdzie bez miejsca.
+- `HudTip` odbija dymek na lewo od ikony, gdy z prawej brakuje miejsca (dotąd znał tylko belkę).
+- Wąska karta (`@container` ≤ 720 px): bez rysunku, dwie kolumny okien (prawa i lewa strona
+  postaci obok siebie), bez trzeciego progu na jedną kolumnę — psułby kolejność głowa → ręce → nogi.
+- Oglądane w **Firefoksie** (Playwright, dev, kampania-śmietnik „Oględziny 12.09”, postać
+  „Oględziny Stym”): pasek „Bez miejsca” (Cyberoko, Mikrokamera, Wyświetlacz) → wybór miejsca
+  w panelu; prawe oko z parą kratek (Mikrokamera na 2), lewe „nie ma w czym” z czerwoną kratką;
+  „+” → Kompendium z paskiem i listą (oko: same opcje oka, pusta ręka: tylko Cyberręka, wolna
+  kratka ręki: bez nóg i bez Uchwytu); montaż Mikrooptyki, Cyberręki, Pazurów, Standardowej
+  dłoni (pasek za 0 gniazd), Sprzęgu, Gniazda czipów i czipu — wszystko w swoich miejscach;
+  dymek, motyw dzienny i nocny, karta 1180 px i 640 px. W Chrome MG nie oglądane.
+
+- [x] `CyberwareBody.tsx` przebudowany: okna części ciała wokół sylwetki (odnośniki zostają),
       nagłówek z podstawą i licznikiem `N / M`, kratki z ikonami (`HudIcon`), wyszarzone wolne,
       wielokratkowe wszczepy, pasek 0-gniazdowych, znaczek „bez pary”, pasek „Bez miejsca”,
       cztery strefy. Dymek `HudTip`. Klawiatura: kratki to przyciski z `aria-label`.
-- [ ] Panel szczegółów (nowy komponent, np. `CyberwareDetails.tsx`) przejmuje wszystko
+- [x] Panel szczegółów (nowy komponent, np. `CyberwareDetails.tsx`) przejmuje wszystko
       z `CyberwareSection`: gniazdo (z `limb`), uwagi, czip, `ItemUpgrade`, usuwanie, opis
       z Kompendium, „Wymaga”, skutek.
-- [ ] „+”: `useCompendiumStore` dostaje `installTarget: { characterId, bodySlot? , filter }`,
+- [x] „+”: `useCompendiumStore` dostaje `installTarget: { characterId, bodySlot? , filter }`,
       `CompendiumPanel` filtruje listę i pokazuje pasek „Montaż: … ✕”, `install()` i prośba
       o operację wysyłają `bodySlot`. Przełączenie bocznego panelu na Kompendium.
-- [ ] Usunięcie tabeli i liczników rodzin z `CyberwareSection`. Terapia MG zostaje pod pulami.
+- [x] Usunięcie tabeli i liczników rodzin z `CyberwareSection`. Terapia MG zostaje pod pulami.
       Sprzątanie CSS (`.cyberware-capacity`, `.cp-slot*`, które nie są już używane).
-- [ ] `@container`: wąska karta bez sylwetki, dwie kolumny okien.
-- [ ] Oględziny w **Firefoksie** (Playwright) i w Chrome MG: postać z dwiema rękami, okiem
-      z parą i bez pary, Sprzęgiem z czipem, wszczepem bez miejsca, motyw dzienny i nocny, wąska
-      i szeroka karta. Zrzuty w notatce sesji.
+- [x] `@container`: wąska karta bez sylwetki, dwie kolumny okien.
+- [x] Oględziny w **Firefoksie** (Playwright) ~~i w Chrome MG~~: postać z ręką (dwóch rąk nie
+      montowano — ta sama ścieżka), okiem z parą i bez podstawy, Sprzęgiem z czipem, wszczepami
+      bez miejsca, motyw dzienny i nocny, wąska i szeroka karta. Zrzuty w `.playwright-mcp/output/76c-ff-*.png`.
 
 ### 76d — E2E i domknięcie
 

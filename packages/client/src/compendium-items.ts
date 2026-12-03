@@ -1,4 +1,9 @@
-import type { CompendiumEntry, CpredCharacterData, ResolvedWeapon } from '@vtt/shared';
+import type {
+  CompendiumEntry,
+  CpredCharacterData,
+  CyberwareBodySlot,
+  ResolvedWeapon,
+} from '@vtt/shared';
 import {
   ITEM_ROWS_MAX,
   cpredPurchasedAmmoRow,
@@ -64,6 +69,8 @@ export async function addCompendiumItemToCharacter(
   entry: CompendiumEntry,
   resolved: ResolvedWeapon | null,
   ammo?: AmmoPurchaseChoice,
+  /** Etap 76c: wszczep z „+" w oknie sylwetki idzie w to pudełko. */
+  bodySlot?: CyberwareBodySlot,
 ): Promise<ItemNote> {
   const character = useCharacterStore.getState().characters[characterId];
   if (!character) return refused('Nie znaleziono postaci.');
@@ -99,6 +106,7 @@ export async function addCompendiumItemToCharacter(
       action: 'install',
       entryId: entry.id,
       payment: 'none',
+      ...(bodySlot ? { bodySlot } : {}),
     });
     if (refusal) return refused(refusal);
     const cost = entry.humanityLoss ?? entry.humanityLossFixed;

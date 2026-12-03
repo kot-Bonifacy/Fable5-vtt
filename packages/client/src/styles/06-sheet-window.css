@@ -471,48 +471,6 @@
   color: var(--accent);
 }
 
-.cyberware-capacity {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem 0.7rem;
-  margin: 0.2rem 0 0.4rem;
-  padding: 0;
-  list-style: none;
-  font-size: 0.72rem;
-  color: var(--text-dim);
-}
-
-.cyberware-capacity .capacity-over {
-  color: var(--warn);
-}
-
-/* Rozbicie gniazd na konkretne oko i konkretną kończynę (22.08). Wcięte pod
-   wierszem rodziny, bo rodzina zostaje nagłówkiem — to jej liczbę czyta
-   rachunek Człowieczeństwa, a te niżej odpowiadają tylko na „która ręka?". */
-.cyberware-places {
-  margin: 0.1rem 0 0;
-  padding: 0 0 0 0.7rem;
-  list-style: none;
-  font-size: 0.68rem;
-  line-height: 1.35;
-  border-left: 1px solid var(--border);
-}
-
-.cyberware-places .capacity-unplaced {
-  font-style: italic;
-}
-
-.cyberware-family {
-  font-size: 0.78rem;
-  color: var(--text-dim);
-}
-
-.cyberware-install,
-.cyberware-foundation {
-  color: var(--text-dim);
-  font-size: 0.72rem;
-}
-
 /* Etap 59a: skutek wszczepu i notka wymagań — linijki pod nazwą. */
 .cyberware-effect {
   display: block;

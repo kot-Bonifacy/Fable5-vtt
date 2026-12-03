@@ -1,0 +1,264 @@
+import { forwardRef, useState } from 'react';
+import {
+  CYBERWARE_BODY_SLOT_LABELS,
+  CYBERWARE_INSTALL_LABELS,
+  CYBERWARE_TYPE_LABELS,
+  ROLE_GM,
+  bodySlotsForRow,
+  cpredChromeModOf,
+  cpredChromeRequirementNote,
+  cyberwarePlacedSlot,
+  describeCpredChromeMod,
+  isCyberwareBodySlot,
+  type CpredCharacterData,
+  type CpredCyberwareRow,
+  type CyberwareBodySlot,
+} from '@vtt/shared';
+
+import { useCyberwareRowInfo } from './CyberwareBody.js';
+import { HudIcon } from './HudIcon.js';
+import { ItemUpgrade } from './ItemUpgrade.js';
+import { sendCyberwareAction } from '../socket.js';
+import { useAuthStore } from '../stores/authStore.js';
+import { useCharacterStore } from '../stores/characterStore.js';
+import { COMBAT_LOCKED_HINT, useCombatLocked } from '../stores/combatStore.js';
+
+/**
+ * Panel szczegółów klikniętego wszczepu (etap 76c) — jedyne miejsce edycji
+ * cyborgizacji na karcie, zgodnie z zasadą z 27a („jedno pole, jeden edytor").
+ *
+ * Przejął wszystko, co dawała tabela sprzed 76c: miejsce na ciele (z `limb`,
+ * przez `bodySlotsForRow`), czip Umiejętności, Ulepszanie, uwagi i usuwanie —
+ * a doszedł opis z Kompendium, którego karta nie pokazywała nigdzie.
+ */
+
+type SaveData = (patch: Partial<CpredCharacterData>, fieldKey: string) => void;
+
+interface Props {
+  characterId: string;
+  data: CpredCharacterData;
+  row: CpredCyberwareRow | null;
+  saveData: SaveData;
+}
+
+/** Karta w chwili kliknięcia — zapis z serwera mógł przyjść w międzyczasie. */
+function latestRows(characterId: string, fallback: CpredCharacterData): CpredCyberwareRow[] {
+  return (useCharacterStore.getState().characters[characterId]?.data ?? fallback).cyberware;
+}
+
+export const CyberwareDetails = forwardRef<HTMLElement, Props>(function CyberwareDetails(
+  { characterId, data, row, saveData },
+  ref,
+) {
+  if (!row) {
+    return (
+      <section ref={ref} className="cp-panel cw-details cw-details--empty">
+        <p className="sheet-hint">
+          {data.cyberware.length === 0
+            ? 'Brak wszczepów. Kliknij „+” w oknie części ciała albo strefy — Kompendium pokaże, co tam pasuje, a serwer rzuci na Utratę Człowieczeństwa.'
+            : 'Kliknij gniazdo, żeby zobaczyć wszczep.'}
+        </p>
+      </section>
+    );
+  }
+  return (
+    <section ref={ref} className="cp-panel cw-details" aria-label={`Szczegóły: ${row.name}`}>
+      <DetailsBody
+        key={row.id}
+        characterId={characterId}
+        data={data}
+        row={row}
+        saveData={saveData}
+      />
+    </section>
+  );
+});
+
+function DetailsBody({
+  characterId,
+  data,
+  row,
+  saveData,
+}: {
+  characterId: string;
+  data: CpredCharacterData;
+  row: CpredCyberwareRow;
+  saveData: SaveData;
+}) {
+  const isGm = useAuthStore((s) => s.user?.role === ROLE_GM);
+  const skills = useCharacterStore((s) => s.registry.skills);
+  const locked = useCombatLocked();
+  const info = useCyberwareRowInfo();
+  const [confirming, setConfirming] = useState(false);
+
+  const entry = info.entryOf(row);
+  const mod = cpredChromeModOf(row, 'cyberware');
+  const effect = mod ? describeCpredChromeMod(mod, info.skillName) : '';
+  const requirement = mod ? cpredChromeRequirementNote(mod, data) : null;
+  const description = entry?.description?.trim();
+  const options = bodySlotsForRow(row);
+  const placed = cyberwarePlacedSlot(row);
+
+  function patchRow(next: (current: CpredCyberwareRow) => CpredCyberwareRow) {
+    saveData(
+      {
+        cyberware: latestRows(characterId, data).map((other) =>
+          other.id === row.id ? next(other) : other,
+        ),
+      },
+      'cyberware',
+    );
+  }
+
+  function updateSlot(bodySlot: CyberwareBodySlot | null) {
+    // Puste znaczy „jeszcze nie wiadomo", więc pole musi z wiersza zniknąć,
+    // a nie zostać w nim jako pusty napis.
+    patchRow((current) => {
+      const next = { ...current };
+      if (bodySlot) next.bodySlot = bodySlot;
+      else delete next.bodySlot;
+      return next;
+    });
+  }
+
+  const family = row.type ? CYBERWARE_TYPE_LABELS[row.type] : 'Bez rodziny';
+  const facts = [
+    family,
+    row.install ? CYBERWARE_INSTALL_LABELS[row.install] : null,
+    row.humanityLoss ? `UC −${row.humanityLoss}` : null,
+  ].filter((part): part is string => part !== null);
+
+  return (
+    <>
+      <div className="cw-details-head">
+        <HudIcon name={info.iconOf(row)} className="cw-details-icon" />
+        <div className="cw-details-title">
+          <h4>{row.name || 'bez nazwy'}</h4>
+          <span
+            className="cw-details-facts"
+            title="Rodzina · miejsce montażu · Człowieczeństwo, które zabrał przy montażu"
+          >
+            {facts.join(' · ')}
+            {row.foundation ? ` · podstawa, ${row.slots ?? 0} gniazd` : ''}
+          </span>
+        </div>
+        {/* Dwustopniowo, jak kosz przy wpisie wiedzy z 19b: usunięcie wszczepu
+            podnosi sufit Człowieczeństwa i zostawia ślad na czacie. */}
+        <button
+          type="button"
+          className="small-button character-delete cw-details-remove"
+          disabled={locked}
+          onClick={() => {
+            if (!confirming) {
+              setConfirming(true);
+              return;
+            }
+            setConfirming(false);
+            void sendCyberwareAction({ characterId, action: 'remove', rowId: row.id });
+          }}
+          onBlur={() => setConfirming(false)}
+          title={
+            locked ? COMBAT_LOCKED_HINT : 'Usuń wszczep (sufit Człowieczeństwa wraca, punkty nie)'
+          }
+        >
+          {confirming ? 'Tak, usuń' : 'Usuń wszczep'}
+        </button>
+      </div>
+
+      <div className="cw-details-grid">
+        <label className="cw-details-field">
+          <span className="cp-label">Miejsce na ciele</span>
+          {options.length === 0 ? (
+            <span className="cw-details-value">{family} — bez miejsca na sylwetce</span>
+          ) : options.length === 1 ? (
+            <span className="cw-details-value">{CYBERWARE_BODY_SLOT_LABELS[options[0]!]}</span>
+          ) : (
+            <select
+              value={placed ?? ''}
+              title="Gdzie na ciele siedzi ten wszczep — okno sylwetki bierze to stąd"
+              onChange={(e) =>
+                updateSlot(isCyberwareBodySlot(e.target.value) ? e.target.value : null)
+              }
+            >
+              <option value="">— wybierz —</option>
+              {options.map((slot) => (
+                <option key={slot} value={slot}>
+                  {CYBERWARE_BODY_SLOT_LABELS[slot]}
+                </option>
+              ))}
+            </select>
+          )}
+        </label>
+
+        <label className="cw-details-field">
+          <span className="cp-label">Uwagi</span>
+          <input
+            type="text"
+            maxLength={200}
+            value={row.notes}
+            onChange={(e) => patchRow((current) => ({ ...current, notes: e.target.value }))}
+          />
+        </label>
+      </div>
+
+      {effect || requirement || mod?.skillChip ? (
+        <div className="cw-details-effect">
+          {effect ? <span className="cyberware-effect">{effect}</span> : null}
+          {requirement ? (
+            <span
+              className="cyberware-effect cyberware-effect--warn"
+              title="Wymaganie z opisu wszczepu — VTT go nie egzekwuje, decyduje MG"
+            >
+              {requirement}
+            </span>
+          ) : null}
+          {mod?.skillChip ? (
+            <select
+              className="cyberware-chip-skill"
+              value={row.skillId ?? ''}
+              // Etap 59a: gracz nazywa Umiejętność czipu raz, potem tylko MG.
+              disabled={!(isGm || row.skillId === undefined)}
+              title={
+                isGm || row.skillId === undefined
+                  ? 'Którą Umiejętność niesie ten czip — wybierasz raz, potem zmienia ją MG'
+                  : 'Czip ma już Umiejętność — zmienia ją MG'
+              }
+              onChange={(e) =>
+                patchRow(
+                  (current) =>
+                    ({ ...current, skillId: e.target.value || undefined }) as CpredCyberwareRow,
+                )
+              }
+              aria-label={`Umiejętność czipu: ${row.name}`}
+            >
+              <option value="">— wybierz Umiejętność —</option>
+              {skills.map((skill) => (
+                <option key={skill.id} value={skill.id}>
+                  {skill.name}
+                </option>
+              ))}
+            </select>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* Etap 71d1: „Dodatkowe gniazdo” wszczepu bazowego (s. 148). */}
+      <div className="cw-details-upgrade">
+        <ItemUpgrade<CpredCyberwareRow>
+          subject={{ kind: 'cyberware', row }}
+          onStamp={(next) => patchRow(() => next)}
+        />
+      </div>
+
+      {entry?.requires ? (
+        <p className="cw-details-requires">
+          <span className="cp-label">Wymaga</span> {entry.requires}
+        </p>
+      ) : null}
+
+      <p className={`cw-details-desc ${description ? '' : 'cw-details-desc--none'}`}>
+        {description || 'Brak opisu w Kompendium.'}
+      </p>
+    </>
+  );
+}

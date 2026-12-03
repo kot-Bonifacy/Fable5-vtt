@@ -104,11 +104,18 @@ export function HudTipLayer({ children }: { children: ReactNode }) {
     const rail = shown.anchor.closest('.hud-rail');
     const edge = rail ? rail.getBoundingClientRect().right : anchorRect.right;
     const height = bubble.current?.offsetHeight ?? 0;
+    const width = bubble.current?.offsetWidth ?? 0;
     const top = Math.max(
       HUD_TIP_GAP_PX,
       Math.min(anchorRect.top, window.innerHeight - height - HUD_TIP_GAP_PX),
     );
-    setPlace({ left: edge + HUD_TIP_GAP_PX, top });
+    // Etap 76c: ikona przy prawej krawędzi karty — dymek odbija na lewo od niej.
+    const right = edge + HUD_TIP_GAP_PX;
+    const left =
+      right + width > window.innerWidth - HUD_TIP_GAP_PX
+        ? Math.max(HUD_TIP_GAP_PX, anchorRect.left - HUD_TIP_GAP_PX - width)
+        : right;
+    setPlace({ left, top });
   }, [shown]);
 
   // Przewinięcie belki, Esc i klik gdziekolwiek zamykają opis — przycisk mógł

@@ -25,6 +25,7 @@ import { useGmAttentionStore } from '../stores/gmAttentionStore.js';
 import { useWaitingCharacters } from './CharacterReadyPanel.js';
 import { useBetweenSessions } from '../session-view.js';
 import { useJournalStore } from '../stores/journalStore.js';
+import { useCompendiumStore } from '../stores/compendiumStore.js';
 import { useSightingTabSwitch } from '../foe-sighting.js';
 
 type Tab =
@@ -146,6 +147,12 @@ export function SidePanel() {
   useEffect(() => {
     if (journalFocus) setTab('journal');
   }, [journalFocus]);
+
+  // Etap 76c: „+" w oknie sylwetki karty otwiera Kompendium z listą montażu.
+  const installNonce = useCompendiumStore((s) => s.installTarget?.nonce);
+  useEffect(() => {
+    if (installNonce !== undefined) setTab('compendium');
+  }, [installNonce]);
 
   // „Czeka na MG” (25.09): „Przejdź” otwiera zakładkę decyzji, a gdy panel
   // się narysuje — przewija do wiersza z tym samym kluczem i go podświetla.

@@ -21,7 +21,7 @@ w plikach obok — czytaj je **na żądanie, nigdy rutynowo**:
 
 | stan         | etapy                                                                                          |
 | ------------ | ---------------------------------------------------------------------------------------------- |
-| ⬜ otwarty   | **76** Zakładka „Cyborgizacje”: sylwetka z oknami części ciała, ikony i opisy (🟨 projekt 02.12, `etap-76-cyborgizacje-sylwetka.md`; **76a ✅ 02.12** `shared`, parser i serwer (bez migracji), **76b ✅ 03.12** ikony, 76c karta, 76d E2E — **następny: 76c**); **72** Przebudowa pościgu: prędkość, pasy ruchu i kokpit kierowcy (🟨 projekt 15.11, `etap-72-poscig-kokpit.md`; **72a ✅ 19.11** rdzeń w `shared`, **72b1 ✅ 19.11** serwer nowej jazdy z migracją `20261119200000_chase_speed_lanes`, **72b2 ✅ 20.11** grupa „Pojazd” w belce i bieżnia, **72c ✅ 20.11** Wyścig, **72d1 ✅ 20.11** belka w pełnym kształcie z migracją `20261120200000_chase_swerve_round`, **72d2 ✅ 20.11** mapa kokpitu, **72e ✅ 20.11** autopilot aut NPC-ów z migracją `20261120230000_chase_intent_gap`, **72f1 ✅ 20.11** kreator: pasy, prędkość startowa, goni / ucieka, zamiar, wzorzec i paczki, **72f2 ✅ 21.11** okno „Pościg” z migracją `20261121100000_chase_start_speed`, **72f3 ✅ 21.11** plan rund (bez migracji), **72g1 ✅ 21.11** nowa scena przykładowa pościgu „Reklamacja” (`etap-72g-reklamacja.md`) rozegrana w przeglądarce, **72g2 ✅ 21.11** stały E2E `t72g-reklamacja`, sprzątanie starego kodu jazdy, decyzje MG z rozegrania — **wszystkie podetapy zrobione, wdrożone 21.11, czeka na stół MG**); **73** Parafraza zdań podręcznika w reszcie kodu (⬜ decyzja MG 18.11, ~535 ciągów, plik etapu do napisania); **70** Przebudowa netrunningu: okno jednego piętra i przejęte urządzenia na mapie (🟨 zrobione 12–14.11, `etap-70-siec-przebudowa.md`: **70a** okno jednego piętra, **70b** przejęta wieżyczka i kamera, **70c** dron, oczy, pasek, **70d** obszar straży, Sieć ze sceny wg rodzaju, okienko strefy, **70e** automat LOD-u i Demona z hamulcem, **70f ✅ 14.11** wzorce 66b/66e pod nowe reguły i rozegranie; czeka na wdrożenie (70d z migracją `20261113180000_net_scene_installations`) i stół MG); **69** Lewa belka bez ramek (🟨 zrobione 11.11, czeka na wdrożenie i oględziny MG przy stole); **68** Warsztat: ulepszenia auta za ed i naprawa (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **67** Zakup pojazdu (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **66h** Scena przykładowa „Klinika weterynaryjna” i plan testów leczenia (🟨 **66h1 ✅ 28.11** scena + plan, **66h2 ✅ 28.11** płatne leczenie u NPC-a, `etap-66h-klinika-weterynaryjna.md`; 66h3 stałe E2E otwarte); **66g** Scena przykładowa „Sklep Piotrówny” (🟨 zrobione 25.11, `etap-66g-sklep-piotrowny.md`, czeka na wdrożenie i stół MG); **66f** Scena przykładowa „Hacienda Malcolma” (🟨 zrobione 24.11, `etap-66f-hacienda-malcolma.md`, czeka na wdrożenie i stół MG); **66e** Scena przykładowa „Po zamknięciu” (🟨 zrobione 07.11, obejrzane w Firefoksie; rozegrana w przeglądarce do końca 07.11 — znaleziska w `zaleglosci.md` (27; pkt 18 i 19 nie, decyzja MG; 13 naprawionych 07.11); czeka na naprawę reszty, stół MG i wdrożenie); **66** Sceny przykładowe (🟨 zrobione 31.10, czeka na oględziny MG przy stole i wdrożenie; **66b** „Fabryka dronów” 🟨 zrobione 31.10, tak samo (netrunner obejrzany w przeglądarce 07.11, poprawki czekają na wdrożenie)); **65** Scena pościgu i walka pojazdów (🟨 65a–65e ✅ 30–31.10, czeka na oględziny MG przy stole); **62** Sieć ze sceny (🟨 zrobione, czeka na oględziny MG na VPS po wdrożeniu); **61** Skradanie się (🟨 zrobione, czeka na słowo MG o rozstrzygnięciach); **28** Wdrożenie na VPS (🟨 działa na `https://vtt.tatanga.eu` z botami od 18.10; zostały off-site, utwardzenie, monitoring); **43b**, **43c** (UI walki); **60** Czytelny czat (zlecenie MG z 24.10; 🟨 60a–60c ✅, czeka na oględziny MG z pierwszego kryterium); T10; refaktoryzacja odłożona (MG 18.10) |
+| ⬜ otwarty   | **76** Zakładka „Cyborgizacje”: sylwetka z oknami części ciała, ikony i opisy (🟨 projekt 02.12, `etap-76-cyborgizacje-sylwetka.md`; **76a ✅ 02.12** `shared`, parser i serwer (bez migracji), **76b ✅ 03.12** ikony, **76c ✅ 03.12** karta: okna, panel szczegółów, „+”, 76d E2E — **następny: 76d**); **72** Przebudowa pościgu: prędkość, pasy ruchu i kokpit kierowcy (🟨 projekt 15.11, `etap-72-poscig-kokpit.md`; **72a ✅ 19.11** rdzeń w `shared`, **72b1 ✅ 19.11** serwer nowej jazdy z migracją `20261119200000_chase_speed_lanes`, **72b2 ✅ 20.11** grupa „Pojazd” w belce i bieżnia, **72c ✅ 20.11** Wyścig, **72d1 ✅ 20.11** belka w pełnym kształcie z migracją `20261120200000_chase_swerve_round`, **72d2 ✅ 20.11** mapa kokpitu, **72e ✅ 20.11** autopilot aut NPC-ów z migracją `20261120230000_chase_intent_gap`, **72f1 ✅ 20.11** kreator: pasy, prędkość startowa, goni / ucieka, zamiar, wzorzec i paczki, **72f2 ✅ 21.11** okno „Pościg” z migracją `20261121100000_chase_start_speed`, **72f3 ✅ 21.11** plan rund (bez migracji), **72g1 ✅ 21.11** nowa scena przykładowa pościgu „Reklamacja” (`etap-72g-reklamacja.md`) rozegrana w przeglądarce, **72g2 ✅ 21.11** stały E2E `t72g-reklamacja`, sprzątanie starego kodu jazdy, decyzje MG z rozegrania — **wszystkie podetapy zrobione, wdrożone 21.11, czeka na stół MG**); **73** Parafraza zdań podręcznika w reszcie kodu (⬜ decyzja MG 18.11, ~535 ciągów, plik etapu do napisania); **70** Przebudowa netrunningu: okno jednego piętra i przejęte urządzenia na mapie (🟨 zrobione 12–14.11, `etap-70-siec-przebudowa.md`: **70a** okno jednego piętra, **70b** przejęta wieżyczka i kamera, **70c** dron, oczy, pasek, **70d** obszar straży, Sieć ze sceny wg rodzaju, okienko strefy, **70e** automat LOD-u i Demona z hamulcem, **70f ✅ 14.11** wzorce 66b/66e pod nowe reguły i rozegranie; czeka na wdrożenie (70d z migracją `20261113180000_net_scene_installations`) i stół MG); **69** Lewa belka bez ramek (🟨 zrobione 11.11, czeka na wdrożenie i oględziny MG przy stole); **68** Warsztat: ulepszenia auta za ed i naprawa (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **67** Zakup pojazdu (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **66h** Scena przykładowa „Klinika weterynaryjna” i plan testów leczenia (🟨 **66h1 ✅ 28.11** scena + plan, **66h2 ✅ 28.11** płatne leczenie u NPC-a, `etap-66h-klinika-weterynaryjna.md`; 66h3 stałe E2E otwarte); **66g** Scena przykładowa „Sklep Piotrówny” (🟨 zrobione 25.11, `etap-66g-sklep-piotrowny.md`, czeka na wdrożenie i stół MG); **66f** Scena przykładowa „Hacienda Malcolma” (🟨 zrobione 24.11, `etap-66f-hacienda-malcolma.md`, czeka na wdrożenie i stół MG); **66e** Scena przykładowa „Po zamknięciu” (🟨 zrobione 07.11, obejrzane w Firefoksie; rozegrana w przeglądarce do końca 07.11 — znaleziska w `zaleglosci.md` (27; pkt 18 i 19 nie, decyzja MG; 13 naprawionych 07.11); czeka na naprawę reszty, stół MG i wdrożenie); **66** Sceny przykładowe (🟨 zrobione 31.10, czeka na oględziny MG przy stole i wdrożenie; **66b** „Fabryka dronów” 🟨 zrobione 31.10, tak samo (netrunner obejrzany w przeglądarce 07.11, poprawki czekają na wdrożenie)); **65** Scena pościgu i walka pojazdów (🟨 65a–65e ✅ 30–31.10, czeka na oględziny MG przy stole); **62** Sieć ze sceny (🟨 zrobione, czeka na oględziny MG na VPS po wdrożeniu); **61** Skradanie się (🟨 zrobione, czeka na słowo MG o rozstrzygnięciach); **28** Wdrożenie na VPS (🟨 działa na `https://vtt.tatanga.eu` z botami od 18.10; zostały off-site, utwardzenie, monitoring); **43b**, **43c** (UI walki); **60** Czytelny czat (zlecenie MG z 24.10; 🟨 60a–60c ✅, czeka na oględziny MG z pierwszego kryterium); T10; refaktoryzacja odłożona (MG 18.10) |
 | ✅ ukończone | 01–11, 13–20b, 23a–27f, 27h–27l, 29a–30d, 31–35, 37–42c, 43a, 44a–44d, 45, 46a1, 46a2, 46c1, 46c2, 46b1, 46b2, 47a, 47b, 48a, 48b, 48c, 49a, 49b, 50a, 50b, 50c, 51, 52, 53, 54, 55, 56, 57 (57a–57c), 58 (58a–58d), 59 (59a–59c), 63 (63a–63b; 63c wycofane 29.10), 64 (64a–64c), 71 (71a–71h2), 74 (74a–74b), 75 (75a–75d) (ostatni zamknięty: 75, 2026-11-29, niewdrożony) |
 | ⛔ wycofane  | 12, 21, 22 (głos), 27g (wydajność), 36 (makra), 66c i 66d (wzorce pościgu skasowane 21.11, MG — zastąpiła je „Reklamacja” z 72g1); 27, 29, 30, 38 rozdzielone na etapy literowane |
 
@@ -83,13 +83,15 @@ Zryw dolicza się do „Jedź”; słaby kierowca z pełną kartą (próg z Moto
 kontrolę. Testy z dwoma kierowcami, które nie są o Wyścigu, pomijają go drugim `combat:next`
 (pułapka na górze `mapa`). Figury piesze i dym na jezdni zostają w tyle z drogą i znikają graczom za tylną krawędzią (`chase-roadside.ts`, 28.11). Wbudowana droga jest jedna: Neonowa ulica (3 pasy). E2E: cały `48-poscig` zielony (46/46 od 27.11 — z `t72g-reklamacja-walka` i naprawą kubka inicjatywy).
 
-**Zakładka „Cyborgizacje” (etap 76, zlecenie MG z 02.12) — 76a ✅ 02.12, 76b ✅ 03.12, niewdrożone.** Model
+**Zakładka „Cyborgizacje” (etap 76, zlecenie MG z 02.12) — 76a ✅ 02.12, 76b ✅ 03.12, 76c ✅ 03.12, niewdrożone.** Model
 okien sylwetki (`cyberwareBodyWindows`), `limb`, czipy w Gniazdach czipów, Uchwyt w Sprzęgu,
 montaż z `bodySlot` i ikony są w `shared` i na serwerze (umowa na górze `postac`). 28 sylwetek
 `hud/cw-*.svg` (game-icons, atrybucja) i przydział 96 wpisów w `data/private/cpred/cyberware-icons.json`
-(poza gitem — **na VPS trzeba go skopiować przy wdrożeniu**); ikona stoi przy wpisach na liście
-Kompendium i na półce kreatora. Karta dalej ma starą tabelę. **Następne: 76c** — sylwetka z oknami,
-panel szczegółów, „+”, bez tabeli; potem 76d (E2E).
+(poza gitem — **na VPS trzeba go skopiować przy wdrożeniu**). **Karta nie ma już tabeli**
+(umowa na górze `karta`): okna części ciała wokół sylwetki z kratkami (ikona i krótka nazwa),
+strefy, pasek „Bez miejsca”, panel szczegółów pod spodem, a „+” otwiera Kompendium zawężone do
+miejsca (`cyberwareFitsSpot`) z paskiem „Montaż: … ✕”. **Następne: 76d** — stałe E2E
+`54-cyborgizacje/t76-sylwetka`, przegląd starych specyfikacji, umowy, wpisy do `POMYSLY.md`.
 
 **Klinika weterynaryjna (etap 66h, zlecenie MG z 28.11) — 66h1 i 66h2 zrobione 28.11, niewdrożone.**
 Scena przykładowa `data/public/scenes/klinika-weterynaryjna/` (Doktor Wróbel Medyk R8, ranny
@@ -156,7 +158,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (03.12: `shared` 3469, serwer 2003,
+- Liczby testów — w notatce ostatniej sesji niżej (03.12: `shared` 3473, serwer 2003,
   klient 557). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
@@ -185,7 +187,7 @@ a nie do tego pliku.
 | `tura`      | budżet Akcji i metrów, kolejka, trasa, ruch przez ściany, skok, walka z zauważenia, inicjatywa rzucona we własnej turze, pytanie MG o przekroczenie, Percepcja w drodze (z linią wzroku), ukryte figury, skradanie, kropki ataków, kierowca bez Biegu, Test jazdy w Akcji Ruchu, darmowa ręka MG, napis wiersza Akcji, taran raz na turę, spóźniona inicjatywa rundy 1, krok planera w jednym oku, „Następna tura” z widzianą turą, kierowca: Akcja Ruchu w `vehicle:drive` i hak końca tury, runda bez tury (Wyścig), kierowca bez metrów, pasek „Poza zasadami” (budżet, poza turą, wysiadka z jadącego auta) | 48   | 9       |
 | `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy, strzał w koło i sufit prędkości (`cpredVehicleTopSpeed`), szyby motocykla tylko w koszu, stożek śrutu per cel (`judgeCone`), atak w auto bez Celowania (`vehiclePlainShot`), dodatki wbudowane (`builtInAttachmentIds`), ciemność przy celu i noktowizja (`cpredDarknessModifiers`), strzał podgrzewa strzelca (`cpredShotHeatsShooter`), włącznik noktowizora broni (`nightSightOn`, `weapon:night-sight`) | 65   | 8       |
 | `statysta`  | figura z kartą, `statBlock`, Wartość bojowa, `token:stat` (tylko zmienione grupy), wzorce, pełna karta bez sześciu pól, rany każdej karty na żetonie | 20   | 3       |
-| `karta`     | strony i zakładki, panele, `sheet.css`, walidacja list, usuwanie przedmiotu, „Używane” i „Plecak”, czekanie na autozapis (`characterSaved`) | 13   | 12      |
+| `karta`     | strony i zakładki, panele, `sheet.css`, walidacja list, usuwanie przedmiotu, „Używane” i „Plecak”, czekanie na autozapis (`characterSaved`), strona „Cyborgizacje” bez tabeli i „+” do Kompendium | 14   | 12      |
 | `postac`    | kreator, PD i awanse, koszyk i cofanie awansów, Role i Zdolności, cyborgizacje, chrom zmieniający liczby, ekonomia, Test montażu gracza, pojazdy i Tabor, Tabor jako stan auta (`fleet.ts`), naprawa i montaż Technikiem (`repair-work.ts`), skutki Ulepszania na wierszu (`itemupgrade.ts`), Praca Twórcy (`fabrication.ts`), kriopompa (`cryo.ts`), Lojalność na zamknięciu sesji (`teamloyalty.ts`), zasoby narracyjne Ról (`role-records.ts`: fani, Pogłoski, publikacje, wezwania), pakiet Krawędziarza (`edgerunnerKits`, `kitPicks`), wybór Farmaceutyków (`pharmaPicks`), zamiana Roli MG (`gmSwap`), testy Ról w `52-role`, okna sylwetki, `limb`, czipy i montaż w miejsce (`cyberwareBodyWindows`, etap 76a) | 70   | 3       |
 | `ekwipunek` | płatne leczenie u lekarza-NPC-a (`clinic.ts`), wiersze wyposażenia, przekazanie, łup (także ciała graczy), handel, sklepy, asortyment handlarza z kompendium, zasięg, amunicja bez dna, egzoszkielet, latarka z ekwipunku, narkotyki i fiolki, siatka okna „Wymiana”, zgoda z góry, odświeżanie po naklejkach, znaczek „w użyciu”, zakup auta z modelu, warsztat (ulepszenia i naprawa auta), auto bokiem i „w garażu”, grafika auta to model i skala miniatur, postać na karcie przekazania, zasięg ręki do figury spoza siatki, targ przy ladzie i raty Fixera (`haggling.ts`), obudowa maszyny (`casing.ts`), pancerz w walce za Akcję (`armorwear.ts`), filtry i sortowanie Kompendium i półki (`catalogsort.ts`) | 55   | 3       |
 | `czas`      | zegar świata, kalendarz, `statEffects`, leczenie po dobie, dawki i uzależnienia (`chems`), czas pracy z karty rzutu (`roll:clock`), Prowizorka w przemiataniach i czas zabiegu, tydzień w kriośnie, tydzień kalendarza (`gameWeekIndex`) | 23   | 2       |
@@ -200,6 +202,31 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 03.12 (druga) — etap 76c: karta „Cyborgizacje” z oknami, panelem szczegółów i „+”
+
+**Zrobione (bez migracji; niewdrożone).** Trzeci podetap przebudowy (`etap-76-cyborgizacje-sylwetka.md`,
+odstępstwa przy 76c). Umowa na górze `karta`.
+
+- **Decyzje MG 03.12:** kratka = ikona + krótka nazwa; panel szczegółów pod sylwetką.
+- **Karta:** `CyberwareBody.tsx` od nowa (okna w kolumnach siatki, odnośniki z pomiaru, kratki
+  `--cw-cols` = gniazda podstawy, wolne z „+”, czerwone ponad pojemność, pasek za 0 gniazd,
+  rząd „Gniazda czipów” w Sprzęgu, kropka „bez pary”, pasek „Bez miejsca”, cztery strefy),
+  nowy `CyberwareDetails.tsx` (miejsce, uwagi, czip, Ulepszanie, „Usuń wszczep”, „Wymaga”,
+  opis z Kompendium). Tabela, liczniki rodzin i ich CSS usunięte; terapia MG pod pulami.
+- **„+”:** `compendiumStore.installTarget` + `startCyberwareInstall`, `SidePanel` przeskakuje na
+  Kompendium, `InstallTargetBar` „Montaż: … ✕”, filtr `cyberwareFitsSpot` (`shared`, z testami),
+  `bodySlot` w „Zainstaluj”, „Znaleziony — montaż”, prośbie o operację i „Dodaj za darmo”.
+- **Odstępstwo:** „zakupy tylko u handlarzy” nigdy nie blokowały montażu wszczepu, więc „+” też nie
+  (plan zakładał inaczej) — zmiana zasady to osobna decyzja MG.
+- `HudTip` odbija dymek w lewo przy prawej krawędzi.
+- **Oglądane w Firefoksie** (Playwright, dev, „Oględziny 12.09” → „Oględziny Stym”, MG wrócił na
+  „Test1”): pełna ścieżka „+” od pustej ręki, oka, Sprzęgu z Gniazdem i czipem, wybór miejsca
+  z paska „Bez miejsca”, dymek, motyw dzienny i nocny, karta 1180 i 640 px. Stym ma teraz
+  cyberrękę, Sprzęg z czipem i Mikrooptykę (kampania-śmietnik). Chrome MG — nie oglądane.
+- Serwer dev stał tylko Vite — `pnpm --filter @vtt/server dev` uruchomiony na czas sesji.
+- Testy: `shared` 3473, serwer 2003, klient 557 — zielone; `tsc` `shared`, serwera i klienta czyste.
+- **Następne:** 76d (E2E `t76-sylwetka`, przegląd starych specyfikacji, umowa `postac`, `POMYSLY.md`).
 
 ### Sesja 03.12 — etap 76b: ikony cyborgizacji i przydział 96 wpisów
 
@@ -222,30 +249,3 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
 - Testy: `shared` 3469, serwer 2003, klient 557 — wszystko zielone; `tsc` `shared`, serwera
   i klienta czyste.
 - **Następne:** 76c (karta: sylwetka z oknami, panel szczegółów, „+”) albo wdrożenie etapów 66h–76b.
-
-### Sesja 02.12 (czwarta) — etap 76a: okna sylwetki, `limb`, czipy, montaż w miejsce
-
-**Zrobione (bez migracji; niewdrożone).** Pierwszy podetap przebudowy zakładki „Cyborgizacje”
-(`etap-76-cyborgizacje-sylwetka.md`, odstępstwa przy 76a). Umowa na górze `postac`.
-
-- **`shared`:** `cyberwareBodyWindows` (8 pudełek + 4 strefy + „Bez miejsca”, liczby
-  z `cyberwareCapacity`), pola `limb`, `chip`, `chipSockets`, `slotFamily`, `paired` (wpis,
-  wiersz, kopia przy montażu), `bodySlotsForRow` / `cyberwarePlacedSlot`, czipy w Gniazdach
-  czipów (`CYBERWARE_NEURAL_BUILTIN_CHIP_SOCKETS = 0`), Uchwyt w Sprzęgu, odmowy
-  `NO_SLOTS_HERE`, `PLACE_TAKEN`, `NO_CHIP_SOCKET`, łata gracza `BODY_SLOT_MISMATCH`,
-  `cyberwareicons.ts` (28 grup, ikona z pól), `parseCyberwareIcons` / `withCyberwareIcons`.
-- **Serwer:** `bodySlot` w `character:cyberware` i `cyberware:request` (zapisany na wierszu
-  i na karcie prośby), loader `cyberware-icons.json`, `cyberware-backfill.ts` (stare wiersze,
-  przy każdym starcie i po imporcie paczki), strażnik w `licensing.test.ts`.
-- **Parser:** `limb` z „Wymaga” albo z bloku tabeli, `chipSockets: 1` dla Gniazda czipów (koniec
-  `slotCost: 0`), `chip`, `slotFamily`, `paired`; `cyberware.json` przeparsowany (zaległość
-  wdrożeniowa w `zaleglosci.md`).
-- **Klient (minimum):** edytor Kompendium (kończyna, „Siedzi w gniazdach”, czip, miejsca na
-  czipy, „W parze”, ikona), wybór gniazda z `bodySlotsForRow`, licznik „Gniazda czipów”,
-  komunikaty nowych odmów. Próbka kompendium: 8 wymyślonych wpisów.
-- Poprawione przy okazji: dwa błędy `tsc` w `clinic.test.ts` (osobny commit).
-- **Oględzin nie było** — zmiana UI w karcie jest symboliczna (tabela zniknie w 76c); oględziny
-  w Firefoksie należą do 76c.
-- Testy: `shared` 3468, serwer 2003, klient 557 — wszystko zielone; `tsc` `shared`, serwera i klienta czyste.
-- **Następne:** 76b (pliki SVG ikon i przydział 96 wpisów) albo wdrożenie etapów 66h–76a.
-

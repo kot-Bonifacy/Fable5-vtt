@@ -7,6 +7,7 @@ import type {
   CompendiumCategory,
   CompendiumEntry,
   CpredShopRoleTools,
+  CyberwareInstallSpot,
   ShopTier,
   ShopTierContext,
   StateSyncPayload,
@@ -46,6 +47,17 @@ export const COMPENDIUM_SHELF_LABELS: Record<CompendiumShelf, string> = {
   ...COMPENDIUM_CATEGORY_LABELS,
   chems: 'Używki i leki',
 };
+
+/**
+ * Montaż z „+" w oknie sylwetki (etap 76c): dla kogo, w które miejsce, i licznik
+ * kliknięć — boczny panel przełącza się na Kompendium przy każdym nowym, także
+ * przy drugim kliknięciu tego samego „+".
+ */
+export interface CyberwareInstallTarget {
+  characterId: string;
+  spot: CyberwareInstallSpot;
+  nonce: number;
+}
 
 export function shelfOf(entry: CompendiumEntry): CompendiumShelf {
   return entry.category === 'gear' && cpredIsChemEntry(entry) ? 'chems' : entry.category;
@@ -88,6 +100,13 @@ interface CompendiumStoreState {
   selectedId: string | null;
   /** Entry being edited by the GM; 'new' opens an empty editor. */
   editing: string | null;
+  /**
+   * Etap 76c: „+" na stronie „Cyborgizacje" — lista zawężona do wpisów, które
+   * pasują do miejsca, pasek „Montaż: … ✕", a montaż wysyła `bodySlot`.
+   * Zostaje po montażu (kolejna kratka tej samej ręki), znika z „✕" i ze
+   * zmianą kategorii.
+   */
+  installTarget: CyberwareInstallTarget | null;
 
   applySync: (payload: StateSyncPayload) => void;
   applyShopTier: (tier: ShopTier) => void;
@@ -101,6 +120,8 @@ interface CompendiumStoreState {
   setSort: (sort: CpredCatalogSort, direction: CpredSortDirection) => void;
   select: (id: string | null) => void;
   edit: (id: string | null) => void;
+  startCyberwareInstall: (characterId: string, spot: CyberwareInstallSpot) => void;
+  clearCyberwareInstall: () => void;
 }
 
 function indexEntries(entries: CompendiumEntry[]): Pick<CompendiumStoreState, 'entries' | 'order'> {
@@ -129,6 +150,7 @@ export const useCompendiumStore = create<CompendiumStoreState>((set) => ({
   sortDirection: 'asc',
   selectedId: null,
   editing: null,
+  installTarget: null,
 
   applySync: (payload) =>
     set((state) => {
@@ -177,12 +199,26 @@ export const useCompendiumStore = create<CompendiumStoreState>((set) => ({
       };
     }),
 
-  setCategory: (category) => set({ category, selectedId: null }),
+  setCategory: (category) =>
+    set((state) => ({
+      category,
+      selectedId: null,
+      installTarget: category === 'cyberware' ? state.installTarget : null,
+    })),
   setQuery: (query) => set({ query }),
   setWeaponTraits: (weaponTraits) => set({ weaponTraits }),
   setSort: (sort, sortDirection) => set({ sort, sortDirection }),
   select: (selectedId) => set({ selectedId }),
   edit: (editing) => set({ editing }),
+  // Fraza z wcześniejszego szukania schowałaby pasujące wpisy bez słowa.
+  startCyberwareInstall: (characterId, spot) =>
+    set((state) => ({
+      category: 'cyberware',
+      query: '',
+      selectedId: null,
+      installTarget: { characterId, spot, nonce: (state.installTarget?.nonce ?? 0) + 1 },
+    })),
+  clearCyberwareInstall: () => set({ installTarget: null }),
 }));
 
 /**

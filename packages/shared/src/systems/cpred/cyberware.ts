@@ -951,6 +951,59 @@ export function cyberwareBodyWindows<T extends CyberwareWindowRow>(
 }
 
 /**
+ * Co montuje „+" w oknie sylwetki (etap 76c): podstawę w pustym pudełku, opcję
+ * w wolnej kratce, czip w wolnym Gnieździe czipów albo samo Gniazdo czipów,
+ * gdy rząd czipów jest pusty. W strefie (wnętrze, pod skórą…) liczy się tylko
+ * rodzina, więc rodzaj nie ma tam znaczenia.
+ */
+export const CYBERWARE_INSTALL_KINDS = ['foundation', 'option', 'chip', 'chipSocket'] as const;
+export type CyberwareInstallKind = (typeof CYBERWARE_INSTALL_KINDS)[number];
+
+/** Miejsce, które kliknięto: okno sylwetki i rodzaj kratki. */
+export interface CyberwareInstallSpot {
+  window: CyberwareWindowId;
+  kind: CyberwareInstallKind;
+}
+
+/**
+ * Czy wpis Kompendium pasuje do klikniętego „+" — filtr listy montażu.
+ *
+ * Pudełko sylwetki pyta o to samo, o co serwer przy `bodySlot`
+ * (`cyberwareFitsBodySlot`: rodzina gniazd i `limb`), a do tego o rodzaj
+ * kratki. **Pojemności nie sprawdza**: wpis za trzy gniazda przy jednym wolnym
+ * zostaje na liście, a odmowę (`NO_SLOTS_HERE`) mówi serwer — lista, która by
+ * go chowała, nie powiedziałaby, dlaczego go nie ma.
+ */
+export function cyberwareFitsSpot(entry: CyberwareSlotFields, spot: CyberwareInstallSpot): boolean {
+  if (!isCyberwareBodySlot(spot.window)) return cyberwareSlotFamily(entry) === spot.window;
+  if (!cyberwareFitsBodySlot(entry, spot.window)) return false;
+  switch (spot.kind) {
+    case 'foundation':
+      return entry.foundation === true;
+    case 'option':
+      return entry.foundation !== true && entry.chip !== true;
+    case 'chip':
+      return entry.chip === true;
+    case 'chipSocket':
+      return entry.foundation !== true && (entry.chipSockets ?? 0) > 0;
+  }
+}
+
+/** „Prawa cyberręka", „Wnętrze ciała", „Gniazda czipów" — pasek montażu w Kompendium. */
+export function cyberwareSpotLabel(spot: CyberwareInstallSpot): string {
+  if (spot.kind === 'chip') return 'Gniazda czipów';
+  if (spot.kind === 'chipSocket') return 'Sprzęg neuralny — Gniazdo czipów';
+  return isCyberwareBodySlot(spot.window)
+    ? CYBERWARE_BODY_SLOT_LABELS[spot.window]
+    : CYBERWARE_ZONE_LABELS[spot.window];
+}
+
+/** Pudełko, które „+" wysyła z montażem (`bodySlot`) — strefy go nie mają. */
+export function cyberwareSpotBodySlot(spot: CyberwareInstallSpot): CyberwareBodySlot | undefined {
+  return isCyberwareBodySlot(spot.window) ? spot.window : undefined;
+}
+
+/**
  * The Humanity a freshly installed piece costs. `rolled` is the sum of the
  * notation's dice; a flat entry passes its own number. Halving happens here so
  * the „zaokrąglij w górę" of the tables lives in exactly one place.

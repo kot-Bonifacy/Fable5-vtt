@@ -45,6 +45,9 @@ import {
   CYBERWARE_TYPE_LABELS,
   cpredMedicineSkillLevel,
   cyberwareAllowsSelfInstall,
+  cyberwareFitsSpot,
+  cyberwareSpotBodySlot,
+  cyberwareSpotLabel,
   criticalInjuryNames,
   describeAmmoFailure,
   CRITICAL_INJURY_TABLE_LABELS,
@@ -92,6 +95,7 @@ import {
   shopTierContextOf,
   useCompendiumStore,
   visibleEntries,
+  type CyberwareInstallTarget,
 } from '../stores/compendiumStore.js';
 import { useTokenStore } from '../stores/tokenStore.js';
 import {
@@ -184,9 +188,19 @@ export function CompendiumPanel() {
   const statLabel = statLabelOf(category);
   // „OBR. / OB” po przejściu do kategorii bez tej liczby wraca do domyślnej.
   const effectiveSort = sort === 'stat' && statLabel === null ? 'default' : sort;
+  // Etap 76c: „+" w oknie sylwetki — tylko wpisy, które pasują do miejsca.
+  const installTarget = useCompendiumStore((s) => s.installTarget);
+  const clearInstall = useCompendiumStore((s) => s.clearCyberwareInstall);
   const entries = useMemo(() => {
     const listed: CompendiumEntry[] =
-      category === 'weapon' ? filterWeaponsByType(traitWeapons, weaponType) : found;
+      category === 'weapon'
+        ? filterWeaponsByType(traitWeapons, weaponType)
+        : installTarget
+          ? found.filter(
+              (entry) =>
+                entry.category === 'cyberware' && cyberwareFitsSpot(entry, installTarget.spot),
+            )
+          : found;
     return cpredSortCatalog(listed, effectiveSort, sortDirection, (entry) => ({
       name: entry.name,
       price: entry.category === 'criticalInjury' ? null : entryPrice(entry),
@@ -196,6 +210,7 @@ export function CompendiumPanel() {
   }, [
     category,
     found,
+    installTarget,
     traitWeapons,
     weaponType,
     effectiveSort,
@@ -252,6 +267,7 @@ export function CompendiumPanel() {
       </nav>
 
       <ShopTierBar isGm={isGm} />
+      {installTarget ? <InstallTargetBar target={installTarget} onClose={clearInstall} /> : null}
 
       {category === 'weapon' && !selected ? (
         <>
@@ -283,6 +299,11 @@ export function CompendiumPanel() {
                   szukania na skasowanie frazy — nie na zakładanie niczego. */}
               {order.length === 0 ? (
                 <EmptyState text="Kompendium jest puste — MG wczytuje je z rozdziałów podręcznika (skrypt importu w narzędziach)." />
+              ) : installTarget && found.length > 0 ? (
+                <EmptyState
+                  text={`Nic w Kompendium nie pasuje do miejsca „${cyberwareSpotLabel(installTarget.spot)}”.`}
+                  action={{ label: 'Pokaż wszystkie cyborgizacje', onClick: clearInstall }}
+                />
               ) : found.length > 0 ? (
                 // Coś jest, tylko cechy albo typ broni to odsiały (01.12).
                 <EmptyState
@@ -375,6 +396,37 @@ export function CompendiumPanel() {
 
       {editing ? <CompendiumEditor /> : null}
     </section>
+  );
+}
+
+/**
+ * „Montaż: Prawa cyberręka — Kruk ✕" (etap 76c). Stoi nad listą i nad kartą
+ * wpisu, póki trwa montaż z „+" na karcie postaci; „✕" wraca do zwykłego
+ * Kompendium (montaż bez miejsca, jak przed 76c).
+ */
+function InstallTargetBar({
+  target,
+  onClose,
+}: {
+  target: CyberwareInstallTarget;
+  onClose: () => void;
+}) {
+  const name = useCharacterStore((s) => s.characters[target.characterId]?.name ?? 'postać');
+  return (
+    <div className="compendium-install-target" role="status">
+      <span>
+        Montaż: <strong>{cyberwareSpotLabel(target.spot)}</strong> — {name}
+      </span>
+      <button
+        type="button"
+        className="small-button"
+        onClick={onClose}
+        title="Zwykłe Kompendium — wszczep wejdzie bez wskazanego miejsca"
+        aria-label="Zakończ montaż w to miejsce"
+      >
+        ✕
+      </button>
+    </div>
   );
 }
 
@@ -549,7 +601,17 @@ function EntryCard({
   // Bez wyboru celuje w kartę na wierzchu, nie w pierwszą postać drużyny
   // (66e pkt 8: MG z otwartą kartą Iskry dał pancerz Kowalowi).
   const topSheet = openSheets.findLast((id) => targets.some((c) => c.id === id));
-  const target = targetId || topSheet || targets[0]?.id || '';
+  // Etap 76c: montaż z „+" ma postać i miejsce z góry — wybór postaci znika.
+  const installTarget = useCompendiumStore((s) => s.installTarget);
+  const spotTarget =
+    installTarget &&
+    entry.category === 'cyberware' &&
+    targets.some((c) => c.id === installTarget.characterId) &&
+    cyberwareFitsSpot(entry, installTarget.spot)
+      ? installTarget
+      : null;
+  const bodySlot = spotTarget ? cyberwareSpotBodySlot(spotTarget.spot) : undefined;
+  const target = spotTarget?.characterId || targetId || topSheet || targets[0]?.id || '';
   // Etap 48c: „Znaleziony — montaż” tylko z wiersza Wyposażenia wybranej postaci.
   const foundInGear =
     entry.category === 'cyberware' &&
@@ -651,7 +713,7 @@ function EntryCard({
 
   async function addToSheet() {
     if (!target) return;
-    showItemNote(await addCompendiumItemToCharacter(target, entry, resolved, ammoChoice));
+    showItemNote(await addCompendiumItemToCharacter(target, entry, resolved, ammoChoice, bodySlot));
   }
 
   async function buy() {
@@ -666,6 +728,7 @@ function EntryCard({
       surgeonId: surgeonCardId,
       entryId: entry.id,
       payment,
+      ...(bodySlot ? { bodySlot } : {}),
     });
     if (!noteAck('character', ack, surgeryErrorText)) return;
     const name = askable.find((row) => row.characterId === surgeonCardId)?.name ?? 'Medyk';
@@ -701,6 +764,7 @@ function EntryCard({
       entryId: entry.id,
       payment,
       surgeon,
+      ...(bodySlot ? { bodySlot } : {}),
     });
     if (refusal) {
       notifyRefusal('character', refusal);
@@ -757,6 +821,13 @@ function EntryCard({
       </div>
 
       <CompendiumEntryInfo entry={entry} isGm={isGm} />
+
+      {spotTarget ? null : installTarget && entry.category === 'cyberware' ? (
+        <p className="compendium-note">
+          Ten wpis nie pasuje do miejsca „{cyberwareSpotLabel(installTarget.spot)}” — wejdzie bez
+          wskazanego miejsca.
+        </p>
+      ) : null}
 
       {/* Etap 65a: pojazd to nie wiersz karty — klasę z podręcznika i auta
           służb daje MG albo Tabor Rodziny. Etap 67: model na sprzedaż kupuje
@@ -852,7 +923,12 @@ function EntryCard({
       entry.category !== 'vehicle' &&
       entry.category !== 'vehicleUpgrade' ? (
         <div className="compendium-assign">
-          <select value={target} onChange={(event) => setTargetId(event.target.value)}>
+          <select
+            value={target}
+            disabled={spotTarget !== null}
+            title={spotTarget ? 'Montaż z „+” na karcie tej postaci' : undefined}
+            onChange={(event) => setTargetId(event.target.value)}
+          >
             {targets.map((character) => (
               <option key={character.id} value={character.id}>
                 {character.name}

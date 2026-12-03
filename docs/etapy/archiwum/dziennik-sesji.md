@@ -1,5 +1,31 @@
 # Dziennik sesji — archiwum
 
+### Sesja 02.12 (czwarta) — etap 76a: okna sylwetki, `limb`, czipy, montaż w miejsce
+
+**Zrobione (bez migracji; niewdrożone).** Pierwszy podetap przebudowy zakładki „Cyborgizacje”
+(`etap-76-cyborgizacje-sylwetka.md`, odstępstwa przy 76a). Umowa na górze `postac`.
+
+- **`shared`:** `cyberwareBodyWindows` (8 pudełek + 4 strefy + „Bez miejsca”, liczby
+  z `cyberwareCapacity`), pola `limb`, `chip`, `chipSockets`, `slotFamily`, `paired` (wpis,
+  wiersz, kopia przy montażu), `bodySlotsForRow` / `cyberwarePlacedSlot`, czipy w Gniazdach
+  czipów (`CYBERWARE_NEURAL_BUILTIN_CHIP_SOCKETS = 0`), Uchwyt w Sprzęgu, odmowy
+  `NO_SLOTS_HERE`, `PLACE_TAKEN`, `NO_CHIP_SOCKET`, łata gracza `BODY_SLOT_MISMATCH`,
+  `cyberwareicons.ts` (28 grup, ikona z pól), `parseCyberwareIcons` / `withCyberwareIcons`.
+- **Serwer:** `bodySlot` w `character:cyberware` i `cyberware:request` (zapisany na wierszu
+  i na karcie prośby), loader `cyberware-icons.json`, `cyberware-backfill.ts` (stare wiersze,
+  przy każdym starcie i po imporcie paczki), strażnik w `licensing.test.ts`.
+- **Parser:** `limb` z „Wymaga” albo z bloku tabeli, `chipSockets: 1` dla Gniazda czipów (koniec
+  `slotCost: 0`), `chip`, `slotFamily`, `paired`; `cyberware.json` przeparsowany (zaległość
+  wdrożeniowa w `zaleglosci.md`).
+- **Klient (minimum):** edytor Kompendium (kończyna, „Siedzi w gniazdach”, czip, miejsca na
+  czipy, „W parze”, ikona), wybór gniazda z `bodySlotsForRow`, licznik „Gniazda czipów”,
+  komunikaty nowych odmów. Próbka kompendium: 8 wymyślonych wpisów.
+- Poprawione przy okazji: dwa błędy `tsc` w `clinic.test.ts` (osobny commit).
+- **Oględzin nie było** — zmiana UI w karcie jest symboliczna (tabela zniknie w 76c); oględziny
+  w Firefoksie należą do 76c.
+- Testy: `shared` 3468, serwer 2003, klient 557 — wszystko zielone; `tsc` `shared`, serwera i klienta czyste.
+- **Następne:** 76b (pliki SVG ikon i przydział 96 wpisów) albo wdrożenie etapów 66h–76a.
+
 ### Sesja 02.12 (trzecia) — projekt etapu 76 „Cyborgizacje” (zlecenie MG)
 
 **Tylko projekt, bez kodu.** MG: zakładka „Cyborgizacje” jest nieużywana — ma pokazywać wszystkie

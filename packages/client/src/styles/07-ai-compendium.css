@@ -767,6 +767,21 @@
   color: var(--text-dim);
 }
 
+/* Etap 76c: montaż z „+" w oknie sylwetki — lista zawężona do jednego miejsca.
+   Akcent, bo to stan, który trzeba umieć zdjąć („✕"), a nie tło listy. */
+.compendium-install-target {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0.3rem 0 0.2rem;
+  padding: 0.3rem 0.45rem 0.3rem 0.6rem;
+  border-left: 3px solid var(--accent);
+  background: var(--bg-inset);
+  font-size: 0.78rem;
+  color: var(--text);
+}
+
 .shop-tier-label {
   flex: 1;
   min-width: 10rem;

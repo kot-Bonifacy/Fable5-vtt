@@ -83,9 +83,11 @@ describe('motyw (etap 27e)', () => {
      * i `--hud-rag` to kształty pędzla, `--hud-cup` — średnica kubka, a `--hud-tools`
      * podaje `WeaponTile` (szerokość narzędzi na kaflu broni), `--hud-vehicle-turn`
      * — `HudVehicle` (obrót grafiki auta w kierunku jazdy, etap 72b2).
+     * `--cw-cols` (76c) to liczba gniazd podstawy w oknie sylwetki z `CyberwareBody`.
      */
     const local = new Set([
       '--chat-kind-icon',
+      '--cw-cols',
       '--device-glyph',
       '--hud-cup',
       '--hud-hover',

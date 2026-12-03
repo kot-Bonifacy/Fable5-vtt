@@ -7,6 +7,8 @@ import {
   cyberwareBodyWindows,
   cyberwareCapacity,
   cyberwareChipSockets,
+  cyberwareFitsSpot,
+  cyberwareSpotBodySlot,
   cyberwareInstallationFrom,
   cyberwareInstallRefusal,
   cyberwareInstallRefusalMessage,
@@ -446,5 +448,51 @@ describe('ikony cyborgizacji (76a)', () => {
     const next = withCyberwareIcons(registry, parsed.icons);
     expect(next.entryById.get('cyberware.a')).toMatchObject({ icon: 'cw-blade' });
     expect(next.entryById.get('weapon.c')).not.toHaveProperty('icon');
+  });
+});
+
+describe('„+" w oknie sylwetki: co pasuje do miejsca (etap 76c)', () => {
+  const armBase = { type: 'cyberlimb' as const, foundation: true, slots: 4, limb: 'arm' as const };
+  const legBase = { type: 'cyberlimb' as const, foundation: true, slots: 3, limb: 'leg' as const };
+  const claws = { type: 'cyberlimb' as const, limb: 'arm' as const, slotCost: 2 };
+  const skin = { type: 'cyberlimb' as const, slotCost: 0 };
+
+  it('puste pudełko ręki przyjmuje tylko podstawę ręki', () => {
+    const spot = { window: 'armRight', kind: 'foundation' } as const;
+    expect(cyberwareFitsSpot(armBase, spot)).toBe(true);
+    expect(cyberwareFitsSpot(legBase, spot)).toBe(false);
+    expect(cyberwareFitsSpot(claws, spot)).toBe(false);
+  });
+
+  it('wolna kratka ręki: opcje do ręki i „ręka lub noga”, bez nogi i bez pojemności', () => {
+    const spot = { window: 'armLeft', kind: 'option' } as const;
+    expect(cyberwareFitsSpot(claws, spot)).toBe(true);
+    expect(cyberwareFitsSpot(skin, spot)).toBe(true);
+    expect(cyberwareFitsSpot(armBase, spot)).toBe(false);
+    expect(cyberwareFitsSpot({ type: 'cyberlimb', limb: 'leg' }, spot)).toBe(false);
+    expect(cyberwareFitsSpot({ type: 'cyberlimb', limb: 'arm', slotCost: 9 }, spot)).toBe(true);
+  });
+
+  it('Sprzęg: kratka modyfikacji bez czipów, rząd czipów tylko czipy, pusty rząd — Gniazdo', () => {
+    const socketEntry = { type: 'neuralware' as const, chipSockets: 1 };
+    const chipEntry = { type: 'neuralware' as const, chip: true };
+    const gripEntry = { type: 'cyberlimb' as const, slotFamily: 'neuralware' as const };
+    const option = { window: 'neural', kind: 'option' } as const;
+    expect(cyberwareFitsSpot(socketEntry, option)).toBe(true);
+    expect(cyberwareFitsSpot(gripEntry, option)).toBe(true);
+    expect(cyberwareFitsSpot(chipEntry, option)).toBe(false);
+    expect(cyberwareFitsSpot(chipEntry, { window: 'neural', kind: 'chip' })).toBe(true);
+    expect(cyberwareFitsSpot(socketEntry, { window: 'neural', kind: 'chip' })).toBe(false);
+    expect(cyberwareFitsSpot(socketEntry, { window: 'neural', kind: 'chipSocket' })).toBe(true);
+    expect(cyberwareFitsSpot(chipEntry, { window: 'neural', kind: 'chipSocket' })).toBe(false);
+  });
+
+  it('strefa liczy tylko rodzinę i nie wysyła pudełka', () => {
+    const spot = { window: 'internal', kind: 'option' } as const;
+    expect(cyberwareFitsSpot({ type: 'internal' }, spot)).toBe(true);
+    expect(cyberwareFitsSpot({ type: 'external' }, spot)).toBe(false);
+    expect(cyberwareFitsSpot({}, spot)).toBe(false);
+    expect(cyberwareSpotBodySlot(spot)).toBeUndefined();
+    expect(cyberwareSpotBodySlot({ window: 'eyeLeft', kind: 'option' })).toBe('eyeLeft');
   });
 });
