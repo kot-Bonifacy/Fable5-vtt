@@ -6,6 +6,12 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**03.12.2026 — wdrożenie: `cyberware-icons.json` na VPS (etap 76b).**
+`data/private/cpred/cyberware-icons.json` (przydział 96 wpisów do grup ikon `cw-*`) jest poza gitem.
+Przy wdrożeniu skopiować na VPS do `/opt/docker-apps/vtt-data/private/cpred/` (obok `weapon-icons.json`) i
+zrestartować serwer — bez niego wpisy rysują ikonę z pól (podstawa — część ciała, reszta — rodzina),
+czyli np. Pazury jako dłoń, a nie ostrze.
+
 **02.12.2026 — wdrożenie: `cyberware.json` z `limb`, czipami i parami na VPS (etap 76a).**
 `data/private/cpred/compendium/cyberware.json` przeparsowany 02.12: `limb` przy kończynach,
 `chip` przy czipach, `chipSockets: 1` i domyślne gniazdo Sprzęgu przy Gnieździe czipów,

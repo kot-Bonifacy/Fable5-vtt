@@ -336,7 +336,8 @@ export function CompendiumPanel() {
                     {entry.category === 'weapon' ||
                     entry.category === 'ammo' ||
                     entry.category === 'armor' ||
-                    entry.category === 'attachment' ? (
+                    entry.category === 'attachment' ||
+                    entry.category === 'cyberware' ? (
                       <ItemIcon icon={entryIcon(entry)} />
                     ) : null}
                     {entry.category === 'vehicle' && entry.art ? (

@@ -25,7 +25,12 @@ import type { CpredItemList } from './inventory.js';
 import { armorFitsHeadAndBody, type ArmorLocation } from './locations.js';
 import { CPRED_WEAPON_ICONS, isCpredWeaponIcon, type CpredWeaponIcon } from './weaponicons.js';
 import { cpredIsCasingRow } from './casing.js';
-import { isCpredCyberwareIcon, type CpredCyberwareIcon } from './cyberwareicons.js';
+import {
+  CPRED_CYBERWARE_ICONS,
+  cpredCyberwareIcon,
+  isCpredCyberwareIcon,
+  type CpredCyberwareIcon,
+} from './cyberwareicons.js';
 
 /** Sylwetki spoza broni — amunicja, dodatki, pancerz. */
 export const CPRED_GEAR_ICONS = [
@@ -46,12 +51,18 @@ export const CPRED_GEAR_ICONS = [
   'casing',
 ] as const;
 
-export type CpredItemIcon = CpredWeaponIcon | (typeof CPRED_GEAR_ICONS)[number];
+/**
+ * Miniatura na liście. Cyborgizacje (etap 76b) rysują się grupą po funkcji —
+ * tą samą ikoną, którą wszczep ma w oknie sylwetki na karcie postaci.
+ */
+export type CpredItemIcon =
+  CpredWeaponIcon | (typeof CPRED_GEAR_ICONS)[number] | CpredCyberwareIcon;
 
 /** Wszystkie miniatury, jakie lista może narysować — test pilnuje plików. */
 export const CPRED_ITEM_ICONS: readonly CpredItemIcon[] = [
   ...CPRED_WEAPON_ICONS,
   ...CPRED_GEAR_ICONS,
+  ...CPRED_CYBERWARE_ICONS,
 ];
 
 /** Kształt naboju → sylwetka; granat jest tym samym granatem, co broń rzucana. */
@@ -129,6 +140,9 @@ export function cpredEntryIcon(
       return cpredAttachmentIcon(entry);
     case 'armor':
       return cpredArmorIcon(entry.locations);
+    case 'cyberware':
+      // Etap 76b: przydział z `cyberware-icons.json` albo z edytora MG, bez niego — z pól.
+      return cpredCyberwareIcon(entry);
     default:
       return null;
   }

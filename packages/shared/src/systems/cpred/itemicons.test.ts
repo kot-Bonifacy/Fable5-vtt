@@ -69,6 +69,27 @@ const registry = buildCompendium([
         weaponTypeId: 'weapon-type.light-melee',
       },
       { id: 'gear.lina', category: 'gear', name: 'Lina', cost: 20 },
+      {
+        id: 'cyberware.noga',
+        category: 'cyberware',
+        name: 'Noga',
+        cost: 500,
+        type: 'cyberlimb',
+        install: 'hospital',
+        foundation: true,
+        slots: 3,
+        limb: 'leg',
+      },
+      {
+        id: 'cyberware.ostrza',
+        category: 'cyberware',
+        name: 'Ostrza',
+        cost: 500,
+        type: 'cyberlimb',
+        install: 'clinic',
+        limb: 'arm',
+        icon: 'cw-blade',
+      },
     ],
   },
 ]);
@@ -85,6 +106,11 @@ describe('cpredEntryIcon', () => {
 
   it('zwykły sprzęt nie ma miniatury', () => {
     expect(cpredEntryIcon(entry('gear.lina'), registry)).toBeNull();
+  });
+
+  it('cyborgizacja rysuje swoją grupę: przydział, a bez niego pola wpisu (etap 76b)', () => {
+    expect(cpredEntryIcon(entry('cyberware.ostrza'), registry)).toBe('cw-blade');
+    expect(cpredEntryIcon(entry('cyberware.noga'), registry)).toBe('cw-leg');
   });
 });
 

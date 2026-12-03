@@ -236,13 +236,30 @@ Każdy podetap to jedna sesja.
 
 ### 76b — Ikony: pliki SVG i przydział 96 wpisów
 
-- [ ] Pobranie brakujących sylwetek z game-icons.net (czarne tło usunięte, jak reszta `hud/`),
+**✅ 03.12.2026.** Odstępstwa i doprecyzowania:
+
+- **Zestaw zatwierdzony przez MG z arkusza porównawczego** (po 2–6 kandydatów na grupę). Od planu
+  odbiegają: `cw-scope` to „Eye target” (oko z celownikiem) zamiast lunety dodatku broni,
+  `cw-fist` to „Brass knuckles” zamiast pięści slotu bijatyki, `cw-arm` to „Gauntlet” (mechaniczne
+  przedramię — ramiona przemysłowe z katalogu czytały się jak robot fabryczny). `cw-night`,
+  `cw-detector` i `cw-interface` to te same sylwetki co `night-vision`, `scanner` i `jack-plug`,
+  ale w osobnych plikach `cw-*`, żeby grupę dało się podmienić bez ruszania tamtych.
+- **Decyzja MG 03.12:** wszczepy-broń we wnętrzu ciała (wąż w gardle, kły) dostają `cw-blade`, a nie
+  `cw-organ` — ikona mówi, co wszczep robi, nie gdzie siedzi.
+- Test plików to istniejący `client/src/item-icons.test.ts`: `CPRED_ITEM_ICONS` wylicza teraz
+  także `CPRED_CYBERWARE_ICONS`, bo `CpredItemIcon` obejmuje grupy `cw-*`.
+- Ikona stoi także na **półce kreatora** (krok Wyposażenie, kategoria Cyborgizacje) i w nagłówku
+  karty wpisu w Kompendium (`cpredEntryIcon` z gałęzią `cyberware`).
+- Oglądane w Firefoksie (Playwright) na liście i karcie wpisu Kompendium: 96 wierszy, 96 ikon,
+  użyte wszystkie 28 grup.
+
+- [x] Pobranie brakujących sylwetek z game-icons.net (czarne tło usunięte, jak reszta `hud/`),
       wiersze w `public/icons/ATTRIBUTION.md` (plik, oryginał, autor, „cyborgizacje (76)”).
-- [ ] Test plików: każda nazwa z `CPRED_CYBERWARE_ICONS` ma plik (jak przy broni).
-- [ ] `data/private/cpred/cyberware-icons.json`: przydział wszystkich 96 wpisów do grup,
+- [x] Test plików: każda nazwa z `CPRED_CYBERWARE_ICONS` ma plik (jak przy broni).
+- [x] `data/private/cpred/cyberware-icons.json`: przydział wszystkich 96 wpisów do grup,
       przejrzany na liście Kompendium (ikona przy wpisie). Plik poza gitem, a przed commitem
       sprawdź stage.
-- [ ] Kompendium: ikona przy wpisach cyborgizacji (`itemicons.ts`).
+- [x] Kompendium: ikona przy wpisach cyborgizacji (`itemicons.ts`).
 
 ### 76c — Karta: sylwetka z oknami, panel szczegółów, „+”, bez tabeli
 

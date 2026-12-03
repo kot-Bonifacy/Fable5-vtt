@@ -2625,6 +2625,15 @@ oba → `any`), a bez niej — z bloku tabeli pod ostatnią podstawą (Pazury po
 pod Cybernogą). `any` nie jest zapisywane. Odmowa montażu z `bodySlot` liczy najpierw pudełko
 (podstawa w nim, wolne gniazda), potem rodzinę jak przed 76a; bez `bodySlot` — sama rodzina.
 
+**Ikona wszczepu (03.12, etap 76b)** to zawsze `cpredCyberwareIcon` (wpis) albo
+`cpredCyberwareRowIcon` (wiersz karty, przez wpis): pole `icon` z `cyberware-icons.json` (publiczna
+próbka + prywatny przydział 96 wpisów, `data/private/cpred/`, poza gitem) albo z edytora MG, a bez
+niego — z pól. Lista Kompendium i półka kreatora dostają ją z `cpredEntryIcon` (gałąź
+`cyberware`), więc **`CpredItemIcon` obejmuje grupy `cw-*`**, a `CPRED_ITEM_ICONS` je wylicza (test
+plików `item-icons.test.ts`). Nowa grupa: nazwa w `CPRED_CYBERWARE_ICONS` + etykieta, plik
+`public/icons/hud/cw-<nazwa>.svg` bez czarnego tła i wiersz w `ATTRIBUTION.md`; podmiana sylwetki
+to sam plik.
+
 **Warunki zgody MG: metoda, ranga, pula umiejętności (25.09, decyzje MG).**
 MG udziela zgody **na warunkach** (`CreationTerms`): metoda (Krawędziarz / Kompletny Pakiet),
 Ranga Postaci (pula Cech Kompletnego Pakietu, 50–80) i pula umiejętności — **zasada domowa**:

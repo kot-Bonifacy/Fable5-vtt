@@ -2183,7 +2183,9 @@ function LifepathPeople({
 
 /** Półki z miniaturą rodzaju — na „Sprzęcie” stałaby przy garstce pozycji. */
 function shelfIcons(category: CompendiumCategory): boolean {
-  return category === 'weapon' || category === 'armor' || category === 'ammo';
+  return (
+    category === 'weapon' || category === 'armor' || category === 'ammo' || category === 'cyberware'
+  );
 }
 
 /**

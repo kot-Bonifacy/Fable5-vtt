@@ -146,3 +146,44 @@ Licencja: CC BY 3.0.
 | `hud/spikes.svg`         | Caltrops         | Delapouite | Zrzuć kolczatkę            |
 | `hud/engine.svg`         | Car key          | Delapouite | Uruchom / Zgaś silnik      |
 | `hud/road.svg`           | Road             | Delapouite | Mistrz prostej             |
+
+## Cyborgizacje (`hud/cw-*`, etap 76b, 03.12.2026)
+
+Ikona wszczepu na karcie postaci (sylwetka z oknami części ciała, etap 76) i przy wpisie
+na liście Kompendium. Jedna sylwetka na **grupę po funkcji**, a nie na wpis: nazwy grup
+zna `shared` (`CPRED_CYBERWARE_ICONS` w `cyberwareicons.ts`), a przydział wpisów do grup leży
+poza repozytorium (`data/private/cpred/cyberware-icons.json`). Czarne tło usunięte jak w reszcie
+katalogu. `cw-night`, `cw-detector` i `cw-interface` to te same sylwetki co `hud/night-vision`,
+`hud/scanner` i `jack-plug` — osobne pliki, żeby grupę dało się podmienić bez ruszania tamtych.
+Licencja: CC BY 3.0.
+
+| Plik                   | Oryginalna ikona | Autor      | Grupa                     |
+| ---------------------- | ---------------- | ---------- | ------------------------- |
+| `hud/cw-neural.svg`    | Brain stem       | Lorc       | Sprzęg neuralny           |
+| `hud/cw-chip.svg`      | Microchip        | Lorc       | Czip, Gniazdo czipów      |
+| `hud/cw-reflex.svg`    | Extra time       | Delapouite | Przyspieszenie odruchów   |
+| `hud/cw-interface.svg` | Jack plug        | Delapouite | Złącza, uchwyt            |
+| `hud/cw-recorder.svg`  | Video camera     | Delapouite | Rejestrator, kamera       |
+| `hud/cw-eye.svg`       | Cyber eye        | Delapouite | Cyberoko                  |
+| `hud/cw-scope.svg`     | Eye target       | Delapouite | Celownik, teleskop        |
+| `hud/cw-night.svg`     | Night vision     | Delapouite | Widzenie w ciemności      |
+| `hud/cw-display.svg`   | Crystal eye      | Lorc       | Wyświetlacz, obraz        |
+| `hud/cw-flare.svg`     | Eye shield       | Lorc       | Ochrona przed oślepieniem |
+| `hud/cw-ear.svg`       | Human ear        | Delapouite | Cyberaudio, słuch         |
+| `hud/cw-radio.svg`     | Aerial signal    | Lorc       | Łączność                  |
+| `hud/cw-detector.svg`  | Radar sweep      | Lorc       | Wykrywacz, analizator     |
+| `hud/cw-arm.svg`       | Gauntlet         | Delapouite | Cyberręka                 |
+| `hud/cw-hand.svg`      | Metal hand       | Lorc       | Dłoń, mocowanie           |
+| `hud/cw-blade.svg`     | Wolverine claws  | Delapouite | Ostrze                    |
+| `hud/cw-gun.svg`       | Gunshot          | Lorc       | Broń dystansowa           |
+| `hud/cw-fist.svg`      | Brass knuckles   | Delapouite | Pięść                     |
+| `hud/cw-shield.svg`    | Layered armor    | Lorc       | Tarcza, osłona            |
+| `hud/cw-leg.svg`       | Robot leg        | Delapouite | Cybernoga, stopa          |
+| `hud/cw-skin.svg`      | Fish scales      | Delapouite | Skóra, pokrycie           |
+| `hud/cw-pocket.svg`    | Zipper           | Delapouite | Schowek pod skórą         |
+| `hud/cw-organ.svg`     | Lungs            | Delapouite | Narząd, filtr             |
+| `hud/cw-muscle.svg`    | Muscle up        | Lorc       | Mięśnie, ramownica        |
+| `hud/cw-fashion.svg`   | Sparkles         | Delapouite | Cybermoda                 |
+| `hud/cw-medscan.svg`   | Magnifying glass | Lorc       | Skaner                    |
+| `hud/cw-deck.svg`      | Keyboard         | Delapouite | Cyberdek                  |
+| `hud/cw-frame.svg`     | Skeleton inside  | Lorc       | Borgizacja, stelaż        |
