@@ -331,17 +331,37 @@ describe('eurodolce: zakupy, przelewy, rozliczenie miesiąca', () => {
     expect(ledger.entries[0]).toMatchObject({ kind: 'purchase', amount: -5 });
   });
 
-  it('cyborgizacji nie kupuje się tą drogą, a amunicji — bez kalibru', async () => {
+  it('amunicji nie kupuje się bez kalibru', async () => {
     // Etap 46c: amunicja to pudełko do kalibru (zakup z kalibrem: `ammo-stock.test.ts`).
     expect(
       await emitAck(gm, 'economy:buy', { characterId: ricoId, entryId: 'ammo.sample-standard' }),
     ).toEqual({ ok: false, error: 'AMMO_CALIBRE_REQUIRED' });
-    expect(
-      await emitAck(gm, 'economy:buy', {
-        characterId: ricoId,
-        entryId: 'cyberware.oko-przykladowe',
-      }),
-    ).toEqual({ ok: false, error: 'NOT_PURCHASABLE' });
+  });
+
+  it('kupiony wszczep ląduje w Wyposażeniu, nie w ciele (etap 77b)', async () => {
+    const before = (await sheetOf(gm, ricoId)).eddies;
+    // Cena z cennikiem domowym — test jej nie przepisuje, tylko zgadza z księgą.
+    await fund(gm, ricoId, 10_000);
+    const ack = await emitAck<{ balance: number }>(rogue, 'economy:buy', {
+      characterId: ricoId,
+      entryId: 'cyberware.oko-przykladowe',
+    });
+    if (!ack.ok) throw new Error(`economy:buy failed: ${ack.error}`);
+    const paid = 10_000 - (ack.data?.balance ?? 10_000);
+    expect(paid).toBeGreaterThan(0);
+    const sheet = await sheetOf(rogue, ricoId);
+    // Wszczepia go dopiero Medyk z Chirurgią przy figurze (`chrome:operate`).
+    expect(sheet.cyberware.some((row) => row.compendiumId === 'cyberware.oko-przykladowe')).toBe(
+      false,
+    );
+    const row = sheet.gear.find(
+      (candidate) => candidate.compendiumId === 'cyberware.oko-przykladowe',
+    );
+    expect(row).toMatchObject({ name: 'Cyberoko przykładowe', qty: 1 });
+    const ledger = await ledgerOf(gm, ricoId);
+    expect(ledger.entries[0]).toMatchObject({ kind: 'purchase', amount: -paid });
+    // Na kolejne testy Rico ma tyle, ile przed zakupem.
+    await fund(gm, ricoId, before);
   });
 
   it('przelew gracz → gracz zmienia oba konta i zostawia jedną linię na czacie', async () => {

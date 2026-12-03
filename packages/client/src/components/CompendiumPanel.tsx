@@ -8,6 +8,7 @@ import type {
   WeaponTypeDefinition,
 } from '@vtt/shared';
 import {
+  cyberwarePlayerPlugsIn,
   cpredHaggleDiscountAt,
   CPRED_MARTIAL_ARTS_ENTRY_ID,
   CPRED_NO_WEAPON_TRAITS,
@@ -609,6 +610,10 @@ function EntryCard({
   const foundInGear =
     entry.category === 'cyberware' &&
     cpredGearRowOfEntry(characters[target]?.data.gear ?? [], entry.id) !== undefined;
+  // Etap 77b: gracz nie wszczepia chromu z Kompendium — kupuje go do
+  // Wyposażenia, a wszczepia Medyk z Chirurgią przy figurze. Wyjątek (decyzja
+  // MG z 03.12): czip „Bez operacji” wkłada sam, z Wyposażenia.
+  const playerChip = !isGm && entry.category === 'cyberware' && cyberwarePlayerPlugsIn(entry);
 
   // Stage 23b: a band is a price („50 ed (Drogie)" and „(Drogie)" cost the
   // same), so an entry priced only by its band is still buyable.
@@ -724,8 +729,9 @@ function EntryCard({
       notifyRefusal('character', refusal);
       return;
     }
-    const money =
-      payment === 'installOnly'
+    const money = playerChip
+      ? `Wkładasz „${entry.name}” z Wyposażenia.`
+      : payment === 'installOnly'
         ? `Montaż „${entry.name}” — ${formatEd(fitting)}.`
         : `Instaluję „${entry.name}” — ${formatEd(price ?? 0)}.`;
     notifyInfo(
@@ -889,7 +895,7 @@ function EntryCard({
               </option>
             ))}
           </select>
-          {entry.category === 'cyberware' ? (
+          {isGm && entry.category === 'cyberware' ? (
             <>
               {/* Test montażu (s. 226). Ripperdoc MG jest osobną pozycją, a nie
                   kartą postaci: przy stole to zdanie w opisie MG, więc jedyne,
@@ -1020,7 +1026,14 @@ function EntryCard({
               <span className="compendium-ammo-pack">× {packSize} szt.</span>
             </>
           ) : null}
-          {entry.category === 'cyberware' ? null : catalogClosed ? (
+          {catalogClosed && entry.category === 'cyberware' ? (
+            <span
+              className="compendium-note"
+              title="MG ustawił „Zakupy z katalogu: tylko u handlarzy” — chrom kupisz na półce Medyka z Chirurgią, z operacją w cenie."
+            >
+              Kupisz u Medyka
+            </span>
+          ) : catalogClosed ? (
             <span
               className="compendium-note"
               title="MG ustawił „Zakupy z katalogu: tylko u handlarzy” — podejdź do handlarza albo otwórz sklep z doku w rogu mapy."
@@ -1038,18 +1051,36 @@ function EntryCard({
                     ? 'Ten wpis nie ma ceny — uzupełnij ją w kompendium.'
                     : locked
                       ? shopTierRefusalText(tier, shopTier)
-                      : discount > 0
-                        ? `Cena schodzi z konta postaci: ${priceLabel} − ${discount}% z dobitego targu`
-                        : `Cena schodzi z konta postaci: ${priceLabel}`
+                      : `${
+                          discount > 0
+                            ? `Cena schodzi z konta postaci: ${priceLabel} − ${discount}% z dobitego targu`
+                            : `Cena schodzi z konta postaci: ${priceLabel}`
+                        }${entry.category === 'cyberware' ? chromeBuyHint(entry) : ''}`
               }
               // The GM buys through every tier — the dial paces the *table*,
               // and the server exempts the GM for the same reason.
               disabled={price === null || (locked && !isGm) || inCombat}
               onClick={() => void buy()}
             >
-              Kup{ammoPayable === null ? '' : ` — ${formatEddies(ammoPayable)} ed`}
+              {entry.category === 'cyberware' ? 'Kup do Wyposażenia' : 'Kup'}
+              {ammoPayable === null ? '' : ` — ${formatEddies(ammoPayable)} ed`}
             </button>
           )}
+          {playerChip && foundInGear ? (
+            <button
+              type="button"
+              className="small-button"
+              title={
+                inCombat
+                  ? COMBAT_LOCKED_HINT
+                  : 'Czip „Bez operacji” wkładasz sam — wiersz schodzi z Wyposażenia, bez opłaty i bez Testu.'
+              }
+              disabled={inCombat}
+              onClick={() => void install('installOnly')}
+            >
+              Włóż z Wyposażenia
+            </button>
+          ) : null}
           {isGm && entry.category === 'cyberware' ? (
             <button
               type="button"
@@ -1076,8 +1107,18 @@ function EntryCard({
           ) : null}
         </div>
       ) : null}
+      {!isGm && entry.category === 'cyberware' && !playerChip && targets.length > 0 ? (
+        <p className="compendium-note">Wszczepia Medyk z Chirurgią — podejdź do jego figury.</p>
+      ) : null}
     </div>
   );
+}
+
+/** Dopisek dymku „Kup do Wyposażenia” (etap 77b): gdzie ten wszczep trafi i kto go wszczepi. */
+function chromeBuyHint(entry: CompendiumEntry): string {
+  return entry.category === 'cyberware' && cyberwarePlayerPlugsIn(entry)
+    ? '. Czip ląduje w Wyposażeniu — wkładasz go sam („Włóż z Wyposażenia”).'
+    : '. Wszczep ląduje w Wyposażeniu — wszczepia go Medyk z Chirurgią przy swojej figurze, za robociznę (s. 375). Z półki Medyka operacja jest w cenie.';
 }
 
 /**

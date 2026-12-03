@@ -38,7 +38,7 @@ import {
   type CpredUpgradeSubject,
 } from './itemupgrade.js';
 import type { CpredRepairTarget, CpredWorkTask } from './repair.js';
-import { purchasedSheetRow, type PurchasedRow } from './shopping.js';
+import { cpredCatalogBoughtRow, type PurchasedRow } from './shopping.js';
 
 const HOUR = 60;
 const DAY = 24 * HOUR;
@@ -274,13 +274,7 @@ export function cpredFabricatedRow(
   rowId: string,
   wornArmor: readonly CpredArmorRow[] = [],
 ): PurchasedRow | null {
-  if (entry.category === 'cyberware') {
-    return {
-      list: 'gear',
-      row: { id: rowId, name: entry.name, compendiumId: entry.id, notes: '', qty: 1 },
-    };
-  }
-  return purchasedSheetRow(entry, resolved, rowId, wornArmor);
+  return cpredCatalogBoughtRow(entry, resolved, rowId, wornArmor);
 }
 
 // ─────────────────────── Lista robót (`repair:targets`) ───────────────────────

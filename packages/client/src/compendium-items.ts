@@ -176,5 +176,7 @@ export async function buyCompendiumItemForCharacter(
   if (!ack.ok) return refused(economyErrorText(ack.error));
   const balance = ack.data ? formatEddies(ack.data.balance) : '?';
   const packs = ammo ? ` — paczek: ${ammo.packs}` : '';
-  return done(`Kupiono „${entry.name}”${packs}. Zostało ${balance} ed.`);
+  // Etap 77b: chrom z Kompendium nie trafia do ciała — leży w plecaku i czeka na Medyka.
+  const where = entry.category === 'cyberware' ? ' do Wyposażenia' : '';
+  return done(`Kupiono „${entry.name}”${where}${packs}. Zostało ${balance} ed.`);
 }

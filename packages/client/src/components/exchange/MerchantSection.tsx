@@ -369,9 +369,14 @@ function AssortmentFields({
                     onChange={(e) => setCategory(category, e.target.value)}
                   >
                     <option value="">
-                      {CPRED_ASSORTMENT_OPT_IN.includes(category)
-                        ? 'nie prowadzi'
-                        : 'jak pozostałe'}
+                      {/* Etap 77b: półkę chromu daje tylko osobny poziom
+                          (`cpredAssortmentCyberware`); skup chromu bez niego
+                          idzie poziomem pozostałych — mówi o tym opis niżej. */}
+                      {category === 'cyberware'
+                        ? 'nie wszczepia'
+                        : CPRED_ASSORTMENT_OPT_IN.includes(category)
+                          ? 'nie prowadzi'
+                          : 'jak pozostałe'}
                     </option>
                     <LevelOptions />
                   </select>
@@ -385,7 +390,9 @@ function AssortmentFields({
             pozostałych. Pojazdy prowadzi tylko handlarz z osobnym poziomem — gracz kupuje je w
             salonie pod półką, a sprzedać ich nie może. Tak samo „Ulepszenia pojazdów”: handlarz z
             tym poziomem to warsztat — montuje ulepszenia w aucie gracza i naprawia auta (50 ed za
-            PUK).
+            PUK). „Cyborgizacje” to półka Medyka z Chirurgią, który przyjmuje pacjentów: wszczepy z
+            operacją w cenie wystawia jego okno „🦾 Cyborgizacje…”, nie „Wymiana”. Bez osobnego
+            poziomu skup chromu idzie poziomem pozostałych.
           </p>
         </>
       )}

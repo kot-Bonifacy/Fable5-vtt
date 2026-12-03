@@ -3,7 +3,12 @@ import type { CpredArmorRow } from './character.js';
 import type { CompendiumEntry } from './compendium.js';
 import { effectiveArmor } from './damage.js';
 import { armorPieceName, armorWornOnLabel } from './locations.js';
-import { cpredHoodedArmorRows, purchasedArmorLocation, purchasedSheetRow } from './shopping.js';
+import {
+  cpredCatalogBoughtRow,
+  cpredHoodedArmorRows,
+  purchasedArmorLocation,
+  purchasedSheetRow,
+} from './shopping.js';
 
 // Invented catalogue row — the real armor list lives in data/private.
 const jacket = {
@@ -170,5 +175,28 @@ describe('armorPieceName — a head-only copy of a head-and-body piece (24.11.20
     const head = armorPieceName('Kurtka', 'head', ['head', 'body']);
     expect(armorPieceName(head, 'head', ['head', 'body'])).toBe('Kurtka (głowa)');
     expect(armorPieceName(head, 'body', ['head', 'body'])).toBe('Kurtka');
+  });
+});
+
+describe('cpredCatalogBoughtRow — chrom kupiony do Wyposażenia (etap 77b)', () => {
+  const eye = {
+    id: 'cyberware.test-eye',
+    name: 'Oko testowe',
+    category: 'cyberware',
+    cost: 100,
+  } as unknown as CompendiumEntry;
+
+  it('wszczep to wiersz Wyposażenia z wpisem, a „Wymiana” (purchasedSheetRow) go nie zna', () => {
+    expect(cpredCatalogBoughtRow(eye, null, 'r1')).toEqual({
+      list: 'gear',
+      row: { id: 'r1', name: 'Oko testowe', compendiumId: 'cyberware.test-eye', notes: '', qty: 1 },
+    });
+    expect(purchasedSheetRow(eye, null, 'r1')).toBeNull();
+  });
+
+  it('reszta katalogu jak purchasedSheetRow', () => {
+    expect(cpredCatalogBoughtRow(vest, null, 'r2', [])).toEqual(
+      purchasedSheetRow(vest, null, 'r2', []),
+    );
   });
 });

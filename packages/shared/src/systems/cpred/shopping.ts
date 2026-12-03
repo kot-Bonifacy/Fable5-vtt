@@ -130,6 +130,29 @@ export function purchasedSheetRow(
 }
 
 /**
+ * Wiersz rzeczy kupionej z Kompendium (`economy:buy`) albo wytworzonej
+ * (Wytwarzanie Technika): to, co daje `purchasedSheetRow`, a wszczep ląduje
+ * w Wyposażeniu jak znaleziony chrom (etap 48c) — wszczepia go potem Medyk
+ * z Chirurgią przy figurze (etap 77b). „Wymiana” dalej buduje półkę
+ * `purchasedSheetRow`, więc chromu nie wystawia — półka chromu jest w oknie
+ * Medyka.
+ */
+export function cpredCatalogBoughtRow(
+  entry: CompendiumEntry,
+  resolved: ResolvedWeapon | null,
+  rowId: string,
+  wornArmor: readonly CpredArmorRow[] = [],
+): PurchasedRow | null {
+  if (entry.category === 'cyberware') {
+    return {
+      list: 'gear',
+      row: { id: rowId, name: entry.name, compendiumId: entry.id, notes: '', qty: 1 },
+    };
+  }
+  return purchasedSheetRow(entry, resolved, rowId, wornArmor);
+}
+
+/**
  * Karta sprzed zasady domowej z 24.11.2026 — sztuki na głowę i korpus po nowemu
  * (decyzja MG: scalić automatycznie).
  *

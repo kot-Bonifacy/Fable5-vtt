@@ -34,7 +34,7 @@ import {
   mergeCharacterData,
   monthlyCostOf,
   parseCharacterData,
-  purchasedSheetRow,
+  cpredCatalogBoughtRow,
   resolveWeapon,
   settleMonth,
   shopTierOf,
@@ -288,11 +288,15 @@ export const economyBuyEvent = defineEvent<EconomyBuyPayload, { balance: number 
       entry.category === 'weapon'
         ? resolveWeapon(entry, { weaponTypeById: deps.ctx.compendium.weaponTypeById })
         : null;
-    // Cyberware is fitted by `character:cyberware` and an injury is drawn by
-    // the damage flow — neither is bought here, and a wallet emptied for a row
-    // nobody can carry would be the worst possible way to find that out.
-    // Ammunition lands as a box (stage 46c), glued onto one of its kind.
-    const purchased = ammoBox ? null : purchasedSheetRow(entry, resolved, nextRowId(), data.armor);
+    // An injury is drawn by the damage flow — never bought here, and a wallet
+    // emptied for a row nobody can carry would be the worst possible way to
+    // find that out. Cyberware lands in the backpack (etap 77b): it is fitted
+    // only by a Medtech surgeon standing by (`chrome:operate`), for the
+    // labour of s. 375. Ammunition lands as a box (stage 46c), glued onto one
+    // of its kind.
+    const purchased = ammoBox
+      ? null
+      : cpredCatalogBoughtRow(entry, resolved, nextRowId(), data.armor);
     if (!ammoBox && !purchased) throw new RealtimeError('NOT_PURCHASABLE');
     const goods: Partial<CpredCharacterData> = ammoBox
       ? { gear: cpredPutAmmo(data.gear, ammoBox.row, ammoBox.row.qty, nextRowId) }
