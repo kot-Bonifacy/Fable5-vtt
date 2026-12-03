@@ -1,5 +1,27 @@
 # Dziennik sesji — archiwum
 
+### Sesja 03.12 — etap 76b: ikony cyborgizacji i przydział 96 wpisów
+
+**Zrobione (bez migracji; niewdrożone).** Drugi podetap przebudowy zakładki „Cyborgizacje”
+(`etap-76-cyborgizacje-sylwetka.md`, odstępstwa przy 76b). Umowa na górze `postac` (dopisek o ikonie).
+
+- **28 plików `public/icons/hud/cw-*.svg`** z game-icons.net (Lorc, Delapouite; czarne tło usunięte),
+  sekcja „Cyborgizacje” w `public/icons/ATTRIBUTION.md`. Zestaw MG zatwierdził z arkusza
+  porównawczego; od planu odbiegają `cw-scope` (oko z celownikiem), `cw-fist` (kastet) i `cw-arm`
+  (mechaniczne przedramię).
+- **Decyzja MG:** wszczepy-broń we wnętrzu ciała (wąż w gardle, kły) dostają `cw-blade`.
+- **`data/private/cpred/cyberware-icons.json`** — wszystkie 96 wpisów przypisane, użyte wszystkie
+  28 grup (poza gitem; na VPS do skopiowania przy wdrożeniu, inaczej ikony idą z pól).
+- **`shared`:** `cpredEntryIcon` ma gałąź `cyberware`, `CpredItemIcon` obejmuje `cw-*`,
+  `CPRED_ITEM_ICONS` je wylicza (test plików w kliencie pilnuje 28 plików).
+- **Klient:** ikona przy wpisach cyborgizacji na liście Kompendium i na półce kreatora; karta wpisu
+  dostała ją sama.
+- **Oglądane w Firefoksie** (Playwright, dev z prywatnym kompendium): lista Cyborgizacji — 96 wierszy,
+  96 ikon; karta wpisu z ikoną w nagłówku. Strona „Cyborgizacje” karty postaci się nie zmieniła (76c).
+- Testy: `shared` 3469, serwer 2003, klient 557 — wszystko zielone; `tsc` `shared`, serwera
+  i klienta czyste.
+- **Następne:** 76c (karta: sylwetka z oknami, panel szczegółów, „+”) albo wdrożenie etapów 66h–76b.
+
 ### Sesja 02.12 (czwarta) — etap 76a: okna sylwetki, `limb`, czipy, montaż w miejsce
 
 **Zrobione (bez migracji; niewdrożone).** Pierwszy podetap przebudowy zakładki „Cyborgizacje”

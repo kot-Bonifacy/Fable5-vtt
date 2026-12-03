@@ -118,7 +118,21 @@ export const cellCentre = (cell: number, column: number, row: number): WorldPoin
 export async function openSheet(actor: Actor, name: string) {
   const page = actor.page;
   await page.getByRole('button', { name: 'Postacie', exact: true }).click();
-  await page.locator('.side-panel').getByText(name, { exact: true }).first().click();
+  // Imię wiersza to pierwszy węzeł tekstu `.character-row-name` — za nim stoją znaczki
+  // (np. „EMP 0 · Cyberpsychoza” po chromie z t76), które psują dopasowanie dokładne.
+  const names = page.locator('.side-panel .character-row-name');
+  let index = -1;
+  await expect
+    .poll(async () => {
+      index = await names.evaluateAll(
+        (elements, wanted) =>
+          elements.findIndex((element) => element.firstChild?.textContent?.trim() === wanted),
+        name,
+      );
+      return index;
+    })
+    .toBeGreaterThanOrEqual(0);
+  await names.nth(index).click();
   const region = page.getByRole('region', { name: `Karta postaci: ${name}` });
   await expect(region).toBeVisible();
   return region;

@@ -1,5 +1,16 @@
 # Pomysły poza zakresem etapów
 
+**03.12.2026 (etap 76, sylwetka cyborgizacji) — poza zakresem przebudowy.** (1) **Dodatkowe
+kończyny i oczy** ze Stelaża na sztuczne ramiona i Stelaża multioptyki jako nowe okna na sylwetce
+— dziś stoją w oknie „Borgizacje”, a ich opcje nie mają gdzie stanąć. (2) **Sprawdzanie pary przy
+montażu** — pozycja (4) z wpisu 24.10 (etap 59a); od 76a wpis ma pole `paired`, a okno rysuje
+bursztynowy znaczek „bez pary”, więc odmowa w `cyberwareInstallRefusal` miałaby z czego czytać.
+(3) **Chrom poza kartą** — na figurze na mapie, w lewej belce albo w podglądzie cudzej karty.
+(4) **Przeciąganie wszczepu między oknami** — dziś miejsce zmienia wybór w panelu szczegółów.
+(5) **Tryb „zakupy tylko u handlarzy” a montaż wszczepów** — „Zainstaluj” i „+” nigdy mu nie
+podlegały (odstępstwo z 76c); gdyby MG chciał, `character:cyberware` odmawia `CATALOG_CLOSED`
+graczowi poza gabinetem ripperdoca.
+
 **29.11.2026 (etap 75, noktowizja i termowizja) — odłożone z projektu.** (1) **Raca do rzucenia**
 jak elektroflara z nocnych misji X-COM: światło niesione, które leży na podłodze N rund — odpowiedź
 na ciemność dla drużyny bez cyberoka. (2) **„Wizjer” celownika noktowizyjnego** w planerze ataku:

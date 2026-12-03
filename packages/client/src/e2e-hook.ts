@@ -8,6 +8,7 @@ import { useCharacterStore } from './stores/characterStore.js';
 import { useChatStore } from './stores/chatStore.js';
 import { useNoticeStore } from './stores/noticeStore.js';
 import { useCombatStore } from './stores/combatStore.js';
+import { useCompendiumStore } from './stores/compendiumStore.js';
 import { useCoverStore } from './stores/coverStore.js';
 import { useDrawingStore } from './stores/drawingStore.js';
 import { useExplorationStore } from './stores/explorationStore.js';
@@ -90,6 +91,9 @@ export function installE2EHook(): void {
         character: useCharacterStore,
         chat: useChatStore,
         combat: useCombatStore,
+        // Etap 76d: opis wpisu porównuje się z panelem szczegółów wszczepu — treść
+        // podręcznika nie trafia do repozytorium, więc test czyta ją z magazynu.
+        compendium: useCompendiumStore,
         cover: useCoverStore,
         drawing: useDrawingStore,
         exchange: useExchangeStore,

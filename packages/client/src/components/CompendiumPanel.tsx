@@ -730,7 +730,7 @@ function EntryCard({
       payment,
       ...(bodySlot ? { bodySlot } : {}),
     });
-    if (!noteAck('character', ack, surgeryErrorText)) return;
+    if (!noteAck('character', ack, (code) => surgeryErrorText(code, bodySlot))) return;
     const name = askable.find((row) => row.characterId === surgeonCardId)?.name ?? 'Medyk';
     const listed = payment === 'installOnly' ? fitting : (price ?? 0);
     notifyInfo(

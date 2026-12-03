@@ -4,6 +4,7 @@ import { useMusicStore } from './stores/musicStore.js';
 import { chatNotification, notifyGame, startsOwnTurn } from './game-notifications.js';
 import { loadOwedDeathSave } from './death-save.js';
 import type {
+  CyberwareBodySlot,
   AiAccessView,
   ClinicOfferPayload,
   ClinicOfferResult,
@@ -392,7 +393,7 @@ import {
   CPRED_TEAM_PROBLEMS,
   CPRED_FACEDOWN_PROBLEM_MESSAGES,
   CPRED_GRAPPLE_PROBLEM_MESSAGES,
-  CYBERWARE_INSTALL_REFUSAL_MESSAGES,
+  cyberwareInstallRefusalMessage,
   MAX_DICE_PER_TERM,
   MAX_DIE_SIDES,
   MAX_ROLL_TERMS,
@@ -5188,8 +5189,12 @@ export function loadOlderHistory(): void {
   });
 }
 
-/** Polish text for a refusal of `character:cyberware` (stage 23a). */
-function cyberwareErrorText(code: string | undefined): string {
+/**
+ * Polish text for a refusal of `character:cyberware` (stage 23a). Z miejscem na
+ * ciele (etap 76d: montaż z „+" w oknie sylwetki) odmowa gniazd mówi, gdzie —
+ * „W prawej cyberręce nie ma wolnych gniazd", tak samo jak karta czatu.
+ */
+function cyberwareErrorText(code: string | undefined, bodySlot?: CyberwareBodySlot): string {
   if (code === 'COMBAT_LOCKED') return COMBAT_LOCKED_TEXT;
   if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
   switch (code) {
@@ -5218,7 +5223,7 @@ function cyberwareErrorText(code: string | undefined): string {
     case 'NO_SLOTS_HERE':
     case 'PLACE_TAKEN':
     case 'NO_CHIP_SOCKET':
-      return CYBERWARE_INSTALL_REFUSAL_MESSAGES[code];
+      return cyberwareInstallRefusalMessage(code, bodySlot);
     case 'BODY_SLOT_MISMATCH':
       return 'Ten wszczep nie pasuje do tego miejsca na ciele — np. wszczep do ręki nie wejdzie w nogę.';
     case 'SELF_INSTALL':
@@ -5330,7 +5335,7 @@ export function sendCyberwareAction(
         resolve(null);
         return;
       }
-      const text = cyberwareErrorText(ack.error);
+      const text = cyberwareErrorText(ack.error, payload.bodySlot);
       notifyRefusal('character', text);
       resolve(text);
     });
@@ -5357,7 +5362,7 @@ export const respondSurgery = (payload: CyberwareRespondPayload) =>
   emitSceneAck<{ pending: boolean }>('cyberware:respond', payload);
 
 /** Polskie zdanie odmowy przy prośbie o operację — reszta jak przy montażu. */
-export function surgeryErrorText(code: string | undefined): string {
+export function surgeryErrorText(code: string | undefined, bodySlot?: CyberwareBodySlot): string {
   if (code === 'COMBAT_LOCKED') return COMBAT_LOCKED_TEXT;
   switch (code) {
     case 'SURGERY_NOT_FOUND':
@@ -5380,7 +5385,7 @@ export function surgeryErrorText(code: string | undefined): string {
     case 'NOT_CONNECTED':
       return cyberwareErrorText('OFFLINE');
     default:
-      return cyberwareErrorText(code);
+      return cyberwareErrorText(code, bodySlot);
   }
 }
 

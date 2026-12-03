@@ -6,6 +6,18 @@ wyłącznie wtedy, gdy ktoś wraca do świeżo zamkniętego etapu. **To, co z ni
 w kodzie, mieszka w sekcjach obszarów `umowy-kodu.md` i `pulapki-dev.md`** — tu leży kontekst:
 po co to powstało, co było przed, czego świadomie nie zrobiono.
 
+## Etap 76 (wyprowadzone 03.12.2026 przy zamknięciu 76d)
+
+**Zakładka „Cyborgizacje” (etap 76, zlecenie MG z 02.12) — 76a ✅ 02.12, 76b ✅ 03.12, 76c ✅ 03.12, niewdrożone.** Model
+okien sylwetki (`cyberwareBodyWindows`), `limb`, czipy w Gniazdach czipów, Uchwyt w Sprzęgu,
+montaż z `bodySlot` i ikony są w `shared` i na serwerze (umowa na górze `postac`). 28 sylwetek
+`hud/cw-*.svg` (game-icons, atrybucja) i przydział 96 wpisów w `data/private/cpred/cyberware-icons.json`
+(poza gitem — **na VPS trzeba go skopiować przy wdrożeniu**). **Karta nie ma już tabeli**
+(umowa na górze `karta`): okna części ciała wokół sylwetki z kratkami (ikona i krótka nazwa),
+strefy, pasek „Bez miejsca”, panel szczegółów pod spodem, a „+” otwiera Kompendium zawężone do
+miejsca (`cyberwareFitsSpot`) z paskiem „Montaż: … ✕”. **Następne: 76d** — stałe E2E
+`54-cyborgizacje/t76-sylwetka`, przegląd starych specyfikacji, umowy, wpisy do `POMYSLY.md`.
+
 ## Stan na 20.11 (wyprowadzone 20.11.2026 przy odchudzaniu `POSTEP.md` ze 113 KB)
 
 Cała dawna sekcja „Od czego zacząć” bez zmian: akapity o etapach i zleceniach MG od 26.09 do 20.11 (większość „czeka na wdrożenie”), stan testów przed betą, pełna historia liczników testów.

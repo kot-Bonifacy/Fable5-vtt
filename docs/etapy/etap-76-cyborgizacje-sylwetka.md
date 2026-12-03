@@ -311,35 +311,57 @@ Każdy podetap to jedna sesja.
 
 ### 76d — E2E i domknięcie
 
-- [ ] Stała specyfikacja `packages/e2e/specs/54-cyborgizacje/t76-sylwetka.spec.ts` (`@szybkie`):
+**✅ 03.12.2026.** Odstępstwa i doprecyzowania:
+
+- **E2E stoi na kompendium prywatnym, nie na próbce** — serwer ładuje jedno albo drugie, a instancja
+  E2E bierze `data/private` (jak cała suita). Opis w panelu test porównuje z magazynem `compendium`
+  klienta (dopisany do haka `window.__vttE2E`), więc treść podręcznika nie trafia do repo.
+  Wymyślone wpisy próbki z 76a zostają dla testów serwera.
+- **„+” przy pełnej ręce nie istnieje** (pełne okno nie ma wolnej kratki), więc odmowę `NO_SLOTS_HERE`
+  sprawdza „+” **ostatniej** wolnej kratki i wpis na 2 gniazda (Skaner medyczny) — gracz, prośbą do
+  Medyka Iskry; serwer odmawia, zanim prośba wyjdzie.
+- **Czip bez Gniazda** idzie zwykłą drogą Kompendium (rząd czipów bez Gniazda ma tylko „+” montujące
+  Gniazdo), gracz — Ola, czip „Bez operacji”.
+- **Odmowa z „+” nazywa miejsce** („W prawej cyberręce nie ma wolnych gniazd (s. 111).”):
+  `cyberwareErrorText` i `surgeryErrorText` w `socket.ts` dostały `bodySlot` i wołają
+  `cyberwareInstallRefusalMessage`, jak karta czatu. Wcześniej notka mówiła „W tym miejscu na ciele…”.
+- **Przegląd starych specyfikacji:** żadna nie klikała tabeli — `t6a`, `t3a`, `t71-technik` i `t75`
+  montują gniazdem albo z Kompendium, `t8a-ekrany` tylko przełącza stronę „Cyborgizacje” do pomiaru
+  zasięgu. Przepinać nie było czego. Poprawiona za to fixtura `openSheet` (`fixtures/walka.ts`):
+  znaczek „EMP 0 · Cyberpsychoza” za imieniem w „Postaciach” psuł dopasowanie dokładne (pułapka
+  na górze `testy`).
+- Umowa `postac` była pełna od 76a–76b (okna, `limb`, `bodySlot`, ikony); `karta` dostała zdanie
+  o odmowie z miejscem i o lokatorach E2E.
+
+- [x] Stała specyfikacja `packages/e2e/specs/54-cyborgizacje/t76-sylwetka.spec.ts` (`@szybkie`):
       MG montuje Cyberrękę przez „+” w oknie „Prawa cyberręka” → wiersz ma `bodySlot: armRight`,
       okno ma 4 kratki; Pazury przez „+” zajmują kratkę z ikoną; klik → panel z opisem
       (wpis z publicznej próbki kompendium); gracz zmienia miejsce w panelu; „+” przy pełnej ręce
       → odmowa `NO_SLOTS_HERE`; czip bez Gniazda czipów → odmowa `NO_CHIP_SOCKET`, po
       montażu Gniazda czip wchodzi do jego kratki; usunięcie z panelu zwalnia kratkę; wąska karta pokazuje okna bez
       sylwetki.
-- [ ] Przegląd starych specyfikacji, które klikały tabelę cyborgizacji (`t6a-handel-rozwoj`,
+- [x] Przegląd starych specyfikacji, które klikały tabelę cyborgizacji (`t6a-handel-rozwoj`,
       `t3a-kampania-postacie`, `t71-technik`, `t8a-ekrany`, `t75-noktowizja`): przepięcie na panel
       szczegółów.
-- [ ] Umowa na górze `postac` (okna, `limb`, `bodySlot` przy montażu, ikony) i `karta` (strona
+- [x] Umowa na górze `postac` (okna, `limb`, `bodySlot` przy montażu, ikony) i `karta` (strona
       „Cyborgizacje” bez tabeli). Pułapki, jeśli wyjdą.
-- [ ] Wpisy „Poza zakresem” w `POMYSLY.md`.
+- [x] Wpisy „Poza zakresem” w `POMYSLY.md`.
 
 ## Kryteria ukończenia
 
-- [ ] Każdy zamontowany wszczep postaci ma na stronie „Cyborgizacje” **ikonę w swoim miejscu**:
+- [x] Każdy zamontowany wszczep postaci ma na stronie „Cyborgizacje” **ikonę w swoim miejscu**:
       w oknie części ciała, w strefie (wnętrze, pod skórą, moda, borg) albo w pasku „Bez miejsca”.
-- [ ] Okno części ciała pokazuje **kratki gniazd** podstawy: zajęte z ikoną (wielokratkowe na kilku
+- [x] Okno części ciała pokazuje **kratki gniazd** podstawy: zajęte z ikoną (wielokratkowe na kilku
       kratkach), wolne wyszarzone, przepełnienie i brak podstawy widoczne.
-- [ ] Klik w ikonę pokazuje **opis z Kompendium**, skutek mechaniczny i wszystkie czynności,
+- [x] Klik w ikonę pokazuje **opis z Kompendium**, skutek mechaniczny i wszystkie czynności,
       które dziś daje tabela. Tabeli nie ma.
-- [ ] „+” w oknie montuje wszczep **w to miejsce** zwykłą drogą montażu (Test, Utrata
+- [x] „+” w oknie montuje wszczep **w to miejsce** zwykłą drogą montażu (Test, Utrata
       Człowieczeństwa, prośba do Medyka), a serwer odmawia, gdy w tym pudełku brak gniazd.
-- [ ] Ręce i nogi się nie mylą: wszczepu „do ręki” nie da się umieścić w nodze (`limb`).
-- [ ] Gniazdo czipów zajmuje 1 z 5 gniazd Sprzęgu i mieści jeden czip (bez wbudowanych),
+- [x] Ręce i nogi się nie mylą: wszczepu „do ręki” nie da się umieścić w nodze (`limb`).
+- [x] Gniazdo czipów zajmuje 1 z 5 gniazd Sprzęgu i mieści jeden czip (bez wbudowanych),
       czip bez wolnego Gniazda jest odmawiany, a Uchwyt podskórny zajmuje gniazdo Sprzęgu i nie
       wymaga cyberręki.
-- [ ] Ikony z game-icons.net z atrybucją, przydział 96 wpisów poza repo, w repo nie ma nazw
+- [x] Ikony z game-icons.net z atrybucją, przydział 96 wpisów poza repo, w repo nie ma nazw
       ani opisów z podręcznika (strażnik `licensing.test.ts` zielony).
-- [ ] Testy `shared` i serwera przechodzą, E2E `54-cyborgizacje` zielone, stare specyfikacje
+- [x] Testy `shared` i serwera przechodzą, E2E `54-cyborgizacje` zielone, stare specyfikacje
       przepięte; oględziny w Firefoksie zapisane w notatce sesji.
