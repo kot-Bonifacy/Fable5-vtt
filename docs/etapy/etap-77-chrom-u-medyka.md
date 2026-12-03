@@ -48,6 +48,8 @@ z Chirurgią (specjalność Zdolności „Medycyna”).
 9. **Półkę chromu ustawia MG w asortymencie:** nowa kategoria „Cyborgizacje” (poziom 0–4)
    w `Merchant.assortment`, a Medyk-NPC ma przy karcie sklep jak Piotrówna. Medyk-gracz półki nie
    ma — tylko montaż przyniesionego, wyjęcie i terapia.
+10. **Osobne okno „🦾 Cyborgizacje…”** w menu figury Medyka-chirurga — nie zakładka w „🩺 Leczenie…”
+    (MG 03.12, druga runda). Okno leczenia Ran zostaje bez zmian.
 
 ## Rozstrzygnięcia bez pytań (do słowa MG)
 
@@ -55,9 +57,11 @@ z Chirurgią (specjalność Zdolności „Medycyna”).
   NPC dodatkowo „Przyjmuje pacjentów” (`medicalService`), jak klinika. Jedna funkcja w `shared`
   (`cpredSurgeonOffers(card)`), także dla Medyka-gracza. Sam sobie nikt nie wszczepi (`SELF_INSTALL`
   zostaje — poza galerią potrzebny ktoś drugi, s. 226).
-- **Jedno okno:** „🩺 Leczenie…” przy Medyku z Chirurgią dostaje zakładki **Rany** (dzisiejsza
-  klinika) · **Chrom** (półka, plecak, wyjęcie) · **Terapia**. Bez Chirurgii okno zostaje jak dziś.
-  Okno otwiera się z menu figury Medyka; zasięg ręki jak w klinice (`CPRED_MELEE_REACH_M`).
+- **Okno „🦾 Cyborgizacje…”** (decyzja 10) ma sekcje **Z półki** · **Z plecaka** · **Wyjęcie**
+  · **Terapia** (terapia trafia tu, bo leczy skutki chromu, nie Rany). Pozycja w menu figury jest
+  tylko przy Medyku z Chirurgią (NPC z „Przyjmuje pacjentów”); zasięg ręki jak w klinice
+  (`CPRED_MELEE_REACH_M`). Figura niesie to publicznie jak `TokenView.clinic` (nowe pole, np.
+  `TokenView.chromeClinic`), osobny magazyn i komponent (`ChromeClinicWindow.tsx`).
 - **Miejsce na ciele wybiera się w oknie** (`bodySlotsForRow`, jak w panelu szczegółów 76c);
   serwer sprawdza je tą samą odmową co dziś (`cyberwareInstallRefusal(rows, entry, bodySlot)`).
 - **Pieniądze idą na kartę Medyka** (NPC i gracz), wpisem w księdze jak w klinice.
@@ -72,7 +76,7 @@ z Chirurgią (specjalność Zdolności „Medycyna”).
   „Kup” chromu w Kompendium podlega trybowi „Zakupy z katalogu: tylko u handlarzy” jak każdy towar.
 - **„+” na sylwetce u gracza** otwiera Kompendium zawężone do miejsca z „Kup do Wyposażenia”
   i dopiskiem, że wszczepia się u Medyka. Gdy gracz stoi obok Medyka-chirurga, „+” otwiera jego
-  okno na zakładce „Chrom” z tym miejscem.
+  okno „🦾 Cyborgizacje…” z tym miejscem.
 - **MG** montuje, wyjmuje i prowadzi terapię jak dotąd (Kompendium, panel, „ripperdoc MG”).
 - **Scena „Klinika weterynaryjna”:** Wróbel dostaje sklep z chromem (asortyment Cyborgizacje)
   i nową notatkę usług zamiast obejścia z „ripperdokiem MG”.
@@ -103,9 +107,10 @@ z Chirurgią (specjalność Zdolności „Medycyna”).
       w oknie Medyka, nie w „Wymianie”.
 - [ ] Kompendium gracza: „Kup do Wyposażenia” zamiast „Zainstaluj” (tryb „tylko u handlarzy”).
 
-### 77c — Klient: zakładki „Chrom” i „Terapia” w oknie „🩺 Leczenie…”, „+” u gracza
+### 77c — Klient: okno „🦾 Cyborgizacje…” przy figurze Medyka, „+” u gracza
 
-- [ ] Okno z zakładkami, wybór miejsca, cena, „Operuj” / prośba do Medyka-gracza, wyjęcie, terapia.
+- [ ] Pozycja „🦾 Cyborgizacje…” w menu figury, okno z sekcjami (półka, plecak, wyjęcie, terapia),
+      wybór miejsca, cena, „Operuj” / prośba do Medyka-gracza.
 - [ ] „+” na sylwetce u gracza (Kompendium z „Kup” albo okno Medyka obok), panel szczegółów bez
       „Usuń wszczep” u gracza.
 - [ ] Oględziny w Firefoksie.
