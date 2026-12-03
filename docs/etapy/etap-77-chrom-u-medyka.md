@@ -1,0 +1,129 @@
+# Etap 77 — Chrom u Medyka: wszczepia się tylko u chirurga stojącego obok
+
+Zlecenie MG z 03.12.2026 (po zamknięciu etapu 76). Gracz ma kupować chrom jak każdy towar,
+ale **wszczepiać go wyłącznie u Medyka z rozwiniętą Chirurgią, stojąc obok jego figury** —
+u NPC-a (np. Doktor Wróbel ze sceny „Klinika weterynaryjna”) albo u postaci gracza z tą Rolą.
+MG pomylił się, sądząc, że CP RED ma osobną Rolę „ripperdoc”; ripperdoc to po prostu Medyk
+z Chirurgią (specjalność Zdolności „Medycyna”).
+
+**Stan na dziś (diagnoza z kodu, 03.12).**
+
+- Gracz montuje chrom z Kompendium („Zainstaluj”): własny Medyk z Chirurgią (`surgeon.kind:
+  'character'`) albo prośba do Medyka innego gracza (`cyberware:request`, negocjacja ceny na
+  czacie, `realtime/surgery.ts`). Odległość się nie liczy. MG montuje wprost, także „ripperdokiem
+  MG” (jedna liczba).
+- Wyjęcie wszczepu to „Usuń wszczep” w panelu szczegółów karty (76c): wszczep znika, nic nie
+  wraca do Wyposażenia, nic nie kosztuje.
+- Terapia Człowieczeństwa (s. 229) to przycisk MG pod pulami na stronie „Cyborgizacje”
+  (`runTherapy`, cennik domowy ×2, Test Technologii Medycznej rzuca MG ręką).
+- Klinika NPC-a (66h2, `medicalService`, `realtime/clinic.ts`, „🩺 Leczenie…” w menu figury)
+  leczy wyłącznie Rany i PW; zasięg ręki (`CLINIC_OUT_OF_REACH`), Testy z karty lekarza.
+- Asortyment handlarza (`Merchant.assortment`, `CPRED_ASSORTMENT_CATEGORIES`) **nie ma kategorii
+  Cyborgizacje** — żaden sklep nie sprzedaje chromu.
+- Notatka Doktor Wróbel w scenie mówi: „Montaż chromu: okno montażu w Kompendium gracza,
+  operuje ripperdoc MG z liczbą 16” — obejście, które ten etap zastępuje.
+
+**Zależności:** 23a/23b (montaż, cena, Utrata Człowieczeństwa), 41 (prośba do Medyka), 48c
+(znaleziony wszczep w Wyposażeniu), 66h2 (klinika NPC-a), asortyment handlarza (02.11), 76
+(sylwetka, `bodySlot`). Wszystkie ukończone.
+
+## Decyzje MG (03.12)
+
+1. **Usługi u Medyka:** wszczep z jego półki, montaż przyniesionego (z Wyposażenia), wyjęcie
+   wszczepu, terapia Człowieczeństwa.
+2. **Test montażu rzuca serwer z karty Medyka** (TECH + Chirurgia + 1k10 przeciw PT miejsca,
+   s. 226); porażka niszczy wszczep — słaby chirurg to ryzyko.
+3. **Gracz kupuje chrom w Kompendium, ale wszczepia tylko u Medyka.** „Zainstaluj” u gracza znika;
+   kupiony wszczep ląduje w Wyposażeniu.
+4. **Trzeba stać obok figury Medyka** (gracza albo NPC-a).
+5. **Ripperdoc = Medyk z rozwiniętą Chirurgią** (np. Doktor Wróbel), nie osobna Rola.
+6. **Wyjęcie: wszczep wraca do Wyposażenia, płaci się robociznę** (jak montaż znalezionego,
+   s. 375).
+7. **Medyk-gracz działa jak NPC:** pacjent otwiera okno przy jego figurze (cennik bez negocjacji),
+   a Medyk tylko zatwierdza „Operuję”. Negocjacja ceny z #41 odchodzi.
+8. **Montaż z plecaka zawsze kosztuje robociznę s. 375** (100 / 500 / 1000 ed × cennik domowy),
+   także za wszczep kupiony w Kompendium — bez znacznika „operacja opłacona”. Wszczep z półki
+   Medyka kosztuje cenę katalogową z operacją w cenie (s. 111), więc półka wychodzi taniej niż
+   Kompendium + montaż.
+9. **Półkę chromu ustawia MG w asortymencie:** nowa kategoria „Cyborgizacje” (poziom 0–4)
+   w `Merchant.assortment`, a Medyk-NPC ma przy karcie sklep jak Piotrówna. Medyk-gracz półki nie
+   ma — tylko montaż przyniesionego, wyjęcie i terapia.
+
+## Rozstrzygnięcia bez pytań (do słowa MG)
+
+- **Kto jest Medykiem-chirurgiem:** karta z Rolą Medyk i Chirurgią ≥ 1 (`medicine.surgery`);
+  NPC dodatkowo „Przyjmuje pacjentów” (`medicalService`), jak klinika. Jedna funkcja w `shared`
+  (`cpredSurgeonOffers(card)`), także dla Medyka-gracza. Sam sobie nikt nie wszczepi (`SELF_INSTALL`
+  zostaje — poza galerią potrzebny ktoś drugi, s. 226).
+- **Jedno okno:** „🩺 Leczenie…” przy Medyku z Chirurgią dostaje zakładki **Rany** (dzisiejsza
+  klinika) · **Chrom** (półka, plecak, wyjęcie) · **Terapia**. Bez Chirurgii okno zostaje jak dziś.
+  Okno otwiera się z menu figury Medyka; zasięg ręki jak w klinice (`CPRED_MELEE_REACH_M`).
+- **Miejsce na ciele wybiera się w oknie** (`bodySlotsForRow`, jak w panelu szczegółów 76c);
+  serwer sprawdza je tą samą odmową co dziś (`cyberwareInstallRefusal(rows, entry, bodySlot)`).
+- **Pieniądze idą na kartę Medyka** (NPC i gracz), wpisem w księdze jak w klinice.
+- **Wyjęcie nie ma Testu** (podręcznik go nie podaje) i jest blokowane, dopóki w podstawie siedzą
+  opcje (najpierw wyjmuje się opcje). Wyjęty wiersz trafia do Wyposażenia jako znaleziony
+  wszczep (`cpredGearRowOfEntry`), a sufit Człowieczeństwa wraca jak dziś przy „Usuń wszczep”.
+- **Terapia u Medyka:** tydzień terapii z cennikiem domowym (`HUMANITY_THERAPY_DEFINITIONS`), Test
+  Technologii Medycznej rzuca serwer z karty Medyka przeciw PT 15 / 17; porażka — pieniądze
+  przepadają, Człowieczeństwo nie wraca. Zegar świata się nie przesuwa (czas zostaje opisem jak
+  w klinice).
+- **„Usuń wszczep” w panelu szczegółów zostaje tylko u MG** (gracz wyjmuje u Medyka).
+  „Kup” chromu w Kompendium podlega trybowi „Zakupy z katalogu: tylko u handlarzy” jak każdy towar.
+- **„+” na sylwetce u gracza** otwiera Kompendium zawężone do miejsca z „Kup do Wyposażenia”
+  i dopiskiem, że wszczepia się u Medyka. Gdy gracz stoi obok Medyka-chirurga, „+” otwiera jego
+  okno na zakładce „Chrom” z tym miejscem.
+- **MG** montuje, wyjmuje i prowadzi terapię jak dotąd (Kompendium, panel, „ripperdoc MG”).
+- **Scena „Klinika weterynaryjna”:** Wróbel dostaje sklep z chromem (asortyment Cyborgizacje)
+  i nową notatkę usług zamiast obejścia z „ripperdokiem MG”.
+
+## Poza zakresem (do `POMYSLY.md`)
+
+- Czas operacji i terapii na zegarze świata (tydzień terapii, doba w szpitalu).
+- Skup chromu przez Medyka (odkup wyjętego wszczepu).
+- Negocjacja ceny z Medykiem-graczem (odeszła z decyzją 7).
+
+## Podetapy
+
+### 77a — `shared` i serwer: Medyk-chirurg, oferta, montaż, wyjęcie i terapia przy figurze
+
+- [ ] `shared`: `cpredSurgeonOffers(card)`, `cpredChromeOffer(pacjent, medyk, półka, rejestr)`
+      (półka z asortymentu, plecak z robocizną s. 375, wyjęcia z blokadą podstawy, terapie)
+      i `cpredChromeBill`; testy.
+- [ ] Serwer `realtime/chrome-clinic.ts`: `chrome:offer`, `chrome:operate` (zasięg, odmowy gniazd
+      z `bodySlot`, Test z karty Medyka, Utrata Człowieczeństwa, pieniądze na kartę Medyka),
+      `chrome:remove` (do Wyposażenia), `chrome:therapy`; Medyk-gracz zatwierdza kartą czatu.
+- [ ] Gracz: `character:cyberware` `install`/`remove`/`therapy` odmawiane (`CHROME_AT_MEDTECH`),
+      MG bez zmian; `cyberware:request` (negocjacja) usunięte.
+- [ ] Testy dymne serwera.
+
+### 77b — Asortyment „Cyborgizacje” i półka chromu Medyka-NPC-a
+
+- [ ] Kategoria `cyberware` w `CPRED_ASSORTMENT_CATEGORIES` (edytor asortymentu MG), półka
+      w oknie Medyka, nie w „Wymianie”.
+- [ ] Kompendium gracza: „Kup do Wyposażenia” zamiast „Zainstaluj” (tryb „tylko u handlarzy”).
+
+### 77c — Klient: zakładki „Chrom” i „Terapia” w oknie „🩺 Leczenie…”, „+” u gracza
+
+- [ ] Okno z zakładkami, wybór miejsca, cena, „Operuj” / prośba do Medyka-gracza, wyjęcie, terapia.
+- [ ] „+” na sylwetce u gracza (Kompendium z „Kup” albo okno Medyka obok), panel szczegółów bez
+      „Usuń wszczep” u gracza.
+- [ ] Oględziny w Firefoksie.
+
+### 77d — Scena „Klinika weterynaryjna”, E2E i domknięcie
+
+- [ ] Wróbel: sklep z chromem i nowa notatka usług; wzorzec i paczka.
+- [ ] E2E `54-cyborgizacje/t77-chrom-u-medyka` (kupno w Kompendium → montaż u Wróbel z Testem,
+      półka, wyjęcie do Wyposażenia, terapia, odmowa z daleka, Medyk-gracz z „Operuję”); przepięcie
+      `t6a-handel-rozwoj` (6.3: prośba do Iskry), `t76-sylwetka` (odmowa przez prośbę), `t71-technik`.
+- [ ] Umowy (`postac`, `ekwipunek`), `POMYSLY.md`.
+
+## Kryteria ukończenia
+
+- [ ] Gracz nie wszczepi chromu inaczej niż u Medyka z Chirurgią, stojąc obok jego figury.
+- [ ] U Medyka działają: wszczep z półki (cena z operacją), montaż z plecaka (robocizna s. 375),
+      wyjęcie do Wyposażenia (robocizna), terapia — Testy z karty Medyka, pieniądze na jego kartę.
+- [ ] Medyk-gracz: pacjent otwiera okno przy jego figurze, Medyk zatwierdza „Operuję”.
+- [ ] MG ustawia półkę chromu w asortymencie („Cyborgizacje”), Doktor Wróbel ją ma w scenie.
+- [ ] Gracz kupuje chrom w Kompendium do Wyposażenia; MG montuje jak dotąd.
+- [ ] Testy `shared` i serwera, E2E zielone; oględziny w Firefoksie w notatce sesji.
