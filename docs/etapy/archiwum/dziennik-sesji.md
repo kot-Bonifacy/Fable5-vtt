@@ -1,5 +1,27 @@
 # Dziennik sesji — archiwum
 
+### Sesja 03.12 (trzecia) — etap 76d: E2E sylwetki i domknięcie etapu 76
+
+**Etap 76 ✅ (bez migracji; niewdrożony).** Odstępstwa przy 76d w `etap-76-cyborgizacje-sylwetka.md`.
+
+- **E2E `packages/e2e/specs/54-cyborgizacje/t76-sylwetka.spec.ts`** (`@szybkie`, start `po-T6`, MG
+  w Chromium, Marek i Ola w Firefoksie; 7/7 w 49 s): Cyberręka z „+” pustego okna (`bodySlot:
+  armRight`, 4 kratki), Pazury i Techskaner (2 kratki) z „+”, ikony `cw-*`, opis w panelu = wpis
+  Kompendium, Marek stawia Cyberoko z „Bez miejsca” w prawym oku, Pazury tylko w rękach, odmowa
+  `NO_SLOTS_HERE` przed prośbą do Medyka, „Usuń wszczep”; Ola: czip bez Gniazda → `NO_CHIP_SOCKET`,
+  MG Gniazdo z „+” rzędu czipów, czip do kratki; wąska karta bez rysunku.
+- **Klient:** hak E2E dostał magazyn `compendium`; odmowa gniazd z „+” nazywa miejsce
+  (`cyberwareErrorText` / `surgeryErrorText` z `bodySlot`), umowa na górze `karta`.
+- **Fixtura `openSheet`** dopasowuje imię po pierwszym węźle tekstu wiersza — znaczek
+  cyberpsychozy za imieniem psuł `getByText` (pułapka na górze `testy`).
+- **Stare specyfikacje** nie klikały tabeli (przepinać nie było czego); przebiegnięte po zmianie
+  fixtury: `t71-technik`, `t8c-zdolnosci`, `t75-noktowizja`, `t8a-ekrany`, `99-pancerz` — 50/50 zielonych.
+- `POMYSLY.md`: wpis 03.12 (stelaże jako nowe okna, para przy montażu, chrom poza kartą,
+  przeciąganie, „tylko u handlarzy” a montaż).
+- Testy: `shared` 3473, serwer 2003, klient 557 — zielone; `tsc` klienta i E2E czyste.
+- **Następne:** 77a (chrom u Medyka — plan i decyzje MG z 03.12 w `etap-77-chrom-u-medyka.md`),
+  wdrożenie etapów 66h–76 (z `cyberware-icons.json` na VPS) albo 66h3 / 73.
+
 ### Sesja 03.12 (druga) — etap 76c: karta „Cyborgizacje” z oknami, panelem szczegółów i „+”
 
 **Zrobione (bez migracji; niewdrożone).** Trzeci podetap przebudowy (`etap-76-cyborgizacje-sylwetka.md`,

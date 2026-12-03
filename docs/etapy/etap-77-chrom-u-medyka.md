@@ -138,9 +138,31 @@ z Chirurgią (specjalność Zdolności „Medycyna”).
 
 ### 77b — Asortyment „Cyborgizacje” i półka chromu Medyka-NPC-a
 
-- [ ] Kategoria `cyberware` w `CPRED_ASSORTMENT_CATEGORIES` (edytor asortymentu MG), półka
+- [x] Kategoria `cyberware` w `CPRED_ASSORTMENT_CATEGORIES` (edytor asortymentu MG), półka
       w oknie Medyka, nie w „Wymianie”.
-- [ ] Kompendium gracza: „Kup do Wyposażenia” zamiast „Zainstaluj” (tryb „tylko u handlarzy”).
+- [x] Kompendium gracza: „Kup do Wyposażenia” zamiast „Zainstaluj” (tryb „tylko u handlarzy”).
+
+**Decyzje MG i odstępstwa przy 77b (03.12):**
+
+- **Karta wpisu u gracza (MG 03.12):** „Kup do Wyposażenia — X ed” i jedna linijka pod nią
+  „Wszczepia Medyk z Chirurgią — podejdź do jego figury.”; wybór chirurga, „Zainstaluj”
+  i „Znaleziony — montaż” zniknęły. Czip „Bez operacji” linijki nie ma, a gdy leży w Wyposażeniu
+  wybranej postaci — dostaje „Włóż z Wyposażenia” (bez opłaty i Testu, decyzja 11). W trybie
+  „tylko u handlarzy” przy chromie stoi „Kupisz u Medyka” (Wymiana chromu nie sprzedaje).
+- **MG też ma płatne „Kup do Wyposażenia”** (MG 03.12), obok „Zainstaluj”, „Znaleziony —
+  montaż”, darmowego „Do Wyposażenia” i „Dodaj za darmo” — jak przy każdym towarze.
+- **Edytor asortymentu (MG 03.12):** pusta opcja „Cyborgizacje” pisze „nie wszczepia” (nie „jak
+  pozostałe”), a opis pod siatką mówi, że półkę wystawia okno „🦾 Cyborgizacje…” Medyka
+  z Chirurgią i że skup chromu bez osobnego poziomu idzie poziomem pozostałych.
+- **Serwer:** `economy:buy` przyjmuje wszczep — wiersz Wyposażenia z nowej `cpredCatalogBoughtRow`
+  (`shopping.ts`), z której korzysta też Wytwarzanie (`cpredFabricatedRow`). `purchasedSheetRow`
+  dalej chromu nie zna (Wymiana, kreator, wzorce). Test `economy.test.ts` „kupiony wszczep ląduje
+  w Wyposażeniu” zastąpił „cyborgizacji nie kupuje się tą drogą”.
+- **Półka Medyka i „Wymiana”** — zrobione już w 77a (`cpredAssortmentCyberware`), tu tylko
+  obejrzany edytor.
+- **Oględziny:** tymczasowy spec na instancji E2E (`po-T6`, nie w repo) — MG w Chromium (edytor
+  asortymentu Pasera, karta Cyberoka), Marek w **Firefoksie** (Cyberoko: zakup do Wyposażenia
+  i linijka; Czip pamięci: zakup, „Włóż z Wyposażenia”, odmowa bez Gniazda czipów na czacie).
 
 ### 77c — Klient: okno „🦾 Cyborgizacje…” przy figurze Medyka, „+” u gracza
 
@@ -165,5 +187,5 @@ z Chirurgią (specjalność Zdolności „Medycyna”).
       wyjęcie do Wyposażenia (robocizna), terapia — Testy z karty Medyka, pieniądze na jego kartę.
 - [ ] Medyk-gracz: pacjent otwiera okno przy jego figurze, Medyk zatwierdza „Operuję”.
 - [ ] MG ustawia półkę chromu w asortymencie („Cyborgizacje”), Doktor Wróbel ją ma w scenie.
-- [ ] Gracz kupuje chrom w Kompendium do Wyposażenia; MG montuje jak dotąd.
+- [x] Gracz kupuje chrom w Kompendium do Wyposażenia; MG montuje jak dotąd.
 - [ ] Testy `shared` i serwera, E2E zielone; oględziny w Firefoksie w notatce sesji.
