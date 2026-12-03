@@ -36,6 +36,7 @@ import {
   cyberwareInstallRefusalMessage,
   cyberwareInstallationFrom,
   cyberwareNeedsSurgeon,
+  cyberwarePlayerPlugsIn,
   entryPrice,
   formatEddies,
   humanityMaxWith,
@@ -192,8 +193,8 @@ export const characterCyberwareEvent = defineEvent<
     // Etap 77 (decyzja MG z 03.12): gracz wszczepia, wyjmuje i leczy
     // Człowieczeństwo wyłącznie u Medyka z Chirurgią, stojąc obok jego figury
     // (`chrome:operate`, `realtime/chrome-clinic.ts`). To zdarzenie zostaje
-    // drogą MG: montaż z Kompendium, „Usuń wszczep”, terapia pod pulami.
-    if (user.role !== ROLE_GM) throw new RealtimeError('CHROME_AT_MEDTECH');
+    // drogą MG — i gracza z czipem „Bez operacji”, który wkłada się sam.
+    refusePlayerChrome(deps, user, data, payload);
 
     // 21.10.2026: montaż i wyjęcie to zabieg na stole, nie Akcja w starciu.
     if (payload?.action === 'install' || payload?.action === 'remove') {
@@ -204,7 +205,15 @@ export const characterCyberwareEvent = defineEvent<
       case 'install':
         return installCyberware(deps, campaign.id, user, character, data, payload, gesture);
       case 'remove':
-        return removeCyberware(deps, campaign.id, user, character, data, payload);
+        return removeCyberware(
+          deps,
+          campaign.id,
+          user,
+          character,
+          data,
+          payload,
+          user.role !== ROLE_GM,
+        );
       case 'therapy':
         return runTherapy(deps, campaign.id, user, character, data, payload, gesture);
       default:
@@ -212,6 +221,33 @@ export const characterCyberwareEvent = defineEvent<
     }
   },
 });
+
+/**
+ * Co gracz robi tym zdarzeniem sam (zmiana decyzji MG z 03.12, etap 77a):
+ * wkłada czip „Bez operacji” **z Wyposażenia** (kupuje się go do plecaka jak
+ * każdy chrom — decyzja 3) i wyjmuje go z powrotem do Wyposażenia. Reszta —
+ * montaż z PT, wyjęcie wszczepu, terapia — u Medyka (`CHROME_AT_MEDTECH`).
+ */
+function refusePlayerChrome(
+  deps: RealtimeDeps,
+  user: SessionUser,
+  data: CpredCharacterData,
+  payload: CharacterCyberwarePayload | undefined,
+): void {
+  if (user.role === ROLE_GM) return;
+  if (payload?.action === 'install') {
+    const entry = requireCyberwareEntry(deps, payload.entryId);
+    if (!cyberwarePlayerPlugsIn(entry)) throw new RealtimeError('CHROME_AT_MEDTECH');
+    if (payload.payment !== 'installOnly') throw new RealtimeError('CHIP_FROM_GEAR');
+    return;
+  }
+  if (payload?.action === 'remove') {
+    const row = data.cyberware.find((entry) => entry.id === payload.rowId);
+    // Brak wiersza rozstrzyga wyjęcie (`ROW_NOT_FOUND`), jak u MG.
+    if (!row || cyberwarePlayerPlugsIn(row)) return;
+  }
+  throw new RealtimeError('CHROME_AT_MEDTECH');
+}
 
 /**
  * The bill for fitting a piece of chrome (stage 23b).
@@ -610,9 +646,11 @@ async function removeCyberware(
   character: Character,
   data: CpredCharacterData,
   payload: CharacterCyberwarePayload,
+  /** Gracz wyjmuje czip do Wyposażenia; „Usuń wszczep” MG wiersz kasuje. */
+  toGear: boolean,
 ): Promise<{ messageId: number }> {
   return performRemoval(deps, campaignId, user, character, data, payload.rowId, {
-    toGear: false,
+    toGear,
     bill: null,
   });
 }

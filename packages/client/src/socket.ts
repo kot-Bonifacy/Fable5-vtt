@@ -5219,9 +5219,11 @@ function cyberwareErrorText(code: string | undefined, bodySlot?: CyberwareBodySl
       return 'Nie możesz zmieniać tej karty.';
     // Etap 77: gracz wszczepia, wyjmuje i leczy chrom tylko u Medyka.
     case 'CHROME_AT_MEDTECH':
-      return 'Chrom wszczepia, wyjmuje i leczy Medyk z Chirurgią — stań przy jego figurze i otwórz „🦾 Cyborgizacje…”.';
+      return 'Chrom wszczepia, wyjmuje i leczy Medyk z Chirurgią — stań przy jego figurze i otwórz „🦾 Cyborgizacje…”. Sam wkładasz tylko czip „Bez operacji”.';
     case 'NO_MEDTECH_SKILL':
       return 'Ten Medyk nie ma Technologii Medycznej — terapii nie poprowadzi.';
+    case 'CHIP_FROM_GEAR':
+      return 'Czip kup najpierw do Wyposażenia — potem włożysz go sam, bez Medyka.';
     // 04.09.2026: trzy odmowy z s. 111 i dwie z s. 226 — do tej pory
     // arytmetyka gniazd była wyłącznie chipem na karcie. Etap 76a dołożył
     // montaż w konkretne miejsce na ciele i czipy.

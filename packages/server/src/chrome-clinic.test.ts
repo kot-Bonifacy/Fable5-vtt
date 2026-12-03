@@ -348,10 +348,10 @@ describe('chrom u Medyka (77a)', () => {
     expect(flag(kowalTokenId)).toBe(false);
   });
 
-  it('gracz nie wszczepia, nie wyjmuje i nie leczy się sam — tylko u Medyka', async () => {
+  it('gracz nie wszczepia i nie leczy się sam — tylko u Medyka (czipy: cyberware.test.ts)', async () => {
     for (const payload of [
       { action: 'install', entryId: EYE, bodySlot: 'eyeRight' },
-      { action: 'remove', rowId: 'x' },
+      { action: 'install', entryId: EYE, bodySlot: 'eyeRight', payment: 'installOnly' },
       { action: 'therapy', therapy: 'ordinary' },
     ]) {
       expect(

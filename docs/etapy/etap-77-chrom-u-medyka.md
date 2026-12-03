@@ -53,8 +53,12 @@ z Chirurgią (specjalność Zdolności „Medycyna”).
 
 ## Decyzje MG (03.12, sesja 77a)
 
-11. **Czipy i „Bez operacji” też tylko u Medyka** — jedna droga; bez Testu i bez robocizny (0 ed),
-    Galeria z Testem PT 13. Wyjątek s. 226 zostaje: Medyk sam sobie wszczepi wyłącznie chrom z galerii.
+11. **Czip „Bez operacji” gracz wkłada i wyjmuje sam, bez Medyka** (MG 03.12, zmiana decyzji
+    z początku sesji 77a): `character:cyberware` przepuszcza gracza przy wpisie `install: 'none'`
+    (`cyberwarePlayerPlugsIn`) — montaż **z Wyposażenia** (`installOnly`, 0 ed; „Zainstaluj” za cenę
+    → `CHIP_FROM_GEAR`, bo chrom kupuje się do plecaka — decyzja 3), wyjęcie do Wyposażenia. U Medyka
+    czip też da się włożyć (0 ed, bez Testu). Galeria zostaje u Medyka z Testem PT 13; wyjątek s. 226:
+    Medyk sam sobie wszczepi chrom z galerii.
 12. **Półka: katalog × mnożnik sklepu** (`priceMul`), jak każda półka handlarza.
 13. **Terapia tylko u Medyka z Technologią Medyczną ≥ 1** — bez niej pozycja wyszarzona
     (`NO_MEDTECH_SKILL`), a nie Test z poziomem 0.

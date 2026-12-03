@@ -901,8 +901,40 @@ describe('etap 76a: montaż w miejsce na ciele, czipy i Uchwyt', () => {
 
   it('po Gnieździe czip wchodzi; Gniazdo i Uchwyt zajmują gniazda Sprzęgu', async () => {
     expect((await install(gm, 'cyberware.gniazdo-czipow-przykladowe')).ok).toBe(true);
-    // Czip „Bez operacji” wchodzi bez Testu.
-    expect((await install(gm, 'cyberware.czip-przykladowy')).ok).toBe(true);
+    // Czip „Bez operacji” gracz wkłada sam, bez Medyka i bez Testu — ale
+    // z Wyposażenia (zmiana decyzji MG z 03.12, etap 77a).
+    const chip = 'cyberware.czip-przykladowy';
+    const plug = (payment?: string) =>
+      emitAck(vex, 'character:cyberware', {
+        characterId: id,
+        action: 'install',
+        entryId: chip,
+        ...(payment ? { payment } : {}),
+      });
+    expect(await plug()).toEqual({ ok: false, error: 'CHIP_FROM_GEAR' });
+    expect(await plug('installOnly')).toEqual({ ok: false, error: 'CYBERWARE_NOT_IN_GEAR' });
+    const gearAck = await emitAck(gm, 'character:update', {
+      characterId: id,
+      patch: {
+        data: { gear: [{ id: 'chip1', name: 'Czip', notes: '', compendiumId: chip, qty: 1 }] },
+      },
+    });
+    expect(gearAck.ok).toBe(true);
+    const before = (await sheetOf(gm, id)).eddies;
+    expect((await plug('installOnly')).ok).toBe(true);
+    const plugged = await sheetOf(gm, id);
+    expect(plugged.gear.some((row) => row.compendiumId === chip)).toBe(false);
+    expect(plugged.eddies).toBe(before);
+    // Wszczepu z PT gracz z plecaka sam nie wstawi — to robota Medyka.
+    expect(
+      await emitAck(vex, 'character:cyberware', {
+        characterId: id,
+        action: 'install',
+        entryId: 'cyberware.ostrza-przykladowe',
+        payment: 'installOnly',
+        bodySlot: 'armRight',
+      }),
+    ).toEqual({ ok: false, error: 'CHROME_AT_MEDTECH' });
     expect((await install(gm, 'cyberware.uchwyt-przykladowy', 'neural')).ok).toBe(true);
     const sheet = await sheetOf(gm, id);
     const byEntry = (entryId: string) =>
@@ -913,6 +945,37 @@ describe('etap 76a: montaż w miejsce na ciele, czipy i Uchwyt', () => {
       slotFamily: 'neuralware',
       bodySlot: 'neural',
     });
+  });
+
+  it('gracz wyjmuje czip sam do Wyposażenia, ale wszczepu z PT — nie', async () => {
+    const sheet = await sheetOf(gm, id);
+    const chipRow = sheet.cyberware.find(
+      (row) => row.compendiumId === 'cyberware.czip-przykladowy',
+    )!;
+    const link = sheet.cyberware.find(
+      (row) => row.compendiumId === 'cyberware.sprzeg-neuralny-przykladowy',
+    )!;
+    expect(
+      await emitAck(vex, 'character:cyberware', {
+        characterId: id,
+        action: 'remove',
+        rowId: link.id,
+      }),
+    ).toEqual({ ok: false, error: 'CHROME_AT_MEDTECH' });
+    expect(
+      (
+        await emitAck(vex, 'character:cyberware', {
+          characterId: id,
+          action: 'remove',
+          rowId: chipRow.id,
+        })
+      ).ok,
+    ).toBe(true);
+    const after = await sheetOf(gm, id);
+    expect(after.cyberware.some((row) => row.id === chipRow.id)).toBe(false);
+    expect(
+      after.gear.filter((row) => row.compendiumId === 'cyberware.czip-przykladowy'),
+    ).toHaveLength(1);
   });
 
   it('gracz nie przestawi ostrza do nogi łatą karty', async () => {

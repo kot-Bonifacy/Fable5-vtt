@@ -32,13 +32,13 @@ Pełna tabela z nazwami i datami: `archiwum/tabela-etapow.md`.
 **Chrom u Medyka (etap 77, zlecenie MG z 03.12) — 77a zrobione 03.12 (`shared` + serwer, bez
 migracji), niewdrożone; następny 77b (półka w edytorze asortymentu, „Kup do Wyposażenia”).**
 Gracz nie wszczepia, nie wyjmuje i nie leczy chromu przez `character:cyberware` (`CHROME_AT_MEDTECH`;
-MG bez zmian) — tylko u Medyka z Chirurgią przy figurze: `chrome:offer` / `chrome:operate`
+MG bez zmian; wyjątek: czip „Bez operacji” gracz wkłada sam z Wyposażenia i wyjmuje do niego) — tylko u Medyka z Chirurgią przy figurze: `chrome:offer` / `chrome:operate`
 (`realtime/chrome-clinic.ts`, `shared/systems/cpred/chromeclinic.ts`, umowa na górze `postac`):
 półka sklepu Medyka-NPC-a (kategoria asortymentu `cyberware`, katalog × `priceMul`), plecak
 i wyjęcie za robociznę s. 375, terapia z Testem Technologii Medycznej; Testy z karty Medyka,
 pieniądze na jego kartę. Medyk gracza zatwierdza zamówienie kartą `surgery` („Operuję”). Negocjacji
-#41 nie ma. **Okna „🦾 Cyborgizacje…” jeszcze nie ma (77c)** — do tego czasu gracz w ogóle nie
-wszczepi chromu z UI. **E2E `t6a-handel-rozwoj` (6.3) i `t76-sylwetka` są czerwone do 77d.**
+#41 nie ma. **Okna „🦾 Cyborgizacje…” jeszcze nie ma (77c)** — do tego czasu gracz wszczepi z UI
+tylko czip z Wyposażenia („Znaleziony — montaż” w Kompendium). **E2E `t6a-handel-rozwoj` (6.3) i `t76-sylwetka` są czerwone do 77d.**
 
 **Przebudowa pościgu (etap 72, zlecenie MG z 15.11) — wszystkie podetapy zrobione (72a–72g2,
 19–21.11); czeka na wdrożenie i stół MG** (otwarte kryteria: balans „Reklamacji” i oględziny
@@ -166,7 +166,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (03.12, 77a: `shared` 3494, serwer 1997,
+- Liczby testów — w notatce ostatniej sesji niżej (03.12, 77a: `shared` 3495, serwer 1998,
   klient 557; serwer spadł, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
@@ -216,8 +216,10 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
 **Zrobione (bez migracji; niewdrożone).** Pierwszy podetap etapu 77 (`etap-77-chrom-u-medyka.md`,
 decyzje MG 11–13 i odstępstwa przy 77a). Umowy na górze `postac` i `ekwipunek`.
 
-- **Decyzje MG 03.12 (pytania na starcie):** czipy i „Bez operacji” też tylko u Medyka (0 ed, bez
-  Testu); półka = katalog × mnożnik sklepu; terapia tylko u Medyka z Technologią Medyczną ≥ 1.
+- **Decyzje MG 03.12 (pytania na starcie):** półka = katalog × mnożnik sklepu; terapia tylko
+  u Medyka z Technologią Medyczną ≥ 1; czipy „Bez operacji” najpierw też u Medyka, **po commicie MG
+  zmienił zdanie**: czip gracz wkłada sam z Wyposażenia i wyjmuje do niego (`cyberwarePlayerPlugsIn`,
+  odmowa `CHIP_FROM_GEAR` przy zakupie „na raz”); galeria dalej u Medyka.
 - **`shared`:** `chromeclinic.ts` — `cpredSurgeonOffers`, `cpredSurgeonTreatsHumanity`,
   `cyberwareRemovalBlock` (najpierw opcje: pudełko, gniazda rodziny, czipy), `cpredChromeOffer`
   (półka / plecak / wyjęcie / terapia z pudełkami i powodem wyszarzenia), `cpredChromeBill`,
@@ -231,8 +233,8 @@ decyzje MG 11–13 i odstępstwa przy 77a). Umowy na górze `postac` i `ekwipune
   `chromeErrorText`, karta czatu `SurgeryRequest.tsx` bez wyceny (nieoglądana — zamówienia nie da
   się jeszcze złożyć z UI), Kompendium bez „Medyków innych graczy · poproś”.
 - **Testy:** nowe `chromeclinic.test.ts` (21) i `chrome-clinic.test.ts` (11); `surgery.test.ts`
-  usunięty; `cyberware.test.ts` i macierz izolacji przepięte. `shared` 3494, serwer 1997, klient 557
-  — zielone; `tsc` trzech pakietów i build klienta i serwera czyste. E2E nieruszane (czerwone
+  usunięty; `cyberware.test.ts` i macierz izolacji przepięte. `shared` 3495, serwer 1998, klient 557
+  — zielone (w drugim pełnym przebiegu migotał `net-drone.test.ts`, osobno 3 × zielony — zaległość); `tsc` trzech pakietów i build klienta i serwera czyste. E2E nieruszane (czerwone
   `t6a-handel-rozwoj` 6.3 i `t76-sylwetka` — do 77d). Oględzin w przeglądarce nie było (bez UI).
 - **Następne:** 77b (edytor asortymentu „Cyborgizacje”, „Kup do Wyposażenia” w Kompendium gracza),
   potem 77c (okno „🦾 Cyborgizacje…”, „+” u gracza, oględziny w Firefoksie), 77d (Wróbel, E2E).

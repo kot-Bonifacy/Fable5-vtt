@@ -13,6 +13,7 @@ import {
   cpredChromeOffer,
   cpredSurgeonOffers,
   cpredSurgeonTreatsHumanity,
+  cyberwarePlayerPlugsIn,
   cyberwareRemovalBlock,
   type CpredChromeShelfEntry,
 } from './chromeclinic.js';
@@ -133,6 +134,16 @@ describe('kto jest Medykiem-chirurgiem', () => {
   it('terapię prowadzi tylko Medyk z Technologią Medyczną', () => {
     expect(cpredSurgeonTreatsHumanity(surgeon(), registry)).toBe(true);
     expect(cpredSurgeonTreatsHumanity(surgeon({ medicine: { surgery: 4 } }), registry)).toBe(false);
+  });
+});
+
+describe('czip „Bez operacji” gracz wkłada sam', () => {
+  it('„Bez operacji” i stary wiersz czipu — tak; galeria i reszta — u Medyka', () => {
+    expect(cyberwarePlayerPlugsIn(chip)).toBe(true);
+    expect(cyberwarePlayerPlugsIn({ chip: true })).toBe(true);
+    expect(cyberwarePlayerPlugsIn(biomonitor)).toBe(false);
+    expect(cyberwarePlayerPlugsIn(claws)).toBe(false);
+    expect(cyberwarePlayerPlugsIn({})).toBe(false);
   });
 });
 

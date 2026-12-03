@@ -69,6 +69,19 @@ export function cpredSurgeonOffers(
   return cpredMedicineSkillLevel(data, registry, 'medicine.surgery') >= 1;
 }
 
+/**
+ * Czy gracz montuje i wyjmuje ten wszczep sam, bez Medyka (zmiana decyzji MG
+ * z 03.12): wpis albo wiersz „Bez operacji” — czip wkłada się w Gniazdo jak
+ * kartę, nie ma PT ani czego oblać. Wiersz sprzed etapu 23a bez miejsca
+ * montażu, ale z `chip` — też. Galeria (s. 226) zostaje u Medyka.
+ */
+export function cyberwarePlayerPlugsIn(item: {
+  install?: CyberwareInstall;
+  chip?: boolean;
+}): boolean {
+  return item.install === 'none' || (item.install === undefined && item.chip === true);
+}
+
 /** Czy ten Medyk prowadzi terapię Człowieczeństwa — Technologia Medyczna ≥ 1 (decyzja MG 03.12). */
 export function cpredSurgeonTreatsHumanity(
   data: CpredCharacterData,

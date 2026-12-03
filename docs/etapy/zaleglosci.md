@@ -6,6 +6,12 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**03.12.2026 — `net-drone.test.ts` migocze na Kontroli (wyszło przy 77a).**
+W pełnym przebiegu serwera 7 testów `przejęty dron i oczy urządzeń (etap 70c)` padło na
+`netrun:ability failed: NET_HACK_FAILED`; osobno 3 × 10/10. Ta sama przyczyna co w pułapce z 14.11
+(`net-scene.test.ts`, sekcja `testy`): naturalna 1 na k10 przegrywa Kontrolę mimo niskiego PT.
+Naprawa jak tam — rzut Kontroli ze skryptu (`VTT_DICE_SCRIPT`, `scriptDice([9])`).
+
 **03.12.2026 — wdrożenie: `cyberware-icons.json` na VPS (etap 76b).**
 `data/private/cpred/cyberware-icons.json` (przydział 96 wpisów do grup ikon `cw-*`) jest poza gitem.
 Przy wdrożeniu skopiować na VPS do `/opt/docker-apps/vtt-data/private/cpred/` (obok `weapon-icons.json`) i
