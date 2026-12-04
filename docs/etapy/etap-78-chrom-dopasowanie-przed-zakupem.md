@@ -31,6 +31,12 @@ czy chrom pasuje do jego postaci, a zakup w złej kolejności ma wymagać świad
 4. **Już kupiony Cyberdek zostaje w plecaku.** Gracz dokupi Cyberrękę (np. z półki Doktor Wróbel)
    i wszczepi dek z plecaka. Bez zwrotów i bez naprawy danych.
 
+5. **(78a, pytania na starcie)** „Kup mimo to” wymaga **wyłącznie brak podstawy**. Brak wolnych gniazd,
+   limit 7, brak wolnego Gniazda czipów i zajęte miejsce na podstawę (trzecia cyberręka) to
+   ostrzeżenie bez drugiego kliknięcia, tak jak brak pary.
+6. **(78a)** Z Wyposażenia liczą się **tylko podstawy i Gniazda czipów**. Opcje z plecaka nie zajmują
+   gniazd w werdykcie (Tarcza przy Cyberręce i Cyberdeku w plecaku pokaże „pasuje”).
+
 ## Rozstrzygnięcia bez pytań (do słowa MG)
 
 - **Podstawa w Wyposażeniu się liczy.** Werdykt liczy tak, jakby wszczepy podstawowe z Wyposażenia
@@ -62,9 +68,24 @@ czy chrom pasuje do jego postaci, a zakup w złej kolejności ma wymagać świad
 
 ### 78a — `shared`: werdykt dopasowania i czytelne „Wymaga”
 
-- [ ] `cpredChromeFit` z podstawami z Wyposażenia i wpisem podstawy do odsyłacza; testy (każda
+- [x] `cpredChromeFit` z podstawami z Wyposażenia i wpisem podstawy do odsyłacza; testy (każda
       rodzina, para, czip, Gniazdo czipów, podstawa w plecaku, limit 7).
-- [ ] Opis wymagań z pól wpisu (`cpredChromeRequirementText`) i dopiski Cyberdeka; testy.
+- [x] Opis wymagań z pól wpisu (`cpredChromeRequirementText`) i dopiski Cyberdeka; testy.
+
+**78a ✅ 04.12** (`systems/cpred/chromefit.ts`, 33 testy w `chromefit.test.ts`). Odstępstwa od planu:
+
+- Sygnatura w dwóch krokach: `cpredChromeFitBody(wszczepy, wyposażenie, katalog)` liczy ciało raz
+  na postać (lista Kompendium pyta o ~96 wpisów), `cpredChromeFit(body, wpis)` — werdykt wpisu.
+- Werdykt ma pola `ok` (znaczek ✓: `fits`, `fitsAfterGear`), `confirm` (tylko `missingFoundation`),
+  gotowe zdanie `message`, `viaGear` (nazwy z plecaka) i `links` (może być kilka: pokrycie kończyny
+  odsyła do Cyberręki i Cybernogi, czip bez Sprzęgu — do Sprzęgu i Gniazda czipów).
+- Doszedł werdykt `placeTaken` (podstawa, gdy jej miejsca są zajęte: drugi Sprzęg, trzecia ręka) —
+  ta sama odmowa, którą da Medyk. Bez potwierdzenia (decyzja 5).
+- `null` (bez werdyktu i bez znaczka) dla Borgizacji: jej wymagań (BC, przeszczep splotu) VTT nie
+  liczy, więc „pasuje” byłoby obietnicą bez pokrycia. „Wymaga” zostaje tam przy surowym tekście.
+- Para domknięta okiem z plecaka daje `fitsAfterGear` z tym okiem w `viaGear`.
+- Sprawdzone na prawdziwym katalogu (96 wpisów): w pustym ciele 29 pasuje, 62 bez podstawy, 5 bez
+  werdyktu (Borgizacje); z Cyberręką w plecaku opcje ręki i pokrycia → `fitsAfterGear`.
 
 ### 78b — Kompendium: werdykt, „Kup mimo to”, znaczek na liście
 

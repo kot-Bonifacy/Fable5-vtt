@@ -1,5 +1,28 @@
 # Dziennik sesji — archiwum
 
+### Sesja 04.12 — etap 77c: okno „🦾 Cyborgizacje…” przy figurze Medyka
+
+**Zrobione (bez migracji; niewdrożone).** Trzeci podetap etapu 77 (`etap-77-chrom-u-medyka.md`,
+decyzje MG i odstępstwa przy 77c). Umowa na górze `postac`.
+
+- **Decyzje MG 04.12 (pytania na starcie):** zakładki usług z licznikami i pasek zamówienia;
+  półka z szukaniem i rodziną (z „+” — zawężona do miejsca); niedostępne wyszarzone na końcu
+  z powodem; w panelu szczegółów gracza „Wyjmij u Medyka…” tylko przy Medyku obok.
+- **Klient:** `ChromeClinicWindow.tsx` + `chromeClinicStore` (klucz okna `chromeclinic`), pozycja
+  „🦾 Cyborgizacje…” w menu figury (gracz — także własny Medyk; MG), `chrome-reach.ts`
+  (`surgeonNear`); „+” sylwetki gracza otwiera okno Medyka obok (czip — Kompendium), etykiety
+  „+” i pasek Kompendium mówią „wszczep u Medyka” / „kup w Kompendium” / „Pasuje do:”; panel
+  szczegółów gracza: „Wyjmij u Medyka…” albo „Wyjmij do Wyposażenia” (czip). `chromeOffer` bez
+  kolejki kości; spóźnione potwierdzenie zamówienia nie rusza nowo otwartego okna.
+- **Testy:** klient 560 (nowe `chrome-reach.test.ts`), `tsc` i eslint czyste; `shared` i serwer
+  bez zmian (3497 / 1999 z 77b). E2E nieruszane — czerwone `t6a-handel-rozwoj` 6.3
+  i `t76-sylwetka` (u Marka teraz także nowe napisy „+” i paska) do 77d.
+- **Oględziny:** tymczasowy spec na `po-T6` (usunięty, 6/6) — Kowal (Marek) w **Firefoksie**
+  przy Wróbel ze sklepem chromu: półka, wszczep z półki z Testem Wróbel, wyjęcie do Wyposażenia,
+  plecak, terapia, „+” oka; Iskra (Ola, Firefox) zatwierdza „Operuję”; MG w Chromium.
+- **Następne:** 77d (Wróbel ze sklepem i notatką we wzorcu, E2E `t77-chrom-u-medyka`, przepięcie
+  `t6a` 6.3, `t76`, `t71-technik`, umowy i `POMYSLY.md`).
+
 ### Sesja 03.12 (piąta) — etap 77b: chrom z Kompendium do Wyposażenia
 
 **Zrobione (bez migracji; niewdrożone).** Drugi podetap etapu 77 (`etap-77-chrom-u-medyka.md`,
