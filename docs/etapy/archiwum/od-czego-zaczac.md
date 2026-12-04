@@ -6,6 +6,23 @@ wyłącznie wtedy, gdy ktoś wraca do świeżo zamkniętego etapu. **To, co z ni
 w kodzie, mieszka w sekcjach obszarów `umowy-kodu.md` i `pulapki-dev.md`** — tu leży kontekst:
 po co to powstało, co było przed, czego świadomie nie zrobiono.
 
+## Etap 77 (wyprowadzone 04.12.2026 przy zamknięciu 77d)
+
+**Chrom u Medyka (etap 77, zlecenie MG z 03.12) — 77a, 77b (03.12) i 77c (04.12) zrobione
+(bez migracji), niewdrożone; następny 77d (Wróbel ze sklepem chromu we wzorcu, E2E).**
+Gracz nie wszczepia, nie wyjmuje i nie leczy chromu przez `character:cyberware` (`CHROME_AT_MEDTECH`;
+MG bez zmian; wyjątek: czip „Bez operacji” gracz wkłada sam z Wyposażenia i wyjmuje do niego) — tylko u Medyka z Chirurgią przy figurze: `chrome:offer` / `chrome:operate`
+(`realtime/chrome-clinic.ts`, `shared/systems/cpred/chromeclinic.ts`, umowa na górze `postac`):
+półka sklepu Medyka-NPC-a (kategoria asortymentu `cyberware`, katalog × `priceMul`), plecak
+i wyjęcie za robociznę s. 375, terapia z Testem Technologii Medycznej; Testy z karty Medyka,
+pieniądze na jego kartę. Medyk gracza zatwierdza zamówienie kartą `surgery` („Operuję”). Negocjacji
+#41 nie ma. **Gracz kupuje chrom w Kompendium „Kup do Wyposażenia”** (`economy:buy` →
+`cpredCatalogBoughtRow`, umowa na górze `ekwipunek`); „Zainstaluj” i wybór chirurga są już tylko
+u MG. **Okno „🦾 Cyborgizacje…”** (`ChromeClinicWindow.tsx`, umowa na górze `postac`) otwiera menu
+figury Medyka, „+” sylwetki gracza przy Medyku obok i „Wyjmij u Medyka…” w panelu szczegółów:
+zakładki Z półki / Z plecaka / Wyjęcie / Terapia, pasek zamówienia z miejscem na ciele i ceną.
+**E2E `t6a-handel-rozwoj` (6.3) i `t76-sylwetka` są czerwone do 77d.**
+
 ## Etap 76 (wyprowadzone 03.12.2026 przy zamknięciu 76d)
 
 **Zakładka „Cyborgizacje” (etap 76, zlecenie MG z 02.12) — 76a ✅ 02.12, 76b ✅ 03.12, 76c ✅ 03.12, niewdrożone.** Model

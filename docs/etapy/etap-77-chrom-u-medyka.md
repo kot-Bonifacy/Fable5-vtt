@@ -205,11 +205,40 @@ z Chirurgią (specjalność Zdolności „Medycyna”).
 
 ### 77d — Scena „Klinika weterynaryjna”, E2E i domknięcie
 
-- [ ] Wróbel: sklep z chromem i nowa notatka usług; wzorzec i paczka.
-- [ ] E2E `54-cyborgizacje/t77-chrom-u-medyka` (kupno w Kompendium → montaż u Wróbel z Testem,
+- [x] Wróbel: sklep z chromem i nowa notatka usług; wzorzec i paczka.
+- [x] E2E `54-cyborgizacje/t77-chrom-u-medyka` (kupno w Kompendium → montaż u Wróbel z Testem,
       półka, wyjęcie do Wyposażenia, terapia, odmowa z daleka, Medyk-gracz z „Operuję”); przepięcie
       `t6a-handel-rozwoj` (6.3: prośba do Iskry), `t76-sylwetka` (odmowa przez prośbę; u Marka etykiety „+” „kup w Kompendium” i pasek „Pasuje do:” od 77c), `t71-technik`.
-- [ ] Umowy (`postac`, `ekwipunek`), `POMYSLY.md`.
+- [x] Umowy (`postac`, `ekwipunek`), `POMYSLY.md`.
+
+**Decyzje MG i odstępstwa przy 77d (04.12):**
+
+- **Półka Wróbel (MG 04.12):** chrom **do poziomu 3** (asortyment `{ base: 0, categories:
+  { cyberware: 3 } }` — poziom 4, czyli borgware i Cyberwąż z nadpisania, na półkę nie wchodzi),
+  cena **100% katalogu**, sklep „Łapa i Chrom — chrom po godzinach” przy figurze (`access: reach`,
+  bez „między sesjami”). Innych towarów i skupu nie ma (pozostałe 0).
+- **Notatka „USŁUGI I CENY”:** obejście z „ripperdokiem MG” zastąpione opisem okna „🦾
+  Cyborgizacje…” (półka, plecak z robocizną Galeria 1000 / Klinika 5000 / Szpital 10 000 ed,
+  wyjęcie, terapia). **Odwyk od uzależnień zostaje u MG** (MG 04.12) — tydzień terapii z karty
+  postaci, Test rzuca MG za Doktor.
+- **Punkty kontrolne (MG 04.12):** T6a przebiegnięte od `po-T5` tylko jako sprawdzenie (6.2 `@llm`
+  pominięte bez bramy AI), a **`po-T6a` i `po-T6` zostały stare** (kopia odłożona i przywrócona).
+  `t76` i `t77` jadą na dotychczasowym `po-T6` (Cyberoko Kowala bez miejsca); odświeżenie łańcucha
+  — w `zaleglosci.md`.
+- **T6a 6.3 po nowemu:** `character:cyberware` gracza → `CHROME_AT_MEDTECH`; MG dopłaca Kowalowi
+  robociznę (5000 ed, `economy:adjust`), Marek kupuje Cyberoko w Kompendium, Kowal podchodzi od
+  baru do Iskry (8, 8), „🦾 Cyborgizacje…” → Z plecaka → prawe oko → „Poproś Medyka — 5 000 ed”,
+  Ola „Operuję”; potem Kowal wraca do baru (T6b zaczyna od marszu stamtąd).
+- **`t76` po nowemu:** „+” ostatniej kratki u Marka (Iskra obok) otwiera jej okno z miejscem —
+  Skaner medyczny z plecaka (kładzie MG) wyszarzony, serwer odmawia `NO_SLOTS_HERE` bez karty
+  prośby; gracz nie ma „Usuń wszczep”, tylko „Wyjmij u Medyka…”, kratkę zwalnia MG; czip Oli
+  kupiony do Wyposażenia, bez Gniazda — odmowa przy „Włóż z Wyposażenia”, z Gniazdem — wchodzi
+  bez opłaty. **`t71-technik` bez zmian** (montaż MG zielony).
+- **Wyścig w `t76` (złapany przy 77d):** łata miejsca Cyberoka od Marka wysłana, zanim jego karta
+  dostała `humanityLoss` Techskanera po animacji rzutu UC, kończyła się `ITEM_LOCKED` — test czeka
+  teraz, aż karta klienta zrówna się z bazą (pułapka na górze `testy`).
+- **Oględziny:** gracze E2E jeżdżą w **Firefoksie** (`t77`, `t76`), MG w Chromium; UI nie zmieniało
+  się od 77c, więc bez osobnego przebiegu oględzin.
 
 ## Kryteria ukończenia
 
@@ -217,6 +246,6 @@ z Chirurgią (specjalność Zdolności „Medycyna”).
 - [x] U Medyka działają: wszczep z półki (cena z operacją), montaż z plecaka (robocizna s. 375),
       wyjęcie do Wyposażenia (robocizna), terapia — Testy z karty Medyka, pieniądze na jego kartę.
 - [x] Medyk-gracz: pacjent otwiera okno przy jego figurze, Medyk zatwierdza „Operuję”.
-- [ ] MG ustawia półkę chromu w asortymencie („Cyborgizacje”), Doktor Wróbel ją ma w scenie.
+- [x] MG ustawia półkę chromu w asortymencie („Cyborgizacje”), Doktor Wróbel ją ma w scenie.
 - [x] Gracz kupuje chrom w Kompendium do Wyposażenia; MG montuje jak dotąd.
-- [ ] Testy `shared` i serwera, E2E zielone; oględziny w Firefoksie w notatce sesji.
+- [x] Testy `shared` i serwera, E2E zielone; oględziny w Firefoksie w notatce sesji.

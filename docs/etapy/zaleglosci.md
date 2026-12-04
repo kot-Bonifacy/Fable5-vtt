@@ -6,6 +6,14 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**04.12.2026 — punkty `po-T6a` i `po-T6` sprzed etapu 77 (decyzja MG z 77d).**
+T6a 6.3 idzie od 77d nową drogą (Cyberoko z Kompendium, montaż z plecaka u Iskry w prawe oko za
+robociznę 5000 ed) i przeszło od `po-T5` 13/13 (6.2 `@llm` pominięte bez bramy AI), ale punkty
+zostały stare: Kowal ma w nich Cyberoko **bez miejsca** z dawnej prośby #41. Przy odświeżaniu
+łańcucha (pełny T6a z bramą AI → T6b → `po-T6`) przepiąć `t76-sylwetka` krok „Cyberoko z paska
+„Bez miejsca”” — po nowym T6a pasek będzie pusty, a Cyberoko już w prawym oku; sprawdzić też
+testy na `po-T6`, które liczą ed albo Człowieczeństwo Kowala (robocizna 5000 ed, dopłata MG).
+
 **03.12.2026 — `net-drone.test.ts` migocze na Kontroli (wyszło przy 77a).**
 W pełnym przebiegu serwera 7 testów `przejęty dron i oczy urządzeń (etap 70c)` padło na
 `netrun:ability failed: NET_HACK_FAILED`; osobno 3 × 10/10. Ta sama przyczyna co w pułapce z 14.11

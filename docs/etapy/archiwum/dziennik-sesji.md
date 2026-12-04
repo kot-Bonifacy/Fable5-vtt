@@ -1,5 +1,30 @@
 # Dziennik sesji — archiwum
 
+### Sesja 03.12 (piąta) — etap 77b: chrom z Kompendium do Wyposażenia
+
+**Zrobione (bez migracji; niewdrożone).** Drugi podetap etapu 77 (`etap-77-chrom-u-medyka.md`,
+decyzje MG i odstępstwa przy 77b). Umowa na górze `ekwipunek`.
+
+- **Decyzje MG 03.12 (pytania na starcie):** u gracza „Kup do Wyposażenia — X ed” i linijka
+  „Wszczepia Medyk z Chirurgią — podejdź do jego figury.”, czip w plecaku — „Włóż z Wyposażenia”;
+  MG też ma płatne „Kup do Wyposażenia”; w edytorze asortymentu pusta opcja „Cyborgizacje” to
+  „nie wszczepia” + zdanie w opisie (skup bez zmian).
+- **`shared`:** `cpredCatalogBoughtRow` (`shopping.ts`) — wszczep jako wiersz Wyposażenia, reszta
+  = `purchasedSheetRow`; `cpredFabricatedRow` z niej korzysta.
+- **Serwer:** `economy:buy` przyjmuje chrom (do Wyposażenia, z targiem, poziomem sklepu i trybem
+  „tylko u handlarzy” jak każdy towar).
+- **Klient:** karta wpisu Kompendium (`CompendiumPanel.tsx`) — u gracza bez „Zainstaluj”, wyboru
+  chirurga i „Znaleziony — montaż”; „Kupisz u Medyka” w trybie „tylko u handlarzy”; notka zakupu
+  „Kupiono „X” do Wyposażenia”; `MerchantSection.tsx` — „nie wszczepia” i zdanie w opisie.
+- **Testy:** `shared` 3497, serwer 1999, klient 557 — zielone; `tsc` trzech pakietów czyste.
+  E2E nieruszane (czerwone `t6a-handel-rozwoj` 6.3 i `t76-sylwetka` — do 77d; t76 klika
+  „Zainstaluj” u gracza, także przy czipie Oli — przepiąć na „Włóż z Wyposażenia”).
+- **Oględziny:** tymczasowy spec E2E na `po-T6` (usunięty) — MG w Chromium, Marek w **Firefoksie**:
+  edytor asortymentu Pasera, Cyberoko (zakup do Wyposażenia), Czip pamięci (zakup, „Włóż
+  z Wyposażenia”, odmowa bez Gniazda czipów).
+- **Następne:** 77c (okno „🦾 Cyborgizacje…”, „+” u gracza, panel bez „Usuń wszczep” u gracza,
+  oględziny w Firefoksie), potem 77d (Wróbel, E2E).
+
 ### Sesja 03.12 (czwarta) — etap 77a: chrom u Medyka w `shared` i na serwerze
 
 **Zrobione (bez migracji; niewdrożone).** Pierwszy podetap etapu 77 (`etap-77-chrom-u-medyka.md`,

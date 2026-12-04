@@ -1,5 +1,10 @@
 # Pomysły poza zakresem etapów
 
+**04.12.2026 (etap 77d, chrom u Medyka) — do sprawdzenia przy stole.** **„Wymiana” z Doktor
+Wróbel** — jej sklep „Łapa i Chrom” ma tylko półkę chromu (pozostałe 0, plecak bez cen), więc
+lada w „Wymianie” wychodzi pewnie pusta; jeśli to myli graczy, okno „Wymiana” mogłoby odsyłać
+Medyka z samą półką chromu do „🦾 Cyborgizacje…”.
+
 **03.12.2026 (etap 77a, chrom u Medyka) — poza zakresem.** (1) **Czas operacji i terapii na zegarze
 świata** (tydzień terapii, doba w szpitalu) — z pliku etapu. (2) **Skup wyjętego chromu przez Medyka.**
 (3) **Negocjacja ceny z Medykiem gracza** (odeszła z decyzją 7). (4) **Czip wyjęty u Medyka traci
@@ -156,8 +161,10 @@ ma powiązania z atakiem.
 
 **02.11.2026 (asortyment handlarza) — czego półka z kompendium jeszcze nie umie.** (1) **Amunicja
 z kompendium** — pudełko wymaga kalibru (46c); półka mogłaby wystawiać granaty i rakiety dla
-kalibrów broni w zakresie. (2) **Ripperdok** — cyborgizacje nie są wierszem karty, więc nie
-stoją na półce; sklep z chromem potrzebowałby zakupu z montażem (Test montażu, 25.10).
+kalibrów broni w zakresie. (2) ~~**Ripperdok** — cyborgizacje nie są wierszem karty, więc nie
+stoją na półce; sklep z chromem potrzebowałby zakupu z montażem (Test montażu, 25.10).~~
+**ZROBIONE 03–04.12 (etap 77)** — kategoria „Cyborgizacje” w asortymencie, półkę wystawia okno
+„🦾 Cyborgizacje…” Medyka z Chirurgią (wszczep z operacją w cenie, Test z jego karty).
 (3) **Wyjątki po wpisie** — „ten jeden karabin tak, reszta wojskowych nie” jako lista
 dopisków/wykreśleń przy asortymencie. (4) **Asortyment z poziomu kampanii** — przełącznik
 „nie wyżej niż odblokowane w kampanii” dla sklepów, które mają rosnąć razem z drużyną.
@@ -284,9 +291,11 @@ w Kompendium. Dziś sekret idzie w uwagi wiersza, a nazwa wpisu jest neutralna. 
 `CompendiumEntry` (filtr w synchronizacji kompendium jak przy wycofanych wpisach) i szybkie „+ Rzecz
 fabularna” w karcie wpisu MG skróciłyby to do jednego kroku.
 
-**10.10.2026 (etap 48c) — wyjęty wszczep do Wyposażenia.** „Usuń” cyborgizację dziś ją kasuje.
+**10.10.2026 (etap 48c) — wyjęty wszczep do Wyposażenia.** ~~„Usuń” cyborgizację dziś ją kasuje.
 Gdyby wyjęty chrom wracał do Wyposażenia (jak dek i dodatek), dałoby się go sprzedać albo wszczepić
-komuś „Znaleziony — montaż” — a łup z ciała z chromem (s. 375) miałby źródło bez ręki MG.
+komuś „Znaleziony — montaż” — a łup z ciała z chromem (s. 375) miałby źródło bez ręki MG.~~
+**ZROBIONE 03.12 (etap 77a)** dla gracza: wyjęcie u Medyka za robociznę oddaje wiersz do
+Wyposażenia. „Usuń wszczep” MG dalej kasuje; łup chromu z ciała — nadal ręką MG.
 
 **10.10.2026 (etap 48c) — Ulepszanie Technika jako akcja.** Od 48c ⊕ (+1 OB) klika tylko MG.
 Zdarzenie z Testem/kosztem Technika (wskazany przedmiot, karta czatu) oddałoby to graczowi.
