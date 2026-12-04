@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { APIRequestContext } from '@playwright/test';
+import type { APIRequestContext, Locator, Page } from '@playwright/test';
 import type { Socket } from 'socket.io-client';
-import { expect, test } from './actors.ts';
+import { expect, test, type Actor } from './actors.ts';
 import { query, queryOne } from './db.ts';
 import { apiGm, apiPlayer, characterId, cookieHeader, invite } from './nocna-zmiana.ts';
 import { dataOf, gmSocket, userIdOf } from './role.ts';
+import { centreCamera, clickOnMap } from './scene.ts';
 import { DEAD_GATEWAY, rawSocket } from './security.ts';
 import { emitAck } from './socket.ts';
 import {
@@ -64,7 +65,7 @@ export const PRICE_SCALE = 10;
 export const LABOUR = { gallery: 1_000, clinic: 5_000, hospital: 10_000, none: 0 } as const;
 /** Zapas każdego „Chromiarza” — dość na całą partię z robocizną. */
 export const CHROME_WALLET = 2_000_000;
-/** Kość Testu montażu: Wróbel TECH 8 + Chirurgia 4 + 9 = 21, przechodzi i szpital (PT 17). */
+/** Kość Testu montażu: Wróbel TECH 8 + Chirurgia 8 (przydział 4 w Medycynie) + 9 = 25, przechodzi i szpital (PT 17). */
 const SURGERY_FACE = 9;
 
 type Install = keyof typeof LABOUR;
@@ -844,3 +845,118 @@ export const chromeSteps = (): number =>
   CHROME_BATCHES.reduce((sum, batch) => sum + batch.steps.length, 0);
 
 export { query };
+
+/* ------------------------------------------------------------------ *
+ * UI konfiguracji 79c (K..) — okno Medyka i karty rzutu
+ * ------------------------------------------------------------------ */
+
+/** Środek figury na „Klinice” — do kliknięć w mapę. */
+export function centreOfFigure(name: string): { x: number; y: number } {
+  const token = tokenOn(name);
+  return { x: token.x + G / 2, y: token.y + G / 2 };
+}
+
+/** Menu figury Medyka → „🦾 Cyborgizacje…” → okno tego Medyka. */
+export async function openClinic(actor: Actor, surgeon = DOCTOR): Promise<Locator> {
+  const page = actor.page;
+  await page.keyboard.press('Escape');
+  await centreCamera(page, centreOfFigure(surgeon));
+  await page.waitForTimeout(500);
+  await clickOnMap(page, centreOfFigure(surgeon), 'right');
+  await expect(page.locator('.context-menu')).toBeVisible();
+  await page
+    .locator('.context-menu')
+    .getByRole('button', { name: /Cyborgizacje…/ })
+    .click();
+  const window = page.getByRole('region', { name: `Cyborgizacje: ${surgeon}` });
+  await expect(window).toBeVisible();
+  return window;
+}
+
+export const clinicTab = (window: Locator, label: string): Locator =>
+  window.getByRole('tab', { name: new RegExp(`^${label}`) });
+export const clinicItem = (window: Locator, name: string): Locator =>
+  window.getByRole('option', { name: new RegExp(`^${name}`) });
+
+export async function closeClinic(page: Page): Promise<void> {
+  const close = page.getByRole('button', { name: 'Zamknij cyborgizacje' });
+  if (await close.isVisible().catch(() => false)) await close.click();
+}
+
+/** Kwota przycisków okna („5 000 ed”, twarda spacja jak `formatEddies`). */
+export const edLabel = (amount: number): string =>
+  `${String(amount).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ed`;
+
+/**
+ * „Z półki” → wpis → miejsce → „Kup i wszczep” w oknie Wróbel, kości ze skryptu
+ * (Test montażu, potem UC). Czeka na nowy wiersz wpisu na karcie.
+ */
+export async function shelfInstall(
+  actor: Actor,
+  card: string,
+  slug: string,
+  dice: number[],
+  slotLabel?: string,
+): Promise<ChromeRow> {
+  const entry = chromeEntry(slug);
+  const before = rowsOf(cardOf(card), slug).length;
+  const window = await openClinic(actor);
+  await clinicTab(window, 'Z półki').click();
+  await window.getByRole('searchbox', { name: 'Szukaj na półce' }).fill(entry.name);
+  await clinicItem(window, entry.name).first().click();
+  if (slotLabel) {
+    await window.getByRole('combobox', { name: 'Miejsce' }).selectOption({ label: slotLabel });
+  }
+  scriptDice(dice);
+  await window
+    .getByRole('button', { name: `Kup i wszczep — ${edLabel(entry.cost * PRICE_SCALE)}` })
+    .click();
+  await expect.poll(() => rowsOf(cardOf(card), slug).length, { timeout: 20_000 }).toBe(before + 1);
+  expect(pendingDice(), `${entry.name}: wszystkie kości zużyte`).toBe('');
+  await closeClinic(actor.page);
+  return rowsOf(cardOf(card), slug).at(-1)!;
+}
+
+export interface RollCard {
+  id: number;
+  text: string;
+  total?: number;
+  title?: string;
+  actor?: string;
+  breakdown?: { label: string; value: number; kind?: string }[];
+  outcome?: { success?: boolean; label?: string; detail?: string };
+}
+
+export const lastChatId = (): number =>
+  queryOne<{ id: number | null }>('SELECT max(id) AS id FROM ChatMessage')!.id ?? 0;
+
+/** Karty rzutu po `since` (payload karty czatu). */
+export function rollCardsAfter(since: number): RollCard[] {
+  return query<{ id: number; text: string; payload: string | null }>(
+    "SELECT id, text, payload FROM ChatMessage WHERE id > ? AND kind = 'roll' ORDER BY id",
+    since,
+  ).map((row) => {
+    let payload: Omit<RollCard, 'id' | 'text'> = {};
+    try {
+      payload = row.payload ? (JSON.parse(row.payload) as typeof payload) : {};
+    } catch {
+      // Karta bez JSON-u.
+    }
+    return { id: row.id, text: row.text, ...payload };
+  });
+}
+
+/** Pierwsza karta rzutu po `since`, której tytuł zaczyna się od `title`. */
+export async function rollCardAfter(since: number, title: string): Promise<RollCard> {
+  let found: RollCard | undefined;
+  await expect
+    .poll(
+      () => {
+        found = rollCardsAfter(since).find((card) => (card.title ?? card.text).startsWith(title));
+        return found !== undefined;
+      },
+      { message: `karta „${title}” po ${since}` },
+    )
+    .toBe(true);
+  return found!;
+}

@@ -1,5 +1,24 @@
 # Dziennik sesji — archiwum
 
+### Sesja 04.12 (szósta) — etap 79a: audyt chromu, macierz 96 wpisów
+
+**Zrobione (bez zmian mechaniki, bez migracji).** Pierwszy podetap etapu 79
+(`etap-79-chrom-weryfikacja.md`, odstępstwa przy 79a).
+
+- **`docs/etapy/chrom-macierz.md`:** 96 wierszy w dziewięciu tabelach rodzin (MOD, SYN, OPT, AUD,
+  WEW, ZEW, REK, NOG, BOR), 21 reguł przekrojowych (PRZ), rewizja 12 wpisów decyzji (dwa
+  „nie”: para cyberoczu jako notka, Edytor bólu „karta nie wie, co wyłączył EMP”), osiem
+  znalezisk. Najmocniejsi kandydaci (uż. 4–5 bez ✅): 8 cyberbroni (M9), Wysuwana tarcza,
+  Sandevistan, Radar/Sonar, Rolki, Pancerz podskórny i Splot skórny.
+- **Błędy #89–#93** w `testy-rejestr.md` (B2: Pancerz podskórny bez OB, EMP nie wyłącza chromu;
+  B3: ręka biologiczna, UC czipu, System nasłuchowy) — triaż MG na bramce, naprawa po niej.
+- **Testy:** nowy `chrome-matrix.test.ts` (14, stan dzisiejszy) — `shared` 3544, serwer 1999,
+  klient 560, zielone. Strażnik licencji ręcznie: porównanie 6-wyrazowych ciągów macierzy
+  z `cyberware.json` — zbiegają się tylko nazwy Umiejętności i liczby.
+- **`POMYSLY.md`:** lista braków chromu z DLC (24 wpisy z dwóch dodatków, bez oceny).
+- Bez oględzin w przeglądarce (sam audyt kodu i dokumentów).
+- **Następne:** 79b — `chrom-start` i pętla `t79-katalog`.
+
 ### Sesja 04.12 (piąta) — projekt etapu 79: weryfikacja chromu
 
 **Zrobione (sam projekt, bez kodu).** Zlecenie MG: projekt testów cyborgizacji — wiele zakupów

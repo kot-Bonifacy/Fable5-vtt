@@ -5,7 +5,7 @@ Człowieczeństwa), 41 (prośba do Medyka), 48c (wszczep w Wyposażeniu), 59 (ch
 liczby), 71 (Wytwarzanie i Ulepszanie Technika), 75 (noktowizja), 76 (sylwetka), 77 (chrom
 u Medyka), 78 (dopasowanie przed zakupem) — wszystkie ukończone.
 
-> **Projekt z 04.12.2026 (zlecenie MG).** Etap wielosesyjny wzorem etapu 71: audyt → stan
+> **Projekt z 04.12.2026 (zlecenie MG).** Stan: 79a ✅, 79b ✅, **79c1 ✅ (04.12) — czeka na bramkę MG**, 79c2 otwarte. Etap wielosesyjny wzorem etapu 71: audyt → stan
 > dzisiejszy w przeglądarce → **jedna bramka MG** → doróbki według mechanizmów → zamknięcie.
 > Zakres podetapów po bramce (79d…) jest **wstępny**, ostateczny ustala bramka po 79c.
 > Etap testowy w `testy.md`: **T79**.
@@ -233,18 +233,38 @@ pułapka 77d) — w pełnym folderze raz nie zdążył w 10 s.
 
 ### 79c — Konfiguracje w UI, rozegranie, lista bramki
 
-- [ ] Specyfikacje `54-cyborgizacje/t79-kNN-*.spec.ts` dla K01–K20 w wersji „stan dzisiejszy”
-      (gracz Firefox, MG Chromium, kości ze `scriptDice`, wynik z bazy); jeśli się nie zmieszczą
-      w sesji — **podział na 79c1 / 79c2** (zgłoszony MG)
-- [ ] **Pierwsze rozegranie** przez Playwright MCP: „Dzień w Klinice” — gracz w Firefoksie kupuje
-      i wszczepia zestaw (ręka z bronią, oko, czip, dopalacz), potem walka ze statystą z chromem
-      na „Poligonie bojowym”; MG w czystym Chromium. Ocena w trzech punktach jak w 71b: czy
-      gracz **znajdzie** skutek bez instrukcji, czy rozumie go z karty i czatu, ile kliknięć
-      kosztuje typowe użycie
-- [ ] Znaleziska do macierzy (błąd UI to też wiersz ⚠️)
-- [ ] **Lista bramki** na końcu `chrom-macierz.md`: propozycje pogrupowane według mechanizmu
-      M1–M16, każda z identyfikatorami wierszy, wyceną S/M/L, proponowanym podetapem i — gdzie
-      trzeba — pytaniem z wariantami
+**Podział na 79c1 / 79c2 (decyzja MG z 04.12, pytanie na starcie sesji):** „bramka najpierw” —
+79c1 to rozegranie, konfiguracje przekrojowe i lista bramki, żeby MG mógł przejść bramkę od razu;
+79c2 to reszta konfiguracji. **K05, K08, K11, K12, K14 i K17 nie powstają w wersji „stan
+dzisiejszy”** (druga decyzja MG z 04.12): dotyczą rzeczy, które bramka prawie na pewno zmieni,
+więc piszą się od razu w docelowym kształcie w podetapie doróbek swojego mechanizmu.
+
+#### 79c1 — Rozegranie, konfiguracje przekrojowe, lista bramki
+
+- [x] Specyfikacje K16 (cyberpsychoza), K18 (łup i wymiana), K19 (Technik) w wersji „stan
+      dzisiejszy” (gracz Firefox, MG Chromium, kości ze `scriptDice`, wynik z bazy)
+- [x] **Pierwsze rozegranie** przez Playwright MCP: „Dzień w Klinice” — gracz w Firefoksie kupuje
+      i wszczepia zestaw (ręka z bronią, oko, czip, dopalacz), potem walka ze statystą z chromem;
+      MG w czystym Chromium. Ocena w trzech punktach jak w 71b
+- [x] Znaleziska do macierzy (błąd UI to też wiersz ⚠️ albo pozycja listy bramki)
+- [x] **Lista bramki** na końcu `chrom-macierz.md`: propozycje pogrupowane według mechanizmu,
+      każda z identyfikatorami wierszy, wyceną S/M/L, proponowanym podetapem i — gdzie trzeba —
+      pytaniem z wariantami
+
+**79c1 ✅ 04.12.2026.** Trzy specyfikacje (`t79-k16-cyberpsychoza`, `t79-k18-lup-wymiana`,
+`t79-k19-technik`, 15 testów) zielone; pomocniki UI okna Medyka w `fixtures/chrom.ts`
+(`openClinic`, `shelfInstall`, `rollCardAfter`). Rozegranie w Firefoksie i Chromium — ocena
+w macierzy („Konfiguracje i rozegranie 79c1”). Nowe błędy **#94** (chrom statysty MG na publicznym
+czacie) i **#95** (Czip Umiejętności bez wybranej Umiejętności). Lista bramki: B1–B8, G1–G17,
+U1–U3, D1–D5. Odstępstwa: (1) walka rozegrania w „Klinice”, nie na „Poligonie bojowym” (ten jest
+w `dev.db`); (2) starcie rozegrania MG założył gniazdem — zmiana postawy na „Wroga” w „Załóż
+starcie” wciągnęła całą drużynę ze sceny (obserwacja w `zaleglosci.md`, nie chrom).
+
+#### 79c2 — Reszta konfiguracji (po bramce albo równolegle z doróbkami)
+
+- [ ] Specyfikacje `t79-kNN-*` dla **K01–K04, K06, K07, K09, K10, K13, K15, K20** w wersji
+      „stan dzisiejszy” (pomocniki z `fixtures/chrom.ts`); konfiguracja przestawiona bramką
+      (np. K07 po B4/B8) pisze się od razu w kształcie po decyzji
 
 **Bramka MG.** MG przechodzi listę (`AskUserQuestion` paczkami albo edycja pliku). Wynik
 w sekcji „Decyzje bramki” niżej; podetapy 79d… przepisane pod zatwierdzony zakres.

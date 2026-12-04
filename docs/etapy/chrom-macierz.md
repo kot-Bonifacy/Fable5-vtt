@@ -21,7 +21,8 @@ każda sesja · 4 częsta przewaga · 3 sytuacyjna · 2 wąska nisza · 1 fabuł
 `54-cyborgizacje/t79-katalog` (79b), `K..` = konfiguracja z pliku etapu, `t76` / `t77` = stałe E2E
 etapów 76–77. **Pętla `kat` zielona od 04.12 (79b):** każdy z 96 wpisów kupiony i wszczepiony
 u Wróbel (132 montaże, `fixtures/chrom.ts` — partie z numerami wierszy), wiersze ⚠️ ZEW-02,
-PRZ-04 i BOR-05 jako `test.fail` (#89, #91, #93).
+PRZ-04 i BOR-05 jako `test.fail` (#89, #91, #93). **Konfiguracje K16, K18, K19 i rozegranie
+w przeglądarce (79c1, 04.12)** — sekcja przed listą bramki.
 
 **Identyfikatory:** MOD Cybermoda · SYN Cybersynapsy · OPT Cyberoptyka · AUD Cyberaudio · WEW
 Cyborgizacje wewnętrzne · ZEW Cyborgizacje zewnętrzne · REK Cyberkończyny — ręce · NOG
@@ -270,6 +271,105 @@ uzasadnienie przestało być prawdą.
 | Odstępstwa 77–78: wyjęcie bez Testu, „Kup mimo to” tylko przy braku podstawy | PRZ-12, PRZ-02               | tak             | świeże (03–04.12)                                                                                             |
 | Broń, sprzęt i chrom bez stanu uszkodzenia (48c / 71)                        | PRZ-17                       | tak             | do M8 (Pancerz podskórny) nic się nie zmienia — OB pancerza i tak ma własne uszkodzenie                       |
 
+## Konfiguracje i rozegranie 79c1 (04.12)
+
+**Konfiguracje w UI (gracz Firefox, MG Chromium, stan dzisiejszy, wszystkie zielone):**
+
+| K   | specyfikacja                                    | testów | co pokazała                                                                                                                                                                                                                                                                                       |
+| --- | ----------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| K16 | `54-cyborgizacje/t79-k16-cyberpsychoza.spec.ts` | 6      | „Wariat” (EMP 3) schodzi z półki Wróbel przez cztery progi s. 232; pule przy sylwetce, karta UC na czacie i znaczek na liście MG mówią to samo, Test na EMP liczy EMP bieżącą; terapia ekstremalna z Testem Wróbel, sufit trzyma. **Ostra cyberpsychoza to sam napis** — gracz dalej steruje (B6) |
+| K18 | `54-cyborgizacje/t79-k18-lup-wymiana.spec.ts`   | 5      | wyjęcie u Medyka → Wyposażenie → skup u „Szrota” (50% ceny × cennik domowy) → przekazanie drugiej postaci → montaż za robociznę (PRZ-14 ✅). Łup z ciała bierze tylko plecak, chrom w ciele zostaje (PRZ-13, G14); odkupiony chrom staje na półce handlarza (D5)                                  |
+| K19 | `54-cyborgizacje/t79-k19-technik.spec.ts`       | 4      | Technik wytwarza Cyberrękę Testem Cyberinżynierii, „Łagodniejsza cyborgizacja” daje UC 1k6 przy montażu u Wróbel, „Dodatkowe gniazdo” na wszczepionej ręce — 5 gniazd (PRZ-15 ✅, PRZ-16 🟡 bez zmian)                                                                                            |
+
+Odłożone decyzją MG z 04.12 (pytanie na starcie 79c): **K05, K08, K11, K12, K14, K17** powstaną od razu
+w docelowym kształcie w podetapach doróbek; reszta (K01–K04, K06, K07, K09, K10, K13, K15, K20) — **79c2**.
+
+**Rozegranie „Dzień w Klinice”** (Playwright MCP na instancji E2E z `chrom-start`; gracz Dorota,
+karta „Chrom SYN-A”, w **Firefoksie**; MG w **czystym Chromium**). Gracz kupił i wszczepił u Wróbel
+Cyberrękę z Rosomakami, Cyberoko z Celownikiem optycznym, Sprzęg z Gniazdem czipów, Kerenzikova
+i Czip Umiejętności, a potem walczył z Rębajłą (MG wszczepił mu Kerenzikova i Pancerz podskórny).
+Odstępstwo od planu: walka w „Klinice”, nie na „Poligonie bojowym” — ten stoi w `dev.db`, a nie
+na instancji E2E.
+
+| punkt oceny (jak 71b)               | ocena                                                                                                                                                                                                                                                                              |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| czy gracz **znajdzie** skutek sam   | **Kerenzikov — tak:** kubek od razu „Inicjatywa +8”. **Czip — z trudem:** okno Medyka nie pyta o Umiejętność, wybór siedzi w panelu szczegółów (B8). **Rosomaki — nie:** okno Medyka nie mówi, co wszczep robi (U1), a po montażu w „Broni” stoi tylko Bijatyka (G3)               |
+| czy **rozumie** go z karty i czatu  | karta inicjatywy „Refleks (REF) + Kerenzikov 2 +8” — jasna; karty UC z „Człowieczeństwo 59 / 84 · EMP 5” — jasne; baza Umiejętności z czipu na zielono, ale bez dymka „z czipu”. Pancerz podskórny statysty: „przebicie 7 · −7 PW” — MG nie zobaczy, że OB 11 nie zadziałało (#89) |
+| ile kliknięć kosztuje typowe użycie | zakup i montaż: 4 kroki na wszczep (szukaj, wybierz, miejsce, „Kup i wszczep”) — osiem wszczepów ≈ 32 kliknięcia, bez przeładowań; Kerenzikov w walce — zero (liczy się sam); odmowa (Rosomaki bez ręki) widoczna od razu: cena przekreślona, powód z s. 111                       |
+
+Znaleziska rozegrania: **#94** (chrom statysty na publicznym czacie, B7), **#95** (czip bez
+Umiejętności, B8), U1–U3 (okno Medyka); spoza chromu — `zaleglosci.md` (04.12, 79c1).
+
 ## Lista bramki
 
-_(79c — po konfiguracjach i rozegraniu; propozycje wyżej są jej materiałem.)_
+Ułożona w **79c1** (04.12) z propozycji tabel wyżej, konfiguracji K16, K18, K19 i rozegrania
+„Dnia w Klinice”. **Pozycje idą według mechanizmu** — MG decyduje o mechanizmie, a wpisy idą
+za nim. Każda pozycja: wiersze macierzy, wycena (S do godziny · M pół sesji · L sesja lub
+więcej), proponowany podetap i pytanie, gdzie są warianty. Odpowiedzi: **tak / nie / inaczej**.
+Wynik trafia do „Decyzje bramki” w `etap-79-chrom-weryfikacja.md`, a podetapy 79d… są
+przepisywane pod zatwierdzony zakres.
+
+### Błędy (B) — naprawa bez względu na mechanizm, pierwszy podetap po bramce
+
+| nr  | błąd (rejestr)                                                                 | wiersze             | wycena | podetap | pytanie                                                                                                                                                                                  |
+| --- | ------------------------------------------------------------------------------ | ------------------- | ------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B1  | #89 Pancerz podskórny i Splot skórny bez OB                                    | ZEW-02, ZEW-03      | M–L    | 79d     | → razem z M8 (G1)                                                                                                                                                                        |
+| B2  | #90 EMP nie wyłącza skutków chromu                                             | PRZ-11              | M      | 79d     | → razem z M16 (G2)                                                                                                                                                                       |
+| B3  | #91 opcja „jedyna w kończynie biologicznej” wymaga cyberkończyny               | PRZ-04              | M      | 79d     | pudełko „ręka/noga biologiczna” na **jedną** opcję z polem wpisu — tak / nie                                                                                                             |
+| B4  | #92 czip kosztuje UC przy każdym włożeniu                                      | PRZ-08              | S      | 79d     | lista „znanych czipów” na karcie (po wpisie Kompendium; Czip Umiejętności — po wpisie i Umiejętności?)                                                                                   |
+| B5  | #93 System nasłuchowy nie daje gniazd                                          | BOR-05              | S      | 79d     | +5 pojemności pudełka cyberaudio — tak / nie                                                                                                                                             |
+| B6  | Ostra cyberpsychoza (poniżej zera) to sam napis — gracz dalej steruje postacią | PRZ-07 (K16)        | S–M    | 79d     | **warianty:** (a) jak dziś, napis + MG przy stole; (b) karta i figura przechodzą do MG, dopóki Człowieczeństwo nie wróci nad zero; (c) gracz steruje, ale MG dostaje decyzję w panelu MG |
+| B7  | #94 montaż chromu statysty MG idzie publiczną kartą czatu                      | PRZ-20 (rozegranie) | S      | 79d     | karta UC na karcie bez właściciela tylko dla MG (`visibleTo`) — tak / nie                                                                                                                |
+| B8  | #95 Czip Umiejętności bez wybranej Umiejętności, bez znaczka braku             | SYN-03 (rozegranie) | S      | 79d     | **warianty:** (a) wybór Umiejętności w oknie Medyka i przy wkładaniu z plecaka, przed zapłatą; (b) jak dziś w panelu szczegółów + znaczek „⚠ wybierz” na kratce czipu                    |
+
+### Mechanizmy (G) — doróbki
+
+| G   | mechanizm                            | co dołożyć                                                                                                                                                                | wiersze                                                                       | wycena | podetap | pytanie                                                                                                                                                     |
+| --- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| G1  | M8 pancerz z chromu                  | montaż dodaje stały wiersz pancerza (głowa + korpus), znika z wszczepem; lokacja liczy najwyższą OB źródeł, uszkodzenie zjada wszystkie; 1 OB/dobę                        | ZEW-02, ZEW-03 (B1)                                                           | M–L    | 79g     | czy pancerz z chromu **zastępuje** noszony (najwyższa OB), czy dodaje warstwę — podręcznik: najwyższa; tak?                                                 |
+| G2  | M16 EMP wyłącza chrom                | wiersze z listy wyłączonych przy statusie `emp` nie działają do końca statusu; ramownica wg FAQ (BC i Przeżywalność bez wszczepu, PW zostają)                             | PRZ-11 (B2), wszystkie ✅ i 🟡 z „M16” w propozycji; NOG-11 Wzmocniona osłona | M (+S) | 79g     | Wzmocniona osłona: EMP nie losuje chromu z osłoniętej kończyny — tak / nie                                                                                  |
+| G3  | M9 cyberbroń jako stały wiersz broni | wiersz broni z chromu (wzór `barehands.ts`): wysunięta / schowana, ręka zajęta, ukryta bez Testu, ulepsza Technik                                                         | WEW-02, WEW-13, REK-06, 08, 09, 10, 12, NOG-07 (8 cyberbroni z FAQ)           | L      | 79e     | wysuwanie: **bez Akcji** (opis) i bez guzika (broń zawsze „w ręce”, gdy ręka pusta) **albo** przełącznik na karcie/belce?                                   |
+| G3a | M9 broń wbudowana                    | przy montażu Wysuwanej broni białej / dystansowej i granatnika zabiera broń z Wyposażenia i trzyma ją w ręce (jak dek w REK-03)                                           | REK-16, REK-17, REK-19                                                        | M      | 79e     | po G3 — tak / nie                                                                                                                                           |
+| G3b | M9 Pistolet strzałkowy               | stały wiersz broni z jednym nabojem                                                                                                                                       | OPT-06                                                                        | S      | 79e     | parametrów broni opis nie podaje — **jakie?** (propozycja: jak pistolet średni, 1 nabój, ukryty) albo zostaje opisem                                        |
+| G4  | M8/M9 Wysuwana tarcza                | tarcza z ręki jako stały wiersz tarczy, „Rozłóż / Złóż” Akcją                                                                                                             | REK-18                                                                        | M      | 79e     | tak / nie                                                                                                                                                   |
+| G5  | M10 Sandevistan + M17 jeden dopalacz | guzik „Włącz” (Akcja): +3 do rzutu Inicjatywy przez minutę, blokada godziny na zegarze świata; montaż drugiego dopalacza — odmowa                                         | SYN-11, PRZ-05                                                                | M      | 79f     | włączenie **przed walką** (jak Stym) czy także w trakcie (wtedy działa dopiero od następnej rundy)?                                                         |
+| G6  | M11 ruch                             | Rolki: +6 m przy Akcji Biegu; Dopalacz skoku: Skok za zwykłe metry — oba tylko w parze                                                                                    | NOG-05, NOG-04                                                                | S      | 79f     | tak / nie                                                                                                                                                   |
+| G7  | M17 pary                             | skutek dopiero w parze oczu / nóg                                                                                                                                         | PRZ-03; OPT-07, OPT-08, OPT-10, OPT-11, NOG-03…06                             | S      | 79f     | **warianty:** (a) montaż jednej sztuki wolny, skutek liczy się od drugiej (znaczek „bez pary” jak dziś); (b) montaż odmawia bez sztuki w drugim oku / nodze |
+| G8  | M17 Rana Krytyczna                   | montaż odmawia w miejsce z powiązaną Raną Krytyczną                                                                                                                       | PRZ-18                                                                        | S      | 79f     | tak / nie                                                                                                                                                   |
+| G9  | M17 Borgizacje — dodatkowe pudełka   | Stelaż multioptyki: pięć pudełek oczu; Stelaż na sztuczne ramiona: dwa pudełka rąk                                                                                        | BOR-03 (M), BOR-04 (L)                                                        | M + L  | —       | proponuję **nie** (niska wartość, ręce w walce liczą się w wielu miejscach) — zgoda?                                                                        |
+| G10 | M5 zmysły na mapie                   | Radar/Sonar: ukryta figura w 50 m bez osłony — sygnał z kierunkiem tylko u posiadacza; Dopalacz dotyku: Akcja „nasłuch dłonią” w 20 m                                     | WEW-10 (M), SYN-05 (M)                                                        | M + M  | 79h     | oba, sam Radar/Sonar, czy żaden?                                                                                                                            |
+| G11 | M2 Ulepszony słuch                   | Percepcja serwera (skradanie, ukryte figury) liczy +2 „na słuch”                                                                                                          | AUD-09                                                                        | S      | 79h     | tylko Percepcja serwera, czy zawsze — jak Poprawa obrazu (+2 do każdej Percepcji)?                                                                          |
+| G12 | M12 odporność na środowisko          | Filtry nosowe / Niezależny zapas powietrza: Test gazu pominięty; Przeciwoślepiacz i Wygłuszacz: hukbłysk bez Urazu oka / ucha; dwa cyberoczy — gaz łzawiący bez Urazu oka | WEW-05, WEW-08, OPT-08, AUD-10, OPT-01                                        | S      | 79h     | które amunicje to „gaz” (łzawiąca na pewno; usypiająca? dymna?)                                                                                             |
+| G13 | M13 schowek                          | „Kieszeń podskórna” — rzecz w niej nie wypada przy depozycie broni, przeszukaniu i łupie; Ukryta kabura — broń do ukrycia tak samo; fiolka Wampirków                      | ZEW-01 (M), ZEW-04 (S), WEW-13 (po G3)                                        | M      | 79h     | tak / nie                                                                                                                                                   |
+| G14 | M13 pozyskanie chromu z ciała        | „Wyjmij chrom” Medyka przy ciele: Test o PT montażu, porażka niszczy, wszczep do Wyposażenia (dziś chrom w ciele nie jest łupem — K18)                                    | PRZ-13                                                                        | M      | 79h     | tak / nie; czy NPC-Medyk (Wróbel) robi to za opłatą, jak montaż?                                                                                            |
+| G15 | M6 notki dla MG                      | notka na karcie: Analizator biochemiczny („Akcja: MG mówi, co to za substancja”), Dopalacz zapachu, wykrywacz kłamstw Analizatora stresu                                  | SYN-02, SYN-06, AUD-03                                                        | S      | 79h     | tak / nie; AUD-03 dodatkowo ukryty Test MG (M)?                                                                                                             |
+| G16 | M15 Sieć                             | wejście do Sieci wymaga Złączy interfejsu i deka; Cyberdek przy montażu zabiera dek z Wyposażenia i daje +1 gniazdo                                                       | SYN-12 (S), REK-03 (M)                                                        | S + M  | 79h     | netrunning jest poza etapem — SYN-12 teraz czy osobno? REK-03 tak / nie                                                                                     |
+| G17 | M10 czip w walce                     | włożenie / wyjęcie czipu w walce za Akcję (dziś odmowa w walce)                                                                                                           | PRZ-09                                                                        | S      | 79f     | tak / nie                                                                                                                                                   |
+
+### Drobne UI okna Medyka (U) — do podetapu 79d, bez pytań, chyba że MG powie „nie”
+
+| U   | co                                                                                                                                   | wycena |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| U1  | okno „🦾 Cyborgizacje…” nie mówi, co wszczep robi (tylko „UC 2k6 — Modyfikacja cyberręki”); odsyłacz „W Kompendium →” do karty wpisu | S      |
+| U2  | półka to dwa ciągi alfabetyczne bez nagłówków (podstawy i chrom bez gniazd, potem opcje) — nagłówki rodzin albo jedna kolejność      | S      |
+| U3  | dwa wpisy „Zmiantakty” pod tą samą nazwą (MOD-05 i OPT-13) — dopisek rodziny przy nazwie na półce                                    | S      |
+
+### Rewizja decyzji (D) — „czy dalej tak?”
+
+| D   | decyzja                                                           | wiersze           | stan rewizji           | pytanie                                                                                |
+| --- | ----------------------------------------------------------------- | ----------------- | ---------------------- | -------------------------------------------------------------------------------------- |
+| D1  | para cyberoczu pod Poprawę obrazu — notka, nie odmowa (59a)       | OPT-07, OPT-10    | powód **nie** aktualny | rozstrzyga G7                                                                          |
+| D2  | Edytor bólu działa zawsze, bo karta nie wie, co wyłączył EMP      | SYN-07            | powód **nie** aktualny | rozstrzyga G2                                                                          |
+| D3  | wyjęcie u Medyka bez Testu (77)                                   | PRZ-12            | tak                    | dalej tak?                                                                             |
+| D4  | wymagania z opisu (BC pod ramownicę, Złącza pod Cyberdek) — notka | PRZ-21, BOR-01/02 | tak                    | dalej tak?                                                                             |
+| D5  | odkupiony chrom staje na półce handlarza jak każdy towar (K18)    | —                 | nowe                   | stan dzisiejszy z K18 — handlarz bez Medyka sprzedaje chrom do Wyposażenia; dalej tak? |
+
+### Propozycja podetapów po bramce (do przepisania)
+
+- **79c2** — reszta konfiguracji w UI: K01–K04, K06, K07, K09, K10, K13, K15, K20 (stan dzisiejszy).
+- **79d** — błędy B3–B8 (B1 i B2 idą z mechanizmem), drobne U1–U3, decyzje D.
+- **79e** — M9 cyberbroń (G3, G3a, G3b, G4) + K12.
+- **79f** — M10, M11, M17 (G5–G8, G17) + K05, K08, K10.
+- **79g** — M8 i M16 (G1, G2) + K11, K17.
+- **79h** — tanie: M2, M5, M6, M12, M13, M15 (G10–G16) + K14.
+- **79z** — zamknięcie.

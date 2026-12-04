@@ -6,6 +6,16 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**04.12.2026 — rozegranie 79c1: dwie obserwacje spoza chromu i urwany opis w danych.**
+(1) W zakładce „Walka” MG zmiana postawy statysty na „Wroga” w liście „Załóż starcie” założyła
+od razu starcie z **całą** drużyną na scenie (Kowal, Iskra, 14 „Chromiarzy”…), choć zaznaczone
+były dwie figury; lista przestawia też wiersze po każdym zaznaczeniu, więc klik trafia w sąsiedni
+wiersz. Sprawdzić, czy to zamierzona „walka z zauważenia”, czy błąd listy. (2) Przycisk
+„Zakończ walkę” w panelu MG po kliknięciu automatu nie zakończył starcia (może czeka na
+`window.confirm`, którego Playwright nie widzi — sprawdzić przy ręce MG). (3) Obszar `dane`: opis
+„Czip Umiejętności” w `data/private/cpred/compendium/cyberware.json` kończy się w pół zdania
+(„… 500 ed (Kosztowny) lub”) — parser ucina akapit; sprawdzić `parse-manual.py` na s. 359.
+
 **04.12.2026 — punkty `po-T6a` i `po-T6` sprzed etapu 77 (decyzja MG z 77d).**
 T6a 6.3 idzie od 77d nową drogą (Cyberoko z Kompendium, montaż z plecaka u Iskry w prawe oko za
 robociznę 5000 ed) i przeszło od `po-T5` 13/13 (6.2 `@llm` pominięte bez bramy AI), ale punkty
