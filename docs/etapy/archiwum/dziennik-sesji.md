@@ -1,5 +1,24 @@
 # Dziennik sesji — archiwum
 
+### Sesja 04.12 (trzecia) — etap 78a: werdykt „czy chrom pasuje” w `shared`
+
+**Zrobione (bez migracji; niewdrożone; bez zmian w UI).** Pierwszy podetap etapu 78
+(`etap-78-chrom-dopasowanie-przed-zakupem.md`, decyzje 5–6 i odstępstwa przy 78a). Umowa na górze `postac`.
+
+- **Decyzje MG 04.12 (pytania na starcie):** „Kup mimo to” tylko przy braku podstawy (brak gniazd,
+  limit 7, brak Gniazda czipów, zajęte miejsce — samo ostrzeżenie); z Wyposażenia liczą się tylko
+  podstawy i Gniazda czipów, opcje z plecaka nie.
+- **`shared`:** nowy `systems/cpred/chromefit.ts` — `cpredChromeFitBody` (ciało + podstawy z plecaka
+  w pierwszym wolnym pudełku), `cpredChromeFit` (werdykt w najlepszym pudełku z
+  `cyberwareInstallRefusal`, `ok` / `confirm` / `message` / `viaGear` / `links`; `null` dla
+  Borgizacji i wpisów bez rodziny), `cpredChromeRequirementText` („Cyberręka (podstawa) · 3 gniazda”),
+  `CPRED_CHROME_EXTRA_REQUIREMENTS` (Cyberdek). Sprawdzone skryptem na prawdziwym katalogu (96 wpisów).
+- **Testy:** `shared` 3530 (+33 w `chromefit.test.ts`), `tsc`, eslint i prettier czyste; serwer
+  i klient nieruszane (1999 / 560). E2E i oględziny — w 78b (UI bez zmian).
+- **Następne:** 78b — `CompendiumPanel.tsx` (linia werdyktu nad przyciskami, odsyłacz do podstawy,
+  „Kup mimo to” z resetem przy zmianie wpisu lub postaci, znaczek na liście chromu), Firefox + Chromium,
+  krok E2E w `54-cyborgizacje`.
+
 ### Sesja 04.12 (druga) — etap 77d: Wróbel ze sklepem chromu, E2E, domknięcie etapu 77
 
 **Zrobione (bez migracji; niewdrożone). Etap 77 ✅.** Czwarty podetap (`etap-77-chrom-u-medyka.md`,

@@ -1,0 +1,276 @@
+# Etap 79 — Weryfikacja chromu: ocena 96 wszczepów, bramka MG, doróbki, E2E zakupów i montaży
+
+**Faza:** H — Świat CP RED · **Wymaga etapów:** 16h (EMP), 23a–23b (montaż, Utrata
+Człowieczeństwa), 41 (prośba do Medyka), 48c (wszczep w Wyposażeniu), 59 (chrom zmieniający
+liczby), 71 (Wytwarzanie i Ulepszanie Technika), 75 (noktowizja), 76 (sylwetka), 77 (chrom
+u Medyka), 78 (dopasowanie przed zakupem) — wszystkie ukończone.
+
+> **Projekt z 04.12.2026 (zlecenie MG).** Etap wielosesyjny wzorem etapu 71: audyt → stan
+> dzisiejszy w przeglądarce → **jedna bramka MG** → doróbki według mechanizmów → zamknięcie.
+> Zakres podetapów po bramce (79d…) jest **wstępny**, ostateczny ustala bramka po 79c.
+> Etap testowy w `testy.md`: **T79**.
+
+## Skąd ten etap
+
+Katalog VTT ma **96 wszczepów** z podręcznika głównego (`data/private/cpred/compendium/cyberware.json`).
+Etapy 76–78 dały im sylwetkę, zakup do Wyposażenia, montaż wyłącznie u Medyka i werdykt
+„czy pasuje”. Nikt jednak nie sprawdził **każdego** wszczepu po kolei: co z jego opisu VTT
+naprawdę liczy, co zostaje tekstem i czy da się go w ogóle kupić i wszczepić bez ręki MG.
+
+Wstępny przegląd kodu z 04.12 (do potwierdzenia w 79a): wpisy nazwane w `chromestats.ts`,
+`woundsuspension.ts`, `recovery.ts`, `barehands.ts` i `chromefit.ts` to **około 20 z 96**
+(Cechy, Umiejętności, Inicjatywa, atak sytuacyjny, noktowizja i termowizja, Edytor bólu,
+naprawa pancerza podskórnego, cyberręka w obrażeniach gołych rąk, Cyberdek). Pozostałe mają
+tylko opis z Kompendium. Wiele z nich ma charakter fabularny i tak ma zostać. Każdy jednak ma
+dostać ocenę, a tam, gdzie to rozsądne, propozycję włączenia do mechaniki.
+
+Stałe E2E chromu (`54-cyborgizacje`: `t76-sylwetka`, `t77-chrom-u-medyka`) dotykają kilku
+wpisów: Cyberoka, Biomonitora, Cyberręki i Cyberdeka. Pozostałych 92 żaden przebieg nie kupił
+ani nie wszczepił.
+
+## Decyzje MG z 04.12 (pytania na starcie projektu)
+
+| pytanie                     | decyzja                                                                                                                                                                    |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wynik etapu                 | **Audyt + bramka + doróbki** jak etap 71: macierz z oceną każdego wszczepu → jedna bramka MG (tak / nie / inaczej przy każdej propozycji) → sesje doróbek i stałe E2E |
+| Skala oceny                 | **Dwie osie**: stan w VTT (znacznik) i użyteczność przy stole 1–5, jednozdaniowe uzasadnienie i propozycja z wyceną S/M/L (sekcja „Metoda”)                                |
+| Pokrycie E2E                | **Hybryda**: wszystkie 96 kupione i wszczepione u Medyka szybką ścieżką przez gniazdo (pętla po katalogu z asercją skutku) + konfiguracje klikane w UI + rozegranie w Firefoksie |
+| Próg „łatwe”                | **Każda propozycja z wyceną, MG wybiera** na bramce; ważne, choć większe (cyberbroń jako wiersz ataku, Sandevistan) też trafiają na listę                                  |
+| Czyj chrom                  | **Postacie graczy + statyści z kartą** (chrom wszczepia MG; walka, Wartość bojowa, `statBlock`). **Boty LLM poza zakresem**                                               |
+| Konfiguracje przekrojowe    | **Wszystkie cztery**: cyberpsychoza i terapia · EMP i wyłączony chrom · łup i wymiana chromu · Technik: Wytwarzanie i Ulepszanie wszczepu                                  |
+| Opłacalność w ocenie        | **Nie — samo działanie.** Cena (cennik domowy ×10) i Utrata Człowieczeństwa nie wpływają na ocenę; cennika etap nie rusza                                                  |
+| Zakres katalogu             | **Tylko 96 wpisów katalogu.** Chrom z DLC (`data/private/rulebook/text/`) — jedna lista braków w `POMYSLY.md`, bez oceny                                                    |
+
+## Rozstrzygnięcia bez pytań (do słowa MG)
+
+1. **Punkt startowy E2E `chrom-start` powstaje z `po-T6`**, jak `t77`: kampania „Nocna zmiana”,
+   scena „Klinika weterynaryjna” ze wzorca (Doktor Wróbel, Medyk R8, półka „Łapa i Chrom”),
+   Iskra (Ola, Medyk z Chirurgią). Do tego karty zakładane gniazdem MG (obsada niżej). Nie
+   z `role-start`: tam nie ma Kliniki, a Role nie są przedmiotem tego etapu. **Uwaga:** `po-T6`
+   jest sprzed etapu 77 (zaległość w `zaleglosci.md`), a Kowal ma w nim Cyberoko „bez miejsca”.
+   79b zaczyna od sprawdzenia, czy to przeszkadza; jeśli tak, Kowal nie występuje w obsadzie.
+2. **Pętla katalogu nie klika UI.** Zakup i montaż idą gniazdem gracza (`chrome:offer` /
+   `chrome:operate` przy Wróbel, pieniądze od MG), kości ze `scriptDice`, wynik czytany z bazy.
+   Klikanie UI sprawdzają konfiguracje (K01–K20), nie pętla.
+3. **„Użyteczność” to wartość przy stole tego VTT, gdyby skutek był w pełni policzony**, a nie
+   to, co VTT liczy dziś (to mówi oś „stan”). Wysoka użyteczność przy stanie 📜 albo 📝 to
+   najmocniejszy kandydat do doróbki.
+4. **Wpisy z bliźniakiem w Osprzęcie** (Skaner medyczny, Techskaner, Ramownice z `gear.*`) oceniamy
+   jako wszczep. Osprzęt wchodzi tylko tam, gdzie wiąże się z chromem (Ramownica wymaga Złączy
+   interfejsu).
+5. **Netrunning nie jest przedmiotem etapu.** Złącza interfejsu i Cyberdek oceniamy jako wszczep
+   (montaż, gniazda, podłączenie), a sam run pokrył etap 70 i T70.
+
+## Cel
+
+Po etapie każdy z 96 wpisów ma w `chrom-macierz.md` **udokumentowaną odpowiedź**: co z opisu
+działa w VTT, jak bardzo przydaje się przy stole i czy (oraz jak tanio) da się go włączyć do
+mechaniki. Wszystko zatwierdzone na bramce jest liczone przez serwer. Każdy wpis przeszedł
+zakup i montaż w stałym E2E, a konfiguracje przekrojowe mają klikane specyfikacje i rozegranie
+w przeglądarce innej niż Chrome MG.
+
+## Metoda: macierz chromu
+
+Sercem etapu jest **`docs/etapy/chrom-macierz.md`**: jedna tabela na rodzinę (Moda, Cybersynapsy,
+Cyberoptyka, Cyberaudio, Wnętrze ciała, Pod skórą, Cyberkończyny — ręce, Cyberkończyny —
+nogi i pokrycia, Borgizacje) i jeden wiersz na wpis katalogu. Do tego tabela **reguł
+przekrojowych** (montaż, gniazda, limit 7, pary, czipy, UC, cyberpsychoza, EMP, wyjęcie, łup,
+wytwarzanie, ulepszanie, terapia).
+
+| kolumna        | treść                                                                                                                         |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| nr             | stały identyfikator, którym posługują się testy, commity i lista bramki: `OPT-03`, `KON-12`, `PRZ-05` (przekrojowe)           |
+| wpis           | nazwa i `id` katalogu, strona polskiego wydania                                                                               |
+| skutek         | **parafraza własnymi słowami**, sama mechanika („+2 do Inicjatywy”, „broń biała 3k6, ukryta bez Testu”) — patrz „Licencja”   |
+| stan           | znacznik osi pierwszej (niżej)                                                                                                |
+| użyteczność    | 1–5 (niżej) + jedno zdanie „dlaczego”                                                                                         |
+| dowód          | `plik:funkcja`, test vitest albo id testu E2E; dla 📜 — wpis w `decyzje-i-uproszczenia.md` albo „opis z Kompendium”           |
+| propozycja     | co dołożyć i **którym mechanizmem** (M1–M16 niżej), wycena S/M/L; „—”, gdy wpis zostaje fabułą                                |
+| E2E            | krok pętli katalogu (`t79-katalog`) i ewentualnie konfiguracja `K..`                                                          |
+
+**Oś 1 — stan w VTT:** ✅ liczy serwer · 🟡 częściowo albo świadomie uproszczone (jest decyzja) ·
+📝 notka na karcie dla MG (`tableNote`, „Wymaga: …”) · 📜 tylko opis, fabuła · ⚠️ błąd (liczy źle,
+nie da się kupić albo wszczepić, skutek nie znika, gdy powinien).
+
+**Oś 2 — użyteczność przy stole (samo działanie, bez ceny i UC):**
+
+| ocena | znaczy                                                                                                                       |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 5     | zmienia przebieg walki albo kluczowych Testów **w niemal każdej sesji** (np. Inicjatywa, pancerz, cyberbroń)                 |
+| 4     | częsta przewaga w scenach, które VTT obsługuje (walka, skradanie, ciemność, Sieć, leczenie, pościg, handel)                  |
+| 3     | sytuacyjna — kilka razy na kampanię, gdy MG zbuduje okazję (gaz, woda, podsłuch)                                             |
+| 2     | wąska nisza albo premia do Umiejętności, której stół rzadko używa                                                            |
+| 1     | czysto fabularna albo kosmetyczna — liczy się dla postaci, nie dla mechaniki                                                 |
+
+**Wycena:** S do godziny · M pół sesji · L sesja lub więcej (jak w etapie 71).
+
+### Mechanizmy, którymi chrom może działać (klucz propozycji)
+
+Propozycje grupuje się **według mechanizmu**, nie według wpisu, bo jedna doróbka mechanizmu
+włącza naraz kilka wszczepów (tak samo etap 71 ciął doróbki według mechanizmów).
+
+| M   | mechanizm                                            | gdzie dziś                                       | przykładowi kandydaci (wstępnie)                                                   |
+| --- | ---------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| M1  | Cecha (+N z sufitem, „ustaw na”)                     | `chromestats.ts` `stat`                          | Przeszczep splotu, Ramownice ✅                                                    |
+| M2  | Umiejętność +N, czip Umiejętności                    | `chromestats.ts` `skills`, `skillChip`           | Analizator stresu, AudioVox, Skaner ✅; Ulepszony słuch (dziś 📝)                  |
+| M3  | Inicjatywa stała                                     | `chromestats.ts` `initiative`                    | Kerenzikov ✅                                                                      |
+| M4  | premia do ataku w sytuacji                           | `chromestats.ts` `attack.when`                   | Celownik optyczny, Teleskop ✅                                                     |
+| M5  | zmysły i wzrok na mapie                              | `ignoresObscurement`, `nightSight`, `thermal.ts` | Widzenie w ciemności ✅; Przeciwoślepiacz, Radar/Sonar, Mikrooptyka                |
+| M6  | notka na karcie dla MG                               | `tableNote`                                      | najtańsza droga dla wszystkiego, co sytuacyjne                                     |
+| M7  | zawieszenie kar ran                                  | `woundsuspension.ts`                             | Edytor bólu ✅                                                                     |
+| M8  | pancerz z chromu (OB lokacji, naprawa po dobie)      | wiersz pancerza, `recovery.ts`                   | Pancerz podskórny, Splot skórny — do sprawdzenia, czy montaż daje OB              |
+| M9  | **stały wiersz broni z chromu** (wzór `barehands.ts`) | brak                                             | Pazury, Rosomaki, Rozpruwacze, Szatkownica, Jebkłykcie, Wampirki, Cyberwąż, wysuwana broń, granatnik, Pistolet strzałkowy |
+| M10 | efekt z terminem uruchamiany Akcją                   | `statEffects` (jak Stym)                         | Sandevistan                                                                        |
+| M11 | ruch i budżet tury                                   | `turn.ts`                                        | Rolki, Dopalacz skoku, Chwytna stopa / Stopaszpon (wspinaczka)                     |
+| M12 | odporność na środowisko i trucizny                   | `chems`, dym (`01-dym`), Test Odporności          | Detoksykator ✅; Filtry nosowe, Skrzela, Niezależny zapas powietrza, Ulepszone przeciwciała |
+| M13 | schowek, którego nie widać przy przeszukaniu i łupie | depozyt broni, łup, `cpredInventoryView`         | Kieszeń podskórna, Ukryta kabura, Wampirki (fiolka)                                |
+| M14 | leczenie i stan zdrowia                              | `recovery.ts`, klinika                           | Biomonitor (PW na karcie innych?), Ulepszone przeciwciała                          |
+| M15 | Sieć i urządzenia                                    | etap 70                                          | Złącza interfejsu, Cyberdek ✅ (poza oceną runu)                                   |
+| M16 | wyłączenie przez EMP                                 | status `emp` (16h)                               | **każdy wpis ✅** — czy skutek znika na minutę (wstępnie: `chromestats.ts` statusu nie czyta) |
+
+### Licencja (KRYTYCZNE — repo jest publiczne)
+
+`chrom-macierz.md` niesie **wyłącznie parafrazy skutku** z numerem strony. Opisów z
+`cyberware.json` nie kopiuje się do repo ani do testów (testy porównują liczby i `id`, nie
+zdania). Tak samo nazwy testów: identyfikator wiersza + krótka parafraza.
+
+## Obsada `chrom-start` (wstępna, do potwierdzenia w 79b)
+
+| kto                    | strona                 | po co                                                                                             |
+| ---------------------- | ---------------------- | ------------------------------------------------------------------------------------------------- |
+| Doktor Wróbel          | NPC, wzorzec Kliniki   | chirurg pętli katalogu i półka do poziomu 3; Test z jej karty                                     |
+| Iskra (Ola)            | gracz, Medyk + Chirurgia | chirurg-gracz: „Operuję”, porażka Testu niszczy wszczep (K03)                                    |
+| „Chromiarz” ×N         | gracze, nowe karty     | manekiny pętli katalogu: wysoka EMP (dużo Człowieczeństwa), zapas ed od MG; jedna karta na rodzinę albo partię, żeby limit 7 i UC nie zatrzymały pętli |
+| Technik                | gracz, nowa karta      | Wytwarzanie i Ulepszanie wszczepu (K19)                                                           |
+| „Psychol”              | gracz, nowa karta      | niska EMP — droga do cyberpsychozy (K16)                                                          |
+| statysta z chromem     | NPC z kartą MG         | Kerenzikov, Pancerz podskórny, cyberbroń — walka z graczem (K15), Wartość bojowa                  |
+| handlarz               | NPC z kartą            | skup wyjętego chromu i wymiana (K18)                                                              |
+
+## Konfiguracje E2E klikane w UI (wstępna lista, ostateczna w 79c)
+
+| K   | konfiguracja                                                                                                                                      |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| K01 | zakup w Kompendium → montaż z plecaka u Wróbel w wybraną rękę / oko; robocizna, Test, UC, pieniądze na kartę Wróbel                               |
+| K02 | półka „Łapa i Chrom”: wszczep z operacją w cenie, wpis poziomu 4 (Ramownica β) nie stoi                                                           |
+| K03 | Medyk-gracz operuje, **porażka Testu niszczy wszczep**                                                                                            |
+| K04 | dwie cyberręce z różnymi opcjami; opcja trafia do wskazanej ręki; brak gniazd w jednej ręce przy wolnych w drugiej                              |
+| K05 | para cyberoczu: Poprawa obrazu działa dopiero w obu; jedno oko — notka „bez pary”                                                                 |
+| K06 | limit 7 w rodzinie, brak podstawy, zajęte miejsce — odmowa serwera, werdykt 78 i „Kup mimo to”                                                    |
+| K07 | Sprzęg + Gniazdo czipów + czipy: gracz wkłada czip sam, Czip Umiejętności działa w Teście, wyjęcie do Wyposażenia                                 |
+| K08 | dopalacze: Kerenzikov w Inicjatywie; Sandevistan obok Kerenzikova (tylko jeden dopalacz naraz)                                                    |
+| K09 | Borgizacje: Złącza interfejsu → Ramownica (BC ustawione), Stelaż na sztuczne ramiona, Stelaż multioptyki — gniazda i sylwetka                     |
+| K10 | dwie cybernogi + Rolki / Dopalacz skoku (para), pokrycia kończyn                                                                                  |
+| K11 | Pancerz podskórny i Splot skórny w walce: OB lokacji, uszkodzenie, naprawa po dobie                                                               |
+| K12 | cyberbroń w walce (Rosomaki, Wysuwana broń dystansowa z wniesioną bronią) — **stan dzisiejszy**                                                  |
+| K13 | Edytor bólu przy Poważnie rannym; noktowizja — odsyłacz do `53-wzrok/t75-noktowizja`, bez dublowania                                              |
+| K14 | Kieszeń podskórna / Ukryta kabura przy depozycie broni w Klinice i przy łupie — **stan dzisiejszy**                                               |
+| K15 | statysta MG z chromem: montaż przez MG, Wartość bojowa, Inicjatywa i OB w walce z graczem                                                         |
+| K16 | **cyberpsychoza**: „Psychol” wszczepia do kolejnych progów (s. 232), skutki na karcie i w Testach na EMP, terapia u Wróbel                        |
+| K17 | **EMP**: amunicja / granat EMP wyłącza dwa wszczepy na minutę — czy ich skutek (Inicjatywa, noktowizja, Umiejętność, cyberręka) naprawdę znika  |
+| K18 | **łup i wymiana**: wyjęcie u Medyka → Wyposażenie → sprzedaż u handlarza, przekazanie, łup z ciała statysty → montaż „Znaleziony”                 |
+| K19 | **Technik**: Wytwarzanie wszczepu, Ulepszanie (gniazdo, UC −1k6), montaż wytworzonego u Wróbel                                                    |
+| K20 | wyjęcie podstawy z opcjami (cyberręka z Pazurami) — co dzieje się z opcjami, Wyposażenie, sylwetka                                                |
+
+Konfiguracja, która dziś **nie działa** (np. K12, K14), dostaje specyfikację opisującą stan
+dzisiejszy z `test.fail` tam, gdzie to błąd, i wiersz ⚠️ albo propozycję w macierzy — tak jak 71b
+znaczył błędy #83–#85.
+
+## Podetapy
+
+### 79a — Audyt na papierze i w kodzie (bez zmian mechaniki)
+
+- [ ] Przeczytać rozdział Cyborgizacji z `data/private/rulebook/text/` (s. 110–120, 226–232 i opisy
+      s. 358–366) oraz FAQ pod kątem chromu; DLC — tylko lista braków do `POMYSLY.md`
+- [ ] Założyć `chrom-macierz.md`: 96 wierszy w tabelach rodzin + tabela reguł przekrojowych;
+      każdy wiersz ze stanem, oceną 1–5, uzasadnieniem, dowodem i propozycją (albo „—”)
+- [ ] Dowód każdego ✅ i 🟡 to **wskazany kod albo test**; gdzie testu brak — test charakteryzujący
+      w `packages/shared/src/systems/cpred/chrome-matrix.test.ts` (testy wolno dodawać, mechaniki
+      nie zmieniać)
+- [ ] Sprawdzić w kodzie wstępne podejrzenia: EMP a `chromestats.ts` (M16), czy montaż Pancerza
+      podskórnego daje OB (M8), cyberbroń bez wiersza ataku (M9), dopalacze „tylko jeden naraz”
+- [ ] Rewizja wpisów `decyzje-i-uproszczenia.md` o chromie (sekcja „Chrom zmieniający liczby”
+      z 59a, uchwyt i czipy z 76, decyzje 77–78): rubryka „powód nadal aktualny? tak / nie”
+- [ ] Błędy → `testy-rejestr.md` i wiersz ⚠️; naprawa po bramce, chyba że psują dane
+
+**Kryteria 79a:** komplet 96 wierszy, żaden bez stanu, oceny i dowodu; `pnpm test` zielone;
+w repo ani jednego zdania opisu z katalogu.
+
+### 79b — Punkt `chrom-start` i pętla katalogu
+
+- [ ] Fikstura `packages/e2e/fixtures/chrom.ts`: obsada, pieniądze od MG, pomocnicze
+      `buyAndInstall(entryId, spot)` przez gniazdo przy Wróbel
+- [ ] `54-cyborgizacje/t79-00-start.spec.ts` buduje `chrom-start` z `po-T6` (wzór `t71-00-start`)
+- [ ] `54-cyborgizacje/t79-katalog.spec.ts`: **każdy z 96 wpisów** kupiony (Kompendium albo
+      półka) i wszczepiony u Medyka w poprawne miejsce; asercja: wiersz w ciele, `bodySlot`, UC,
+      ed, a dla wierszy ✅ — **skutek** (Cecha, Umiejętność, Inicjatywa, …) z bazy; partie po
+      rodzinach, każda na własnej karcie „Chromiarza”
+- [ ] Wpisy, których nie da się kupić albo wszczepić, oznaczone `test.fail` + wiersz ⚠️
+- [ ] Czas przebiegu zapisany (cel: pętla poniżej ~5 min, poza `@szybkie`)
+
+### 79c — Konfiguracje w UI, rozegranie, lista bramki
+
+- [ ] Specyfikacje `54-cyborgizacje/t79-kNN-*.spec.ts` dla K01–K20 w wersji „stan dzisiejszy”
+      (gracz Firefox, MG Chromium, kości ze `scriptDice`, wynik z bazy); jeśli się nie zmieszczą
+      w sesji — **podział na 79c1 / 79c2** (zgłoszony MG)
+- [ ] **Pierwsze rozegranie** przez Playwright MCP: „Dzień w Klinice” — gracz w Firefoksie kupuje
+      i wszczepia zestaw (ręka z bronią, oko, czip, dopalacz), potem walka ze statystą z chromem
+      na „Poligonie bojowym”; MG w czystym Chromium. Ocena w trzech punktach jak w 71b: czy
+      gracz **znajdzie** skutek bez instrukcji, czy rozumie go z karty i czatu, ile kliknięć
+      kosztuje typowe użycie
+- [ ] Znaleziska do macierzy (błąd UI to też wiersz ⚠️)
+- [ ] **Lista bramki** na końcu `chrom-macierz.md`: propozycje pogrupowane według mechanizmu
+      M1–M16, każda z identyfikatorami wierszy, wyceną S/M/L, proponowanym podetapem i — gdzie
+      trzeba — pytaniem z wariantami
+
+**Bramka MG.** MG przechodzi listę (`AskUserQuestion` paczkami albo edycja pliku). Wynik
+w sekcji „Decyzje bramki” niżej; podetapy 79d… przepisane pod zatwierdzony zakres.
+
+### 79d… — Doróbki według mechanizmów (wstępnie, do przepisania po bramce)
+
+Kolejność według mechanizmu, od tego, który włącza najwięcej wpisów:
+
+- **79d** — M9 cyberbroń jako stały wiersz broni (wzór `barehands.ts`): wysunięta / schowana,
+  ręka zajęta, ukrycie bez Testu
+- **79e** — M10 i M11: Sandevistan (efekt z terminem), Rolki i Dopalacz skoku w budżecie ruchu
+- **79f** — M2, M5, M6, M12, M13: tanie premie, notki, zmysły, schowki, odporność
+- **79g** — M8 i M16: pancerz z chromu i wyłączenie skutku przez EMP; statyści
+- Każda doróbka: `shared` z testami vitest, asercja w `t79-katalog` albo konfiguracji, wiersz
+  macierzy przestawiony na ✅ / 🟡
+
+### 79z — Zamknięcie
+
+- [ ] Pełne `54-cyborgizacje` zielone (Firefox + Chromium); `t76`, `t77` bez regresji
+- [ ] Drugie rozegranie „Dnia w Klinice” po doróbkach, ocena w tych samych trzech punktach
+- [ ] Macierz przeliczona (tabela podsumowania: stan wyjściowy i po etapie), rewizja wpisów
+      decyzji dopisana do `decyzje-i-uproszczenia.md`
+- [ ] Wiersz T79 w `testy.md` ✅, `POSTEP.md`, `archiwum/tabela-etapow.md`
+
+## Testy w przeglądarce — szczegóły
+
+- Instancja E2E (`pnpm test:e2e`, `e2e.db`), **nie `dev.db`**; rozegrania przez Playwright MCP na
+  tej samej instancji z punktu `chrom-start`.
+- Nazwy testów zaczynają się identyfikatorem wiersza macierzy (`KON-07 Rosomaki…`) albo
+  konfiguracji (`K16 cyberpsychoza…`).
+- Oględziny UI domyka co najmniej Firefox (CLAUDE.md); w notatce sesji — w czym oglądano.
+
+## Poza zakresem
+
+- Chrom z DLC (lista braków w `POMYSLY.md`), boty LLM korzystające z chromu, zmiany cennika
+  i UC (opłacalność nie wchodzi do oceny — decyzja MG 04.12), sam run w Sieci (etap 70).
+- Pozycje z `POMYSLY.md` z 03.12 (czas operacji na zegarze, skup chromu przez Medyka, galeria
+  na sobie, chrom na figurze w belce, przeciąganie między oknami) — **chyba że** macierz pokaże,
+  że któraś blokuje ocenę; wtedy idzie na listę bramki.
+
+## Ryzyka
+
+- **Pętla 96 wpisów może być wolna** — partie po rodzinach, gniazdo zamiast UI, `@szybkie` tylko
+  dla jednej partii. Ponad ~5 min → osobny tag i poza domyślnym przebiegiem (jak `40-odpornosc`).
+- **`po-T6` sprzed 77** (Kowal z Cyberokiem „bez miejsca”) — 79b sprawdza na starcie.
+- **Lista bramki może być długa** (kilkadziesiąt propozycji): grupowanie według mechanizmu, żeby
+  MG decydował o mechanizmach, a wpisy szły za nimi.
+- **Licencja** — opisy katalogu są tuż obok; strażnik `licensing.test.ts` (etap 73) ich nie
+  pilnuje w dokumentach, więc przed każdym commitem macierzy `git diff` czytany pod kątem cytatów.
+
+## Decyzje bramki
+
+_(wypełnia 79c po bramce MG)_
