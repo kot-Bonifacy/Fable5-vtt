@@ -1,0 +1,86 @@
+# Etap 78 — Chrom: dopasowanie do ciała widać przed zakupem
+
+Zlecenie MG z 04.12.2026 (po zamknięciu etapu 77). Gracz kupił w Kompendium Cyberdek do
+Wyposażenia, a dopiero u Medyka dowiedział się: „W prawej cyberręce nie ma cyborgizacji
+podstawowej, w którą można to wszczepić (s. 111).” Gracz ma się dowiedzieć **przed zapłatą**,
+czy chrom pasuje do jego postaci, a zakup w złej kolejności ma wymagać świadomego potwierdzenia.
+
+**Stan na dziś (diagnoza z kodu, 04.12).**
+
+- „Kup do Wyposażenia” (`CompendiumPanel.tsx`, karta wpisu) nie patrzy na ciało wybranej postaci.
+  Zgodność sprawdza dopiero okno Medyka (`cyberwareInstallRefusal` w `cpredChromeOffer`), kiedy
+  pieniądze już zeszły z konta.
+- Wymaganie widać tylko jako stat „Wymaga” z surowym tekstem importu: „cyberręki i zajmuje
+  3 gniazda modyfikacji”, „dwojga cyberoczu i sparowania”, „gniazda czipów”. Pod przyciskiem
+  stoi tylko „Wszczepia Medyk z Chirurgią — podejdź do jego figury.”
+- Problem dotyczy **56 z 96** wpisów chromu (opcje do Sprzęgu neuralnego, Cyberoka, Zestawu
+  cyberaudio, Cyberręki, Cybernogi i Gniazda czipów). Podstawy: Sprzęg neuralny (5 gniazd),
+  Cyberoko (3), Zestaw cyberaudio (3), Cyberręka (4), Cybernoga (3).
+- Cyberdek (s. 364) ma dwa dodatkowe wymagania, których VTT nie sprawdza: zwykły cyberdek trzeba
+  przynieść na montaż, a do działania potrzebne są Złącza interfejsu i Sprzęg neuralny.
+
+## Decyzje MG (04.12)
+
+1. **Zakup bez podstawy wymaga potwierdzenia:** ostrzeżenie nad przyciskiem, a przycisk zmienia
+   się w „Kup mimo to” i zakup wchodzi dopiero po drugim kliknięciu. Gracz, który świadomie kupuje
+   na zapas, nadal może. MG kupuje bez potwierdzenia.
+2. **Bez zakupu „w zestawie”.** Werdykt podaje odsyłacz do wpisu podstawy („Najpierw kup
+   Cyberrękę →”), a gracz kupuje obie rzeczy osobno i u Medyka robi dwie operacje.
+3. **Dodatkowe wymagania Cyberdeka tylko pokazujemy** (przynieś cyberdek; do działania Złącza
+   interfejsu i Sprzęg neuralny). Montażu nie blokują.
+4. **Już kupiony Cyberdek zostaje w plecaku.** Gracz dokupi Cyberrękę (np. z półki Doktor Wróbel)
+   i wszczepi dek z plecaka. Bez zwrotów i bez naprawy danych.
+
+## Rozstrzygnięcia bez pytań (do słowa MG)
+
+- **Podstawa w Wyposażeniu się liczy.** Werdykt liczy tak, jakby wszczepy podstawowe z Wyposażenia
+  już siedziały w ciele: zakup w kolejności „Cyberręka, potem Cyberdek” nie ostrzega. Werdykt mówi
+  wtedy „pasuje, gdy Medyk wszczepi Cyberrękę z plecaka”.
+- **Jedna funkcja w `shared`**, np. `cpredChromeFit(rows, gearRows, entry)`, oparta na
+  `cyberwareInstallRefusal` (bez `bodySlot`: najlepsze pudełko rodziny). Zwraca werdykt
+  (`fits` / `fitsAfterGear` / `missingFoundation` / `noSlots` / `poolFull` / `noChipSocket` /
+  `needsPair`) i wpis podstawy do odsyłacza. Testy vitest dla każdej rodziny.
+- **Para cyberoczu i cybernóg** (`paired`): przy jednej podstawie ostrzeżenie „działa dopiero przy
+  dwojgu cyberoczu” (jak `unpaired` na sylwetce), bez potwierdzenia. Montaż i dziś to przepuszcza.
+- **Czytelne „Wymaga”** złożone z danych (rodzina, `limb`, `slotCost`, `paired`, `chip`) zamiast
+  surowego `entry.requires`: „Cyberręka (podstawa) · 3 gniazda”, „Para cyberoczu · 1 gniazdo
+  w każdym”, „Gniazdo czipów”. Surowy tekst zostaje dla wpisów, których rodziny nie da się
+  odczytać (wpisy MG). Dopiski Cyberdeka z decyzji 3 idą z jednej stałej przy `cyberware.cyberdek`.
+- **Wybrana postać** to `target`, czyli ta sama, dla której już działa „Kup do Wyposażenia”. Bez
+  wybranej postaci (MG bez karty) werdyktu nie ma.
+- **Znaczek dopasowania na liście Kompendium** przy chromie (✓ pasuje · ⚠ nie ma w czym / brak
+  gniazd), z dymkiem o tej samej treści co werdykt. Wpisy podstaw znaczka nie mają.
+- Serwer `economy:buy` się nie zmienia: ostrzeżenie dotyczy UI, a nie zasady.
+
+## Poza zakresem
+
+- Zwrot albo odsprzedaż niewszczepionego chromu (`POMYSLY.md` — skup chromu, etap 77).
+- Zakup w zestawie podstawa + opcja (decyzja 2).
+- Egzekwowanie dostarczenia cyberdeku przy montażu Cyberdeka (decyzja 3).
+
+## Podetapy
+
+### 78a — `shared`: werdykt dopasowania i czytelne „Wymaga”
+
+- [ ] `cpredChromeFit` z podstawami z Wyposażenia i wpisem podstawy do odsyłacza; testy (każda
+      rodzina, para, czip, Gniazdo czipów, podstawa w plecaku, limit 7).
+- [ ] Opis wymagań z pól wpisu (`cpredChromeRequirementText`) i dopiski Cyberdeka; testy.
+
+### 78b — Kompendium: werdykt, „Kup mimo to”, znaczek na liście
+
+- [ ] Karta wpisu: linia werdyktu nad przyciskami zamiast samego „Wszczepia Medyk…”, odsyłacz do
+      podstawy, „Wymaga” z 78a.
+- [ ] „Kup do Wyposażenia” → „Kup mimo to” przy braku podstawy (drugie kliknięcie, reset przy
+      zmianie wpisu lub postaci); MG bez zmian.
+- [ ] Znaczek dopasowania na liście chromu.
+- [ ] Oględziny w Firefoksie (gracz) i Chromium (MG); E2E krok w `54-cyborgizacje` (Cyberdek bez
+      ręki → ostrzeżenie i „Kup mimo to”; Cyberręka w plecaku → bez ostrzeżenia).
+
+## Kryteria ukończenia
+
+- [ ] Gracz widzi przed zapłatą, czy chrom pasuje do wybranej postaci i czego brakuje, z odsyłaczem
+      do podstawy.
+- [ ] Zakup bez podstawy wymaga drugiego kliknięcia „Kup mimo to”; MG kupuje jak dotąd.
+- [ ] Podstawa w Wyposażeniu nie wywołuje ostrzeżenia.
+- [ ] „Wymaga” czyta się bez surowego tekstu importu; Cyberdek pokazuje dodatkowe wymagania.
+- [ ] Testy `shared`, E2E zielone; oględziny w Firefoksie w notatce sesji.
