@@ -206,15 +206,30 @@ dwa dopalacze wchodzą naraz (PRZ-05).
 
 ### 79b — Punkt `chrom-start` i pętla katalogu
 
-- [ ] Fikstura `packages/e2e/fixtures/chrom.ts`: obsada, pieniądze od MG, pomocnicze
+- [x] Fikstura `packages/e2e/fixtures/chrom.ts`: obsada, pieniądze od MG, pomocnicze
       `buyAndInstall(entryId, spot)` przez gniazdo przy Wróbel
-- [ ] `54-cyborgizacje/t79-00-start.spec.ts` buduje `chrom-start` z `po-T6` (wzór `t71-00-start`)
-- [ ] `54-cyborgizacje/t79-katalog.spec.ts`: **każdy z 96 wpisów** kupiony (Kompendium albo
+- [x] `54-cyborgizacje/t79-00-start.spec.ts` buduje `chrom-start` z `po-T6` (wzór `t71-00-start`)
+- [x] `54-cyborgizacje/t79-katalog.spec.ts`: **każdy z 96 wpisów** kupiony (Kompendium albo
       półka) i wszczepiony u Medyka w poprawne miejsce; asercja: wiersz w ciele, `bodySlot`, UC,
       ed, a dla wierszy ✅ — **skutek** (Cecha, Umiejętność, Inicjatywa, …) z bazy; partie po
       rodzinach, każda na własnej karcie „Chromiarza”
-- [ ] Wpisy, których nie da się kupić albo wszczepić, oznaczone `test.fail` + wiersz ⚠️
-- [ ] Czas przebiegu zapisany (cel: pętla poniżej ~5 min, poza `@szybkie`)
+- [x] Wpisy, których nie da się kupić albo wszczepić, oznaczone `test.fail` + wiersz ⚠️
+- [x] Czas przebiegu zapisany (cel: pętla poniżej ~5 min, poza `@szybkie`)
+
+**79b ✅ 04.12.2026.** `chrom-start` (z `po-T6`, ~5 s budowy) i `t79-katalog`: **132 montaże
+96 wpisów w 14 partiach, 86 s** (półka 60, Kompendium gracza 52, Kompendium MG 14 — wpisy ponad
+poziomem sklepu kampanii, czip sam 6); pełne `54-cyborgizacje` 177 testów w 3,1 min. Każdy wpis
+przeszedł — w pętli nie wyszedł ani jeden nowy wiersz ⚠️. Odstępstwa od planu: (1) **skutek
+liczony kodem `shared`** (`chromestats.ts`, `recovery.ts`, `woundsuspension.ts` przez
+`shared/src/index.ts`) na karcie z bazy — baza trzyma surowe wiersze, a pochodnych liczb serwer
+nie zapisuje; sprawdzane jest więc to, co mogłoby się rozjechać: rozpoznanie wiersza zapisanego
+przez montaż. (2) Przy każdym `test.fail` (#89, #91, #93) stoi zwykły test „stan dzisiejszy”, bo
+`test.fail` przechodzi przy **dowolnym** błędzie. (3) Obsada konfiguracji 79c (Technik
+„Lutownica”, „Wariat” z EMP 3, statysta „Rębajło”, handlarz „Szrot”) jest już w `chrom-start`,
+bez chromu. (4) Opcje „jedyne w ręce biologicznej” pętla wszczepia w cyberrękę; ręka biologiczna
+to osobny `test.fail` #91. (5) Kowal z Cyberokiem „bez miejsca” z `po-T6` pętli nie przeszkadza
+(nie występuje w niej). Przy okazji `t76` krok „3 / 4” dostał 30 s (karta po animacjach UC,
+pułapka 77d) — w pełnym folderze raz nie zdążył w 10 s.
 
 ### 79c — Konfiguracje w UI, rozegranie, lista bramki
 

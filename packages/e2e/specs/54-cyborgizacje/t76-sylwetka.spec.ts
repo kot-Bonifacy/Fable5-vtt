@@ -218,7 +218,9 @@ test.describe.serial('t76 sylwetka cyborgizacji @szybkie', () => {
       .click();
     await expect.poll(() => rowNamed('Kowal', 'Techskaner')?.bodySlot).toBe('armRight');
 
-    await expect(countOf(sheet, 'armRight')).toHaveText('3 / 4');
+    // Karta dochodzi do klienta dopiero po animacjach dwóch rzutów UC (pułapka
+    // z 04.12 w sekcji `postac`); w pełnym `54-cyborgizacje` 10 s bywało za mało.
+    await expect(countOf(sheet, 'armRight')).toHaveText('3 / 4', { timeout: 30_000 });
     await expect(arm.locator('.cw-cell--free')).toHaveCount(1);
     const claws = cellOf(arm, 'Pazury');
     await expect(claws).toHaveAccessibleName(`Pazury — ${ARM}`);

@@ -19,7 +19,9 @@ każda sesja · 4 częsta przewaga · 3 sytuacyjna · 2 wąska nisza · 1 fabuł
 `chrome-matrix.test.ts`** (testy charakteryzujące 79a — stan dzisiejszy, także błędy), `dec` =
 `decyzje-i-uproszczenia.md`, `opis` = tylko opis z Kompendium. Kolumna E2E: `kat` = krok pętli
 `54-cyborgizacje/t79-katalog` (79b), `K..` = konfiguracja z pliku etapu, `t76` / `t77` = stałe E2E
-etapów 76–77.
+etapów 76–77. **Pętla `kat` zielona od 04.12 (79b):** każdy z 96 wpisów kupiony i wszczepiony
+u Wróbel (132 montaże, `fixtures/chrom.ts` — partie z numerami wierszy), wiersze ⚠️ ZEW-02,
+PRZ-04 i BOR-05 jako `test.fail` (#89, #91, #93).
 
 **Identyfikatory:** MOD Cybermoda · SYN Cybersynapsy · OPT Cyberoptyka · AUD Cyberaudio · WEW
 Cyborgizacje wewnętrzne · ZEW Cyborgizacje zewnętrzne · REK Cyberkończyny — ręce · NOG

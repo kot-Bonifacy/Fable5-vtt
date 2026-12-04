@@ -21,7 +21,7 @@ w plikach obok — czytaj je **na żądanie, nigdy rutynowo**:
 
 | stan         | etapy                                                                                          |
 | ------------ | ---------------------------------------------------------------------------------------------- |
-| ⬜ otwarty   | **79** Weryfikacja chromu: ocena 96 wszczepów, bramka MG, doróbki, E2E zakupów i montaży (🟨 projekt 04.12, `etap-79-chrom-weryfikacja.md`; **79a ✅ 04.12** audyt — `chrom-macierz.md`; następny **79b** punkt `chrom-start` i pętla katalogu); **72** Przebudowa pościgu: prędkość, pasy ruchu i kokpit kierowcy (🟨 projekt 15.11, `etap-72-poscig-kokpit.md`; **72a ✅ 19.11** rdzeń w `shared`, **72b1 ✅ 19.11** serwer nowej jazdy z migracją `20261119200000_chase_speed_lanes`, **72b2 ✅ 20.11** grupa „Pojazd” w belce i bieżnia, **72c ✅ 20.11** Wyścig, **72d1 ✅ 20.11** belka w pełnym kształcie z migracją `20261120200000_chase_swerve_round`, **72d2 ✅ 20.11** mapa kokpitu, **72e ✅ 20.11** autopilot aut NPC-ów z migracją `20261120230000_chase_intent_gap`, **72f1 ✅ 20.11** kreator: pasy, prędkość startowa, goni / ucieka, zamiar, wzorzec i paczki, **72f2 ✅ 21.11** okno „Pościg” z migracją `20261121100000_chase_start_speed`, **72f3 ✅ 21.11** plan rund (bez migracji), **72g1 ✅ 21.11** nowa scena przykładowa pościgu „Reklamacja” (`etap-72g-reklamacja.md`) rozegrana w przeglądarce, **72g2 ✅ 21.11** stały E2E `t72g-reklamacja`, sprzątanie starego kodu jazdy, decyzje MG z rozegrania — **wszystkie podetapy zrobione, wdrożone 21.11, czeka na stół MG**); **73** Parafraza zdań podręcznika w reszcie kodu (⬜ decyzja MG 18.11, ~535 ciągów, plik etapu do napisania); **70** Przebudowa netrunningu: okno jednego piętra i przejęte urządzenia na mapie (🟨 zrobione 12–14.11, `etap-70-siec-przebudowa.md`: **70a** okno jednego piętra, **70b** przejęta wieżyczka i kamera, **70c** dron, oczy, pasek, **70d** obszar straży, Sieć ze sceny wg rodzaju, okienko strefy, **70e** automat LOD-u i Demona z hamulcem, **70f ✅ 14.11** wzorce 66b/66e pod nowe reguły i rozegranie; czeka na wdrożenie (70d z migracją `20261113180000_net_scene_installations`) i stół MG); **69** Lewa belka bez ramek (🟨 zrobione 11.11, czeka na wdrożenie i oględziny MG przy stole); **68** Warsztat: ulepszenia auta za ed i naprawa (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **67** Zakup pojazdu (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **66h** Scena przykładowa „Klinika weterynaryjna” i plan testów leczenia (🟨 **66h1 ✅ 28.11** scena + plan, **66h2 ✅ 28.11** płatne leczenie u NPC-a, `etap-66h-klinika-weterynaryjna.md`; 66h3 stałe E2E otwarte); **66g** Scena przykładowa „Sklep Piotrówny” (🟨 zrobione 25.11, `etap-66g-sklep-piotrowny.md`, czeka na wdrożenie i stół MG); **66f** Scena przykładowa „Hacienda Malcolma” (🟨 zrobione 24.11, `etap-66f-hacienda-malcolma.md`, czeka na wdrożenie i stół MG); **66e** Scena przykładowa „Po zamknięciu” (🟨 zrobione 07.11, obejrzane w Firefoksie; rozegrana w przeglądarce do końca 07.11 — znaleziska w `zaleglosci.md` (27; pkt 18 i 19 nie, decyzja MG; 13 naprawionych 07.11); czeka na naprawę reszty, stół MG i wdrożenie); **66** Sceny przykładowe (🟨 zrobione 31.10, czeka na oględziny MG przy stole i wdrożenie; **66b** „Fabryka dronów” 🟨 zrobione 31.10, tak samo (netrunner obejrzany w przeglądarce 07.11, poprawki czekają na wdrożenie)); **65** Scena pościgu i walka pojazdów (🟨 65a–65e ✅ 30–31.10, czeka na oględziny MG przy stole); **62** Sieć ze sceny (🟨 zrobione, czeka na oględziny MG na VPS po wdrożeniu); **61** Skradanie się (🟨 zrobione, czeka na słowo MG o rozstrzygnięciach); **28** Wdrożenie na VPS (🟨 działa na `https://vtt.tatanga.eu` z botami od 18.10; zostały off-site, utwardzenie, monitoring); **43b**, **43c** (UI walki); **60** Czytelny czat (zlecenie MG z 24.10; 🟨 60a–60c ✅, czeka na oględziny MG z pierwszego kryterium); T10; refaktoryzacja odłożona (MG 18.10) |
+| ⬜ otwarty   | **79** Weryfikacja chromu: ocena 96 wszczepów, bramka MG, doróbki, E2E zakupów i montaży (🟨 projekt 04.12, `etap-79-chrom-weryfikacja.md`; **79a ✅ 04.12** audyt — `chrom-macierz.md`; **79b ✅ 04.12** punkt `chrom-start` i pętla `t79-katalog`; następny **79c** konfiguracje K01–K20, rozegranie i lista bramki); **72** Przebudowa pościgu: prędkość, pasy ruchu i kokpit kierowcy (🟨 projekt 15.11, `etap-72-poscig-kokpit.md`; **72a ✅ 19.11** rdzeń w `shared`, **72b1 ✅ 19.11** serwer nowej jazdy z migracją `20261119200000_chase_speed_lanes`, **72b2 ✅ 20.11** grupa „Pojazd” w belce i bieżnia, **72c ✅ 20.11** Wyścig, **72d1 ✅ 20.11** belka w pełnym kształcie z migracją `20261120200000_chase_swerve_round`, **72d2 ✅ 20.11** mapa kokpitu, **72e ✅ 20.11** autopilot aut NPC-ów z migracją `20261120230000_chase_intent_gap`, **72f1 ✅ 20.11** kreator: pasy, prędkość startowa, goni / ucieka, zamiar, wzorzec i paczki, **72f2 ✅ 21.11** okno „Pościg” z migracją `20261121100000_chase_start_speed`, **72f3 ✅ 21.11** plan rund (bez migracji), **72g1 ✅ 21.11** nowa scena przykładowa pościgu „Reklamacja” (`etap-72g-reklamacja.md`) rozegrana w przeglądarce, **72g2 ✅ 21.11** stały E2E `t72g-reklamacja`, sprzątanie starego kodu jazdy, decyzje MG z rozegrania — **wszystkie podetapy zrobione, wdrożone 21.11, czeka na stół MG**); **73** Parafraza zdań podręcznika w reszcie kodu (⬜ decyzja MG 18.11, ~535 ciągów, plik etapu do napisania); **70** Przebudowa netrunningu: okno jednego piętra i przejęte urządzenia na mapie (🟨 zrobione 12–14.11, `etap-70-siec-przebudowa.md`: **70a** okno jednego piętra, **70b** przejęta wieżyczka i kamera, **70c** dron, oczy, pasek, **70d** obszar straży, Sieć ze sceny wg rodzaju, okienko strefy, **70e** automat LOD-u i Demona z hamulcem, **70f ✅ 14.11** wzorce 66b/66e pod nowe reguły i rozegranie; czeka na wdrożenie (70d z migracją `20261113180000_net_scene_installations`) i stół MG); **69** Lewa belka bez ramek (🟨 zrobione 11.11, czeka na wdrożenie i oględziny MG przy stole); **68** Warsztat: ulepszenia auta za ed i naprawa (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **67** Zakup pojazdu (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **66h** Scena przykładowa „Klinika weterynaryjna” i plan testów leczenia (🟨 **66h1 ✅ 28.11** scena + plan, **66h2 ✅ 28.11** płatne leczenie u NPC-a, `etap-66h-klinika-weterynaryjna.md`; 66h3 stałe E2E otwarte); **66g** Scena przykładowa „Sklep Piotrówny” (🟨 zrobione 25.11, `etap-66g-sklep-piotrowny.md`, czeka na wdrożenie i stół MG); **66f** Scena przykładowa „Hacienda Malcolma” (🟨 zrobione 24.11, `etap-66f-hacienda-malcolma.md`, czeka na wdrożenie i stół MG); **66e** Scena przykładowa „Po zamknięciu” (🟨 zrobione 07.11, obejrzane w Firefoksie; rozegrana w przeglądarce do końca 07.11 — znaleziska w `zaleglosci.md` (27; pkt 18 i 19 nie, decyzja MG; 13 naprawionych 07.11); czeka na naprawę reszty, stół MG i wdrożenie); **66** Sceny przykładowe (🟨 zrobione 31.10, czeka na oględziny MG przy stole i wdrożenie; **66b** „Fabryka dronów” 🟨 zrobione 31.10, tak samo (netrunner obejrzany w przeglądarce 07.11, poprawki czekają na wdrożenie)); **65** Scena pościgu i walka pojazdów (🟨 65a–65e ✅ 30–31.10, czeka na oględziny MG przy stole); **62** Sieć ze sceny (🟨 zrobione, czeka na oględziny MG na VPS po wdrożeniu); **61** Skradanie się (🟨 zrobione, czeka na słowo MG o rozstrzygnięciach); **28** Wdrożenie na VPS (🟨 działa na `https://vtt.tatanga.eu` z botami od 18.10; zostały off-site, utwardzenie, monitoring); **43b**, **43c** (UI walki); **60** Czytelny czat (zlecenie MG z 24.10; 🟨 60a–60c ✅, czeka na oględziny MG z pierwszego kryterium); T10; refaktoryzacja odłożona (MG 18.10) |
 | ✅ ukończone | 01–11, 13–20b, 23a–27f, 27h–27l, 29a–30d, 31–35, 37–42c, 43a, 44a–44d, 45, 46a1, 46a2, 46c1, 46c2, 46b1, 46b2, 47a, 47b, 48a, 48b, 48c, 49a, 49b, 50a, 50b, 50c, 51, 52, 53, 54, 55, 56, 57 (57a–57c), 58 (58a–58d), 59 (59a–59c), 63 (63a–63b; 63c wycofane 29.10), 64 (64a–64c), 71 (71a–71h2), 74 (74a–74b), 75 (75a–75d), 76 (76a–76d), 77 (77a–77d), 78 (78a–78b) (ostatni zamknięty: 78, 2026-12-04, niewdrożony) |
 | ⛔ wycofane  | 12, 21, 22 (głos), 27g (wydajność), 36 (makra), 66c i 66d (wzorce pościgu skasowane 21.11, MG — zastąpiła je „Reklamacja” z 72g1); 27, 29, 30, 38 rozdzielone na etapy literowane |
 
@@ -29,27 +29,18 @@ Pełna tabela z nazwami i datami: `archiwum/tabela-etapow.md`.
 
 ## Od czego zacząć
 
-**Weryfikacja chromu (etap 79, zlecenie MG z 04.12) — 🟨 79a ✅ 04.12, następny 79b.** Wzorem
+**Weryfikacja chromu (etap 79, zlecenie MG z 04.12) — 🟨 79a–79b ✅ 04.12, następny 79c.** Wzorem
 etapu 71. **Macierz `chrom-macierz.md`** ma 96 wierszy (20 ✅, 9 🟡, 1 📝, 63 📜, 3 ⚠️) i 21 reguł
-przekrojowych, każdy z użytecznością 1–5 i propozycją według mechanizmu M1–M17 (M17 — miejsce
-w ciele — doszedł w 79a). Błędy #89–#93 (Pancerz podskórny bez OB, EMP nie wyłącza chromu,
-opcje w ręce biologicznej, UC czipu przy każdym włożeniu, System nasłuchowy bez gniazd) czekają
-na triaż MG na bramce; testy charakteryzujące w `chrome-matrix.test.ts` opisują stan dzisiejszy.
-**Następne: 79b** — fikstura `fixtures/chrom.ts`, punkt `chrom-start` z `po-T6` (Klinika Wróbel)
-i pętla `t79-katalog` (zakup i montaż wszystkich 96 gniazdem; #91 jako `test.fail`). Potem 79c:
-K01–K20 w UI, rozegranie w Firefoksie i **jedna bramka MG**, dopiero po niej doróbki. Plan
-podetapów i decyzje MG z 04.12: `etap-79-chrom-weryfikacja.md`. Etap testowy T79 w `testy.md`.
-**79b rozpoczęte 04.12 (sesja siódma, przerwana limitem — kodu jeszcze nie ma).** Ustalenia do
-fikstury: pętla woła `chrome:offer` → pozycja `shelf:<wpis>` (półka Wróbel do poz. 3) albo
-`gear:<wpis>` (po `economy:buy`; wpis ponad poziomem kampanii kupuje MG na kartę gracza) →
-`chrome:operate` z `expectPrice` i `bodySlot`; kości: 9 na Test (Wróbel TECH 8 + Chirurgia 4,
-szpital PT 17 przechodzi), potem kostki UC wg `humanityLoss` (brak pola = bez kości; czip
-`install: none` = bez Testu). Karty „Chromiarzy” trzeba dzielić na partie: limit 7 w rodzinach
-puli (moda ma 7 wpisów + Tatuaż ×3), Sprzęg ma 5 gniazd (6 czipów = 6 Gniazd czipów), opcje rąk
-zajmują 26 gniazd (≈ 4 karty po dwie cyberręce), Kerenzikov i Sandevistan na osobnych kartach.
-Skutek wierszy ✅ — import `chromestats.ts` z `packages/shared/src` w fiksturze (do sprawdzenia,
-czy loader Playwrighta rozwiąże importy `.js` → `.ts`). #91 jako osobny `test.fail` (opcja
-w ręce biologicznej), pętla montuje te opcje w cyberrękę.
+przekrojowych, każdy z użytecznością 1–5 i propozycją według mechanizmu M1–M17. Błędy #89–#93
+czekają na triaż MG na bramce. **E2E (79b):** punkt `chrom-start` z `po-T6` (`t79-00-start`,
+`fixtures/chrom.ts`): „Klinika weterynaryjna” z Wróbel, 14 kart „Chromiarzy” (każda z graczem,
+EMP 10, 2 mln ed) i obsada 79c bez chromu — Technik „Lutownica”, „Wariat” (EMP 3), statysta
+„Rębajło”, handlarz „Szrot”. Pętla `t79-katalog` (poza `@szybkie`): 132 montaże wszystkich 96
+wpisów w 86 s, gniazdem (półka, Kompendium gracza albo MG ponad poziomem sklepu, czip sam), skutek
+wierszy ✅ liczony kodem `shared` na karcie z bazy; #89, #91, #93 jako `test.fail` z testem
+„stan dzisiejszy” obok. **Następne: 79c** — K01–K20 w UI (gracz Firefox, MG Chromium; przy
+przeroście podział 79c1 / 79c2), rozegranie „Dnia w Klinice”, lista bramki na końcu macierzy.
+Plan i decyzje MG z 04.12: `etap-79-chrom-weryfikacja.md`; T79 w `testy.md`.
 
 **Chrom: dopasowanie przed zakupem (etap 78, zlecenie MG z 04.12) — ✅ 04.12 (78a–78b),
 niewdrożone, bez migracji.** Karta wpisu chromu w Kompendium ma nad rzędem zakupu linię „✓/⚠
@@ -232,12 +223,32 @@ a nie do tego pliku.
 | `dane`      | `parse-manual.py`, kompendium poza repo, tabele z podręcznika  | 9    | 12      |
 | `kopie`     | `snapshot`, `archive`, paczki ZIP, wczytanie kampanii, „czeka na gracza”, kopie kampanii i cofnięcie, sklep i bot w paczce, zgłoszenie karty gracza, pojazdy w paczce, auta na scenie pościgu, przeszkody poza paczką, pasy i zamiary aut w paczce, ciepło figury we wzorcu i paczce | 24   | 6       |
 | `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 0    | 130     |
-| `testy`     | vitest, migotanie, `tsc --noEmit`, środowisko dev                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | 0    | 170     |
+| `testy`     | vitest, migotanie, `tsc --noEmit`, środowisko dev                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | 0    | 171     |
 
 
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 04.12 (siódma) — etap 79b: punkt `chrom-start` i pętla katalogu
+
+**Zrobione (sam E2E, bez zmian aplikacji i bez migracji).** Drugi podetap etapu 79
+(`etap-79-chrom-weryfikacja.md`, odstępstwa przy 79b). Sesja przerwana raz limitem użycia — ustalenia
+z pierwszej połowy były w „Od czego zacząć” (commit `1e37d102`), dziś zastąpione stanem.
+
+- **`fixtures/chrom.ts`:** obsada (14 partii `CHROME_BATCHES` z identyfikatorami wierszy macierzy,
+  dobranych pod limit 7, gniazda podstaw i jeden zestaw cyberaudio; pary w oba oczy / nogi;
+  Kerenzikov i Sandevistan na różnych kartach), `buildChromeStart`, `startFromChromeStart`,
+  `bringToDoctor`, `buyAndInstall` (asercje: wiersz, `bodySlot`, UC z sufitem, ed, zapłata Wróbel,
+  plecak, kości). Katalog czytany z `data/private/` w chwili przebiegu — w repo nic z opisów.
+- **`t79-00-start`** (`@szybkie`, 4,7 s) i **`t79-katalog`** (165 testów, 86 s pętli; półka 60,
+  Kompendium 52, MG 14, czip sam 6). Pełne `54-cyborgizacje`: 177 zielonych w 3,1 min, jedno
+  migotanie `t76` („3 / 4” po dwóch montażach MG — karta po animacjach UC) → 30 s czekania; `t76`
+  osobno 7/7.
+- **Pułapka** na górze `testy`: E2E importuje `shared` tylko przez `src/index.ts` (cykl importów).
+- Testy jednostkowe nieruszane (zmiany tylko w `packages/e2e`): `shared` 3544, serwer 1999,
+  klient 560 — jak po 79a. Bez oględzin w przeglądarce (pętla bez UI; UI to 79c).
+- **Następne:** 79c — konfiguracje K01–K20, rozegranie w Firefoksie, lista bramki.
 
 ### Sesja 04.12 (szósta) — etap 79a: audyt chromu, macierz 96 wpisów
 
@@ -258,20 +269,3 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
 - Bez oględzin w przeglądarce (sam audyt kodu i dokumentów).
 - **Następne:** 79b — `chrom-start` i pętla `t79-katalog`.
 
-### Sesja 04.12 (piąta) — projekt etapu 79: weryfikacja chromu
-
-**Zrobione (sam projekt, bez kodu).** Zlecenie MG: projekt testów cyborgizacji — wiele zakupów
-i montaży w E2E w różnych konfiguracjach, każdy wszczep oceniony pod kątem działania
-i użyteczności w VTT, z propozycją włączenia do mechaniki, jeśli to łatwe.
-
-- **Decyzje MG 04.12 (dwie rundy pytań):** audyt + bramka + doróbki jak etap 71; dwie osie oceny
-  (stan, użyteczność 1–5) z propozycją i wyceną; E2E hybrydą (pętla 96 wpisów gniazdem +
-  konfiguracje w UI + rozegranie w Firefoksie); każda propozycja z wyceną, MG wybiera na bramce;
-  gracze i statyści z kartą (boty poza); wszystkie cztery konfiguracje przekrojowe (cyberpsychoza,
-  EMP, łup i wymiana, Technik); opłacalność **nie** wchodzi do oceny; tylko 96 wpisów katalogu.
-- **Wstępny przegląd kodu:** około 20 z 96 wpisów ma mechanikę (`chromestats.ts`,
-  `woundsuspension.ts`, `recovery.ts`, `barehands.ts`, `chromefit.ts`); podejrzenia do 79a: EMP
-  nie wyłącza skutków z `chromestats.ts`, cyberbroń bez wiersza ataku, OB Pancerza podskórnego.
-- **Pliki:** nowy `etap-79-chrom-weryfikacja.md`; wiersz 79 w `archiwum/tabela-etapow.md`, T79
-  w `testy.md`. Testy nieruszane (`shared` 3530, serwer 1999, klient 560 — jak po 78b).
-- **Następne:** 79a — audyt na papierze i w kodzie, `chrom-macierz.md` z 96 wierszami.

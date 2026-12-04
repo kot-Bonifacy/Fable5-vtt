@@ -1,5 +1,23 @@
 # Dziennik sesji — archiwum
 
+### Sesja 04.12 (piąta) — projekt etapu 79: weryfikacja chromu
+
+**Zrobione (sam projekt, bez kodu).** Zlecenie MG: projekt testów cyborgizacji — wiele zakupów
+i montaży w E2E w różnych konfiguracjach, każdy wszczep oceniony pod kątem działania
+i użyteczności w VTT, z propozycją włączenia do mechaniki, jeśli to łatwe.
+
+- **Decyzje MG 04.12 (dwie rundy pytań):** audyt + bramka + doróbki jak etap 71; dwie osie oceny
+  (stan, użyteczność 1–5) z propozycją i wyceną; E2E hybrydą (pętla 96 wpisów gniazdem +
+  konfiguracje w UI + rozegranie w Firefoksie); każda propozycja z wyceną, MG wybiera na bramce;
+  gracze i statyści z kartą (boty poza); wszystkie cztery konfiguracje przekrojowe (cyberpsychoza,
+  EMP, łup i wymiana, Technik); opłacalność **nie** wchodzi do oceny; tylko 96 wpisów katalogu.
+- **Wstępny przegląd kodu:** około 20 z 96 wpisów ma mechanikę (`chromestats.ts`,
+  `woundsuspension.ts`, `recovery.ts`, `barehands.ts`, `chromefit.ts`); podejrzenia do 79a: EMP
+  nie wyłącza skutków z `chromestats.ts`, cyberbroń bez wiersza ataku, OB Pancerza podskórnego.
+- **Pliki:** nowy `etap-79-chrom-weryfikacja.md`; wiersz 79 w `archiwum/tabela-etapow.md`, T79
+  w `testy.md`. Testy nieruszane (`shared` 3530, serwer 1999, klient 560 — jak po 78b).
+- **Następne:** 79a — audyt na papierze i w kodzie, `chrom-macierz.md` z 96 wierszami.
+
 ### Sesja 04.12 (czwarta) — etap 78b: werdykt i „Kup mimo to” w Kompendium, domknięcie etapu 78
 
 **Zrobione (bez migracji; niewdrożone). Etap 78 ✅.** Drugi podetap

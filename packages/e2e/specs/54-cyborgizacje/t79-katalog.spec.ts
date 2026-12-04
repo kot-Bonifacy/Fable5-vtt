@@ -1,0 +1,290 @@
+import type { APIRequestContext } from '@playwright/test';
+import type { Socket } from 'socket.io-client';
+import { expect, test } from '../../fixtures/actors.ts';
+import {
+  CHROME_BATCHES,
+  bringToDoctor,
+  buyAndInstall,
+  cardOf,
+  chromeEntry,
+  chromeOffer,
+  chromeSteps,
+  playerSocket,
+  rowsOf,
+  type ChromeCard,
+  type ChromeRoute,
+  startFromChromeStart,
+} from '../../fixtures/chrom.ts';
+import { apiGm, characterId } from '../../fixtures/nocna-zmiana.ts';
+import { dataOf, gmSocket } from '../../fixtures/role.ts';
+import { emitAck } from '../../fixtures/socket.ts';
+import {
+  cpredActiveChrome,
+  cpredChromeAttackModifiers,
+  cpredChromeInitiative,
+  cpredChromeModOf,
+  cpredChromeSenses,
+  cpredChromeSkillBonus,
+  cpredChromeStats,
+  cpredHealRate,
+  cpredSkillLevel,
+  cpredWoundSuspensionSource,
+  CYBERWARE_BODY_SLOT_LABELS,
+  hasCyberarm,
+} from '../../../shared/src/index.ts';
+
+/**
+ * Etap 79b — pętla katalogu chromu na punkcie `chrom-start`: **każdy z 96 wpisów**
+ * kupiony (półka Wróbel albo Kompendium) i wszczepiony u Medyka w poprawne
+ * miejsce, partiami po kartach „Chromiarzy” (`fixtures/chrom.ts`).
+ *
+ * Krok sprawdza z bazy: jeden nowy wiersz z wpisem i pudełkiem sylwetki, UC na
+ * wierszu i w puli (z sufitem), ed pacjenta i zapłatę na karcie Wróbel, pusty
+ * plecak i zużyte kości. Wiersz ✅ z macierzy dostaje do tego **skutek** —
+ * liczony tym samym kodem `shared`, który czyta serwer i karta (rozpoznanie
+ * wiersza po `id` katalogu i nazwie to dokładnie to, co mogłoby się rozjechać).
+ *
+ * Znane błędy z 79a są `test.fail` — opisują, jak **powinno** być: #89 (Pancerz
+ * podskórny bez OB), #91 (opcja w ręce biologicznej), #93 (System nasłuchowy bez
+ * gniazd). Po naprawie (bramka MG) `test.fail` zdejmuje się razem z wierszem ⚠️.
+ *
+ * Bez UI i bez przeglądarek: konfiguracje klikane to 79c. Poza `@szybkie`.
+ */
+
+const routes: { step: string; route: ChromeRoute }[] = [];
+
+const active = (card: ChromeCard) => cpredActiveChrome(card).map((entry) => entry.mod.id);
+
+/** Pozycja półki Wróbel dla tej karty — musi na niej być. */
+async function shelfItem(socket: Socket, card: string, slug: string) {
+  const item = (await chromeOffer(socket, card)).find(
+    (candidate) => candidate.id === `shelf:cyberware.${slug}`,
+  );
+  if (!item) throw new Error(`E2E: ${slug} not on the shelf`);
+  return item;
+}
+
+type Check = (ctx: { gm: Socket; socket: Socket; card: string }) => Promise<void> | void;
+
+/**
+ * Skutki po partii (wiersze ✅ macierzy) i znane błędy. Tytuł zaczynający się
+ * od `#` to błąd z `testy-rejestr.md` — `test.fail`, opis stanu docelowego; tuż
+ * przed nim zwykły test „stan dzisiejszy” dowodzi, że `test.fail` pada z tego
+ * powodu, a nie z innego.
+ */
+const BATCH_EFFECTS: Record<string, Record<string, Check>> = {
+  'Chrom MOD': {
+    'MOD-02 + MOD-06 Chemskóra z Techfryzem i MOD-04 trzy Tatuaże działają': ({ card }) => {
+      const ids = active(cardOf(card));
+      expect(ids).toEqual(expect.arrayContaining(['chemskin', 'techhair', 'light-tattoo']));
+    },
+    'PRZ-04 stan dzisiejszy: Pazury bez cyberręki — MISSING_FOUNDATION': async ({
+      socket,
+      card,
+    }) => {
+      expect((await shelfItem(socket, card, 'pazury')).blocked).toBe('MISSING_FOUNDATION');
+    },
+    '#91 PRZ-04: Pazury wchodzą w rękę biologiczną': async ({ socket, card }) => {
+      expect((await shelfItem(socket, card, 'pazury')).blocked).toBeUndefined();
+    },
+  },
+  'Chrom WEW-A': {
+    'WEW-01 AudioVox i WEW-04 Detoksykator działają': ({ card }) => {
+      expect(active(cardOf(card))).toEqual(expect.arrayContaining(['audiovox', 'toxin-binders']));
+    },
+    'ZEW-02/03 stan dzisiejszy: oba wszczepy na karcie, wiersza pancerza brak': ({ card }) => {
+      const data = cardOf(card);
+      expect(rowsOf(data, 'pancerz-podskorny')).toHaveLength(1);
+      expect(rowsOf(data, 'splot-skorny')).toHaveLength(1);
+      expect(data.armor.filter((row) => /Pancerz podskórny|Splot skórny/.test(row.name))).toEqual(
+        [],
+      );
+    },
+    '#89 ZEW-02: Pancerz podskórny daje wiersz pancerza z OB 11': ({ card }) => {
+      const armor = cardOf(card).armor;
+      expect(armor.some((row) => /Pancerz podskórny/.test(row.name) && row.sp === 11)).toBe(true);
+    },
+  },
+  'Chrom WEW-B': {
+    'WEW-09 dwa Przeszczepy i BOR-01/02 Ramownice: BC 6 → 14': ({ card }) => {
+      const data = cardOf(card);
+      expect(rowsOf(data, 'przeszczep-splotu-miesniowokostnego')).toHaveLength(2);
+      expect(data.stats.body).toBe(6);
+      expect(cpredChromeStats(data.stats, data as never).body).toBe(14);
+    },
+    'WEW-12 Ulepszone przeciwciała podwajają leczenie dnia': ({ card }) => {
+      const rate = cpredHealRate(cardOf(card) as never);
+      expect(rate.sources[0]?.label).toContain('Ulepszone przeciwciała');
+      expect(rate.perDay).toBeGreaterThanOrEqual(2 * 6);
+    },
+  },
+  'Chrom SYN-A': {
+    'SYN-09 Kerenzikov: +2 do Inicjatywy': ({ card }) => {
+      expect(cpredChromeInitiative(cardOf(card) as never)?.value).toBe(2);
+    },
+    'SYN-07 Edytor bólu zawiesza kary Poważnie rannego': ({ card }) => {
+      expect(cpredWoundSuspensionSource(cardOf(card) as never)).toBe('Edytor bólu');
+    },
+    'SYN-03 Czip Umiejętności: gracz wybiera Pistolet, gra poziomem 3': async ({
+      socket,
+      card,
+    }) => {
+      const data = cardOf(card);
+      const chip = rowsOf(data, 'czip-umiejetnosci')[0]!;
+      expect(chip.skillId).toBeUndefined();
+      const cyberware = data.cyberware.map((row) =>
+        row.id === chip.id ? { ...row, skillId: 'handgun' } : row,
+      );
+      dataOf(
+        await emitAck(socket, 'character:update', {
+          characterId: characterId(card),
+          patch: { data: { cyberware } },
+        }),
+        'character:update (czip)',
+      );
+      await expect
+        .poll(() => rowsOf(cardOf(card), 'czip-umiejetnosci')[0]?.skillId)
+        .toBe('handgun');
+      expect(cpredSkillLevel(cardOf(card) as never, 'handgun')).toBe(3);
+    },
+  },
+  'Chrom OPT-A': {
+    'OPT-10 Widzenie w ciemności: noktowizja i termowizja; OPT-07 Poprawa obrazu +2': ({
+      card,
+    }) => {
+      const data = cardOf(card);
+      expect(cpredChromeSenses(data as never)).toEqual({ night: true, thermal: true });
+      expect(cpredChromeSkillBonus(data as never, 'perception')?.value).toBe(2);
+    },
+  },
+  'Chrom OPT-B': {
+    'OPT-02 Celownik i OPT-09 Teleskop przy Celowaniu': ({ card }) => {
+      const rows = cpredChromeAttackModifiers(cardOf(card) as never, {
+        metres: 60,
+        single: true,
+        aimed: true,
+        melee: false,
+      });
+      expect(rows.map((row) => row.value)).toEqual([1, 1]);
+    },
+  },
+  'Chrom OPT-D': {
+    'BOR-05 stan dzisiejszy: trzecia opcja wchodzi, czwartej odmowa NO_SLOTS_HERE': async ({
+      gm,
+      socket,
+      card,
+    }) => {
+      await buyAndInstall(
+        gm,
+        socket,
+        card,
+        { nr: 'AUD-04', slug: 'koder-dekoder', slot: 'cyberaudio' },
+        true,
+      );
+      const agent = await shelfItem(socket, card, 'agent-wewnetrzny');
+      expect(agent.slots?.[0]?.refusal).toBe('NO_SLOTS_HERE');
+    },
+    '#93 BOR-05: System nasłuchowy mieści czwartą opcję cyberaudio': async ({ socket, card }) => {
+      expect((await shelfItem(socket, card, 'agent-wewnetrzny')).blocked).toBeUndefined();
+    },
+  },
+  'Chrom REK-A': {
+    'REK-01 cyberręka w barehands i REK-11 Skaner medyczny +2': ({ card }) => {
+      const data = cardOf(card);
+      expect(hasCyberarm(data.cyberware as never)).toBe(true);
+      expect(cpredChromeSkillBonus(data as never, 'first-aid')?.value).toBe(2);
+    },
+  },
+  'Chrom REK-B': {
+    'REK-13 Techskaner +2 do Podstaw techniki': ({ card }) => {
+      expect(cpredChromeSkillBonus(cardOf(card) as never, 'basic-tech')?.value).toBe(2);
+    },
+  },
+  'Chrom NOG-B': {
+    'NOG-10 Pokrycie Superchrom działa': ({ card }) => {
+      expect(active(cardOf(card))).toContain('superchrome');
+    },
+  },
+};
+
+test.describe.serial('t79 katalog chromu', () => {
+  test.describe.configure({ timeout: 60_000 });
+  let gm: Socket;
+  let gmApi: APIRequestContext;
+  const sockets = new Map<string, Socket>();
+  const players: APIRequestContext[] = [];
+  const started = Date.now();
+
+  test.beforeAll(async () => {
+    await startFromChromeStart();
+    gm = await gmSocket();
+    gmApi = await apiGm();
+    for (const batch of CHROME_BATCHES) {
+      const { socket, api } = await playerSocket(gmApi, batch.player);
+      sockets.set(batch.card, socket);
+      players.push(api);
+    }
+  });
+
+  test.afterAll(async () => {
+    const counts: Record<string, number> = {};
+    for (const { route } of routes) counts[route] = (counts[route] ?? 0) + 1;
+    // Na wyjściu listy: czas i drogi zakupu (etap 79b — „czas przebiegu zapisany”).
+    console.log(
+      `t79-katalog: ${routes.length} montaży w ${Math.round((Date.now() - started) / 1000)} s;`,
+      JSON.stringify(counts),
+    );
+    test
+      .info()
+      .annotations.push(
+        { type: 'czas pętli', description: `${Math.round((Date.now() - started) / 1000)} s` },
+        { type: 'drogi zakupu', description: JSON.stringify(routes) },
+      );
+    gm?.close();
+    for (const socket of sockets.values()) socket.close();
+    await gmApi?.dispose();
+    for (const api of players) await api.dispose();
+  });
+
+  test(`${chromeSteps()} montaży w czternastu partiach`, () => {
+    expect(CHROME_BATCHES).toHaveLength(14);
+  });
+
+  let index = 0;
+  for (const batch of CHROME_BATCHES) {
+    test(`${batch.card}: pacjent przy Doktor Wróbel`, async () => {
+      await bringToDoctor(gm, batch.card);
+    });
+
+    batch.steps.forEach((step, i) => {
+      const preferShelf = index++ % 2 === 0;
+      const entry = chromeEntry(step.slug);
+      const where = step.slot ? ` → ${CYBERWARE_BODY_SLOT_LABELS[step.slot]}` : '';
+      test(`${step.nr} ${entry.name}${where} [${batch.card} #${i + 1}]`, async () => {
+        const { row, route } = await buyAndInstall(
+          gm,
+          sockets.get(batch.card)!,
+          batch.card,
+          step,
+          preferShelf,
+        );
+        routes.push({ step: `${step.nr} ${batch.card} #${i + 1}`, route });
+        test.info().annotations.push({ type: 'droga', description: route });
+        // Wiersz ✅ / 🟡: `chromestats.ts` rozpoznaje go po wpisie.
+        expect(cpredChromeModOf(row, 'cyberware')?.id ?? null, 'rozpoznanie wiersza').toBe(
+          step.mod ?? null,
+        );
+      });
+    });
+
+    const checks = BATCH_EFFECTS[batch.card];
+    if (checks) {
+      for (const [title, run] of Object.entries(checks)) {
+        const failing = title.startsWith('#');
+        (failing ? test.fail : test)(`${batch.card}: ${title}`, async () => {
+          await run({ gm, socket: sockets.get(batch.card)!, card: batch.card });
+        });
+      }
+    }
+  }
+});
