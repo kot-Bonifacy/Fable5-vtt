@@ -39,6 +39,17 @@ na triaż MG na bramce; testy charakteryzujące w `chrome-matrix.test.ts` opisuj
 i pętla `t79-katalog` (zakup i montaż wszystkich 96 gniazdem; #91 jako `test.fail`). Potem 79c:
 K01–K20 w UI, rozegranie w Firefoksie i **jedna bramka MG**, dopiero po niej doróbki. Plan
 podetapów i decyzje MG z 04.12: `etap-79-chrom-weryfikacja.md`. Etap testowy T79 w `testy.md`.
+**79b rozpoczęte 04.12 (sesja siódma, przerwana limitem — kodu jeszcze nie ma).** Ustalenia do
+fikstury: pętla woła `chrome:offer` → pozycja `shelf:<wpis>` (półka Wróbel do poz. 3) albo
+`gear:<wpis>` (po `economy:buy`; wpis ponad poziomem kampanii kupuje MG na kartę gracza) →
+`chrome:operate` z `expectPrice` i `bodySlot`; kości: 9 na Test (Wróbel TECH 8 + Chirurgia 4,
+szpital PT 17 przechodzi), potem kostki UC wg `humanityLoss` (brak pola = bez kości; czip
+`install: none` = bez Testu). Karty „Chromiarzy” trzeba dzielić na partie: limit 7 w rodzinach
+puli (moda ma 7 wpisów + Tatuaż ×3), Sprzęg ma 5 gniazd (6 czipów = 6 Gniazd czipów), opcje rąk
+zajmują 26 gniazd (≈ 4 karty po dwie cyberręce), Kerenzikov i Sandevistan na osobnych kartach.
+Skutek wierszy ✅ — import `chromestats.ts` z `packages/shared/src` w fiksturze (do sprawdzenia,
+czy loader Playwrighta rozwiąże importy `.js` → `.ts`). #91 jako osobny `test.fail` (opcja
+w ręce biologicznej), pętla montuje te opcje w cyberrękę.
 
 **Chrom: dopasowanie przed zakupem (etap 78, zlecenie MG z 04.12) — ✅ 04.12 (78a–78b),
 niewdrożone, bez migracji.** Karta wpisu chromu w Kompendium ma nad rzędem zakupu linię „✓/⚠
