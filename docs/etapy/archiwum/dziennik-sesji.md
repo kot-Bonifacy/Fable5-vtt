@@ -1,5 +1,27 @@
 # Dziennik sesji — archiwum
 
+### Sesja 04.12 (druga) — etap 77d: Wróbel ze sklepem chromu, E2E, domknięcie etapu 77
+
+**Zrobione (bez migracji; niewdrożone). Etap 77 ✅.** Czwarty podetap (`etap-77-chrom-u-medyka.md`,
+decyzje MG i odstępstwa przy 77d). Umowa na górze `postac`, pułapka na górze `testy`.
+
+- **Decyzje MG 04.12 (pytania na starcie):** półka Wróbel — chrom do poziomu 3, 100% katalogu;
+  T6a tylko sprawdzone, punkty `po-T6a` / `po-T6` zostają stare (zaległość); odwyk zostaje u MG.
+- **Wzorzec „Klinika weterynaryjna”:** Wróbel z `merchant` („Łapa i Chrom — chrom po godzinach”)
+  i `system.assortment` `{ base: 0, categories: { cyberware: 3 } }`; notatka „USŁUGI I CENY”
+  opisuje okno „🦾 Cyborgizacje…” zamiast „ripperdoka MG”. Test wzorca sprawdza sklep.
+- **E2E:** nowe `54-cyborgizacje/t77-chrom-u-medyka` (8/8: zakup w Kompendium, montaż z plecaka
+  u Wróbel z Testem z jej karty, półka bez poziomu 4, „Wyjmij u Medyka…”, terapia, odmowy
+  z daleka, Iskra z „Operuję”); `t76` przepięty (7/7; „+” przy Iskrze, „Wyjmij u Medyka…”, czip
+  przez „Włóż z Wyposażenia”) i z naprawionym wyścigiem `ITEM_LOCKED`; T6a 6.3 po nowemu — od
+  `po-T5` 13/13 (6.2 `@llm` pominięte), kopia `po-T6a` przywrócona; `t71-technik` 13/13 bez
+  zmian; `99-klinika` 6/6.
+- **Testy jednostkowe:** `shared` 3497, serwer 1999, klient 560 — zielone; `tsc` E2E, eslint
+  i prettier czyste.
+- **Oględziny:** gracze E2E (Marek, Ola) w **Firefoksie**, MG w Chromium; UI bez zmian od 77c.
+- **Następne:** wdrożenie etapów 74–77 (z `cyberware-icons.json` i `cyberware.json` na VPS)
+  i stół MG; odświeżenie łańcucha T6 przy najbliższym przebiegu z bramą AI.
+
 ### Sesja 04.12 — etap 77c: okno „🦾 Cyborgizacje…” przy figurze Medyka
 
 **Zrobione (bez migracji; niewdrożone).** Trzeci podetap etapu 77 (`etap-77-chrom-u-medyka.md`,

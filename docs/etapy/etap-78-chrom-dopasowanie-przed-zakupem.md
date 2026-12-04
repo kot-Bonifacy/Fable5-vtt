@@ -89,19 +89,39 @@ czy chrom pasuje do jego postaci, a zakup w złej kolejności ma wymagać świad
 
 ### 78b — Kompendium: werdykt, „Kup mimo to”, znaczek na liście
 
-- [ ] Karta wpisu: linia werdyktu nad przyciskami zamiast samego „Wszczepia Medyk…”, odsyłacz do
+- [x] Karta wpisu: linia werdyktu nad przyciskami zamiast samego „Wszczepia Medyk…”, odsyłacz do
       podstawy, „Wymaga” z 78a.
-- [ ] „Kup do Wyposażenia” → „Kup mimo to” przy braku podstawy (drugie kliknięcie, reset przy
+- [x] „Kup do Wyposażenia” → „Kup mimo to” przy braku podstawy (drugie kliknięcie, reset przy
       zmianie wpisu lub postaci); MG bez zmian.
-- [ ] Znaczek dopasowania na liście chromu.
-- [ ] Oględziny w Firefoksie (gracz) i Chromium (MG); E2E krok w `54-cyborgizacje` (Cyberdek bez
+- [x] Znaczek dopasowania na liście chromu.
+- [x] Oględziny w Firefoksie (gracz) i Chromium (MG); E2E krok w `54-cyborgizacje` (Cyberdek bez
       ręki → ostrzeżenie i „Kup mimo to”; Cyberręka w plecaku → bez ostrzeżenia).
+
+**78b ✅ 04.12** (`components/ChromeFit.tsx`, `CompendiumPanel.tsx`, `compendiumStore.buyTargetId`;
+bez zmian w `shared` i na serwerze). Odstępstwa od planu:
+
+- Postać zakupu wybiera jeden `useBuyTarget` (z „+”, wybrana w karcie, karta na wierzchu, pierwsza
+  z drużyny), a wybór w karcie wpisu przeszedł z lokalnego stanu do `compendiumStore.buyTargetId` —
+  inaczej znaczek na liście mówiłby o innej postaci niż linia na karcie.
+- Linię werdyktu widzi też MG (bez „Kup mimo to”) — mówi, czy MG kupuje graczowi coś, czego się nie
+  wszczepi. Zdanie „Wszczepia Medyk z Chirurgią…” zostaje pod przyciskami u gracza.
+- Linia stoi tuż nad rzędem zakupu, czyli **pod opisem** — przy długim opisie widać ją po
+  przewinięciu karty, razem z przyciskiem. Znaczek ✓/⚠ na liście widać od razu.
+- Uzbrojenie „Kup mimo to” to klucz `wpis|postać` zamiast resetu efektem: odsyłacz zmienia wpis
+  w tym samym komponencie karty, więc stan bez klucza przeżyłby zmianę wpisu.
+- Znaczek stoi w nazwie wiersza na prawym końcu pierwszej linii, a symbol rysuje CSS (`::after`):
+  tekst nazwy wiersza zostaje nazwą wpisu (fikstury E2E). Dymek — zdanie werdyktu z imieniem postaci.
+- Dopiski Cyberdeka to stat „Do tego” w opisie wpisu (`ChromeRequirementStats`), więc widać je też
+  w dymku przedmiotu w sklepie; „Wymaga” na całą szerokość, gdy zdanie dłuższe niż 20 znaków.
+- E2E to ostatni krok `t77-chrom-u-medyka` (9/9), nie osobny plik: ta sama scena, Marek i Kowal.
 
 ## Kryteria ukończenia
 
-- [ ] Gracz widzi przed zapłatą, czy chrom pasuje do wybranej postaci i czego brakuje, z odsyłaczem
+- [x] Gracz widzi przed zapłatą, czy chrom pasuje do wybranej postaci i czego brakuje, z odsyłaczem
       do podstawy.
-- [ ] Zakup bez podstawy wymaga drugiego kliknięcia „Kup mimo to”; MG kupuje jak dotąd.
-- [ ] Podstawa w Wyposażeniu nie wywołuje ostrzeżenia.
-- [ ] „Wymaga” czyta się bez surowego tekstu importu; Cyberdek pokazuje dodatkowe wymagania.
-- [ ] Testy `shared`, E2E zielone; oględziny w Firefoksie w notatce sesji.
+- [x] Zakup bez podstawy wymaga drugiego kliknięcia „Kup mimo to”; MG kupuje jak dotąd.
+- [x] Podstawa w Wyposażeniu nie wywołuje ostrzeżenia.
+- [x] „Wymaga” czyta się bez surowego tekstu importu; Cyberdek pokazuje dodatkowe wymagania.
+- [x] Testy `shared`, E2E zielone; oględziny w Firefoksie w notatce sesji.
+
+**Etap 78 ✅ 04.12** (78a–78b), niewdrożony, bez migracji.
