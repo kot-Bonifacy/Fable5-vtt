@@ -875,8 +875,10 @@ export async function openClinic(actor: Actor, surgeon = DOCTOR): Promise<Locato
 
 export const clinicTab = (window: Locator, label: string): Locator =>
   window.getByRole('tab', { name: new RegExp(`^${label}`) });
+/** Nazwa wpisu jako początek wyrażenia — „(Sigma)” i „ß” bez znaczenia specjalnego. */
+export const escapeName = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export const clinicItem = (window: Locator, name: string): Locator =>
-  window.getByRole('option', { name: new RegExp(`^${name}`) });
+  window.getByRole('option', { name: new RegExp(`^${escapeName(name)}`) });
 
 export async function closeClinic(page: Page): Promise<void> {
   const close = page.getByRole('button', { name: 'Zamknij cyborgizacje' });
