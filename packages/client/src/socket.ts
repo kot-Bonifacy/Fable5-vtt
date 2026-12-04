@@ -5980,9 +5980,13 @@ export function repairShopErrorText(code: string): string {
  * Etap 77: chrom u Medyka (`chrome:*`)
  * ------------------------------------------------------------------ */
 
-/** Co ten Medyk zrobi tej postaci i za ile — półka, plecak, wyjęcie, terapia. */
+/**
+ * Co ten Medyk zrobi tej postaci i za ile — półka, plecak, wyjęcie, terapia.
+ * Samo pytanie, więc bez kolejki kości (`emitTableAck`): po zabiegu okno
+ * otwarte z panelu karty stało puste, dopóki kości montażu się nie dokręciły.
+ */
 export const chromeOffer = (payload: ChromeOfferPayload) =>
-  emitSceneAck<ChromeOfferResult>('chrome:offer', payload);
+  emitTableAck<ChromeOfferResult>('chrome:offer', payload);
 
 /** „Operuj” — albo karta zamówienia do Medyka gracza (`pending`). */
 export function chromeOperate(payload: ChromeOperatePayload) {

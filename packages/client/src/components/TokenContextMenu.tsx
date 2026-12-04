@@ -64,6 +64,7 @@ import { useSightingStore } from '../stores/sightingStore.js';
 import { askAboutFigureCard } from '../figure-cards.js';
 import { tokenErrorText } from '../mapErrors.js';
 import { useCharacterStore } from '../stores/characterStore.js';
+import { useChromeClinicStore } from '../stores/chromeClinicStore.js';
 import { useClinicStore } from '../stores/clinicStore.js';
 import { useRepairShopStore } from '../stores/repairShopStore.js';
 import { useExchangeStore } from '../stores/exchangeStore.js';
@@ -1168,6 +1169,13 @@ export function TokenContextMenu({ menu, onClose }: { menu: TokenMenuState; onCl
     onClose();
   }
 
+  /** Etap 77c: okno chromu u Medyka z Chirurgią przy tej figurze. */
+  function openChromeClinic() {
+    if (!token) return;
+    useChromeClinicStore.getState().open(token.id);
+    onClose();
+  }
+
   /** 29.11: okno płatnej naprawy u tej figury. */
   function openRepairShop() {
     if (!token) return;
@@ -1238,6 +1246,13 @@ export function TokenContextMenu({ menu, onClose }: { menu: TokenMenuState; onCl
           {token.clinic === true && !own && !fightOn && (
             <button type="button" className="context-menu-item" onClick={openClinic}>
               🩺 Leczenie…
+            </button>
+          )}
+          {/* Etap 77c: chrom u Medyka z Chirurgią — także u własnej figury
+              Medyka (sam sobie wszczepi z galerii, s. 226). */}
+          {token.chromeClinic === true && !fightOn && (
+            <button type="button" className="context-menu-item" onClick={openChromeClinic}>
+              🦾 Cyborgizacje…
             </button>
           )}
           {token.repairShop === true && !own && !fightOn && (
@@ -1382,6 +1397,11 @@ export function TokenContextMenu({ menu, onClose }: { menu: TokenMenuState; onCl
         {token.clinic === true && (
           <button type="button" className="context-menu-item" onClick={openClinic}>
             🩺 Leczenie…
+          </button>
+        )}
+        {token.chromeClinic === true && (
+          <button type="button" className="context-menu-item" onClick={openChromeClinic}>
+            🦾 Cyborgizacje…
           </button>
         )}
         {token.repairShop === true && (

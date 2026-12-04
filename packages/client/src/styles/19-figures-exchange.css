@@ -1329,3 +1329,180 @@
   font-size: 0.74rem;
   color: var(--text-dim);
 }
+
+/* --- Chrom u Medyka: „🦾 Cyborgizacje…” (etap 77c) --------------------- */
+
+.chrome-clinic-window {
+  width: min(27rem, calc(100vw - 24px));
+}
+
+.chrome-clinic-tabs {
+  display: flex;
+  flex: none;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Własne zakładki, nie `.sheet-tab`: pasek karty postaci jest czarny
+   (`sheet.css`), a to okno stoi na papierze. */
+.chrome-clinic-tab {
+  flex: 1 1 0;
+  padding: 0.35rem 0.2rem;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chrome-clinic-tab:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.chrome-clinic-tab--on {
+  color: var(--text);
+  font-weight: 600;
+  border-bottom-color: var(--accent);
+}
+
+.chrome-clinic-tab:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.chrome-clinic-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+}
+
+.chrome-clinic-filters {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.chrome-clinic-filters input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.chrome-clinic-filters select {
+  flex: 0 1 11rem;
+  min-width: 0;
+}
+
+.chrome-clinic-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+.chrome-clinic-item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.25rem 0.4rem;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chrome-clinic-item:hover {
+  background: var(--bg-inset);
+}
+
+.chrome-clinic-item--on {
+  border-color: var(--accent);
+  background: var(--bg-inset);
+}
+
+.chrome-clinic-item--blocked {
+  color: var(--text-dim);
+}
+
+.chrome-clinic-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.chrome-clinic-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chrome-clinic-meta,
+.chrome-clinic-price {
+  flex: 0 0 auto;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.chrome-clinic-price {
+  min-width: 4.5rem;
+  text-align: right;
+}
+
+.chrome-clinic-item--blocked .chrome-clinic-price {
+  text-decoration: line-through;
+}
+
+.chrome-clinic-order {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.78rem;
+}
+
+.chrome-clinic-about {
+  margin: 0;
+}
+
+.chrome-clinic-about--none {
+  color: var(--text-dim);
+}
+
+.chrome-clinic-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.chrome-clinic-row label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.chrome-clinic-test {
+  color: var(--text-dim);
+}
+
+.chrome-clinic-problem {
+  margin: 0;
+  color: var(--err-ink);
+}
+
+.chrome-clinic-pending {
+  margin: 0;
+  color: var(--text-dim);
+  font-style: italic;
+}

@@ -409,10 +409,12 @@ function InstallTargetBar({
   onClose: () => void;
 }) {
   const name = useCharacterStore((s) => s.characters[target.characterId]?.name ?? 'postać');
+  // Etap 77c: gracz tu nie montuje — kupuje do Wyposażenia, wszczepia Medyk.
+  const isGm = useAuthStore((s) => s.user?.role === ROLE_GM);
   return (
     <div className="compendium-install-target" role="status">
       <span>
-        Montaż: <strong>{cyberwareSpotLabel(target.spot)}</strong> — {name}
+        {isGm ? 'Montaż' : 'Pasuje do'}: <strong>{cyberwareSpotLabel(target.spot)}</strong> — {name}
       </span>
       <button
         type="button"

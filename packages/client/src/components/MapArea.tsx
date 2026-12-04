@@ -203,6 +203,7 @@ import {
 } from '../stores/mapToolStore.js';
 import { TokenContextMenu } from './TokenContextMenu.js';
 import { ClinicWindow } from './ClinicWindow.js';
+import { ChromeClinicWindow } from './ChromeClinicWindow.js';
 import { RepairShopWindow } from './RepairShopWindow.js';
 import { SightingWindow } from './SightingWindow.js';
 import { ExchangeDock } from './exchange/ExchangeDock.js';
@@ -3114,6 +3115,7 @@ export function MapArea() {
       {menu && <TokenContextMenu menu={menu} onClose={() => setMenu(null)} />}
       <SightingWindow />
       <ClinicWindow />
+      <ChromeClinicWindow />
       <RepairShopWindow />
     </section>
   );

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
+  ROLE_GM,
   cpredChromeModOf,
   cpredCyberwareRowIcon,
   cyberpsychosisFor,
@@ -20,7 +21,10 @@ import {
 import { BODY_SILHOUETTE_PATH, BODY_SILHOUETTE_SIZE } from './body-silhouette.js';
 import { HudIcon } from './HudIcon.js';
 import { useHudTip, type HudTipContent } from './HudTip.js';
+import { useSurgeonNear } from '../chrome-reach.js';
+import { useAuthStore } from '../stores/authStore.js';
 import { useCharacterStore } from '../stores/characterStore.js';
+import { useChromeClinicStore } from '../stores/chromeClinicStore.js';
 import { useCompendiumStore } from '../stores/compendiumStore.js';
 
 /**
@@ -66,7 +70,7 @@ type Window = CyberwareBodyWindow<Row>;
 type Item = CyberwareWindowItem<Row>;
 
 /** Pierwsze zdanie opisu — dymek nie zasłania sylwetki całym akapitem. */
-function firstSentence(text: string | undefined): string | null {
+export function firstSentence(text: string | undefined): string | null {
   const trimmed = text?.trim();
   if (!trimmed) return null;
   const match = /^.*?[.!?](?=\s|$)/s.exec(trimmed);
@@ -165,11 +169,23 @@ export function CyberwareBody({ characterId, data, selectedId, onSelect }: BodyP
   const byId = useMemo(() => new Map(windows.map((window) => [window.id, window])), [windows]);
   const zones = windows.filter((window) => window.kind === 'zone');
 
+  const isGm = useAuthStore((s) => s.user?.role === ROLE_GM);
+  // Etap 77c: gracz przy Medyku z Chirurgią — „+” otwiera jego okno z tym
+  // miejscem; daleko od Medyka — Kompendium z „Kup do Wyposażenia”. MG montuje
+  // jak dotąd, z Kompendium.
+  const surgeon = useSurgeonNear(characterId);
+  const surgeonTokenId = !isGm ? (surgeon?.id ?? null) : null;
+
   const ctx: WindowContext = {
     info,
     selectedId,
     onSelect,
-    onInstall: (spot) => startInstall(characterId, spot),
+    // Czip „Bez operacji” gracz wkłada sam z Wyposażenia — przez Kompendium.
+    onInstall: (spot) =>
+      surgeonTokenId && spot.kind !== 'chip'
+        ? useChromeClinicStore.getState().open(surgeonTokenId, { characterId, spot })
+        : startInstall(characterId, spot),
+    via: isGm ? 'gm' : surgeonTokenId ? 'medtech' : 'shop',
   };
 
   const bodyRef = useRef<HTMLDivElement | null>(null);
@@ -292,7 +308,21 @@ interface WindowContext {
   selectedId: string | null;
   onSelect: (rowId: string) => void;
   onInstall: (spot: CyberwareInstallSpot) => void;
+  /** Co zrobi „+” (etap 77c) — końcówka etykiety kratki. */
+  via: InstallVia;
 }
+
+/**
+ * MG montuje z Kompendium; gracz przy Medyku z Chirurgią wszczepia u niego,
+ * a daleko od Medyka kupuje do Wyposażenia (etap 77c).
+ */
+type InstallVia = 'gm' | 'medtech' | 'shop';
+
+const VIA_WORDS: Record<InstallVia, { piece: string; socket: string }> = {
+  gm: { piece: 'zamontuj z Kompendium', socket: 'zamontuj Gniazdo z Kompendium' },
+  medtech: { piece: 'wszczep u Medyka', socket: 'wszczep Gniazdo u Medyka' },
+  shop: { piece: 'kup w Kompendium', socket: 'kup Gniazdo w Kompendium' },
+};
 
 function BodyWindow({ window, ctx }: { window: Window; ctx: WindowContext }) {
   const place = window.kind === 'place';
@@ -377,13 +407,13 @@ function BodyWindow({ window, ctx }: { window: Window; ctx: WindowContext }) {
           {Array.from({ length: window.free }, (_, index) => (
             <PlusCell
               key={`free-${index}`}
-              label={`Wolne gniazdo: ${where} — zamontuj z Kompendium`}
+              label={`Wolne gniazdo: ${where} — ${VIA_WORDS[ctx.via].piece}`}
               onClick={() => ctx.onInstall(spot('option'))}
             />
           ))}
           {window.capacity === null ? (
             <PlusCell
-              label={`${where} — zamontuj z Kompendium`}
+              label={`${where} — ${VIA_WORDS[ctx.via].piece}`}
               onClick={() => ctx.onInstall(spot('option'))}
             />
           ) : null}
@@ -393,7 +423,7 @@ function BodyWindow({ window, ctx }: { window: Window; ctx: WindowContext }) {
       {place && !hasBase ? (
         <div className="cw-grid">
           <PlusCell
-            label={`${where}: brak cyborgizacji podstawowej — zamontuj z Kompendium`}
+            label={`${where}: brak cyborgizacji podstawowej — ${VIA_WORDS[ctx.via].piece}`}
             onClick={() => ctx.onInstall(spot('foundation'))}
             wide
           />
@@ -437,7 +467,7 @@ function ChipRow({
           <p className="cw-chips-none">brak Gniazd czipów</p>
           <div className="cw-grid">
             <PlusCell
-              label="Brak Gniazd czipów — zamontuj Gniazdo z Kompendium"
+              label={`Brak Gniazd czipów — ${VIA_WORDS[ctx.via].socket}`}
               onClick={() => ctx.onInstall(spot('chipSocket'))}
               wide
             />

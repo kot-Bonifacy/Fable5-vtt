@@ -7,6 +7,7 @@ import {
   bodySlotsForRow,
   cpredChromeModOf,
   cpredChromeRequirementNote,
+  cyberwarePlayerPlugsIn,
   cyberwarePlacedSlot,
   describeCpredChromeMod,
   isCyberwareBodySlot,
@@ -15,12 +16,14 @@ import {
   type CyberwareBodySlot,
 } from '@vtt/shared';
 
+import { useSurgeonNear } from '../chrome-reach.js';
 import { useCyberwareRowInfo } from './CyberwareBody.js';
 import { HudIcon } from './HudIcon.js';
 import { ItemUpgrade } from './ItemUpgrade.js';
 import { sendCyberwareAction } from '../socket.js';
 import { useAuthStore } from '../stores/authStore.js';
 import { useCharacterStore } from '../stores/characterStore.js';
+import { useChromeClinicStore } from '../stores/chromeClinicStore.js';
 import { COMBAT_LOCKED_HINT, useCombatLocked } from '../stores/combatStore.js';
 
 /**
@@ -53,11 +56,7 @@ export const CyberwareDetails = forwardRef<HTMLElement, Props>(function Cyberwar
   if (!row) {
     return (
       <section ref={ref} className="cp-panel cw-details cw-details--empty">
-        <p className="sheet-hint">
-          {data.cyberware.length === 0
-            ? 'Brak wszczepów. Kliknij „+” w oknie części ciała albo strefy — Kompendium pokaże, co tam pasuje, a serwer rzuci na Utratę Człowieczeństwa.'
-            : 'Kliknij gniazdo, żeby zobaczyć wszczep.'}
-        </p>
+        <EmptyHint empty={data.cyberware.length === 0} />
       </section>
     );
   }
@@ -73,6 +72,18 @@ export const CyberwareDetails = forwardRef<HTMLElement, Props>(function Cyberwar
     </section>
   );
 });
+
+function EmptyHint({ empty }: { empty: boolean }) {
+  const isGm = useAuthStore((s) => s.user?.role === ROLE_GM);
+  if (!empty) return <p className="sheet-hint">Kliknij gniazdo, żeby zobaczyć wszczep.</p>;
+  return (
+    <p className="sheet-hint">
+      {isGm
+        ? 'Brak wszczepów. Kliknij „+” w oknie części ciała albo strefy — Kompendium pokaże, co tam pasuje, a serwer rzuci na Utratę Człowieczeństwa.'
+        : 'Brak wszczepów. Kliknij „+” w oknie części ciała albo strefy — przy Medyku z Chirurgią otworzy się jego okno, a bez niego Kompendium, w którym kupisz chrom do Wyposażenia.'}
+    </p>
+  );
+}
 
 function DetailsBody({
   characterId,
@@ -90,6 +101,10 @@ function DetailsBody({
   const locked = useCombatLocked();
   const info = useCyberwareRowInfo();
   const [confirming, setConfirming] = useState(false);
+  // Etap 77c: gracz wyjmuje chrom u Medyka z Chirurgią obok — czip „Bez
+  // operacji” sam, do Wyposażenia.
+  const surgeon = useSurgeonNear(characterId);
+  const plugsIn = cyberwarePlayerPlugsIn(row);
 
   const entry = info.entryOf(row);
   const mod = cpredChromeModOf(row, 'cyberware');
@@ -142,27 +157,60 @@ function DetailsBody({
             {row.foundation ? ` · podstawa, ${row.slots ?? 0} gniazd` : ''}
           </span>
         </div>
-        {/* Dwustopniowo, jak kosz przy wpisie wiedzy z 19b: usunięcie wszczepu
-            podnosi sufit Człowieczeństwa i zostawia ślad na czacie. */}
-        <button
-          type="button"
-          className="small-button character-delete cw-details-remove"
-          disabled={locked}
-          onClick={() => {
-            if (!confirming) {
-              setConfirming(true);
-              return;
+        {!isGm && plugsIn ? (
+          <button
+            type="button"
+            className="small-button cw-details-remove"
+            disabled={locked}
+            onClick={() =>
+              void sendCyberwareAction({ characterId, action: 'remove', rowId: row.id })
             }
-            setConfirming(false);
-            void sendCyberwareAction({ characterId, action: 'remove', rowId: row.id });
-          }}
-          onBlur={() => setConfirming(false)}
-          title={
-            locked ? COMBAT_LOCKED_HINT : 'Usuń wszczep (sufit Człowieczeństwa wraca, punkty nie)'
-          }
-        >
-          {confirming ? 'Tak, usuń' : 'Usuń wszczep'}
-        </button>
+            title={
+              locked
+                ? COMBAT_LOCKED_HINT
+                : 'Czip wychodzi z Gniazda do Wyposażenia — bez Medyka i bez opłaty'
+            }
+          >
+            Wyjmij do Wyposażenia
+          </button>
+        ) : !isGm ? (
+          surgeon ? (
+            <button
+              type="button"
+              className="small-button cw-details-remove"
+              onClick={() =>
+                useChromeClinicStore
+                  .getState()
+                  .open(surgeon.id, { characterId, tab: 'remove', rowId: row.id })
+              }
+              title={`${surgeon.name} wyjmie to za robociznę — wszczep wróci do Wyposażenia`}
+            >
+              Wyjmij u Medyka…
+            </button>
+          ) : null
+        ) : (
+          /* Dwustopniowo, jak kosz przy wpisie wiedzy z 19b: usunięcie wszczepu
+             podnosi sufit Człowieczeństwa i zostawia ślad na czacie. */
+          <button
+            type="button"
+            className="small-button character-delete cw-details-remove"
+            disabled={locked}
+            onClick={() => {
+              if (!confirming) {
+                setConfirming(true);
+                return;
+              }
+              setConfirming(false);
+              void sendCyberwareAction({ characterId, action: 'remove', rowId: row.id });
+            }}
+            onBlur={() => setConfirming(false)}
+            title={
+              locked ? COMBAT_LOCKED_HINT : 'Usuń wszczep (sufit Człowieczeństwa wraca, punkty nie)'
+            }
+          >
+            {confirming ? 'Tak, usuń' : 'Usuń wszczep'}
+          </button>
+        )}
       </div>
 
       <div className="cw-details-grid">

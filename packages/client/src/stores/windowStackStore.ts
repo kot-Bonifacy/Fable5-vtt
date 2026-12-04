@@ -9,7 +9,7 @@ import { create } from 'zustand';
  * nie zmieniał. Teraz wszystkie te okna dzielą jedną kolejkę: ostatnio
  * otwarte albo kliknięte okno jest na wierzchu, jak w Foundry.
  *
- * Klucze: `sheet:<id karty>`, `exchange`, `clinic` i `repairshop`. Warstwa
+ * Klucze: `sheet:<id karty>`, `exchange`, `clinic`, `repairshop` i `chromeclinic`. Warstwa
  * trzyma się przedziału 300–319, czyli tam, gdzie karty stały dotąd: pod
  * handoutami (320+), dymkiem rzeczy ze sklepu (331) i oknami rzutu (400).
  */
@@ -21,6 +21,8 @@ export const EXCHANGE_WINDOW_KEY = 'exchange';
 /** Płatne leczenie (66h2) i płatna naprawa (29.11) — bliźniacze okna u NPC-a. */
 export const CLINIC_WINDOW_KEY = 'clinic';
 export const REPAIR_SHOP_WINDOW_KEY = 'repairshop';
+/** Etap 77c: „🦾 Cyborgizacje…” przy figurze Medyka z Chirurgią. */
+export const CHROME_CLINIC_WINDOW_KEY = 'chromeclinic';
 
 export function sheetWindowKey(characterId: string): string {
   return `sheet:${characterId}`;
