@@ -107,6 +107,12 @@ interface CompendiumStoreState {
    * zmianą kategorii.
    */
   installTarget: CyberwareInstallTarget | null;
+  /**
+   * Postać wybrana na karcie wpisu („dla kogo kupuję”, etap 78b). Wspólna dla
+   * karty i listy, bo znaczek dopasowania chromu na liście mówi o tej samej
+   * postaci co linia werdyktu na karcie. Puste — domyślna (karta na wierzchu).
+   */
+  buyTargetId: string;
 
   applySync: (payload: StateSyncPayload) => void;
   applyShopTier: (tier: ShopTier) => void;
@@ -122,6 +128,7 @@ interface CompendiumStoreState {
   edit: (id: string | null) => void;
   startCyberwareInstall: (characterId: string, spot: CyberwareInstallSpot) => void;
   clearCyberwareInstall: () => void;
+  setBuyTarget: (characterId: string) => void;
 }
 
 function indexEntries(entries: CompendiumEntry[]): Pick<CompendiumStoreState, 'entries' | 'order'> {
@@ -151,6 +158,7 @@ export const useCompendiumStore = create<CompendiumStoreState>((set) => ({
   selectedId: null,
   editing: null,
   installTarget: null,
+  buyTargetId: '',
 
   applySync: (payload) =>
     set((state) => {
@@ -219,6 +227,7 @@ export const useCompendiumStore = create<CompendiumStoreState>((set) => ({
       installTarget: { characterId, spot, nonce: (state.installTarget?.nonce ?? 0) + 1 },
     })),
   clearCyberwareInstall: () => set({ installTarget: null }),
+  setBuyTarget: (buyTargetId) => set({ buyTargetId }),
 }));
 
 /**

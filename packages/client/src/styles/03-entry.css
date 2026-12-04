@@ -435,6 +435,13 @@ button:disabled {
   border-color: var(--err);
 }
 
+/* Zakup czeka na drugie kliknięcie („Kup mimo to”, etap 78b) — kolor
+   ostrzeżenia, nie błędu: to świadomy wybór gracza, nie odmowa. */
+.small-button--confirm {
+  color: var(--warn-bright);
+  border-color: var(--warn-bright);
+}
+
 /* Narzędzie w ręku — ta sama obwódka, co uzbrojona grafika w bibliotece
    tokenów, bo to ten sam stan: następny klik w mapę coś postawi. */
 .small-button--armed {

@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import type {
   CompendiumEntry,
+  CyberwareEntry,
   CyberwareSurgeon,
   CpredVehicleUpgradeRepeat,
   ShopTier,
@@ -9,6 +10,8 @@ import type {
 } from '@vtt/shared';
 import {
   cyberwarePlayerPlugsIn,
+  cpredChromeExtraRequirements,
+  cpredChromeRequirementText,
   cpredHaggleDiscountAt,
   CPRED_MARTIAL_ARTS_ENTRY_ID,
   CPRED_NO_WEAPON_TRAITS,
@@ -103,6 +106,7 @@ import {
 } from '../compendium-items.js';
 import { noteAck, notifyInfo, notifyRefusal } from '../notices.js';
 import { CompendiumEditor } from './CompendiumEditor.js';
+import { ChromeFitBadge, ChromeFitLine, useChromeFit } from './ChromeFit.js';
 import { EmptyState } from './EmptyState.js';
 import { formatEd } from './exchange/items.js';
 import {
@@ -228,6 +232,9 @@ export function CompendiumPanel() {
   );
 
   const selected = selectedId ? (entriesById[selectedId] ?? null) : null;
+  // Etap 78b: znaczek dopasowania chromu mówi o tej samej postaci co karta wpisu.
+  const fitTarget = useBuyTarget();
+  const chromeFit = useChromeFit(fitTarget?.id ?? '');
 
   return (
     <section className="compendium-panel">
@@ -382,6 +389,16 @@ export function CompendiumPanel() {
                         {SHOP_TIER_LABELS[tier]}
                       </span>
                     ) : null}
+                    {/* Na prawym końcu pierwszej linii; symbol rysuje CSS
+                        (`::after`), więc tekst nazwy wiersza zostaje nazwą
+                        wpisu i znaczkami wpisu (etap 78b). */}
+                    {entry.category === 'cyberware' && fitTarget ? (
+                      <ChromeFitBadge
+                        entry={entry}
+                        fit={chromeFit(entry)}
+                        characterName={fitTarget.name}
+                      />
+                    ) : null}
                   </span>
                   <span className="compendium-row-meta">{shortStats(entry, weaponTypeById)}</span>
                 </button>
@@ -394,6 +411,31 @@ export function CompendiumPanel() {
       {editing ? <CompendiumEditor /> : null}
     </section>
   );
+}
+
+/**
+ * Dla kogo Kompendium kupuje i liczy dopasowanie chromu: postać z „+” na
+ * sylwetce, potem wybrana na karcie wpisu, potem karta na wierzchu (66e pkt 8:
+ * MG z otwartą kartą Iskry dał pancerz Kowalowi), na końcu pierwsza z drużyny.
+ * Lista i karta wpisu pytają tu obie, więc znaczek ✓/⚠ na liście i linia
+ * werdyktu na karcie nie rozjadą się (etap 78b).
+ */
+function useBuyTarget(): { id: string; name: string } | null {
+  const characters = useCharacterStore((s) => s.characters);
+  const order = useCharacterStore((s) => s.order);
+  const openSheets = useCharacterStore((s) => s.openSheets);
+  const installTarget = useCompendiumStore((s) => s.installTarget);
+  const buyTargetId = useCompendiumStore((s) => s.buyTargetId);
+  const known = (id: string | undefined) =>
+    id !== undefined && id !== '' && order.includes(id) && characters[id] !== undefined;
+  const id = [
+    installTarget?.characterId,
+    buyTargetId,
+    openSheets.findLast((sheet) => known(sheet)),
+    order.find((first) => known(first)),
+  ].find(known);
+  const character = id ? characters[id] : undefined;
+  return character ? { id: character.id, name: character.name } : null;
 }
 
 /**
@@ -571,15 +613,19 @@ function EntryCard({
   const entriesById = useCompendiumStore((s) => s.entries);
   const characters = useCharacterStore((s) => s.characters);
   const order = useCharacterStore((s) => s.order);
-  const openSheets = useCharacterStore((s) => s.openSheets);
   const edit = useCompendiumStore((s) => s.edit);
   // Etap 46a: „Zakupy z katalogu: tylko u handlarzy” — gracz kupuje przy
   // ladzie. „Zainstaluj” i „Dodaj za darmo” MG działają bez zmian.
   const catalogClosed = useCompendiumStore((s) => s.catalogShopping === 'merchants') && !isGm;
   // 21.10.2026: w walce gracz nie kupuje i nie wszczepia.
   const inCombat = useCombatLocked();
-  const [targetId, setTargetId] = useState('');
+  const setTargetId = useCompendiumStore((s) => s.setBuyTarget);
+  const buyTarget = useBuyTarget();
   const [confirming, setConfirming] = useState(false);
+  // Etap 78b: „Kup mimo to” czeka na drugie kliknięcie dla **tego** wpisu
+  // i **tej** postaci — przejście do innego wpisu (karta zostaje tym samym
+  // komponentem) albo zmiana postaci rozbraja go bez efektu.
+  const [armedFor, setArmedFor] = useState<string | null>(null);
   // Kto operuje (s. 226). Puste to u MG „Bez Testu montażu", a u gracza
   // „jeszcze nie wybrano" — od 24.10 gracz wszczepia tylko z Testem.
   const [surgeonId, setSurgeonId] = useState('');
@@ -594,9 +640,6 @@ function EntryCard({
   );
 
   const targets = order.map((id) => characters[id]).filter((c) => c !== undefined);
-  // Bez wyboru celuje w kartę na wierzchu, nie w pierwszą postać drużyny
-  // (66e pkt 8: MG z otwartą kartą Iskry dał pancerz Kowalowi).
-  const topSheet = openSheets.findLast((id) => targets.some((c) => c.id === id));
   // Etap 76c: montaż z „+" ma postać i miejsce z góry — wybór postaci znika.
   const installTarget = useCompendiumStore((s) => s.installTarget);
   const spotTarget =
@@ -607,7 +650,15 @@ function EntryCard({
       ? installTarget
       : null;
   const bodySlot = spotTarget ? cyberwareSpotBodySlot(spotTarget.spot) : undefined;
-  const target = spotTarget?.characterId || targetId || topSheet || targets[0]?.id || '';
+  // Bez wyboru — karta na wierzchu, nie pierwsza postać drużyny (`useBuyTarget`).
+  const target = spotTarget?.characterId || buyTarget?.id || '';
+  const targetName = characters[target]?.name ?? '';
+  const fit = useChromeFit(target)(entry);
+  // MG kupuje bez potwierdzenia (decyzja MG 1 z 04.12); gracz — tylko przy
+  // braku podstawy (decyzja 5).
+  const confirmBuy = !isGm && fit?.confirm === true;
+  const armKey = `${entry.id}|${target}`;
+  const armed = confirmBuy && armedFor === armKey;
   // Etap 48c: „Znaleziony — montaż” tylko z wiersza Wyposażenia wybranej postaci.
   const foundInGear =
     entry.category === 'cyberware' &&
@@ -701,6 +752,11 @@ function EntryCard({
 
   async function buy() {
     if (!target) return;
+    if (confirmBuy && !armed) {
+      setArmedFor(armKey);
+      return;
+    }
+    setArmedFor(null);
     showItemNote(await buyCompendiumItemForCharacter(target, entry, undefined, ammoChoice));
   }
 
@@ -872,6 +928,10 @@ function EntryCard({
         <p className="compendium-note">
           Ta amunicja się nie kończy — rodzaj naboju wybierasz na wierszu broni w karcie postaci.
         </p>
+      ) : null}
+      {/* Etap 78b: czy chrom pasuje do wybranej postaci — przed zapłatą. */}
+      {fit && targetName ? (
+        <ChromeFitLine fit={fit} characterName={targetName} armed={armed} />
       ) : null}
       {/* Od etapu 46c amunicja to pudełko w wyposażeniu — kupuje się ją
           i dodaje z kalibrem, jak każdą rzecz na kartę (od 23.10 tylko granaty
@@ -1045,7 +1105,7 @@ function EntryCard({
           ) : (
             <button
               type="button"
-              className="small-button"
+              className={`small-button ${armed ? 'small-button--confirm' : ''}`}
               title={
                 inCombat
                   ? COMBAT_LOCKED_HINT
@@ -1053,18 +1113,24 @@ function EntryCard({
                     ? 'Ten wpis nie ma ceny — uzupełnij ją w kompendium.'
                     : locked
                       ? shopTierRefusalText(tier, shopTier)
-                      : `${
-                          discount > 0
-                            ? `Cena schodzi z konta postaci: ${priceLabel} − ${discount}% z dobitego targu`
-                            : `Cena schodzi z konta postaci: ${priceLabel}`
-                        }${entry.category === 'cyberware' ? chromeBuyHint(entry) : ''}`
+                      : armed
+                        ? `Drugie kliknięcie kupuje mimo braku podstawy — ${fit?.message ?? ''}`
+                        : `${confirmBuy ? 'Pierwsze kliknięcie pyta o potwierdzenie — nie ma w co tego wszczepić. ' : ''}${
+                            discount > 0
+                              ? `Cena schodzi z konta postaci: ${priceLabel} − ${discount}% z dobitego targu`
+                              : `Cena schodzi z konta postaci: ${priceLabel}`
+                          }${entry.category === 'cyberware' ? chromeBuyHint(entry) : ''}`
               }
               // The GM buys through every tier — the dial paces the *table*,
               // and the server exempts the GM for the same reason.
               disabled={price === null || (locked && !isGm) || inCombat}
               onClick={() => void buy()}
             >
-              {entry.category === 'cyberware' ? 'Kup do Wyposażenia' : 'Kup'}
+              {armed
+                ? 'Kup mimo to'
+                : entry.category === 'cyberware'
+                  ? 'Kup do Wyposażenia'
+                  : 'Kup'}
               {ammoPayable === null ? '' : ` — ${formatEddies(ammoPayable)} ed`}
             </button>
           )}
@@ -1513,9 +1579,7 @@ export function CompendiumEntryInfo({
                 hint="Ile gniazd modyfikacji zabiera w cyborgizacji podstawowej."
               />
             ) : null}
-            {entry.requires ? (
-              <Stat label="Wymaga" value={entry.requires} hint="Bez tego wszczep nie zadziała." />
-            ) : null}
+            <ChromeRequirementStats entry={entry} />
           </>
         ) : null}
         {entry.category === 'gear' ? <ChemStats entry={entry} /> : null}
@@ -1733,6 +1797,42 @@ function chemSpanLabel(seconds: number): string {
   if (hours === 1) return '1 godzina';
   const few = hours % 10 >= 2 && hours % 10 <= 4 && (hours % 100 < 12 || hours % 100 > 14);
   return `${hours} ${few ? 'godziny' : 'godzin'}`;
+}
+
+/**
+ * „Wymaga” chromu złożone z pól wpisu („Cyberręka (podstawa) · 3 gniazda”)
+ * zamiast surowego tekstu importu, i wymagania spoza gniazd, które VTT tylko
+ * pokazuje (Cyberdek) — etap 78b, zdania z `chromefit.ts`.
+ */
+function ChromeRequirementStats({ entry }: { entry: CyberwareEntry }) {
+  const requires = cpredChromeRequirementText(entry);
+  const extra = cpredChromeExtraRequirements(entry.id);
+  return (
+    <>
+      {requires ? (
+        <Stat
+          label="Wymaga"
+          value={requires}
+          hint="Bez tego Medyk nie ma w co tego wszczepić (s. 111)."
+          wide={requires.length > 20}
+        />
+      ) : null}
+      {extra.length > 0 ? (
+        <Stat
+          label="Do tego"
+          value={
+            <ul className="compendium-extra-requirements">
+              {extra.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          }
+          hint="VTT tego nie sprawdza — pilnuje MG przy stole."
+          wide
+        />
+      ) : null}
+    </>
+  );
 }
 
 function Stat({

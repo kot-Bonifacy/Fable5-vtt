@@ -748,6 +748,96 @@
   letter-spacing: 0;
 }
 
+/* Etap 78b — czy chrom pasuje do wybranej postaci. Znaczek na liście stoi
+   na prawym końcu pierwszej linii nazwy (długa nazwa nie zrzuca go na
+   początek drugiej), a symbol idzie z `::after`: `textContent` nazwy wiersza
+   zostaje nazwą wpisu. Linia na karcie wpisu — nad przyciskami zakupu. */
+.compendium-fit-tag {
+  flex: 0 0 auto;
+  margin-left: auto;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.compendium-fit-tag--ok {
+  color: var(--ok-ink);
+}
+
+.compendium-fit-tag--ok::after {
+  content: '✓';
+}
+
+.compendium-fit-tag--warn {
+  color: var(--warn-bright);
+}
+
+.compendium-fit-tag--warn::after {
+  content: '⚠';
+}
+
+.compendium-fit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.4rem;
+  margin: 0.4rem 0;
+  font-size: 0.78rem;
+  color: var(--text-dim);
+}
+
+.compendium-fit--warn {
+  color: var(--text);
+}
+
+.compendium-fit-mark {
+  flex: 0 0 auto;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.compendium-fit--ok .compendium-fit-mark {
+  color: var(--ok-ink);
+}
+
+.compendium-fit--warn .compendium-fit-mark {
+  color: var(--warn-bright);
+}
+
+.compendium-fit-text {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.compendium-fit-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.6rem;
+  /* Odsyłacze pod zdaniem, w równi z jego tekstem (za znakiem ⚠). */
+  flex-basis: 100%;
+  padding-left: 1.1rem;
+}
+
+.compendium-fit-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.compendium-fit-link:hover,
+.compendium-fit-link:focus-visible {
+  color: var(--text);
+}
+
+.compendium-extra-requirements {
+  margin: 0;
+  padding-left: 1rem;
+}
+
 .compendium-row--locked {
   opacity: 0.5;
 }

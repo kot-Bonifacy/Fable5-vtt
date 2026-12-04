@@ -27,7 +27,9 @@ import { pendingDice, scriptDice } from '../../instance/instance.ts';
  * - „Wyjmij u Medyka…” z panelu szczegółów — Cyberoko wraca do Wyposażenia;
  * - terapia Człowieczeństwa z Testem Technologii Medycznej Wróbel;
  * - z daleka: okno każe podejść, serwer odmawia, `character:cyberware` gracza też;
- * - Medyk gracza: Marek przy Iskrze prosi o Cyberoko z plecaka, Ola „Operuję”.
+ * - Medyk gracza: Marek przy Iskrze prosi o Cyberoko z plecaka, Ola „Operuję”;
+ * - etap 78b: Cyberdek bez cyberręki — ostrzeżenie przed zapłatą i „Kup mimo to”,
+ *   odsyłacz do Cyberręki, a z Cyberręką w plecaku Cyberdek „pasuje”.
  */
 
 const SCENE = 'Klinika weterynaryjna';
@@ -41,6 +43,9 @@ const EYE_PRICE = 1000;
 const BIOMONITOR_PRICE = 1000;
 /** Zwykła terapia Człowieczeństwa: 500 ed × 2 (cennik domowy). */
 const THERAPY_PRICE = 1000;
+/** Cyberdek i Cyberręka w Kompendium: po 500 ed podręcznika × 10. */
+const DECK_PRICE = 5000;
+const ARM_PRICE = 5000;
 
 type Ack<T> = { ok: true; data: T } | { ok: false; error: string };
 function dataOf<T>(ack: unknown, what: string): T {
@@ -384,6 +389,76 @@ test.describe.serial('t77 chrom u Medyka @szybkie', () => {
     expect(iskra().eddies, 'robocizna na kartę Iskry').toBe(before.iskra.eddies + CLINIC_LABOUR);
     const surgery = rollsAfter(mark).find((roll) => roll.text.startsWith('Montaż — Cyberoko'));
     expect(surgery?.actor).toBe('Iskra');
+
+    for (const actor of [mg, marek, ola]) expect(actor.unexpectedErrors(), actor.name).toEqual([]);
+  });
+
+  test('78b: Cyberdek bez cyberręki — ostrzeżenie i „Kup mimo to”, z Cyberręką w plecaku pasuje', async () => {
+    const owned = (id: string, rows: Row[]) =>
+      rows.filter((row) => row.compendiumId === id).reduce((sum, row) => sum + (row.qty ?? 1), 0);
+    expect(owned('cyberware.cyberreka', kowal().cyberware), 'Kowal bez cyberręki').toBe(0);
+    dataOf(
+      await emitAck(gm, 'economy:adjust', { characterId: characterId('Kowal'), balance: 30_000 }),
+      'economy:adjust',
+    );
+    await expect.poll(() => kowal().eddies).toBe(30_000);
+
+    // Karta wpisu: „Wymaga” z pól wpisu, dopiski Cyberdeka i werdykt przed zapłatą.
+    let card = await compendiumEntry(marek, 'Cyberdek');
+    await expect(card.locator('.compendium-stat', { hasText: 'Wymaga' })).toContainText(
+      'Cyberręka (podstawa) · 3 gniazda',
+    );
+    await expect(card.locator('.compendium-stat', { hasText: 'Do tego' })).toContainText(
+      'Na montaż przynieś zwykły cyberdek',
+    );
+    const verdict = card.locator('.compendium-fit');
+    await expect(verdict).toHaveClass(/compendium-fit--warn/);
+    await expect(verdict).toContainText(
+      'Kowal: Nie ma w co tego wszczepić — najpierw kup Cyberrękę (s. 111).',
+    );
+    // Pierwsze kliknięcie nie kupuje — przycisk zmienia się w „Kup mimo to”.
+    await card.getByRole('button', { name: /^Kup do Wyposażenia/ }).click();
+    const buyAnyway = card.getByRole('button', { name: /^Kup mimo to/ });
+    await expect(buyAnyway).toBeVisible();
+    await expect(verdict).toContainText('Kliknij „Kup mimo to”');
+    expect(kowal().eddies).toBe(30_000);
+    expect(owned('cyberware.cyberdek', kowal().gear)).toBe(0);
+    await buyAnyway.click();
+    await expect.poll(() => owned('cyberware.cyberdek', kowal().gear)).toBe(1);
+    expect(kowal().eddies).toBe(30_000 - DECK_PRICE);
+    // Po zakupie przycisk wraca do zwykłego napisu — kolejny zakup znów pyta.
+    await expect(card.getByRole('button', { name: /^Kup do Wyposażenia/ })).toBeVisible();
+
+    // Odsyłacz otwiera Cyberrękę; podstawa kupuje się jednym kliknięciem.
+    await verdict.getByRole('button', { name: 'Cyberręka →' }).click();
+    await expect(card.locator('.compendium-card-name')).toContainText('Cyberręka');
+    await expect(card.locator('.compendium-fit')).toHaveClass(/compendium-fit--ok/);
+    await card.getByRole('button', { name: /^Kup do Wyposażenia/ }).click();
+    await expect.poll(() => owned('cyberware.cyberreka', kowal().gear)).toBe(1);
+    expect(kowal().eddies).toBe(30_000 - DECK_PRICE - ARM_PRICE);
+
+    // Z Cyberręką w plecaku Cyberdek pasuje — bez ostrzeżenia i bez drugiego kliknięcia.
+    card = await compendiumEntry(marek, 'Cyberdek');
+    await expect(card.locator('.compendium-fit')).toHaveClass(/compendium-fit--ok/);
+    await expect(card.locator('.compendium-fit')).toContainText(
+      'Kowal: Pasuje, gdy Medyk wszczepi z plecaka: Cyberręka.',
+    );
+    await expect(card.getByRole('button', { name: /^Kup do Wyposażenia/ })).toBeVisible();
+    // Lista: znaczek ✓ przy Cyberdeku, podstawa (Cyberręka) bez znaczka.
+    await card.getByRole('button', { name: '← Lista' }).click();
+    const panel = marek.page.locator('.compendium-panel');
+    await panel.getByPlaceholder('Szukaj przedmiotu…').fill('Cyber');
+    const rowOf = (name: string) =>
+      panel.locator('.compendium-row', {
+        has: marek.page.locator('.compendium-row-name', {
+          hasText: new RegExp(`^${name}(?:Cyborgizacje)?$`),
+        }),
+      });
+    await expect(rowOf('Cyberdek').locator('.compendium-fit-tag')).toHaveAttribute(
+      'aria-label',
+      'Pasuje do: Kowal',
+    );
+    await expect(rowOf('Cyberręka').locator('.compendium-fit-tag')).toHaveCount(0);
 
     for (const actor of [mg, marek, ola]) expect(actor.unexpectedErrors(), actor.name).toEqual([]);
   });
