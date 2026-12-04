@@ -1,5 +1,33 @@
 # Dziennik sesji — archiwum
 
+### Sesja 03.12 (czwarta) — etap 77a: chrom u Medyka w `shared` i na serwerze
+
+**Zrobione (bez migracji; niewdrożone).** Pierwszy podetap etapu 77 (`etap-77-chrom-u-medyka.md`,
+decyzje MG 11–13 i odstępstwa przy 77a). Umowy na górze `postac` i `ekwipunek`.
+
+- **Decyzje MG 03.12 (pytania na starcie):** półka = katalog × mnożnik sklepu; terapia tylko
+  u Medyka z Technologią Medyczną ≥ 1; czipy „Bez operacji” najpierw też u Medyka, **po commicie MG
+  zmienił zdanie**: czip gracz wkłada sam z Wyposażenia i wyjmuje do niego (`cyberwarePlayerPlugsIn`,
+  odmowa `CHIP_FROM_GEAR` przy zakupie „na raz”); galeria dalej u Medyka.
+- **`shared`:** `chromeclinic.ts` — `cpredSurgeonOffers`, `cpredSurgeonTreatsHumanity`,
+  `cyberwareRemovalBlock` (najpierw opcje: pudełko, gniazda rodziny, czipy), `cpredChromeOffer`
+  (półka / plecak / wyjęcie / terapia z pudełkami i powodem wyszarzenia), `cpredChromeBill`,
+  protokół `chrome:*`; kategoria asortymentu `cyberware` + `cpredAssortmentCyberware` (tylko osobny
+  poziom); `SurgeryRequestEntry` jako zamówienie (bez wyceny i `approve`); `TokenView.chromeClinic`.
+- **Serwer:** `realtime/chrome-clinic.ts` (`chrome:offer`, `chrome:operate`, `operateRequest`),
+  `surgery.ts` odchudzony do `cyberware:respond`; w `cyberware.ts` wydzielone `performRemoval`
+  (do Wyposażenia z robocizną), `performTherapy` (z Testem `medtechRollFor`), `payBill` eksportowane
+  z rodzajem księgi; `character:cyberware` gracza → `CHROME_AT_MEDTECH`; `shopCatalogFor` eksportowane.
+- **Klient (minimum, żeby się kompilował):** helpery `chromeOffer` / `chromeOperate` /
+  `chromeErrorText`, karta czatu `SurgeryRequest.tsx` bez wyceny (nieoglądana — zamówienia nie da
+  się jeszcze złożyć z UI), Kompendium bez „Medyków innych graczy · poproś”.
+- **Testy:** nowe `chromeclinic.test.ts` (21) i `chrome-clinic.test.ts` (11); `surgery.test.ts`
+  usunięty; `cyberware.test.ts` i macierz izolacji przepięte. `shared` 3495, serwer 1998, klient 557
+  — zielone (w drugim pełnym przebiegu migotał `net-drone.test.ts`, osobno 3 × zielony — zaległość); `tsc` trzech pakietów i build klienta i serwera czyste. E2E nieruszane (czerwone
+  `t6a-handel-rozwoj` 6.3 i `t76-sylwetka` — do 77d). Oględzin w przeglądarce nie było (bez UI).
+- **Następne:** 77b (edytor asortymentu „Cyborgizacje”, „Kup do Wyposażenia” w Kompendium gracza),
+  potem 77c (okno „🦾 Cyborgizacje…”, „+” u gracza, oględziny w Firefoksie), 77d (Wróbel, E2E).
+
 ### Sesja 03.12 (trzecia) — etap 76d: E2E sylwetki i domknięcie etapu 76
 
 **Etap 76 ✅ (bez migracji; niewdrożony).** Odstępstwa przy 76d w `etap-76-cyborgizacje-sylwetka.md`.

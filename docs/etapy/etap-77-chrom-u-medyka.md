@@ -166,26 +166,57 @@ z Chirurgią (specjalność Zdolności „Medycyna”).
 
 ### 77c — Klient: okno „🦾 Cyborgizacje…” przy figurze Medyka, „+” u gracza
 
-- [ ] Pozycja „🦾 Cyborgizacje…” w menu figury, okno z sekcjami (półka, plecak, wyjęcie, terapia),
+- [x] Pozycja „🦾 Cyborgizacje…” w menu figury, okno z sekcjami (półka, plecak, wyjęcie, terapia),
       wybór miejsca, cena, „Operuj” / prośba do Medyka-gracza.
-- [ ] „+” na sylwetce u gracza (Kompendium z „Kup” albo okno Medyka obok), panel szczegółów bez
+- [x] „+” na sylwetce u gracza (Kompendium z „Kup” albo okno Medyka obok), panel szczegółów bez
       „Usuń wszczep” u gracza.
-- [ ] Oględziny w Firefoksie.
+- [x] Oględziny w Firefoksie.
+
+**Decyzje MG i odstępstwa przy 77c (04.12):**
+
+- **Układ okna (MG 04.12):** cztery zakładki usług z licznikami (Z półki · Z plecaka · Wyjęcie ·
+  Terapia; pusta wyszarzona), lista pozycji (ikona, nazwa, miejsce montażu i PT, cena) i pasek
+  zamówienia pod nią: nazwa z UC i pierwszym zdaniem opisu, miejsce na ciele (lista pudełek,
+  zajęte z dopiskiem „nie wejdzie”), „Test Medyka PT N” / „bez Testu”, gotówka i przycisk ze
+  słowem usługi („Kup i wszczep” / „Wszczep” / „Wyjmij” / „Terapia — X ed”; u Medyka gracza
+  „Poproś Medyka — X ed” i dopisek, że zamówienie czeka na „Operuję”).
+- **Półka (MG 04.12):** pole szukania i lista rodzin; „+” z sylwetki zawęża półkę i plecak do
+  miejsca (pasek „Miejsce: … ✕”) i otwiera plecak, gdy coś w nim pasuje.
+- **Niedostępne (MG 04.12):** wyszarzone na końcu swojej listy, cena przekreślona, powód w dymku
+  i w pasku zamówienia (to samo zdanie co odmowa serwera).
+- **Panel szczegółów gracza (MG 04.12):** zamiast „Usuń wszczep” — „Wyjmij u Medyka…” tylko przy
+  Medyku z Chirurgią obok (okno na zakładce Wyjęcie z tym wszczepem); daleko od Medyka nic.
+  Czip „Bez operacji” — „Wyjmij do Wyposażenia” (decyzja 11). MG bez zmian.
+- **Bez pytań:** „+” kratki czipu u gracza idzie zawsze do Kompendium („Włóż z Wyposażenia”, czip
+  wkłada się samemu); etykiety „+” u gracza mówią „wszczep u Medyka” albo „kup w Kompendium”,
+  a pasek Kompendium „Pasuje do:” zamiast „Montaż:” — **E2E `t76-sylwetka` szuka starych
+  napisów u Marka (przepięcie w 77d)**. Pozycja w menu stoi także przy własnej figurze Medyka
+  (sam sobie z galerii) i u MG; okno MG ma wybór pacjenta (z Medykiem na końcu, „sam sobie”).
+- **`chromeOffer` bez kolejki kości** (`emitTableAck`): okno otwarte z panelu karty tuż po
+  zabiegu stało puste, dopóki kości montażu się nie dokręciły, a spóźnione potwierdzenie
+  poprzedniego zamówienia kasowało nowe zaznaczenie (oba złapane na oględzinach; potwierdzenie
+  z innego otwarcia okna nic już nie zmienia).
+- **Oględziny:** tymczasowy spec na `po-T6` (usunięty) — „Klinika weterynaryjna” ze wzorca,
+  Wróbel ze sklepem (asortyment Cyborgizacje 4); Marek (Kowal) w **Firefoksie**: menu, półka
+  (szukanie, rodzina, wyszarzona opcja z powodem), wszczep z półki z Testem z karty Wróbel,
+  „Wyjmij u Medyka…” → Wyjęcie do Wyposażenia, plecak z miejscem, terapia, „+” prawego oka;
+  Medyczka gracza Iskra (Ola, Firefox): „Poproś Medyka” → karta czatu → „Operuję”; MG w Chromium.
+  Ikony półki w Firefoksie dochodzą po ~1–2 s przy pierwszym otwarciu (pierwsze wczytanie masek).
 
 ### 77d — Scena „Klinika weterynaryjna”, E2E i domknięcie
 
 - [ ] Wróbel: sklep z chromem i nowa notatka usług; wzorzec i paczka.
 - [ ] E2E `54-cyborgizacje/t77-chrom-u-medyka` (kupno w Kompendium → montaż u Wróbel z Testem,
       półka, wyjęcie do Wyposażenia, terapia, odmowa z daleka, Medyk-gracz z „Operuję”); przepięcie
-      `t6a-handel-rozwoj` (6.3: prośba do Iskry), `t76-sylwetka` (odmowa przez prośbę), `t71-technik`.
+      `t6a-handel-rozwoj` (6.3: prośba do Iskry), `t76-sylwetka` (odmowa przez prośbę; u Marka etykiety „+” „kup w Kompendium” i pasek „Pasuje do:” od 77c), `t71-technik`.
 - [ ] Umowy (`postac`, `ekwipunek`), `POMYSLY.md`.
 
 ## Kryteria ukończenia
 
-- [ ] Gracz nie wszczepi chromu inaczej niż u Medyka z Chirurgią, stojąc obok jego figury.
-- [ ] U Medyka działają: wszczep z półki (cena z operacją), montaż z plecaka (robocizna s. 375),
+- [x] Gracz nie wszczepi chromu inaczej niż u Medyka z Chirurgią, stojąc obok jego figury.
+- [x] U Medyka działają: wszczep z półki (cena z operacją), montaż z plecaka (robocizna s. 375),
       wyjęcie do Wyposażenia (robocizna), terapia — Testy z karty Medyka, pieniądze na jego kartę.
-- [ ] Medyk-gracz: pacjent otwiera okno przy jego figurze, Medyk zatwierdza „Operuję”.
+- [x] Medyk-gracz: pacjent otwiera okno przy jego figurze, Medyk zatwierdza „Operuję”.
 - [ ] MG ustawia półkę chromu w asortymencie („Cyborgizacje”), Doktor Wróbel ją ma w scenie.
 - [x] Gracz kupuje chrom w Kompendium do Wyposażenia; MG montuje jak dotąd.
 - [ ] Testy `shared` i serwera, E2E zielone; oględziny w Firefoksie w notatce sesji.
