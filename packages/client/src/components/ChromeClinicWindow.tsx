@@ -283,7 +283,7 @@ export function ChromeClinicWindow() {
   const entry = selected ? cyberwareEntry(entries, selected.entryId) : undefined;
   const about = selected
     ? selected.service === 'therapy' && selected.therapy
-      ? `Oddaje ${HUMANITY_THERAPY_DEFINITIONS[selected.therapy].notation} Człowieczeństwa, najwyżej do sufitu; tydzień terapii.`
+      ? `Oddaje ${HUMANITY_THERAPY_DEFINITIONS[selected.therapy].notation} Człowieczeństwa, najwyżej do maksimum; tydzień terapii.`
       : firstSentence(entry?.description)
     : null;
 

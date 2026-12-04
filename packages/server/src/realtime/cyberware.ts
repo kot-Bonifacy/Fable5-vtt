@@ -726,7 +726,7 @@ export async function performRemoval(
       detail:
         (bill?.payee ? `${bill.payee.name} · ` : '') +
         (bill && bill.cost > 0 ? `${formatEddies(bill.cost)} ed · ` : '') +
-        `Sufit Człowieczeństwa wraca · ${humanityLine(updated)}`,
+        `Maksymalne Człowieczeństwo wraca · ${humanityLine(updated)}`,
     },
   };
   const messageId = await postCard(deps, campaignId, user, character, result);
@@ -859,7 +859,7 @@ export async function performTherapy(
     success: true,
     label: `+${regained} Człowieczeństwa`,
     detail:
-      (regained < result.total ? 'sufit osiągnięty · ' : '') +
+      (regained < result.total ? 'osiągnięto maksimum · ' : '') +
       (input.test ? '' : `PT Technologii medycznej ${therapy.dv} · `) +
       (bill.cost > 0 ? `${formatEddies(bill.cost)} ed · ` : '') +
       humanityLine(updated),

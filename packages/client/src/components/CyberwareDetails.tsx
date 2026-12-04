@@ -205,7 +205,7 @@ function DetailsBody({
             }}
             onBlur={() => setConfirming(false)}
             title={
-              locked ? COMBAT_LOCKED_HINT : 'Usuń wszczep (sufit Człowieczeństwa wraca, punkty nie)'
+              locked ? COMBAT_LOCKED_HINT : 'Usuń wszczep (maksymalne Człowieczeństwo wraca, utracone punkty nie)'
             }
           >
             {confirming ? 'Tak, usuń' : 'Usuń wszczep'}

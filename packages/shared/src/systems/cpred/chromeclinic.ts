@@ -152,7 +152,7 @@ export const CPRED_CHROME_SERVICE_LABELS: Record<CpredChromeService, string> = {
 
 /**
  * Dlaczego pozycja oferty stoi wyszarzona: odmowy gniazd z s. 111, opcje
- * w podstawie, Człowieczeństwo na suficie, Medyk bez Technologii Medycznej,
+ * w podstawie, Człowieczeństwo już maksymalne, Medyk bez Technologii Medycznej,
  * wszczep, którego sam sobie nie wszczepisz (s. 226).
  */
 export type CpredChromeBlock =
@@ -163,7 +163,7 @@ export const CPRED_CHROME_BLOCK_MESSAGES: Record<
   string
 > = {
   HAS_OPTIONS: 'Najpierw trzeba wyjąć opcje, które w tym siedzą.',
-  HUMANITY_FULL: 'Człowieczeństwo jest na suficie — terapia nic nie odda.',
+  HUMANITY_FULL: 'Człowieczeństwo jest już maksymalne — terapia nic nie przywróci.',
   NO_MEDTECH_SKILL: 'Ten Medyk nie ma Technologii Medycznej — terapii nie poprowadzi.',
   SELF_INSTALL: 'Sam sobie tego nie wszczepisz — poza galerią potrzebny jest ktoś drugi (s. 226).',
 };
