@@ -5,7 +5,7 @@ Człowieczeństwa), 41 (prośba do Medyka), 48c (wszczep w Wyposażeniu), 59 (ch
 liczby), 71 (Wytwarzanie i Ulepszanie Technika), 75 (noktowizja), 76 (sylwetka), 77 (chrom
 u Medyka), 78 (dopasowanie przed zakupem) — wszystkie ukończone.
 
-> **Projekt z 04.12.2026 (zlecenie MG).** Stan: 79a ✅, 79b ✅, **79c1 ✅ (04.12) — czeka na bramkę MG**, 79c2 otwarte. Etap wielosesyjny wzorem etapu 71: audyt → stan
+> **Projekt z 04.12.2026 (zlecenie MG).** Stan: 79a ✅, 79b ✅, 79c1 ✅, **bramka MG ✅ i 79c2 ✅ (04.12)**, następne **79d**. Etap wielosesyjny wzorem etapu 71: audyt → stan
 > dzisiejszy w przeglądarce → **jedna bramka MG** → doróbki według mechanizmów → zamknięcie.
 > Zakres podetapów po bramce (79d…) jest **wstępny**, ostateczny ustala bramka po 79c.
 > Etap testowy w `testy.md`: **T79**.
@@ -262,8 +262,23 @@ starcie” wciągnęła całą drużynę ze sceny (obserwacja w `zaleglosci.md`,
 
 #### 79c2 — Reszta konfiguracji (po bramce albo równolegle z doróbkami)
 
-- [ ] Specyfikacje `t79-kNN-*` dla **K01–K04, K06, K09, K13, K15, K20** w wersji „stan
+- [x] Specyfikacje `t79-kNN-*` dla **K01–K04, K06, K09, K13, K15, K20** w wersji „stan
       dzisiejszy” (pomocniki z `fixtures/chrom.ts`); K07 i K10 przestawione bramką — do 79d / 79f
+
+**79c2 ✅ 04.12.2026** (razem z bramką MG w tej samej sesji). Sześć specyfikacji, 20 testów,
+gracze Firefox, MG Chromium: `t79-k01-k03-montaz` (Kompendium → plecak → lewa ręka; półka
+z filtrem rodziny i operacją w cenie; Iskra oblewa Test — wszczep przepada, robocizna zapłacona,
+bez UC), `t79-k04-k20-rece` (pełna prawa „nie wejdzie”, Pazury do lewej; wyjęcie: najpierw opcja,
+potem podstawa), `t79-k06-odmowy` (brak podstawy z werdyktem 78 i „Kup mimo to”, zajęte oko, limit
+7 Cyborgizacji wewnętrznych), `t79-k09-borgizacje` (ramownica ∑ bez przeszczepu: BC 12 i notka
+„Wymaga”, stelaże bez nowych pudełek — G9), `t79-k13-edytor-bolu` („Poważnie ranny −2” i „Edytor
+bólu +2” w jednym rozbiciu), `t79-k15-statysta` (MG wszczepia Rębajle z „+” sylwetki, Inicjatywa
+REF 7 + Kerenzikov 2; #94 jako `test.fail` obok testu stanu dzisiejszego). Odstępstwa: (1) **K07
+i K10 przeszły do 79d / 79f** — bramka zmienia czipy (B4, B8, G17) i nogi (G6, G7); (2) **K15 bez
+Wartości bojowej** — ta należy do wzorców statystów z Kompendium (`statBlock`), a Rębajło ma pełną
+kartę; (3) **K13: Test REF rzuca MG gniazdem** — gracz klikający Cechę na karcie prosi MG o Test
+(etap 46), a nie rzuca; kartę rzutu gracz czyta na czacie; (4) `clinicItem` w `fixtures/chrom.ts`
+ucieka nazwę wpisu (`escapeName`) — „(Sigma)” psuło wyrażenie.
 
 **Bramka MG ✅ 04.12.** MG przechodzi listę (`AskUserQuestion` paczkami albo edycja pliku). Wynik
 w sekcji „Decyzje bramki” niżej; podetapy 79d… przepisane pod zatwierdzony zakres.

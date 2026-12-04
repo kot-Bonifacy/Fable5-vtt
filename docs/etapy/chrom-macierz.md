@@ -282,7 +282,20 @@ uzasadnienie przestało być prawdą.
 | K19 | `54-cyborgizacje/t79-k19-technik.spec.ts`       | 4      | Technik wytwarza Cyberrękę Testem Cyberinżynierii, „Łagodniejsza cyborgizacja” daje UC 1k6 przy montażu u Wróbel, „Dodatkowe gniazdo” na wszczepionej ręce — 5 gniazd (PRZ-15 ✅, PRZ-16 🟡 bez zmian)                                                                                            |
 
 Odłożone decyzją MG z 04.12 (pytanie na starcie 79c): **K05, K08, K11, K12, K14, K17** powstaną od razu
-w docelowym kształcie w podetapach doróbek; reszta (K01–K04, K06, K07, K09, K10, K13, K15, K20) — **79c2**.
+w docelowym kształcie w podetapach doróbek; po bramce dołączyły do nich **K07** (79d) i **K10** (79f).
+
+**Konfiguracje 79c2 (04.12, po bramce; gracze Firefox, MG Chromium, stan dzisiejszy, wszystkie zielone):**
+
+| K        | specyfikacja                                  | testów | co pokazała                                                                                                                                                                                                    |
+| -------- | --------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| K01–K03  | `54-cyborgizacje/t79-k01-k03-montaz.spec.ts`  | 4      | Cyberręka z Kompendium do Wyposażenia, u Wróbel z plecaka w **lewą** rękę (PT 17, UC, robocizna na jej kartę); półka: filtr „Rodzina”, bez poziomu 4, cena = operacja; **porażka Testu Iskry** — wszczep przepada, robocizna zapłacona, bez UC (PRZ-01 ✅) |
+| K04, K20 | `54-cyborgizacje/t79-k04-k20-rece.spec.ts`    | 3      | pełna prawa ręka „— nie wejdzie” w polu „Miejsce”, serwer `NO_SLOTS_HERE`, Pazury do lewej; wyjęcie lewej: podstawa czeka („Najpierw trzeba wyjąć opcje…”), Pazury bez Testu, potem ręka — obie do Wyposażenia (PRZ-02, PRZ-12 bez zmian) |
+| K06      | `54-cyborgizacje/t79-k06-odmowy.spec.ts`      | 4      | brak podstawy, zajęte oko i ósma Cyborgizacja wewnętrzna — wyszarzone z powodem s. 111 i odmówione gniazdem; werdykt 78 w Kompendium: „Kup mimo to” tylko przy braku podstawy (PRZ-02 ✅)                      |
+| K09      | `54-cyborgizacje/t79-k09-borgizacje.spec.ts`  | 3      | ramownica ∑ bez przeszczepu wchodzi, BC na karcie 12 i „Wymaga: …” w panelu, po przeszczepie notka znika (BOR-01, PRZ-21 — D4); stelaże w oknie „Borgizacje”, trzecie oko i ręka `PLACE_TAKEN` (BOR-03, BOR-04 — G9) |
+| K13      | `54-cyborgizacje/t79-k13-edytor-bolu.spec.ts` | 2      | Test REF Poważnie rannego: „Poważnie ranny −2”, po Edytorze bólu obok „Edytor bólu +2” (SYN-07 ✅); noktowizja — `53-wzrok/t75-noktowizja`                                                                       |
+| K15      | `54-cyborgizacje/t79-k15-statysta.spec.ts`    | 4      | MG wszczepia Rębajle Sprzęg i Kerenzikova z „+” sylwetki; Inicjatywa „Refleks (REF) + Kerenzikov 2” (PRZ-20 ✅); **#94** — stan dzisiejszy + `test.fail` z celem B7; Wartość bojowa nie dotyczy pełnej karty |
+
+Nowych błędów 79c2 nie znalazła.
 
 **Rozegranie „Dzień w Klinice”** (Playwright MCP na instancji E2E z `chrom-start`; gracz Dorota,
 karta „Chrom SYN-A”, w **Firefoksie**; MG w **czystym Chromium**). Gracz kupił i wszczepił u Wróbel

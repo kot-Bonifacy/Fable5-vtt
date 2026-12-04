@@ -1,5 +1,25 @@
 # Dziennik sesji — archiwum
 
+### Sesja 04.12 (siódma) — etap 79b: punkt `chrom-start` i pętla katalogu
+
+**Zrobione (sam E2E, bez zmian aplikacji i bez migracji).** Drugi podetap etapu 79
+(`etap-79-chrom-weryfikacja.md`, odstępstwa przy 79b). Sesja przerwana raz limitem użycia — ustalenia
+z pierwszej połowy były w „Od czego zacząć” (commit `1e37d102`), dziś zastąpione stanem.
+
+- **`fixtures/chrom.ts`:** obsada (14 partii `CHROME_BATCHES` z identyfikatorami wierszy macierzy,
+  dobranych pod limit 7, gniazda podstaw i jeden zestaw cyberaudio; pary w oba oczy / nogi;
+  Kerenzikov i Sandevistan na różnych kartach), `buildChromeStart`, `startFromChromeStart`,
+  `bringToDoctor`, `buyAndInstall` (asercje: wiersz, `bodySlot`, UC z sufitem, ed, zapłata Wróbel,
+  plecak, kości). Katalog czytany z `data/private/` w chwili przebiegu — w repo nic z opisów.
+- **`t79-00-start`** (`@szybkie`, 4,7 s) i **`t79-katalog`** (165 testów, 86 s pętli; półka 60,
+  Kompendium 52, MG 14, czip sam 6). Pełne `54-cyborgizacje`: 177 zielonych w 3,1 min, jedno
+  migotanie `t76` („3 / 4” po dwóch montażach MG — karta po animacjach UC) → 30 s czekania; `t76`
+  osobno 7/7.
+- **Pułapka** na górze `testy`: E2E importuje `shared` tylko przez `src/index.ts` (cykl importów).
+- Testy jednostkowe nieruszane (zmiany tylko w `packages/e2e`): `shared` 3544, serwer 1999,
+  klient 560 — jak po 79a. Bez oględzin w przeglądarce (pętla bez UI; UI to 79c).
+- **Następne:** 79c — konfiguracje K01–K20, rozegranie w Firefoksie, lista bramki.
+
 ### Sesja 04.12 (szósta) — etap 79a: audyt chromu, macierz 96 wpisów
 
 **Zrobione (bez zmian mechaniki, bez migracji).** Pierwszy podetap etapu 79

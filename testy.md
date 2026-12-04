@@ -37,7 +37,7 @@ Statusy: ⬜ nierozpoczęty · 🟨 w toku · ✅ ukończony · 🔁 do powtórk
 | T9b  | Konta MG 2/2: dwie grupy naraz, AI właściciela, limit (po 44d) | ✅     | 04.10.2026 |
 | T70  | Sieć po przebudowie (etap 70): okno piętra, urządzenia na mapie, automat obrony | ✅     | 14.11.2026 |
 | T71  | Role po weryfikacji (etap 71): `52-role/t71-*` dziewięciu Ról, T8c jako wieloklasowość, dwa rozegrania | ✅     | 18.11.2026 |
-| T79  | Chrom po weryfikacji (etap 79): pętla 96 wpisów `t79-katalog`, konfiguracje K01–K20, dwa rozegrania | 🟨     | 04.12.2026 (79b: `chrom-start`, pętla 132 montaży w 86 s; 79c1: K16/K18/K19, rozegranie Firefox + Chromium) |
+| T79  | Chrom po weryfikacji (etap 79): pętla 96 wpisów `t79-katalog`, konfiguracje K01–K20, dwa rozegrania | 🟨     | 04.12.2026 (79b: `chrom-start`, pętla 132 montaży w 86 s; 79c1: K16/K18/K19, rozegranie Firefox + Chromium; 79c2: K01–K04, K06, K09, K13, K15, K20) |
 | T10  | Werdykt lokalny (triaż, retest poprawek)                  | ⬜     |            |
 | T11  | Smoke test na VPS (po etapie 28), werdykt końcowy         | ⬜     |            |
 
