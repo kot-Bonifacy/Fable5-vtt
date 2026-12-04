@@ -262,24 +262,40 @@ starcie” wciągnęła całą drużynę ze sceny (obserwacja w `zaleglosci.md`,
 
 #### 79c2 — Reszta konfiguracji (po bramce albo równolegle z doróbkami)
 
-- [ ] Specyfikacje `t79-kNN-*` dla **K01–K04, K06, K07, K09, K10, K13, K15, K20** w wersji
-      „stan dzisiejszy” (pomocniki z `fixtures/chrom.ts`); konfiguracja przestawiona bramką
-      (np. K07 po B4/B8) pisze się od razu w kształcie po decyzji
+- [ ] Specyfikacje `t79-kNN-*` dla **K01–K04, K06, K09, K13, K15, K20** w wersji „stan
+      dzisiejszy” (pomocniki z `fixtures/chrom.ts`); K07 i K10 przestawione bramką — do 79d / 79f
 
-**Bramka MG.** MG przechodzi listę (`AskUserQuestion` paczkami albo edycja pliku). Wynik
+**Bramka MG ✅ 04.12.** MG przechodzi listę (`AskUserQuestion` paczkami albo edycja pliku). Wynik
 w sekcji „Decyzje bramki” niżej; podetapy 79d… przepisane pod zatwierdzony zakres.
 
-### 79d… — Doróbki według mechanizmów (wstępnie, do przepisania po bramce)
+### 79d… — Doróbki według mechanizmów (przepisane po bramce 04.12)
 
-Kolejność według mechanizmu, od tego, który włącza najwięcej wpisów:
+Zakres z „Decyzji bramki” niżej. Każda doróbka: `shared` z testami vitest, asercja
+w `t79-katalog` albo konfiguracji (konfiguracja odłożona pisze się od razu w kształcie docelowym),
+wiersz macierzy przestawiony na ✅ / 🟡, `test.fail` przy naprawionym błędzie zdjęty.
 
-- **79d** — M9 cyberbroń jako stały wiersz broni (wzór `barehands.ts`): wysunięta / schowana,
-  ręka zajęta, ukrycie bez Testu
-- **79e** — M10 i M11: Sandevistan (efekt z terminem), Rolki i Dopalacz skoku w budżecie ruchu
-- **79f** — M2, M5, M6, M12, M13: tanie premie, notki, zmysły, schowki, odporność
-- **79g** — M8 i M16: pancerz z chromu i wyłączenie skutku przez EMP; statyści
-- Każda doróbka: `shared` z testami vitest, asercja w `t79-katalog` albo konfiguracji, wiersz
-  macierzy przestawiony na ✅ / 🟡
+- **79d — błędy i okno Medyka:** B3 (opcja jedyna w kończynie biologicznej, #91), B4 (pamięć
+  czipów — wpis + Umiejętność, #92), B5 (System nasłuchowy +5 miejsc, #93), B6 (ostra
+  cyberpsychoza — decyzja w panelu MG), B7 (UC statysty tylko dla MG, #94), B8 (wybór
+  Umiejętności czipu przed zapłatą, #95), U1–U3, G8 (Rana Krytyczna), G17 (czip w walce za
+  Akcję). Konfiguracja **K07** (czipy) w kształcie docelowym; K04 i K09 dostają kroki ręki
+  biologicznej i Systemu nasłuchowego; K15 zdejmuje `test.fail` #94.
+- **79e — M9 cyberbroń:** G3 (osiem cyberbroni jako stały wiersz broni, „w ręce”, gdy ręka pusta,
+  bez guzika), G3a (wysuwana broń biała / dystansowa / granatnik z bronią z Wyposażenia), G3b
+  (Pistolet strzałkowy: pistolet średni, 1 nabój), G4 (Wysuwana tarcza, „Rozłóż / Złóż” Akcją),
+  REK-03 (Cyberdek zabiera dek z Wyposażenia, +1 gniazdo). Konfiguracja **K12**. Wycena L+ —
+  wolno podzielić na 79e1 / 79e2.
+- **79f — M10, M11, M17:** G5 (Sandevistan: „Włącz” Akcją przed walką i w trakcie, +3 do
+  rzutu Inicjatywy przez minutę, godzina przerwy; drugi dopalacz — odmowa), G6 (Rolki, Dopalacz
+  skoku), G7 (skutek „w parze” od drugiej sztuki). Konfiguracje **K05, K08, K10**.
+- **79g — M8, M16:** G1 (pancerz z chromu, najwyższa OB źródeł, naprawa 1 OB / dobę), G2
+  (EMP wyłącza skutki, ramownica wg FAQ) z Wzmocnioną osłoną. Konfiguracje **K11, K17**, krok OB
+  w K15.
+- **79h — tanie mechanizmy** (wolno podzielić na 79h1 / 79h2): G10 (sam Radar/Sonar), G11
+  (Ulepszony słuch w Percepcji serwera), G12 (gaz: łzawiąca, usypiająca, biotoksyna i trucizna
+  w granacie, dym — zasada domowa), G13 (schowek), G14 („Wyjmij chrom” z ciała, także NPC-Medyk
+  za opłatą), G15 z ukrytym Testem MG Analizatora stresu, G16 (Sieć wymaga Złączy interfejsu).
+  Konfiguracja **K14**; K18 dostaje krok „Wyjmij chrom” z ciała.
 
 ### 79z — Zamknięcie
 
@@ -317,4 +333,38 @@ Kolejność według mechanizmu, od tego, który włącza najwięcej wpisów:
 
 ## Decyzje bramki
 
-_(wypełnia 79c po bramce MG)_
+**Bramka MG 04.12.2026** (pięć paczek `AskUserQuestion` na starcie sesji 79c2, lista z końca
+`chrom-macierz.md`). Wszystkie propozycje rekomendowane przyjęte; „nie” tylko przy G9 i przy
+Dopalaczu dotyku (część G10).
+
+| poz. | decyzja MG |
+| ---- | ---------- |
+| B1 / G1 | **tak, najwyższa OB** — pancerz z chromu nie dodaje warstwy; lokacja liczy najwyższą OB źródeł, uszkodzenie zjada wszystkie |
+| B2 / G2 | **tak, z Wzmocnioną osłoną** — EMP nie losuje chromu z osłoniętej kończyny; rozstrzyga D2 (Edytor bólu gaśnie pod EMP) |
+| B3 | **tak** — pudełko ręki / nogi biologicznej mieści jedną opcję z polem wpisu „w kończynie biologicznej” |
+| B4 | **tak, pamięć po wpisie + Umiejętności** — Czip Umiejętności z inną Umiejętnością to nowy czip (UC znowu), inne czipy po samym wpisie |
+| B5 | **tak** — System nasłuchowy +5 miejsc cyberaudio |
+| B6 | **(c)** — gracz steruje dalej, MG dostaje pozycję „cyberpsychoza” w panelu decyzji i przejmuje, kiedy chce |
+| B7 | **tak** — karta UC na karcie bez właściciela tylko dla MG |
+| B8 | **(a)** — wybór Umiejętności w oknie Medyka i przy wkładaniu z plecaka, przed zapłatą; bez wyboru guzik nieaktywny |
+| G3 | **tak, bez Akcji i bez guzika** — cyberbroń jest „w ręce” zawsze, gdy ręka jest pusta |
+| G3a, G3b, G4 | **tak** (G3b: pistolet średni, 1 nabój, ukryty) |
+| G5 | **tak, przed walką i w trakcie** — włączony w walce działa od następnego rzutu Inicjatywy; drugi dopalacz — odmowa montażu |
+| G6 | **tak** |
+| G7 | **(a)** — montaż jednej sztuki wolny, skutek od drugiej, znaczek „bez pary”; rozstrzyga D1 |
+| G8 | **tak** |
+| G9 | **nie** — Stelaż multioptyki i Stelaż na sztuczne ramiona zostają jak dziś |
+| G10 | **sam Radar/Sonar** — Dopalacz dotyku zostaje opisem |
+| G11 | **tylko Percepcja serwera** (skradanie, ukryte figury); w zwykłym Teście zostaje notka |
+| G12 | **gaz = łzawiąca, usypiająca, biotoksyna i trucizna (w granacie, nie w pocisku) oraz dym** — kara dymu znika posiadaczowi Filtrów nosowych / Niezależnego zapasu powietrza (**zasada domowa**, potwierdzona osobnym pytaniem: dym w CP RED nie ma Testu) |
+| G13 | **tak** |
+| G14 | **tak, także NPC-Medyk za opłatą** (cena jak robocizna montażu, Test z jego karty) |
+| G15 | **tak, z ukrytym Testem MG** wykrywacza kłamstw Analizatora stresu (AUD-03, M) |
+| G16 | **SYN-12 teraz, w 79h** (wejście do Sieci wymaga Złączy interfejsu i deka); **REK-03 tak** (w 79e, przy broni wbudowanej) |
+| G17 | **tak** |
+| U1–U3 | **tak** |
+| D3, D4, D5 | **zostają bez zmian** |
+
+**Konfiguracje po bramce:** K07 (czipy — B4, B8, G17) przechodzi do 79d, K10 (nogi — G6, G7) do
+79f; obie piszą się od razu w kształcie docelowym. 79c2 = K01–K04, K06, K09, K13, K15, K20 w stanie
+dzisiejszym, z krokami, które bramka dopiero zmieni, dopisywanymi w podetapach doróbek.

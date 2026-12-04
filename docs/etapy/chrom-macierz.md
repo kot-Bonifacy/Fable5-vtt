@@ -309,6 +309,10 @@ więcej), proponowany podetap i pytanie, gdzie są warianty. Odpowiedzi: **tak /
 Wynik trafia do „Decyzje bramki” w `etap-79-chrom-weryfikacja.md`, a podetapy 79d… są
 przepisywane pod zatwierdzony zakres.
 
+**Bramka przeszła 04.12** (sesja 79c2): wynik w „Decyzje bramki” pliku etapu. Wszystko przyjęte
+wg rekomendacji poza **G9 — nie** i **Dopalaczem dotyku z G10 — nie**; G12 obejmuje też dym
+(zasada domowa), G15 — ukryty Test MG, G16 — SYN-12 w 79h i REK-03 w 79e. D3–D5 zostają.
+
 ### Błędy (B) — naprawa bez względu na mechanizm, pierwszy podetap po bramce
 
 | nr  | błąd (rejestr)                                                                 | wiersze             | wycena | podetap | pytanie                                                                                                                                                                                  |
