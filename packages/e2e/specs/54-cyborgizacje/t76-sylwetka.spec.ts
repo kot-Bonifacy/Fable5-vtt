@@ -3,6 +3,7 @@ import { expect, test, type Actor } from '../../fixtures/actors.ts';
 import { characterId } from '../../fixtures/nocna-zmiana.ts';
 import { queryOne, seat, startFromPoT6 } from '../../fixtures/regresja.ts';
 import { DEAD_GATEWAY } from '../../fixtures/security.ts';
+import { emitAck } from '../../fixtures/socket.ts';
 import { openSheet } from '../../fixtures/walka.ts';
 
 /**
@@ -17,10 +18,13 @@ import { openSheet } from '../../fixtures/walka.ts';
  *   z „+” wolnej kratki stają w kratkach z ikoną; panel szczegółów pokazuje opis
  *   z Kompendium (porównany z magazynem klienta — treść podręcznika nie trafia do repo);
  * - Marek wybiera miejsce Cyberoka z paska „Bez miejsca”, a Pazury dają do wyboru
- *   tylko ręce (`limb`); „+” ostatniej kratki z wpisem na 2 gniazda kończy się
- *   odmową `NO_SLOTS_HERE` jeszcze przed prośbą do Medyka; „Usuń wszczep” zwalnia kratkę;
- * - Ola: czip bez Gniazda czipów → `NO_CHIP_SOCKET`; MG wstawia Gniazdo z „+” rzędu
- *   „Gniazda czipów”, a czip z „+” wolnego Gniazda wchodzi do jego kratki;
+ *   tylko ręce (`limb`); „+” ostatniej kratki przy Iskrze (Medyk obok) otwiera jej
+ *   okno „🦾 Cyborgizacje…” — Skaner medyczny z plecaka (2 gniazda) stoi wyszarzony,
+ *   a serwer odmawia `NO_SLOTS_HERE` jeszcze przed prośbą do Medyka (etap 77d);
+ * - gracz nie ma „Usuń wszczep”, tylko „Wyjmij u Medyka…”; kratkę zwalnia MG;
+ * - Ola: czip kupiony do Wyposażenia bez Gniazda czipów → `NO_CHIP_SOCKET`; MG wstawia
+ *   Gniazdo z „+” rzędu „Gniazda czipów”, a czip z „+” wolnego Gniazda („Włóż
+ *   z Wyposażenia”) wchodzi do jego kratki;
  * - wąska karta (≤ 720 px) chowa rysunek, okna zostają.
  */
 
@@ -53,6 +57,25 @@ const eddiesOf = (name: string) =>
     ) as { eddies: number }
   ).eddies;
 
+const sheetOf = <T>(name: string): T =>
+  JSON.parse(
+    queryOne<{ data: string }>('SELECT data FROM Character WHERE id = ?', characterId(name))!.data,
+  ) as T;
+const gearNamed = (name: string, item: string) =>
+  sheetOf<{ gear: { name: string }[] }>(name).gear.some((row) => row.name === item);
+
+/** Wiersze cyborgizacji porównywalne bez kolejności kluczy. */
+const sortedRows = (rows: object[]) =>
+  rows.map((row) => JSON.stringify(Object.entries(row).sort(([a], [b]) => a.localeCompare(b))));
+async function clientCyberware(actor: Actor, name: string): Promise<string[]> {
+  const rows = await actor.page.evaluate((id) => {
+    const state = window.__vttE2E?.stores.character?.getState() as
+      { characters: Record<string, { data?: { cyberware?: object[] } }> } | undefined;
+    return state?.characters[id]?.data?.cyberware ?? [];
+  }, characterId(name));
+  return sortedRows(rows);
+}
+
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Strona „Cyborgizacje” karty postaci (karta otwarta z „Postaci”). */
@@ -81,11 +104,14 @@ const listNames = async (page: Page) =>
     t.trim(),
   );
 
-/** Po „+”: boczny panel to Kompendium z paskiem „Montaż: <miejsce> — <postać>”. */
-async function expectInstallBar(page: Page, place: string, character: string) {
+/**
+ * Po „+”: boczny panel to Kompendium z paskiem „Montaż: <miejsce> — <postać>” (MG)
+ * albo „Pasuje do: …” (gracz kupuje, wszczepia Medyk — etap 77c).
+ */
+async function expectInstallBar(page: Page, place: string, character: string, gm = true) {
   const bar = page.locator('.compendium-install-target');
   await expect(bar).toBeVisible();
-  await expect(bar).toContainText(`Montaż: ${place} — ${character}`);
+  await expect(bar).toContainText(`${gm ? 'Montaż' : 'Pasuje do'}: ${place} — ${character}`);
 }
 
 /** Karta wpisu z przefiltrowanej listy. */
@@ -227,6 +253,12 @@ test.describe.serial('t76 sylwetka cyborgizacji @szybkie', () => {
     const unplaced = sheet.getByRole('group', { name: 'Wszczepy bez miejsca na ciele' });
     await unplaced.getByRole('button', { name: /^Cyberoko — bez miejsca/ }).click();
     const details = sheet.getByRole('region', { name: 'Szczegóły: Cyberoko' });
+    // Karta u gracza dochodzi po animacji rzutu UC (kolejka kości) — łata miejsca
+    // zrobiona na starszej karcie zmienia `humanityLoss` Techskanera i serwer
+    // odpowiada `ITEM_LOCKED` (wyścig złapany 04.12, etap 77d).
+    await expect
+      .poll(() => clientCyberware(marek, 'Kowal'), { message: 'karta Kowala u Marka' })
+      .toEqual(sortedRows(cyberwareOf('Kowal')));
     await details.getByRole('combobox').first().selectOption({ label: 'Prawe cyberoko' });
     await expect.poll(() => rowNamed('Kowal', 'Cyberoko')?.bodySlot).toBe('eyeRight');
     await expect(unplaced).toHaveCount(0);
@@ -241,46 +273,108 @@ test.describe.serial('t76 sylwetka cyborgizacji @szybkie', () => {
     expect(options.map((o) => o.trim())).toEqual(['— wybierz —', ARM, 'Lewa cyberręka']);
   });
 
-  test('Marek: „+” ostatniej kratki i wpis na dwa gniazda — odmowa „w prawej cyberręce”', async () => {
+  test('Marek: „+” ostatniej kratki przy Iskrze — Skaner medyczny z plecaka odmówiony „w prawej cyberręce”', async () => {
+    // Skaner medyczny (2 gniazda) leży w Wyposażeniu Kowala — kładzie go tam MG.
+    const gear = sheetOf<{ gear: { id: string }[] }>('Kowal').gear;
+    expect(
+      await emitAck(await mg.socket(), 'character:update', {
+        characterId: characterId('Kowal'),
+        patch: {
+          data: {
+            gear: [
+              ...gear,
+              {
+                id: 't76-skaner',
+                name: 'Skaner medyczny',
+                notes: '',
+                compendiumId: 'cyberware.skaner-medyczny',
+                qty: 1,
+              },
+            ],
+          },
+        },
+      }),
+    ).toMatchObject({ ok: true });
+
     const sheet = await chromePage(marek, 'Kowal');
     const arm = windowOf(sheet, 'armRight');
     const before = cyberwareOf('Kowal').length;
-    await arm.locator('.cw-cell--free').click();
-    await expectInstallBar(marek.page, ARM, 'Kowal');
-    const card = await openFromList(marek.page, 'Skaner medyczny');
-    // Postać ustawia „+” (wybór wyszarzony) — zostaje wybór chirurga.
-    const selects = card.locator('.compendium-assign select');
-    await expect(selects.first()).toBeDisabled();
-    const surgeon = selects.nth(1);
-    const ask = surgeon.locator('option', { hasText: /^Iskra — Chirurgia \d+ · poproś$/ });
-    await surgeon.selectOption((await ask.getAttribute('value'))!);
-    await card.getByRole('button', { name: /^Zainstaluj/ }).click();
-    await expect(
-      marek.page.locator('.notice', {
-        hasText: 'W prawej cyberręce nie ma wolnych gniazd (s. 111).',
+    // Iskra stoi obok Kowala, więc „+” prowadzi do Medyka, nie do Kompendium.
+    await arm.getByRole('button', { name: `Wolne gniazdo: ${ARM} — wszczep u Medyka` }).click();
+    const clinic = marek.page.getByRole('region', { name: 'Cyborgizacje: Iskra' });
+    await expect(clinic).toBeVisible();
+    await expect(clinic.locator('.compendium-install-target')).toContainText(`Miejsce: ${ARM}`);
+    await expect(clinic.getByRole('tab', { name: /^Z plecaka/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    const scanner = clinic.getByRole('option', { name: /^Skaner medyczny/ });
+    await expect(scanner).toHaveClass(/chrome-clinic-item--blocked/);
+    await scanner.click();
+    await expect(clinic.locator('.chrome-clinic-problem')).not.toBeEmpty();
+    await expect(clinic.getByRole('button', { name: /^Poproś Medyka/ })).toBeDisabled();
+
+    // Serwer odmawia przed kartą prośby: Ola nic nie dostaje, nic nie wchodzi.
+    const tokenOf = (name: string) =>
+      queryOne<{ id: string }>(
+        `SELECT t.id FROM Token t JOIN Scene s ON s.id = t.sceneId
+          WHERE s.active = 1 AND t.name = ?`,
+        name,
+      )!.id;
+    const cards = () =>
+      queryOne<{ n: number }>("SELECT count(*) AS n FROM ChatMessage WHERE kind = 'surgery'")!.n;
+    const requests = cards();
+    expect(
+      await emitAck(await marek.socket(), 'chrome:operate', {
+        surgeonTokenId: tokenOf('Iskra'),
+        characterId: characterId('Kowal'),
+        itemId: 'gear:cyberware.skaner-medyczny',
+        bodySlot: 'armRight',
+        expectPrice: 0,
       }),
-    ).toBeVisible();
-    // Odmowa przed prośbą: Ola nie dostaje karty, nic nie wchodzi.
-    await expect(marek.page.locator('.notice', { hasText: 'Prośba do: Iskra' })).toHaveCount(0);
+    ).toEqual({ ok: false, error: 'NO_SLOTS_HERE' });
+    expect(cards()).toBe(requests);
     expect(cyberwareOf('Kowal')).toHaveLength(before);
-    await marek.page.getByRole('button', { name: 'Zakończ montaż w to miejsce' }).click();
+    await clinic.getByRole('button', { name: 'Zamknij cyborgizacje' }).click();
   });
 
-  test('Marek: „Usuń wszczep” w panelu zwalnia kratkę', async () => {
+  test('Marek: bez „Usuń wszczep” — „Wyjmij u Medyka…”; MG zwalnia kratkę', async () => {
     const sheet = await chromePage(marek, 'Kowal');
     const arm = windowOf(sheet, 'armRight');
     await cellOf(arm, 'Pazury').click();
     const details = sheet.getByRole('region', { name: 'Szczegóły: Pazury' });
-    await details.getByRole('button', { name: 'Usuń wszczep' }).click();
-    await details.getByRole('button', { name: 'Tak, usuń' }).click();
+    await expect(details.getByRole('button', { name: 'Usuń wszczep' })).toHaveCount(0);
+    await details.getByRole('button', { name: 'Wyjmij u Medyka…' }).click();
+    const clinic = marek.page.getByRole('region', { name: 'Cyborgizacje: Iskra' });
+    await expect(clinic.getByRole('tab', { name: /^Wyjęcie/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(clinic.getByRole('option', { name: /^Pazury/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await clinic.getByRole('button', { name: 'Zamknij cyborgizacje' }).click();
+
+    // MG zdejmuje wszczep jak dotąd — „Usuń wszczep” w panelu szczegółów.
+    const gmSheet = await chromePage(mg, 'Kowal');
+    const gmArm = windowOf(gmSheet, 'armRight');
+    await cellOf(gmArm, 'Pazury').click();
+    const gmDetails = gmSheet.getByRole('region', { name: 'Szczegóły: Pazury' });
+    await gmDetails.getByRole('button', { name: 'Usuń wszczep' }).click();
+    await gmDetails.getByRole('button', { name: 'Tak, usuń' }).click();
     await expect.poll(() => rowNamed('Kowal', 'Pazury')).toBeUndefined();
-    await expect(cellOf(arm, 'Pazury')).toHaveCount(0);
-    await expect(countOf(sheet, 'armRight')).toHaveText('2 / 4');
-    await expect(arm.locator('.cw-cell--free')).toHaveCount(2);
+    for (const view of [sheet, gmSheet]) {
+      const window = windowOf(view, 'armRight');
+      await expect(cellOf(window, 'Pazury')).toHaveCount(0);
+      await expect(countOf(view, 'armRight')).toHaveText('2 / 4');
+      await expect(window.locator('.cw-cell--free')).toHaveCount(2);
+    }
   });
 
   test('Ola i MG: czip bez Gniazda odmówiony, Gniazdo z „+” rzędu czipów, czip w jego kratce', async () => {
-    // Ola wprost z Kompendium (bez „+”): Czip pamięci z kategorii Cyborgizacje.
+    // Ola wprost z Kompendium (bez „+”): Czip pamięci z kategorii Cyborgizacje —
+    // kupiony do Wyposażenia, wkładany samemu (etap 77, decyzja 11).
     const page = ola.page;
     const eddies = eddiesOf('Iskra');
     await page.getByRole('button', { name: 'Kompendium', exact: true }).click();
@@ -293,14 +387,21 @@ test.describe.serial('t76 sylwetka cyborgizacji @szybkie', () => {
     }
     await panel.getByPlaceholder('Szukaj przedmiotu…').fill('Czip pamięci');
     const card = await openFromList(page, 'Czip pamięci');
-    await card.getByRole('button', { name: /^Zainstaluj/ }).click();
+    await expect(card.getByRole('button', { name: /^Zainstaluj/ })).toHaveCount(0);
+    await card.getByRole('button', { name: /^Kup do Wyposażenia/ }).click();
+    await expect
+      .poll(() => gearNamed('Iskra', 'Czip pamięci'), { message: 'czip w Wyposażeniu' })
+      .toBe(true);
+    const paid = eddiesOf('Iskra');
+    expect(paid).toBeLessThan(eddies);
+    await card.getByRole('button', { name: 'Włóż z Wyposażenia' }).click();
     await expect(
       page.locator('.notice', {
         hasText: 'Brak wolnego Gniazda czipów — jedno Gniazdo mieści jeden czip.',
       }),
     ).toBeVisible();
     expect(rowNamed('Iskra', 'Czip pamięci')).toBeUndefined();
-    expect(eddiesOf('Iskra')).toBe(eddies);
+    expect(gearNamed('Iskra', 'Czip pamięci')).toBe(true);
 
     // MG: okno Sprzęgu Iskry mówi „brak Gniazd czipów”, a jego „+” montuje Gniazdo.
     const gmSheet = await chromePage(mg, 'Iskra');
@@ -329,7 +430,7 @@ test.describe.serial('t76 sylwetka cyborgizacji @szybkie', () => {
     await olaNeural
       .getByRole('button', { name: 'Wolne Gniazdo czipów — włóż czip z Kompendium' })
       .click();
-    await expectInstallBar(page, 'Gniazda czipów', 'Iskra');
+    await expectInstallBar(page, 'Gniazda czipów', 'Iskra', false);
     const chips = await listNames(page);
     expect(
       chips.some((name) => name.startsWith('Czip pamięci')),
@@ -342,10 +443,12 @@ test.describe.serial('t76 sylwetka cyborgizacji @szybkie', () => {
     await (
       await openFromList(page, 'Czip pamięci')
     )
-      .getByRole('button', { name: /^Zainstaluj/ })
+      .getByRole('button', { name: 'Włóż z Wyposażenia' })
       .click();
     await expect.poll(() => rowNamed('Iskra', 'Czip pamięci')?.chip).toBe(true);
-    expect(eddiesOf('Iskra')).toBeLessThan(eddies);
+    // Czip z Wyposażenia wkłada się bez opłaty i znika z plecaka.
+    expect(eddiesOf('Iskra')).toBe(paid);
+    expect(gearNamed('Iskra', 'Czip pamięci')).toBe(false);
     await expect(olaNeural.locator('.cw-chips-label')).toHaveText('Gniazda czipów 1 / 1');
     await expect(cellOf(olaNeural.locator('.cw-chips'), 'Czip pamięci')).toHaveAccessibleName(
       'Czip pamięci — Gniazdo czipów',

@@ -1122,6 +1122,14 @@ describe('28.11: „Klinika weterynaryjna” — Medyk R8, ranny pacjent na stol
     expect(wrobel.pharmaPicks).toEqual(['pharma.antybiotyk', 'pharma.dynadetoks']);
     // Etap 66h2: Doktor przyjmuje pacjentów od startu sceny.
     expect(wrobel.medicalService).toBe(true);
+    // Etap 77d: sklep przy jej karcie to półka chromu do poziomu 3 po cenie katalogowej,
+    // bez innych towarów i bez skupu (MG 04.12).
+    const wrobelToken = tokens.find((token) => token.name === 'Doktor Wróbel')!;
+    const shop = await built.prisma.merchant.findFirstOrThrow({
+      where: { characterId: wrobelToken.characterId! },
+    });
+    expect(shop).toMatchObject({ sign: 'Łapa i Chrom — chrom po godzinach', priceMul: 100 });
+    expect(JSON.parse(shop.assortment!)).toEqual({ base: 0, categories: { cyberware: 3 } });
 
     // Pacjent: 6 PW, nieprzytomny, nieustabilizowany, z raną „nadaną” z wpisu kampanii.
     const kolec = sheetOf('Kolec');
