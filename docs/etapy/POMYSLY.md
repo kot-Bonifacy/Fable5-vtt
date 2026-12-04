@@ -1,5 +1,18 @@
 # Pomysły poza zakresem etapów
 
+**04.12.2026 (etap 79a, weryfikacja chromu) — chrom z DLC, którego katalog nie ma (lista braków,
+bez oceny; decyzja MG 04.12).** Katalog VTT to 96 wpisów podręcznika głównego. Poza nim:
+(1) **Must Have Cyberware Deals** — 12 wpisów: Appetite Controller, Cyberpillow, External Vidscreen,
+Holo Projector Palm, Kill Display, Lead’s Turn-On-Show-Off Nails, Mood Eye, NeuTongue, PerfectFit
+Cyberfoot, PersonalPak KibbleWarmer, Pursuit Security Incorporated Personal Shredder, Sponsored
+Covering. (2) **12 Days of Cybermas** — 12: ChainRipp, Cybermatrix Gang Jazzler, Cyclops
+International Bug Eye, DeathTrance, Kiroshi MonoVision, Kiroshi OptiShield, Psiberstuff Watch-Man,
+PoserChip, Radline Blitzkrieg Arc-Thrower, Raven Microcybernetic MicroWaldo, Sycust Fleshweave,
+Wyzard Technologies Romanova Cyberlegs. (3) Chrom w blokach statystyk DLC (Gang Guide, Hardened
+Mooks / Lieutenants / Mini-bosses, Everyday People) i w scenariuszu „Pociąg Czerwonego Chromu” —
+nieprzejrzany pod kątem nowych wpisów. (1) i (2) są tylko po angielsku; dodanie wymaga
+parsera (`dane`) i tłumaczenia nazw.
+
 **04.12.2026 (etap 77d, chrom u Medyka) — do sprawdzenia przy stole.** **„Wymiana” z Doktor
 Wróbel** — jej sklep „Łapa i Chrom” ma tylko półkę chromu (pozostałe 0, plecak bez cen), więc
 lada w „Wymianie” wychodzi pewnie pusta; jeśli to myli graczy, okno „Wymiana” mogłoby odsyłać

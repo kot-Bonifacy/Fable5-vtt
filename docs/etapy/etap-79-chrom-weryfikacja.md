@@ -179,21 +179,30 @@ znaczył błędy #83–#85.
 
 ### 79a — Audyt na papierze i w kodzie (bez zmian mechaniki)
 
-- [ ] Przeczytać rozdział Cyborgizacji z `data/private/rulebook/text/` (s. 110–120, 226–232 i opisy
+- [x] Przeczytać rozdział Cyborgizacji z `data/private/rulebook/text/` (s. 110–120, 226–232 i opisy
       s. 358–366) oraz FAQ pod kątem chromu; DLC — tylko lista braków do `POMYSLY.md`
-- [ ] Założyć `chrom-macierz.md`: 96 wierszy w tabelach rodzin + tabela reguł przekrojowych;
+- [x] Założyć `chrom-macierz.md`: 96 wierszy w tabelach rodzin + tabela reguł przekrojowych;
       każdy wiersz ze stanem, oceną 1–5, uzasadnieniem, dowodem i propozycją (albo „—”)
-- [ ] Dowód każdego ✅ i 🟡 to **wskazany kod albo test**; gdzie testu brak — test charakteryzujący
+- [x] Dowód każdego ✅ i 🟡 to **wskazany kod albo test**; gdzie testu brak — test charakteryzujący
       w `packages/shared/src/systems/cpred/chrome-matrix.test.ts` (testy wolno dodawać, mechaniki
       nie zmieniać)
-- [ ] Sprawdzić w kodzie wstępne podejrzenia: EMP a `chromestats.ts` (M16), czy montaż Pancerza
+- [x] Sprawdzić w kodzie wstępne podejrzenia: EMP a `chromestats.ts` (M16), czy montaż Pancerza
       podskórnego daje OB (M8), cyberbroń bez wiersza ataku (M9), dopalacze „tylko jeden naraz”
-- [ ] Rewizja wpisów `decyzje-i-uproszczenia.md` o chromie (sekcja „Chrom zmieniający liczby”
+- [x] Rewizja wpisów `decyzje-i-uproszczenia.md` o chromie (sekcja „Chrom zmieniający liczby”
       z 59a, uchwyt i czipy z 76, decyzje 77–78): rubryka „powód nadal aktualny? tak / nie”
-- [ ] Błędy → `testy-rejestr.md` i wiersz ⚠️; naprawa po bramce, chyba że psują dane
+- [x] Błędy → `testy-rejestr.md` i wiersz ⚠️; naprawa po bramce, chyba że psują dane
 
 **Kryteria 79a:** komplet 96 wierszy, żaden bez stanu, oceny i dowodu; `pnpm test` zielone;
 w repo ani jednego zdania opisu z katalogu.
+
+**79a ✅ 04.12.2026.** `chrom-macierz.md`: 96 wierszy (20 ✅, 9 🟡, 1 📝, 63 📜, 3 ⚠️) i 21 reguł
+przekrojowych (7 ✅, 8 🟡, 3 📜, 3 ⚠️), rewizja 12 wpisów decyzji, lista braków DLC w `POMYSLY.md`.
+Testy charakteryzujące: `chrome-matrix.test.ts` (14). Błędy #89–#93 w `testy-rejestr.md` (do triażu
+MG na bramce). Odstępstwa od planu: (1) identyfikatory REK / NOG zamiast `KON-` (dziewięć tabel);
+(2) nowy mechanizm **M17 — miejsce w ciele** (pary, ręka biologiczna, jeden dopalacz, pojemność
+z Borgizacji, pamięć czipów, Rana Krytyczna); (3) wszystkie cztery podejrzenia z planu potwierdzone:
+EMP nie wyłącza skutków (#90), Pancerz podskórny bez OB (#89), cyberbroń bez wiersza ataku (M9),
+dwa dopalacze wchodzą naraz (PRZ-05).
 
 ### 79b — Punkt `chrom-start` i pętla katalogu
 

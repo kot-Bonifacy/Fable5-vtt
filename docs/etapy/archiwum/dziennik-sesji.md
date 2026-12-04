@@ -1,5 +1,27 @@
 # Dziennik sesji — archiwum
 
+### Sesja 04.12 (czwarta) — etap 78b: werdykt i „Kup mimo to” w Kompendium, domknięcie etapu 78
+
+**Zrobione (bez migracji; niewdrożone). Etap 78 ✅.** Drugi podetap
+(`etap-78-chrom-dopasowanie-przed-zakupem.md`, odstępstwa przy 78b). Umowa na górze `postac`.
+
+- **Klient:** `components/ChromeFit.tsx` — `useChromeFit(postać)` (ciało raz na postać),
+  `ChromeFitLine` (linia nad rzędem zakupu, odsyłacze do podstawy, gracz i MG), `ChromeFitBadge`
+  (✓/⚠ w wierszu listy, symbol z `::after`, podstawy bez znaczka). `CompendiumPanel.tsx`: wspólny
+  `useBuyTarget` dla listy i karty, wybór postaci w `compendiumStore.buyTargetId`, „Kup mimo to”
+  uzbrajane kluczem `wpis|postać` (tylko gracz przy `confirm`), „Wymaga” i „Do tego” (Cyberdek)
+  z `ChromeRequirementStats` — także w dymku przedmiotu sklepu. Style: `07-ai-compendium.css`,
+  `.small-button--confirm` w `03-entry.css`.
+- **E2E:** nowy ostatni krok `t77-chrom-u-medyka` (Cyberdek bez ręki: ⚠, pierwsze kliknięcie nie
+  kupuje, „Kup mimo to” kupuje; odsyłacz do Cyberręki; z ręką w plecaku Cyberdek ✓ i znaczek na
+  liście) — `54-cyborgizacje` 16/16 (`t76` 7/7, `t77` 9/9). `tsc` E2E, eslint i prettier czyste.
+- **Testy jednostkowe:** `shared` 3530, serwer 1999, klient 560 — zielone, bez nowych.
+- **Oględziny:** gracz Marek w **Firefoksie** (karta Cyberdeka przed i po uzbrojeniu, po zakupie
+  Cyberręki, lista „Cyber” ze znaczkami), MG w **Chromium** (linia bez „Kup mimo to”). Poprawione
+  po oględzinach: znaczek przy długiej nazwie spadał na początek drugiej linii, „Wymaga” łamało się
+  w połowie kafla.
+- **Następne:** wdrożenie etapów 74–78 (z `cyberware-icons.json` i `cyberware.json` na VPS) i stół MG.
+
 ### Sesja 04.12 (trzecia) — etap 78a: werdykt „czy chrom pasuje” w `shared`
 
 **Zrobione (bez migracji; niewdrożone; bez zmian w UI).** Pierwszy podetap etapu 78

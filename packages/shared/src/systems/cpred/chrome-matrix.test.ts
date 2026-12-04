@@ -1,0 +1,220 @@
+import { describe, expect, it } from 'vitest';
+import { cpredEmpDisabled } from './ammo.js';
+import { hasRequiredCyberware } from './attachments.js';
+import {
+  cpredActiveChrome,
+  cpredChromeIgnoresObscurement,
+  cpredChromeInitiative,
+  cpredChromeModOf,
+  cpredChromeSenses,
+  cpredChromeSkillBonus,
+  type CpredChromeRow,
+} from './chromestats.js';
+import type { CyberwareEntry } from './compendium.js';
+import {
+  cyberwareInstallRefusal,
+  cyberwareInstallationFrom,
+  type CyberwareBodySlot,
+  type CyberwareInstallation,
+} from './cyberware.js';
+
+/**
+ * Testy charakteryzujące etapu 79a (weryfikacja chromu, `chrom-macierz.md`).
+ *
+ * Opisują **stan dzisiejszy**, także tam, gdzie macierz ma wiersz ⚠️ albo
+ * propozycję — nie zmieniają mechaniki. Gdy doróbka po bramce MG przestawi
+ * zachowanie, test zmienia się razem z wierszem macierzy, a jego nazwa mówi,
+ * który to wiersz. Wpisy są wymyślone na wzór tabel (rodzina, gniazda, para,
+ * ręka) — `id` katalogu tylko tam, gdzie rozpoznaje po nim `chromestats.ts`.
+ * Opisów z podręcznika tu nie ma (repo jest publiczne).
+ */
+
+function chrome(id: string, patch: Partial<CyberwareEntry>): CyberwareEntry {
+  return { id, name: id, category: 'cyberware', cost: 500, humanityLoss: '2k6', ...patch };
+}
+
+/** Wiersz ciała z wpisu, opcjonalnie w pudełku sylwetki. */
+function fitted(entry: CyberwareEntry, bodySlot?: CyberwareBodySlot): CyberwareInstallation {
+  return { ...cyberwareInstallationFrom(entry), ...(bodySlot ? { bodySlot } : {}) };
+}
+
+/** Wiersz karty oczami `chromestats.ts` — nazwa i `id` katalogu. */
+function row(entry: CyberwareEntry): CpredChromeRow {
+  return { name: entry.name, compendiumId: entry.id };
+}
+
+const neuralLink = chrome('cyberware.sprzeg-neuralny', {
+  name: 'Sprzęg neuralny',
+  type: 'neuralware',
+  foundation: true,
+  slots: 5,
+});
+const kerenzikov = chrome('cyberware.kerenzikov', { name: 'Kerenzikov', type: 'neuralware' });
+const sandevistan = chrome('cyberware.sandevistan', { name: 'Sandevistan', type: 'neuralware' });
+const cybereye = chrome('cyberware.cyberoko', {
+  name: 'Cyberoko',
+  type: 'cyberoptics',
+  foundation: true,
+  slots: 3,
+});
+const imageEnhancement = chrome('cyberware.poprawa-obrazu', {
+  name: 'Poprawa obrazu',
+  type: 'cyberoptics',
+  paired: true,
+});
+const lowLight = chrome('cyberware.widzenie-w-ciemnosci-podczerwieni-uv', {
+  name: 'Widzenie w ciemności/ podczerwieni/UV',
+  type: 'cyberoptics',
+  paired: true,
+  slotCost: 2,
+});
+const audioSuite = chrome('cyberware.zestaw-cyberaudio', {
+  name: 'Zestaw cyberaudio',
+  type: 'cyberaudio',
+  foundation: true,
+  slots: 3,
+});
+const audioOption = (n: number) =>
+  chrome(`cyberware.audio-${n}`, { name: `Opcja audio ${n}`, type: 'cyberaudio' });
+const stressAnalyzer = chrome('cyberware.analizator-stresu-w-glosie', {
+  name: 'Analizator stresu w głosie',
+  type: 'cyberaudio',
+});
+const audiovox = chrome('cyberware.audiovox', { name: 'AudioVox', type: 'internal' });
+const subdermalArmor = chrome('cyberware.pancerz-podskorny', {
+  name: 'Pancerz podskórny',
+  type: 'external',
+});
+const cyberarm = chrome('cyberware.cyberreka', {
+  name: 'Cyberręka',
+  type: 'cyberlimb',
+  foundation: true,
+  slots: 4,
+  limb: 'arm',
+});
+const wolvers = chrome('cyberware.rosomaki', { name: 'Rosomaki', type: 'cyberlimb', limb: 'arm' });
+const subdermalGrip = chrome('cyberware.uchwyt-podskorny', {
+  name: 'Uchwyt podskórny',
+  type: 'cyberlimb',
+  slotFamily: 'neuralware',
+});
+const cyberleg = chrome('cyberware.cybernoga', {
+  name: 'Cybernoga',
+  type: 'cyberlimb',
+  foundation: true,
+  slots: 3,
+  limb: 'leg',
+});
+const skates = chrome('cyberware.rolki', {
+  name: 'Rolki',
+  type: 'cyberlimb',
+  limb: 'leg',
+  paired: true,
+});
+const multiOptic = chrome('cyberware.stelaz-multioptyki', {
+  name: 'Stelaż multioptyki',
+  type: 'borgware',
+});
+const audioHarness = chrome('cyberware.system-nasluchowy', {
+  name: 'System nasłuchowy',
+  type: 'borgware',
+  slotCost: 0,
+});
+
+describe('chrom-macierz 79a: montaż (PRZ)', () => {
+  it('REK-08 / PRZ-04 Rosomaki bez cyberręki: odmowa MISSING_FOUNDATION, choć podręcznik dopuszcza rękę biologiczną', () => {
+    expect(cyberwareInstallRefusal([], wolvers)).toBe('MISSING_FOUNDATION');
+    expect(cyberwareInstallRefusal([fitted(cyberarm, 'armRight')], wolvers, 'armRight')).toBe(null);
+  });
+
+  it('REK-14 Uchwyt podskórny siedzi w Sprzęgu: bez cyberręki przechodzi, bez Sprzęgu nie', () => {
+    expect(cyberwareInstallRefusal([fitted(neuralLink, 'neural')], subdermalGrip)).toBe(null);
+    expect(cyberwareInstallRefusal([], subdermalGrip)).toBe('MISSING_FOUNDATION');
+  });
+
+  it('NOG-05 / PRZ-03 Rolki w jednej nodze: montaż przechodzi — pary nikt nie sprawdza', () => {
+    const body = [fitted(cyberleg, 'legRight'), fitted(cyberleg, 'legLeft')];
+    expect(cyberwareInstallRefusal(body, skates, 'legRight')).toBe(null);
+  });
+
+  it('SYN-11 / PRZ-05 Kerenzikov i Sandevistan naraz: montaż przechodzi, Inicjatywa tylko z Kerenzikova', () => {
+    const body = [fitted(neuralLink, 'neural'), fitted(kerenzikov, 'neural')];
+    expect(cyberwareInstallRefusal(body, sandevistan, 'neural')).toBe(null);
+    const sheet = { cyberware: [row(neuralLink), row(kerenzikov), row(sandevistan)] };
+    expect(cpredChromeInitiative(sheet)).toEqual({ label: 'Kerenzikov', value: 2 });
+    expect(cpredChromeModOf(row(sandevistan), 'cyberware')).toBe(null);
+  });
+
+  it('BOR-03 Stelaż multioptyki nie daje pudełek: trzecie cyberoko — PLACE_TAKEN', () => {
+    const body = [fitted(cybereye, 'eyeRight'), fitted(cybereye, 'eyeLeft'), fitted(multiOptic)];
+    expect(cyberwareInstallRefusal(body, cybereye, 'eyeRight')).toBe('PLACE_TAKEN');
+    expect(cyberwareInstallRefusal(body, cybereye, 'eyeLeft')).toBe('PLACE_TAKEN');
+  });
+
+  it('BOR-05 System nasłuchowy nie podnosi pojemności cyberaudio: czwarta opcja — NO_SLOTS_HERE', () => {
+    const body = [
+      fitted(audioSuite, 'cyberaudio'),
+      fitted(audioHarness),
+      ...[1, 2, 3].map((n) => fitted(audioOption(n), 'cyberaudio')),
+    ];
+    expect(cyberwareInstallRefusal(body, audioOption(4), 'cyberaudio')).toBe('NO_SLOTS_HERE');
+    expect(cyberwareInstallRefusal(body, audioHarness)).toBe(null);
+  });
+});
+
+describe('chrom-macierz 79a: skutki liczone dziś', () => {
+  it('OPT-07 Poprawa obrazu w jednym oku daje +2 — wymaganie pary jest tylko notką (59a)', () => {
+    const sheet = { cyberware: [row(cybereye), row(imageEnhancement)] };
+    expect(cpredChromeSkillBonus(sheet, 'perception')).toEqual({
+      label: 'Poprawa obrazu',
+      value: 2,
+    });
+  });
+
+  it('OPT-10 Widzenie w ciemności w jednym oku daje noktowizję i zeruje kary za ciemność', () => {
+    const sheet = { cyberware: [row(cybereye), row(lowLight)] };
+    expect(cpredChromeSenses(sheet)).toEqual({ night: true, thermal: true });
+    expect(cpredChromeIgnoresObscurement(sheet)).toBe(true);
+  });
+
+  it('AUD-03 Analizator stresu: +2 do Odczytywania emocji i Przesłuchiwania, wykrywacza kłamstw brak', () => {
+    const sheet = { cyberware: [row(audioSuite), row(stressAnalyzer)] };
+    expect(cpredChromeSkillBonus(sheet, 'human-perception')?.value).toBe(2);
+    expect(cpredChromeSkillBonus(sheet, 'interrogation')?.value).toBe(2);
+    expect(cpredChromeModOf(row(stressAnalyzer), 'cyberware')?.tableNote).toBeUndefined();
+  });
+
+  it('WEW-01 AudioVox: +2 do Aktorstwa liczy serwer, śpiew zostaje notką dla MG', () => {
+    const sheet = { cyberware: [row(audiovox)] };
+    expect(cpredChromeSkillBonus(sheet, 'acting')?.value).toBe(2);
+    expect(cpredChromeSkillBonus(sheet, 'play-instrument')).toBe(null);
+    expect(cpredChromeModOf(row(audiovox), 'cyberware')?.tableNote).toMatch(/MG/);
+  });
+
+  it('REK-14 / SYN-12 smartgun pyta o Uchwyt podskórny albo Złącza interfejsu — po nazwie', () => {
+    const need = ['Złącza interfejsu', 'Uchwyt podskórny'];
+    expect(hasRequiredCyberware(need, ['Uchwyt podskórny'])).toBe(true);
+    expect(hasRequiredCyberware(need, ['Złącza interfejsu'])).toBe(true);
+    expect(hasRequiredCyberware(need, ['Cyberręka'])).toBe(false);
+  });
+});
+
+describe('chrom-macierz 79a: czego tabela chromu nie zna', () => {
+  it('ZEW-02 Pancerz podskórny jako wiersz chromu nie ma skutku — OB daje tylko ręcznie wpisany wiersz pancerza', () => {
+    expect(cpredChromeModOf(row(subdermalArmor), 'cyberware')).toBe(null);
+    expect(cpredActiveChrome({ cyberware: [row(subdermalArmor)] })).toEqual([]);
+  });
+
+  it('REK-09 cyberbroń (Rosomaki) nie jest wierszem tabeli chromu ani bronią', () => {
+    expect(cpredChromeModOf(row(wolvers), 'cyberware')).toBe(null);
+  });
+
+  it('PRZ-11 EMP losuje dwie nazwy, a skutek wyłączonego chromu liczy się dalej', () => {
+    const rows = [row(neuralLink), row(kerenzikov)];
+    // Kość zawsze wskazuje ostatni wiersz puli: najpierw Kerenzikov, potem Sprzęg.
+    const disabled = cpredEmpDisabled(rows, (sides) => sides);
+    expect(disabled).toEqual(['Kerenzikov', 'Sprzęg neuralny']);
+    // Moduł chromu nie zna listy wyłączonych — Inicjatywa dalej +2.
+    expect(cpredChromeInitiative({ cyberware: rows })).toEqual({ label: 'Kerenzikov', value: 2 });
+  });
+});
