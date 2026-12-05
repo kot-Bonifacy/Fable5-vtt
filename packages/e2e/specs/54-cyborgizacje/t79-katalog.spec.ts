@@ -23,7 +23,10 @@ import {
   cpredActiveChrome,
   cpredChromeAttackModifiers,
   cpredChromeInitiative,
+  cpredChromeJumpCost,
   cpredChromeModOf,
+  cpredChromeRunBonus,
+  cpredSandevistanStatus,
   cpredChromeSenses,
   cpredChromeSkillBonus,
   cpredChromeStats,
@@ -205,6 +208,26 @@ const BATCH_EFFECTS: Record<string, Record<string, Check>> = {
   'Chrom REK-B': {
     'REK-13 Techskaner +2 do Podstaw techniki': ({ card }) => {
       expect(cpredChromeSkillBonus(cardOf(card) as never, 'basic-tech')?.value).toBe(2);
+    },
+  },
+  // Etap 79f (G5): Sandevistan działa tylko włączony — wyłączony nie daje Inicjatywy.
+  'Chrom SYN-B': {
+    'SYN-11 Sandevistan wyłączony: bez premii do Inicjatywy, gotowy do włączenia': ({ card }) => {
+      const data = cardOf(card) as never;
+      expect(cpredChromeInitiative(data)).toBeNull();
+      expect(cpredSandevistanStatus(data, 0)).toEqual({ kind: 'ready' });
+      expect(
+        cpredChromeInitiative({ ...(cardOf(card) as object), sandevistan: { on: true } } as never)
+          ?.value,
+      ).toBe(3);
+    },
+  },
+  // Etap 79f (G6, G7): pary nóg — Rolki +6 m przy Biegu, Dopalacz skoku za 4 m.
+  'Chrom NOG-A': {
+    'NOG-05 Rolki i NOG-04 Dopalacz skoku w parze nóg działają': ({ card }) => {
+      const data = cardOf(card) as never;
+      expect(cpredChromeRunBonus(data)).toEqual({ label: 'Rolki', metres: 6 });
+      expect(cpredChromeJumpCost(data)).toBe(4);
     },
   },
   'Chrom NOG-B': {

@@ -400,6 +400,46 @@ describe('skok (19.10.2026)', () => {
     await home();
   });
 
+  it('Dopalacz skoku w parze nóg: skok za 4 m, jedna noga — dalej 8 m (etap 79f, G6)', async () => {
+    const leg = (id: string, name: string, bodySlot: string, compendiumId: string) => ({
+      id,
+      name,
+      notes: '',
+      compendiumId,
+      type: 'cyberlimb',
+      bodySlot,
+    });
+    const legs = [
+      { ...leg('l1', 'Cybernoga', 'legLeft', 'cyberware.cybernoga'), foundation: true, slots: 3 },
+      { ...leg('l2', 'Cybernoga', 'legRight', 'cyberware.cybernoga'), foundation: true, slots: 3 },
+    ];
+    const booster = (id: string, bodySlot: string) =>
+      leg(id, 'Dopalacz skoku', bodySlot, 'cyberware.dopalacz-skoku');
+    const setChrome = async (cyberware: unknown[]) =>
+      expect(
+        (
+          await emitAck(gm, 'character:update', {
+            characterId: cardId,
+            patch: { data: { cyberware } },
+          })
+        ).ok,
+      ).toBe(true);
+
+    await setChrome([...legs, booster('b1', 'legLeft')]);
+    refill();
+    expect(await jump(1, 0)).toEqual({ ok: true, data: { x: 700, y: 500 } });
+    expect(paceOwedNow(vexTokenId, CAP_M)).toBeCloseTo(8, 5);
+
+    await setChrome([...legs, booster('b1', 'legLeft'), booster('b2', 'legRight')]);
+    refill();
+    expect(await jump(-1, 0)).toEqual({ ok: true, data: { x: 500, y: 500 } });
+    expect(paceOwedNow(vexTokenId, CAP_M)).toBeCloseTo(4, 5);
+    expect((await jump(1, 0)).ok).toBe(true);
+    expect(paceOwedNow(vexTokenId, CAP_M)).toBeCloseTo(8, 5);
+    await setChrome([]);
+    await home();
+  });
+
   it('pod mgłą skacze się tylko na odsłonięte pole', async () => {
     refill();
     await emitAck(gm, 'scene:visibility', { sceneId, visibility: 'fog' });

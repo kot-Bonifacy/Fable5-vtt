@@ -263,12 +263,21 @@ async function expireOne(
     suspension: result.suspension,
     patches: result.patches,
     cryo: result.cryo,
+    // Etap 79f (G5): chrom statysty widzi tylko MG (79d1, B7) — wiersz publiczny
+    // mówi o Sandevistanie wyłącznie postaci gracza.
+    sandevistan: result.sandevistan && (saved.ownerId !== null || saved.heldOwnerId !== null),
   };
 }
 
 /** Czy przemiatanie zdjęło coś, o czym mówi publiczny wiersz (efekt, Stym, łata). */
 function isPublicSweep(row: SweptSheet): boolean {
-  return row.expired.length > 0 || row.suspension !== null || row.patches.length > 0 || row.cryo;
+  return (
+    row.expired.length > 0 ||
+    row.suspension !== null ||
+    row.patches.length > 0 ||
+    row.cryo ||
+    row.sandevistan
+  );
 }
 
 /** Karta, z której przemiatanie coś zdjęło. */
@@ -281,6 +290,8 @@ interface SweptSheet {
   patches: string[];
   /** Tydzień w kriośnie minął (etap 71d2) — znów rzuty przeciw śmierci. */
   cryo: boolean;
+  /** Etap 79f (G5): Sandevistan postaci gracza zgasł — godzina przerwy. */
+  sandevistan: boolean;
 }
 
 /**
@@ -310,6 +321,7 @@ async function logStatEffects(
         if (row.suspension) parts.push(describeCpredWoundSuspension(row.suspension));
         for (const name of row.patches) parts.push(`Prowizorka puściła: ${name}`);
         if (row.cryo) parts.push('kriostaza minęła — znów rzuty przeciw śmierci');
+        if (row.sandevistan) parts.push('Sandevistan zgasł — godzina przerwy');
         return `${row.character.name} — ${parts.join(', ')}`;
       })
       .join(' · '),

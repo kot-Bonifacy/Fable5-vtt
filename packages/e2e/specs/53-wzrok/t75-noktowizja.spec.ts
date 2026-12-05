@@ -41,6 +41,8 @@ const CHROME = {
   notes: '',
   compendiumId: 'cyberware.widzenie-w-ciemnosci-podczerwieni-uv',
 };
+/** Etap 79f (G7): skutek tylko w parze oczu — druga sztuka w drugim oku. */
+const CHROME_TWIN = { ...CHROME, id: 'cw-eyes-75b', bodySlot: 'eyeRight' };
 
 type Ack<T> = { ok: true; data: T } | { ok: false; error: string };
 function dataOf<T>(ack: unknown, what: string): T {
@@ -106,7 +108,15 @@ test.describe.serial('t75 noktowizja i termowizja na mapie @szybkie', () => {
     dataOf(
       await emitAck(gm, 'character:update', {
         characterId: iskra,
-        patch: { data: { cyberware: [...cyberware.filter((c) => c.id !== CHROME.id), CHROME] } },
+        patch: {
+          data: {
+            cyberware: [
+              ...cyberware.filter((c) => c.id !== CHROME.id && c.id !== CHROME_TWIN.id),
+              CHROME,
+              CHROME_TWIN,
+            ],
+          },
+        },
       }),
       'character:update',
     );

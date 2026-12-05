@@ -47,6 +47,9 @@ import {
   cpredSheetLight,
   cpredExpireStatEffects,
   cpredStatEffectExpired,
+  cpredChromeRunBonus,
+  cpredChromeJumpCost,
+  cpredSandevistanSweep,
   cpredFieldRepairEnded,
   cpredFieldRepairExpired,
   cpredEffectiveStats,
@@ -320,6 +323,8 @@ export interface SheetMoveBudget {
   note: string | null;
   /** The figure drives a running vehicle: no Bieg (CP RED s. 192, etap 65c). */
   noRun?: boolean;
+  /** Etap 79f (G6): metry Rolek dokładane do Biegu (`cpredChromeRunBonus`). */
+  runBonusM?: number;
 }
 
 /**
@@ -349,10 +354,21 @@ export function readSheetMoveBudget(
   const note = budget.modifiers
     .map(({ label, value }) => `${label} ${value > 0 ? '+' : '−'}${Math.abs(value)}`)
     .join(' · ');
+  // Etap 79f (G6): Rolki w parze nóg dokładają 6 m do Biegu (s. 364).
+  const skates = cpredChromeRunBonus(data);
   return {
     metresPerMove: budget.metresPerMove,
     note: note.length > 0 ? `${note}${budget.floored ? ' (RUCH minimum 1)' : ''}` : null,
+    ...(skates ? { runBonusM: skates.metres } : {}),
   };
+}
+
+/** Etap 79f (G6): ile metrów ruchu kosztuje tej karcie Skok (Dopalacz skoku w parze). */
+export function readSheetJumpCost(
+  character: Pick<Character, 'data'>,
+  registry: SheetRegistry,
+): number {
+  return cpredChromeJumpCost(parseCharacterData(character.data, registry));
 }
 
 /**
@@ -924,6 +940,8 @@ export function expireSheetStatEffects(
   patches: string[];
   /** Tydzień w kriośnie minął (etap 71d2, G19). */
   cryo: boolean;
+  /** Etap 79f (G5): Sandevistan zgasł (minęła minuta działania). */
+  sandevistan: boolean;
 } | null {
   const data = parseCharacterData(character.data, registry);
   // Stym (12.09.2026) schodzi tym samym przemiataniem i tą samą funkcją terminu
@@ -942,19 +960,23 @@ export function expireSheetStatEffects(
   // śmierci. Status „Nieprzytomny” zostaje (pacjent dalej leży w worku);
   // zdejmuje go „Rozmroź”.
   const cryo = data.cryo !== null && cpredStatEffectExpired(data.cryo, clock) ? data.cryo : null;
+  // Etap 79f (G5): włączony gaśnie po minucie, zgaszony znika po godzinie przerwy.
+  const sandevistan = cpredSandevistanSweep(data.sandevistan, clock);
   if (
     expired.length === 0 &&
     suspension === null &&
     doses.length === 0 &&
     coatings.length === 0 &&
     patched.length === 0 &&
-    cryo === null
+    cryo === null &&
+    sandevistan === undefined
   ) {
     return null;
   }
   const merged = mergeCharacterData(data, {
     statEffects: kept,
     ...(cryo !== null ? { cryo: null } : {}),
+    ...(sandevistan !== undefined ? { sandevistan } : {}),
     ...(patched.length > 0
       ? {
           armor: data.armor.map((row) =>
@@ -981,6 +1003,7 @@ export function expireSheetStatEffects(
     coatings,
     patches: patched.map((row) => row.name),
     cryo: cryo !== null,
+    sandevistan: data.sandevistan?.on === true && sandevistan !== undefined,
   };
 }
 
@@ -1608,7 +1631,12 @@ export function freshTurnState(
   return JSON.stringify(
     freshCpredTurn(
       move
-        ? { metresPerMove: move.metresPerMove, note: move.note, noRun: move.noRun === true }
+        ? {
+            metresPerMove: move.metresPerMove,
+            note: move.note,
+            noRun: move.noRun === true,
+            ...(move.runBonusM ? { runBonusM: move.runBonusM } : {}),
+          }
         : null,
       carry ?? null,
     ),
@@ -1627,7 +1655,12 @@ export function applyMoveBudget(
   const state = withCpredMoveAllowance(
     readCpredTurn(stored ?? undefined),
     move
-      ? { metresPerMove: move.metresPerMove, note: move.note, noRun: move.noRun === true }
+      ? {
+          metresPerMove: move.metresPerMove,
+          note: move.note,
+          noRun: move.noRun === true,
+          ...(move.runBonusM ? { runBonusM: move.runBonusM } : {}),
+        }
       : null,
   );
   return JSON.stringify(state);

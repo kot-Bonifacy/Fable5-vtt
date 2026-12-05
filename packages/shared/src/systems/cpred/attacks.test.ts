@@ -1438,7 +1438,16 @@ describe('dodatki do broni', () => {
     const owl = sheet({
       weapons: [weaponRow()],
       skills: { handgun: 6 },
-      cyberware: [{ id: 'cw', name: 'Widzenie w ciemności/ podczerwieni/UV', notes: '' }],
+      // Od etapu 79f (G7) tylko w parze oczu.
+      cyberware: [
+        { id: 'cw', name: 'Widzenie w ciemności/ podczerwieni/UV', notes: '', bodySlot: 'eyeLeft' },
+        {
+          id: 'cw2',
+          name: 'Widzenie w ciemności/ podczerwieni/UV',
+          notes: '',
+          bodySlot: 'eyeRight',
+        },
+      ],
     });
     const context = {
       modifiers: [

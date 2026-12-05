@@ -1,5 +1,31 @@
 # Dziennik sesji — archiwum
 
+### Sesja 05.12 (dwunasta) — etap 79e1: cyberbroń jako stały wiersz broni (G3, G3b, K12)
+
+**Zrobione (`shared`, serwer, klient, E2E; bez migracji).** Pytania na starcie: 79e **dzielony na
+79e1 / 79e2**; cyberbroń w ręce działa przy **„drugiej ręce wolnej”** (blokuje broń dwuręczna albo
+tarcza z bronią); granatnik i Pistolet strzałkowy **wbudowane, z przeładowaniem**; **Ulepszanie
+cyberbroni w 79e**. Decyzje w pliku etapu („79e — podział i decyzje MG z 05.12”).
+
+- `shared/cyberweapons.ts`: dziewięć wszczepów-broni (8 cyberbroni z FAQ + Pistolet strzałkowy) to
+  zapisany wiersz broni `chrome:<id wszczepu>` (`chromeWeapon`) z normalizacji karty — magazynek,
+  stempel Ulepszania i uwagi zostają, liczby z tabeli. Poza limitem rąk, `cpredChromeWeaponReady`
+  / `cpredHandsBusy` (`CpredOutsideHands.handsOf`), odmowa `CHROME_HANDS_BUSY`, kafel
+  `notDrawn: 'handsBusy'`; `cpredRowWeapon` (jednoręczna, ukryta, bez gniazd, Wampirki doskonałe)
+  w planerze, karcie, celowniku i Ulepszaniu (pasmo ceny wszczepu). Nie jest przedmiotem (wymiana,
+  łup, półka), łata gracza bez niej → `ITEM_LOCKED`.
+- Karta: wiersze w „Używane → Ręce” z miejscem („w ręce”, „w ustach”, „w oku”), „ręce zajęte”.
+- Macierz: REK-06/08/09/10/12, NOG-07, WEW-02, OPT-06 → ✅, WEW-13 → 🟡 (fiolka — G13);
+  umowa na górze `atak`, pułapka `atak` (ręce tylko przez `weapon:draw`), zasady domowe
+  w `decyzje-i-uproszczenia.md`.
+- **E2E:** nowe `t79-k12-cyberbron` (6), pętla katalogu sprawdza wiersz broni po każdym montażu.
+  Pełne `54-cyborgizacje` **227 zielonych w 9,5 min**. Oglądane w **Firefoksie** (gracz: karta
+  z trzema wierszami cyberbroni — zrzut z E2E) i **Chromium** (MG: Ulepszanie z karty, w E2E).
+- Testy: `shared` **3586** (`cyberweapons.test.ts`, 18), serwer **2013** (`cyberware.test.ts` ›
+  „etap 79e1”), klient **561**. W pełnym przebiegu serwera raz czerwony `repair-work.test.ts`
+  (montaż Technikiem, `success: false`) — sam plik 2× zielony, migotanie pod obciążeniem.
+- **Następne: 79e2** — G3a, G4, REK-03 + reszta K12 (lista w pliku etapu).
+
 ### Sesja 05.12 (jedenasta) — etap 79d2: „Przejmij” przy cyberpsychozie, czip, okno Medyka
 
 **Zrobione (`shared`, serwer z migracją `20261205100000_character_held_owner`, klient, E2E).**

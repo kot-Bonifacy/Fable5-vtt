@@ -26,6 +26,7 @@ import {
 import { CPRED_AMMO_PATTERNS, cpredAmmoPatternCounted, type CpredAmmoPattern } from './ammo.js';
 import { readCpredWoundSuspension, type CpredWoundSuspension } from './woundsuspension.js';
 import { readCpredCryo, readCpredCryoUsed, type CpredCryoState } from './cryo.js';
+import { readCpredSandevistan, type CpredSandevistanState } from './sandevistan.js';
 import {
   readCpredCounterHaggle,
   readCpredDebts,
@@ -1303,6 +1304,12 @@ export interface CpredCharacterData {
    */
   cryo: CpredCryoState | null;
   /**
+   * Etap 79f (G5): Sandevistan — włączony z terminami albo zgaszony z minutą
+   * gotowości (`sandevistan.ts`). Pisze wyłącznie silnik (`character:sandevistan`
+   * i przemiatania zegarów); łata karty — `FORBIDDEN`.
+   */
+  sandevistan: CpredSandevistanState | null;
+  /**
    * Etap 71f (G27, ROC-08, ROC-09): grupy fanów Rockera z blokadami próśb.
    * Pisze je wyłącznie silnik: udany Test „nowi fani”, nieudana prośba
    * (`character:roll`) i `character:fans` (MG dodaje, usuwa, zdejmuje blokadę).
@@ -1657,6 +1664,7 @@ export function createDefaultCharacterData(): CpredCharacterData {
     cryoPumpGranted: false,
     knownChips: [],
     cryo: null,
+    sandevistan: null,
     fans: [],
     rumourWeek: null,
     publications: [],
@@ -2397,6 +2405,8 @@ function collectCharacterDataPatch(
   // Etap 79d1 (B4): pamięć czipów pisze serwer (montaż, wyjęcie) i MG.
   if ('knownChips' in input) patch.knownChips = readCpredKnownChips(input.knownChips);
   if ('cryo' in input) patch.cryo = readCpredCryo(input.cryo);
+  // Etap 79f (G5): stan Sandevistana pisze `character:sandevistan` i zegar.
+  if ('sandevistan' in input) patch.sandevistan = readCpredSandevistan(input.sandevistan);
   // Etap 71f: cztery pola Ról pisze wyłącznie silnik — `character:update`
   // odmawia łaty z nimi; tu tylko czytniki, które przyjmą starą kartę.
   if ('fans' in input) patch.fans = readCpredFans(input.fans);

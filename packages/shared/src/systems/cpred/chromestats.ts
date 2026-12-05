@@ -29,7 +29,9 @@
  *    nie kumulują się”. Na jedną Umiejętność liczy się więc **największa**
  *    premia, a nie suma — Techskaner w ręce i Techskaner w plecaku dają +2.
  *
- * 4. **Wymagań z opisu nie egzekwujemy** (decyzja MG z 24.10.2026). „Wymaga BC
+ * 4. **Wymagań z opisu nie egzekwujemy** (decyzja MG z 24.10.2026) — z jednym
+ *    wyjątkiem od etapu 79f (G7): opcja „w parze” działa dopiero w obu oczach
+ *    albo nogach (`pair`), choć wszczepić jedną sztukę wolno. „Wymaga BC
  *    6 i przeszczepu splotu” montaż i tak przechodzi przez MG albo Medyka, więc
  *    karta pokazuje tylko notkę (`cpredChromeRequirementNotes`), a liczba rośnie.
  *
@@ -43,6 +45,7 @@
  * — ten plik. Wiersze są więc strukturalne, jak w `cyberware.ts`.
  */
 
+import { JUMP_COST_M } from '../../jump.js';
 import { NIGHT_SIGHT_RANGE_M, type FigureSenses } from '../../lights.js';
 import { CPRED_STAT_LABELS, CPRED_STAT_MAX, type CpredStatId, type CpredStats } from './stats.js';
 
@@ -109,6 +112,23 @@ export interface CpredChromeMod {
   requires?: CpredChromeRequirement;
   /** To, czego VTT nie liczy samo — notka „MG dolicza modyfikatorem”. */
   tableNote?: string;
+  /**
+   * Etap 79f (G7, decyzja MG z 04.12 — wariant a): skutek działa dopiero
+   * w parze — sztuka w każdym oku (`eyes`) albo w każdej nodze (`legs`).
+   * Montaż jednej sztuki jest wolny, a karta rysuje jej znaczek „bez pary”.
+   */
+  pair?: 'eyes' | 'legs';
+  /**
+   * Etap 79f (G5, PRZ-05): dopalacz prędkości — w ciele mieści się jeden rodzaj
+   * (s. 359). Montaż innego rodzaju obok — odmowa.
+   */
+  speedware?: true;
+  /** Etap 79f (G5): skutek tylko włączony (Sandevistan — `sheet.sandevistan.on`). */
+  whileOn?: true;
+  /** Etap 79f (G6): metry dokładane do Akcji Biegu (Rolki: 6 m). */
+  runBonusM?: number;
+  /** Etap 79f (G6): Skok kosztuje tyle metrów zamiast `JUMP_COST_M` (Dopalacz skoku). */
+  jumpCostM?: number;
 }
 
 const REPAIR_SKILLS = [
@@ -214,6 +234,40 @@ export const CPRED_CHROME_MODS: readonly CpredChromeMod[] = [
     compendiumIds: ['cyberware.kerenzikov'],
     names: ['Kerenzikov'],
     initiative: 2,
+    speedware: true,
+  },
+  {
+    // Etap 79f (G5): +3 do rzutów na Inicjatywę przez minutę po włączeniu
+    // (Akcja w walce), potem godzina przerwy — stan w `sandevistan.ts`.
+    id: 'sandevistan',
+    label: 'Sandevistan',
+    carriers: ['cyberware'],
+    compendiumIds: ['cyberware.sandevistan'],
+    names: ['Sandevistan'],
+    initiative: 3,
+    speedware: true,
+    whileOn: true,
+  },
+  {
+    // Etap 79f (G6): +6 m przy Akcji Biegu, tylko w parze nóg.
+    id: 'skates',
+    label: 'Rolki',
+    carriers: ['cyberware'],
+    compendiumIds: ['cyberware.rolki'],
+    names: ['Rolki'],
+    runBonusM: 6,
+    pair: 'legs',
+  },
+  {
+    // Etap 79f (G6): Skok bez kary do ruchu — tyle metrów, ile dwie kratki
+    // zwykłego marszu, zamiast `JUMP_COST_M`. Tylko w parze nóg.
+    id: 'jump-booster',
+    label: 'Dopalacz skoku',
+    carriers: ['cyberware'],
+    compendiumIds: ['cyberware.dopalacz-skoku'],
+    names: ['Dopalacz skoku'],
+    jumpCostM: JUMP_COST_M / 2,
+    pair: 'legs',
   },
   {
     id: 'targeting-scope',
@@ -240,6 +294,7 @@ export const CPRED_CHROME_MODS: readonly CpredChromeMod[] = [
     ignoresObscurement: true,
     nightSight: true,
     thermalSight: true,
+    pair: 'eyes',
   },
   {
     id: 'skill-chip',
@@ -281,10 +336,7 @@ export const CPRED_CHROME_MODS: readonly CpredChromeMod[] = [
     compendiumIds: ['cyberware.poprawa-obrazu'],
     names: ['Poprawa obrazu'],
     skills: { ids: ['perception', 'lip-reading', 'conceal-reveal-object'], value: 2 },
-    requires: {
-      mods: [{ id: 'image-enhancement', count: 2 }],
-      text: 'w obu cyberoczach (sparowana)',
-    },
+    pair: 'eyes',
   },
   {
     id: 'amplified-hearing',
@@ -357,6 +409,8 @@ export interface CpredChromeRow {
   compendiumId?: string;
   /** Czip Umiejętności: która Umiejętność (id z `skills.json`). */
   skillId?: string;
+  /** Etap 79f (G7): oko albo noga — para liczy się po stronach ciała. */
+  bodySlot?: string;
 }
 
 /** Wiersz wyposażenia oczami tego modułu. */
@@ -375,6 +429,8 @@ export interface CpredChromeGearRow {
 export interface CpredChromeSheet {
   cyberware?: readonly CpredChromeRow[];
   gear?: readonly CpredChromeGearRow[];
+  /** Etap 79f (G5): Sandevistan włączony — skutki `whileOn` działają. */
+  sandevistan?: { on: boolean } | null;
 }
 
 /**
@@ -423,8 +479,38 @@ export function cpredChipKey(row: {
   return row.compendiumId;
 }
 
+/** Strony ciała, na których para się liczy (etap 79f, G7). */
+const PAIR_SIDES: Record<NonNullable<CpredChromeMod['pair']>, readonly [string, string]> = {
+  eyes: ['eyeLeft', 'eyeRight'],
+  legs: ['legLeft', 'legRight'],
+};
+
+/**
+ * Czy wiersze tej rzeczy tworzą parę (etap 79f, G7). Sztuka w lewym i sztuka
+ * w prawym oku / nodze — para. Wiersz bez miejsca (wpisany ręką albo sprzed
+ * etapu 76a) uzupełnia brakującą stronę: dwie sztuki, z których choć jedna
+ * jest bez miejsca, też są parą (decyzja MG z 05.12). Dwie sztuki w jednym
+ * oku parą nie są.
+ */
+function pairedRows(mod: CpredChromeMod, rows: readonly CpredChromeRow[]): boolean {
+  const [left, right] = PAIR_SIDES[mod.pair!];
+  let lefts = 0;
+  let rights = 0;
+  let loose = 0;
+  for (const row of rows) {
+    if (!rowIs(mod, row)) continue;
+    if (row.bodySlot === left) lefts += 1;
+    else if (row.bodySlot === right) rights += 1;
+    else loose += 1;
+  }
+  if (lefts > 0 && rights > 0) return true;
+  return loose > 0 && lefts + rights + loose >= 2;
+}
+
 /** Ile sztuk tej rzeczy karta ma — wszczepy wierszami, sprzęt sztukami. */
 function countOf(mod: CpredChromeMod, sheet: CpredChromeSheet): number {
+  // Para działa jak jedna rzecz: skutek „w parze” się nie dubluje.
+  if (mod.pair) return pairedRows(mod, sheet.cyberware ?? []) ? 1 : 0;
   let count = 0;
   if (mod.carriers.includes('cyberware')) {
     for (const row of sheet.cyberware ?? []) if (rowIs(mod, row)) count += 1;
@@ -457,6 +543,7 @@ export function cpredActiveChrome(sheet: CpredChromeSheet): CpredActiveChrome[] 
     const count = counts.get(mod.id) ?? 0;
     if (count === 0 || count < (mod.minCount ?? 1)) continue;
     if (mod.together && (counts.get(mod.together) ?? 0) === 0) continue;
+    if (mod.whileOn && sheet.sandevistan?.on !== true) continue;
     active.push({ mod, count });
   }
   return active;
@@ -601,6 +688,10 @@ export function describeCpredChromeMod(
     );
   }
   if (mod.skillChip) parts.push(`wybrana Umiejętność na poziomie ${mod.skillChip}`);
+  if (mod.runBonusM) parts.push(`+${mod.runBonusM} m przy Biegu`);
+  if (mod.jumpCostM !== undefined) parts.push(`Skok za ${mod.jumpCostM} m ruchu`);
+  if (mod.whileOn) parts.push('po włączeniu (Akcja), przez minutę, potem godzina przerwy');
+  if (mod.pair) parts.push(mod.pair === 'eyes' ? 'w parze oczu' : 'w parze nóg');
   if (mod.minCount) parts.push(`od ${mod.minCount} sztuk`);
   if (mod.tableNote) parts.push(mod.tableNote);
   return parts.join(' · ');
@@ -667,7 +758,9 @@ export function cpredChromeSkillBonus(
 
 /**
  * Premia do Inicjatywy z chromu. „Naraz można zainstalować tylko jeden rodzaj
- * dopalacza prędkości” — więc największa, nie suma.
+ * dopalacza prędkości” — więc największa, nie suma. Od etapu 79f drugiego
+ * rodzaju nie da się wszczepić (`cpredChromeSpeedwareClash`), a „największa”
+ * zostaje dla kart sprzed tej odmowy. Sandevistan liczy się tylko włączony.
  */
 export function cpredChromeInitiative(
   sheet: CpredChromeSheet,
@@ -678,6 +771,51 @@ export function cpredChromeInitiative(
     if (!best || mod.initiative > best.value) best = { label: mod.label, value: mod.initiative };
   }
   return best;
+}
+
+/** Etap 79f (G6): metry, które chrom dokłada do Akcji Biegu (Rolki w parze). */
+export function cpredChromeRunBonus(
+  sheet: CpredChromeSheet,
+): { label: string; metres: number } | null {
+  let best: { label: string; metres: number } | null = null;
+  for (const { mod } of cpredActiveChrome(sheet)) {
+    if (!mod.runBonusM) continue;
+    if (!best || mod.runBonusM > best.metres) best = { label: mod.label, metres: mod.runBonusM };
+  }
+  return best;
+}
+
+/** Etap 79f (G6): ile metrów ruchu kosztuje tej karcie Skok (Dopalacz skoku w parze). */
+export function cpredChromeJumpCost(sheet: CpredChromeSheet): number {
+  let cost = JUMP_COST_M;
+  for (const { mod } of cpredActiveChrome(sheet)) {
+    if (mod.jumpCostM !== undefined) cost = Math.min(cost, mod.jumpCostM);
+  }
+  return cost;
+}
+
+/**
+ * Etap 79f (G5, PRZ-05): dopalacz prędkości **innego rodzaju**, który już
+ * siedzi w ciele, gdy wszczepia się ten — albo `null`. Jeden rodzaj dopalacza
+ * prędkości naraz (s. 359).
+ */
+export function cpredChromeSpeedwareClash(
+  installed: readonly { name?: string; compendiumId?: string }[],
+  entry: { name?: string; compendiumId?: string; id?: string },
+): CpredChromeMod | null {
+  const incoming = cpredChromeModOf(
+    { name: entry.name ?? '', compendiumId: entry.compendiumId ?? entry.id },
+    'cyberware',
+  );
+  if (!incoming?.speedware) return null;
+  for (const row of installed) {
+    const mod = cpredChromeModOf(
+      { name: row.name ?? '', compendiumId: row.compendiumId },
+      'cyberware',
+    );
+    if (mod?.speedware && mod.id !== incoming.id) return mod;
+  }
+  return null;
 }
 
 /** Co o strzale musi wiedzieć chrom w oku. */
@@ -724,8 +862,8 @@ export function cpredChromeAttackModifiers(
 /**
  * Czy chrom w oku tej karty widzi przez ciemność i dym (Widzenie
  * w ciemności/podczerwieni/UV) — wtedy planer ataku zrzuca kary
- * `obscurement` jak przy celowniku noktowizyjnym. Wymagań (dwoje cyberoczu,
- * sparowanie) nie sprawdzamy — akapit 4 w nagłówku.
+ * `obscurement` jak przy celowniku noktowizyjnym. Od etapu 79f (G7) tylko
+ * w parze oczu — `pair` w tabeli.
  */
 export function cpredChromeIgnoresObscurement(sheet: CpredChromeSheet): boolean {
   return cpredActiveChrome(sheet).some(({ mod }) => mod.ignoresObscurement === true);
@@ -757,6 +895,12 @@ export function cpredChromeRequirementNote(
   mod: CpredChromeMod,
   sheet: CpredChromeSheet & { stats: CpredStats },
 ): string | null {
+  // Etap 79f (G7): opcja „w parze” bez drugiej sztuki nic nie daje.
+  if (mod.pair && countOf(mod, sheet) === 0) {
+    return mod.pair === 'eyes'
+      ? 'Wymaga: tej samej opcji w drugim cyberoku — bez pary nie działa'
+      : 'Wymaga: tej samej opcji w drugiej cybernodze — bez pary nie działa';
+  }
   const req = mod.requires;
   if (!req) return null;
   const statShort = req.stat && sheet.stats[req.stat.stat] < req.stat.min;

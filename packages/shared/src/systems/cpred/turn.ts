@@ -180,6 +180,12 @@ export const CPRED_ACTION_COAT_BLADE = 'coat-blade';
 export const CPRED_ACTION_CHIP = 'chip-swap';
 
 /**
+ * Włączenie Sandevistana w walce (etap 79f, G5) — włączenie to Akcja (s. 359). Poza walką i przed własnym rzutem Inicjatywy nic nie
+ * kosztuje (decyzja MG z 05.12); rozstrzyga `character:sandevistan`.
+ */
+export const CPRED_ACTION_SANDEVISTAN = 'sandevistan';
+
+/**
  * Pojazd w pościgu (etap 65c, s. 191–192): uruchomienie i zatrzymanie są
  * Akcją, a Nitro za Akcję dokłada ruchu. Rozstrzyga je `realtime/chase-driving.ts`.
  * Test zwykłej jazdy słabego kierowcy od etapu 72c rzuca się na początku rundy
@@ -466,6 +472,13 @@ export const CPRED_ACTIONS: readonly CpredActionDefinition[] = [
     handledElsewhere: true,
   },
   {
+    id: CPRED_ACTION_SANDEVISTAN,
+    name: 'Sandevistan',
+    cost: 'action',
+    hint: 'Włączenie dopalacza: +3 do rzutów na Inicjatywę przez minutę, potem godzina przerwy (s. 359).',
+    handledElsewhere: true,
+  },
+  {
     id: CPRED_ACTION_COAT_BLADE,
     name: 'Zatrucie ostrza',
     cost: 'action',
@@ -598,6 +611,12 @@ export interface CpredTurnState {
    */
   runBlocked?: boolean;
   /**
+   * Etap 79f (G6): metry, które Bieg dokłada ponad drugą Akcję Ruchu — Rolki
+   * w parze nóg (+6 m przy Biegu, s. 364). Czytane z przydziału jak
+   * metry, więc wyjęte Rolki znikają z tej samej tury.
+   */
+  runBonusM?: number;
+  /**
    * The driver already rammed something this turn (decyzja MG z 06.11.2026,
    * rozegranie „Zastawu”): one ram per turn. Nitro buys 10 m and every ram
    * pushes the other car only ~2 m, so without the limit a single Move Action
@@ -729,6 +748,8 @@ export interface CpredMoveAllowance {
   note?: string | null;
   /** Ruch pojazdu zastępuje Ruch kierowcy, a Bieg odpada (s. 192, etap 65c). */
   noRun?: boolean;
+  /** Etap 79f (G6): metry Rolek przy Biegu (`cpredChromeRunBonus`). */
+  runBonusM?: number;
 }
 
 /**
@@ -763,7 +784,15 @@ export function freshCpredTurn(
     blockedMove: carry?.noMove ?? null,
     deathSavePending: carry?.deathSave === true,
     ...(allowance?.noRun === true ? { runBlocked: true } : {}),
+    ...runBonusOf(allowance),
   };
+}
+
+function runBonusOf(allowance: CpredMoveAllowance | null | undefined): { runBonusM?: number } {
+  const bonus = allowance?.runBonusM;
+  return typeof bonus === 'number' && Number.isFinite(bonus) && bonus > 0
+    ? { runBonusM: roundMetres(bonus) }
+    : {};
 }
 
 /**
@@ -778,15 +807,32 @@ export function withCpredMoveAllowance(
   const metresPerMove = normalizeMetresPerMove(allowance?.metresPerMove);
   const moveNote = allowance?.note ?? null;
   const runBlocked = allowance?.noRun === true;
+  const bonus = runBonusOf(allowance);
   if (
     metresPerMove === state.metresPerMove &&
     moveNote === state.moveNote &&
-    runBlocked === (state.runBlocked === true)
+    runBlocked === (state.runBlocked === true) &&
+    bonus.runBonusM === state.runBonusM
   ) {
     return state;
   }
-  const { runBlocked: _previous, ...rest } = state;
-  return { ...rest, metresPerMove, moveNote, ...(runBlocked ? { runBlocked: true } : {}) };
+  const { runBlocked: _previous, runBonusM: _bonus, ...rest } = state;
+  return {
+    ...rest,
+    metresPerMove,
+    moveNote,
+    ...(runBlocked ? { runBlocked: true } : {}),
+    ...bonus,
+  };
+}
+
+/**
+ * Metry wszystkich Akcji Ruchu tej tury — z Rolkami, gdy Bieg jest wzięty
+ * (etap 79f, G6). Jedyne miejsce, które mnoży Akcje Ruchu przez metry.
+ */
+function metresCap(state: CpredTurnState, perMove: number): number {
+  const run = state.action?.id === CPRED_ACTION_RUN ? (state.runBonusM ?? 0) : 0;
+  return roundMetres(state.moveMax * perMove + run);
 }
 
 /** Rounding slack, in metres: float noise must not refuse a legal last step. */
@@ -905,6 +951,7 @@ export function readCpredTurn(raw: unknown): CpredTurnState {
   const deathSavePending = raw.deathSavePending === true;
   const runBlocked = raw.runBlocked === true;
   const rammed = raw.rammed === true;
+  const runBonus = runBonusOf({ metresPerMove: null, runBonusM: raw.runBonusM as number });
 
   let action: CpredSpentAction | null = null;
   if (isReadable(raw.action) && typeof raw.action.id === 'string') {
@@ -956,6 +1003,7 @@ export function readCpredTurn(raw: unknown): CpredTurnState {
     blockedMove,
     deathSavePending,
     ...(runBlocked ? { runBlocked: true } : {}),
+    ...runBonus,
     ...(rammed ? { rammed: true } : {}),
   };
 }
@@ -997,7 +1045,7 @@ export function setCpredHardTerrain(state: CpredTurnState, hard: boolean): Cpred
 /** Metres this turn's Move Actions add up to; null when RUCH is unknown. */
 export function cpredMetresMax(state: CpredTurnState): number | null {
   if (state.metresPerMove === null) return null;
-  return roundMetres(state.moveMax * state.metresPerMove);
+  return metresCap(state, state.metresPerMove);
 }
 
 /** Metres still walkable; null when the participant has no RUCH to limit. */
@@ -1115,14 +1163,14 @@ function spendMove(
     };
   }
 
-  const max = roundMetres(rebased.moveMax * perMove);
+  const max = metresCap(rebased, perMove);
   if (metresUsed > max + METRE_EPSILON) {
     // Etap 54: marsz w bursztynowy pas wydaje Akcję na Bieg jednym gestem.
     // „Bieg wymaga wcześniejszej Akcji Ruchu" jest spełnione w tym samym
     // kroku — metry ponad pulę znaczą, że pierwsza Akcja Ruchu już się zużyła.
     const run = spend.extra === true ? takeRunForMove(rebased) : null;
     if (!run) return { ok: false, error: 'NO_MOVE_LEFT' };
-    const runMax = roundMetres(run.moveMax * perMove);
+    const runMax = metresCap(run, perMove);
     if (metresUsed > runMax + METRE_EPSILON) return { ok: false, error: 'NO_MOVE_LEFT' };
     const moveUsed = moveActionsFor(metresUsed, perMove, run);
     return { ok: true, state: { ...run, metresUsed, metresWalked, moveUsed } };
@@ -1464,7 +1512,7 @@ export function cpredRunMetres(state: CpredTurnState): number {
   if (state.action !== null || state.blockedAction !== null || state.blockedMove !== null) return 0;
   if (state.deathSavePending || state.runBlocked === true) return 0;
   const definition = cpredAction(CPRED_ACTION_RUN);
-  return roundMetres(state.metresPerMove * (definition?.grantsMove ?? 1));
+  return roundMetres(state.metresPerMove * (definition?.grantsMove ?? 1) + (state.runBonusM ?? 0));
 }
 
 /** Budget a path of this length would cost, hard going included (stage 14c). */

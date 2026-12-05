@@ -25,7 +25,11 @@ import {
  * `attacks.test.ts` › „dodatki do broni”).
  */
 
-const OWL_EYE = [{ name: 'Widzenie w ciemności/podczerwieni/UV' }];
+// Od etapu 79f (G7) skutek tylko w parze oczu.
+const OWL_EYE = [
+  { name: 'Widzenie w ciemności/podczerwieni/UV', bodySlot: 'eyeLeft' },
+  { name: 'Widzenie w ciemności/podczerwieni/UV', bodySlot: 'eyeRight' },
+];
 
 const NIGHT_SIGHT: CpredAttachmentProfile = {
   id: 'attachment.night-sight',

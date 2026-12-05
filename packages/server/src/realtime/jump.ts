@@ -26,6 +26,7 @@ import type { Scene, Token } from '../generated/prisma/client.js';
 import {
   sheetActionBlock,
   sheetActionName,
+  readSheetJumpCost,
   sheetMovementBlock,
   turnDistanceRefusal,
 } from '../sheets.js';
@@ -107,6 +108,8 @@ interface Jumper {
   token: Token;
   isGm: boolean;
   found: { combat: CombatRow; combatant: CombatantRow } | null;
+  /** Etap 79f (G6): metry skoku — z Dopalaczem skoku w parze mniej niż `JUMP_COST_M`. */
+  costM: number;
 }
 
 /** Figura, którą ten użytkownik może prowadzić — te same drzwi co `token:walk`. */
@@ -121,7 +124,14 @@ async function requireJumper(
   if (!isGm && token.hidden) throw new RealtimeError('TOKEN_NOT_FOUND');
   if (!isGm && token.ownerId !== user.id) throw new RealtimeError('FORBIDDEN');
   const found = await findCombatantForToken(deps.ctx.prisma, scene.id, token.id);
-  return { scene, token, isGm, found };
+  const character = token.characterId
+    ? await deps.ctx.prisma.character.findUnique({
+        where: { id: token.characterId },
+        select: { data: true },
+      })
+    : null;
+  const costM = character ? readSheetJumpCost(character, deps.ctx.cpred) : JUMP_COST_M;
+  return { scene, token, isGm, found, costM };
 }
 
 /**
@@ -134,7 +144,7 @@ async function jumpRefusalFor(
   user: SessionUser,
   jumper: Jumper,
 ): Promise<JumpRefusal | null> {
-  const { scene, token, isGm, found } = jumper;
+  const { scene, token, isGm, found, costM } = jumper;
   if (!isGm && scene.playerMove === 'stop') return { code: 'MOVE_LOCKED', message: STOP_MESSAGE };
   // Etap 56: drużyna zobaczyła wroga — przed walką nikt nie skacze.
   if (!isGm && (await sightedFightPending(deps, scene.id))) {
@@ -157,7 +167,7 @@ async function jumpRefusalFor(
       deps,
       found.combat,
       found.combatant,
-      { kind: 'move', metres: JUMP_COST_M, hard: false },
+      { kind: 'move', metres: costM, hard: false },
       user,
       { dryRun: true },
     );
@@ -165,7 +175,7 @@ async function jumpRefusalFor(
     if (outcome.error === 'NO_MOVE_LEFT') {
       return {
         code: JUMP_NO_METRES,
-        message: `Skok kosztuje ${JUMP_COST_M} m ruchu. ${turnDistanceRefusal(outcome.judged, JUMP_COST_M)}`,
+        message: `Skok kosztuje ${costM} m ruchu. ${turnDistanceRefusal(outcome.judged, costM)}`,
       };
     }
     return {
@@ -177,17 +187,17 @@ async function jumpRefusalFor(
   // Poza walką płaci pula Eksploracji — tylko gracza i tylko w Eksploracji.
   if (isGm || scene.playerMove !== 'explore') return null;
   const { capM } = await paceCapFor(deps, token);
-  if (capM + PACE_SLACK_M < JUMP_COST_M) {
+  if (capM + PACE_SLACK_M < costM) {
     return {
       code: JUMP_NO_METRES,
-      message: `Skok kosztuje ${JUMP_COST_M} m ruchu, a ta postać przechodzi najwyżej ${formatMetres(capM)} naraz.`,
+      message: `Skok kosztuje ${costM} m ruchu, a ta postać przechodzi najwyżej ${formatMetres(capM)} naraz.`,
     };
   }
   const available = capM - paceOwedNow(token.id, capM);
-  if (available + PACE_SLACK_M < JUMP_COST_M) {
+  if (available + PACE_SLACK_M < costM) {
     return {
       code: 'MOVE_PACE',
-      message: `Złap oddech — na skok potrzeba ${JUMP_COST_M} m z puli. Odnowi się w kilka sekund.`,
+      message: `Złap oddech — na skok potrzeba ${costM} m z puli. Odnowi się w kilka sekund.`,
     };
   }
   return null;
@@ -348,16 +358,16 @@ async function chargeJump(
   user: SessionUser,
   jumper: Jumper,
 ): Promise<void> {
-  const { scene, token, found } = jumper;
+  const { scene, token, found, costM } = jumper;
   if (!found) {
-    if (user.role !== ROLE_GM) await chargePace(deps, campaignId, scene, token, JUMP_COST_M);
+    if (user.role !== ROLE_GM) await chargePace(deps, campaignId, scene, token, costM);
     return;
   }
   const outcome = await spendTurnForCombatant(
     deps,
     found.combat,
     found.combatant,
-    { kind: 'move', metres: JUMP_COST_M, hard: false },
+    { kind: 'move', metres: costM, hard: false },
     user,
   );
   if (outcome.kind === 'refused') throw new RealtimeError(outcome.error);

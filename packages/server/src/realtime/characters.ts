@@ -380,6 +380,9 @@ export const characterUpdateEvent = defineEvent<CharacterUpdatePayload, Characte
       // rozmraża tym samym zdarzeniem. Odebraną pompę też — łata gracza
       // z `cryoPumpGranted: false` dałaby mu drugą za darmo.
       if (sheet.cryo !== undefined) throw new RealtimeError('FORBIDDEN');
+      // Etap 79f (G5): stan Sandevistana pisze `character:sandevistan` i zegar —
+      // łata nie ma terminów ani godziny przerwy.
+      if (sheet.sandevistan !== undefined) throw new RealtimeError('FORBIDDEN');
       // Etap 71g1 (D2): środek za punkt Farmaceutyków wybiera się raz, przy
       // punkcie — `character:pharma-pick`; łata przestawiłaby wybory za darmo.
       if (sheet.pharmaPicks !== undefined) throw new RealtimeError('FORBIDDEN');

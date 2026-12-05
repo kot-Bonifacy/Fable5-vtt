@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CPRED_ACTION_COMBAT_AWARENESS,
+  CPRED_ACTION_SANDEVISTAN,
   CPRED_ACTION_SNEAK,
   NET_DEVICE_MESSAGES,
   type CombatView,
@@ -98,6 +99,16 @@ describe('hudSlotsUnderRefusal', () => {
       const [shown] = hudSlotsUnderRefusal([toggle], refusal, { roundZero, sneaking: false });
       expect(shown?.disabled).toBeNull();
     }
+  });
+
+  it('Sandevistan przed rzutem Inicjatywy (darmowy) działa w cudzej turze, za Akcję — nie (79f)', () => {
+    const sandy = (cost: string) =>
+      ({ ...action(CPRED_ACTION_SANDEVISTAN), cost }) as unknown as CpredHotbarSlot;
+    const shown = hudSlotsUnderRefusal([sandy('free'), sandy('action')], refusal, {
+      roundZero: true,
+      sneaking: false,
+    });
+    expect(shown.map((slot) => slot.disabled)).toEqual([null, refusal]);
   });
 
   it('bez odmowy niczego nie rusza', () => {

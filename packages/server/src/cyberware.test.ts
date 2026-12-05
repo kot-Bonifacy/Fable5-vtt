@@ -1725,3 +1725,222 @@ describe('etap 79e2: broń wbudowana, tarcza z ręki, Cyberdek', () => {
     expect(after.gear.some((row) => row.compendiumId === 'gear.dek-przykladowy')).toBe(false);
   });
 });
+
+/**
+ * Etap 79f — Sandevistan (G5), Rolki (G6) i skutek „w parze” (G7). Decyzje MG
+ * z 05.12: przed własnym rzutem Inicjatywy włączenie nic nie kosztuje, po rzucie
+ * — Akcja w swojej turze; minuta działania, godzina przerwy na zegarze świata.
+ */
+describe('etap 79f: Sandevistan, Rolki, pary', () => {
+  let gm: ClientSocket;
+  let vex: ClientSocket;
+  let id: string;
+  const START = 41_000_000;
+  const piece = (rowId: string, name: string, compendiumId: string, extra: object = {}) => ({
+    id: rowId,
+    name,
+    notes: '',
+    compendiumId,
+    ...extra,
+  });
+  const NEURAL = piece('n1', 'Sprzęg neuralny', 'cyberware.sprzeg-neuralny', {
+    type: 'neuralware',
+    foundation: true,
+    slots: 5,
+    bodySlot: 'neural',
+  });
+  const SANDY = piece('s1', 'Sandevistan', 'cyberware.sandevistan', {
+    type: 'neuralware',
+    bodySlot: 'neural',
+  });
+  const on = () =>
+    emitAck<{ spentAction: boolean; countsNow: boolean }>(vex, 'character:sandevistan', {
+      characterId: id,
+    });
+
+  it('zakłada postać gracza z Sandevistanem; zegar świata na znanej minucie', async () => {
+    const gmConn = createSocket(gmCookie);
+    const vexConn = createSocket(vexCookie);
+    gm = gmConn.socket;
+    vex = vexConn.socket;
+    await Promise.all([gmConn.firstSync, vexConn.firstSync]);
+    const created = await emitAck<CharacterView>(gm, 'character:create', {
+      name: 'Dopalacz',
+      ownerId: vexId,
+    });
+    if (!created.ok || !created.data) throw new Error('character:create failed');
+    id = created.data.id;
+    expect(
+      (
+        await emitAck(gm, 'character:update', {
+          characterId: id,
+          patch: { data: { cyberware: [NEURAL, SANDY] } },
+        })
+      ).ok,
+    ).toBe(true);
+    expect((await emitAck(gm, 'time:set', { minutes: START })).ok).toBe(true);
+  });
+
+  it('G5: poza walką włączenie bez Akcji, minuta działania, godzina przerwy; łata — FORBIDDEN', async () => {
+    const card = waitFor<ChatMessageBroadcast>(gm, 'chat:message');
+    expect(await on()).toEqual({ ok: true, data: { spentAction: false, countsNow: true } });
+    expect((await card).message.kind).toBe('recovery');
+    expect((await sheetOf(gm, id)).sandevistan).toEqual({
+      on: true,
+      expiresAtMinute: START + 1,
+      readyAtMinute: START + 61,
+    });
+    expect(await on()).toEqual({ ok: false, error: 'SANDEVISTAN_ON' });
+    for (const socket of [vex, gm]) {
+      expect(
+        await emitAck(socket, 'character:update', {
+          characterId: id,
+          patch: { data: { sandevistan: null } },
+        }),
+      ).toEqual({ ok: false, error: 'FORBIDDEN' });
+    }
+  });
+
+  it('G5: zegar gasi po minucie, przerwa trzyma do godziny, potem znów wolno', async () => {
+    expect((await emitAck(gm, 'time:set', { step: 'min10' })).ok).toBe(true);
+    expect((await sheetOf(gm, id)).sandevistan).toEqual({ on: false, readyAtMinute: START + 61 });
+    expect(await on()).toEqual({ ok: false, error: 'SANDEVISTAN_COOLDOWN' });
+    expect((await emitAck(gm, 'time:set', { step: 'hour' })).ok).toBe(true);
+    expect((await sheetOf(gm, id)).sandevistan).toBeNull();
+    expect((await on()).ok).toBe(true);
+    // MG zdejmuje stan — gracz nie.
+    expect(
+      await emitAck(vex, 'character:sandevistan', { characterId: id, action: 'reset' }),
+    ).toEqual({ ok: false, error: 'FORBIDDEN' });
+    expect(
+      (await emitAck(gm, 'character:sandevistan', { characterId: id, action: 'reset' })).ok,
+    ).toBe(true);
+    expect((await sheetOf(gm, id)).sandevistan).toBeNull();
+  });
+
+  it('G5: w walce przed rzutem Inicjatywy bez Akcji, po rzucie — Akcja w swojej turze', async () => {
+    const scene = await emitAck<SceneView>(gm, 'scene:create', { name: 'Klub' });
+    if (!scene.ok || !scene.data) throw new Error('scene:create failed');
+    const sceneId = scene.data.id;
+    const activated = waitFor(vex, 'scene:activate');
+    await emitAck(gm, 'scene:activate', { sceneId });
+    await activated;
+    await emitAck(gm, 'scene:view', { sceneId });
+    const mine = await emitAck<TokenView>(gm, 'token:create', {
+      sceneId,
+      name: 'Dopalacz',
+      x: 0,
+      y: 0,
+      ownerId: vexId,
+      characterId: id,
+    });
+    const foe = await emitAck<TokenView>(gm, 'token:create', {
+      sceneId,
+      name: 'Bramkarz',
+      x: 200,
+      y: 0,
+    });
+    if (!mine.ok || !mine.data || !foe.ok || !foe.data) throw new Error('token:create failed');
+    const started = await emitAck<CombatView>(gm, 'combat:start', {
+      sceneId,
+      tokenIds: [mine.data.id, foe.data.id],
+    });
+    if (!started.ok || !started.data) throw new Error('combat:start failed');
+    const rowOf = (view: CombatView, tokenId: string) =>
+      view.combatants.find((row) => row.tokenId === tokenId)!;
+    // Inicjatywy jeszcze nie ma — włączenie darmowe, +3 wejdzie do rzutu.
+    expect(await on()).toEqual({ ok: true, data: { spentAction: false, countsNow: true } });
+    await emitAck(gm, 'character:sandevistan', { characterId: id, action: 'reset' });
+    await emitAck(gm, 'combat:set-initiative', {
+      combatantId: rowOf(started.data, foe.data.id).id,
+      initiative: 20,
+    });
+    await emitAck(gm, 'combat:set-initiative', {
+      combatantId: rowOf(started.data, mine.data.id).id,
+      initiative: 5,
+    });
+    expect((await emitAck<CombatView>(gm, 'combat:next', {})).ok).toBe(true);
+    expect(await on()).toEqual({ ok: false, error: 'NOT_YOUR_TURN' });
+    expect((await sheetOf(gm, id)).sandevistan).toBeNull();
+    const turn = await emitAck<CombatView>(gm, 'combat:next', {});
+    if (!turn.ok || !turn.data) throw new Error('combat:next failed');
+    expect(await on()).toEqual({ ok: true, data: { spentAction: true, countsNow: false } });
+    const state = (await sheetOf(gm, id)).sandevistan;
+    expect(state?.on).toBe(true);
+    // Termin rundowy: runda 1 + 20 rund (minuta).
+    expect(state?.expiresAtRound).toBe(21);
+    expect((await emitAck(gm, 'combat:end', {})).ok).toBe(true);
+    await emitAck(gm, 'character:sandevistan', { characterId: id, action: 'reset' });
+  });
+
+  it('G6/G7: Rolki w parze nóg dokładają 6 m do Biegu; jedna noga — nic', async () => {
+    const legs = [
+      piece('l1', 'Cybernoga', 'cyberware.cybernoga', {
+        type: 'cyberlimb',
+        foundation: true,
+        slots: 3,
+        bodySlot: 'legLeft',
+      }),
+      piece('l2', 'Cybernoga', 'cyberware.cybernoga', {
+        type: 'cyberlimb',
+        foundation: true,
+        slots: 3,
+        bodySlot: 'legRight',
+      }),
+    ];
+    const skate = (rowId: string, bodySlot: string) =>
+      piece(rowId, 'Rolki', 'cyberware.rolki', { type: 'cyberlimb', paired: true, bodySlot });
+    const scene = await emitAck<SceneView>(gm, 'scene:create', { name: 'Parking' });
+    if (!scene.ok || !scene.data) throw new Error('scene:create failed');
+    const sceneId = scene.data.id;
+    const activated = waitFor(vex, 'scene:activate');
+    await emitAck(gm, 'scene:activate', { sceneId });
+    await activated;
+    await emitAck(gm, 'scene:view', { sceneId });
+    const mine = await emitAck<TokenView>(gm, 'token:create', {
+      sceneId,
+      name: 'Dopalacz',
+      x: 0,
+      y: 0,
+      ownerId: vexId,
+      characterId: id,
+    });
+    const foe = await emitAck<TokenView>(gm, 'token:create', {
+      sceneId,
+      name: 'Parkingowy',
+      x: 400,
+      y: 0,
+    });
+    if (!mine.ok || !mine.data || !foe.ok || !foe.data) throw new Error('token:create failed');
+    const runMetres = async (cyberware: unknown[]) => {
+      expect(
+        (await emitAck(gm, 'character:update', { characterId: id, patch: { data: { cyberware } } }))
+          .ok,
+      ).toBe(true);
+      const started = await emitAck<CombatView>(gm, 'combat:start', {
+        sceneId,
+        tokenIds: [mine.data!.id, foe.data!.id],
+      });
+      if (!started.ok || !started.data) throw new Error('combat:start failed');
+      const row = (view: CombatView) => view.combatants.find((r) => r.tokenId === mine.data!.id)!;
+      await emitAck(gm, 'combat:set-initiative', {
+        combatantId: row(started.data).id,
+        initiative: 30,
+      });
+      const turn = await emitAck<CombatView>(gm, 'combat:next', {});
+      if (!turn.ok || !turn.data) throw new Error(`combat:next failed: ${JSON.stringify(turn)}`);
+      const distance = row(turn.data).turn?.distance;
+      expect((await emitAck(gm, 'combat:end', {})).ok).toBe(true);
+      return { max: distance?.max, run: distance?.extra?.max };
+    };
+    const plain = await runMetres([NEURAL, ...legs, skate('r1', 'legLeft')]);
+    const paired = await runMetres([
+      NEURAL,
+      ...legs,
+      skate('r1', 'legLeft'),
+      skate('r2', 'legRight'),
+    ]);
+    expect(paired.max).toBe(plain.max);
+    expect(paired.run).toBe((plain.run ?? 0) + 6);
+  });
+});

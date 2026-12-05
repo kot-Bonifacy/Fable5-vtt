@@ -5,7 +5,7 @@ Człowieczeństwa), 41 (prośba do Medyka), 48c (wszczep w Wyposażeniu), 59 (ch
 liczby), 71 (Wytwarzanie i Ulepszanie Technika), 75 (noktowizja), 76 (sylwetka), 77 (chrom
 u Medyka), 78 (dopasowanie przed zakupem) — wszystkie ukończone.
 
-> **Projekt z 04.12.2026 (zlecenie MG).** Stan: 79a ✅, 79b ✅, 79c1 ✅, **bramka MG ✅ i 79c2 ✅ (04.12)**, **79d1 ✅ (04.12)**, **79d2 ✅ (05.12)**, **79e1 ✅ (05.12)**, **79e2 ✅ (05.12)**, następne **79f**. Etap wielosesyjny wzorem etapu 71: audyt → stan
+> **Projekt z 04.12.2026 (zlecenie MG).** Stan: 79a ✅, 79b ✅, 79c1 ✅, **bramka MG ✅ i 79c2 ✅ (04.12)**, **79d1 ✅ (04.12)**, **79d2 ✅ (05.12)**, **79e1 ✅ (05.12)**, **79e2 ✅ (05.12)**, **79f ✅ (05.12)**, następne **79g**. Etap wielosesyjny wzorem etapu 71: audyt → stan
 > dzisiejszy w przeglądarce → **jedna bramka MG** → doróbki według mechanizmów → zamknięcie.
 > Zakres podetapów po bramce (79d…) jest **wstępny**, ostateczny ustala bramka po 79c.
 > Etap testowy w `testy.md`: **T79**.
@@ -434,6 +434,39 @@ dla wymiany (`armor:shield-swap`); (3) wybór broni / deku ma także MG w karcie
 trzy wymyślone wpisy (Wysuwana broń biała, Wysuwana tarcza, Cyberdek) pod testy serwera;
 (5) pętla katalogu: brakującą broń i dek daje MG łatą (`giveBuiltIn`), a krok sprawdza wiersz broni
 z ręki, dek w ręce i tarczę.
+
+#### 79f — Sandevistan, ruch, pary (G5, G6, G7)
+
+**Decyzje MG z 05.12 (pytania na starcie 79f):**
+
+| pytanie | decyzja |
+| ------- | ------- |
+| Gdzie „Włącz” Sandevistana | **Kafel w „Akcjach” belki + guzik na karcie** (panel szczegółów wszczepu); kafel ikoną dopalaczy `cw-reflex` |
+| Włączenie po założeniu starcia, przed własnym rzutem Inicjatywy | **Bez Akcji, +3 wchodzi do tego rzutu**; po rzucie — Akcja w swojej turze, premia od następnego rzutu (następnej walki w ciągu minuty) |
+| Wiersze „w parze” bez miejsca (wpisane ręką, sprzed 76a) | **Dwie sztuki = para** — sztuka bez miejsca uzupełnia brakującą stronę; dwie w jednym oku parą nie są |
+
+- [x] G5: `shared/sandevistan.ts` — stan na karcie (`CpredCharacterData.sandevistan`, łata —
+      `FORBIDDEN`), terminy efektu (minuta, od rundy 1 także w rundzie 0) i godzina przerwy na
+      zegarze świata, przemiatania obu zegarów (`expireSheetStatEffects`, „Sandevistan zgasł” w
+      wierszu „Efekty wygasły”); `whileOn` w `chromestats.ts` — +3 w `cpredSheetInitiative`
+- [x] G5: zdarzenie `character:sandevistan` (gracz i MG; MG `reset`), Akcja `CPRED_ACTION_SANDEVISTAN`
+      tylko w walce po własnym rzucie Inicjatywy; karta czatu `recovery` (statysta — bez karty)
+- [x] G5 / PRZ-05: `speedware` w tabeli chromu, odmowa `SPEEDWARE_TAKEN` w `cyberwareInstallRefusal`
+      (okno Medyka, serwer, MG przechodzi), werdykt 78 `speedwareTaken` z nazwą dopalacza
+- [x] G6: Rolki — `runBonusM` w przydziale ruchu i w budżecie tury (tylko po wzięciu Biegu,
+      `cpredRunMetres` i pas Biegu na mapie); Dopalacz skoku — `cpredChromeJumpCost` (4 m)
+      w `token:jump`, kaflu Skoku i podpisie „Skok — kliknij…”
+- [x] G7: `pair: 'eyes' | 'legs'` w tabeli chromu — Poprawa obrazu, Widzenie w ciemności, Rolki,
+      Dopalacz skoku działają od drugiej sztuki; notka „Wymaga: …” w panelu szczegółów
+- [x] E2E: `t79-k05-k10-pary` (K05, K10), `t79-k08-dopalacze` (K08), skutki partii SYN-B i NOG-A
+      w `t79-katalog`; `t75-noktowizja` z parą oczu
+
+**79f ✅ 05.12.2026.** Odstępstwa od planu: (1) **godzina przerwy liczy się od włączenia** (minuta
+działania + 60 min zegara świata), a zgaszony stan zostaje na karcie do jej końca — zegar świata
+w walce stoi, więc termin rundowy gasi premię, a przerwę trzyma dopiero klik MG w zegar;
+(2) odmowa drugiego dopalacza dotyczy **innego rodzaju** (drugi Kerenzikov — nie); (3) testy
+noktowizji serwera i `t75` przepięte na parę oczu; (4) Przeciwoślepiacz, Wirtual, Chwytna stopa
+i Stopa z błoną pławną zostają opisem ze znaczkiem „bez pary” jak dotąd — skutku VTT nie liczy.
 
 ### 79z — Zamknięcie
 

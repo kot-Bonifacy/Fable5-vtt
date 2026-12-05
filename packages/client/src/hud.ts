@@ -29,7 +29,10 @@ import {
   CPRED_ACTION_SNEAK,
   CPRED_ACTION_STABILIZE,
   CPRED_ACTION_COMBAT_AWARENESS,
+  CPRED_ACTION_SANDEVISTAN,
   ROLE_GM,
+  cpredChromeJumpCost,
+  cpredSandevistanStatus,
   attachmentProfilesOf,
   coverStanding,
   cpredHotbarGroups,
@@ -79,6 +82,7 @@ import {
   setTokenTarget,
   sneakErrorText,
   spendCombatAction,
+  sendSandevistan,
   stopSneak,
 } from './socket.js';
 import { watchSneakApproval } from './sneak.js';
@@ -92,6 +96,7 @@ import { useCharacterStore } from './stores/characterStore.js';
 import { noteAck, notifyInfo, notifyRefusal } from './notices.js';
 import { useCombatStore } from './stores/combatStore.js';
 import { useCompendiumStore } from './stores/compendiumStore.js';
+import { useGameTimeStore } from './stores/gameTimeStore.js';
 import { fireModeKey, useHudStore, type HudActiveWeapon } from './stores/hudStore.js';
 import { useSelectionStore } from './stores/selectionStore.js';
 import { useTokenStore } from './stores/tokenStore.js';
@@ -420,6 +425,9 @@ export function hudContextFor(tokenId: string | null): HudContext {
     backup: hasAbility(character?.data ?? null, CPRED_BACKUP_ABILITY),
     // Etap 61: skrada się figura gracza z kartą; NPC MG kryje się „Ukryj”.
     sneak: token.ownerId && token.characterId ? { active: token.sneaking === true } : null,
+    // Etap 79f (G5, G6): Sandevistan na kaflu w Akcjach i Skok z Dopalaczem.
+    sandevistan: character ? sandevistanOf(character.data, combatant, combat) : null,
+    ...(character ? { jumpCostM: cpredChromeJumpCost(character.data) } : {}),
   });
 
   // Wyjście ze skradania jest darmowe zawsze (etap 61) — także w cudzej turze.
@@ -573,6 +581,9 @@ export function hudSlotsUnderRefusal<T extends CpredHotbarSlot>(
     if (slot.kind !== 'action') return { ...slot, disabled: refusal };
     if (slot.actionId === CPRED_ACTION_SNEAK && state.sneaking) return slot;
     if (slot.actionId === CPRED_ACTION_COMBAT_AWARENESS && state.roundZero) return slot;
+    // Etap 79f (G5): Sandevistan przed własnym rzutem Inicjatywy jest darmowy
+    // (decyzja MG z 05.12) — cudza tura i runda 0 go nie gaszą.
+    if (slot.actionId === CPRED_ACTION_SANDEVISTAN && slot.cost === 'free') return slot;
     return { ...slot, disabled: refusal };
   });
 }
@@ -606,6 +617,24 @@ function hudStatEffects(data: CpredCharacterData): CpredStatEffect[] {
  * przerysowuje się z zegarem — chwilowy brak oddechu powie odmowa serwera.
  * Null, gdy nikt metrów nie liczy (MG, figura bez RUCHU, scena bez puli).
  */
+/**
+ * Stan Sandevistana karty dla kafla (etap 79f, G5) — albo `null`, gdy karta go
+ * nie ma. „Rzucona” Inicjatywa figury w trwającej walce przestawia koszt
+ * z darmowego na Akcję (decyzja MG z 05.12).
+ */
+function sandevistanOf(
+  data: CpredCharacterData,
+  combatant: CombatantView | null,
+  combat: CombatView | null,
+): HotbarSandevistan {
+  const minutes = useGameTimeStore.getState().minutes;
+  const status = cpredSandevistanStatus(data, minutes);
+  if (status.kind === 'none') return null;
+  return { status, minutes, rolled: combat !== null && combatant?.initiative != null };
+}
+
+type HotbarSandevistan = Parameters<typeof hotbarSlotsFor>[0]['sandevistan'];
+
 function jumpMetresLeft(
   token: TokenView,
   combat: CombatView | null,
@@ -1070,6 +1099,13 @@ export function activateSlot(slot: CpredHotbarSlot, tokenId: string): void {
   // Od 14.11 (MG) rzut Skanera czeka na kubek, jak każdy rzut Interfejsu.
   if (slot.actionId === CPRED_ACTION_SCANNER) {
     loadScanRoll(tokenId);
+    return;
+  }
+  // Etap 79f (G5): Sandevistan ma własne zdarzenie — serwer sam liczy, czy to
+  // Akcja (po rzucie Inicjatywy), czy nic.
+  if (slot.actionId === CPRED_ACTION_SANDEVISTAN) {
+    const characterId = useTokenStore.getState().tokens[tokenId]?.characterId;
+    if (characterId) void sendSandevistan({ characterId });
     return;
   }
 

@@ -92,9 +92,11 @@ import {
   CPRED_ACTION_SNEAK,
   CPRED_ACTION_STABILIZE,
   CPRED_ACTION_STAND_UP,
+  CPRED_ACTION_SANDEVISTAN,
   cpredAction,
   type CpredActionCost,
 } from './turn.js';
+import { CPRED_SANDEVISTAN_BONUS, type CpredSandevistanStatus } from './sandevistan.js';
 
 /** One thing a token can attack with, whatever the numbers come from. */
 export interface CpredWeaponOption {
@@ -392,7 +394,9 @@ export type CpredSlotIcon =
   | 'sneak'
   | 'night-vision'
   | 'plain-sight'
-  | 'thermal-vision';
+  | 'thermal-vision'
+  // Etap 79f (G5): Sandevistan — plik ikony dopalaczy z sylwetki chromu.
+  | 'cw-reflex';
 
 /**
  * Weapon type id (last segment) → picture.
@@ -823,6 +827,18 @@ export interface CpredHotbarInput {
    * `active` — tryb trwa, slot go kończy. Brak — figura MG albo bez karty.
    */
   sneak?: { active: boolean } | null;
+  /**
+   * Etap 79f (G5): Sandevistan karty — stan, zegar świata i czy figura ma już
+   * Inicjatywę w trwającej walce (wtedy włączenie kosztuje Akcję). Brak —
+   * karta nie ma Sandevistana.
+   */
+  sandevistan?: {
+    status: Exclude<CpredSandevistanStatus, { kind: 'none' }>;
+    minutes: number | null;
+    rolled: boolean;
+  } | null;
+  /** Etap 79f (G6): metry Skoku tej karty (Dopalacz skoku w parze). Brak = `JUMP_COST_M`. */
+  jumpCostM?: number;
 }
 
 /** Etap 46c: granat ręczny bez sztuk w ekwipunku. */
@@ -1174,11 +1190,71 @@ export function hotbarSlotsFor(input: CpredHotbarInput): CpredHotbarSlot[] {
           ? jumpRefusal(input, moveRefusal)
           : actionSlotRefusal(actionId, input, actionRefusal, moveRefusal),
       cost: definition.cost,
-      moveCostM: actionId === CPRED_ACTION_JUMP ? JUMP_COST_M : null,
+      moveCostM: actionId === CPRED_ACTION_JUMP ? (input.jumpCostM ?? JUMP_COST_M) : null,
     });
   }
 
+  if (input.sandevistan) slots.push(sandevistanSlot(input.sandevistan, actionRefusal, input.isGm));
+
   return slots;
+}
+
+/**
+ * Kafel „Sandevistan” w Akcjach (etap 79f, G5; decyzja MG z 05.12: kafel
+ * w „Akcjach” i guzik na karcie). Kosztuje Akcję tylko w walce po własnym
+ * rzucie Inicjatywy — wcześniej jest darmowy, a +3 wchodzi do tego rzutu.
+ */
+function sandevistanSlot(
+  state: NonNullable<CpredHotbarInput['sandevistan']>,
+  actionRefusal: string | null,
+  isGm: boolean,
+): CpredHotbarActionSlot {
+  const { status, minutes, rolled } = state;
+  const base = {
+    kind: 'action' as const,
+    icon: 'cw-reflex' as const,
+    id: `action:${CPRED_ACTION_SANDEVISTAN}`,
+    actionId: CPRED_ACTION_SANDEVISTAN,
+    needsForm: false,
+    moveCostM: null,
+  };
+  if (status.kind === 'on') {
+    const until =
+      status.expiresAtRound !== undefined
+        ? `do rundy ${status.expiresAtRound}`
+        : status.expiresAtMinute !== undefined && minutes !== null
+          ? `jeszcze ${Math.max(1, status.expiresAtMinute - minutes)} min`
+          : 'przez minutę';
+    return {
+      ...base,
+      label: 'Sandevistan działa',
+      hint: `+${CPRED_SANDEVISTAN_BONUS} do rzutów na Inicjatywę ${until}. Potem godzina przerwy.`,
+      disabled: `Sandevistan już działa — ${until}.`,
+      cost: 'free',
+    };
+  }
+  if (status.kind === 'cooldown') {
+    const left = minutes === null ? null : Math.max(1, status.readyAtMinute - minutes);
+    return {
+      ...base,
+      label: 'Sandevistan',
+      hint: 'Odpoczywa po minucie działania (s. 359).',
+      disabled:
+        left === null
+          ? 'Sandevistan odpoczywa — godzina przerwy po minucie działania.'
+          : `Sandevistan odpoczywa — znów gotowy za ${left} min zegara świata.`,
+      cost: 'free',
+    };
+  }
+  return {
+    ...base,
+    label: 'Sandevistan',
+    hint: rolled
+      ? `Włączenie za Akcję: +${CPRED_SANDEVISTAN_BONUS} do rzutów na Inicjatywę przez minutę — od następnego rzutu. Potem godzina przerwy.`
+      : `Włącz przed rzutem Inicjatywy — bez Akcji, +${CPRED_SANDEVISTAN_BONUS} do rzutu. Działa minutę, potem godzina przerwy.`,
+    disabled: rolled && !isGm ? actionRefusal : null,
+    cost: rolled ? 'action' : 'free',
+  };
 }
 
 /**
@@ -1234,6 +1310,8 @@ export interface CpredActionRefusalInput {
   isGm: boolean;
   /** Metry ruchu do wydania — tylko Skok o nie pyta (`CpredHotbarInput`). */
   moveMetresLeft?: number | null;
+  /** Etap 79f (G6): metry Skoku tej karty; brak = `JUMP_COST_M`. */
+  jumpCostM?: number;
 }
 
 /**
@@ -1281,14 +1359,15 @@ const JUMP_METRE_SLACK = 0.05;
  * odmawia budżet (14b), stan — tak.
  */
 function jumpRefusal(
-  input: Pick<CpredActionRefusalInput, 'isGm' | 'moveMetresLeft'>,
+  input: Pick<CpredActionRefusalInput, 'isGm' | 'moveMetresLeft' | 'jumpCostM'>,
   moveRefusal: string | null,
 ): string | null {
   if (moveRefusal) return moveRefusal;
   const left = input.moveMetresLeft;
   if (input.isGm || left === null || left === undefined) return null;
-  if (left + JUMP_METRE_SLACK >= JUMP_COST_M) return null;
-  return `Skok kosztuje ${JUMP_COST_M} m ruchu — zostało ci ${formatMetres(Math.max(0, left))}.`;
+  const cost = input.jumpCostM ?? JUMP_COST_M;
+  if (left + JUMP_METRE_SLACK >= cost) return null;
+  return `Skok kosztuje ${cost} m ruchu — zostało ci ${formatMetres(Math.max(0, left))}.`;
 }
 
 function actionSlotRefusal(

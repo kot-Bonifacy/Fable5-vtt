@@ -6,6 +6,7 @@ import type {
   CpredHotbarSlot,
   CpredHotbarWeaponGroup,
   CpredHotbarVisionOption,
+  CpredHotbarActionSlot,
   CpredHotbarVisionSlot,
   CpredHotbarWeaponSlot,
   CpredSlotCost,
@@ -956,6 +957,12 @@ export function CombatHud() {
   const armed = activeWeaponOf(activeWeapon, token?.id ?? null);
   // Skok wzięty z paska (19.10.2026) — jego slot świeci jak broń w ręku.
   const jumping = jump !== null && jump.tokenId === token?.id;
+  // Etap 79f (G6): Dopalacz skoku w parze skraca Skok — liczba z kafla.
+  const jumpCostM =
+    context.slots.find(
+      (slot): slot is CpredHotbarActionSlot =>
+        slot.kind === 'action' && slot.actionId === CPRED_ACTION_JUMP,
+    )?.moveCostM ?? JUMP_COST_M;
   const fireModes = useHudStore((s) => s.fireModes);
   const setFireMode = useHudStore((s) => s.setFireMode);
   // Which weapon has its fire modes open; one at a time, and never across a
@@ -1408,7 +1415,7 @@ export function CombatHud() {
               <p className="hud-armed hud-armed--note">
                 <span className="hud-armed-mark" aria-hidden />
                 <span>
-                  <strong>Skok</strong> — kliknij podświetlone pole ({JUMP_COST_M} m ruchu).
+                  <strong>Skok</strong> — kliknij podświetlone pole ({jumpCostM} m ruchu).
                   <span className="hud-armed-hint"> Esc albo klik obok odkłada skok.</span>
                 </span>
               </p>

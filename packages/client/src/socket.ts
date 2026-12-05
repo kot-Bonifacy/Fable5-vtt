@@ -110,6 +110,8 @@ import type {
   CpredRepairTargetsAck,
   CharacterCryoAck,
   CharacterCryoPayload,
+  CharacterSandevistanAck,
+  CharacterSandevistanPayload,
   CpredRollRequest,
   CpredStatId,
   CpredTeamProblem,
@@ -374,6 +376,7 @@ import {
   CPRED_TECH_UPGRADE_PROBLEMS,
   CPRED_FABRICATION_PROBLEMS,
   CPRED_CRYO_PROBLEMS,
+  CPRED_SANDEVISTAN_PROBLEM_MESSAGES,
   CPRED_FANS_PROBLEMS,
   CPRED_PUBLICATION_PROBLEMS,
   ADVANCEMENT_UNDO_PROBLEMS,
@@ -5296,7 +5299,7 @@ function cyberwareErrorText(code: string | undefined, bodySlot?: CyberwareBodySl
     // 04.09.2026: trzy odmowy z s. 111 i dwie z s. 226 — do tej pory
     // arytmetyka gniazd była wyłącznie chipem na karcie. Etap 76a dołożył
     // montaż w konkretne miejsce na ciele i czipy. Etap 79d1: ręka biologiczna
-    // na jedną opcję (B3) i Rana Krytyczna (G8).
+    // na jedną opcję (B3) i Rana Krytyczna (G8). Etap 79f: drugi dopalacz (G5).
     case 'MISSING_FOUNDATION':
     case 'NO_SLOTS':
     case 'POOL_FULL':
@@ -5305,6 +5308,7 @@ function cyberwareErrorText(code: string | undefined, bodySlot?: CyberwareBodySl
     case 'NO_CHIP_SOCKET':
     case 'BIO_LIMB_FULL':
     case 'CRITICAL_INJURY':
+    case 'SPEEDWARE_TAKEN':
       return cyberwareInstallRefusalMessage(code, bodySlot);
     case 'BODY_SLOT_MISMATCH':
       return 'Ten wszczep nie pasuje do tego miejsca na ciele — np. wszczep do ręki nie wejdzie w nogę.';
@@ -5620,6 +5624,25 @@ export async function sendCryo(payload: CharacterCryoPayload): Promise<boolean> 
   const ack = await emitSceneAck<CharacterCryoAck>('character:cryo', payload);
   noteAck('character', ack, cryoErrorText);
   return ack.ok;
+}
+
+/**
+ * Sandevistan (etap 79f, G5): „Włącz” z kafla w Akcjach albo z karty; MG ma
+ * też `reset`. Czy to Akcja, czy nic, liczy serwer.
+ */
+export async function sendSandevistan(payload: CharacterSandevistanPayload): Promise<boolean> {
+  const ack = await emitSceneAck<CharacterSandevistanAck>('character:sandevistan', payload);
+  noteAck('character', ack, sandevistanErrorText);
+  return ack.ok;
+}
+
+export function sandevistanErrorText(code: string | undefined): string {
+  if (code !== undefined && code in CPRED_SANDEVISTAN_PROBLEM_MESSAGES) {
+    return CPRED_SANDEVISTAN_PROBLEM_MESSAGES[
+      code as keyof typeof CPRED_SANDEVISTAN_PROBLEM_MESSAGES
+    ];
+  }
+  return code === undefined ? 'Serwer nie przyjął tej czynności.' : combatErrorText(code);
 }
 
 export function cryoErrorText(code: string | undefined): string {

@@ -9,6 +9,26 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Sandevistan, Rolki, Dopalacz skoku i pary (etap 79f, 05.12.2026, decyzje MG)
+
+- **Opcja „w parze” działa od drugiej sztuki, montaż jednej jest wolny** (bramka MG 04.12, G7
+  wariant a) — Poprawa obrazu, Widzenie w ciemności, Rolki i Dopalacz skoku liczą się dopiero przy
+  sztuce w drugim oku albo drugiej nodze; pojedyncza ma na karcie znaczek „bez pary” i notkę.
+  **Wiersz bez miejsca (wpisany ręką, sprzed 76a) uzupełnia brakującą stronę** — dwie sztuki,
+  z których choć jedna jest bez miejsca, to para (MG 05.12); dwie w jednym oku parą nie są.
+- **Sandevistan przed własnym rzutem Inicjatywy włącza się bez Akcji** (MG 05.12) — także po
+  założeniu starcia (runda 0, spóźniony rzut), a +3 wchodzi do tego rzutu. Po rzucie — Akcja
+  w swojej turze, premia od następnego rzutu Inicjatywy (w VTT Inicjatywę rzuca się raz na walkę,
+  więc w praktyce w następnej walce w ciągu minuty). Poza walką zawsze bez Akcji.
+- **Godzina przerwy liczy się zegarem świata od włączenia** — gotowy w minucie włączenia + 1 + 60.
+  Zegar świata w walce stoi, więc premię gasi termin rundowy (20 rund), a przerwa trzyma do
+  kliknięcia MG w zegar; MG może zdjąć stan ręką („Zdejmij” na karcie).
+- **„Naraz jeden rodzaj dopalacza” odmawia montażu innego rodzaju** (G5) — Kerenzikov obok
+  Sandevistana i odwrotnie (`SPEEDWARE_TAKEN`, MG przechodzi jak przez każdą odmowę s. 111); drugi
+  Kerenzikov nie jest odmową (ten sam rodzaj), choć nic nie dodaje.
+- **Dopalacz skoku: Skok za 4 m zamiast 8 m** (G6) — „usuwa kary do ruchu przy skakaniu”, a domowe
+  8 m Skoku (19.10) to właśnie kara; zostają zwykłe metry dwóch kratek.
+
 ## Broń wbudowana, tarcza z ręki i Cyberdek (etap 79e2, 05.12.2026, decyzje MG)
 
 - **Broń do Wysuwanej broni białej / dystansowej jest obowiązkowa przy montażu** (MG 05.12) —
@@ -1582,9 +1602,9 @@ to jest ten akapit do przeczytania na nowo.
 ## Chrom zmieniający liczby (etap 59a, 24.10.2026)
 
 - **Wymagania z opisu wszczepu to notka, nie odmowa (decyzja MG).** „Wymaga BC 6 i przeszczepu
-  splotu” (ramownica ∑), „dwóch przeszczepów” (ß), „złącza interfejsu” (egzoszkielet), „dwojga
-  cyberoczu i sparowania” (Poprawa obrazu) — karta pisze „Wymaga: …” na bursztynowo, a liczba
-  i tak rośnie. Montaż przechodzi przez MG albo Medyka, więc decyduje stół.
+  splotu” (ramownica ∑), „dwóch przeszczepów” (ß), „złącza interfejsu” (egzoszkielet) — karta pisze
+  „Wymaga: …” na bursztynowo, a liczba i tak rośnie. Montaż przechodzi przez MG albo Medyka, więc
+  decyduje stół. **Para oczu i nóg od 05.12 nie jest już notką** — etap 79f niżej.
 - **Premie zależne od zmysłu: obraz zawsze, słuch i śpiew — MG (decyzja MG).** Serwer nie wie,
   czy Test Percepcji idzie wzrokiem. Poprawa obrazu daje +2 do Percepcji, Czytania z ruchu warg
   i Ukrycia/Znalezienia zawsze; Ulepszony słuch (+2 do Percepcji słuchem) i AudioVox przy śpiewie

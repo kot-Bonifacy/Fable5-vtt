@@ -41,6 +41,8 @@ const CHROME = {
   notes: '',
   compendiumId: 'cyberware.widzenie-w-ciemnosci-podczerwieni-uv',
 };
+/** Etap 79f (G7): skutek tylko w parze oczu — druga sztuka w drugim oku. */
+const CHROME_TWIN = { ...CHROME, id: 'cw-eyes-2', bodySlot: 'eyeRight' };
 
 const config: ServerConfig = {
   port: 0,
@@ -223,7 +225,7 @@ describe('noktowizja na mapie (etap 75a)', () => {
     data(
       await emitAck(gm, 'character:update', {
         characterId,
-        patch: { data: { cyberware: [CHROME] } },
+        patch: { data: { cyberware: [CHROME, CHROME_TWIN] } },
       }),
       'character:update',
     );

@@ -21,7 +21,7 @@ w plikach obok — czytaj je **na żądanie, nigdy rutynowo**:
 
 | stan         | etapy                                                                                          |
 | ------------ | ---------------------------------------------------------------------------------------------- |
-| ⬜ otwarty   | **79** Weryfikacja chromu: ocena 96 wszczepów, bramka MG, doróbki, E2E zakupów i montaży (🟨 projekt 04.12, `etap-79-chrom-weryfikacja.md`; **79a ✅ 04.12** audyt — `chrom-macierz.md`; **79b ✅ 04.12** punkt `chrom-start` i pętla `t79-katalog`; **79c1 ✅ 04.12** rozegranie, K16/K18/K19, lista bramki; **bramka MG ✅ 04.12**; **79c2 ✅ 04.12** K01–K04, K06, K09, K13, K15, K20; **79d1 ✅ 04.12** B3, B4, B5, B7, G8, G17; **79d2 ✅ 05.12** B6, B8, U1–U3, K07 (migracja `20261205100000_character_held_owner`); **79e1 ✅ 05.12** cyberbroń G3, G3b, K12; **79e2 ✅ 05.12** broń wbudowana, tarcza, Cyberdek, K12b; następne **79f** — Sandevistan, ruch, pary); **72** Przebudowa pościgu: prędkość, pasy ruchu i kokpit kierowcy (🟨 projekt 15.11, `etap-72-poscig-kokpit.md`; **72a ✅ 19.11** rdzeń w `shared`, **72b1 ✅ 19.11** serwer nowej jazdy z migracją `20261119200000_chase_speed_lanes`, **72b2 ✅ 20.11** grupa „Pojazd” w belce i bieżnia, **72c ✅ 20.11** Wyścig, **72d1 ✅ 20.11** belka w pełnym kształcie z migracją `20261120200000_chase_swerve_round`, **72d2 ✅ 20.11** mapa kokpitu, **72e ✅ 20.11** autopilot aut NPC-ów z migracją `20261120230000_chase_intent_gap`, **72f1 ✅ 20.11** kreator: pasy, prędkość startowa, goni / ucieka, zamiar, wzorzec i paczki, **72f2 ✅ 21.11** okno „Pościg” z migracją `20261121100000_chase_start_speed`, **72f3 ✅ 21.11** plan rund (bez migracji), **72g1 ✅ 21.11** nowa scena przykładowa pościgu „Reklamacja” (`etap-72g-reklamacja.md`) rozegrana w przeglądarce, **72g2 ✅ 21.11** stały E2E `t72g-reklamacja`, sprzątanie starego kodu jazdy, decyzje MG z rozegrania — **wszystkie podetapy zrobione, wdrożone 21.11, czeka na stół MG**); **73** Parafraza zdań podręcznika w reszcie kodu (⬜ decyzja MG 18.11, ~535 ciągów, plik etapu do napisania); **70** Przebudowa netrunningu: okno jednego piętra i przejęte urządzenia na mapie (🟨 zrobione 12–14.11, `etap-70-siec-przebudowa.md`: **70a** okno jednego piętra, **70b** przejęta wieżyczka i kamera, **70c** dron, oczy, pasek, **70d** obszar straży, Sieć ze sceny wg rodzaju, okienko strefy, **70e** automat LOD-u i Demona z hamulcem, **70f ✅ 14.11** wzorce 66b/66e pod nowe reguły i rozegranie; czeka na wdrożenie (70d z migracją `20261113180000_net_scene_installations`) i stół MG); **69** Lewa belka bez ramek (🟨 zrobione 11.11, czeka na wdrożenie i oględziny MG przy stole); **68** Warsztat: ulepszenia auta za ed i naprawa (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **67** Zakup pojazdu (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **66h** Scena przykładowa „Klinika weterynaryjna” i plan testów leczenia (🟨 **66h1 ✅ 28.11** scena + plan, **66h2 ✅ 28.11** płatne leczenie u NPC-a, `etap-66h-klinika-weterynaryjna.md`; 66h3 stałe E2E otwarte); **66g** Scena przykładowa „Sklep Piotrówny” (🟨 zrobione 25.11, `etap-66g-sklep-piotrowny.md`, czeka na wdrożenie i stół MG); **66f** Scena przykładowa „Hacienda Malcolma” (🟨 zrobione 24.11, `etap-66f-hacienda-malcolma.md`, czeka na wdrożenie i stół MG); **66e** Scena przykładowa „Po zamknięciu” (🟨 zrobione 07.11, obejrzane w Firefoksie; rozegrana w przeglądarce do końca 07.11 — znaleziska w `zaleglosci.md` (27; pkt 18 i 19 nie, decyzja MG; 13 naprawionych 07.11); czeka na naprawę reszty, stół MG i wdrożenie); **66** Sceny przykładowe (🟨 zrobione 31.10, czeka na oględziny MG przy stole i wdrożenie; **66b** „Fabryka dronów” 🟨 zrobione 31.10, tak samo (netrunner obejrzany w przeglądarce 07.11, poprawki czekają na wdrożenie)); **65** Scena pościgu i walka pojazdów (🟨 65a–65e ✅ 30–31.10, czeka na oględziny MG przy stole); **62** Sieć ze sceny (🟨 zrobione, czeka na oględziny MG na VPS po wdrożeniu); **61** Skradanie się (🟨 zrobione, czeka na słowo MG o rozstrzygnięciach); **28** Wdrożenie na VPS (🟨 działa na `https://vtt.tatanga.eu` z botami od 18.10; zostały off-site, utwardzenie, monitoring); **43b**, **43c** (UI walki); **60** Czytelny czat (zlecenie MG z 24.10; 🟨 60a–60c ✅, czeka na oględziny MG z pierwszego kryterium); T10; refaktoryzacja odłożona (MG 18.10) |
+| ⬜ otwarty   | **79** Weryfikacja chromu: ocena 96 wszczepów, bramka MG, doróbki, E2E zakupów i montaży (🟨 projekt 04.12, `etap-79-chrom-weryfikacja.md`; **79a ✅ 04.12** audyt — `chrom-macierz.md`; **79b ✅ 04.12** punkt `chrom-start` i pętla `t79-katalog`; **79c1 ✅ 04.12** rozegranie, K16/K18/K19, lista bramki; **bramka MG ✅ 04.12**; **79c2 ✅ 04.12** K01–K04, K06, K09, K13, K15, K20; **79d1 ✅ 04.12** B3, B4, B5, B7, G8, G17; **79d2 ✅ 05.12** B6, B8, U1–U3, K07 (migracja `20261205100000_character_held_owner`); **79e1 ✅ 05.12** cyberbroń G3, G3b, K12; **79e2 ✅ 05.12** broń wbudowana, tarcza, Cyberdek, K12b; **79f ✅ 05.12** Sandevistan, Rolki, Dopalacz skoku, pary, K05/K08/K10; następne **79g** — pancerz z chromu i EMP); **72** Przebudowa pościgu: prędkość, pasy ruchu i kokpit kierowcy (🟨 projekt 15.11, `etap-72-poscig-kokpit.md`; **72a ✅ 19.11** rdzeń w `shared`, **72b1 ✅ 19.11** serwer nowej jazdy z migracją `20261119200000_chase_speed_lanes`, **72b2 ✅ 20.11** grupa „Pojazd” w belce i bieżnia, **72c ✅ 20.11** Wyścig, **72d1 ✅ 20.11** belka w pełnym kształcie z migracją `20261120200000_chase_swerve_round`, **72d2 ✅ 20.11** mapa kokpitu, **72e ✅ 20.11** autopilot aut NPC-ów z migracją `20261120230000_chase_intent_gap`, **72f1 ✅ 20.11** kreator: pasy, prędkość startowa, goni / ucieka, zamiar, wzorzec i paczki, **72f2 ✅ 21.11** okno „Pościg” z migracją `20261121100000_chase_start_speed`, **72f3 ✅ 21.11** plan rund (bez migracji), **72g1 ✅ 21.11** nowa scena przykładowa pościgu „Reklamacja” (`etap-72g-reklamacja.md`) rozegrana w przeglądarce, **72g2 ✅ 21.11** stały E2E `t72g-reklamacja`, sprzątanie starego kodu jazdy, decyzje MG z rozegrania — **wszystkie podetapy zrobione, wdrożone 21.11, czeka na stół MG**); **73** Parafraza zdań podręcznika w reszcie kodu (⬜ decyzja MG 18.11, ~535 ciągów, plik etapu do napisania); **70** Przebudowa netrunningu: okno jednego piętra i przejęte urządzenia na mapie (🟨 zrobione 12–14.11, `etap-70-siec-przebudowa.md`: **70a** okno jednego piętra, **70b** przejęta wieżyczka i kamera, **70c** dron, oczy, pasek, **70d** obszar straży, Sieć ze sceny wg rodzaju, okienko strefy, **70e** automat LOD-u i Demona z hamulcem, **70f ✅ 14.11** wzorce 66b/66e pod nowe reguły i rozegranie; czeka na wdrożenie (70d z migracją `20261113180000_net_scene_installations`) i stół MG); **69** Lewa belka bez ramek (🟨 zrobione 11.11, czeka na wdrożenie i oględziny MG przy stole); **68** Warsztat: ulepszenia auta za ed i naprawa (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **67** Zakup pojazdu (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **66h** Scena przykładowa „Klinika weterynaryjna” i plan testów leczenia (🟨 **66h1 ✅ 28.11** scena + plan, **66h2 ✅ 28.11** płatne leczenie u NPC-a, `etap-66h-klinika-weterynaryjna.md`; 66h3 stałe E2E otwarte); **66g** Scena przykładowa „Sklep Piotrówny” (🟨 zrobione 25.11, `etap-66g-sklep-piotrowny.md`, czeka na wdrożenie i stół MG); **66f** Scena przykładowa „Hacienda Malcolma” (🟨 zrobione 24.11, `etap-66f-hacienda-malcolma.md`, czeka na wdrożenie i stół MG); **66e** Scena przykładowa „Po zamknięciu” (🟨 zrobione 07.11, obejrzane w Firefoksie; rozegrana w przeglądarce do końca 07.11 — znaleziska w `zaleglosci.md` (27; pkt 18 i 19 nie, decyzja MG; 13 naprawionych 07.11); czeka na naprawę reszty, stół MG i wdrożenie); **66** Sceny przykładowe (🟨 zrobione 31.10, czeka na oględziny MG przy stole i wdrożenie; **66b** „Fabryka dronów” 🟨 zrobione 31.10, tak samo (netrunner obejrzany w przeglądarce 07.11, poprawki czekają na wdrożenie)); **65** Scena pościgu i walka pojazdów (🟨 65a–65e ✅ 30–31.10, czeka na oględziny MG przy stole); **62** Sieć ze sceny (🟨 zrobione, czeka na oględziny MG na VPS po wdrożeniu); **61** Skradanie się (🟨 zrobione, czeka na słowo MG o rozstrzygnięciach); **28** Wdrożenie na VPS (🟨 działa na `https://vtt.tatanga.eu` z botami od 18.10; zostały off-site, utwardzenie, monitoring); **43b**, **43c** (UI walki); **60** Czytelny czat (zlecenie MG z 24.10; 🟨 60a–60c ✅, czeka na oględziny MG z pierwszego kryterium); T10; refaktoryzacja odłożona (MG 18.10) |
 | ✅ ukończone | 01–11, 13–20b, 23a–27f, 27h–27l, 29a–30d, 31–35, 37–42c, 43a, 44a–44d, 45, 46a1, 46a2, 46c1, 46c2, 46b1, 46b2, 47a, 47b, 48a, 48b, 48c, 49a, 49b, 50a, 50b, 50c, 51, 52, 53, 54, 55, 56, 57 (57a–57c), 58 (58a–58d), 59 (59a–59c), 63 (63a–63b; 63c wycofane 29.10), 64 (64a–64c), 71 (71a–71h2), 74 (74a–74b), 75 (75a–75d), 76 (76a–76d), 77 (77a–77d), 78 (78a–78b) (ostatni zamknięty: 78, 2026-12-04, niewdrożony) |
 | ⛔ wycofane  | 12, 21, 22 (głos), 27g (wydajność), 36 (makra), 66c i 66d (wzorce pościgu skasowane 21.11, MG — zastąpiła je „Reklamacja” z 72g1); 27, 29, 30, 38 rozdzielone na etapy literowane |
 
@@ -29,11 +29,10 @@ Pełna tabela z nazwami i datami: `archiwum/tabela-etapow.md`.
 
 ## Od czego zacząć
 
-**Weryfikacja chromu (etap 79, zlecenie MG z 04.12) — 🟨 79a–79e2 i bramka MG ✅, następne 79f.**
+**Weryfikacja chromu (etap 79, zlecenie MG z 04.12) — 🟨 79a–79f i bramka MG ✅, następne 79g.**
 Wzorem etapu 71. **Macierz `chrom-macierz.md`** (96 wierszy, reguły przekrojowe, lista bramki), wynik
-bramki w „Decyzje bramki” `etap-79-chrom-weryfikacja.md`. **Następne: 79f** — Sandevistan, ruch,
-pary (G5, G6, G7; K05, K08, K10), potem **79g** pancerz
-z chromu i EMP (K11, K17), **79h** tanie mechanizmy (K14), **79z**. Działa już (niewdrożone):
+bramki w „Decyzje bramki” `etap-79-chrom-weryfikacja.md`. **Następne: 79g** — pancerz
+z chromu i EMP (G1, G2; K11, K17, krok OB w K15), potem **79h** tanie mechanizmy (K14), **79z**. Działa już (niewdrożone):
 z 79d1 (bez migracji) opcja „jedyna w ręce / nodze biologicznej” (`bioLimb`), System nasłuchowy
 +5 cyberaudio, pamięć czipów (`knownChips`), karta UC statysty tylko dla MG, Rana Krytyczna
 zamyka pudełko, czip w walce za Akcję; z 79d2 (**migracja**
@@ -45,9 +44,13 @@ limitem rąk, „druga ręka wolna”, Ulepszanie Technika) — umowa na górze 
 **broń wbudowana w rękę** (broń z Wyposażenia przechodzi w wiersz `chrome:` przy montażu, wraca po
 wyjęciu; wybór obowiązkowy w oknie Medyka i u MG w Kompendium — `BuiltInPicker`), Wysuwany granatnik,
 **tarcza z ręki** (wiersz pancerza `chrome:`, „Rozłóż / Złóż”, `armor:shield-swap`) i **Cyberdek**
-(`cyberdeck.builtIn`, +1 gniazdo, wyjęcie niszczy dek) — umowy na górze `atak` i `postac`. **Przy wdrożeniu skopiuj na VPS `data/private/cpred/compendium/cyberware.json`**
+(`cyberdeck.builtIn`, +1 gniazdo, wyjęcie niszczy dek) — umowy na górze `atak` i `postac`; z 79f (bez
+migracji) **opcje „w parze” od drugiej sztuki** (`pair`), **Sandevistan** (kafel w Akcjach i guzik na
+karcie, `character:sandevistan`, stan `sandevistan` na karcie, godzina przerwy na zegarze świata),
+**jeden dopalacz** (`SPEEDWARE_TAKEN`), Rolki +6 m przy Biegu (`runBonusM`), Skok za 4 m z Dopalaczem
+skoku — umowy na górze `postac` i `tura`. **Przy wdrożeniu skopiuj na VPS `data/private/cpred/compendium/cyberware.json`**
 (nowe pola z `parse-manual.py`). E2E: punkt `chrom-start`, pętla `t79-katalog`, konfiguracje
-`54-cyborgizacje/t79-k*` (od 79d2 także `t79-k07-czipy`, od 79e1 `t79-k12-cyberbron`, od 79e2 `t79-k12b-wbudowane`); T79 w `testy.md`. Otwarty `test.fail`: #89 (79g).
+`54-cyborgizacje/t79-k*` (od 79d2 także `t79-k07-czipy`, od 79e1 `t79-k12-cyberbron`, od 79e2 `t79-k12b-wbudowane`, od 79f `t79-k05-k10-pary` i `t79-k08-dopalacze`); T79 w `testy.md`. Otwarty `test.fail`: #89 (79g).
 
 **Chrom: dopasowanie przed zakupem (etap 78, zlecenie MG z 04.12) — ✅ 04.12 (78a–78b),
 niewdrożone, bez migracji.** Karta wpisu chromu w Kompendium ma nad rzędem zakupu linię „✓/⚠
@@ -192,8 +195,8 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (05.12, 79e2: `shared` 3608, serwer 2020,
-  klient 561; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
+- Liczby testów — w notatce ostatniej sesji niżej (05.12, 79f: `shared` 3626, serwer 2026,
+  klient 562; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
 
@@ -218,11 +221,11 @@ a nie do tego pliku.
 | `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety, tablica nowego MG (`introSeenAt`), zgłoszenia (`Report`, zrzut poza `/uploads/`) | 29   | 21      |
 | `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link”, tablica „Jak działa VTT” i okno „Zgłoś”, kolejka „kto na wierzchu” (`windowStackStore`), sprawa panelu decyzji z karty postaci (`characterId`), odsyłacz do Kompendium (`reveal`) | 51   | 17      |
 | `kosci`     | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG, wezwanie Wyścigu | 27   | 2       |
-| `tura`      | budżet Akcji i metrów, kolejka, trasa, ruch przez ściany, skok, walka z zauważenia, inicjatywa rzucona we własnej turze, pytanie MG o przekroczenie, Percepcja w drodze (z linią wzroku), ukryte figury, skradanie, kropki ataków, kierowca bez Biegu, Test jazdy w Akcji Ruchu, darmowa ręka MG, napis wiersza Akcji, taran raz na turę, spóźniona inicjatywa rundy 1, krok planera w jednym oku, „Następna tura” z widzianą turą, kierowca: Akcja Ruchu w `vehicle:drive` i hak końca tury, runda bez tury (Wyścig), kierowca bez metrów, pasek „Poza zasadami” (budżet, poza turą, wysiadka z jadącego auta) | 48   | 9       |
+| `tura`      | budżet Akcji i metrów, kolejka, trasa, ruch przez ściany, skok, walka z zauważenia, inicjatywa rzucona we własnej turze, pytanie MG o przekroczenie, Percepcja w drodze (z linią wzroku), ukryte figury, skradanie, kropki ataków, kierowca bez Biegu, Test jazdy w Akcji Ruchu, darmowa ręka MG, napis wiersza Akcji, taran raz na turę, spóźniona inicjatywa rundy 1, krok planera w jednym oku, „Następna tura” z widzianą turą, kierowca: Akcja Ruchu w `vehicle:drive` i hak końca tury, runda bez tury (Wyścig), kierowca bez metrów, pasek „Poza zasadami” (budżet, poza turą, wysiadka z jadącego auta), metry Biegu z Rolek i koszt Skoku z chromu (`runBonusM`, `cpredChromeJumpCost`) | 49   | 9       |
 | `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy, strzał w koło i sufit prędkości (`cpredVehicleTopSpeed`), szyby motocykla tylko w koszu, stożek śrutu per cel (`judgeCone`), atak w auto bez Celowania (`vehiclePlainShot`), dodatki wbudowane (`builtInAttachmentIds`), ciemność przy celu i noktowizja (`cpredDarknessModifiers`), strzał podgrzewa strzelca (`cpredShotHeatsShooter`), włącznik noktowizora broni (`nightSightOn`, `weapon:night-sight`), cyberbroń jako wiersz broni (`cyberweapons.ts`, `chrome:`, wolna dłoń), broń wbudowana i tarcza z ręki (`cpredMountChromeCarrier`, `chromeshield.ts`) | 67   | 9       |
 | `statysta`  | figura z kartą, `statBlock`, Wartość bojowa, `token:stat` (tylko zmienione grupy), wzorce, pełna karta bez sześciu pól, rany każdej karty na żetonie | 20   | 3       |
 | `karta`     | strony i zakładki, panele, `sheet.css`, walidacja list, usuwanie przedmiotu, „Używane” i „Plecak”, czekanie na autozapis (`characterSaved`), strona „Cyborgizacje” bez tabeli i „+” do Kompendium | 14   | 13      |
-| `postac`    | kreator, PD i awanse, koszyk i cofanie awansów, Role i Zdolności, cyborgizacje, chrom zmieniający liczby, ekonomia, Test montażu gracza, pojazdy i Tabor, Tabor jako stan auta (`fleet.ts`), naprawa i montaż Technikiem (`repair-work.ts`), skutki Ulepszania na wierszu (`itemupgrade.ts`), Praca Twórcy (`fabrication.ts`), kriopompa (`cryo.ts`), Lojalność na zamknięciu sesji (`teamloyalty.ts`), zasoby narracyjne Ról (`role-records.ts`: fani, Pogłoski, publikacje, wezwania), pakiet Krawędziarza (`edgerunnerKits`, `kitPicks`), wybór Farmaceutyków (`pharmaPicks`), zamiana Roli MG (`gmSwap`), testy Ról w `52-role`, okna sylwetki, `limb`, czipy i montaż w miejsce (`cyberwareBodyWindows`, etap 76a), chrom tylko u Medyka przy figurze (`chromeclinic.ts`, `chrome:*`, etap 77a), okno „🦾 Cyborgizacje…” (`ChromeClinicWindow.tsx`, `surgeonNear`, etap 77c), Medyk-NPC z półką chromu we wzorcu i E2E `t77` (etap 77d), czy chrom pasuje przed zakupem (`chromefit.ts`, etap 78a), werdykt i „Kup mimo to” w Kompendium (`ChromeFit.tsx`, `useBuyTarget`, etap 78b), ręka biologiczna, System nasłuchowy, pamięć czipów i rana w pudełku (`bioLimb`, `extraSlots`, `knownChips`, `CYBERWARE_INJURY_BOXES`, etap 79d1), „Przejmij / Oddaj” i Umiejętność czipu przed zapłatą (`heldOwnerId`, `character:gm-hold`, `requireChipSkill`, etap 79d2), broń i dek do wbudowania w oknie Medyka, Cyberdek w ręce (`builtIn`, etap 79e2) | 78   | 3       |
+| `postac`    | kreator, PD i awanse, koszyk i cofanie awansów, Role i Zdolności, cyborgizacje, chrom zmieniający liczby, ekonomia, Test montażu gracza, pojazdy i Tabor, Tabor jako stan auta (`fleet.ts`), naprawa i montaż Technikiem (`repair-work.ts`), skutki Ulepszania na wierszu (`itemupgrade.ts`), Praca Twórcy (`fabrication.ts`), kriopompa (`cryo.ts`), Lojalność na zamknięciu sesji (`teamloyalty.ts`), zasoby narracyjne Ról (`role-records.ts`: fani, Pogłoski, publikacje, wezwania), pakiet Krawędziarza (`edgerunnerKits`, `kitPicks`), wybór Farmaceutyków (`pharmaPicks`), zamiana Roli MG (`gmSwap`), testy Ról w `52-role`, okna sylwetki, `limb`, czipy i montaż w miejsce (`cyberwareBodyWindows`, etap 76a), chrom tylko u Medyka przy figurze (`chromeclinic.ts`, `chrome:*`, etap 77a), okno „🦾 Cyborgizacje…” (`ChromeClinicWindow.tsx`, `surgeonNear`, etap 77c), Medyk-NPC z półką chromu we wzorcu i E2E `t77` (etap 77d), czy chrom pasuje przed zakupem (`chromefit.ts`, etap 78a), werdykt i „Kup mimo to” w Kompendium (`ChromeFit.tsx`, `useBuyTarget`, etap 78b), ręka biologiczna, System nasłuchowy, pamięć czipów i rana w pudełku (`bioLimb`, `extraSlots`, `knownChips`, `CYBERWARE_INJURY_BOXES`, etap 79d1), „Przejmij / Oddaj” i Umiejętność czipu przed zapłatą (`heldOwnerId`, `character:gm-hold`, `requireChipSkill`, etap 79d2), broń i dek do wbudowania w oknie Medyka, Cyberdek w ręce (`builtIn`, etap 79e2), pary, dopalacz prędkości i Sandevistan (`pair`, `speedware`, `sandevistan.ts`, etap 79f) | 79   | 4       |
 | `ekwipunek` | płatne leczenie u lekarza-NPC-a (`clinic.ts`), wiersze wyposażenia, przekazanie, łup (także ciała graczy), handel, sklepy, asortyment handlarza z kompendium, zasięg, półka chromu Medyka (`cpredAssortmentCyberware`), amunicja bez dna, egzoszkielet, latarka z ekwipunku, narkotyki i fiolki, siatka okna „Wymiana”, zgoda z góry, odświeżanie po naklejkach, znaczek „w użyciu”, zakup auta z modelu, warsztat (ulepszenia i naprawa auta), auto bokiem i „w garażu”, grafika auta to model i skala miniatur, postać na karcie przekazania, zasięg ręki do figury spoza siatki, targ przy ladzie i raty Fixera (`haggling.ts`), obudowa maszyny (`casing.ts`), pancerz w walce za Akcję (`armorwear.ts`), filtry i sortowanie Kompendium i półki (`catalogsort.ts`), chrom z Kompendium do Wyposażenia (`cpredCatalogBoughtRow`) | 57   | 3       |
 | `czas`      | zegar świata, kalendarz, `statEffects`, leczenie po dobie, dawki i uzależnienia (`chems`), czas pracy z karty rzutu (`roll:clock`), Prowizorka w przemiataniach i czas zabiegu, tydzień w kriośnie, tydzień kalendarza (`gameWeekIndex`) | 23   | 2       |
 | `siec`      | Programy, LOD, demony, piętra architektury, dek jako towar, strefy bronione, kamery (także w ciemności), rozbrajanie, Sieć ze sceny, jedna próba i pamięć sukcesów, strzał z urządzenia, strefa tylko z marszu gracza, widok runu z rundą, strefa rozbrojona w Sieci, okno jednego piętra i ładunek bez szybu, pełny wiersz czatu zamiast skrótu, przejęta figura urządzenia (`operatorOf`, `netDeviceUse`), marsz drona, oczy urządzeń, figury wyciszone (`net-off`), pasek „Oczy i urządzenia”, Sieć ze sceny wg rodzaju, strefy i drzwi w „Instalacjach”, obszar straży od figury, okienko strefy, automat obrony Sieci i hamulec MG, „Włącz / Wyłącz w Sieci” MG i przeszukanie wyłączonego, Maskowanie piętro po piętrze, czerwone ślady bez Maskowania, Programy za wyjściem, rzut Sieci na kubek ze Szczęściem, „Zapomnij” sceny czyści Sieć, wykrycie w Sieci zakłada starcie | 33   | 12      |
@@ -236,6 +239,37 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 05.12 (czternasta) — etap 79f: Sandevistan, Rolki, Dopalacz skoku, pary (G5, G6, G7)
+
+**Zrobione (`shared`, serwer, klient, E2E; bez migracji).** Pytania na starcie: „Włącz”
+Sandevistana — **kafel w „Akcjach” belki + guzik na karcie**; po założeniu starcia, przed własnym
+rzutem Inicjatywy — **bez Akcji, +3 do tego rzutu**; wiersze „w parze” bez miejsca — **dwie sztuki
+= para**. Decyzje w pliku etapu („Decyzje MG z 05.12 (pytania na starcie 79f)”) i w
+`decyzje-i-uproszczenia.md`.
+
+- **G7:** `pair: 'eyes' | 'legs'` w `CPRED_CHROME_MODS` — Poprawa obrazu, Widzenie w ciemności,
+  Rolki, Dopalacz skoku działają od sztuki w drugim oku / nodze; notka „Wymaga: …” w panelu
+  szczegółów (znaczek „bez pary” był od 76a).
+- **G5:** `shared/sandevistan.ts` (stan `CpredCharacterData.sandevistan`, minuta działania, godzina
+  przerwy na zegarze świata, przemiatania obu zegarów), `whileOn` (+3 w `cpredSheetInitiative`),
+  zdarzenie `character:sandevistan` (Akcja `sandevistan` tylko po własnym rzucie Inicjatywy, MG
+  `reset`), kafel `cw-reflex` w Akcjach, `SandevistanControl` na karcie. Drugi dopalacz innego
+  rodzaju — `SPEEDWARE_TAKEN` (okno Medyka, serwer), werdykt 78 `speedwareTaken`.
+- **G6:** Rolki — `runBonusM` w przydziale ruchu, +6 m tylko po wzięciu Biegu; Dopalacz skoku —
+  Skok za 4 m (`cpredChromeJumpCost` w `token:jump`, na kaflu i w podpisie Skoku).
+- Pułapka `postac`: fikstury z jednym okiem noktowizji przepięte na parę (`nightsight`, `attacks`,
+  `chromestats`, `vision-senses`, `vision-thermal`, `t75`).
+- **E2E:** nowe `t79-k05-k10-pary` (5) i `t79-k08-dopalacze` (3), skutki partii SYN-B i NOG-A
+  w `t79-katalog`. Pełne `54-cyborgizacje` + `53-wzrok`: 247 zielonych i 2 czerwone w 15,8 min
+  — K03 (menu kontekstowe nie zdążyło; powtórka zielona) i K08 (gracz nie widzi Sandevistana
+  w Kompendium — ponad poziomem sklepu; krok zdjęty, werdykt sprawdza `shared`); potem kafel
+  klikany przed dojściem „Zdejmij” MG (`deferView` po kościach) — test czeka na stan kafla.
+  Powtórka K05/K10/K08 8/8. Oglądane w **Firefoksie** (gracz: karta z „bez pary” i notką, belka
+  z kaflem Sandevistana — zrzuty z E2E) i **Chromium** (MG, w E2E).
+- Testy: `shared` **3626** (`chrome-79f.test.ts`, 18), serwer **2026** (`cyberware.test.ts` ›
+  „etap 79f”, `jump.test.ts`), klient **562**.
+- **Następne: 79g** — pancerz z chromu i EMP (G1, G2; K11, K17, krok OB w K15).
 
 ### Sesja 05.12 (trzynasta) — etap 79e2: broń wbudowana, tarcza z ręki, Cyberdek (G3a, G4, REK-03)
 
@@ -263,29 +297,3 @@ smartguna**. Decyzje w pliku etapu („Decyzje MG z 05.12 (pytania na starcie 79
 - Testy: `shared` **3608** (`chrome-79e2.test.ts`, 22), serwer **2020** (`cyberware.test.ts` ›
   „etap 79e2”), klient **561**. Próbka `data/public` ma trzy nowe wymyślone wpisy chromu.
 - **Następne: 79f** — Sandevistan, ruch, pary (G5, G6, G7; K05, K08, K10).
-
-### Sesja 05.12 (dwunasta) — etap 79e1: cyberbroń jako stały wiersz broni (G3, G3b, K12)
-
-**Zrobione (`shared`, serwer, klient, E2E; bez migracji).** Pytania na starcie: 79e **dzielony na
-79e1 / 79e2**; cyberbroń w ręce działa przy **„drugiej ręce wolnej”** (blokuje broń dwuręczna albo
-tarcza z bronią); granatnik i Pistolet strzałkowy **wbudowane, z przeładowaniem**; **Ulepszanie
-cyberbroni w 79e**. Decyzje w pliku etapu („79e — podział i decyzje MG z 05.12”).
-
-- `shared/cyberweapons.ts`: dziewięć wszczepów-broni (8 cyberbroni z FAQ + Pistolet strzałkowy) to
-  zapisany wiersz broni `chrome:<id wszczepu>` (`chromeWeapon`) z normalizacji karty — magazynek,
-  stempel Ulepszania i uwagi zostają, liczby z tabeli. Poza limitem rąk, `cpredChromeWeaponReady`
-  / `cpredHandsBusy` (`CpredOutsideHands.handsOf`), odmowa `CHROME_HANDS_BUSY`, kafel
-  `notDrawn: 'handsBusy'`; `cpredRowWeapon` (jednoręczna, ukryta, bez gniazd, Wampirki doskonałe)
-  w planerze, karcie, celowniku i Ulepszaniu (pasmo ceny wszczepu). Nie jest przedmiotem (wymiana,
-  łup, półka), łata gracza bez niej → `ITEM_LOCKED`.
-- Karta: wiersze w „Używane → Ręce” z miejscem („w ręce”, „w ustach”, „w oku”), „ręce zajęte”.
-- Macierz: REK-06/08/09/10/12, NOG-07, WEW-02, OPT-06 → ✅, WEW-13 → 🟡 (fiolka — G13);
-  umowa na górze `atak`, pułapka `atak` (ręce tylko przez `weapon:draw`), zasady domowe
-  w `decyzje-i-uproszczenia.md`.
-- **E2E:** nowe `t79-k12-cyberbron` (6), pętla katalogu sprawdza wiersz broni po każdym montażu.
-  Pełne `54-cyborgizacje` **227 zielonych w 9,5 min**. Oglądane w **Firefoksie** (gracz: karta
-  z trzema wierszami cyberbroni — zrzut z E2E) i **Chromium** (MG: Ulepszanie z karty, w E2E).
-- Testy: `shared` **3586** (`cyberweapons.test.ts`, 18), serwer **2013** (`cyberware.test.ts` ›
-  „etap 79e1”), klient **561**. W pełnym przebiegu serwera raz czerwony `repair-work.test.ts`
-  (montaż Technikiem, `success: false`) — sam plik 2× zielony, migotanie pod obciążeniem.
-- **Następne: 79e2** — G3a, G4, REK-03 + reszta K12 (lista w pliku etapu).

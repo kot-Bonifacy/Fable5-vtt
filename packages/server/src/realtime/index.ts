@@ -118,6 +118,7 @@ import {
   characterUseDoseEvent,
 } from './recovery.js';
 import { characterCryoEvent } from './cryo.js';
+import { characterSandevistanEvent } from './sandevistan.js';
 import {
   checkCallEvent,
   checkCancelEvent,
@@ -548,6 +549,7 @@ export const EVENTS: RealtimeEvent<never, unknown>[] = [
   characterPharmaPickEvent,
   characterUseDoseEvent,
   characterCryoEvent,
+  characterSandevistanEvent,
   checkCallEvent,
   checkCancelEvent,
   checkRequestEvent,

@@ -1,3 +1,4 @@
+import { cpredChromeSpeedwareClash } from './chromestats.js';
 import { humanityMax } from './derived.js';
 import { CPRED_PRICE_SCALE_DURABLE } from './pricing.js';
 import type { CpredStats } from './stats.js';
@@ -1186,6 +1187,7 @@ export const CYBERWARE_INSTALL_REFUSALS = [
   'NO_CHIP_SOCKET',
   'BIO_LIMB_FULL',
   'CRITICAL_INJURY',
+  'SPEEDWARE_TAKEN',
 ] as const;
 export type CyberwareInstallRefusal = (typeof CYBERWARE_INSTALL_REFUSALS)[number];
 
@@ -1206,6 +1208,8 @@ export const CYBERWARE_INSTALL_REFUSAL_MESSAGES: Record<CyberwareInstallRefusal,
   BIO_LIMB_FULL: 'Ręka albo noga biologiczna mieści tylko jedną cyborgizację (s. 364).',
   CRITICAL_INJURY:
     'W tym miejscu jest Rana Krytyczna — najpierw trzeba ją wyleczyć, potem wszczepiać (s. 110, 222).',
+  SPEEDWARE_TAKEN:
+    'W ciele jest już dopalacz prędkości innego rodzaju — naraz można mieć tylko jeden (s. 359).',
 };
 
 /**
@@ -1290,8 +1294,9 @@ export function cyberwareInstallRefusalMessage(
  * zamiast pilnować zasady.
  */
 export function cyberwareInstallRefusal(
-  rows: readonly CyberwareInstallation[],
-  entry: CyberwareSlotFields,
+  // Etap 79f (G5): nazwa i wpis wiersza — po nich odmowa drugiego dopalacza.
+  rows: readonly (CyberwareInstallation & { name?: string; compendiumId?: string })[],
+  entry: CyberwareSlotFields & { name?: string; id?: string },
   bodySlot?: CyberwareBodySlot,
   /** Etap 79d1 (G8): Rany Krytyczne pacjenta — zamykają swoje pudełka. */
   injuries: readonly { id: string }[] = [],
@@ -1299,6 +1304,8 @@ export function cyberwareInstallRefusal(
   const type = cyberwareSlotFamily(entry);
   if (!type) return null;
   if (bodySlot && cyberwareInjuryBlocks(injuries, bodySlot)) return 'CRITICAL_INJURY';
+  // Etap 79f (G5, PRZ-05): drugi rodzaj dopalacza prędkości — po nazwie i wpisie.
+  if (cpredChromeSpeedwareClash(rows, entry)) return 'SPEEDWARE_TAKEN';
   const family = rows.filter((row) => cyberwareSlotFamily(row) === type);
   if (CYBERWARE_POOL_TYPES.includes(type)) {
     return family.length >= CYBERWARE_POOL_LIMIT ? 'POOL_FULL' : null;

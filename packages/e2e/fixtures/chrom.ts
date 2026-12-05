@@ -154,7 +154,7 @@ const pair = (
 ): ChromeStep[] => [s(nr, slug, right, mod), s(nr, slug, left, mod)];
 
 const eyes = (nr: string, slug: string, mod?: string) => pair(nr, slug, 'eyeRight', 'eyeLeft', mod);
-const legs = (nr: string, slug: string) => pair(nr, slug, 'legRight', 'legLeft');
+const legs = (nr: string, slug: string, mod?: string) => pair(nr, slug, 'legRight', 'legLeft', mod);
 const arms = () => pair('REK-01', 'cyberreka', 'armRight', 'armLeft');
 const neural = (count: number) => [
   s('SYN-01', 'sprzeg-neuralny', 'neural'),
@@ -234,7 +234,7 @@ export const CHROME_BATCHES: readonly ChromeBatch[] = [
     player: 'Edek',
     steps: [
       ...neural(3),
-      s('SYN-11', 'sandevistan', 'neural'),
+      s('SYN-11', 'sandevistan', 'neural', 'sandevistan'),
       s('REK-14', 'uchwyt-podskorny', 'neural'),
       s('SYN-04', 'czip-pamieci', 'neural'),
       s('SYN-05', 'dopalacz-dotyku', 'neural'),
@@ -339,8 +339,8 @@ export const CHROME_BATCHES: readonly ChromeBatch[] = [
     player: 'Mietek',
     steps: [
       ...legs('NOG-01', 'cybernoga'),
-      ...legs('NOG-04', 'dopalacz-skoku'),
-      ...legs('NOG-05', 'rolki'),
+      ...legs('NOG-04', 'dopalacz-skoku', 'jump-booster'),
+      ...legs('NOG-05', 'rolki', 'skates'),
       s('REK-01', 'cyberreka', 'armRight'),
       s('REK-05', 'dlon-z-narzedziami', 'armRight'),
       s('REK-15', 'uniwersalne-mocowanie', 'armRight'),

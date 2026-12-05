@@ -70,6 +70,7 @@ export * from './vehiclework.js';
 export * from './itemupgrade.js';
 export * from './fabrication.js';
 export * from './cryo.js';
+export * from './sandevistan.js';
 export * from './haggling.js';
 export * from './catalogsort.js';
 export * from './teamloyalty.js';

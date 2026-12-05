@@ -21,6 +21,7 @@
  * rozstrzyga Medyk. Werdykt jest podpowiedzią dla UI.
  */
 
+import { cpredChromeSpeedwareClash } from './chromestats.js';
 import type { CompendiumEntry, CyberwareEntry } from './compendium.js';
 import {
   CYBERWARE_FOUNDATION_TYPES,
@@ -51,6 +52,7 @@ export const CPRED_CHROME_FIT_VERDICTS = [
   'noChipSocket',
   'placeTaken',
   'needsPair',
+  'speedwareTaken',
 ] as const;
 export type CpredChromeFitVerdict = (typeof CPRED_CHROME_FIT_VERDICTS)[number];
 
@@ -80,7 +82,7 @@ export interface CpredChromeFit {
  * lista Kompendium pyta o każdy wpis chromu z osobna.
  */
 export interface CpredChromeFitBody {
-  installed: readonly CyberwareInstallation[];
+  installed: readonly (CyberwareInstallation & { name?: string; compendiumId?: string })[];
   /** `installed` plus podstawy i Gniazda czipów z Wyposażenia, każde w swoim pudełku. */
   withGear: readonly (CyberwareInstallation & { gearName?: string })[];
   /** Podstawy i Gniazda czipów z katalogu — do odsyłaczy. */
@@ -148,7 +150,7 @@ function placeInto(
  * z plecaka nie ma pudełka i się nie liczy.
  */
 export function cpredChromeFitBody(
-  installed: readonly CyberwareInstallation[],
+  installed: readonly (CyberwareInstallation & { name?: string; compendiumId?: string })[],
   gear: readonly CpredChromeFitGearRow[],
   catalog: readonly CompendiumEntry[],
 ): CpredChromeFitBody {
@@ -206,6 +208,8 @@ const REFUSAL_VERDICTS: Record<CyberwareInstallRefusal, CpredChromeFitVerdict> =
   BIO_LIMB_FULL: 'noSlots',
   // Werdykt przed zakupem nie patrzy na rany (mijają) — gałąź dla kompletu typu.
   CRITICAL_INJURY: 'placeTaken',
+  // Etap 79f (G5): drugi rodzaj dopalacza prędkości.
+  SPEEDWARE_TAKEN: 'speedwareTaken',
 };
 
 /** Pudełka, w których podstawa tej rodziny pasuje do opcji (ręka do Pazurów). */
@@ -284,7 +288,8 @@ export function cpredChromeFit(
   entry: CompendiumEntry,
 ): CpredChromeFit | null {
   if (!isCyberwareEntry(entry)) return null;
-  const fields = slotFieldsOf(entry);
+  // Nazwa i wpis jadą z polami — odmowa dopalacza prędkości (79f) patrzy po nich.
+  const fields = { ...slotFieldsOf(entry), id: entry.id, name: entry.name };
   const family = cyberwareSlotFamily(fields);
   if (!family) return null;
   const pool = CYBERWARE_POOL_TYPES.includes(family);
@@ -403,7 +408,7 @@ function slotsPhrase(count: number): string {
 
 function refusalMessage(
   verdict: CpredChromeFitVerdict,
-  fields: CyberwareSlotFields,
+  fields: CyberwareSlotFields & { name?: string; id?: string },
   body: CpredChromeFitBody,
 ): string {
   const family = cyberwareSlotFamily(fields);
@@ -423,6 +428,10 @@ function refusalMessage(
       return `Brak wolnego Gniazda czipów — dokup ${CHIP_SOCKET_NAME}.`;
     case 'placeTaken':
       return 'Na ciele nie ma już wolnego miejsca na tę cyborgizację podstawową.';
+    case 'speedwareTaken': {
+      const other = cpredChromeSpeedwareClash(body.installed, fields);
+      return `W ciele jest już ${other?.label ?? 'inny dopalacz prędkości'} — naraz tylko jeden rodzaj dopalacza prędkości (s. 359).`;
+    }
     default:
       return '';
   }

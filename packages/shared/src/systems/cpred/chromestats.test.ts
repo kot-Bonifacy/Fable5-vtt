@@ -491,8 +491,12 @@ describe('chrom w oku przy ataku', () => {
 
 describe('Widzenie w ciemności/podczerwieni/UV (29.11.2026)', () => {
   it('rozpoznaje wiersz z kompendium i wpisany ręką, a opis mówi, co robi', () => {
+    // Od etapu 79f (G7) para: dwie sztuki bez miejsca też są parą (decyzja MG z 05.12).
     const row = (name: string, compendiumId?: string) => ({
-      cyberware: [{ name, ...(compendiumId ? { compendiumId } : {}) }],
+      cyberware: [
+        { name, ...(compendiumId ? { compendiumId } : {}) },
+        { name, ...(compendiumId ? { compendiumId } : {}) },
+      ],
     });
     expect(
       cpredChromeIgnoresObscurement(
@@ -504,14 +508,25 @@ describe('Widzenie w ciemności/podczerwieni/UV (29.11.2026)', () => {
     expect(cpredChromeIgnoresObscurement({})).toBe(false);
     const mod = cpredChromeModOf({ name: 'Widzenie w ciemności' }, 'cyberware');
     expect(mod && describeCpredChromeMod(mod)).toBe(
-      'bez kar za ciemność i dym w noktowizji i termowizji · noktowizja do 20 m albo termowizja na mapie (kafel „Wzrok”)',
+      'bez kar za ciemność i dym w noktowizji i termowizji · noktowizja do 20 m albo termowizja na mapie (kafel „Wzrok”) · w parze oczu',
     );
   });
 
   it('daje figurze noktowizję i termowizję na mapie (etap 75), a celownik — nie', () => {
     expect(
-      cpredChromeSenses({ cyberware: [{ name: 'Widzenie w ciemności/podczerwieni/UV' }] }),
+      cpredChromeSenses({
+        cyberware: [
+          { name: 'Widzenie w ciemności/podczerwieni/UV', bodySlot: 'eyeLeft' },
+          { name: 'Widzenie w ciemności/podczerwieni/UV', bodySlot: 'eyeRight' },
+        ],
+      }),
     ).toEqual({ night: true, thermal: true });
+    // Etap 79f (G7): jedno oko — nic.
+    expect(
+      cpredChromeSenses({
+        cyberware: [{ name: 'Widzenie w ciemności/podczerwieni/UV', bodySlot: 'eyeLeft' }],
+      }),
+    ).toEqual({ night: false, thermal: false });
     expect(cpredChromeSenses({ cyberware: [{ name: 'Teleskop' }] })).toEqual({
       night: false,
       thermal: false,

@@ -141,17 +141,27 @@ describe('chrom-macierz 79a: montaż (PRZ)', () => {
     expect(cyberwareInstallRefusal([], subdermalGrip)).toBe('MISSING_FOUNDATION');
   });
 
-  it('NOG-05 / PRZ-03 Rolki w jednej nodze: montaż przechodzi — pary nikt nie sprawdza', () => {
+  it('NOG-05 / PRZ-03 Rolki w jednej nodze: montaż przechodzi (79f, G7 wariant a — skutek od drugiej)', () => {
     const body = [fitted(cyberleg, 'legRight'), fitted(cyberleg, 'legLeft')];
     expect(cyberwareInstallRefusal(body, skates, 'legRight')).toBe(null);
   });
 
-  it('SYN-11 / PRZ-05 Kerenzikov i Sandevistan naraz: montaż przechodzi, Inicjatywa tylko z Kerenzikova', () => {
-    const body = [fitted(neuralLink, 'neural'), fitted(kerenzikov, 'neural')];
-    expect(cyberwareInstallRefusal(body, sandevistan, 'neural')).toBe(null);
+  it('SYN-11 / PRZ-05 Sandevistan obok Kerenzikova: odmowa SPEEDWARE_TAKEN (79f, G5)', () => {
+    const withNames = (entry: CyberwareEntry) => ({
+      ...fitted(entry, 'neural'),
+      name: entry.name,
+      compendiumId: entry.id,
+    });
+    const body = [withNames(neuralLink), withNames(kerenzikov)];
+    expect(cyberwareInstallRefusal(body, sandevistan, 'neural')).toBe('SPEEDWARE_TAKEN');
+    expect(cyberwareInstallRefusal(body, kerenzikov, 'neural')).toBe(null);
+    // Karta sprzed odmowy: Sandevistan wyłączony nic nie daje, włączony daje +3.
     const sheet = { cyberware: [row(neuralLink), row(kerenzikov), row(sandevistan)] };
     expect(cpredChromeInitiative(sheet)).toEqual({ label: 'Kerenzikov', value: 2 });
-    expect(cpredChromeModOf(row(sandevistan), 'cyberware')).toBe(null);
+    expect(cpredChromeInitiative({ ...sheet, sandevistan: { on: true } })).toEqual({
+      label: 'Sandevistan',
+      value: 3,
+    });
   });
 
   it('BOR-03 Stelaż multioptyki nie daje pudełek: trzecie cyberoko — PLACE_TAKEN', () => {
@@ -175,18 +185,22 @@ describe('chrom-macierz 79a: montaż (PRZ)', () => {
 });
 
 describe('chrom-macierz 79a: skutki liczone dziś', () => {
-  it('OPT-07 Poprawa obrazu w jednym oku daje +2 — wymaganie pary jest tylko notką (59a)', () => {
-    const sheet = { cyberware: [row(cybereye), row(imageEnhancement)] };
-    expect(cpredChromeSkillBonus(sheet, 'perception')).toEqual({
-      label: 'Poprawa obrazu',
-      value: 2,
-    });
+  it('OPT-07 Poprawa obrazu: jedno oko nic, para +2 (79f, G7)', () => {
+    const eye = (bodySlot: string) => ({ ...row(imageEnhancement), bodySlot });
+    const one = { cyberware: [row(cybereye), eye('eyeLeft')] };
+    expect(cpredChromeSkillBonus(one, 'perception')).toBe(null);
+    const two = { cyberware: [row(cybereye), eye('eyeLeft'), eye('eyeRight')] };
+    expect(cpredChromeSkillBonus(two, 'perception')).toEqual({ label: 'Poprawa obrazu', value: 2 });
   });
 
-  it('OPT-10 Widzenie w ciemności w jednym oku daje noktowizję i zeruje kary za ciemność', () => {
-    const sheet = { cyberware: [row(cybereye), row(lowLight)] };
-    expect(cpredChromeSenses(sheet)).toEqual({ night: true, thermal: true });
-    expect(cpredChromeIgnoresObscurement(sheet)).toBe(true);
+  it('OPT-10 Widzenie w ciemności: jedno oko nic, para noktowizja i zero kar (79f, G7)', () => {
+    const eye = (bodySlot: string) => ({ ...row(lowLight), bodySlot });
+    const one = { cyberware: [row(cybereye), eye('eyeRight')] };
+    expect(cpredChromeSenses(one)).toEqual({ night: false, thermal: false });
+    expect(cpredChromeIgnoresObscurement(one)).toBe(false);
+    const two = { cyberware: [row(cybereye), eye('eyeRight'), eye('eyeLeft')] };
+    expect(cpredChromeSenses(two)).toEqual({ night: true, thermal: true });
+    expect(cpredChromeIgnoresObscurement(two)).toBe(true);
   });
 
   it('AUD-03 Analizator stresu: +2 do Odczytywania emocji i Przesłuchiwania, wykrywacza kłamstw brak', () => {

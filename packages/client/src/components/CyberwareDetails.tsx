@@ -3,7 +3,10 @@ import {
   CYBERWARE_BODY_SLOT_LABELS,
   CYBERWARE_INSTALL_LABELS,
   CYBERWARE_TYPE_LABELS,
+  CPRED_SANDEVISTAN_BONUS,
+  CPRED_SANDEVISTAN_MOD,
   ROLE_GM,
+  cpredSandevistanStatus,
   bodySlotsForRow,
   cpredChromeModOf,
   cpredChromeRequirementNote,
@@ -20,7 +23,8 @@ import { useSurgeonNear } from '../chrome-reach.js';
 import { useCyberwareRowInfo } from './CyberwareBody.js';
 import { HudIcon } from './HudIcon.js';
 import { ItemUpgrade } from './ItemUpgrade.js';
-import { sendCyberwareAction } from '../socket.js';
+import { sendCyberwareAction, sendSandevistan } from '../socket.js';
+import { useGameTimeStore } from '../stores/gameTimeStore.js';
 import { useAuthStore } from '../stores/authStore.js';
 import { useCharacterStore } from '../stores/characterStore.js';
 import { useChromeClinicStore } from '../stores/chromeClinicStore.js';
@@ -291,6 +295,10 @@ function DetailsBody({
         </div>
       ) : null}
 
+      {mod?.id === CPRED_SANDEVISTAN_MOD ? (
+        <SandevistanControl characterId={characterId} data={data} isGm={isGm} />
+      ) : null}
+
       {/* Etap 71d1: „Dodatkowe gniazdo” wszczepu bazowego (s. 148). */}
       <div className="cw-details-upgrade">
         <ItemUpgrade<CpredCyberwareRow>
@@ -309,5 +317,57 @@ function DetailsBody({
         {description || 'Brak opisu w Kompendium.'}
       </p>
     </>
+  );
+}
+
+/**
+ * „Włącz” Sandevistana na karcie (etap 79f, G5; decyzja MG z 05.12: kafel
+ * w „Akcjach” belki i guzik na karcie). Czy to Akcja, liczy serwer; MG może
+ * też zdjąć stan („Zdejmij”), jak Stym.
+ */
+function SandevistanControl({
+  characterId,
+  data,
+  isGm,
+}: {
+  characterId: string;
+  data: CpredCharacterData;
+  isGm: boolean;
+}) {
+  const minutes = useGameTimeStore((s) => s.minutes);
+  const status = cpredSandevistanStatus(data, minutes);
+  if (status.kind === 'none') return null;
+  const text =
+    status.kind === 'on'
+      ? `Działa — +${CPRED_SANDEVISTAN_BONUS} do rzutów na Inicjatywę${
+          status.expiresAtRound !== undefined ? ` do rundy ${status.expiresAtRound}` : ''
+        }.`
+      : status.kind === 'cooldown'
+        ? `Odpoczywa — znów gotowy za ${Math.max(1, status.readyAtMinute - minutes)} min zegara świata.`
+        : 'Gotowy.';
+  return (
+    <div className="cw-details-effect cw-details-boost" data-testid="sandevistan-control">
+      <span className="cyberware-effect">{text}</span>
+      {status.kind === 'ready' ? (
+        <button
+          type="button"
+          className="small-button"
+          onClick={() => void sendSandevistan({ characterId })}
+          title={`Poza walką i przed własnym rzutem Inicjatywy bez Akcji — +${CPRED_SANDEVISTAN_BONUS} wejdzie do rzutu; po rzucie za Akcję w swojej turze`}
+        >
+          Włącz
+        </button>
+      ) : null}
+      {isGm && data.sandevistan !== null ? (
+        <button
+          type="button"
+          className="small-button"
+          onClick={() => void sendSandevistan({ characterId, action: 'reset' })}
+          title="Zdejmij stan Sandevistana z karty — gotowy od razu"
+        >
+          Zdejmij
+        </button>
+      ) : null}
+    </div>
   );
 }

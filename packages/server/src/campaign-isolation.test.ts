@@ -963,6 +963,8 @@ const CASES: Record<string, Case> = {
   })),
   // kriopompa (etap 71d2): rozmrożenie pacjenta z cudzej kampanii
   'character:cryo': foreign((a) => ({ action: 'thaw', characterId: a.characterId })),
+  // Sandevistan (etap 79f): włączenie na karcie z cudzej kampanii
+  'character:sandevistan': foreign((a) => ({ characterId: a.characterId })),
   // chase (etap 65b)
   'chase:place': foreign((a) => ({ sceneId: a.sceneId, vehicleId: a.vehicleId, x: 1, y: 1 })),
   'chase:move': foreign((a) => ({ sceneVehicleId: a.sceneVehicleId, x: 1, y: 1 })),
