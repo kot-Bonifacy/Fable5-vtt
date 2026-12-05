@@ -34,6 +34,7 @@
  * te dni, w których miałby cokolwiek do roboty.
  */
 
+import { cpredIsChromePlatingRow } from './chromeplating.js';
 import {
   CPRED_ANTIBIOTIC_DAYS,
   type CpredArmorRow,
@@ -195,9 +196,21 @@ export function cpredRestDay(
   const armorRepaired: CpredRestResult['armorRepaired'] = [];
   const armor: CpredArmorRow[] = data.armor.map((row) => {
     if (row.spCurrent >= row.sp) return row;
-    if (!CPRED_SELF_REPAIRING_ARMOR.some((name) => sameName(row.name, name))) return row;
+    // Etap 79g1: wiersz pancerza z chromu (`chromeplating.ts`) nosi nazwę
+    // wszczepu, ale rozpoznajemy go też po pochodzeniu — przemianowany przez MG
+    // wszczep dalej się zrasta.
+    if (
+      !cpredIsChromePlatingRow(row) &&
+      !CPRED_SELF_REPAIRING_ARMOR.some((name) => sameName(row.name, name))
+    ) {
+      return row;
+    }
     const to = Math.min(row.sp, row.spCurrent + CPRED_ARMOR_REPAIR_PER_DAY);
-    armorRepaired.push({ name: row.name, from: row.spCurrent, to });
+    // Pancerz z chromu ma dwa wiersze jednej nazwy — karta mówi, który to.
+    const name = cpredIsChromePlatingRow(row)
+      ? `${row.name} (${row.location === 'head' ? 'głowa' : 'korpus'})`
+      : row.name;
+    armorRepaired.push({ name, from: row.spCurrent, to });
     return { ...row, spCurrent: to };
   });
 

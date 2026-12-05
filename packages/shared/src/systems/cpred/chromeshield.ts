@@ -97,13 +97,17 @@ export function cpredWithChromeShields<A extends CpredArmorRow>(data: {
       wanted.set(`${CPRED_CHROME_WEAPON_ROW_PREFIX}${piece.id}`, piece);
     }
   }
-  if (wanted.size === 0 && !data.armor.some((row) => cpredIsChromeArmorRow(row))) {
+  // Etap 79g1: pancerz z chromu (głowa, korpus) też ma prefiks `chrome:`, ale
+  // pilnuje go `chromeplating.ts` — tu liczą się tylko tarcze.
+  const isShieldRow = (row: CpredArmorRow) =>
+    cpredIsChromeArmorRow(row) && row.location === 'shield';
+  if (wanted.size === 0 && !data.armor.some(isShieldRow)) {
     return data.armor as A[];
   }
   const placed = new Set<string>();
   const armor: A[] = [];
   for (const row of data.armor) {
-    if (!cpredIsChromeArmorRow(row)) {
+    if (!isShieldRow(row)) {
       armor.push(row);
       continue;
     }

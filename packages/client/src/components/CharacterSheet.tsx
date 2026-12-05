@@ -189,6 +189,7 @@ import {
   CPRED_CHROME_WEAPON_SITE_LABELS,
   cpredIsCasingRow,
   cpredIsChromeArmorRow,
+  cpredIsChromePlatingRow,
   cpredChromeShieldSwapCandidates,
   CPRED_CHROME_SHIELD_BROKEN_MESSAGE,
 } from '@vtt/shared';
@@ -2941,6 +2942,8 @@ function ArmorStrip({
                         {row.name}
                       </span>
                     </span>
+                  ) : row && cpredIsChromePlatingRow(row) ? (
+                    <ChromePlatingName row={row} />
                   ) : row && cpredIsChromeArmorRow(row) ? (
                     <ChromeShieldName row={row} />
                   ) : row ? (
@@ -2970,7 +2973,8 @@ function ArmorStrip({
                   ) : null}
                   {/* Pod nazwą, jak „Dobądź” przy broni (24.10.2026): zdjęcie
                     zmienia to, co postać ma na sobie, a nie samą sztukę. */}
-                  {row && cpredIsChromeArmorRow(row) ? (
+                  {row && cpredIsChromePlatingRow(row) ? null : row &&
+                    cpredIsChromeArmorRow(row) ? (
                     <ChromeShieldActions characterId={character.id} row={row} data={data} />
                   ) : row && !cpredIsCasingRow(row) ? (
                     <div className="armor-wear">
@@ -3103,7 +3107,20 @@ function ArmorStrip({
               {rest.map((row) => (
                 <tr key={row.id} className={row.equipped === false ? 'armor-row--stowed' : ''}>
                   <td className="armor-slot-cell">
-                    {cpredIsChromeArmorRow(row) ? (
+                    {cpredIsChromePlatingRow(row) ? (
+                      <>
+                        <span className="cp-armor-slot">{ARMOR_LOCATION_LABELS[row.location]}</span>
+                        <ChromePlatingName row={row} />
+                        <div className="armor-wear">
+                          <span
+                            className="armor-weaker"
+                            title="Pancerz z chromu pod skórą, słabszy od sztuki noszonej na wierzchu — kulę zatrzymuje mocniejsza, ale trafienie zdziera obie"
+                          >
+                            słabsza
+                          </span>
+                        </div>
+                      </>
+                    ) : cpredIsChromeArmorRow(row) ? (
                       <>
                         <span className="cp-armor-slot">{ARMOR_LOCATION_LABELS[row.location]}</span>
                         <ChromeShieldName row={row} />
@@ -3246,6 +3263,25 @@ function ArmorStrip({
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * Nazwa pancerza z chromu (etap 79g1) — stała, bez uchwytu „na mapę” i bez
+ * „Zdejmij”: Pancerz podskórny i Splot skórny siedzą pod skórą.
+ */
+function ChromePlatingName({ row }: { row: CpredArmorRow }) {
+  const rowIcon = useRowIcon();
+  return (
+    <span className="item-name-cell">
+      <ItemIcon icon={rowIcon('armor', { ...row, armorLocation: row.location })} />
+      <span
+        className="weapon-innate-name"
+        title="Pancerz z chromu pod skórą — chroni głowę i korpus. Nie zdejmuje się go ani nie oddaje; wychodzi z ciała tylko z wszczepem, u Medyka. Lokacja liczy najwyższą OB, a trafienie zdziera każde jej źródło naraz. Po dniu naturalnego leczenia odzyskuje 1 OB."
+      >
+        {row.name}
+      </span>
+    </span>
   );
 }
 

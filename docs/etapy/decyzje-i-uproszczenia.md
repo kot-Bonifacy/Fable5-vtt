@@ -9,6 +9,22 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Pancerz z chromu (etap 79g1, 05.12.2026, bramka i decyzje MG)
+
+- **Pancerz podskórny i Splot skórny to dwa wiersze pancerza — głowa i korpus — każdy z własnym
+  bieżącym OB** (s. 363 daje OB „ciału i głowie”; trafienie zdziera pancerz lokacji, w którą
+  weszło). Zawsze na sobie, bez kary, nie zdejmuje się ich; kurtka idzie na wierzch, także w walce.
+- **Lokacja liczy najwyższą OB źródeł, a uszkodzenie zjada wszystkie** (bramka G1) — ale tylko
+  tam, gdzie jest pancerz z chromu. Dwie zwykłe sztuki na jednym miejscu (dozwolone poza walką,
+  „słabsza”) dalej zdzierają się pojedynczo: zdanie podręcznika stoi w opisie tych wszczepów,
+  a nie w zasadach pancerza.
+- **Naprawa 1 OB tylko w dniu, w którym leczą się PW** (MG 05.12) — jak dotąd: „po ukończonym
+  pełnym dniu naturalnego leczenia”. Przy pełnych PW (albo bez Ustabilizowania) pancerz z chromu
+  stoi zdarty do naprawy Technika albo do następnej rany.
+- **Na 79g2 (EMP, decyzje MG z 05.12):** pancerz z chromu jest odporny — EMP go nie losuje;
+  wyłączona podstawa (Cyberręka, Cybernoga, Cyberoko, Zestaw cyberaudio, Sprzęg) gasi wszystkie
+  swoje opcje.
+
 ## Sandevistan, Rolki, Dopalacz skoku i pary (etap 79f, 05.12.2026, decyzje MG)
 
 - **Opcja „w parze” działa od drugiej sztuki, montaż jednej jest wolny** (bramka MG 04.12, G7

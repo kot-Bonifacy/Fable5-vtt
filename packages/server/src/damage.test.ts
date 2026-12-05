@@ -647,6 +647,91 @@ describe('damage, armor and Death Saves', () => {
   });
 
   /**
+   * Etap 79g1 (G1, #89, s. 363): Pancerz podskórny to wiersze pancerza głowy
+   * i korpusu. Lokacja liczy najwyższą OB, a trafienie zdziera każde jej źródło
+   * naraz; „Cofnij” oddaje OB wszystkim.
+   */
+  it('79g1: trafienie w korpus zdziera kurtkę i Pancerz podskórny, „Cofnij” oddaje oba', async () => {
+    await emitAck(gm, 'character:update', {
+      characterId,
+      patch: {
+        data: {
+          hpCurrent: 35,
+          criticalInjuries: [],
+          cyberware: [
+            {
+              id: 'cw-sub',
+              name: 'Pancerz podskórny',
+              notes: '',
+              compendiumId: 'cyberware.pancerz-podskorny',
+              type: 'external',
+              install: 'hospital',
+            },
+          ],
+          armor: [
+            {
+              id: 'a1',
+              name: 'Kurtka kuloodporna',
+              notes: '',
+              sp: 12,
+              spCurrent: 12,
+              location: 'body',
+            },
+          ],
+        },
+      },
+    });
+    const before = await sheetOf(characterId);
+    expect(
+      before.armor
+        .map((row) => [row.id, row.sp])
+        .sort(([a], [b]) => String(a).localeCompare(String(b))),
+    ).toEqual([
+      ['a1', 12],
+      ['chrome:cw-sub/body', 11],
+      ['chrome:cw-sub/head', 11],
+    ]);
+
+    const rolled = data(
+      await emitAck<{ messageId: number }>(gm, 'character:roll', {
+        characterId,
+        request: { kind: 'damage', weaponRowId: 'w-big', location: 'body' },
+        visibility: 'public',
+      }),
+      'character:roll',
+    );
+    const logged = waitForDamage(gm);
+    const applied = data(
+      await emitAck<{ messageId: number }>(gm, 'damage:apply', {
+        messageId: rolled.messageId,
+        tokenId: playerTokenId,
+      }),
+      'damage:apply',
+    );
+    const entry = (await logged).message.damage;
+    // 10k6 przeciw OB 12 — przebija zawsze, poza dziesięcioma jedynkami.
+    expect(entry?.armor).toMatchObject({ rowId: 'a1', before: 12, after: 11 });
+    expect(entry?.armorAlso).toEqual([
+      { rowId: 'chrome:cw-sub/body', name: 'Pancerz podskórny', before: 11, after: 10 },
+    ]);
+    const hurt = await sheetOf(characterId);
+    expect(hurt.armor.find((row) => row.id === 'chrome:cw-sub/body')?.spCurrent).toBe(10);
+    expect(hurt.armor.find((row) => row.id === 'chrome:cw-sub/head')?.spCurrent).toBe(11);
+
+    await emitAck(gm, 'damage:undo', { messageId: applied.messageId });
+    const restored = await sheetOf(characterId);
+    expect(restored.armor.find((row) => row.id === 'a1')?.spCurrent).toBe(12);
+    expect(restored.armor.find((row) => row.id === 'chrome:cw-sub/body')?.spCurrent).toBe(11);
+
+    await emitAck(gm, 'character:update', {
+      characterId,
+      patch: { data: { cyberware: [], criticalInjuries: [] } },
+    });
+    const cleared = await sheetOf(characterId);
+    expect(cleared.armor.map((row) => row.id)).toEqual(['a1']);
+  });
+
+  /**
    * #26: druga „Zastosuj" tej samej karty na tym samym celu odejmowała PW drugi
    * raz i losowała nową Ranę Krytyczną. Karta trafia cel raz — dopiero „Cofnij"
    * pozwala rozliczyć ją od nowa — a dwa kliknięcia naraz dają jedno trafienie.

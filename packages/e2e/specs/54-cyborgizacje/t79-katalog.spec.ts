@@ -52,9 +52,10 @@ import {
  * liczony tym samym kodem `shared`, który czyta serwer i karta (rozpoznanie
  * wiersza po `id` katalogu i nazwie to dokładnie to, co mogłoby się rozjechać).
  *
- * Znane błędy z 79a są `test.fail` — opisują, jak **powinno** być: #89 (Pancerz
- * podskórny bez OB). Po naprawie (bramka MG) `test.fail` zdejmuje się razem
- * z wierszem ⚠️ — #91 (ręka biologiczna) i #93 (System nasłuchowy) zdjęte w 79d1.
+ * Znane błędy z 79a były `test.fail` — opisywały, jak **powinno** być. Po naprawie
+ * (bramka MG) `test.fail` zdejmuje się razem z wierszem ⚠️ — #91 (ręka
+ * biologiczna) i #93 (System nasłuchowy) zdjęte w 79d1, #89 (Pancerz podskórny
+ * bez OB) w 79g1.
  *
  * Bez UI i bez przeglądarek: konfiguracje klikane to 79c. Poza `@szybkie`.
  */
@@ -118,17 +119,23 @@ const BATCH_EFFECTS: Record<string, Record<string, Check>> = {
     'WEW-01 AudioVox i WEW-04 Detoksykator działają': ({ card }) => {
       expect(active(cardOf(card))).toEqual(expect.arrayContaining(['audiovox', 'toxin-binders']));
     },
-    'ZEW-02/03 stan dzisiejszy: oba wszczepy na karcie, wiersza pancerza brak': ({ card }) => {
+    // Etap 79g1 (G1, #89 naprawiony): wiersze pancerza głowy i korpusu z chromu.
+    'ZEW-02/03 Pancerz podskórny OB 11 i Splot skórny OB 7 na głowie i korpusie': ({ card }) => {
       const data = cardOf(card);
-      expect(rowsOf(data, 'pancerz-podskorny')).toHaveLength(1);
-      expect(rowsOf(data, 'splot-skorny')).toHaveLength(1);
-      expect(data.armor.filter((row) => /Pancerz podskórny|Splot skórny/.test(row.name))).toEqual(
-        [],
-      );
-    },
-    '#89 ZEW-02: Pancerz podskórny daje wiersz pancerza z OB 11': ({ card }) => {
-      const armor = cardOf(card).armor;
-      expect(armor.some((row) => /Pancerz podskórny/.test(row.name) && row.sp === 11)).toBe(true);
+      const plating = (slug: string) => {
+        const piece = rowsOf(data, slug)[0]!;
+        return (data.armor as unknown as { id: string; location: string; sp: number }[])
+          .filter((row) => row.id.startsWith(`chrome:${piece.id}/`))
+          .map((row) => [row.location, row.sp]);
+      };
+      expect(plating('pancerz-podskorny')).toEqual([
+        ['head', 11],
+        ['body', 11],
+      ]);
+      expect(plating('splot-skorny')).toEqual([
+        ['head', 7],
+        ['body', 7],
+      ]);
     },
   },
   'Chrom WEW-B': {

@@ -296,6 +296,10 @@ export function DamageRow({
         {entry.armor && (
           <span className="chat-damage-detail">
             {entry.armor.name}: OB {entry.armor.before} → {entry.armor.after}
+            {/* Etap 79g1: pancerz z chromu — zdziera się każde źródło lokacji. */}
+            {(entry.armorAlso ?? []).map(
+              (piece) => ` · ${piece.name}: OB ${piece.before} → ${piece.after}`,
+            )}
           </span>
         )}
         {/* What the round did, named rather than silently folded into the

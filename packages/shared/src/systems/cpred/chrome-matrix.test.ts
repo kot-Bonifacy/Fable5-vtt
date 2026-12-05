@@ -1,4 +1,5 @@
 import { cpredChromeWeaponSpecOf } from './cyberweapons.js';
+import { cpredChromePlatingOf } from './chromeplating.js';
 import { describe, expect, it } from 'vitest';
 import { cpredEmpDisabled } from './ammo.js';
 import { hasRequiredCyberware } from './attachments.js';
@@ -226,9 +227,11 @@ describe('chrom-macierz 79a: skutki liczone dziś', () => {
 });
 
 describe('chrom-macierz 79a: czego tabela chromu nie zna', () => {
-  it('ZEW-02 Pancerz podskórny jako wiersz chromu nie ma skutku — OB daje tylko ręcznie wpisany wiersz pancerza', () => {
+  it('ZEW-02 Pancerz podskórny nie jest wierszem tabeli chromu — od 79g1 OB daje wiersz pancerza', () => {
     expect(cpredChromeModOf(row(subdermalArmor), 'cyberware')).toBe(null);
     expect(cpredActiveChrome({ cyberware: [row(subdermalArmor)] })).toEqual([]);
+    // Etap 79g1 (G1, #89): skutek to wiersze pancerza z `chromeplating.ts`.
+    expect(cpredChromePlatingOf(row(subdermalArmor))?.sp).toBe(11);
   });
 
   it('REK-09 cyberbroń (Rosomaki) nie jest wierszem tabeli chromu — od 79e1 jest bronią', () => {

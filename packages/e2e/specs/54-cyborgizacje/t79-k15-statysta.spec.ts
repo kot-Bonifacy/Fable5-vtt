@@ -35,7 +35,8 @@ import { pendingDice, scriptDice } from '../../instance/instance.ts';
  *   tylko MG (`gmroll`, naprawa 79d1).
  * - **Wartość bojowa** dotyczy wzorców statystów z Kompendium (`statBlock`), nie
  *   pełnej karty — Rębajło ma pełną kartę, więc tu jej nie ma.
- * - **OB z Pancerza podskórnego** (B1 / G1) dojdzie w 79g.
+ * - **OB z Pancerza podskórnego** (G1, 79g1): MG wszczepia go Rębajle, a trafienie
+ *   z karty Franka w korpus zatrzymuje OB 11 i zdziera 1 OB.
  */
 
 const REBAJLO = CHROME_EXTRAS.npc.card;
@@ -199,5 +200,77 @@ test.describe
 
     dataOf(await emitAck(gm, 'combat:end', {}), 'combat:end');
     for (const actor of [mg, franek]) expect(actor.unexpectedErrors(), actor.name).toEqual([]);
+  });
+
+  test('K15 G1 (79g1) Pancerz podskórny Rębajły: trafienie w korpus zatrzymuje OB 11', async () => {
+    const subdermal = chromeEntry('pancerz-podskorny');
+    scriptDice(ones(subdermal));
+    dataOf(
+      await emitAck(gm, 'character:cyberware', {
+        characterId: tokenOn(REBAJLO).characterId,
+        action: 'install',
+        entryId: subdermal.id,
+        payment: 'none',
+      }),
+      'character:cyberware Pancerz podskórny',
+    );
+    expect(pendingDice()).toBe('');
+    const piece = rowsOf(rebajlo(), 'pancerz-podskorny')[0]!;
+    const body = `chrome:${piece.id}/body`;
+    const armor = () => rebajlo().armor as unknown as { id: string; spCurrent: number }[];
+    expect(armor().find((row) => row.id === body)?.spCurrent).toBe(11);
+
+    // MG widzi pancerz z chromu na karcie Rębajły — na korpusie, bez „Zdejmij”.
+    const sheet = await openSheet(mg, REBAJLO);
+    await sheet.getByRole('button', { name: 'Ekwipunek', exact: true }).click();
+    const table = sheet.locator('.cp-armor--worn .armor-table').first();
+    await expect(table.locator('tr', { hasText: 'Korpus' })).toContainText('Pancerz podskórny');
+    await expect(table.getByRole('button', { name: 'Zdejmij', exact: true })).toHaveCount(0);
+    await closeSheet(mg.page);
+
+    // Franek strzela z broni wpisanej przez MG: 5 + 5 + 5 + 4 = 19 przeciw OB 11.
+    const franekId = tokenOn(FRANEK.card).characterId;
+    dataOf(
+      await emitAck(gm, 'character:update', {
+        characterId: franekId,
+        patch: {
+          data: {
+            weapons: [
+              {
+                id: 'k15-gun',
+                name: 'Pukawka Franka',
+                notes: '',
+                damage: '4k6',
+                ammoCurrent: 0,
+                ammoMax: 0,
+                ammoType: '',
+                rof: '1',
+              },
+            ],
+          },
+        },
+      }),
+      'character:update broń Franka',
+    );
+    scriptDice([5, 5, 5, 4]);
+    const rolled = dataOf<{ messageId: number }>(
+      await emitAck(gm, 'character:roll', {
+        characterId: franekId,
+        request: { kind: 'damage', weaponRowId: 'k15-gun', location: 'body' },
+        visibility: 'public',
+      }),
+      'character:roll obrażenia Franka',
+    );
+    expect(pendingDice()).toBe('');
+    const hpBefore = rebajlo().hpCurrent as number;
+    dataOf(
+      await emitAck(gm, 'damage:apply', {
+        messageId: rolled.messageId,
+        tokenId: tokenOn(REBAJLO).id,
+      }),
+      'damage:apply Rębajło',
+    );
+    expect(rebajlo().hpCurrent).toBe(hpBefore - 8);
+    expect(armor().find((row) => row.id === body)?.spCurrent).toBe(10);
   });
 });

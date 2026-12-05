@@ -134,6 +134,7 @@ import {
   criticalInjuryNames,
   drawCriticalInjury,
   effectiveArmor,
+  cpredArmorRowsToAblate,
   forceCpredTurn,
   freshCpredTurn,
   hitLocationLabel,
@@ -2129,10 +2130,23 @@ export function applyDamageToSheet(
   // Only the piece that actually stopped something ablates, and only when the
   // GM did not override the SP with a number of their own.
   const ablatedRow = outcome.ablated && armorRow && request.armorSp === undefined ? armorRow : null;
+  // Etap 79g1 (s. 363): gdy lokację chroni pancerz z chromu, zdziera się każde
+  // jej źródło OB naraz — o tyle samo, o ile zeszła sztuka, która zatrzymała kulę.
+  const ablatedAlso: { rowId: string; name: string; before: number; after: number }[] = [];
   if (ablatedRow) {
-    patch.armor = data.armor.map((row) =>
-      row.id === ablatedRow.id ? { ...row, spCurrent: outcome.spAfter } : row,
+    const lost = outcome.spBefore - outcome.spAfter;
+    const others = new Map(
+      cpredArmorRowsToAblate(data.armor, location, ablatedRow)
+        .filter((row) => row.id !== ablatedRow.id && row.spCurrent > 0)
+        .map((row) => [row.id, row]),
     );
+    patch.armor = data.armor.map((row) => {
+      if (row.id === ablatedRow.id) return { ...row, spCurrent: outcome.spAfter };
+      if (!others.has(row.id)) return row;
+      const after = Math.max(0, row.spCurrent - lost);
+      ablatedAlso.push({ rowId: row.id, name: row.name, before: row.spCurrent, after });
+      return { ...row, spCurrent: after };
+    });
   }
 
   const log: SheetDamageLog = {
@@ -2161,6 +2175,7 @@ export function applyDamageToSheet(
           },
         }
       : {}),
+    ...(ablatedAlso.length > 0 ? { armorAlso: ablatedAlso } : {}),
     ...(woundTransitionLabel(outcome) ? { woundLabel: woundTransitionLabel(outcome)! } : {}),
   };
 
@@ -2379,8 +2394,12 @@ export function undoDamageOnSheet(
   const patch: Partial<CpredCharacterData> = {};
   if (entry.hp) patch.hpCurrent = entry.hp.before;
   if (entry.armor) {
+    // Etap 79g1: razem z pozostałymi źródłami OB, które zdarło to trafienie.
+    const before = new Map(
+      [entry.armor, ...(entry.armorAlso ?? [])].map((piece) => [piece.rowId, piece.before]),
+    );
     patch.armor = data.armor.map((row) =>
-      row.id === entry.armor!.rowId ? { ...row, spCurrent: entry.armor!.before } : row,
+      before.has(row.id) ? { ...row, spCurrent: before.get(row.id)! } : row,
     );
   }
   // Remove one instance of each wound this hit added, not every injury of that

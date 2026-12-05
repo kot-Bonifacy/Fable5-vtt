@@ -36,6 +36,7 @@ export * from './movement.js';
 export * from './barehands.js';
 export * from './cyberweapons.js';
 export * from './chromeshield.js';
+export * from './chromeplating.js';
 export * from './casing.js';
 export * from './attacks.js';
 export * from './statblock.js';

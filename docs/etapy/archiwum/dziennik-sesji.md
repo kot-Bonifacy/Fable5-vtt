@@ -1,5 +1,32 @@
 # Dziennik sesji — archiwum
 
+### Sesja 05.12 (trzynasta) — etap 79e2: broń wbudowana, tarcza z ręki, Cyberdek (G3a, G4, REK-03)
+
+**Zrobione (`shared`, serwer, klient, E2E; bez migracji).** Pytania na starcie: broń do Wysuwanej
+broni **obowiązkowa** (także u MG); **wymiana tarczy poza walką** tak; dek do Cyberdeku — MG „wg
+podręcznika” → **z plecaka albo podpięty z Programami**; granatnik z ręki — **tylko Złącze
+smartguna**. Decyzje w pliku etapu („Decyzje MG z 05.12 (pytania na starcie 79e2)”).
+
+- **G3a:** `CPRED_CHROME_CARRIERS` — broń z Wyposażenia przechodzi w wiersz `chrome:` przy montażu
+  (`cpredMountChromeCarrier`, po udanym Teście), z dodatkami na stałe (`attachmentsFixed` →
+  `ATTACHMENT_FIXED`), a po wyjęciu wszczepu normalizacja oddaje ją pod `<id wszczepu>-bron`.
+  Wysuwany granatnik z tabeli (1 granat, `attachmentsOnly`: smartgun).
+- **G4:** `chromeshield.ts` — tarcza z ręki to wiersz pancerza `chrome:` (OB 10, świeża złożona),
+  „Rozłóż / Złóż” = `armor:wear` (`SHIELD_BROKEN` bez PW), „Wymień tarczę” = `armor:shield-swap`.
+- **REK-03:** `cyberdeck.builtIn`, `cpredBuildInDeck` (+1 gniazdo), `DECK_BUILT_IN`, wyjęcie niszczy
+  dek (`cpredDestroyBuiltInDeck`), Programy do Wyposażenia.
+- Wybór przed zapłatą: pole `builtIn` pozycji okna Medyka, `builtInRowId` w `chrome:operate`,
+  karcie zamówienia i `character:cyberware` MG; `BuiltInPicker` w oknie Medyka i w Kompendium MG
+  (jedyna pasująca rzecz wybiera się sama, jak jedyna Umiejętność czipu).
+- Pułapka `karta`: czytnik gubi `equipped: true` na pancerzu (tarcza składała się przy odczycie).
+- **E2E:** nowe `t79-k12b-wbudowane` (6), pętla katalogu daje broń / dek łatą MG (`giveBuiltIn`)
+  i sprawdza wiersz broni z ręki, dek w ręce i tarczę. Pełne `54-cyborgizacje` **232 zielone
+  w 10,4 min**. Oglądane w **Firefoksie** (gracz: okno Wróbel z „Broń w rękę”, karta z tarczą
+  z ręki i dekiem „w cyberręce” — zrzuty z E2E) i **Chromium** (MG, w E2E).
+- Testy: `shared` **3608** (`chrome-79e2.test.ts`, 22), serwer **2020** (`cyberware.test.ts` ›
+  „etap 79e2”), klient **561**. Próbka `data/public` ma trzy nowe wymyślone wpisy chromu.
+- **Następne: 79f** — Sandevistan, ruch, pary (G5, G6, G7; K05, K08, K10).
+
 ### Sesja 05.12 (dwunasta) — etap 79e1: cyberbroń jako stały wiersz broni (G3, G3b, K12)
 
 **Zrobione (`shared`, serwer, klient, E2E; bez migracji).** Pytania na starcie: 79e **dzielony na

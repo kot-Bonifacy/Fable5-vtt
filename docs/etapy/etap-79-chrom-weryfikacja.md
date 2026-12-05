@@ -5,7 +5,7 @@ Człowieczeństwa), 41 (prośba do Medyka), 48c (wszczep w Wyposażeniu), 59 (ch
 liczby), 71 (Wytwarzanie i Ulepszanie Technika), 75 (noktowizja), 76 (sylwetka), 77 (chrom
 u Medyka), 78 (dopasowanie przed zakupem) — wszystkie ukończone.
 
-> **Projekt z 04.12.2026 (zlecenie MG).** Stan: 79a ✅, 79b ✅, 79c1 ✅, **bramka MG ✅ i 79c2 ✅ (04.12)**, **79d1 ✅ (04.12)**, **79d2 ✅ (05.12)**, **79e1 ✅ (05.12)**, **79e2 ✅ (05.12)**, **79f ✅ (05.12)**, następne **79g**. Etap wielosesyjny wzorem etapu 71: audyt → stan
+> **Projekt z 04.12.2026 (zlecenie MG).** Stan: 79a ✅, 79b ✅, 79c1 ✅, **bramka MG ✅ i 79c2 ✅ (04.12)**, **79d1 ✅ (04.12)**, **79d2 ✅ (05.12)**, **79e1 ✅ (05.12)**, **79e2 ✅ (05.12)**, **79f ✅ (05.12)**, **79g1 ✅ (05.12)**, następne **79g2**. Etap wielosesyjny wzorem etapu 71: audyt → stan
 > dzisiejszy w przeglądarce → **jedna bramka MG** → doróbki według mechanizmów → zamknięcie.
 > Zakres podetapów po bramce (79d…) jest **wstępny**, ostateczny ustala bramka po 79c.
 > Etap testowy w `testy.md`: **T79**.
@@ -306,7 +306,7 @@ wiersz macierzy przestawiony na ✅ / 🟡, `test.fail` przy naprawionym błędz
   skoku), G7 (skutek „w parze” od drugiej sztuki). Konfiguracje **K05, K08, K10**.
 - **79g — M8, M16:** G1 (pancerz z chromu, najwyższa OB źródeł, naprawa 1 OB / dobę), G2
   (EMP wyłącza skutki, ramownica wg FAQ) z Wzmocnioną osłoną. Konfiguracje **K11, K17**, krok OB
-  w K15.
+  w K15. **Podzielony na 79g1 (G1) i 79g2 (G2) — decyzja MG z 05.12, niżej.**
 - **79h — tanie mechanizmy** (wolno podzielić na 79h1 / 79h2): G10 (sam Radar/Sonar), G11
   (Ulepszony słuch w Percepcji serwera), G12 (gaz: łzawiąca, usypiająca, biotoksyna i trucizna
   w granacie, dym — zasada domowa), G13 (schowek), G14 („Wyjmij chrom” z ciała, także NPC-Medyk
@@ -467,6 +467,47 @@ w walce stoi, więc termin rundowy gasi premię, a przerwę trzyma dopiero klik 
 (2) odmowa drugiego dopalacza dotyczy **innego rodzaju** (drugi Kerenzikov — nie); (3) testy
 noktowizji serwera i `t75` przepięte na parę oczu; (4) Przeciwoślepiacz, Wirtual, Chwytna stopa
 i Stopa z błoną pławną zostają opisem ze znaczkiem „bez pary” jak dotąd — skutku VTT nie liczy.
+
+### 79g — podział i decyzje MG z 05.12 (pytania na starcie sesji 79g1)
+
+| pytanie | decyzja |
+| ------- | ------- |
+| Podział 79g | **79g1 + 79g2**: 79g1 — G1 pancerz z chromu + K11 i krok OB w K15; 79g2 — G2 EMP z Wzmocnioną osłoną i ramownicą wg FAQ + K17 |
+| Naprawa pancerza z chromu przy pełnych PW | **Tylko w dniu leczenia PW** (jak dotąd) — „po ukończonym pełnym dniu naturalnego leczenia”; pełne PW = pancerz stoi zdarty |
+| EMP a pancerz z chromu (do 79g2) | **Pancerz odporny** — EMP go nie losuje, OB działa zawsze |
+| EMP a podstawa (do 79g2) | **Gaśnie z opcjami** — wyłączona Cyberręka, Cybernoga, Cyberoko, Zestaw cyberaudio albo Sprzęg gasi wszystkie swoje opcje (cyberręka: bez ciosu cyberręki, cyberbroni i broni wbudowanej, tarcza stoi, jak stała; cyberoko: bez noktowizji, Celownika itd.) |
+
+#### 79g1 — Pancerz z chromu (G1)
+
+- [x] `shared/chromeplating.ts`: tabela (Pancerz podskórny OB 11, Splot skórny OB 7), wiersze
+      pancerza `chrome:<id>/head` i `…/body` z normalizacji karty (bieżące OB, Ulepszanie,
+      Prowizorka i uwagi zostają; nazwa idzie za wszczepem), obok tarczy z ręki
+- [x] Najwyższa OB lokacji (`effectiveArmor` jak dotąd), uszkodzenie wszystkich źródeł lokacji
+      z chromem (`cpredArmorRowsToAblate`, serwer `applyDamageToSheet`, karta obrażeń `armorAlso`,
+      „Cofnij” oddaje wszystkie)
+- [x] Nie jest przedmiotem i nie schodzi: `armor:wear` → `CHROME_ARMOR_FIXED`, kurtka na wierzch
+      także w walce (`cpredArmorSlotBlocker`), Wymiana / łup / łata gracza jak tarcza z ręki
+- [x] Naprawa 1 OB po dniu leczenia PW — po pochodzeniu wiersza, z lokacją w nazwie na karcie
+- [x] Karta: stała nazwa bez „Zdejmij” na głowie i korpusie, „Pod spodem … słabsza” pod kurtką
+- [x] E2E: `t79-k11-pancerz` (K11), krok OB w `t79-k15-statysta`, `t79-katalog` WEW-A bez
+      `test.fail` #89
+
+**79g1 ✅ 05.12.2026.** Odstępstwa od planu: (1) **dwa wiersze na sztukę** (głowa i korpus, każdy
+z własnym OB), nie jeden „kurtki z kapturem” — trafienie zdziera pancerz tylko tej lokacji, w którą
+weszło; (2) **„uszkodzenie zjada wszystkie” tylko tam, gdzie jest chrom** — dwie zwykłe sztuki na
+jednym miejscu zdzierają się pojedynczo jak dotąd (zdanie podręcznika stoi w opisie tych
+wszczepów); (3) karta „Dzień odpoczynku” pisze lokację („Pancerz podskórny (głowa)”), bo dwa
+wiersze mają jedną nazwę.
+
+#### 79g2 — EMP wyłącza chrom (G2)
+
+- [ ] Stan „wyłączone EMP” na karcie (wiersze chromu, termin jak statusu `emp` figury) zamiast samych
+      nazw przy statusie; sprzątanie razem ze statusem (także zdjętym ręką MG)
+- [ ] Skutki gasną: `chromestats.ts` (Cechy, Umiejętności, Inicjatywa, ataki, zmysły, Rolki, Skok,
+      Sandevistan), Edytor bólu (D2), cios cyberręki, cyberbroń i broń wbudowana; podstawa gasi opcje
+- [ ] Ramownica wg FAQ: BC i Przeżywalność bez wszczepu, PW zostają
+- [ ] Losowanie pomija pancerz z chromu i kończynę z Wzmocnioną osłoną (z jej opcjami)
+- [ ] Karta i sylwetka: wyłączone wiersze widać; E2E **K17** (z Edytorem bólu pod EMP — D2)
 
 ### 79z — Zamknięcie
 

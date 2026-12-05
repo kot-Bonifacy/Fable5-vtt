@@ -110,6 +110,7 @@ import {
   cpredWithChromeWeapons,
 } from './cyberweapons.js';
 import { cpredWithChromeShields } from './chromeshield.js';
+import { cpredWithChromePlating } from './chromeplating.js';
 import { cpredIsMountRowId } from './mountrows.js';
 import {
   CPRED_STAT_IDS,
@@ -3058,7 +3059,11 @@ export function normalizeCharacterData(data: CpredCharacterData): CpredCharacter
     // Etap 71c0: pełne OB bez trwającej łaty to „zupełna naprawa” (s. 147) —
     // ślad zużytej Prowizorki schodzi tu, przy każdym zapisie i odczycie.
     // Etap 79e2: tarcze z ręki (Wysuwana tarcza) zgodne z ciałem — `chromeshield.ts`.
-    armor: cpredWithChromeShields(data).map((row) => cpredSettledArmorRow(row)),
+    // Etap 79g1: pancerz z chromu (głowa i korpus) — `chromeplating.ts`.
+    armor: cpredWithChromePlating({
+      cyberware: data.cyberware,
+      armor: cpredWithChromeShields(data),
+    }).map((row) => cpredSettledArmorRow(row)),
     // Zasada domowa MG z 23.10.2026: kule, śrut i strzały się nie kończą, więc
     // ich pudełek nie ma w ekwipunku — te sprzed zmiany znikają przy odczycie
     // (także z kopii i półek handlarzy, bo półka to ekwipunek karty).

@@ -21,6 +21,7 @@ import {
   CPRED_CHROME_SHIELD_BROKEN_MESSAGE,
   cpredChromeShieldFoldProblem,
 } from './chromeshield.js';
+import { CPRED_CHROME_ARMOR_FIXED_MESSAGE, cpredIsChromePlatingRow } from './chromeplating.js';
 import type { ArmorLocation } from './locations.js';
 import { CPRED_ACTION_ARMOR_OFF, CPRED_ACTION_ARMOR_ON, CPRED_ACTION_SHIELD } from './turn.js';
 
@@ -32,7 +33,9 @@ export type CpredArmorWearProblem =
   /** W walce miejsce zajmuje inna założona sztuka — najpierw ją zdejmij. */
   | 'ARMOR_SLOT_TAKEN'
   /** Etap 79e2: tarcza z ręki bez PW — ani się nie rozkłada, ani nie składa (s. 364). */
-  | 'SHIELD_BROKEN';
+  | 'SHIELD_BROKEN'
+  /** Etap 79g1: pancerz z chromu siedzi pod skórą — nie schodzi i nie wchodzi. */
+  | 'CHROME_ARMOR_FIXED';
 
 /** Miejsca, które sztuka zajmuje — sztuka z kapturem stoi na korpusie i na głowie. */
 function coveredLocations(row: Pick<CpredArmorRow, 'location' | 'coversHead'>): ArmorLocation[] {
@@ -59,6 +62,8 @@ export function cpredArmorSlotBlocker(
       (other) =>
         other.id !== row.id &&
         other.equipped !== false &&
+        // Etap 79g1: pancerz z chromu jest pod skórą — kurtka idzie na wierzch.
+        !cpredIsChromePlatingRow(other) &&
         coveredLocations(other).some((location) => wanted.includes(location)),
     ) ?? null
   );
@@ -72,6 +77,7 @@ export function cpredArmorWearProblem(
   inCombat: boolean,
 ): CpredArmorWearProblem | null {
   if (cpredIsCasingRow(row)) return 'ARMOR_CASING';
+  if (cpredIsChromePlatingRow(row)) return 'CHROME_ARMOR_FIXED';
   const broken = cpredChromeShieldFoldProblem(row);
   if (broken) return broken;
   if (mode === 'wear' && inCombat && cpredArmorSlotBlocker(armor, row)) return 'ARMOR_SLOT_TAKEN';
@@ -103,4 +109,5 @@ export const CPRED_ARMOR_WEAR_MESSAGES: Record<CpredArmorWearProblem, string> = 
   ARMOR_SLOT_TAKEN:
     'W walce nie założysz pancerza na zajęte miejsce — najpierw zdejmij ten, który masz na sobie (to osobna Akcja).',
   SHIELD_BROKEN: CPRED_CHROME_SHIELD_BROKEN_MESSAGE,
+  CHROME_ARMOR_FIXED: CPRED_CHROME_ARMOR_FIXED_MESSAGE,
 };

@@ -295,6 +295,12 @@ export interface DamageLogEntry {
   hp?: { before: number; after: number; max: number };
   /** Ablated armor piece, when one was hit. */
   armor?: { rowId: string; name: string; before: number; after: number };
+  /**
+   * Etap 79g1 (s. 363): inne źródła OB tej lokacji zdarte tym samym trafieniem —
+   * przy pancerzu z chromu „uszkodzeniu ulega każde źródło OB na tej lokacji
+   * jednocześnie”. Brak, gdy zdarła się jedna sztuka.
+   */
+  armorAlso?: { rowId: string; name: string; before: number; after: number }[];
   /** Wound state the hit left, e.g. „Teraz śmiertelnie ranny" (`woundTransitionLabel`). */
   woundLabel?: string;
   /** Critical injury drawn from the table (2d6). */
