@@ -5,7 +5,7 @@ Człowieczeństwa), 41 (prośba do Medyka), 48c (wszczep w Wyposażeniu), 59 (ch
 liczby), 71 (Wytwarzanie i Ulepszanie Technika), 75 (noktowizja), 76 (sylwetka), 77 (chrom
 u Medyka), 78 (dopasowanie przed zakupem) — wszystkie ukończone.
 
-> **Projekt z 04.12.2026 (zlecenie MG).** Stan: 79a ✅, 79b ✅, 79c1 ✅, **bramka MG ✅ i 79c2 ✅ (04.12)**, **79d1 ✅ (04.12)**, **79d2 ✅ (05.12)**, następne **79e**. Etap wielosesyjny wzorem etapu 71: audyt → stan
+> **Projekt z 04.12.2026 (zlecenie MG).** Stan: 79a ✅, 79b ✅, 79c1 ✅, **bramka MG ✅ i 79c2 ✅ (04.12)**, **79d1 ✅ (04.12)**, **79d2 ✅ (05.12)**, **79e1 ✅ (05.12)**, następne **79e2**. Etap wielosesyjny wzorem etapu 71: audyt → stan
 > dzisiejszy w przeglądarce → **jedna bramka MG** → doróbki według mechanizmów → zamknięcie.
 > Zakres podetapów po bramce (79d…) jest **wstępny**, ostateczny ustala bramka po 79c.
 > Etap testowy w `testy.md`: **T79**.
@@ -376,6 +376,44 @@ Odstępstwa od planu: (1) wybór Umiejętności jest obowiązkowy **dla gracza**
 bez niej (nazwie ją w panelu szczegółów, jak przed 79d2); (2) wpis „Czip Umiejętności” dopisany do
 próbki `data/public` (wymyślony opis) — serwerowe testy B8 potrzebują go w katalogu globalnym;
 (3) K16 przestawiony: po „Przejmij” terapię zleca MG, a drugą — znów Patryk.
+
+### 79e — podział i decyzje MG z 05.12 (pytania na starcie sesji 79e1)
+
+| pytanie | decyzja |
+| ------- | ------- |
+| Podział 79e | **79e1 + 79e2**: 79e1 — G3 (osiem cyberbroni) i G3b (Pistolet strzałkowy) + K12 dla nich; 79e2 — G3a (wysuwana broń biała / dystansowa / granatnik), G4 (Wysuwana tarcza), REK-03 (Cyberdek z dekiem z Wyposażenia) + reszta K12 |
+| Kiedy cyberbroń w ręce jest pod ręką | **„Druga ręka wolna”**: jednoręczna broń w rękach nie blokuje (trzyma ją druga dłoń); blokuje broń dwuręczna albo tarcza razem z bronią. Usta, gardło, stopa i oko — zawsze |
+| Jeden pocisk (granatnik, Pistolet strzałkowy) | **Wbudowane, przeładowanie Akcją jak każdej broni**: granatnik przychodzi z wszczepem (nie z Wyposażenia), ładuje się granatem; Pistolet strzałkowy nabojem średniego pistoletu |
+| Ulepszanie cyberbroni (FAQ) | **Tak, w 79e** — Technik ulepsza cyberbroń jak każdą broń (stempel na wierszu broni z chromu) |
+
+#### 79e1 — Cyberbroń jako stały wiersz broni (G3, G3b)
+
+- [x] `shared/cyberweapons.ts`: tabela dziewięciu wszczepów-broni (typ broni, miejsce, obrażenia, LA,
+      magazynek, jakość), wiersz broni `chrome:<id wszczepu>` z normalizacji karty (zapisany:
+      magazynek, stempel Ulepszania, uwagi), `cpredChromeWeaponResolved` (jednoręczna, ukryta,
+      bez gniazd dodatków, jakość z tabeli), `cpredRowWeapon` w miejsce `cpredUpgradedWeapon`
+- [x] Reguła wolnej dłoni: `cpredHandsBusy`, `cpredChromeWeaponReady`, `CpredOutsideHands.handsOf`;
+      odmowa planera `CHROME_HANDS_BUSY`, kafel paska `notDrawn: 'handsBusy'`
+- [x] Cyberbroń nie jest przedmiotem: wymiana, łup, półka handlarza; łata gracza bez niej →
+      `ITEM_LOCKED`; Ulepszanie Technika z pasmem ceny wszczepu
+- [x] Karta: wiersze w „Używane → Ręce” z miejscem („w ręce”, „w ustach”…), „ręce zajęte”, bez kosza
+- [x] E2E: `t79-katalog` sprawdza wiersz broni po każdym montażu, nowe `t79-k12-cyberbron`
+
+**79e1 ✅ 05.12.2026.** Odstępstwa od planu: (1) wiersz cyberbroni jest **zapisany** na karcie (nie
+dokładany przy odczycie jak gołe ręce) — inaczej magazynek Pistoletu strzałkowego i stempel
+Ulepszania nie miałyby gdzie żyć; normalizacja przepisuje w nim tylko liczby z tabeli;
+(2) Pistolet strzałkowy wychodzi z tabeli jako **broń egzotyczna** (bez gniazd dodatków), jak mówi
+opis wszczepu; (3) Wampirki dostają wiersz broni teraz, a fiolkę w schowku — z G13 w 79h (🟡).
+
+#### 79e2 — Broń wbudowana, tarcza, Cyberdek (G3a, G4, REK-03)
+
+- [ ] G3a: montaż Wysuwanej broni białej / dystansowej zabiera broń z Wyposażenia (wiersz
+      cyberbroni z bronią wbudowaną), wyjęcie oddaje ją do Wyposażenia; Wysuwany granatnik
+      wbudowany (1 granat, przeładowanie granatem)
+- [ ] G4: Wysuwana tarcza — stały wiersz tarczy, „Rozłóż / Złóż” Akcją, rozłożona zajmuje rękę
+- [ ] REK-03: Cyberdek zabiera dek z Wyposażenia, +1 gniazdo, wyjęcie niszczy dek (Programy do
+      Wyposażenia)
+- [ ] K12: kroki wysuwanej broni, tarczy i Cyberdeku
 
 ### 79z — Zamknięcie
 

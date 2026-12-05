@@ -573,6 +573,7 @@ jest **nieaktualny** — kolizje są od 27j.
 
 ## atak — Broń, atak, obrażenia, rany
 
+- **Ręce karty ustawia wyłącznie `weapon:draw`** (05.12, 79e1) — łata `character:update` z `drawnWeaponRowIds`, nawet od MG, kończy się `FORBIDDEN`. Test, który chce broni w rękach, dokłada wiersz łatą MG, a dobywa gniazdem właściciela (`weapon:draw`, `mode: 'draw'` — przy pustych rękach bez Akcji); wzór: `holdWeapon` w `t79-k12-cyberbron`.
 - **To samo zdanie odmowy bywa w dwóch tabelach** — `attack:evade` idzie przez `attackAckErrorText`, nie przez ogólne `ackErrorText`; kod bez wpisu w tej właściwej wraca do czatu jako `Błąd ataku: KOD`.
 - **Mechanika bywa gotowa i nieosiągalna z UI** — Celowanie miało cały silnik i żadnej kontrolki, która by je włączyła; prześledź regułę od kontrolki, nie od silnika.
 - **Broń bez `compendiumId` nie strzela** — planer odmawia `UNKNOWN_WEAPON` („brak tabeli zasięgów"), tym samym kodem co przy nieistniejącym wierszu.

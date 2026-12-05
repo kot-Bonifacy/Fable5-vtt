@@ -43,7 +43,7 @@ import {
   metresPerPixel,
   planCpredAttack,
   resolveWeapon,
-  cpredUpgradedWeapon,
+  cpredRowWeapon,
   segmentCrossingDistance,
   snapToSquareCentre,
   standingBarriers,
@@ -217,11 +217,11 @@ export function planAttackPreview(
   // Etap 71d1: broń po Ulepszaniu Technika — ta sama, którą liczy serwer.
   const resolved =
     entry && isWeaponEntry(entry)
-      ? cpredUpgradedWeapon(
+      ? cpredRowWeapon(
           resolveWeapon(entry, {
             weaponTypeById: new Map(Object.entries(compendium.weaponTypeById)),
           }),
-          row.upgrade,
+          row,
         )
       : null;
 

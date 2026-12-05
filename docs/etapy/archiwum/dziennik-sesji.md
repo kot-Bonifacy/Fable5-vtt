@@ -1,5 +1,27 @@
 # Dziennik sesji — archiwum
 
+### Sesja 04–05.12 (dziesiąta) — etap 79d1: błędy chromu w zasadach (B3, B4, B5, B7, G8, G17)
+
+**Zrobione (`shared`, serwer, drobny klient, parser, E2E; bez migracji).** Pytania na starcie:
+79d **dzielony na 79d1 / 79d2**; B6 „Przejmij” = odebranie graczowi sterowania (do 79d2); G8 —
+rana bez strony **blokuje obie strony**. Decyzje w pliku etapu („79d — podział i decyzje”).
+
+- **B3 (#91)** ręka / noga biologiczna na jedną opcję `bioLimb`; „Lewa ręka (biologiczna)” na
+  sylwetce i w polu „Miejsce”; „+” pustej kończyny pokazuje też Pazury i spółkę. **B5 (#93)**
+  System nasłuchowy +5 cyberaudio. **B4 (#92)** `knownChips`, znany czip bez UC, wyjęty Czip
+  Umiejętności niesie `skillId`. **B7 (#94)** chrom karty bez właściciela — `gmroll`. **G8**
+  `CRITICAL_INJURY`. **G17** czip gracza w walce za Akcję `CPRED_ACTION_CHIP`.
+- Parser: `bioLimb` (9 wpisów), `extraSlots` (System nasłuchowy) — `cyberware.json` przegenerowany
+  lokalnie; **na VPS trzeba go skopiować przy wdrożeniu**.
+- Dokumenty: macierz (PRZ-04, PRZ-08, PRZ-09, PRZ-18, BOR-05 → ✅), rejestr #91–#94 naprawione,
+  `decyzje-i-uproszczenia.md` (nowa sekcja chromu), umowa na górze `postac`.
+- Testy: `shared` **3565** (nowy `chrome-79d.test.ts`, 21), serwer **2005** (`cyberware.test.ts` ›
+  „etap 79d1”), klient 560. E2E: `54-cyborgizacje` 203 zielone + 4 poprawione specyfikacje
+  powtórzone (19 zielonych): t76 i K06 przestawione na B3 (Pazury wchodzą bez cyberręki, K06 odmawia
+  Techskanerem), K04 krok B3, K03 raz niestabilny przy prawym kliku (powtórka zielona). Oglądane
+  w **Firefoksie** (gracz w E2E, zrzut sylwetki z ręką biologiczną).
+- **Następne: 79d2** — B6, B8, U1–U3, K07 (lista w pliku etapu).
+
 ### Sesja 04.12 (dziewiąta) — bramka MG etapu 79 i 79c2: reszta konfiguracji chromu
 
 **Zrobione (dokumenty i E2E, bez zmian aplikacji i bez migracji).**

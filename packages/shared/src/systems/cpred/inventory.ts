@@ -22,6 +22,7 @@
 
 import { cpredSameAmmo } from './ammostock.js';
 import { cpredIsBareHandsRow, cpredWithoutBareHands } from './barehands.js';
+import { cpredIsChromeWeaponRow, cpredWithoutChromeWeapons } from './cyberweapons.js';
 import { cpredIsCasingRow } from './casing.js';
 import {
   ITEM_QTY_MAX,
@@ -191,7 +192,8 @@ export function cpredInventoryView(
     equipped ? { ...view, equipped } : view;
   return [
     // Gołe ręce z urzędu (47b) nie są przedmiotem — nie ma ich w żadnym oknie wymiany.
-    ...cpredWithoutBareHands(data.weapons).map((row) =>
+    // Cyberbroń (79e1) też nie: siedzi w ciele, wychodzi z nim tylko u Medyka.
+    ...cpredWithoutChromeWeapons(cpredWithoutBareHands(data.weapons)).map((row) =>
       mark(cpredItemView('weapons', row), inHands.has(row.id) ? 'hands' : null),
     ),
     // Obudowa maszyny (26.11) też nie jest przedmiotem — siedzi w figurze.
@@ -314,7 +316,8 @@ export function cpredTakeRows(
     // Gołych rąk (47b) nie da się oddać, sprzedać ani położyć na mapie.
     // Obudowy maszyny (26.11) tak samo — nie zdejmuje się jej z wraku.
     const index =
-      (ref.list === 'weapons' && cpredIsBareHandsRow(ref.rowId)) ||
+      (ref.list === 'weapons' &&
+        (cpredIsBareHandsRow(ref.rowId) || cpredIsChromeWeaponRow(ref.rowId))) ||
       (ref.list === 'armor' && cpredIsCasingRow(ref.rowId))
         ? -1
         : rows.findIndex((row) => row.id === ref.rowId);

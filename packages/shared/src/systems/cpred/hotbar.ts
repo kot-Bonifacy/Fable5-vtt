@@ -71,6 +71,11 @@ import {
   type CpredAttackMode,
 } from './attacks.js';
 import { cpredBareHandsIcon, unarmedDamage } from './barehands.js';
+import {
+  CPRED_CHROME_HANDS_BUSY_REFUSAL,
+  cpredChromeWeaponResolved,
+  cpredIsChromeWeaponRow,
+} from './cyberweapons.js';
 import { cpredActionBlock, cpredMovementBlock } from './statuses.js';
 import type { TurnBudgetView } from '../../combat.js';
 import { JUMP_COST_M } from '../../jump.js';
@@ -128,8 +133,11 @@ export interface CpredWeaponOption {
    * są zawsze pod ręką i tego pola nie dostają.
    *
    * `shield` (10.10.2026): broń dwuręczna przy tarczy w ręce.
+   *
+   * `handsBusy` (etap 79e1): cyberbroń w ręce, a obie ręce zajęte (broń
+   * dwuręczna albo tarcza z bronią) — `cpredChromeWeaponReady`.
    */
-  notDrawn?: 'holstered' | 'swap' | 'shield';
+  notDrawn?: 'holstered' | 'swap' | 'shield' | 'handsBusy';
   /**
    * Broń dwuręczna przy tarczy, która mimo to stoi w rękach karty (05.11.2026):
    * domyślne „pierwsza broń z karty” nie pyta o tarczę. Odmowa zostaje
@@ -271,16 +279,20 @@ function weaponOptionsOf(
     const handsEmpty = cpredDrawnWeapons(sheet, outside).length === 0;
     const shieldInHand = cpredShieldInHand(sheet);
     return sheet.weapons.flatMap((row: CpredWeaponRow) => {
-      const resolved = resolve(row.compendiumId);
+      // Etap 79e1: cyberbroń jest jednoręczna i w swojej jakości — jak w planerze.
+      const catalogue = resolve(row.compendiumId);
+      const resolved = catalogue ? cpredChromeWeaponResolved(catalogue, row) : null;
       const inHands = cpredWeaponInHands(sheet, row.id, outside);
       const blocked = resolved?.hands === 2 && shieldInHand;
       const notDrawn: CpredWeaponOption['notDrawn'] = blocked
         ? 'shield'
         : inHands
           ? undefined
-          : handsEmpty
-            ? 'holstered'
-            : 'swap';
+          : cpredIsChromeWeaponRow(row)
+            ? 'handsBusy'
+            : handsEmpty
+              ? 'holstered'
+              : 'swap';
       const primary: CpredWeaponOption = {
         rowId: row.id,
         attachmentId: null,
@@ -835,6 +847,7 @@ function weaponRefusal(
   if (option.notDrawn === 'holstered') return CPRED_HOLSTERED_REFUSAL;
   if (option.notDrawn === 'swap') return CPRED_NOT_DRAWN_REFUSAL;
   if (option.notDrawn === 'shield') return CPRED_SHIELD_TWO_HANDED_REFUSAL;
+  if (option.notDrawn === 'handsBusy') return CPRED_CHROME_HANDS_BUSY_REFUSAL;
   if (option.throwsFromStock && (option.stock ?? 0) < 1) return CPRED_NO_THROWABLE_REFUSAL;
   const ammo = option.ammo;
   if (!ammo) return null;

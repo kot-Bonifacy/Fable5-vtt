@@ -35,6 +35,8 @@ import {
   cpredFabricationWorkTask,
   cpredFailedWorkMinutes,
   cpredIsBareHandsRow,
+  cpredChromeWeaponSourceId,
+  cpredRowWeapon,
   cpredItemTechSkillId,
   cpredItemUpgrade,
   cpredTechItemUpgradeProblem,
@@ -151,11 +153,21 @@ async function itemSubject(
   switch (list) {
     case 'weapons': {
       const weapon = data.weapons.find((entry) => entry.id === rowId)!;
+      // Etap 79e1: cyberbroń jest jednoręczna, ukryta i w jakości z tabeli.
       const resolved =
         entry && isWeaponEntry(entry)
-          ? resolveWeapon(entry, { weaponTypeById: deps.ctx.compendium.weaponTypeById })
+          ? cpredRowWeapon(
+              resolveWeapon(entry, { weaponTypeById: deps.ctx.compendium.weaponTypeById }),
+              { chromeWeapon: weapon.chromeWeapon },
+            )
           : null;
-      return { subject: { kind: 'weapon', row: weapon, resolved }, entry };
+      // Pasmo ceny cyberbroni (PT i surowce Ulepszania) to pasmo wszczepu, nie typu broni.
+      const sourceId = cpredChromeWeaponSourceId(weapon.id);
+      const source = sourceId ? data.cyberware.find((piece) => piece.id === sourceId) : undefined;
+      const band = source?.compendiumId
+        ? await campaignEntry(deps, campaignId, source.compendiumId)
+        : undefined;
+      return { subject: { kind: 'weapon', row: weapon, resolved }, entry: band ?? entry };
     }
     case 'armor':
       return { subject: { kind: 'armor', row: data.armor.find((r) => r.id === rowId)! }, entry };

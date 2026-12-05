@@ -26,6 +26,8 @@ import {
   cpredChromeSenses,
   cpredChromeSkillBonus,
   cpredChromeStats,
+  cpredChromeWeaponRowId,
+  cpredChromeWeaponSpecOf,
   cpredHealRate,
   cpredSkillLevel,
   cpredWoundSuspensionSource,
@@ -277,6 +279,12 @@ test.describe.serial('t79 katalog chromu', () => {
         expect(cpredChromeModOf(row, 'cyberware')?.id ?? null, 'rozpoznanie wiersza').toBe(
           step.mod ?? null,
         );
+        // Etap 79e1 (M9): cyberbroń w ciele to wiersz broni `chrome:` z typem z tabeli.
+        const spec = cpredChromeWeaponSpecOf(row);
+        const weapon = (cardOf(batch.card).weapons as { id: string; compendiumId?: string }[]).find(
+          (candidate) => candidate.id === cpredChromeWeaponRowId(row.id),
+        );
+        expect(weapon?.compendiumId ?? null, 'wiersz cyberbroni').toBe(spec?.weaponId ?? null);
       });
     });
 

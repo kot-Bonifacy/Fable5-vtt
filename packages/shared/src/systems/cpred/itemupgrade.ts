@@ -30,6 +30,7 @@ import type {
 import type { CompendiumEntry, CyberwareEntry, ResolvedWeapon } from './compendium.js';
 import { CPRED_WEAPON_SLOTS_CEILING } from './attachments.js';
 import { cpredItemUpgrade, CPRED_ITEM_UPGRADES } from './roleability.js';
+import { cpredChromeWeaponResolved } from './cyberweapons.js';
 
 /** Wiersz, który Technik ulepsza, z tym, co trzeba o nim wiedzieć. */
 export type CpredUpgradeSubject =
@@ -189,6 +190,18 @@ export function cpredUpgradedWeapon(
     default:
       return resolved;
   }
+}
+
+/**
+ * Broń wiersza karty tak, jak ją widzi stół: katalog, potem to, czym różni się
+ * cyberbroń (etap 79e1 — jednoręczna, ukryta, jakość z tabeli), potem stempel
+ * Ulepszania. Każde miejsce, które rozwiązuje broń **wiersza**, woła tę funkcję.
+ */
+export function cpredRowWeapon(
+  resolved: ResolvedWeapon,
+  row: Pick<CpredWeaponRow, 'upgrade' | 'chromeWeapon'>,
+): ResolvedWeapon {
+  return cpredUpgradedWeapon(cpredChromeWeaponResolved(resolved, row), row.upgrade);
 }
 
 /** Gniazda deku z wiersza Wyposażenia: katalog plus jedno z Ulepszania. */

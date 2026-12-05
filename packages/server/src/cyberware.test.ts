@@ -1376,3 +1376,80 @@ describe('etap 79d2: Umiejętność czipu przed zapłatą i „Przejmij” przy 
     });
   });
 });
+
+describe('etap 79e1: cyberbroń jako stały wiersz broni', () => {
+  let gm: ClientSocket;
+  let vex: ClientSocket;
+  let id: string;
+  const claws = {
+    id: 'cw-ros',
+    name: 'Rosomaki',
+    notes: '',
+    type: 'cyberlimb',
+    install: 'clinic',
+    humanityLoss: 7,
+  };
+
+  it('wszczep w ciele daje wiersz broni `chrome:` poza limitem rąk', async () => {
+    const gmConn = createSocket(gmCookie);
+    const vexConn = createSocket(vexCookie);
+    gm = gmConn.socket;
+    vex = vexConn.socket;
+    await Promise.all([gmConn.firstSync, vexConn.firstSync]);
+    const created = await emitAck<CharacterView>(gm, 'character:create', {
+      name: 'Szponiarz',
+      ownerId: vexId,
+    });
+    if (!created.ok || !created.data) throw new Error('character:create failed');
+    id = created.data.id;
+    const ack = await emitAck(gm, 'character:update', {
+      characterId: id,
+      patch: { data: { cyberware: [claws] } },
+    });
+    expect(ack.ok).toBe(true);
+    const sheet = await sheetOf(vex, id);
+    expect(sheet.weapons.find((row) => row.id === 'chrome:cw-ros')).toMatchObject({
+      name: 'Rosomaki',
+      compendiumId: 'weapon.heavy-melee',
+      damage: '3k6',
+      chromeWeapon: 'rosomaki',
+    });
+  });
+
+  it('gracz nie wyrzuci cyberbroni łatą karty (ITEM_LOCKED), uwagi zapisze', async () => {
+    const sheet = await sheetOf(vex, id);
+    const dropped = await emitAck(vex, 'character:update', {
+      characterId: id,
+      patch: { data: { weapons: sheet.weapons.filter((row) => row.id !== 'chrome:cw-ros') } },
+    });
+    expect(dropped).toMatchObject({ ok: false, error: 'ITEM_LOCKED' });
+    const noted = await emitAck(vex, 'character:update', {
+      characterId: id,
+      patch: {
+        data: {
+          weapons: sheet.weapons.map((row) =>
+            row.id === 'chrome:cw-ros' ? { ...row, notes: 'Szpony z Kabuki' } : row,
+          ),
+        },
+      },
+    });
+    expect(noted.ok).toBe(true);
+    expect((await sheetOf(vex, id)).weapons.find((row) => row.id === 'chrome:cw-ros')?.notes).toBe(
+      'Szpony z Kabuki',
+    );
+  });
+
+  it('wyjęty wszczep zabiera wiersz broni', async () => {
+    expect(
+      (
+        await emitAck(gm, 'character:update', {
+          characterId: id,
+          patch: { data: { cyberware: [] } },
+        })
+      ).ok,
+    ).toBe(true);
+    expect((await sheetOf(vex, id)).weapons.some((row) => row.id.startsWith('chrome:'))).toBe(
+      false,
+    );
+  });
+});

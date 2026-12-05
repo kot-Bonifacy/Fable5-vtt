@@ -152,7 +152,6 @@ import {
   monthlyCostOf,
   purchasedSheetRow,
   resolveWeapon,
-  cpredUpgradedWeapon,
   cpredDrawnWeapons,
   cpredGrenadesOutsideHands,
   cpredWeaponOutsideHands,
@@ -181,6 +180,12 @@ import {
   CPRED_OPERATOR_ABILITY,
   CPRED_TEAMWORK_ABILITY,
   cpredIsBareHandsRow,
+  cpredIsChromeWeaponRow,
+  cpredChromeWeaponSpec,
+  cpredChromeWeaponReady,
+  cpredRowWeapon,
+  CPRED_CHROME_HANDS_BUSY_REFUSAL,
+  CPRED_CHROME_WEAPON_SITE_LABELS,
   cpredIsCasingRow,
 } from '@vtt/shared';
 import { apiUpload } from '../api.js';
@@ -2052,9 +2057,10 @@ function WeaponStrip({
     const entry = row.compendiumId ? entries[row.compendiumId] : undefined;
     if (!entry || !isWeaponEntry(entry)) return null;
     // Etap 71d1: gniazdo i jakość z Ulepszania Technika — tak, jak liczy serwer.
-    return cpredUpgradedWeapon(
+    // Etap 79e1: cyberbroń jednoręczna, ukryta, w jakości z tabeli.
+    return cpredRowWeapon(
       resolveWeapon(entry, { weaponTypeById: new Map(Object.entries(weaponTypeById)) }),
-      row.upgrade,
+      row,
     );
   }
 
@@ -2068,8 +2074,11 @@ function WeaponStrip({
    */
   const outsideHands = cpredGrenadesOutsideHands(resolvedOf);
   const inHands = cpredDrawnWeapons(data, outsideHands).map((row) => row.id);
+  // Etap 79e1: cyberbroń stoi „pod ręką” jak pięść — w sekcji „Ręce”.
   const shownRows = data.weapons.filter(
-    (row) => (cpredIsBareHandsRow(row) || inHands.includes(row.id)) === (scope === 'hands'),
+    (row) =>
+      (cpredIsBareHandsRow(row) || cpredIsChromeWeaponRow(row) || inHands.includes(row.id)) ===
+      (scope === 'hands'),
   );
 
   function updateRow(rowId: string, patch: Partial<CpredWeaponRow>) {
@@ -2213,16 +2222,25 @@ function WeaponStrip({
               // Etap 47b: Bijatyka (i Sztuki walki) z urzędu — nie przedmiot, więc
               // bez pól do wpisania, uchwytu „na mapę”, dodatków i kosza.
               const innate = cpredIsBareHandsRow(row);
+              // Etap 79e1: cyberbroń z wszczepu — nie przedmiot (bez uchwytu „na
+              // mapę”, dodatków i kosza), ale z uwagami gracza i Ulepszaniem.
+              const chromeSpec = cpredChromeWeaponSpec(row.chromeWeapon);
+              const fixed = innate || chromeSpec !== null;
+              const chromeReady = !chromeSpec || cpredChromeWeaponReady(data, row, outsideHands);
               return [
-                <tr key={row.id} className={innate ? 'weapon-innate' : undefined}>
+                <tr key={row.id} className={fixed ? 'weapon-innate' : undefined}>
                   <td>
                     <span className="item-name-cell">
-                      {innate ? (
+                      {fixed ? (
                         <>
                           <ItemIcon icon={rowIcon('weapons', row)} />
                           <span
                             className="weapon-innate-name"
-                            title="Gołe ręce ma każda postać — tego się nie kupuje, nie oddaje ani nie traci."
+                            title={
+                              chromeSpec
+                                ? 'Cyberbroń z wszczepu — wysuwa się bez Akcji, ukrywa bez Testu. Nie sprzedaje się jej ani nie oddaje; wychodzi z ciała tylko u Medyka.'
+                                : 'Gołe ręce ma każda postać — tego się nie kupuje, nie oddaje ani nie traci.'
+                            }
                           >
                             {row.name}
                           </span>
@@ -2257,7 +2275,7 @@ function WeaponStrip({
                       gdy strzał już się nie udał — teraz mówi to karta. */}
                     {/* Etap 48c: wiązanie z katalogiem zmienia liczby broni, więc
                       robi je MG; gracz widzi tylko, czemu broń nie strzeli. */}
-                    {!resolved && !innate && isGm && (
+                    {!resolved && !fixed && isGm && (
                       <button
                         type="button"
                         className="small-button weapon-unbound"
@@ -2267,7 +2285,7 @@ function WeaponStrip({
                         ⚠ Wskaż broń z katalogu
                       </button>
                     )}
-                    {!resolved && !innate && !isGm && (
+                    {!resolved && !fixed && !isGm && (
                       <span
                         className="small-button weapon-unbound"
                         title="Ta broń nie ma wpisu z katalogu, więc nie zna tabeli zasięgów i nie wystrzeli. Model wskazuje MG."
@@ -2298,7 +2316,20 @@ function WeaponStrip({
                       jest zawsze pod ręką — bez guzików. Od 03.11.2026 o tym,
                       że broń jest w rękach, mówi sekcja („Używane” → „Ręce”),
                       a nie plakietka przy wierszu. */}
-                    {innate ? null : scope === 'hands' ? (
+                    {innate ? null : chromeSpec ? (
+                      <span
+                        className="weapon-ready-badge"
+                        title={
+                          chromeReady
+                            ? 'Cyberbroń jest zawsze pod ręką — nie trzeba jej dobywać.'
+                            : CPRED_CHROME_HANDS_BUSY_REFUSAL
+                        }
+                      >
+                        {chromeReady
+                          ? CPRED_CHROME_WEAPON_SITE_LABELS[chromeSpec.site]
+                          : 'ręce zajęte'}
+                      </span>
+                    ) : scope === 'hands' ? (
                       <span className="weapon-hands">
                         <button
                           type="button"
@@ -2339,7 +2370,7 @@ function WeaponStrip({
                       </button>
                     )}
                     {/* Etap 31: trzy gniazda i to, co w nich siedzi. */}
-                    {!innate && (
+                    {!fixed && (
                       <WeaponAttachments
                         characterId={character.id}
                         row={row}
@@ -2365,8 +2396,14 @@ function WeaponStrip({
                     )}
                   </td>
                   <td>
-                    {innate ? (
-                      <span title="Obrażenia gołych rąk zależą od Budowy Ciała (s. 176).">
+                    {fixed ? (
+                      <span
+                        title={
+                          innate
+                            ? 'Obrażenia gołych rąk zależą od Budowy Ciała (s. 176).'
+                            : 'Obrażenia cyberbroni idą z opisu wszczepu.'
+                        }
+                      >
                         {row.damage}
                       </span>
                     ) : (
@@ -2423,7 +2460,7 @@ function WeaponStrip({
                     />
                   </td>
                   <td>
-                    {innate ? (
+                    {fixed ? (
                       row.rof
                     ) : (
                       <input
@@ -2453,15 +2490,17 @@ function WeaponStrip({
                       <button
                         type="button"
                         className="small-button"
-                        disabled={empty || !resolved}
+                        disabled={empty || !resolved || !chromeReady}
                         title={
                           !resolved
                             ? 'Ta broń nie ma wpisu z katalogu — wskaż model, żeby poznała tabelę zasięgów'
-                            : empty
-                              ? 'Pusty magazynek — przeładuj'
-                              : resolved.melee
-                                ? 'Atak wręcz — wskaż cel na mapie (do 2 m)'
-                                : 'Atak — wskaż cel na mapie'
+                            : !chromeReady
+                              ? CPRED_CHROME_HANDS_BUSY_REFUSAL
+                              : empty
+                                ? 'Pusty magazynek — przeładuj'
+                                : resolved.melee
+                                  ? 'Atak wręcz — wskaż cel na mapie (do 2 m)'
+                                  : 'Atak — wskaż cel na mapie'
                         }
                         onClick={() => aim(row, 'single', resolved)}
                       >
@@ -2519,7 +2558,7 @@ function WeaponStrip({
                     </div>
                   </td>
                   <td className="cp-remove-cell">
-                    {!innate && (
+                    {!fixed && (
                       <RemoveItemButton
                         label={`Usuń: ${row.name}`}
                         onClick={() =>

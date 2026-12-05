@@ -458,7 +458,11 @@ export function cpredIsHandGrenade(
 export function cpredGrenadesOutsideHands(
   resolve: (row: CpredWeaponRow) => ResolvedWeapon | null,
 ): CpredOutsideHands {
-  return (row) => cpredIsHandGrenade(resolve(row));
+  const outside: CpredOutsideHands = (row) => cpredIsHandGrenade(resolve(row));
+  // Etap 79e1: ten sam katalog mówi, ile rąk zajmuje broń w rękach — reguła
+  // wolnej dłoni cyberbroni (`cpredChromeWeaponReady`).
+  outside.handsOf = (row) => resolve(row)?.hands ?? 1;
+  return outside;
 }
 
 /**

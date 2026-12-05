@@ -40,6 +40,7 @@ import {
 import { CPRED_BLAST_SIDE_M, CPRED_THROW_RANGE_M } from './areas.js';
 import {
   cpredArmorStatPenalty,
+  cpredChromeWeaponReady,
   cpredDrawnWeapons,
   cpredShieldInHand,
   cpredWeaponInHands,
@@ -77,6 +78,7 @@ import {
   CPRED_VEHICLE_WEAK_SPOT_PENALTY,
 } from './vehicles.js';
 import { unarmedDamage } from './barehands.js';
+import { CPRED_CHROME_HANDS_BUSY_REFUSAL, cpredIsChromeWeaponRow } from './cyberweapons.js';
 import { CPRED_AIMED_SHOT_PENALTY } from './damage.js';
 import { cpredSheetCombatAwareness } from './roleability.js';
 import {
@@ -412,7 +414,8 @@ export type CpredAttackProblem =
   | 'UNKNOWN_ATTACHMENT'
   | 'WEAPON_JAMMED'
   | 'WEAPON_NOT_DRAWN'
-  | 'WEAPON_HOLSTERED';
+  | 'WEAPON_HOLSTERED'
+  | 'CHROME_HANDS_BUSY';
 
 /** Everything the chat card needs to explain a hit — and to offer the damage roll. */
 export interface CpredAttackMeta {
@@ -911,7 +914,12 @@ export function planCpredAttack(
   }
 
   const grenade = !firedWith && cpredThrowsFromStock(hostRow, weapon.resolved);
-  if (!grenade && !cpredWeaponInHands(data, hostRow.id, weapon.outsideHands)) {
+  // Etap 79e1: cyberbroni się nie dobywa — w ręce potrzebuje tylko wolnej dłoni.
+  if (cpredIsChromeWeaponRow(hostRow)) {
+    if (!cpredChromeWeaponReady(data, hostRow, weapon.outsideHands)) {
+      return { ok: false, error: 'CHROME_HANDS_BUSY' };
+    }
+  } else if (!grenade && !cpredWeaponInHands(data, hostRow.id, weapon.outsideHands)) {
     return {
       ok: false,
       error:
@@ -1528,4 +1536,5 @@ export const CPRED_ATTACK_PROBLEM_MESSAGES: Record<CpredAttackProblem, string> =
   WEAPON_JAMMED: CPRED_JAM_REFUSAL,
   WEAPON_NOT_DRAWN: CPRED_NOT_DRAWN_REFUSAL,
   WEAPON_HOLSTERED: CPRED_HOLSTERED_REFUSAL,
+  CHROME_HANDS_BUSY: CPRED_CHROME_HANDS_BUSY_REFUSAL,
 };

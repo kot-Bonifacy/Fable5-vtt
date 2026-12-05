@@ -66,7 +66,7 @@ import {
   ammoOffersSecondRoll,
   ammoProfilesOf,
   attachmentMountProblem,
-  cpredUpgradedWeapon,
+  cpredRowWeapon,
   attachmentProfilesOf,
   attachmentSlotsFree,
   barrierArmorAlong,
@@ -303,7 +303,7 @@ async function resolveWeaponRow(
   if (!entry || !isWeaponEntry(entry)) return bare;
   const weaponTypeById = new Map(compendium.weaponTypes.map((type) => [type.id, type]));
   // Etap 71d1: gniazdo, jakość Doskonała i „do ukrycia” z Ulepszania Technika.
-  const resolved = cpredUpgradedWeapon(resolveWeapon(entry, { weaponTypeById }), row.upgrade);
+  const resolved = cpredRowWeapon(resolveWeapon(entry, { weaponTypeById }), row);
   const attachments = fittedAttachmentsFor(
     row.attachmentIds,
     attachmentProfilesOf(compendium.entries),
@@ -2923,7 +2923,7 @@ export const weaponAttachmentEvent = defineEvent<WeaponAttachmentPayload, Weapon
     // catalogue entry there is no weapon to bolt anything to.
     if (!entry || !isWeaponEntry(entry)) throw new RealtimeError('UNKNOWN_WEAPON');
     // Etap 71d1: „Dodatkowe gniazdo” Technika to czwarte gniazdo tej broni.
-    const resolved = cpredUpgradedWeapon(resolveWeapon(entry, { weaponTypeById }), row.upgrade);
+    const resolved = cpredRowWeapon(resolveWeapon(entry, { weaponTypeById }), row);
     const catalogue = attachmentProfilesOf(compendium.entries);
     const fitted = fittedAttachmentsFor(row.attachmentIds, catalogue, resolved);
 

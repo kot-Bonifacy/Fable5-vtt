@@ -9,6 +9,24 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Cyberbroń jako broń (etap 79e1, 05.12.2026, bramka i decyzje MG)
+
+- **Cyberbroni się nie dobywa** (bramka G3): „wysuwanie nie zabiera Akcji”, więc wiersz broni
+  z wszczepu stoi poza limitem jednej broni w rękach, jak pięść, i nie ma guzików „Dobądź /
+  Schowaj”. Ukrywanie bez Testu VTT przyjmuje wprost (wiersz jest „do ukrycia”).
+- **„Druga ręka wolna” — zasada domowa** (MG 05.12): VTT nie wie, którą dłonią postać trzyma
+  pistolet, więc cyberbroń w ręce działa, dopóki choć jedna ręka jest wolna. Blokuje ją dopiero
+  broń dwuręczna albo tarcza razem z bronią (`CHROME_HANDS_BUSY`). Podręcznik mówi o „tej dłoni” —
+  przy dwóch Rosomakach w obu rękach i pistolecie VTT pozwala ciąć, choć jedna dłoń trzyma broń.
+  Wampirki, Cyberwąż, Stopaszpon i Pistolet strzałkowy rąk nie potrzebują wcale.
+- **Cyberwąż jest jednoręczny** dla stołu: typ „bardzo duża broń biała” jest w tabeli dwuręczny,
+  ale macka w gardle nie zajmuje rąk — nie odpada przy tarczy ani w Trzymaniu.
+- **Pistolet strzałkowy = średni pistolet z jednym nabojem** (bramka G3b; opis parametrów nie
+  podaje), przeładowanie Akcją nabojem średniego pistoletu (MG 05.12). Bez gniazd dodatków — jak
+  mówi opis, to broń egzotyczna (Ulepszanie: gniazdo i amunicja egzotyczna).
+- **Ulepszanie cyberbroni** (MG 05.12, FAQ): cyberbroni nie kupuje się w innej jakości, ale
+  Technik ulepsza ją jak każdą broń; PT i surowce idą z pasma ceny **wszczepu**, nie typu broni.
+
 ## Ostra cyberpsychoza i Czip Umiejętności (etap 79d2, 05.12.2026, decyzje MG)
 
 - **„MG przejmuje kontrolę nad Postacią” (s. 232) to decyzja MG, nie automat** (B6). Przy

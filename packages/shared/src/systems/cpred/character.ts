@@ -102,6 +102,12 @@ import { cpredGearLightProfile } from './lightgear.js';
 import { readCpredContainer, type CpredContainer } from './container.js';
 import { isCpredKeyId } from './lock.js';
 import { cpredIsBareHandsRow, cpredWithBareHands } from './barehands.js';
+import {
+  cpredChromeWeaponNeedsHand,
+  cpredIsChromeWeaponKey,
+  cpredIsChromeWeaponRow,
+  cpredWithChromeWeapons,
+} from './cyberweapons.js';
 import { cpredIsMountRowId } from './mountrows.js';
 import {
   CPRED_STAT_IDS,
@@ -625,6 +631,13 @@ export interface CpredWeaponRow extends CpredItemRow {
    * `weapon:draw`), sprawdziwszy, że noktowizor na broni jest.
    */
   nightSightOn?: true;
+  /**
+   * Etap 79e1 (M9): wiersz cyberbroni — klucz z `CPRED_CHROME_WEAPONS`
+   * (`cyberweapons.ts`). Pisze go wyłącznie normalizacja karty razem z id
+   * `chrome:<id wszczepu>`; czytają go `cpredChromeWeaponResolved` (ręce,
+   * jakość, ukrycie) i reguła wolnej dłoni (`cpredChromeWeaponReady`).
+   */
+  chromeWeapon?: string;
 }
 
 /** Rounds a magazine may hold on the sheet — the compendium's own cap. */
@@ -919,11 +932,55 @@ export function cpredArmorPenalty(armor: readonly CpredArmorRow[] | undefined): 
  * wołającego, stąd `outside` (zwykle `cpredGrenadesOutsideHands` z rozwiązywacza
  * broni). Bez niego granat liczy się jak każda inna broń.
  */
-export type CpredOutsideHands = (row: CpredWeaponRow) => boolean;
+export type CpredOutsideHands = ((row: CpredWeaponRow) => boolean) & {
+  /**
+   * Ile rąk zajmuje ta broń (etap 79e1) — z tego samego katalogu, którym
+   * wołający rozpoznaje granaty (`cpredGrenadesOutsideHands` dokłada je sam).
+   * Bez niego broń w rękach liczy się jako jednoręczna.
+   */
+  handsOf?: (row: CpredWeaponRow) => number;
+};
 
 export function cpredWeaponOutsideHands(row: CpredWeaponRow, outside?: CpredOutsideHands): boolean {
   // Broń pokładowa (65d2) siedzi na aucie, nie w rękach kierowcy.
-  return cpredIsBareHandsRow(row) || cpredIsMountRowId(row.id) || outside?.(row) === true;
+  // Cyberbroń (79e1) wysuwa się bez Akcji, więc też nigdy nie jest „dobyta”.
+  return (
+    cpredIsBareHandsRow(row) ||
+    cpredIsMountRowId(row.id) ||
+    cpredIsChromeWeaponRow(row) ||
+    outside?.(row) === true
+  );
+}
+
+/**
+ * Ile rąk postaci jest zajętych (etap 79e1): broń w rękach (jedna albo dwie
+ * ręce, z katalogu wołającego — `outside.handsOf`) plus trzymana tarcza.
+ */
+export function cpredHandsBusy(
+  data: Pick<CpredCharacterData, 'weapons' | 'drawnWeaponRowIds'> &
+    Partial<Pick<CpredCharacterData, 'container'>> & { armor?: readonly CpredArmorRow[] },
+  outside?: CpredOutsideHands,
+): number {
+  const held = cpredDrawnWeapons(data, outside)[0];
+  const weaponHands = held ? Math.max(1, outside?.handsOf?.(held) ?? 1) : 0;
+  return Math.min(CPRED_HANDS, weaponHands + cpredShieldHands(data));
+}
+
+/**
+ * Czy cyberbroń z tego wiersza jest pod ręką (decyzja MG z 05.12, „druga ręka
+ * wolna”): cyberbroń w ręce potrzebuje jednej wolnej dłoni — jednoręczny
+ * pistolet trzyma druga, więc blokuje dopiero broń dwuręczna albo tarcza
+ * razem z bronią. Usta, gardło, stopa i oko rąk nie potrzebują.
+ */
+export function cpredChromeWeaponReady(
+  data: Pick<CpredCharacterData, 'weapons' | 'drawnWeaponRowIds'> &
+    Partial<Pick<CpredCharacterData, 'container'>> & { armor?: readonly CpredArmorRow[] },
+  row: CpredWeaponRow,
+  outside?: CpredOutsideHands,
+): boolean {
+  if (data.container) return false;
+  if (!cpredChromeWeaponNeedsHand(row)) return true;
+  return cpredHandsBusy(data, outside) < CPRED_HANDS;
 }
 
 /**
@@ -934,13 +991,15 @@ export function cpredWeaponOutsideHands(row: CpredWeaponRow, outside?: CpredOuts
  */
 export function cpredWeaponInHands(
   data: Pick<CpredCharacterData, 'weapons' | 'drawnWeaponRowIds'> &
-    Partial<Pick<CpredCharacterData, 'container'>>,
+    Partial<Pick<CpredCharacterData, 'container'>> & { armor?: readonly CpredArmorRow[] },
   rowId: string,
   outside?: CpredOutsideHands,
 ): boolean {
   if (data.container) return false;
   if (cpredIsBareHandsRow(rowId) || cpredIsMountRowId(rowId)) return true;
   const row = data.weapons.find((weapon) => weapon.id === rowId);
+  // Etap 79e1: cyberbroń jest pod ręką, gdy ma wolną dłoń (jeśli w ogóle jej trzeba).
+  if (row && cpredIsChromeWeaponRow(row)) return cpredChromeWeaponReady(data, row, outside);
   if (row && cpredWeaponOutsideHands(row, outside)) return true;
   return cpredDrawnWeapons(data, outside).some((weapon) => weapon.id === rowId);
 }
@@ -2399,6 +2458,7 @@ function collectCharacterDataPatch(
         ...(Object.keys(attachmentAmmoId).length > 0 ? { attachmentAmmoId } : {}),
         ...(row.jammed === true ? { jammed: true } : {}),
         ...(row.nightSightOn === true ? { nightSightOn: true as const } : {}),
+        ...(cpredIsChromeWeaponKey(row.chromeWeapon) ? { chromeWeapon: row.chromeWeapon } : {}),
       };
     });
     if (weapons) patch.weapons = weapons;
@@ -2951,6 +3011,9 @@ export function normalizeCharacterData(data: CpredCharacterData): CpredCharacter
   // Etap 59a: i z wszczepami, które podnoszą BC — wyjęty przeszczep splotu
   // ścina tu PW do nowego maksimum, jak BC zmieniona ręką MG.
   const hpCurrent = Math.min(data.hpCurrent, cpredSheetHpMax(data));
+  // Etap 47b: Bijatyka (i Sztuki walki z Umiejętnością) z urzędu, na końcu listy.
+  // Etap 79e1: przed nimi wiersze cyberbroni zgodne z ciałem (`cyberweapons.ts`).
+  const armed = cpredWithBareHands({ ...data, ...cpredWithChromeWeapons(data) });
   return {
     ...data,
     hpCurrent,
@@ -2961,8 +3024,7 @@ export function normalizeCharacterData(data: CpredCharacterData): CpredCharacter
       HUMANITY_MIN,
       Math.min(data.humanityCurrent, humanityMaxWith(data.stats, data.cyberware)),
     ),
-    // Etap 47b: Bijatyka (i Sztuki walki z Umiejętnością) z urzędu, na końcu listy.
-    ...cpredWithBareHands(data),
+    ...armed,
     // Ablation can never leave a piece of armor above its undamaged SP.
     // Etap 71c0: pełne OB bez trwającej łaty to „zupełna naprawa” (s. 147) —
     // ślad zużytej Prowizorki schodzi tu, przy każdym zapisie i odczycie.
@@ -2983,12 +3045,13 @@ export function normalizeCharacterData(data: CpredCharacterData): CpredCharacter
         ? { ...data.recovery, stabilized: false }
         : data.recovery,
     // Etap 59b: trucizna schodzi z ostrza, którego już nie ma (oddane, sprzedane).
-    chems: data.chems.coatings.every((row) => data.weapons.some((w) => w.id === row.weaponRowId))
+    // Etap 79e1: także z cyberbroni po wyjętym wszczepie — stąd lista po normalizacji.
+    chems: data.chems.coatings.every((row) => armed.weapons.some((w) => w.id === row.weaponRowId))
       ? data.chems
       : {
           ...data.chems,
           coatings: data.chems.coatings.filter((row) =>
-            data.weapons.some((w) => w.id === row.weaponRowId),
+            armed.weapons.some((w) => w.id === row.weaponRowId),
           ),
         },
   };

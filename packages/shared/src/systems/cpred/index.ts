@@ -34,6 +34,7 @@ export * from './damage.js';
 export * from './statuses.js';
 export * from './movement.js';
 export * from './barehands.js';
+export * from './cyberweapons.js';
 export * from './casing.js';
 export * from './attacks.js';
 export * from './statblock.js';

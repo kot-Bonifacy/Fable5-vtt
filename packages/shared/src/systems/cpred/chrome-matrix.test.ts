@@ -1,3 +1,4 @@
+import { cpredChromeWeaponSpecOf } from './cyberweapons.js';
 import { describe, expect, it } from 'vitest';
 import { cpredEmpDisabled } from './ammo.js';
 import { hasRequiredCyberware } from './attachments.js';
@@ -216,8 +217,10 @@ describe('chrom-macierz 79a: czego tabela chromu nie zna', () => {
     expect(cpredActiveChrome({ cyberware: [row(subdermalArmor)] })).toEqual([]);
   });
 
-  it('REK-09 cyberbroń (Rosomaki) nie jest wierszem tabeli chromu ani bronią', () => {
+  it('REK-09 cyberbroń (Rosomaki) nie jest wierszem tabeli chromu — od 79e1 jest bronią', () => {
     expect(cpredChromeModOf(row(wolvers), 'cyberware')).toBe(null);
+    // Etap 79e1 (M9): wiersz broni daje `cyberweapons.ts`, a nie tabela chromu.
+    expect(cpredChromeWeaponSpecOf(row(wolvers))?.weaponId).toBe('weapon.heavy-melee');
   });
 
   it('PRZ-11 EMP losuje dwie nazwy, a skutek wyłączonego chromu liczy się dalej', () => {

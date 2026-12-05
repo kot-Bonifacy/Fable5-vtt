@@ -9,7 +9,7 @@
  * sztuki w stosie, żadnego punktu OB. Wolno mu:
  *
  *  - pisać w polu „Uwagi” (każda lista; przezwisko broni też ląduje tam),
- *  - wyrzucić wiersz broni, pancerza i wyposażenia,
+ *  - wyrzucić wiersz broni (poza cyberbronią, etap 79e1), pancerza i wyposażenia,
  *  - zmniejszyć ilość wiersza wyposażenia i bieżące OB pancerza,
  *  - założyć, zdjąć i przełożyć pancerz (`equipped`, `location`),
  *  - przypisać cyborgizację do miejsca na sylwetce (`bodySlot`) — od etapu 76a
@@ -41,6 +41,7 @@ import type {
 } from './character.js';
 import { cpredIsCasingRow } from './casing.js';
 import { cyberwareFitsBodySlot } from './cyberware.js';
+import { cpredIsChromeWeaponRow } from './cyberweapons.js';
 
 export type CpredItemLockError = 'ITEM_LOCKED' | 'BODY_SLOT_MISMATCH';
 
@@ -94,6 +95,14 @@ export function cpredPlayerItemPatchProblem(
 ): CpredItemLockError | null {
   if (patch.weapons && listAdds(current.weapons, patch.weapons, WEAPON_FREE)) {
     return 'ITEM_LOCKED';
+  }
+  // Etap 79e1: cyberbroni gracz nie wyrzuci — siedzi w ciele, a jej wiersz
+  // znika dopiero z wyjętym wszczepem (`character:cyberware`, okno Medyka).
+  if (patch.weapons) {
+    const kept = new Set(patch.weapons.map((row) => row.id));
+    if (current.weapons.some((row) => cpredIsChromeWeaponRow(row) && !kept.has(row.id))) {
+      return 'ITEM_LOCKED';
+    }
   }
   if (
     patch.armor &&
