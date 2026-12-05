@@ -22,6 +22,7 @@ const KIND_ICON: Record<GmAttentionKind, string> = {
   card: '📂',
   race: '🏁',
   plan: '📜',
+  psychosis: '🧠',
 };
 
 /**

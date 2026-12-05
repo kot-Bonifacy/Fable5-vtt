@@ -113,6 +113,11 @@ interface CompendiumStoreState {
    * postaci co linia werdyktu na karcie. Puste — domyślna (karta na wierzchu).
    */
   buyTargetId: string;
+  /**
+   * Etap 79d2 (U1): „W Kompendium →” z innego okna — numer rośnie przy każdym
+   * odesłaniu, a panel boczny przełącza się wtedy na zakładkę Kompendium.
+   */
+  revealNonce: number;
 
   applySync: (payload: StateSyncPayload) => void;
   applyShopTier: (tier: ShopTier) => void;
@@ -129,6 +134,8 @@ interface CompendiumStoreState {
   startCyberwareInstall: (characterId: string, spot: CyberwareInstallSpot) => void;
   clearCyberwareInstall: () => void;
   setBuyTarget: (characterId: string) => void;
+  /** Etap 79d2 (U1): karta tego wpisu w Kompendium, z przełączeniem zakładki. */
+  reveal: (entryId: string) => void;
 }
 
 function indexEntries(entries: CompendiumEntry[]): Pick<CompendiumStoreState, 'entries' | 'order'> {
@@ -158,6 +165,7 @@ export const useCompendiumStore = create<CompendiumStoreState>((set) => ({
   selectedId: null,
   editing: null,
   installTarget: null,
+  revealNonce: 0,
   buyTargetId: '',
 
   applySync: (payload) =>
@@ -228,6 +236,19 @@ export const useCompendiumStore = create<CompendiumStoreState>((set) => ({
     })),
   clearCyberwareInstall: () => set({ installTarget: null }),
   setBuyTarget: (buyTargetId) => set({ buyTargetId }),
+  reveal: (entryId) =>
+    set((state) => {
+      const entry = state.entries[entryId];
+      if (!entry) return {};
+      return {
+        category: shelfOf(entry),
+        query: '',
+        selectedId: entryId,
+        editing: null,
+        installTarget: null,
+        revealNonce: state.revealNonce + 1,
+      };
+    }),
 }));
 
 /**

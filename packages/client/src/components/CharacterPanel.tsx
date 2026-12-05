@@ -34,6 +34,8 @@ import { CardSubmitGate } from './CardSubmission.js';
 import { CreationRankPanel } from './CreationRankPanel.js';
 import { CharacterReadyPanel, useWaitingCharacters } from './CharacterReadyPanel.js';
 import { PortraitPicker } from './PortraitPicker.js';
+import { GmHoldButton } from './GmHold.js';
+import { gmAttentionKey } from '../gm-attention.js';
 import { startTokenDrag } from '../map/token-drag.js';
 import { NetOperatedList } from './netrun/NetOperatedList.js';
 
@@ -223,8 +225,11 @@ export function CharacterPanel() {
     const card = characters[id]!;
     return !isContainerCard(card.data) && !card.template && !card.templateId;
   };
-  const party = live.filter((id) => isPlain(id) && characters[id]!.ownerId !== null);
-  const npcs = live.filter((id) => isPlain(id) && characters[id]!.ownerId === null);
+  // Etap 79d2 (B6): postać przejęta przy cyberpsychozie zostaje w drużynie.
+  const isParty = (id: string) =>
+    characters[id]!.ownerId !== null || Boolean(characters[id]!.heldOwnerId);
+  const party = live.filter((id) => isPlain(id) && isParty(id));
+  const npcs = live.filter((id) => isPlain(id) && !isParty(id));
   // Lista NPC-ów to karty całej kampanii, a każda scena przykładowa dokłada
   // swoje (MG 21.11: „wciąż ich widać”). Na wierzchu stoją ci, którzy w oglądanej
   // scenie coś robią — figura albo sklep zdalny; reszta w zwiniętej grupie.
@@ -242,7 +247,18 @@ export function CharacterPanel() {
     return (
       // Etap 43a: portret przez dwa wiersze, imię w całości u góry, Rola pod
       // nim. Od 15.10 akcje MG stoją w prawej kolumnie, a nie na wierszu Roli.
-      <li key={id} className="character-row character-row--card">
+      <li
+        key={id}
+        className="character-row character-row--card"
+        // „Przejdź” z „Czeka na MG” (etap 79d2, B6) prowadzi do tego wiersza.
+        {...(isGm && (character.heldOwnerId || character.ownerId !== null)
+          ? {
+              'data-attention': character.heldOwnerId
+                ? gmAttentionKey.release(id)
+                : gmAttentionKey.hold(id),
+            }
+          : {})}
+      >
         <button
           type="button"
           className="character-open"
@@ -294,7 +310,7 @@ export function CharacterPanel() {
                 <span className="character-row-pending"> · czeka na przyjęcie przez MG</span>
               )}
               {/* W grupie „NPC” każdy jest na mapie albo za ladą — dopisek byłby szumem. */}
-              {!container && character.ownerId !== null && onScene.has(id) && (
+              {!container && isParty(id) && onScene.has(id) && (
                 <span className="character-row-scene" title="Ma figurę na oglądanej scenie">
                   {' '}
                   · na mapie
@@ -306,6 +322,8 @@ export function CharacterPanel() {
         {isGm && (
           <span className="character-row-side">
             <span className="character-row-actions">
+              {/* Etap 79d2 (B6): „Przejmij” przy ostrej cyberpsychozie, „Oddaj” po. */}
+              {!container && <GmHoldButton character={character} />}
               {/* Etap 32: wezwanie do Testu stoi przy postaci, nie przy
                   żetonie — nietypowe wydarzenie trafia też kogoś, kto
                   akurat nie stoi na aktywnej scenie. Pojemnik (46b2) nie rzuca. */}
@@ -356,7 +374,11 @@ export function CharacterPanel() {
             {!container && !character.template && (
               <OwnerPicker
                 ownerId={character.ownerId}
-                label={ownerName(character.ownerId, character.pendingOwner)}
+                label={
+                  character.heldOwnerId
+                    ? 'przejęta przez MG'
+                    : ownerName(character.ownerId, character.pendingOwner)
+                }
                 players={players}
                 onChange={(ownerId) => void changeOwner(id, ownerId)}
               />

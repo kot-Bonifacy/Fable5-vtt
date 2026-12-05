@@ -1,5 +1,23 @@
 # Dziennik sesji — archiwum
 
+### Sesja 04.12 (dziewiąta) — bramka MG etapu 79 i 79c2: reszta konfiguracji chromu
+
+**Zrobione (dokumenty i E2E, bez zmian aplikacji i bez migracji).**
+
+- **Bramka MG** — pięć paczek `AskUserQuestion` (B, G1–G4, G5–G9, G10–G15, G14/G16/drobiazgi/D).
+  Wynik w „Decyzje bramki” `etap-79-chrom-weryfikacja.md`, podetapy 79d–79h przepisane, #89–#95
+  w `testy-rejestr.md` z podetapem. Wszystko wg rekomendacji poza **G9 — nie** i **Dopalaczem
+  dotyku — nie**; G12 obejmuje dym (zasada domowa, potwierdzona osobnym pytaniem).
+- **79c2** — sześć specyfikacji, 20 testów (gracz Firefox, MG Chromium): `t79-k01-k03-montaz`,
+  `t79-k04-k20-rece`, `t79-k06-odmowy`, `t79-k09-borgizacje`, `t79-k13-edytor-bolu`,
+  `t79-k15-statysta`. Nowych błędów brak; #94 w `t79-k15` jako `test.fail` + test stanu
+  dzisiejszego. K07 i K10 przeszły do 79d / 79f (bramka je zmienia).
+- `fixtures/chrom.ts`: `escapeName` — `clinicItem` ucieka nazwę wpisu („(Sigma)”).
+- Pułapka na górze `testy`: klik gracza w Cechę na karcie to prośba o Test, kubek pusty.
+- Testy jednostkowe nieruszane: `shared` 3544, serwer 1999, klient 560. E2E: pełne
+  `54-cyborgizacje` **217 zielonych w 8,7 min** (oczekiwane `test.fail`: #89, #91, #93, #94).
+- **Następne: 79d** — błędy B3–B8, U1–U3, G8, G17, K07; zdjąć `test.fail` #94 w `t79-k15`.
+
 ### Sesja 04.12 (ósma) — etap 79c1: rozegranie, konfiguracje przekrojowe, lista bramki
 
 **Zrobione (E2E i dokumenty, bez zmian aplikacji i bez migracji).** Decyzje MG na starcie

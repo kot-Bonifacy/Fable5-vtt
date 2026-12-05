@@ -1279,6 +1279,26 @@ export function connectSocket(userId: string): Socket {
       );
       notifyGame('handout');
     }
+    // Etap 79d2 (B6): „Przejmij” i „Oddaj” przy cyberpsychozie — gracz musi
+    // wiedzieć od razu, czemu jego figura przestała słuchać i kiedy wraca.
+    if (known && me && me.role !== ROLE_GM) {
+      const name = broadcast.character.name;
+      const wasHeld = known.heldOwnerId === me.id;
+      const isHeld = broadcast.character.heldOwnerId === me.id;
+      if (!wasHeld && isHeld) {
+        notifyChoice(
+          'character',
+          `MG przejmuje „${name}” — ostra cyberpsychoza (s. 232). Kartę dalej oglądasz, ale postacią steruje MG, dopóki Ci jej nie odda.`,
+          [],
+          { tone: 'warn', title: 'Cyberpsychoza' },
+        );
+      } else if (wasHeld && !isHeld && broadcast.character.ownerId === me.id) {
+        notifyChoice('character', `MG oddaje Ci „${name}” — znów sterujesz postacią.`, [], {
+          tone: 'info',
+          title: 'Cyberpsychoza',
+        });
+      }
+    }
   });
   onPresented('character:delete', (broadcast: CharacterDeleteBroadcast) => {
     useCharacterStore.getState().applyDelete(broadcast.characterId);
@@ -4459,6 +4479,13 @@ export const setCharacterPlayReady = (characterId: string, ready: boolean) =>
   emitSceneAck<CharacterView>('character:play-ready', { characterId, ready });
 
 /**
+ * „Przejmij” / „Oddaj” postać przy ostrej cyberpsychozie (etap 79d2, B6) —
+ * tylko MG. Karta wraca rozgłoszeniem `character:upsert` z `heldOwnerId`.
+ */
+export const setCharacterGmHold = (characterId: string, hold: boolean) =>
+  emitSceneAck<CharacterView>('character:gm-hold', { characterId, hold });
+
+/**
  * Saving a Solo's Zmysł Walki allocation (stage 30a).
  *
  * Its own event rather than a sheet patch, and never debounced: „w trakcie
@@ -5215,6 +5242,9 @@ function cyberwareErrorText(code: string | undefined, bodySlot?: CyberwareBodySl
     // Etap 48c: znaleziony wszczep to wiersz Wyposażenia.
     case 'CYBERWARE_NOT_IN_GEAR':
       return 'Znalezionego wszczepu nie ma w Wyposażeniu — za samą robociznę montuje się tylko to, co postać przyniosła.';
+    // Etap 79d2 (B8, #95): Czip Umiejętności bez Umiejętności nie wchodzi.
+    case 'CHIP_SKILL_REQUIRED':
+      return 'Wybierz Umiejętność, którą niesie ten czip — wybór jest przed zapłatą.';
     case 'CHARACTER_NOT_FOUND':
       return 'Nie możesz zmieniać tej karty.';
     // Etap 77: gracz wszczepia, wyjmuje i leczy chrom tylko u Medyka.
@@ -5226,14 +5256,14 @@ function cyberwareErrorText(code: string | undefined, bodySlot?: CyberwareBodySl
       return 'Czip kup najpierw do Wyposażenia — potem włożysz go sam, bez Medyka.';
     // 04.09.2026: trzy odmowy z s. 111 i dwie z s. 226 — do tej pory
     // arytmetyka gniazd była wyłącznie chipem na karcie. Etap 76a dołożył
-    // montaż w konkretne miejsce na ciele i czipy.
+    // montaż w konkretne miejsce na ciele i czipy. Etap 79d1: ręka biologiczna
+    // na jedną opcję (B3) i Rana Krytyczna (G8).
     case 'MISSING_FOUNDATION':
     case 'NO_SLOTS':
     case 'POOL_FULL':
     case 'NO_SLOTS_HERE':
     case 'PLACE_TAKEN':
     case 'NO_CHIP_SOCKET':
-    // Etap 79d1: ręka biologiczna na jedną opcję (B3), Rana Krytyczna (G8).
     case 'BIO_LIMB_FULL':
     case 'CRITICAL_INJURY':
       return cyberwareInstallRefusalMessage(code, bodySlot);

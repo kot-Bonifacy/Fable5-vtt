@@ -84,6 +84,7 @@ import {
   characterCreateEvent,
   characterDeleteEvent,
   characterPlayReadyEvent,
+  characterGmHoldEvent,
   characterUpdateEvent,
 } from './characters.js';
 import {
@@ -518,6 +519,7 @@ export const EVENTS: RealtimeEvent<never, unknown>[] = [
   armorWearEvent,
   characterDeleteEvent,
   characterPlayReadyEvent,
+  characterGmHoldEvent,
   creationStartEvent,
   creationRanksEvent,
   creationPeekEvent,

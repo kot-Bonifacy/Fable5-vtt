@@ -41,6 +41,8 @@ export interface SurgeryRequestEntry {
   place: string;
   /** Pudełko sylwetki przy montażu. */
   bodySlot?: CyberwareBodySlot;
+  /** Etap 79d2 (B8): Umiejętność Czipu Umiejętności wybrana przed zapłatą. */
+  skillId?: string;
   /** #41 (do 03.12): wpis, rodzaj płatności, cena domyślna, Chirurgia i wycena. */
   entryId?: string;
   payment?: 'full' | 'installOnly';

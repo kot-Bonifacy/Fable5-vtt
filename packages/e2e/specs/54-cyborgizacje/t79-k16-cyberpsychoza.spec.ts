@@ -12,17 +12,20 @@ import {
   edLabel,
   lastChatId,
   openClinic,
+  playerSocket,
   rollCardAfter,
   shelfInstall,
   startFromChromeStart,
+  tokenOn,
 } from '../../fixtures/chrom.ts';
-import { characterId } from '../../fixtures/nocna-zmiana.ts';
+import { apiGm, characterId } from '../../fixtures/nocna-zmiana.ts';
 import { seat } from '../../fixtures/regresja.ts';
 import { dataOf, gmSocket } from '../../fixtures/role.ts';
 import { emitAck } from '../../fixtures/socket.ts';
 import { closeNotices } from '../../fixtures/table.ts';
 import { closeSheet, openSheet } from '../../fixtures/walka.ts';
 import { pendingDice, scriptDice } from '../../instance/instance.ts';
+import { queryOne } from '../../fixtures/db.ts';
 
 /**
  * Etap 79c1, konfiguracja **K16 — cyberpsychoza** (`etap-79-chrom-weryfikacja.md`,
@@ -36,9 +39,11 @@ import { pendingDice, scriptDice } from '../../instance/instance.ts';
  * (pule przy sylwetce), karta czatu montażu i lista „Postacie” MG mówią to samo,
  * a Test na EMP liczy EMP bieżącą. Na końcu terapia ekstremalna u Wróbel.
  *
- * **Stan dzisiejszy, nie skutek docelowy:** przy „Ostrej cyberpsychozie”
- * podręcznik oddaje postać MG — VTT pokazuje tylko napis, a gracz dalej kupuje
- * i wszczepia sam (krok niżej to zapisuje; pytanie na liście bramki).
+ * **Etap 79d2 (B6, decyzje MG z 04–05.12):** przy „Ostrej cyberpsychozie” MG
+ * dostaje panel decyzji „Przejmij” — postać przechodzi na MG (gracz ogląda
+ * kartę, figura i karta go nie słuchają), MG sam zleca terapię, a po powrocie
+ * Człowieczeństwa nad zero panel przypomina „Oddaj”. Drugą terapię zamawia już
+ * Patryk.
  */
 
 const WARIAT = CHROME_EXTRAS.psycho.card;
@@ -190,7 +195,14 @@ test.describe.serial('t79 K16 cyberpsychoza: progi s. 232 i terapia', () => {
     expect(await empCheck(5)).toEqual({ total: 5, emp: 0 });
   });
 
-  test('K16 stan dzisiejszy: „Ostra cyberpsychoza” poniżej zera — gracz dalej wszczepia sam', async () => {
+  /** Kto prowadzi kartę Wariata: właściciel i gracz, któremu ją odebrano (B6). */
+  const owners = () =>
+    queryOne<{ ownerId: string | null; heldOwnerId: string | null }>(
+      'SELECT ownerId, heldOwnerId FROM Character WHERE name = ?',
+      WARIAT,
+    )!;
+
+  test('K16 PRZ-07 „Ostra cyberpsychoza” poniżej zera: napis na karcie, montaż jeszcze Patryka', async () => {
     const since = lastChatId();
     await shelfInstall(patryk, WARIAT, 'cybernoga', [PASS, 3], 'Prawa cybernoga');
     expect(wariat().humanityCurrent).toBe(-3);
@@ -198,8 +210,7 @@ test.describe.serial('t79 K16 cyberpsychoza: progi s. 232 i terapia', () => {
     expect(loss.outcome?.detail).toContain('Człowieczeństwo -3 / 22 · EMP 0 · Ostra cyberpsychoza');
     await expectPools(patryk, { psychosis: 'Ostra cyberpsychoza' });
     await expect.poll(gmChip, { timeout: 20_000 }).toBe('EMP 0 · Ostra cyberpsychoza');
-    // Podręcznik (s. 232): MG przejmuje postać. VTT: napis i podpowiedź — sterowanie
-    // zostaje u gracza (powyższy montaż kliknął Patryk). Pytanie na liście bramki.
+    // Podręcznik (s. 232): MG przejmuje postać — od 79d2 decyzją w panelu (test niżej).
     const sheet = await openSheet(patryk, WARIAT);
     await sheet.getByRole('button', { name: 'Cyborgizacje', exact: true }).click();
     await expect(sheet.locator('.cp-psychosis--severe')).toHaveAttribute(
@@ -209,9 +220,69 @@ test.describe.serial('t79 K16 cyberpsychoza: progi s. 232 i terapia', () => {
     await closeSheet(patryk.page);
   });
 
+  test('K16 B6 (79d2) panel decyzji „Przejmij”: Patryk ogląda kartę, figura i karta go nie słuchają', async () => {
+    const patrykId = owners().ownerId;
+    expect(patrykId).not.toBeNull();
+    const panel = mg.page.getByTestId('gm-decision');
+    await expect(panel).toContainText('Cyberpsychoza', { timeout: 20_000 });
+    await expect(panel).toContainText(`${WARIAT}: Człowieczeństwo -3`);
+    await test.info().attach('panel decyzji MG — Przejmij', {
+      body: await panel.screenshot(),
+      contentType: 'image/png',
+    });
+    await panel.getByRole('button', { name: 'Przejmij' }).click();
+    await expect
+      .poll(owners, { timeout: 20_000 })
+      .toEqual({ ownerId: null, heldOwnerId: patrykId });
+    await expect(panel).toHaveCount(0);
+
+    // Patryk: notka, pasek na karcie i karta tylko do wglądu.
+    await expect(patryk.page.getByText(`MG przejmuje „${WARIAT}”`)).toBeVisible({
+      timeout: 20_000,
+    });
+    await closeNotices(patryk.page);
+    const sheet = await openSheet(patryk, WARIAT);
+    await expect(sheet.locator('.sheet-gm-hold')).toContainText('Twoją postać prowadzi MG');
+    // `toBeDisabled` nie czyta `fieldset` — atrybut i wyłączone pole w środku.
+    await expect(sheet.locator('fieldset.sheet-lock')).toHaveAttribute('disabled', '');
+    await expect(sheet.getByRole('textbox', { name: 'Ksywa' })).toBeDisabled();
+    await test.info().attach('karta Patryka po „Przejmij”', {
+      body: await sheet.screenshot(),
+      contentType: 'image/png',
+    });
+    await closeSheet(patryk.page);
+
+    // Serwer odmawia graczowi ruchu figury i akcji z karty; MG rusza nią sam.
+    const { socket } = await playerSocket(await apiGm(), PATRYK);
+    const token = tokenOn(WARIAT);
+    const moved = await emitAck(socket, 'token:move', {
+      tokenId: token.id,
+      x: token.x,
+      y: token.y + 64,
+      final: true,
+    });
+    expect(moved.ok).toBe(false);
+    const roll = await emitAck(socket, 'character:roll', {
+      characterId: characterId(WARIAT),
+      request: { kind: 'stat', statId: 'emp' },
+    });
+    expect(roll.ok).toBe(false);
+    socket.close();
+
+    // Na liście „Postacie” MG: wiersz zostaje w drużynie, z „Oddaj”.
+    await mg.page.getByRole('button', { name: 'Postacie', exact: true }).click();
+    const row = mg.page.locator('.side-panel .character-row', {
+      has: mg.page.locator('.character-row-name', { hasText: WARIAT }),
+    });
+    await expect(row.getByRole('button', { name: 'Oddaj' })).toBeVisible();
+  });
+
   test('K16 PRZ-10 terapia ekstremalna u Wróbel: Test z jej karty, 4k6 wraca, sufit 22 trzyma', async () => {
     const before = { wariat: wariat(), doctor: cardOf(DOCTOR) };
-    const window = await openClinic(patryk);
+    // B6 (79d2): postać prowadzi MG — to on prowadzi Wariata na terapię.
+    const window = await openClinic(mg);
+    const patient = window.locator('label.inventory-end select');
+    if ((await patient.count()) > 0) await patient.selectOption({ label: WARIAT });
     await clinicTab(window, 'Terapia').click();
     await clinicItem(window, 'Ekstremalna utrata Człowieczeństwa').click();
     await expect(window.locator('.chrome-clinic-test')).toHaveText('Test Medyka PT 17');
@@ -229,7 +300,20 @@ test.describe.serial('t79 K16 cyberpsychoza: progi s. 232 i terapia', () => {
     const healed = await rollCardAfter(test.id, 'Terapia — Ekstremalna');
     expect(healed.outcome?.label).toBe('+24 Człowieczeństwa');
     expect(healed.outcome?.detail).toContain('EMP 2 · Na granicy');
-    await closeClinic(patryk.page);
+    await closeClinic(mg.page);
+
+    // B6 (79d2): nad zerem panel decyzji przypomina „Oddaj” — sterowanie nie wraca samo.
+    expect(owners().ownerId).toBeNull();
+    const panel = mg.page.getByTestId('gm-decision');
+    await expect(panel).toContainText('Oddać postać graczowi?', { timeout: 20_000 });
+    await panel.getByRole('button', { name: 'Oddaj' }).click();
+    await expect.poll(() => owners().heldOwnerId, { timeout: 20_000 }).toBeNull();
+    expect(owners().ownerId).not.toBeNull();
+    await expect(patryk.page.getByText(`MG oddaje Ci „${WARIAT}”`)).toBeVisible({
+      timeout: 20_000,
+    });
+    await closeNotices(patryk.page);
+
     await expectPools(patryk, {
       humanity: '21 z 22',
       emp: '2 z 3',

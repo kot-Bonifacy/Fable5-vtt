@@ -3,6 +3,7 @@ import type { Socket } from 'socket.io-client';
 import { expect, test } from '../../fixtures/actors.ts';
 import {
   CHROME_BATCHES,
+  CHIP_SKILL,
   bringToDoctor,
   buyAndInstall,
   cardOf,
@@ -15,9 +16,8 @@ import {
   type ChromeRoute,
   startFromChromeStart,
 } from '../../fixtures/chrom.ts';
-import { apiGm, characterId } from '../../fixtures/nocna-zmiana.ts';
-import { dataOf, gmSocket } from '../../fixtures/role.ts';
-import { emitAck } from '../../fixtures/socket.ts';
+import { apiGm } from '../../fixtures/nocna-zmiana.ts';
+import { gmSocket } from '../../fixtures/role.ts';
 import {
   cpredActiveChrome,
   cpredChromeAttackModifiers,
@@ -144,27 +144,12 @@ const BATCH_EFFECTS: Record<string, Record<string, Check>> = {
     'SYN-07 Edytor bólu zawiesza kary Poważnie rannego': ({ card }) => {
       expect(cpredWoundSuspensionSource(cardOf(card) as never)).toBe('Edytor bólu');
     },
-    'SYN-03 Czip Umiejętności: gracz wybiera Pistolet, gra poziomem 3': async ({
-      socket,
-      card,
-    }) => {
-      const data = cardOf(card);
-      const chip = rowsOf(data, 'czip-umiejetnosci')[0]!;
-      expect(chip.skillId).toBeUndefined();
-      const cyberware = data.cyberware.map((row) =>
-        row.id === chip.id ? { ...row, skillId: 'handgun' } : row,
-      );
-      dataOf(
-        await emitAck(socket, 'character:update', {
-          characterId: characterId(card),
-          patch: { data: { cyberware } },
-        }),
-        'character:update (czip)',
-      );
-      await expect
-        .poll(() => rowsOf(cardOf(card), 'czip-umiejetnosci')[0]?.skillId)
-        .toBe('handgun');
-      expect(cpredSkillLevel(cardOf(card) as never, 'handgun')).toBe(3);
+    // Etap 79d2 (B8): Umiejętność wybiera się przed włożeniem — pętla wkłada
+    // czip z `CHIP_SKILL`, a bez niej serwer odmawia (`CHIP_SKILL_REQUIRED`, K07).
+    'SYN-03 Czip Umiejętności: włożony z Pistoletem, gra poziomem 3': ({ card }) => {
+      const chip = rowsOf(cardOf(card), 'czip-umiejetnosci')[0]!;
+      expect(chip.skillId).toBe(CHIP_SKILL);
+      expect(cpredSkillLevel(cardOf(card) as never, CHIP_SKILL)).toBe(3);
     },
   },
   'Chrom OPT-A': {

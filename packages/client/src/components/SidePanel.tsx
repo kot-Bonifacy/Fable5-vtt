@@ -153,6 +153,11 @@ export function SidePanel() {
   useEffect(() => {
     if (installNonce !== undefined) setTab('compendium');
   }, [installNonce]);
+  // Etap 79d2 (U1): „W Kompendium →” z okna Medyka — karta wpisu w panelu.
+  const revealNonce = useCompendiumStore((s) => s.revealNonce);
+  useEffect(() => {
+    if (revealNonce > 0) setTab('compendium');
+  }, [revealNonce]);
 
   // „Czeka na MG” (25.09): „Przejdź” otwiera zakładkę decyzji, a gdy panel
   // się narysuje — przewija do wiersza z tym samym kluczem i go podświetla.

@@ -1028,6 +1028,13 @@
   margin-top: 0.3rem;
 }
 
+/* Etap 79d2 (B6): jeden guzik pod opisem — „Przejmij” albo „Oddaj”. */
+.gm-decision-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.35rem;
+}
+
 /* Wiersz, do którego prowadzi „Przejdź”, błyska raz obwódką ostrzeżenia. */
 .attention-flash {
   animation: attention-flash 1.8s ease-out;
@@ -1404,6 +1411,25 @@
   overflow-y: auto;
 }
 
+/* Etap 79d2 (U2): nagłówek rodziny na półce — drobny tusz, bez ramki. */
+.chrome-clinic-group {
+  padding: 0.35rem 0.4rem 0.05rem;
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-dim);
+}
+
+.chrome-clinic-group:first-child {
+  padding-top: 0;
+}
+
+/* Etap 79d2 (U3): rodzina przy nazwie, która stoi na liście dwa razy. */
+.chrome-clinic-family {
+  color: var(--text-dim);
+}
+
 .chrome-clinic-item {
   display: flex;
   align-items: center;
@@ -1490,6 +1516,16 @@
   display: flex;
   align-items: center;
   gap: 0.35rem;
+}
+
+/* Etap 79d2 (B8): wybór Umiejętności czipu — pole rośnie, etykieta zostaje. */
+.chip-skill-picker select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.chrome-clinic-entry-link {
+  white-space: nowrap;
 }
 
 .chrome-clinic-test {

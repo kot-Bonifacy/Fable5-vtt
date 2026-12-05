@@ -41,6 +41,7 @@ import { requireCampaignId } from './combat.js';
 import {
   medtechRollFor,
   performInstall,
+  requireChipSkill,
   performRemoval,
   performTherapy,
   surgeonRollFor,
@@ -273,11 +274,20 @@ export const chromeOperateEvent = defineEvent<ChromeOperatePayload, ChromeOperat
     return withPatient(visit.patient.id, async () => {
       const { offer, catalog } = await offerFor(deps, campaignId, visit);
       const bill = billFor(visit, offer, itemId, bodySlot, expectPrice);
+      const skillId = chipSkillFor(deps, user, visit, bill, catalog, payload?.skillId);
       if (needsApproval(visit, user)) {
-        const messageId = await postRequest(deps, campaignId, user, visit, bill);
+        const messageId = await postRequest(deps, campaignId, user, visit, bill, skillId);
         return { pending: true, messageId };
       }
-      const { messageId } = await performService(deps, campaignId, user, visit, bill, catalog);
+      const { messageId } = await performService(
+        deps,
+        campaignId,
+        user,
+        visit,
+        bill,
+        catalog,
+        skillId,
+      );
       return { pending: false, messageId };
     });
   },
@@ -290,6 +300,7 @@ async function postRequest(
   user: SessionUser,
   visit: ChromeVisit,
   bill: CpredChromeBill,
+  skillId: string | undefined,
 ): Promise<number> {
   const { item } = bill;
   const entry: SurgeryRequestEntry = {
@@ -307,6 +318,7 @@ async function postRequest(
     dv: item.dv,
     place: item.place ?? '',
     ...(bill.bodySlot ? { bodySlot: bill.bodySlot } : {}),
+    ...(skillId ? { skillId } : {}),
   };
   const message = await insertChatMessage(deps.ctx.prisma, {
     campaignId,
@@ -349,9 +361,37 @@ export async function operateRequest(
   return withPatient(patient.id, async () => {
     const { offer, catalog } = await offerFor(deps, campaignId, visit);
     const bill = billFor(visit, offer, entry.itemId!, entry.bodySlot, entry.price!);
-    const { failed } = await performService(deps, campaignId, user, visit, bill, catalog);
+    // Umiejętność czipu wybrał zamawiający — Medyk gracza tylko „Operuję”.
+    const skillId = chipSkillFor(
+      deps,
+      { ...user, role: ROLE_GM },
+      visit,
+      bill,
+      catalog,
+      entry.skillId,
+    );
+    const { failed } = await performService(deps, campaignId, user, visit, bill, catalog, skillId);
     return failed ? 'failed' : 'operated';
   });
+}
+
+/**
+ * Umiejętność Czipu Umiejętności przy montażu z okna Medyka (etap 79d2, B8) —
+ * te same odmowy co „Włóż z Wyposażenia” (`requireChipSkill`), przed
+ * pieniędzmi. Pozycja, która nie jest montażem, Umiejętności nie bierze.
+ */
+function chipSkillFor(
+  deps: RealtimeDeps,
+  user: SessionUser,
+  visit: ChromeVisit,
+  bill: CpredChromeBill,
+  catalog: ShopCatalog,
+  raw: unknown,
+): string | undefined {
+  const { item } = bill;
+  if (item.service !== 'shelf' && item.service !== 'backpack') return undefined;
+  const entry = cyberwareEntryOf(catalog, item.entryId);
+  return requireChipSkill(deps, user, visit.patientData, entry, raw, item.service === 'backpack');
 }
 
 /** Wpis Kompendium pozycji montażu — katalog kampanii, z własnymi wpisami MG. */
@@ -369,6 +409,8 @@ async function performService(
   visit: ChromeVisit,
   bill: CpredChromeBill,
   catalog: ShopCatalog,
+  /** Etap 79d2 (B8): Umiejętność Czipu Umiejętności z okna, przed zapłatą. */
+  skillId?: string,
 ): Promise<{ messageId: number; failed: boolean }> {
   const { item } = bill;
   const name = surgeonName(visit);
@@ -395,6 +437,7 @@ async function performService(
         refusal: null,
         fromGear: item.service === 'backpack',
         ...(bill.bodySlot ? { bodySlot: bill.bodySlot } : {}),
+        ...(skillId ? { skillId } : {}),
       });
     }
     case 'remove': {

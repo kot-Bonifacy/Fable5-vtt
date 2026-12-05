@@ -5,7 +5,7 @@ Człowieczeństwa), 41 (prośba do Medyka), 48c (wszczep w Wyposażeniu), 59 (ch
 liczby), 71 (Wytwarzanie i Ulepszanie Technika), 75 (noktowizja), 76 (sylwetka), 77 (chrom
 u Medyka), 78 (dopasowanie przed zakupem) — wszystkie ukończone.
 
-> **Projekt z 04.12.2026 (zlecenie MG).** Stan: 79a ✅, 79b ✅, 79c1 ✅, **bramka MG ✅ i 79c2 ✅ (04.12)**, **79d1 ✅ (04.12)**, następne **79d2**. Etap wielosesyjny wzorem etapu 71: audyt → stan
+> **Projekt z 04.12.2026 (zlecenie MG).** Stan: 79a ✅, 79b ✅, 79c1 ✅, **bramka MG ✅ i 79c2 ✅ (04.12)**, **79d1 ✅ (04.12)**, **79d2 ✅ (05.12)**, następne **79e**. Etap wielosesyjny wzorem etapu 71: audyt → stan
 > dzisiejszy w przeglądarce → **jedna bramka MG** → doróbki według mechanizmów → zamknięcie.
 > Zakres podetapów po bramce (79d…) jest **wstępny**, ostateczny ustala bramka po 79c.
 > Etap testowy w `testy.md`: **T79**.
@@ -349,14 +349,33 @@ czipu z Wyposażenia) — UI tego wyboru to B8 w 79d2; (3) G17 płaci Akcję fig
 
 #### 79d2 — UI: panel MG, czip i okno Medyka (B6, B8, U1–U3, K07)
 
-- [ ] B6: pozycja „cyberpsychoza” w panelu decyzji MG, „Przejmij / Oddaj” (decyzja wyżej)
-- [ ] B8 (#95): wybór Umiejętności Czipu Umiejętności w oknie Medyka i przy „Włóż
+- [x] B6: pozycja „cyberpsychoza” w panelu decyzji MG, „Przejmij / Oddaj” (decyzja wyżej)
+- [x] B8 (#95): wybór Umiejętności Czipu Umiejętności w oknie Medyka i przy „Włóż
       z Wyposażenia” przed zapłatą (bez wyboru guzik nieaktywny; serwer zna już `skillId`);
       Umiejętność czipu w Wyposażeniu widoczna w nazwie / dymku wiersza
-- [ ] U1: „W Kompendium →” w oknie Medyka; U2: nagłówki rodzin na półce; U3: dopisek rodziny
+- [x] U1: „W Kompendium →” w oknie Medyka; U2: nagłówki rodzin na półce; U3: dopisek rodziny
       przy „Zmiantaktach”
-- [ ] K07 (czipy) w kształcie docelowym: Sprzęg + Gniazdo + czipy, wybór Umiejętności,
+- [x] K07 (czipy) w kształcie docelowym: Sprzęg + Gniazdo + czipy, wybór Umiejętności,
       ponowne włożenie bez UC, czip w walce za Akcję
+
+**Decyzje MG z 05.12 (pytania na starcie 79d2):** (1) „Przejmij” to **przepisanie postaci na MG**,
+nie kopia karty (MG: „przez skopiowanie tej postaci … na konto MG?” — kopia rozjechałaby się
+z oryginałem, więc zmiana właściciela z pamięcią gracza); (2) „Przejmij” **tylko przy ostrej
+cyberpsychozie** (Człowieczeństwo poniżej zera), „Oddaj” zawsze, gdy postać jest przejęta.
+
+**79d2 ✅ 05.12.2026.** B6: kolumna `Character.heldOwnerId` (migracja
+`20261205100000_character_held_owner`), zdarzenie `character:gm-hold` (tylko MG; odmowy
+`HOLD_NOT_PSYCHOTIC`, `HOLD_NOT_PLAYER`, `HOLD_NOT_HELD`) — właściciel na `null`, figury i pojazdy
+za nim, a gracz dalej dostaje kartę (`characterAudience`, `fetchCharactersFor`) i patrzy oczami
+figury (`fetchVisionTokens`); rodzaj `psychosis` w panelu decyzji (`hold:` / `release:`), pasek na
+karcie, „Przejmij / Oddaj” w wierszu „Postacie”, notki u gracza. B8: `CpredChromeItem.chipSkill`,
+`ChromeOperatePayload.skillId`, `requireChipSkill` (`CHIP_SKILL_REQUIRED` dla gracza),
+`ChipSkillPicker` w oknie Medyka i w Kompendium; wyjęty czip „Czip Umiejętności (Broń krótka)”
+w Wyposażeniu i na pozycji „Wyjmij”. U1–U3 w `ChromeClinicWindow.tsx` (`compendiumStore.reveal`).
+Odstępstwa od planu: (1) wybór Umiejętności jest obowiązkowy **dla gracza**; MG może włożyć czip
+bez niej (nazwie ją w panelu szczegółów, jak przed 79d2); (2) wpis „Czip Umiejętności” dopisany do
+próbki `data/public` (wymyślony opis) — serwerowe testy B8 potrzebują go w katalogu globalnym;
+(3) K16 przestawiony: po „Przejmij” terapię zleca MG, a drugą — znów Patryk.
 
 ### 79z — Zamknięcie
 

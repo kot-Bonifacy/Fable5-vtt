@@ -1,6 +1,7 @@
 import {
   cardSubmissionHeadline,
   chaseRacePending,
+  cyberpsychosisFor,
   isCardSubmissionOpen,
   isCheckRequestOpen,
   type CharacterView,
@@ -35,7 +36,12 @@ export type GmAttentionKind =
   /** Wyścig rundy pościgu czeka na kubki graczy (etap 72c). */
   | 'race'
   /** Zdarzenie planu rund pościgu czeka na „Wypuść / Pomiń / Odłóż” (etap 72f3). */
-  | 'plan';
+  | 'plan'
+  /**
+   * Ostra cyberpsychoza (etap 79d2, B6): „Przejmij” postać gracza poniżej zera
+   * Człowieczeństwa albo — po powrocie nad zero — przypomnienie „Oddaj”.
+   */
+  | 'psychosis';
 
 /** Zakładka panelu bocznego, na której MG podejmuje decyzję. */
 export type GmAttentionTab = 'chat' | 'characters' | 'scenes';
@@ -50,6 +56,8 @@ export interface GmAttentionItem {
   sceneId?: string;
   /** Sprawa z karty czatu — panel decyzji czyta z niej treść (24.10). */
   messageId?: number;
+  /** Sprawa karty postaci (etap 79d2) — panel decyzji czyta z niej treść. */
+  characterId?: string;
 }
 
 /**
@@ -61,6 +69,7 @@ export const GM_DECISION_KINDS: ReadonlySet<GmAttentionKind> = new Set<GmAttenti
   'request',
   'race',
   'plan',
+  'psychosis',
 ]);
 
 /**
@@ -79,8 +88,12 @@ export interface GmAttentionSources {
   chat: readonly ChatItem[];
   permits: readonly CreationPermitRow[];
   ranks: readonly CreationRankDraft[];
-  /** Karty w kolejności listy; liczą się tylko te, które czekają na „Przyjmij do gry”. */
-  characters: readonly Pick<CharacterView, 'id' | 'name' | 'playReady'>[];
+  /**
+   * Karty w kolejności listy: czekające na „Przyjmij do gry” i — od etapu 79d2
+   * (B6) — postacie graczy w ostrej cyberpsychozie oraz przejęte przez MG.
+   */
+  characters: readonly (Pick<CharacterView, 'id' | 'name' | 'playReady'> &
+    Partial<Pick<CharacterView, 'ownerId' | 'heldOwnerId' | 'data'>>)[];
   /** Gracze bez wolnego portretu w puli (#68); bez pola — żadnych. */
   portraitWanted?: readonly PortraitWantedRow[];
   /**
@@ -119,6 +132,33 @@ export function gmAttentionItems(sources: GmAttentionSources): GmAttentionItem[]
       text: `„${character.name}” czeka na przyjęcie do gry`,
       tab: 'characters',
     });
+  }
+  // Etap 79d2 (B6): Człowieczeństwo poniżej zera — „MG przejmuje kontrolę nad
+  // Postacią” (s. 232); przejęta, która wróciła nad zero — przypomnienie.
+  for (const character of sources.characters) {
+    const humanity = humanityOf(character.data);
+    if (humanity === null) continue;
+    if (character.heldOwnerId) {
+      if (humanity < 0) continue;
+      items.push({
+        key: gmAttentionKey.release(character.id),
+        kind: 'psychosis',
+        text: `„${character.name}” ma znów Człowieczeństwo nad zerem — oddać postać graczowi?`,
+        tab: 'characters',
+        characterId: character.id,
+      });
+    } else if (
+      typeof character.ownerId === 'string' &&
+      cyberpsychosisFor(humanity).level === 'severe'
+    ) {
+      items.push({
+        key: gmAttentionKey.hold(character.id),
+        kind: 'psychosis',
+        text: `„${character.name}” — ostra cyberpsychoza: przejmij postać`,
+        tab: 'characters',
+        characterId: character.id,
+      });
+    }
   }
   // #68: pula graczy wyczerpana — decyzja MG to dołożyć twarz w bibliotece.
   for (const row of sources.portraitWanted ?? []) {
@@ -209,12 +249,22 @@ export function gmAttentionItems(sources: GmAttentionSources): GmAttentionItem[]
   return items;
 }
 
+/** Człowieczeństwo z karty CP RED — `null`, gdy karta go nie ma (inny system, pojemnik). */
+function humanityOf(data: unknown): number | null {
+  const value = (data as { humanityCurrent?: unknown } | null)?.humanityCurrent;
+  return typeof value === 'number' ? value : null;
+}
+
 /** Klucze spraw — te same stoją w `data-attention` wierszy, do których prowadzi „Przejdź”. */
 export const gmAttentionKey = {
   permit: (userId: string) => `permit:${userId}`,
   rank: (draftId: string) => `rank:${draftId}`,
   ready: (characterId: string) => `ready:${characterId}`,
   portrait: (userId: string) => `portrait:${userId}`,
+  /** Etap 79d2 (B6): „Przejmij” postać w ostrej cyberpsychozie. */
+  hold: (characterId: string) => `hold:${characterId}`,
+  /** Etap 79d2 (B6): przejęta postać wróciła nad zero — „Oddaj”. */
+  release: (characterId: string) => `release:${characterId}`,
   message: (messageId: number) => `msg:${messageId}`,
 };
 

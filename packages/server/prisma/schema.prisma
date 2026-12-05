@@ -519,6 +519,15 @@ model Character {
    */
   pendingOwnerName String?
   pendingOwnerId   String?
+  /**
+   * Etap 79d2 (B6): gracz, któremu MG odebrał postać przy ostrej
+   * cyberpsychozie („Przejmij”, s. 232). Przez ten czas `ownerId` jest puste —
+   * postać prowadzi MG jak NPC-a, a każde sprawdzenie właściciela odmawia
+   * graczowi samo — ale ten gracz dalej dostaje kartę do wglądu i patrzy
+   * oczami jej figur. „Oddaj” przepisuje go z powrotem. Bez klucza obcego,
+   * jak `pendingOwnerId`; każda inna zmiana właściciela czyści kolumnę.
+   */
+  heldOwnerId      String?
   /** Local portrait path (/uploads/...); null renders a placeholder. */
   portraitUrl String?
   /** System-specific sheet payload (CP RED: CpredCharacterData JSON, schemaVersion inside). */

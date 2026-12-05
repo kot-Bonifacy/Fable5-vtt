@@ -695,6 +695,22 @@
       "requires": "gniazda na czip"
     },
     {
+      "id": "cyberware.czip-umiejetnosci",
+      "category": "cyberware",
+      "name": "Czip Umiejętności",
+      "description": "Czip z nagraną jedną Umiejętnością — wybierasz ją przy wkładaniu. Wymyślone do testów.",
+      "cost": 500,
+      "costCategory": "expensive",
+      "humanityLoss": "1k6",
+      "humanityLossFixed": 3,
+      "humanityLossHalved": true,
+      "type": "neuralware",
+      "install": "none",
+      "slotCost": 0,
+      "chip": true,
+      "requires": "gniazda na czip"
+    },
+    {
       "id": "cyberware.uchwyt-przykladowy",
       "category": "cyberware",
       "name": "Uchwyt magnetyczny przykładowy",

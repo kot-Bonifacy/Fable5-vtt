@@ -429,3 +429,86 @@ describe('79d1 G17: czip w walce za Akcję', () => {
     });
   });
 });
+
+describe('79d2 B8 (#95): Czip Umiejętności w ofercie Medyka', () => {
+  const skillChip = chrome('cyberware.czip-umiejetnosci', {
+    name: 'Czip Umiejętności',
+    type: 'neuralware',
+    install: 'none',
+    chip: true,
+  });
+  const otherChip = chrome('cyberware.czip-pamieci', {
+    name: 'Czip pamięci',
+    type: 'neuralware',
+    install: 'none',
+    chip: true,
+  });
+  const doctor: CpredCharacterData = {
+    ...createDefaultCharacterData(),
+    roleId: 'medtech',
+    roleAbilityRank: 8,
+    medicine: { surgery: 4, pharma: 0, cryo: 0 },
+    medicalService: true,
+  };
+  const registry = buildCpredRegistry(
+    { skills: [{ id: 'handgun', name: 'Broń krótka', stat: 'ref' }] },
+    { roles: [{ id: 'medtech', name: 'Medyk', ability: 'Medycyna' }] },
+  );
+  const entries = new Map<string, CompendiumEntry>([
+    [skillChip.id, skillChip],
+    [otherChip.id, otherChip],
+  ]);
+  const offerFor = (patient: CpredCharacterData) =>
+    cpredChromeOffer(
+      patient,
+      doctor,
+      [
+        { entry: skillChip, price: 5000 },
+        { entry: otherChip, price: 5000 },
+      ],
+      registry,
+      (id) => entries.get(id),
+    );
+
+  it('półka: Czip Umiejętności pyta o Umiejętność, inny czip — nie', () => {
+    const offer = offerFor(createDefaultCharacterData());
+    expect(offer.items.find((item) => item.id === `shelf:${skillChip.id}`)?.chipSkill).toEqual({
+      recorded: [],
+      blank: true,
+    });
+    expect(offer.items.find((item) => item.id === `shelf:${otherChip.id}`)?.chipSkill).toBe(
+      undefined,
+    );
+  });
+
+  it('plecak: nagrane Umiejętności i pusty czip zebrane z wierszy jednego wpisu', () => {
+    const row = (id: string, skillId?: string) => ({
+      id,
+      name: 'Czip Umiejętności',
+      notes: '',
+      compendiumId: skillChip.id,
+      qty: 1,
+      ...(skillId ? { skillId } : {}),
+    });
+    const recordedOnly = offerFor({
+      ...createDefaultCharacterData(),
+      gear: [row('g1', 'handgun')],
+    }).items.find((item) => item.id === `gear:${skillChip.id}`);
+    expect(recordedOnly?.chipSkill).toEqual({ recorded: ['handgun'], blank: false });
+    const both = offerFor({
+      ...createDefaultCharacterData(),
+      gear: [row('g1', 'handgun'), row('g2')],
+    }).items.find((item) => item.id === `gear:${skillChip.id}`);
+    expect(both?.chipSkill).toEqual({ recorded: ['handgun'], blank: true });
+    expect(both?.qty).toBe(2);
+  });
+
+  it('wyjęcie: Czip Umiejętności z nazwą Umiejętności', () => {
+    const patient: CpredCharacterData = {
+      ...createDefaultCharacterData(),
+      cyberware: [{ ...sheetRow(skillChip, 'neural'), skillId: 'handgun' }],
+    };
+    const item = offerFor(patient).items.find((entry) => entry.service === 'remove');
+    expect(item?.label).toBe('Czip Umiejętności (Broń krótka)');
+  });
+});

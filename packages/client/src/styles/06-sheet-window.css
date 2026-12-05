@@ -151,6 +151,12 @@
   flex: 1 1 12rem;
 }
 
+/* Etap 79d2 (B6): postać przejęta przez MG przy cyberpsychozie — ten sam pasek,
+   z czerwoną krawędzią, bo to stan postaci, a nie formalność. */
+.sheet-gm-hold {
+  border-left: 3px solid var(--accent);
+}
+
 .sheet-pending-owner-hint {
   color: var(--text-dim);
 }

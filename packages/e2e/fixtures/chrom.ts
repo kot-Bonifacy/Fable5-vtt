@@ -697,6 +697,9 @@ export async function chromeOffer(socket: Socket, card: string): Promise<OfferIt
   ).items;
 }
 
+/** Umiejętność, z którą pętla wkłada Czip Umiejętności (B8, etap 79d2). */
+export const CHIP_SKILL = 'handgun';
+
 /** Jak pętla kupiła i wszczepiła — do adnotacji przebiegu. */
 export type ChromeRoute = 'półka' | 'Kompendium' | 'Kompendium (MG)' | 'czip sam';
 
@@ -762,6 +765,8 @@ export async function buyAndInstall(
         entryId: entry.id,
         payment: 'installOnly',
         ...(step.slot ? { bodySlot: step.slot } : {}),
+        // Etap 79d2 (B8): Czip Umiejętności wchodzi z Umiejętnością albo wcale.
+        ...(step.mod === 'skill-chip' ? { skillId: CHIP_SKILL } : {}),
       }),
       `character:cyberware ${entry.name}`,
     );

@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
   CPRED_CHROME_SERVICES,
   CPRED_CHROME_SERVICE_LABELS,
   CPRED_MELEE_REACH_M,
   cpredChromeSlotLabel,
+  CYBERWARE_TYPES,
   CYBERWARE_TYPE_LABELS,
   HUMANITY_THERAPY_DEFINITIONS,
   ROLE_GM,
@@ -40,6 +41,7 @@ import {
 import { firstSentence } from './CyberwareBody.js';
 import { formatEd } from './exchange/items.js';
 import { HudIcon } from './HudIcon.js';
+import { ChipSkillPicker, defaultChipSkill } from './ChipSkillPicker.js';
 
 /**
  * „🦾 Cyborgizacje…” — chrom u Medyka z Chirurgią stojącego obok (etap 77c,
@@ -140,6 +142,8 @@ export function ChromeClinicWindow() {
   const [family, setFamily] = useState<CyberwareType | ''>('');
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
+  /** Etap 79d2 (B8): Umiejętność Czipu Umiejętności wybrana dla zaznaczonej pozycji. */
+  const [chipSkillPick, setChipSkillPick] = useState<string | null>(null);
 
   // Każde otwarcie ustawia okno od nowa: pacjent, zakładka i zaznaczenie z wejścia.
   useEffect(() => {
@@ -224,10 +228,35 @@ export function ChromeClinicWindow() {
       );
     }
     // Do zamówienia na górze, wyszarzone na końcu — kolejność oferty w obu.
-    return [...list.filter((item) => !item.blocked), ...list.filter((item) => item.blocked)];
+    const ordered = [
+      ...list.filter((item) => !item.blocked),
+      ...list.filter((item) => item.blocked),
+    ];
+    if (activeTab !== 'shelf') return ordered;
+    // Etap 79d2 (U2): półka rodzinami w kolejności katalogu, każda z nagłówkiem
+    // (do 79d2 dwa ciągi alfabetyczne bez podpisów — podstawy, potem opcje).
+    const rank = (item: CpredChromeItem) => {
+      const type = cyberwareEntry(entries, item.entryId)?.type;
+      return type ? CYBERWARE_TYPES.indexOf(type) : CYBERWARE_TYPES.length;
+    };
+    return ordered
+      .map((item, index) => ({ item, index }))
+      .sort((a, b) => rank(a.item) - rank(b.item) || a.index - b.index)
+      .map(({ item }) => item);
   }, [byTab, activeTab, query, family, entries]);
 
+  // Etap 79d2 (U3): ta sama nazwa dwa razy na liście (Zmiantakty z Cybermody
+  // i z Cyberoptyki) — przy nazwie dopisek rodziny.
+  const twinLabels = useMemo(() => {
+    const seen = new Map<string, number>();
+    for (const item of byTab[activeTab]) seen.set(item.label, (seen.get(item.label) ?? 0) + 1);
+    return new Set([...seen].filter(([, count]) => count > 1).map(([label]) => label));
+  }, [byTab, activeTab]);
+
   const selected = visible.find((item) => item.id === selectedId) ?? null;
+  const chipSkill =
+    chipSkillPick ?? (selected?.chipSkill ? defaultChipSkill(selected.chipSkill) : '');
+  const chipSkillMissing = Boolean(selected?.chipSkill) && chipSkill === '';
 
   // Miejsce na ciele: wybrane, z „+”, albo pierwsze wolne pudełko.
   const slots = selected?.slots ?? [];
@@ -259,6 +288,7 @@ export function ChromeClinicWindow() {
       characterId,
       itemId: selected.id,
       ...(billed.bill.bodySlot ? { bodySlot: billed.bill.bodySlot } : {}),
+      ...(selected.chipSkill && chipSkill ? { skillId: chipSkill } : {}),
       expectPrice: billed.bill.price,
     });
     setBusy(false);
@@ -272,12 +302,14 @@ export function ChromeClinicWindow() {
       setPending(null);
       setSelectedId((current) => (current === ordered ? null : current));
       setSlotChoice(null);
+      setChipSkillPick(null);
     }
   }
 
   function pick(item: CpredChromeItem) {
     setSelectedId(item.id);
     setSlotChoice(null);
+    setChipSkillPick(null);
   }
 
   const entry = selected ? cyberwareEntry(entries, selected.entryId) : undefined;
@@ -413,36 +445,53 @@ export function ChromeClinicWindow() {
                   </p>
                 ) : (
                   <ul className="chrome-clinic-items" role="listbox" aria-label="Pozycje">
-                    {visible.map((item) => {
+                    {visible.map((item, index) => {
                       const why = blockText(item);
                       const itemEntry = cyberwareEntry(entries, item.entryId);
+                      const type = itemEntry?.type;
+                      const previous = cyberwareEntry(entries, visible[index - 1]?.entryId)?.type;
+                      const header =
+                        activeTab === 'shelf' && type && (index === 0 || previous !== type);
                       return (
-                        <li key={item.id}>
-                          <button
-                            type="button"
-                            role="option"
-                            aria-selected={item.id === selected?.id}
-                            className={`chrome-clinic-item${item.id === selected?.id ? ' chrome-clinic-item--on' : ''}${item.blocked ? ' chrome-clinic-item--blocked' : ''}`}
-                            title={why ?? firstSentence(itemEntry?.description) ?? item.label}
-                            onClick={() => pick(item)}
-                          >
-                            {item.service !== 'therapy' && (
-                              <HudIcon
-                                name={cpredCyberwareIcon(itemEntry ?? {})}
-                                className="chrome-clinic-icon"
-                              />
-                            )}
-                            <span className="chrome-clinic-name">
-                              {item.label}
-                              {item.qty !== undefined && item.qty > 1 ? ` ×${item.qty}` : ''}
-                            </span>
-                            <span className="chrome-clinic-meta">
-                              {item.place ?? ''}
-                              {item.dv !== null ? ` PT ${item.dv}` : ''}
-                            </span>
-                            <span className="chrome-clinic-price">{formatEd(item.price)}</span>
-                          </button>
-                        </li>
+                        <Fragment key={item.id}>
+                          {header && (
+                            <li className="chrome-clinic-group" role="presentation">
+                              {CYBERWARE_TYPE_LABELS[type]}
+                            </li>
+                          )}
+                          <li>
+                            <button
+                              type="button"
+                              role="option"
+                              aria-selected={item.id === selected?.id}
+                              className={`chrome-clinic-item${item.id === selected?.id ? ' chrome-clinic-item--on' : ''}${item.blocked ? ' chrome-clinic-item--blocked' : ''}`}
+                              title={why ?? firstSentence(itemEntry?.description) ?? item.label}
+                              onClick={() => pick(item)}
+                            >
+                              {item.service !== 'therapy' && (
+                                <HudIcon
+                                  name={cpredCyberwareIcon(itemEntry ?? {})}
+                                  className="chrome-clinic-icon"
+                                />
+                              )}
+                              <span className="chrome-clinic-name">
+                                {item.label}
+                                {item.qty !== undefined && item.qty > 1 ? ` ×${item.qty}` : ''}
+                                {twinLabels.has(item.label) && type && (
+                                  <span className="chrome-clinic-family">
+                                    {' '}
+                                    · {CYBERWARE_TYPE_LABELS[type]}
+                                  </span>
+                                )}
+                              </span>
+                              <span className="chrome-clinic-meta">
+                                {item.place ?? ''}
+                                {item.dv !== null ? ` PT ${item.dv}` : ''}
+                              </span>
+                              <span className="chrome-clinic-price">{formatEd(item.price)}</span>
+                            </button>
+                          </li>
+                        </Fragment>
                       );
                     })}
                   </ul>
@@ -455,6 +504,20 @@ export function ChromeClinicWindow() {
                         <strong>{selected.label}</strong>
                         {entry?.humanityLoss ? ` · UC ${entry.humanityLoss}` : ''}
                         {about ? ` — ${about}` : ''}
+                        {/* Etap 79d2 (U1): pełny opis i skutek — karta wpisu w Kompendium. */}
+                        {entry && (
+                          <>
+                            {' '}
+                            <button
+                              type="button"
+                              className="compendium-fit-link chrome-clinic-entry-link"
+                              title="Otwórz kartę tego wszczepu w Kompendium — pełny opis i to, co VTT z niego liczy"
+                              onClick={() => useCompendiumStore.getState().reveal(entry.id)}
+                            >
+                              W Kompendium →
+                            </button>
+                          </>
+                        )}
                       </p>
                       <div className="chrome-clinic-row">
                         {slots.length > 1 ? (
@@ -486,6 +549,16 @@ export function ChromeClinicWindow() {
                           {selected.dv !== null ? `Test Medyka PT ${selected.dv}` : 'bez Testu'}
                         </span>
                       </div>
+                      {selected.chipSkill && (
+                        <div className="chrome-clinic-row">
+                          <ChipSkillPicker
+                            choice={selected.chipSkill}
+                            value={chipSkill}
+                            disabled={busy}
+                            onChange={setChipSkillPick}
+                          />
+                        </div>
+                      )}
                       {problem && <p className="chrome-clinic-problem">{problem}</p>}
                     </>
                   ) : (
@@ -499,15 +572,17 @@ export function ChromeClinicWindow() {
                     <button
                       type="button"
                       className="small-button"
-                      disabled={busy || !selected || !billed?.ok || short}
+                      disabled={busy || !selected || !billed?.ok || short || chipSkillMissing}
                       title={
                         short
                           ? 'Za mało eurodolców — Medyk nie operuje na kredyt'
-                          : offer.approval
-                            ? 'Zamówienie pójdzie kartą czatu — Medyk zatwierdza „Operuję”'
-                            : selected?.dv !== null && selected !== null
-                              ? 'Płatne z góry; Test rzuca Medyk, porażka nie zwraca pieniędzy'
-                              : 'Płatne z góry'
+                          : chipSkillMissing
+                            ? 'Najpierw wybierz Umiejętność czipu — wybór jest przed zapłatą'
+                            : offer.approval
+                              ? 'Zamówienie pójdzie kartą czatu — Medyk zatwierdza „Operuję”'
+                              : selected?.dv !== null && selected !== null
+                                ? 'Płatne z góry; Test rzuca Medyk, porażka nie zwraca pieniędzy'
+                                : 'Płatne z góry'
                       }
                       onClick={() => void order()}
                     >

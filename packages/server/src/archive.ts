@@ -182,11 +182,21 @@ export async function exportCharacter(
       data: true,
       pendingOwnerId: true,
       pendingOwnerName: true,
+      heldOwnerId: true,
       owner: { select: { id: true, name: true } },
       campaign: { select: { name: true } },
     },
   });
   if (!row) return null;
+  // Etap 79d2 (B6): postać przejęta przez MG przy cyberpsychozie wychodzi
+  // z pliku jako postać swojego gracza — przejęcie jest stanem stołu, nie karty.
+  const held =
+    row.owner === null && row.heldOwnerId
+      ? await prisma.user.findUnique({
+          where: { id: row.heldOwnerId },
+          select: { id: true, name: true },
+        })
+      : null;
 
   const columns = {
     kind: true,
@@ -228,6 +238,7 @@ export async function exportCharacter(
     // jego imię, żeby i po następnym wczytaniu czekała, a nie wchodziła jako NPC.
     owner:
       row.owner ??
+      held ??
       (row.pendingOwnerName ? { id: row.pendingOwnerId ?? '', name: row.pendingOwnerName } : null),
     playReady: row.playReady,
     template: row.template,
@@ -1231,6 +1242,7 @@ export async function exportCampaign(
       select: {
         id: true,
         ownerId: true,
+        heldOwnerId: true,
         templateId: true,
         creationTokenDone: true,
         pendingOwnerId: true,
@@ -1257,7 +1269,7 @@ export async function exportCampaign(
       characters.push({
         ...file.payload,
         id: row.id,
-        ownerId: row.ownerId,
+        ownerId: row.ownerId ?? row.heldOwnerId,
         templateId: row.templateId,
         creationTokenDone: row.creationTokenDone,
         pendingOwner: row.pendingOwnerName

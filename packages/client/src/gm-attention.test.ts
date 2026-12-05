@@ -79,6 +79,38 @@ it('lists drafts waiting for a rank and cards waiting for „Przyjmij do gry”'
   ]);
 });
 
+it('asks to take over a player in acute cyberpsychosis and reminds to give back (79d2, B6)', () => {
+  const items = gmAttentionItems({
+    ...empty,
+    characters: [
+      { id: 'c1', name: 'Wariat', playReady: true, ownerId: 'p1', data: { humanityCurrent: -2 } },
+      { id: 'c2', name: 'Zbir', playReady: true, ownerId: null, data: { humanityCurrent: -5 } },
+      { id: 'c3', name: 'Kowal', playReady: true, ownerId: 'p2', data: { humanityCurrent: 4 } },
+      {
+        id: 'c4',
+        name: 'Iskra',
+        playReady: true,
+        ownerId: null,
+        heldOwnerId: 'p3',
+        data: { humanityCurrent: 0 },
+      },
+      {
+        id: 'c5',
+        name: 'Szczur',
+        playReady: true,
+        ownerId: null,
+        heldOwnerId: 'p4',
+        data: { humanityCurrent: -1 },
+      },
+    ],
+  });
+  expect(items.map((item) => [item.key, item.kind, item.characterId])).toEqual([
+    ['hold:c1', 'psychosis', 'c1'],
+    ['release:c4', 'psychosis', 'c4'],
+  ]);
+  expect(GM_DECISION_KINDS.has('psychosis')).toBe(true);
+});
+
 it('lists open Test requests and proposals only the GM can answer', () => {
   const request: NonNullable<ChatMessageView['request']> = {
     characterId: 'c1',

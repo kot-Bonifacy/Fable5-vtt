@@ -412,13 +412,20 @@ async function fetchVisionTokens(
       OR: [
         { ownerId: userId },
         { character: { ownerId: userId } },
+        // Etap 79d2 (B6): postać, którą MG odebrał przy cyberpsychozie — gracz
+        // dalej patrzy jej oczami, choć figurą steruje MG.
+        { character: { heldOwnerId: userId } },
         { hidden: false, sharedVision: true },
         ...(scene.partySight
           ? [
               {
                 hidden: false,
                 sharedVision: null,
-                OR: [{ ownerId: { not: null } }, { character: { ownerId: { not: null } } }],
+                OR: [
+                  { ownerId: { not: null } },
+                  { character: { ownerId: { not: null } } },
+                  { character: { heldOwnerId: { not: null } } },
+                ],
               },
             ]
           : []),

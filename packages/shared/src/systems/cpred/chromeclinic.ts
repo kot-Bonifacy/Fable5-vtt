@@ -51,6 +51,7 @@ import {
   type HumanityTherapy,
 } from './cyberware.js';
 import { cpredOffersMedicalService } from './clinic.js';
+import { cpredIsSkillChip } from './chromestats.js';
 import { cpredMedicineSkillLevel } from './roleability.js';
 
 /* ------------------------------------------------------------------ *
@@ -220,6 +221,13 @@ export interface CpredChromeItem {
   slots?: CpredChromeSlotChoice[];
   /** Powód wyszarzenia; brak — można zamawiać. */
   blocked?: CpredChromeBlock;
+  /**
+   * Etap 79d2 (B8, #95): Czip Umiejętności — Umiejętność wybiera się przed
+   * zapłatą. `recorded` — Umiejętności nagrane na czipach tego wpisu
+   * w Wyposażeniu (wyjęte wcześniej), `blank` — czy jest czip jeszcze bez
+   * Umiejętności (na półce zawsze). Brak pola — to nie Czip Umiejętności.
+   */
+  chipSkill?: { recorded: string[]; blank: boolean };
 }
 
 export interface CpredChromeOffer {
@@ -272,6 +280,15 @@ function installChoice(
   return open ? { slots } : { slots, blocked: slots[0]!.refusal! };
 }
 
+/** Czip Umiejętności z Wyposażenia: nagrana Umiejętność albo „jeszcze pusty”. */
+function addChipSkill(
+  chipSkill: NonNullable<CpredChromeItem['chipSkill']>,
+  skillId: string | undefined,
+): void {
+  if (!skillId) chipSkill.blank = true;
+  else if (!chipSkill.recorded.includes(skillId)) chipSkill.recorded.push(skillId);
+}
+
 /**
  * Co ten Medyk zrobi temu pacjentowi.
  *
@@ -302,6 +319,7 @@ export function cpredChromeOffer(
       dv: installDv(entry.install),
       ...(entry.install ? { place: CYBERWARE_INSTALL_LABELS[entry.install] } : {}),
       ...installChoice(patient, entry, selfInstall),
+      ...(cpredIsSkillChip(entry) ? { chipSkill: { recorded: [], blank: true } } : {}),
     });
   }
 
@@ -311,6 +329,7 @@ export function cpredChromeOffer(
     const known = seen.get(row.compendiumId);
     if (known) {
       known.qty = (known.qty ?? 0) + row.qty;
+      if (known.chipSkill) addChipSkill(known.chipSkill, row.skillId);
       continue;
     }
     const entry = entryOf(row.compendiumId);
@@ -326,6 +345,10 @@ export function cpredChromeOffer(
       ...(entry.install ? { place: CYBERWARE_INSTALL_LABELS[entry.install] } : {}),
       ...installChoice(patient, entry, selfInstall),
     };
+    if (cpredIsSkillChip(entry)) {
+      item.chipSkill = { recorded: [], blank: false };
+      addChipSkill(item.chipSkill, row.skillId);
+    }
     seen.set(entry.id, item);
     items.push(item);
   }
@@ -336,10 +359,14 @@ export function cpredChromeOffer(
     const blocked: CpredChromeBlock | null = selfInstall
       ? 'SELF_INSTALL'
       : cyberwareRemovalBlock(patient.cyberware, row.id);
+    // Etap 79d2 (B8): dwa Czipy Umiejętności odróżnia dopiero Umiejętność.
+    const skill = row.skillId
+      ? registry.skills.find((candidate) => candidate.id === row.skillId)?.name
+      : undefined;
     items.push({
       id: `${REMOVE}${row.id}`,
       service: 'remove',
-      label: row.name,
+      label: skill ? `${row.name} (${skill})` : row.name,
       rowId: row.id,
       ...(row.compendiumId ? { entryId: row.compendiumId } : {}),
       price: cpredChromeLabourPrice(install),
@@ -454,6 +481,11 @@ export interface ChromeOperatePayload extends ChromeOfferPayload {
   itemId: string;
   /** Pudełko sylwetki przy montażu — wymagane, gdy wpis ma kilka do wyboru. */
   bodySlot?: CyberwareBodySlot;
+  /**
+   * Etap 79d2 (B8): Umiejętność Czipu Umiejętności (`chipSkill` pozycji).
+   * Gracz musi ją podać, chyba że wkłada czip z nagraną już Umiejętnością.
+   */
+  skillId?: string;
   /** Cena, którą pokazało okno — inna po stronie serwera to `QUOTE_CHANGED`. */
   expectPrice: number;
 }

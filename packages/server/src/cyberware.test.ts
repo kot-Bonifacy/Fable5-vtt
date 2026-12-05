@@ -1192,3 +1192,187 @@ describe('etap 79d1: czipy, statysta, rana', () => {
     expect((await card).message.roll?.outcome?.detail).toContain('Rana Krytyczna');
   });
 });
+
+describe('etap 79d2: Umiejętność czipu przed zapłatą i „Przejmij” przy cyberpsychozie', () => {
+  let gm: ClientSocket;
+  let vex: ClientSocket;
+  let id: string;
+  let skillChip: string;
+
+  const plug = (skillId?: string) =>
+    emitAck<{ messageId: number }>(vex, 'character:cyberware', {
+      characterId: id,
+      action: 'install',
+      entryId: skillChip,
+      payment: 'installOnly',
+      ...(skillId ? { skillId } : {}),
+    });
+
+  it('zakłada gracza ze Sprzęgiem, Gniazdem i Czipem Umiejętności w Wyposażeniu', async () => {
+    const gmConn = createSocket(gmCookie);
+    const vexConn = createSocket(vexCookie);
+    gm = gmConn.socket;
+    vex = vexConn.socket;
+    await Promise.all([gmConn.firstSync, vexConn.firstSync]);
+    // Wymyślony wpis próbki pod nazwą z tabeli chromu (`cpredIsSkillChip`).
+    skillChip = 'cyberware.czip-umiejetnosci';
+    const created = await emitAck<CharacterView>(gm, 'character:create', {
+      name: 'Wariatka',
+      ownerId: vexId,
+    });
+    if (!created.ok || !created.data) throw new Error('character:create failed');
+    id = created.data.id;
+    const stats = (created.data.data as CpredCharacterData).stats;
+    expect(
+      (
+        await emitAck(gm, 'character:update', {
+          characterId: id,
+          patch: {
+            data: {
+              eddies: 50_000,
+              stats: { ...stats, emp: 8 },
+              humanityCurrent: 80,
+              gear: [
+                {
+                  id: 'sc1',
+                  name: 'Czip Umiejętności',
+                  notes: '',
+                  compendiumId: skillChip,
+                  qty: 1,
+                },
+              ],
+            },
+          },
+        })
+      ).ok,
+    ).toBe(true);
+    for (const entryId of [
+      'cyberware.sprzeg-neuralny-przykladowy',
+      'cyberware.gniazdo-czipow-przykladowe',
+    ]) {
+      expect(
+        (await emitAck(gm, 'character:cyberware', { characterId: id, action: 'install', entryId }))
+          .ok,
+      ).toBe(true);
+    }
+  });
+
+  it('B8: gracz nie włoży Czipu Umiejętności bez Umiejętności — odmowa przed UC', async () => {
+    const before = (await sheetOf(gm, id)).humanityCurrent;
+    expect(await plug()).toEqual({ ok: false, error: 'CHIP_SKILL_REQUIRED' });
+    expect((await sheetOf(gm, id)).humanityCurrent).toBe(before);
+  });
+
+  it('B8: z Umiejętnością wchodzi; wyjęty leży w Wyposażeniu z Umiejętnością w nazwie', async () => {
+    expect((await plug('perception')).ok).toBe(true);
+    const plugged = await sheetOf(gm, id);
+    const row = plugged.cyberware.find((entry) => entry.compendiumId === skillChip)!;
+    expect(row.skillId).toBe('perception');
+    expect(plugged.knownChips).toEqual([`${skillChip}|perception`]);
+
+    expect(
+      (
+        await emitAck(vex, 'character:cyberware', {
+          characterId: id,
+          action: 'remove',
+          rowId: row.id,
+        })
+      ).ok,
+    ).toBe(true);
+    const out = await sheetOf(gm, id);
+    const gear = out.gear.find((entry) => entry.compendiumId === skillChip)!;
+    expect(gear.skillId).toBe('perception');
+    expect(gear.name).toMatch(/^Czip Umiejętności \(.+\)$/);
+    // Nagrany czip wchodzi bez ponownego wyboru i bez UC (znany).
+    expect((await plug()).ok).toBe(true);
+    const again = await sheetOf(gm, id);
+    expect(again.humanityCurrent).toBe(out.humanityCurrent);
+    expect(again.cyberware.find((entry) => entry.compendiumId === skillChip)?.skillId).toBe(
+      'perception',
+    );
+  });
+
+  it('B6: „Przejmij” tylko przy Człowieczeństwie poniżej zera', async () => {
+    expect(await emitAck(gm, 'character:gm-hold', { characterId: id, hold: true })).toEqual({
+      ok: false,
+      error: 'HOLD_NOT_PSYCHOTIC',
+    });
+    expect(await emitAck(vex, 'character:gm-hold', { characterId: id, hold: true })).toEqual({
+      ok: false,
+      error: 'FORBIDDEN',
+    });
+  });
+
+  it('B6: przejęta postać jest u gracza do wglądu, ruch i karta — odmowa; „Oddaj” przywraca', async () => {
+    const scene = await emitAck<SceneView>(gm, 'scene:create', { name: 'Klatka' });
+    if (!scene.ok || !scene.data) throw new Error('scene:create failed');
+    const sceneId = scene.data.id;
+    const activated = waitFor(vex, 'scene:activate');
+    await emitAck(gm, 'scene:activate', { sceneId });
+    await activated;
+    await emitAck(gm, 'scene:update', { sceneId, patch: { playerMove: 'explore' } });
+    const token = await emitAck<TokenView>(gm, 'token:create', {
+      sceneId,
+      name: 'Wariatka',
+      x: 0,
+      y: 0,
+      ownerId: vexId,
+      characterId: id,
+    });
+    if (!token.ok || !token.data) throw new Error('token:create failed');
+    const tokenId = token.data.id;
+    expect((await emitAck(vex, 'token:move', { tokenId, x: 100, y: 0, final: true })).ok).toBe(
+      true,
+    );
+
+    expect(
+      (
+        await emitAck(gm, 'character:update', {
+          characterId: id,
+          patch: { data: { humanityCurrent: -3 } },
+        })
+      ).ok,
+    ).toBe(true);
+    const seen = new Promise<CharacterView>((done) => {
+      const listen = ({ character }: { character: CharacterView }) => {
+        if (character.id !== id || !character.heldOwnerId) return;
+        vex.off('character:upsert', listen);
+        done(character);
+      };
+      vex.on('character:upsert', listen);
+    });
+    const held = await emitAck<CharacterView>(gm, 'character:gm-hold', {
+      characterId: id,
+      hold: true,
+    });
+    if (!held.ok || !held.data) throw new Error('character:gm-hold failed');
+    expect(held.data.ownerId).toBeNull();
+    expect(held.data.heldOwnerId).toBe(vexId);
+    // Gracz dostaje kartę dalej — do wglądu, z zapamiętanym sobą.
+    expect((await seen).heldOwnerId).toBe(vexId);
+
+    expect((await emitAck(vex, 'token:move', { tokenId, x: 200, y: 0, final: true })).ok).toBe(
+      false,
+    );
+    expect(
+      (await emitAck(vex, 'character:update', { characterId: id, patch: { name: 'Nie ja' } })).ok,
+    ).toBe(false);
+    // MG steruje sam.
+    expect((await emitAck(gm, 'token:move', { tokenId, x: 200, y: 0, final: true })).ok).toBe(true);
+
+    const back = await emitAck<CharacterView>(gm, 'character:gm-hold', {
+      characterId: id,
+      hold: false,
+    });
+    if (!back.ok || !back.data) throw new Error('character:gm-hold release failed');
+    expect(back.data.ownerId).toBe(vexId);
+    expect(back.data.heldOwnerId).toBeNull();
+    expect((await emitAck(vex, 'token:move', { tokenId, x: 300, y: 0, final: true })).ok).toBe(
+      true,
+    );
+    expect(await emitAck(gm, 'character:gm-hold', { characterId: id, hold: false })).toEqual({
+      ok: false,
+      error: 'HOLD_NOT_HELD',
+    });
+  });
+});

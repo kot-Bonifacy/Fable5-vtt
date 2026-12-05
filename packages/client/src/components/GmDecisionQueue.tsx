@@ -1,11 +1,13 @@
 import type { ComponentType, ReactNode } from 'react';
 import { isCheckRequestOpen } from '@vtt/shared';
 import { gmDecisionQueue, type GmAttentionItem, type GmAttentionKind } from '../gm-attention.js';
+import { useCharacterStore } from '../stores/characterStore.js';
 import { useChatStore } from '../stores/chatStore.js';
 import { useGmAttentionStore } from '../stores/gmAttentionStore.js';
 import { CheckRequestDecision, CheckRequestSummary } from './CheckRequest.js';
 import { ChaseRaceDecision, ChaseRaceSummary, chaseRaceTitle } from './ChaseRaceCard.js';
 import { ChasePlanDecision, ChasePlanSummary, chasePlanCardTitle } from './ChasePlanCard.js';
+import { GmHoldDecision, canGmHold, gmHoldCanReturn } from './GmHold.js';
 
 /**
  * Panel decyzji MG (24.10, zlecenie MG): sprawa, którą MG rozstrzyga jednym
@@ -83,6 +85,7 @@ const GM_DECISION_TITLES: Partial<Record<GmAttentionKind, string>> = {
   request: 'Prośba o Test',
   race: 'Wyścig czeka',
   plan: 'Plan rundy',
+  psychosis: 'Cyberpsychoza',
 };
 
 /** Prośba o Test i o oględziny (etap 40, 41) — to samo, co na karcie czatu. */
@@ -136,10 +139,21 @@ function ChasePlanBody({ item }: { item: GmAttentionItem }) {
   );
 }
 
+/** Ostra cyberpsychoza (etap 79d2, B6) — „Przejmij” albo, po powrocie nad zero, „Oddaj”. */
+function PsychosisBody({ item }: { item: GmAttentionItem }) {
+  const character = useCharacterStore((s) =>
+    item.characterId ? s.characters[item.characterId] : undefined,
+  );
+  if (!character) return null;
+  if (character.heldOwnerId ? !gmHoldCanReturn(character) : !canGmHold(character)) return null;
+  return <GmHoldDecision character={character} />;
+}
+
 const GM_DECISION_BODIES: Partial<
   Record<GmAttentionKind, ComponentType<{ item: GmAttentionItem }>>
 > = {
   request: CheckRequestBody,
   race: ChaseRaceBody,
   plan: ChasePlanBody,
+  psychosis: PsychosisBody,
 };

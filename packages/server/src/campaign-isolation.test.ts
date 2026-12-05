@@ -526,6 +526,7 @@ const CASES: Record<string, Case> = {
   'character:update': foreign((a) => ({ characterId: a.characterId, patch: { name: 'x' } })),
   'character:delete': foreign((a) => ({ characterId: a.characterId })),
   'character:play-ready': foreign((a) => ({ characterId: a.characterId, ready: true })),
+  'character:gm-hold': foreign((a) => ({ characterId: a.characterId, hold: true })),
   'character:combat-awareness': foreign((a) => ({ characterId: a.characterId })),
   'character:field-repair': foreign((a) => ({ characterId: a.characterId, armorRowId: 'x' })),
   'armor:wear': foreign((a) => ({ characterId: a.characterId, armorRowId: 'x', mode: 'wear' })),

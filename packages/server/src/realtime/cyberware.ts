@@ -17,6 +17,7 @@ import type {
 import {
   CPRED_ACTION_CHIP,
   cpredChipKey,
+  cpredIsSkillChip,
   cpredEffectiveStats,
   cpredGearRowOfEntry,
   cpredLandInGear,
@@ -172,7 +173,8 @@ async function postCard(
       authorId: user.id,
       // Etap 79d1 (B7, #94): chrom karty bez właściciela (statysta MG) widzi
       // tylko MG — karta statysty do graczy nie jedzie, więc jej chrom też nie.
-      kind: character.ownerId === null ? 'gmroll' : 'roll',
+      // Etap 79d2 (B6): postać przejętą przy cyberpsychozie gracz dalej ogląda.
+      kind: character.ownerId === null && character.heldOwnerId === null ? 'gmroll' : 'roll',
       text: result.title ?? 'Człowieczeństwo',
       payload: JSON.stringify(result),
     },
@@ -569,10 +571,7 @@ async function installCyberware(
   if (data.eddies < bill.cost) throw new RealtimeError('NOT_ENOUGH_EDDIES');
   const fromGear = payload.payment === 'installOnly';
   if (fromGear) requireFoundCyberware(data, entry);
-  const skillId = readChipSkill(deps, payload.skillId);
-  if (fromGear && skillId && !chipGearRow(data, entry, skillId)) {
-    throw new RealtimeError('CYBERWARE_NOT_IN_GEAR');
-  }
+  const skillId = requireChipSkill(deps, user, data, entry, payload.skillId, fromGear);
   if (spendAction) await spendAction(entry.name);
 
   return performInstall(deps, campaignId, user, character, data, {
@@ -585,6 +584,33 @@ async function installCyberware(
     ...(bodySlot ? { bodySlot } : {}),
     ...(skillId ? { skillId } : {}),
   });
+}
+
+/**
+ * Umiejętność czipu do montażu (etap 79d2, B8 — decyzja MG z 04.12: wybór
+ * przed zapłatą). Gracz wkładający Czip Umiejętności musi ją nazwać, chyba że
+ * czip z Wyposażenia ma ją już nagraną; MG może pominąć (nazwie ją potem
+ * w panelu szczegółów). Wybrana Umiejętność przy czipie z plecaka musi
+ * pasować do czipu nagranego na nią albo do pustego.
+ */
+export function requireChipSkill(
+  deps: RealtimeDeps,
+  user: SessionUser,
+  data: CpredCharacterData,
+  entry: CyberwareEntry,
+  raw: unknown,
+  fromGear: boolean,
+): string | undefined {
+  const skillId = readChipSkill(deps, raw);
+  if (fromGear && skillId && !chipGearRow(data, entry, skillId)) {
+    throw new RealtimeError('CYBERWARE_NOT_IN_GEAR');
+  }
+  if (user.role !== ROLE_GM && cpredIsSkillChip(entry)) {
+    const resolved =
+      skillId ?? (fromGear ? chipGearRow(data, entry, undefined)?.skillId : undefined);
+    if (!resolved) throw new RealtimeError('CHIP_SKILL_REQUIRED');
+  }
+  return skillId;
 }
 
 /** Umiejętność czipu z ładunku — nieznana to błąd żądania, brak to brak. */
@@ -801,14 +827,17 @@ export async function performRemoval(
   if (options.toGear) {
     // Wyjęty wszczep to znaleziony wszczep (etap 48c): leży w plecaku, da się
     // go sprzedać, oddać albo wszczepić z powrotem za robociznę. Stempel
-    // Ulepszania jedzie z nim; nazwa czipu Umiejętności — nie (wiersz plecaka
-    // jej nie zna).
+    // Ulepszania jedzie z nim, a Czip Umiejętności — z Umiejętnością w nazwie
+    // (etap 79d2, B8: „Czip Umiejętności (Medycyna)” w Wyposażeniu i w Wymianie).
+    const skillName = row.skillId
+      ? deps.ctx.cpred.skills.find((skill) => skill.id === row.skillId)?.name
+      : undefined;
     const landed = cpredLandInGear(
       updated,
       [
         {
           id: nextRowId(),
-          name: row.name,
+          name: skillName ? `${row.name} (${skillName})` : row.name,
           notes: '',
           qty: 1,
           ...(row.compendiumId ? { compendiumId: row.compendiumId } : {}),

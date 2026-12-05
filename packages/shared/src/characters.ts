@@ -48,12 +48,29 @@ export interface CharacterView<TData = unknown> {
    */
   pendingOwner?: string | null;
   /**
+   * Etap 79d2 (B6): gracz, któremu MG odebrał postać („Przejmij” przy ostrej
+   * cyberpsychozie). `ownerId` jest wtedy `null` — postać prowadzi MG — a ten
+   * gracz dostaje kartę tylko do wglądu. Brak pola i `null` — nikt jej nie
+   * odebrał.
+   */
+  heldOwnerId?: string | null;
+  /**
    * #49 (02.10): numer zapisu wiersza — rośnie przy każdym. Widok z mniejszym
    * numerem niż ten, który klient już ma, jest echem starszego zapisu
    * (przyszedł za animacją rzutu) i nie może cofnąć karty.
    */
   revision: number;
   updatedAt: string;
+}
+
+/**
+ * Klient → serwer: „Przejmij” / „Oddaj” (etap 79d2, B6 — decyzja MG z 04.12).
+ * `hold: true` odbiera postać graczowi przy ostrej cyberpsychozie (s. 232),
+ * `false` przepisuje ją z powrotem temu, komu ją odebrano. Tylko MG.
+ */
+export interface CharacterGmHoldPayload {
+  characterId: string;
+  hold: boolean;
 }
 
 /**

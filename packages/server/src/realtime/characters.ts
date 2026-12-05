@@ -5,6 +5,7 @@ import type {
   CharacterCreatePayload,
   CharacterDeleteBroadcast,
   CharacterFieldRepairPayload,
+  CharacterGmHoldPayload,
   CharacterIdPayload,
   CharacterPlayReadyPayload,
   CharacterUpdatePayload,
@@ -39,6 +40,7 @@ import {
   cpredPlayerItemPatchProblem,
   cpredSpecialtiesProblem,
   createDefaultCharacterData,
+  cyberpsychosisFor,
   cpredNpcSheet,
   describeCombatAwareness,
   isContainerCard,
@@ -273,6 +275,8 @@ export const characterUpdateEvent = defineEvent<CharacterUpdatePayload, Characte
       // Etap 57a: decyzja MG o właścicielu (także „NPC”) kończy czekanie na gracza.
       data.pendingOwnerName = null;
       data.pendingOwnerId = null;
+      // Etap 79d2 (B6): nowy właściciel z ręki MG kończy też „Przejmij”.
+      data.heldOwnerId = null;
     }
     // Stage 23b: eddies leave this path entirely. The GM's own number field is
     // still a number field, but it lands as a correction with a ledger row —
@@ -622,28 +626,7 @@ export const characterUpdateEvent = defineEvent<CharacterUpdatePayload, Characte
     if ('name' in patch && updated.name !== character.name && updated.ownerId === null) {
       await syncTeamMemberName(deps, campaignId, updated.id, updated.name);
     }
-    if ('ownerId' in patch && updated.ownerId !== character.ownerId) {
-      // Etap 65a: pojazdy karty idą za nią do nowego gracza.
-      const vehicles = await deps.ctx.prisma.vehicle.findMany({
-        where: { ownerCharacterId: character.id },
-        select: { id: true },
-      });
-      await reseatCharacterVehicles(
-        deps,
-        campaignId,
-        vehicles.map((row) => row.id),
-        character.ownerId,
-      );
-    }
-    if ('ownerId' in patch) {
-      await moveCharacterTokensToOwner(
-        deps,
-        campaignId,
-        character.id,
-        character.ownerId,
-        updated.ownerId,
-      );
-    }
+    if ('ownerId' in patch) await followNewOwner(deps, campaignId, character, updated);
     // HP and stats drive the bars of every token bound to this sheet.
     if ('data' in patch || 'ownerId' in patch || 'name' in patch || portraitMoved) {
       await emitTokensOfCharacter(deps, campaignId, updated);
@@ -693,7 +676,12 @@ export const characterDeleteEvent = defineEvent<CharacterIdPayload>({
       select: { id: true },
     });
     await deps.ctx.prisma.character.delete({ where: { id: character.id } });
-    await emitCharacterDelete(deps, campaignId, character.id, character.ownerId);
+    await emitCharacterDelete(
+      deps,
+      campaignId,
+      character.id,
+      character.ownerId ?? character.heldOwnerId,
+    );
     // Etap 65a: pojazdy zostają w świecie jako pojazdy MG (`SetNull`).
     await reseatCharacterVehicles(
       deps,
@@ -742,6 +730,79 @@ export const characterPlayReadyEvent = defineEvent<CharacterPlayReadyPayload, Ch
     if (payload.ready) await placeApprovedCreationToken(deps, campaignId, saved);
     const view = toCharacterView(saved, deps.ctx.cpred);
     await emitCharacterUpsert(deps, campaignId, view);
+    return view;
+  },
+});
+
+/**
+ * Figury i pojazdy karty idą za jej nowym właścicielem — wspólne dla zmiany
+ * właściciela z ręki MG (`character:update`) i dla „Przejmij / Oddaj” (B6).
+ */
+async function followNewOwner(
+  deps: RealtimeDeps,
+  campaignId: string,
+  before: Character,
+  after: Character,
+): Promise<void> {
+  if (after.ownerId !== before.ownerId) {
+    // Etap 65a: pojazdy karty idą za nią do nowego gracza.
+    const vehicles = await deps.ctx.prisma.vehicle.findMany({
+      where: { ownerCharacterId: before.id },
+      select: { id: true },
+    });
+    await reseatCharacterVehicles(
+      deps,
+      campaignId,
+      vehicles.map((row) => row.id),
+      before.ownerId,
+    );
+  }
+  await moveCharacterTokensToOwner(deps, campaignId, before.id, before.ownerId, after.ownerId);
+}
+
+/**
+ * „Przejmij” / „Oddaj” (etap 79d2, B6 — decyzje MG z 04.12): przy ostrej
+ * cyberpsychozie (Człowieczeństwo poniżej zera, s. 232) „MG przejmuje kontrolę
+ * nad Postacią”. Przejęcie to zmiana właściciela na MG — karta i figury stają
+ * się jego jak NPC-a, więc każde sprawdzenie właściciela w serwerze odmawia
+ * graczowi samo — z zapamiętanym graczem (`heldOwnerId`), który dalej dostaje
+ * kartę do wglądu i patrzy oczami figury (`fetchVisionTokens`). „Oddaj”
+ * przepisuje postać z powrotem; powrót Człowieczeństwa nad zero niczego sam
+ * nie oddaje — MG dostaje tylko przypomnienie w panelu decyzji.
+ */
+export const characterGmHoldEvent = defineEvent<CharacterGmHoldPayload, CharacterView>({
+  name: 'character:gm-hold',
+  role: ROLE_GM,
+  handler: async ({ deps, socket, payload }) => {
+    const campaignId = requireCampaignId(socket.data);
+    const character = await requireCampaignCharacter(
+      deps.ctx.prisma,
+      campaignId,
+      payload?.characterId,
+    );
+    if (typeof payload?.hold !== 'boolean') throw new RealtimeError('BAD_REQUEST');
+    let data: { ownerId: string | null; heldOwnerId: string | null };
+    if (payload.hold) {
+      if (character.ownerId === null) throw new RealtimeError('HOLD_NOT_PLAYER');
+      const sheet = parseCharacterData(character.data, deps.ctx.cpred);
+      // Decyzja MG z 05.12: „Przejmij” tylko przy ostrej cyberpsychozie.
+      if (cyberpsychosisFor(sheet.humanityCurrent).level !== 'severe') {
+        throw new RealtimeError('HOLD_NOT_PSYCHOTIC');
+      }
+      data = { ownerId: null, heldOwnerId: character.ownerId };
+    } else {
+      if (character.heldOwnerId === null) throw new RealtimeError('HOLD_NOT_HELD');
+      await requireValidOwner(deps.ctx.prisma, campaignId, character.heldOwnerId);
+      data = { ownerId: character.heldOwnerId, heldOwnerId: null };
+    }
+    const saved = await deps.ctx.prisma.character.update({
+      where: { id: character.id },
+      data,
+    });
+    const view = toCharacterView(saved, deps.ctx.cpred);
+    await emitCharacterUpsert(deps, campaignId, view);
+    await followNewOwner(deps, campaignId, character, saved);
+    await emitTokensOfCharacter(deps, campaignId, saved);
     return view;
   },
 });

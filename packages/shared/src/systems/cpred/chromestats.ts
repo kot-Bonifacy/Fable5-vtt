@@ -610,6 +610,14 @@ export function describeCpredChromeMod(
  * Umiejętności
  * ------------------------------------------------------------------ */
 
+/**
+ * Czy ten wpis albo wiersz to Czip Umiejętności — czip, któremu trzeba nazwać
+ * Umiejętność (etap 79d2, B8: wybór przed zapłatą, nie po montażu).
+ */
+export function cpredIsSkillChip(row: { name: string; compendiumId?: string }): boolean {
+  return Boolean(cpredChromeModOf(row, 'cyberware')?.skillChip);
+}
+
 /** Poziom z czipu dla tej Umiejętności albo 0, gdy żaden czip jej nie niesie. */
 export function cpredSkillChipLevel(
   sheet: { cyberware?: readonly CpredChromeRow[] },

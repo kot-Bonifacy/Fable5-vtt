@@ -39,6 +39,7 @@ export function toCharacterView(character: Character, registry: CpredRegistry): 
     template: character.template,
     templateId: character.templateId,
     pendingOwner: character.pendingOwnerName,
+    heldOwnerId: character.heldOwnerId,
     revision: character.revision,
     updatedAt: character.updatedAt.toISOString(),
   };
@@ -56,7 +57,14 @@ export async function fetchCharactersFor(
       campaignId,
       ...(user.role === ROLE_GM
         ? {}
-        : { OR: [{ ownerId: user.id }, { tokens: { some: { ownerId: user.id } } }] }),
+        : {
+            OR: [
+              { ownerId: user.id },
+              { tokens: { some: { ownerId: user.id } } },
+              // Etap 79d2 (B6): postać odebrana przy cyberpsychozie — do wglądu.
+              { heldOwnerId: user.id },
+            ],
+          }),
     },
     orderBy: { createdAt: 'asc' },
   });
@@ -71,7 +79,12 @@ export async function emitCharacterUpsert(
   if (deferView(deps, (ready) => emitCharacterUpsert(ready, campaignId, view))) return;
   const payload: CharacterUpsertBroadcast = { character: view };
   deps.io.to(gmRoom(campaignId)).emit('character:upsert', payload);
-  for (const userId of await characterAudience(deps, view.id, view.ownerId)) {
+  for (const userId of await characterAudience(
+    deps,
+    view.id,
+    view.ownerId,
+    view.heldOwnerId ?? null,
+  )) {
     await emitToCampaignUser(deps.io, campaignId, userId, 'character:upsert', payload);
   }
   // Etap 46a: towar handlarza to ekwipunek jego karty — każdy zapis karty
@@ -87,6 +100,8 @@ async function characterAudience(
   deps: RealtimeDeps,
   characterId: string,
   ownerId: string | null,
+  /** Etap 79d2 (B6): gracz, któremu MG odebrał postać — dalej ją ogląda. */
+  heldOwnerId: string | null,
 ): Promise<string[]> {
   const steering = await deps.ctx.prisma.token.findMany({
     where: { characterId, ownerId: { not: null } },
@@ -94,6 +109,7 @@ async function characterAudience(
     distinct: ['ownerId'],
   });
   const ids = new Set<string>(ownerId ? [ownerId] : []);
+  if (heldOwnerId) ids.add(heldOwnerId);
   for (const row of steering) if (row.ownerId) ids.add(row.ownerId);
   return [...ids];
 }

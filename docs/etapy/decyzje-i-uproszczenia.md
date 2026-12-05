@@ -9,6 +9,21 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Ostra cyberpsychoza i Czip Umiejętności (etap 79d2, 05.12.2026, decyzje MG)
+
+- **„MG przejmuje kontrolę nad Postacią” (s. 232) to decyzja MG, nie automat** (B6). Przy
+  Człowieczeństwie poniżej zera panel decyzji proponuje „Przejmij”; MG może je odłożyć „✕” i grać
+  dalej po swojemu. Przejęcie przepisuje postać na MG (jak NPC-a) z pamięcią gracza
+  (`heldOwnerId`): gracz ogląda kartę i patrzy oczami figury, ale nic z niej nie robi. Podręcznik
+  oddaje postać „dopóki nie wróci powyżej zera” — VTT nie oddaje jej sam: powrót nad zero daje
+  tylko przypomnienie „Oddaj” (MG może chcieć dograć scenę).
+- **Przejąć można wyłącznie postać w ostrej cyberpsychozie** (MG 05.12) — „Przejmij” nie jest
+  ogólnym narzędziem na nieobecnego gracza. Zwykła zmiana właściciela na „NPC” dalej istnieje
+  i kasuje pamięć przejęcia.
+- **Umiejętność Czipu Umiejętności wybiera gracz przed zapłatą** (B8); MG może włożyć czip bez
+  niej i nazwać ją później w panelu szczegółów — taki czip, jak dotąd, nie trafia do pamięci
+  czipów, dopóki go nie wyjąć.
+
 ## Chrom po bramce 79: ręka biologiczna, pamięć czipów, rany (etap 79d1, 04.12.2026, decyzje MG)
 
 - **Ręka albo noga biologiczna mieści jedną opcję oznaczoną „jedyna w kończynie biologicznej”**

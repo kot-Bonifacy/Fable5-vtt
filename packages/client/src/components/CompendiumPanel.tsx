@@ -9,6 +9,7 @@ import type {
   WeaponTypeDefinition,
 } from '@vtt/shared';
 import {
+  cpredIsSkillChip,
   cyberwarePlayerPlugsIn,
   cpredChromeExtraRequirements,
   cpredChromeRequirementText,
@@ -108,6 +109,7 @@ import { noteAck, notifyInfo, notifyRefusal } from '../notices.js';
 import { CompendiumEditor } from './CompendiumEditor.js';
 import { ChromeFitBadge, ChromeFitLine, useChromeFit } from './ChromeFit.js';
 import { EmptyState } from './EmptyState.js';
+import { ChipSkillPicker, chipSkillsInGear, defaultChipSkill } from './ChipSkillPicker.js';
 import { formatEd } from './exchange/items.js';
 import {
   ItemIcon,
@@ -667,6 +669,20 @@ function EntryCard({
   // Wyposażenia, a wszczepia Medyk z Chirurgią przy figurze. Wyjątek (decyzja
   // MG z 03.12): czip „Bez operacji” wkłada sam, z Wyposażenia.
   const playerChip = !isGm && entry.category === 'cyberware' && cyberwarePlayerPlugsIn(entry);
+  // Etap 79d2 (B8, #95): Czip Umiejętności — Umiejętność przed zapłatą UC.
+  const skillChip = entry.category === 'cyberware' && cpredIsSkillChip(entry);
+  const gearChips = skillChip
+    ? chipSkillsInGear(characters[target]?.data.gear ?? [], entry.id)
+    : null;
+  const [chipSkillPick, setChipSkillPick] = useState<{ key: string; skillId: string } | null>(null);
+  const chipKey = `${entry.id}|${target}`;
+  const chipSkill =
+    chipSkillPick?.key === chipKey
+      ? chipSkillPick.skillId
+      : gearChips
+        ? defaultChipSkill(gearChips)
+        : '';
+  const chipSkillMissing = skillChip && !isGm && chipSkill === '';
 
   // Stage 23b: a band is a price („50 ed (Drogie)" and „(Drogie)" cost the
   // same), so an entry priced only by its band is still buyable.
@@ -782,6 +798,7 @@ function EntryCard({
       payment,
       surgeon,
       ...(bodySlot ? { bodySlot } : {}),
+      ...(skillChip && chipSkill ? { skillId: chipSkill } : {}),
     });
     if (refusal) {
       notifyRefusal('character', refusal);
@@ -1134,6 +1151,17 @@ function EntryCard({
               {ammoPayable === null ? '' : ` — ${formatEddies(ammoPayable)} ed`}
             </button>
           )}
+          {skillChip && target && (isGm || (playerChip && foundInGear)) ? (
+            <ChipSkillPicker
+              choice={
+                isGm || !gearChips
+                  ? { recorded: gearChips?.recorded ?? [], blank: true }
+                  : gearChips
+              }
+              value={chipSkill}
+              onChange={(skillId) => setChipSkillPick({ key: chipKey, skillId })}
+            />
+          ) : null}
           {playerChip && foundInGear ? (
             <button
               type="button"
@@ -1141,8 +1169,11 @@ function EntryCard({
               title={
                 inCombat
                   ? CHIP_IN_COMBAT_HINT
-                  : 'Czip „Bez operacji” wkładasz sam — wiersz schodzi z Wyposażenia, bez opłaty i bez Testu.'
+                  : chipSkillMissing
+                    ? 'Najpierw wybierz Umiejętność czipu — wybór jest przed zapłatą UC.'
+                    : 'Czip „Bez operacji” wkładasz sam — wiersz schodzi z Wyposażenia, bez opłaty i bez Testu.'
               }
+              disabled={chipSkillMissing}
               onClick={() => void install('installOnly')}
             >
               Włóż z Wyposażenia

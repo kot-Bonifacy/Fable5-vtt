@@ -191,6 +191,7 @@ import {
 } from '@vtt/shared';
 import { fileRejectionText, uploadErrorText } from '../uploads.js';
 import { PendingOwnerStrip } from './PendingOwnerStrip.js';
+import { GmHoldStrip } from './GmHold.js';
 import { CombatAwarenessPanel } from './CombatAwarenessPanel.js';
 import { ArmorRepairButton } from './RepairWork.js';
 import { SpecialtyPanel } from './SpecialtyPanel.js';
@@ -428,6 +429,8 @@ function CharacterSheetWindow({
     saveState === 'saving' ? 'Zapisywanie…' : saveState === 'error' ? 'Błąd zapisu!' : '';
   const roleName = registry.roles.find((r) => r.id === data.roleId)?.name ?? '';
   const awaitingGm = !isGm && !character.playReady && character.ownerId === userId;
+  // Etap 79d2 (B6): postać odebrana przy cyberpsychozie — u gracza do wglądu.
+  const heldFromMe = !isGm && character.heldOwnerId === userId;
 
   return (
     <SheetAskContext.Provider value={setQuestion}>
@@ -479,6 +482,7 @@ function CharacterSheetWindow({
           </button>
         </div>
         {isGm && <PendingOwnerStrip character={character} />}
+        <GmHoldStrip character={character} />
 
         {/* Etap 46b2: pojemnik nie ma Cech, PW ani Umiejętności — zamiast czterech
           stron jedna kompaktowa karta: zamek i zawartość (decyzja MG z 09.10). */}
@@ -515,7 +519,7 @@ function CharacterSheetWindow({
               gasi naraz każdy przycisk i pole wszystkich czterech stron, zamiast
               nieść flagę przez kilkadziesiąt komponentów. Zakładki i ✕ leżą
               poza nim, więc kartę da się dalej przeglądać. */}
-              <fieldset className="sheet-lock" disabled={awaitingGm}>
+              <fieldset className="sheet-lock" disabled={awaitingGm || heldFromMe}>
                 {tab === 'stats' && (
                   <FrontPage
                     character={character}
