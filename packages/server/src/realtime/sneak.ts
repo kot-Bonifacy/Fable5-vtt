@@ -391,7 +391,8 @@ export async function runSneakSpotting(
         where: { id: sneaker.id },
         data: { sneak: writeTokenSneak(sneak) },
       });
-      const roll = await rollSecretPerception(deps, watcher, sneak.dv);
+      // Etap 79h1 (G11): skradającego się słychać — Ulepszony słuch liczy się sam.
+      const roll = await rollSecretPerception(deps, watcher, sneak.dv, { hearing: true });
       const noticed = roll !== null && cpredSneakNoticed(roll.total, sneak.dv);
       const watcherName = tokenTableName(watcher, watcher.name);
       if (hand) {

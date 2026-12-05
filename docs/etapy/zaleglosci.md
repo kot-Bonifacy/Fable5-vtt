@@ -6,6 +6,16 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**05.12.2026 — E2E `47-siec`: trzy testy padają także na czystym `main` (sprawdzone w 79h1).**
+`t70c-dron-oczy` krok 2 (strzał drona — kubek nie daje rzutu w 20 s), `t70e-automat-lod` krok 1
+(Iskra dwa razy w kolejce: `[Kruk 70e, Iskra, Iskra]`), `t70g-wykrycie-walka` krok 1 (kolejka
+`[Kowal, Iskra, Iskra]` zamiast `[Iskra]`); dalsze kroki tych plików się nie uruchamiają (10).
+Wspólny trop: druga figura Iskry / Kowal na scenie z punktu startowego Sieci — zacząć od tego,
+na czym te pliki stają (`fixtures/siec.ts` `buildNetScene` stawia Iskrę, a punkt może ją już mieć).
+Ostatni pełny zielony przebieg `47-siec` przed 79h1 nie jest zapisany. Przy pełnym `vitest`
+serwera pod obciążeniem raz migotał też `net-encounter.test.ts` (Maskowanie, prawdziwe kości);
+osobno i drugi pełny przebieg — zielone.
+
 **05.12.2026 — E2E `t79-k01-k03-montaz` K03 pada stale (także na czystym `main` sprzed 79g2).**
 `openClinic(jola, Iskra)`: po `place()` Iskry trzy kratki pod Doktor kamera Joli (Firefox) nie
 centruje się na figurze — Iskra stoi na skraju widzenia, prawy klik w `centreOfFigure` trafia

@@ -260,6 +260,8 @@ describe('run netrunnera na żywych gniazdach', () => {
         data: {
           roleId: 'netrunner',
           roleAbilityRank: 10,
+          // Etap 79h1 (G16): dek podpina się Złączami interfejsu.
+          cyberware: [{ id: 'cw-plugs', name: 'Złącza interfejsu', notes: '' }],
           cyberdeck: { name: 'Cyberdek zwykłej jakości', slots: 7, installed: [] },
         },
       },
@@ -383,6 +385,22 @@ describe('run netrunnera na żywych gniazdach', () => {
       accessPointId: pointId,
     });
     expect(errorOf(ack)).toBe('NET_NO_INTERFACE');
+  });
+
+  it('79h1 G16: refuses a netrunner whose deck has no Interface Plugs to plug into', async () => {
+    await emitAck(gm, 'character:update', {
+      characterId: netrunnerId,
+      patch: { data: { cyberware: [] } },
+    });
+    const ack = await emitAck(player, 'netrun:start', {
+      tokenId: netrunnerTokenId,
+      accessPointId: pointId,
+    });
+    expect(errorOf(ack)).toBe('NET_NO_PLUGS');
+    await emitAck(gm, 'character:update', {
+      characterId: netrunnerId,
+      patch: { data: { cyberware: [{ id: 'cw-plugs', name: 'Złącza interfejsu', notes: '' }] } },
+    });
   });
 
   it('refuses a netrunner standing further than 6 m from the socket', async () => {

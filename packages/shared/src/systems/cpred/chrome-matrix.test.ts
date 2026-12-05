@@ -204,11 +204,12 @@ describe('chrom-macierz 79a: skutki liczone dziś', () => {
     expect(cpredChromeIgnoresObscurement(two)).toBe(true);
   });
 
-  it('AUD-03 Analizator stresu: +2 do Odczytywania emocji i Przesłuchiwania, wykrywacza kłamstw brak', () => {
+  it('AUD-03 Analizator stresu: +2 do Odczytywania emocji i Przesłuchiwania, wykrywacz kłamstw notką (79h1)', () => {
     const sheet = { cyberware: [row(audioSuite), row(stressAnalyzer)] };
     expect(cpredChromeSkillBonus(sheet, 'human-perception')?.value).toBe(2);
     expect(cpredChromeSkillBonus(sheet, 'interrogation')?.value).toBe(2);
-    expect(cpredChromeModOf(row(stressAnalyzer), 'cyberware')?.tableNote).toBeUndefined();
+    // Etap 79h1 (G15, decyzja MG z 05.12): wykrywacz kłamstw to notka dla stołu.
+    expect(cpredChromeModOf(row(stressAnalyzer), 'cyberware')?.tableNote).toMatch(/MG/);
   });
 
   it('WEW-01 AudioVox: +2 do Aktorstwa liczy serwer, śpiew zostaje notką dla MG', () => {

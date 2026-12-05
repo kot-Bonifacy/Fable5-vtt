@@ -32,7 +32,7 @@ paceTesting.off = true;
  *
  * Vex (ZW 6 + Skradanie 6 = 12) prosi o skradanie, MG daje modyfikator, Vex
  * rzuca kubkiem — wynik to PT dla Percepcji NPC-ów. Strażnik (INT 4 +
- * Percepcja 4 = 8) i Zbir (INT 8 + Percepcja 10 = 18) patrzą swoimi oczami
+ * Percepcja 4 + Ulepszony słuch 2 = 10, od etapu 79h1) i Zbir (INT 8 + Percepcja 10 = 18) patrzą swoimi oczami
  * i rzucają raz na jedno skradanie. Kości z `VTT_DICE_SCRIPT`: kolejność to
  * kolejność rzutów serwera.
  *
@@ -300,7 +300,12 @@ describe('tryb skradania (etap 61)', () => {
         },
       },
     });
-    const npcCard = async (name: string, int: number, perception: number) => {
+    const npcCard = async (
+      name: string,
+      int: number,
+      perception: number,
+      cyberware: Record<string, unknown>[] = [],
+    ) => {
       const npc = data(
         await emitAck<CharacterView>(gm, 'character:create', { name }),
         `character:create ${name}`,
@@ -311,12 +316,17 @@ describe('tryb skradania (etap 61)', () => {
           data: {
             stats: { ...(npc.data as CpredCharacterData).stats, int },
             skills: { perception },
+            cyberware,
           },
         },
       });
       return npc.id;
     };
-    const guardCard = await npcCard('Strażnik', 4, 4);
+    // Etap 79h1 (G11): Strażnik słyszy lepiej — Ulepszony słuch +2 w Percepcji skradania.
+    const guardCard = await npcCard('Strażnik', 4, 4, [
+      { id: 'cw-audio', name: 'Zestaw cyberaudio', notes: '', type: 'cyberaudio' },
+      { id: 'cw-ear', name: 'Ulepszony słuch', notes: '', type: 'cyberaudio' },
+    ]);
     const zbirCard = await npcCard('Zbir', 8, 10);
 
     const walls = async (points: { x: number; y: number }[]) =>
@@ -401,13 +411,13 @@ describe('tryb skradania (etap 61)', () => {
   it('Strażnik, który zobaczy Vex i nie przebije PT, nie zaczyna walki — choć Vex go widzi', async () => {
     gmLines.length = 0;
     heard.length = 0;
-    // Percepcja 8 + 5 = 13 ≤ 19.
+    // Percepcja 8 + Ulepszony słuch 2 + 5 = 15 ≤ 19.
     scriptDice([5]);
     for (const id of wallIds) {
       expect((await emitAck(gm, 'wall:delete', { wallId: id })).ok).toBe(true);
     }
     await expect.poll(() => gmLines.length).toBe(1);
-    expect(gmLines[0]!.action?.note).toContain('wynik 13 vs Skradanie 19');
+    expect(gmLines[0]!.action?.note).toContain('wynik 15 vs Skradanie 19');
     expect(gmLines[0]!.action?.note).toContain('nie zauważa: Vex');
     expect(await combatOf()).toBeNull();
     expect((await stateOf(vex)).tokens.map((token) => token.id)).toContain(guardId);
@@ -436,7 +446,7 @@ describe('tryb skradania (etap 61)', () => {
     gmLines.length = 0;
     const ended = waitFor<SneakEndedBroadcast>(vex, 'sneak:ended');
     const noticed = waitFor<SneakNoticedBroadcast>(gm, 'sneak:noticed');
-    // 12 − 2 + 3 = 13; Strażnik 8 + 6 = 14 > 13.
+    // 12 − 2 + 3 = 13; Strażnik 10 + 6 = 16 > 13.
     await sneakIn(-2, [3, 6]);
     expect((await ended).text).toBe('Zauważono cię — Vex przestaje się skradać.');
     expect(await noticed).toMatchObject({ observerId: guardId, sneakerId: vexId });
@@ -447,7 +457,7 @@ describe('tryb skradania (etap 61)', () => {
 
   it('Wrogi, który zauważy skradającego się, zakłada starcie z nim jako zauważonym', async () => {
     await emitAck(gm, 'token:update', { tokenId: zbirId, patch: { disposition: 'hostile' } });
-    // 12 + 0 + 8 = 20; Strażnik (Neutralny) 8 + 2 = 10 — nie zauważa.
+    // 12 + 0 + 8 = 20; Strażnik (Neutralny) 10 + 2 = 12 — nie zauważa.
     await sneakIn(0, [8, 2]);
     expect(await tokenOf(gm, vexId)).toMatchObject({ sneaking: true, sneakDv: 20 });
     expect(await combatOf()).toBeNull();
@@ -465,7 +475,7 @@ describe('tryb skradania (etap 61)', () => {
   });
 
   it('atak ze skradania zabiera celowi Unik i kończy tryb', async () => {
-    // 12 + 0 + 8 = 20; Strażnik 8 + 2 = 10, Zbir 18 + 2 = 20 — remis wygrywa Vex.
+    // 12 + 0 + 8 = 20; Strażnik 10 + 2 = 12, Zbir 18 + 2 = 20 — remis wygrywa Vex.
     await sneakIn(0, [8, 2, 2]);
     expect(await tokenOf(gm, vexId)).toMatchObject({ sneaking: true });
     await gmMove(vexId, 1300, 1300);
@@ -520,7 +530,7 @@ describe('tryb skradania (etap 61)', () => {
   });
 
   it('zmiana sceny zdejmuje tryb', async () => {
-    // 12 + 0 + 8 = 20; Strażnik 8 + 2 = 10, Zbir 18 + 2 = 20 — żaden nie przebije.
+    // 12 + 0 + 8 = 20; Strażnik 10 + 2 = 12, Zbir 18 + 2 = 20 — żaden nie przebije.
     await sneakIn(0, [8, 2, 2]);
     expect(await tokenOf(gm, vexId)).toMatchObject({ sneaking: true });
     const ended = waitFor<SneakEndedBroadcast>(vex, 'sneak:ended');

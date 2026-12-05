@@ -20,6 +20,12 @@ import {
 import { apiGm } from '../../fixtures/nocna-zmiana.ts';
 import { gmSocket } from '../../fixtures/role.ts';
 import {
+  CPRED_EAR_INJURY_ID,
+  CPRED_EYE_INJURY_ID,
+  cpredAmmoGuard,
+  cpredChromeHearingModifiers,
+  cpredChromeRadar,
+  cpredSmokeIgnoredBy,
   cpredActiveChrome,
   cpredChromeAttackModifiers,
   cpredChromeInitiative,
@@ -150,6 +156,12 @@ const BATCH_EFFECTS: Record<string, Record<string, Check>> = {
       expect(rate.sources[0]?.label).toContain('Ulepszone przeciwciała');
       expect(rate.perDay).toBeGreaterThanOrEqual(2 * 6);
     },
+    // Etap 79h1 (G10, G12): radar 50 m, własne powietrze — gaz i dym nie działają.
+    'WEW-10 Radar/Sonar 50 m i WEW-08 Niezależny zapas powietrza': ({ card }) => {
+      const data = cardOf(card) as never;
+      expect(cpredChromeRadar(data)).toEqual({ label: 'Radar/Sonar', rangeM: 50 });
+      expect(cpredSmokeIgnoredBy(data)).toBe('Niezależny zapas powietrza');
+    },
   },
   'Chrom SYN-A': {
     'SYN-09 Kerenzikov: +2 do Inicjatywy': ({ card }) => {
@@ -184,6 +196,20 @@ const BATCH_EFFECTS: Record<string, Record<string, Check>> = {
         melee: false,
       });
       expect(rows.map((row) => row.value)).toEqual([1, 1]);
+    },
+  },
+  // Etap 79h1 (G11, G12): słuch w Percepcji serwera, hukbłysk bez Urazu ucha.
+  'Chrom OPT-C': {
+    'AUD-09 Ulepszony słuch +2 i AUD-10 Wygłuszacz przeciw hukbłyskowi': ({ card }) => {
+      const data = cardOf(card) as never;
+      expect(cpredChromeHearingModifiers(data).map((row) => row.value)).toEqual([2]);
+      const flash = {
+        id: 'ammo.flashbang',
+        check: { failure: { injuries: [CPRED_EAR_INJURY_ID, CPRED_EYE_INJURY_ID] } },
+      };
+      expect(cpredAmmoGuard(data, flash, { viaArea: true }).dropInjuries).toEqual([
+        CPRED_EAR_INJURY_ID,
+      ]);
     },
   },
   'Chrom OPT-D': {

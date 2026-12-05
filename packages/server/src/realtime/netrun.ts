@@ -32,6 +32,7 @@ import {
   NET_RUN_PROBLEM_MESSAGES,
   ROLE_GM,
   cpredInterfaceRank,
+  cpredJackInProblem,
   freshNetCombat,
   freshNetDemonState,
   freshNetRun,
@@ -1283,6 +1284,9 @@ async function requireNetrunner(deps: RealtimeDeps, token: Token): Promise<Chara
     throw new RealtimeError('NET_NO_INTERFACE');
   }
   if (!data.cyberdeck) throw new RealtimeError('NET_NO_DECK');
+  // Etap 79h1 (G16): dek podpina się Złączami interfejsu; pod EMP — odmowa.
+  const jack = cpredJackInProblem(data);
+  if (jack) throw new RealtimeError(jack);
   return character;
 }
 

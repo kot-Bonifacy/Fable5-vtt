@@ -12,11 +12,13 @@ import type {
   CpredRollRequest,
   CpredWoundState,
   RollClockProposal,
+  RollBreakdownEntry,
   RollGesture,
   RollResult,
   SessionUser,
 } from '@vtt/shared';
 import {
+  cpredChromeHearingModifiers,
   tokenHiddenFrom,
   CPRED_ACTION_FIELD_REPAIR,
   CPRED_ACTION_STABILIZE,
@@ -1118,8 +1120,16 @@ export async function rollSecretPerception(
   deps: RealtimeDeps,
   token: Token,
   dv: number,
+  /**
+   * Etap 79h1 (G11): nasłuch — skradanie i ukryte figury. Wtedy Ulepszony
+   * słuch dokłada +2 wierszem obok Umiejętności (`cpredChromeHearingModifiers`);
+   * strefa zauważana wzrokiem (wiązki, siatka) go nie dostaje.
+   */
+  options: { hearing?: boolean } = {},
 ): Promise<RollResult | null> {
-  return rollServerSkillTest(deps, token, CPRED_PERCEPTION_SKILL_ID, dv);
+  return rollServerSkillTest(deps, token, CPRED_PERCEPTION_SKILL_ID, dv, {
+    extra: options.hearing ? (data) => cpredChromeHearingModifiers(data) : undefined,
+  });
 }
 
 /**
@@ -1132,6 +1142,10 @@ export async function rollServerSkillTest(
   token: Token,
   skillId: string,
   dv: number,
+  options: {
+    /** Wiersze dokładane do sytuacji z karty rzucającego (etap 79h1: słuch). */
+    extra?: ((data: CpredCharacterData) => RollBreakdownEntry[]) | undefined;
+  } = {},
 ): Promise<RollResult | null> {
   const registry = deps.ctx.cpred;
   const character = token.characterId
@@ -1140,9 +1154,14 @@ export async function rollServerSkillTest(
   const data = character
     ? parseCharacterData(character.data, registry)
     : createDefaultCharacterData();
-  const context = character
+  const situation = character
     ? await situationForCharacter(deps, character.campaignId, token.sceneId, character, data)
     : await situationForStatist(deps, token, {});
+  const extra = options.extra?.(data) ?? [];
+  const context =
+    extra.length > 0
+      ? { ...situation, modifiers: [...(situation.modifiers ?? []), ...extra] }
+      : situation;
   const planned = planCpredRoll(data, registry, { kind: 'skill', skillId }, context);
   if (!planned.ok) return null;
   const { plan } = planned;

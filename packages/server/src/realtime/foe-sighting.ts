@@ -6,6 +6,7 @@ import type {
   SessionUser,
   TokenHaltBroadcast,
 } from '@vtt/shared';
+import { checkRadar } from './radar.js';
 import {
   readTokenSightings,
   tokenHiddenFrom,
@@ -109,7 +110,15 @@ export async function checkSighting(
   if (!scene.active || inside.getStore() === scene.id) return new Map();
   const before = queue.get(scene.id) ?? Promise.resolve();
   const run = before.then(() =>
-    inside.run(scene.id, () => sightOnce(deps, campaignId, scene, live)),
+    inside.run(scene.id, async () => {
+      const halted = await sightOnce(deps, campaignId, scene, live);
+      // Etap 79h1 (G10): Radar/Sonar pika po tym samym ruchu, w tej samej
+      // kolejce — a jego błąd nie może zatrzymać zauważenia ani ruchu.
+      await checkRadar(deps, campaignId, scene, live).catch((error: unknown) => {
+        deps.log.warn({ err: error, sceneId: scene.id }, 'radar: check failed');
+      });
+      return halted;
+    }),
   );
   const settled = run.catch(() => undefined);
   queue.set(scene.id, settled);

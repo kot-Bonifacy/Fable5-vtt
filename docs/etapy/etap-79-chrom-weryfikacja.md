@@ -5,7 +5,7 @@ Człowieczeństwa), 41 (prośba do Medyka), 48c (wszczep w Wyposażeniu), 59 (ch
 liczby), 71 (Wytwarzanie i Ulepszanie Technika), 75 (noktowizja), 76 (sylwetka), 77 (chrom
 u Medyka), 78 (dopasowanie przed zakupem) — wszystkie ukończone.
 
-> **Projekt z 04.12.2026 (zlecenie MG).** Stan: 79a ✅, 79b ✅, 79c1 ✅, **bramka MG ✅ i 79c2 ✅ (04.12)**, **79d1 ✅ (04.12)**, **79d2 ✅ (05.12)**, **79e1 ✅ (05.12)**, **79e2 ✅ (05.12)**, **79f ✅ (05.12)**, **79g1 ✅ (05.12)**, **79g2 ✅ (05.12)**, następne **79h**. Etap wielosesyjny wzorem etapu 71: audyt → stan
+> **Projekt z 04.12.2026 (zlecenie MG).** Stan: 79a ✅, 79b ✅, 79c1 ✅, **bramka MG ✅ i 79c2 ✅ (04.12)**, **79d1 ✅ (04.12)**, **79d2 ✅ (05.12)**, **79e1 ✅ (05.12)**, **79e2 ✅ (05.12)**, **79f ✅ (05.12)**, **79g1 ✅ (05.12)**, **79g2 ✅ (05.12)**, **79h1 ✅ (05.12)**, następne **79h2**. Etap wielosesyjny wzorem etapu 71: audyt → stan
 > dzisiejszy w przeglądarce → **jedna bramka MG** → doróbki według mechanizmów → zamknięcie.
 > Zakres podetapów po bramce (79d…) jest **wstępny**, ostateczny ustala bramka po 79c.
 > Etap testowy w `testy.md`: **T79**.
@@ -527,6 +527,39 @@ ma tylko listę wierszy, a zdejmuje ją serwer, gdy żadna figura karty nie nosi
 statusu EMP ręką MG (zwykły status, MG zdejmuje go tym samym gestem); (3) wyłączone Gniazdo czipów
 nie gasi czipu (VTT nie wie, który czip siedzi w którym Gnieździe) — gaśnie z całym Sprzęgiem;
 (4) statysta bez karty jak dotąd — dwie „cyborgizacje albo urządzenia” zostają MG.
+
+### 79h — podział i decyzje MG z 05.12 (pytania na starcie sesji 79h1)
+
+| pytanie | decyzja |
+| ------- | ------- |
+| Podział 79h | **79h1 + 79h2**: 79h1 — G10 Radar/Sonar, G11 Ulepszony słuch, G12 gaz i hukbłysk, G15 notki, G16 Sieć wymaga Złączy; 79h2 — G13 schowek (Kieszeń, Kabura, fiolka Wampirków), G14 „Wyjmij chrom” z ciała, K14 i krok K18 |
+| G10: jak gracz dostaje pik | **Strzałka + czat** — na mapie przy jego figurze na kilka sekund strzałka w stronę ruchu (bez pozycji i nazwy), w czacie wiersz tylko dla niego i MG „📡 Radar/Sonar: ruch — północny wschód” |
+| G10: co wywołuje pik | **Nowy kontakt** — pierwszy ruch niewidzianej figury w zasięgu; następny pik dopiero, gdy wyjdzie z 50 m (albo za ścianę) i wróci, albo gdy była widoczna i znów zniknęła |
+| G15: wykrywacz kłamstw Analizatora stresu | **Tylko notka** na karcie (bez ukrytego Testu) — zmienia decyzję bramki „z ukrytym Testem MG” |
+
+#### 79h1 — Zmysły, gaz, notki, Sieć (G10, G11, G12, G15, G16)
+
+- [x] G11: Ulepszony słuch +2 w Percepcji serwera (skradanie, ukryte figury), notka dla innych Testów
+- [x] G12: gaz (łzawiący, usypiający, biotoksyna i trucizna z granatu) — Filtry nosowe / Niezależny
+      zapas powietrza: Test pominięty; dwoje cyberoczu — łzawiący bez Urazu oka; Przeciwoślepiacz
+      i Wygłuszacz — hukbłysk bez Urazu oka / ucha; dym bez kary dla Filtrów i Zapasu (zasada domowa)
+- [x] G15: notki Analizatora biochemicznego, Dopalacza zapachu i wykrywacza kłamstw
+- [x] G16: `netrun:start` wymaga działających Złączy interfejsu, wbudowany Cyberdek pod EMP — odmowa
+- [x] G10: Radar/Sonar — pik ze strzałką i wierszem czatu (nowy kontakt w 50 m, bez ściany)
+- [x] E2E i macierz: wiersze AUD-09, WEW-05, WEW-08, OPT-01, OPT-08, AUD-10, SYN-02, SYN-06,
+      AUD-03, SYN-12, WEW-10
+
+**79h1 ✅ 05.12.2026.** Odstępstwa od planu: (1) **„ruszyła się” ma dwa źródła** — różnicę pozycji
+od poprzedniego przebiegu i znak z `performTokenMove` (`markRadarMoved`), bo świeżo postawiona
+figura nie ma poprzedniej pozycji, a jej pierwszy ruch ma pikać; (2) **figury drużyny nie pikają**,
+a **ukryta przez MG — pika** (radar jest przeciw zasadzce); scena pościgu radaru nie ma;
+(3) **Ulepszony słuch sumuje się z Poprawą obrazu** w Percepcji serwera (dwa zmysły, dwa wiersze);
+(4) **gaz rozpoznaje lista id podręcznika** (`CPRED_GAS_AMMO_IDS`) albo pole wpisu `check.inhaled`
+— `ammo.json` poza gitem nie wymaga zmiany ani kopii na VPS; próbki `data/public` dostały pole;
+(5) **Sieć wymaga Złączy także przy Skanerze** (ta sama bramka `requireNetrunner`) i dla MG;
+(6) systemy stref z gazem ochron nie znają (`POMYSLY.md` 05.12). E2E: nowe `t79-h1-zmysly` (4),
+skutki partii WEW-B i OPT-C w `t79-katalog`; G11 w `server/src/sneak.test.ts` (Strażnik z
+Ulepszonym słuchem), G16 w `server/src/netrun.test.ts`.
 
 ### 79z — Zamknięcie
 

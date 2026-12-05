@@ -799,6 +799,44 @@ describe('ammunition that deals no damage', () => {
     }, 30_000);
   });
 
+  describe('79h1 G12: gaz z granatu a Filtry nosowe', () => {
+    it('pomija Test figurze z Filtrami, sąsiedzi rzucają jak dotąd', async () => {
+      const masked = data(
+        await emitAck<CharacterView>(gm, 'character:create', { name: 'Filtr' }),
+        'character:create',
+      );
+      await emitAck(gm, 'character:update', {
+        characterId: masked.id,
+        patch: {
+          data: {
+            cyberware: [{ id: 'cw-f', name: 'Filtry nosowe', notes: '', type: 'internal' }],
+          },
+        },
+      });
+      const maskedTokenId = data(
+        await emitAck<TokenView>(gm, 'token:create', {
+          sceneId,
+          name: 'Filtr',
+          x: AIM.x - 50,
+          y: AIM.y - 50 + 2 * PX_PER_M,
+          hp: { current: 30, max: 30 },
+          characterId: masked.id,
+        }),
+        'token:create',
+      ).id;
+      await load('ammo.sample-gas');
+      const { card } = await lob();
+      const row = (card.forcedChecks ?? []).find((check) => check.name === 'Filtr');
+      expect(row?.success).toBe(true);
+      expect(row?.detail).toContain('bez Testu');
+      expect(row?.detail).toContain('Filtry nosowe');
+      // Sąsiedzi bez filtrów rzucają jak dotąd.
+      const ganger = (card.forcedChecks ?? []).find((check) => check.name === 'Ganger');
+      expect(ganger?.detail).toContain('vs PT 13');
+      await emitAck(gm, 'token:delete', { tokenId: maskedTokenId });
+    });
+  });
+
   describe('effects that last a minute', () => {
     /** Takes the sleep off both NPCs, so the next round can put it on again. */
     async function wakeEverybody(): Promise<void> {
@@ -1064,6 +1102,39 @@ describe('ammunition that deals no damage', () => {
       const roll = feed.stop().find((entry) => entry.message.roll?.attack);
       const breakdown = roll?.message.roll?.breakdown ?? [];
       expect(breakdown.some((entry) => entry.label === 'Dym' && entry.value === -4)).toBe(true);
+    });
+
+    it('79h1 G12: Filtry nosowe zdejmują strzelcowi karę dymu (zasada domowa)', async () => {
+      const scope = {
+        id: 'cw-scope',
+        name: 'Celownik przykładowy',
+        notes: '',
+        type: 'cyberoptics',
+      };
+      await emitAck(gm, 'character:update', {
+        characterId,
+        patch: {
+          data: {
+            cyberware: [scope, { id: 'cw-f', name: 'Filtry nosowe', notes: '', type: 'internal' }],
+          },
+        },
+      });
+      const feed = collect(gm);
+      const ack = await emitAck<AttackRollResult>(player, 'attack:roll', {
+        characterId,
+        attackerTokenId: throwerTokenId,
+        targetTokenId: neighbourTokenId,
+        request: { weaponRowId: 'w-pistol', mode: 'single' },
+      });
+      await settle();
+      expect(ack.ok).toBe(true);
+      const roll = feed.stop().find((entry) => entry.message.roll?.attack);
+      const breakdown = roll?.message.roll?.breakdown ?? [];
+      expect(breakdown.some((entry) => entry.label === 'Dym')).toBe(false);
+      await emitAck(gm, 'character:update', {
+        characterId,
+        patch: { data: { cyberware: [scope] } },
+      });
     });
 
     it('lets the GM clear it, and refuses a player the eraser', async () => {

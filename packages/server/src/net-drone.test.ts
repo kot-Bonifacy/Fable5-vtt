@@ -257,6 +257,8 @@ describe('przejęty dron i oczy urządzeń (etap 70c)', () => {
         data: {
           roleId: 'netrunner',
           roleAbilityRank: 10,
+          // Etap 79h1 (G16): dek podpina się Złączami interfejsu.
+          cyberware: [{ id: 'cw-plugs', name: 'Złącza interfejsu', notes: '' }],
           cyberdeck: { name: 'Cyberdek zwykłej jakości', slots: 7, installed: [] },
         },
       },

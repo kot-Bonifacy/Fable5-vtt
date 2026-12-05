@@ -9,6 +9,36 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Zmysły, gaz i Sieć z chromu (etap 79h1, 05.12.2026, bramka i decyzje MG)
+
+- **Radar/Sonar pika „nowym kontaktem”** (MG 05.12): figura bez gracza, której posiadacz nie
+  widzi, w 50 m, bez ściany ani osłony po drodze (wiązka nie przechodzi przez osłony — ta sama geometria
+  co strzał przez osłonę), pika przy pierwszym ruchu; następny pik dopiero, gdy wyjdzie z zasięgu,
+  zza ściany albo była widoczna — i wróci. Stojąca w zasięgu nie pika (radar łapie ruch).
+  Pik to strzałka przy figurze na 5 s i wiersz czatu „📡 Radar/Sonar: ruch — kierunek” dla
+  posiadacza i MG — bez pozycji i nazwy. **Uproszczenia:** figury drużyny nie pikają; figura
+  ukryta przez MG pika jak każda (radar jest przeciw zasadzce); scena pościgu radaru nie ma; stan
+  kontaktów żyje w pamięci serwera (restart przemilcza co najwyżej jeden ruch).
+- **Ulepszony słuch +2 tylko w Percepcji rzucanej przez serwer** (bramka G11) — skradanie i ukryte
+  figury; w zwykłym Teście z kubka zostaje notka. **Sumuje się z Poprawą obrazu** (+2 wzrokiem
+  w bazie Percepcji) — dwa zmysły, dwa wiersze; „kilka nie sumuje się” dotyczy kilku sztuk tego
+  samego wszczepu.
+- **Gaz = łzawiący, usypiający, biotoksyna i trucizna — tylko z granatu** (bramka G12): strzała
+  wstrzykuje, filtr nic nie daje. Filtry nosowe i Niezależny zapas powietrza pomijają Test
+  („bez Testu — Filtry nosowe”); EMP je gasi. Wpis spoza podręcznika mówi „gaz” polem
+  `check.inhaled`. Filtry zawsze włączone (wyłączanie bez Akcji to fabuła).
+- **Dym bez kary dla Filtrów i Zapasu powietrza — zasada domowa** (bramka G12, potwierdzone
+  osobnym pytaniem: dym w CP RED nie ma Testu). Dotyczy kary strzelającego z dymu.
+- **Dwoje cyberoczu — gaz łzawiący bez Urazu oka** (FAQ: działa na oczy biologiczne), więc bez
+  Testu; liczy się każde cyberoko, także wyłączone EMP. **Przeciwoślepiacz (w parze) i Wygłuszacz**
+  zdejmują hukbłyskowi Uraz oka / ucha; oba naraz — Test pominięty. Systemy stref (pułapki z gazem)
+  tych ochron nie znają — tylko amunicja (pomysł w `POMYSLY.md`).
+- **Wykrywacz kłamstw Analizatora stresu to notka** (MG 05.12, zmienia bramkę „z ukrytym Testem”);
+  tak samo Analizator biochemiczny i Dopalacz zapachu.
+- **Sieć wymaga działających Złączy interfejsu** (bramka G16, s. 359 i opis Cyberdeku) — przy
+  podłączeniu i przy Skanerze (oba przez `requireNetrunner`), dla gracza i MG. Złącza, Sprzęg albo
+  wbudowany Cyberdek pod EMP — odmowa `NET_CHROME_EMP`; trwający run się nie przerywa.
+
 ## EMP wyłącza chrom (etap 79g2, 05.12.2026, bramka i decyzje MG)
 
 - **Stan „wyłączone EMP” trwa, dopóki figura karty nosi status EMP** — termin ma status (runda
@@ -27,7 +57,7 @@ przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — ni
 - **Ramownica i przeszczep wg FAQ**: BC i Przeżywalność spadają, PW i Próg Ran zostają (pule liczą
   chrom bez EMP). Sandevistan pod EMP nie działa i się nie włącza; minuta działania biegnie dalej.
 - **Cyberdek i Złącza interfejsu pod EMP — tylko znak „wyłączone”** (MG 05.12); odmowa wejścia do
-  Sieci dojdzie w 79h razem z G16, trwający run się nie przerywa.
+  Sieci doszła w 79h1 razem z G16 (wyżej), trwający run się nie przerywa.
 
 ## Pancerz z chromu (etap 79g1, 05.12.2026, bramka i decyzje MG)
 

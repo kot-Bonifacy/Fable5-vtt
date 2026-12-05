@@ -254,6 +254,8 @@ describe('wykrycie w Sieci zaczyna walkę (decyzja MG z 14.11)', () => {
         data: {
           roleId: 'netrunner',
           roleAbilityRank: 10,
+          // Etap 79h1 (G16): dek podpina się Złączami interfejsu.
+          cyberware: [{ id: 'cw-plugs', name: 'Złącza interfejsu', notes: '' }],
           cyberdeck: { name: 'Dek testowy', slots: 6, installed: [] },
         },
       },

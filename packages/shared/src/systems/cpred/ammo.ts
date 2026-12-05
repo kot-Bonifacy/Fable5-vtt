@@ -142,6 +142,12 @@ export interface CpredAmmoCheck {
    * than skipping anybody — the table decides, and can press „Cofnij".
    */
   biologicalOnly?: boolean;
+  /**
+   * Etap 79h1 (G12): z granatu to gaz — Filtry nosowe i Niezależny zapas
+   * powietrza pomijają Test (`chromeair.ts`). Katalog podręcznika ma listę id
+   * (`CPRED_GAS_AMMO_IDS`), więc pole jest dla wpisów własnych.
+   */
+  inhaled?: boolean;
   failure: CpredAmmoCheckFailure;
 }
 

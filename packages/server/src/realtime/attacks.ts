@@ -85,6 +85,7 @@ import {
   cpredSkillLevel,
   cpredSheetWithCombatValue,
   concentrationBase,
+  cpredSmokeIgnoredBy,
   cpredSmokeModifiers,
   cpredDarknessModifiers,
   cpredReloadSound,
@@ -1363,7 +1364,11 @@ export async function performAttackRoll(
             // Standing in smoke is −4 to everything the shooter does (s. 347,
             // stage 16h) — a named row in the breakdown like every other
             // situational modifier, never a silent correction of the total.
-            ...cpredSmokeModifiers(await smokeModifiersAt(deps, scene, origin)),
+            // Etap 79h1 (G12, zasada domowa): Filtry nosowe i Niezależny zapas
+            // powietrza — dym nie daje kary temu, kto nim nie oddycha.
+            ...(cpredSmokeIgnoredBy(data)
+              ? []
+              : cpredSmokeModifiers(await smokeModifiersAt(deps, scene, origin))),
             // Cel w ciemności −4, w półmroku −1 (s. 130, 29.11.2026) — światło
             // w punkcie, w który idzie atak; noktowizor zeruje oba w planerze.
             ...cpredDarknessModifiers(await lightLevelForRules(deps.ctx.prisma, scene, aimPoint)),
@@ -1729,7 +1734,9 @@ async function buildAttackMeta(
   }
   const forcedChecks =
     ammo?.check && reached.length > 0
-      ? await resolveAmmoChecks(deps, campaignId, registry, scene, ammo, reached, ammoCards)
+      ? await resolveAmmoChecks(deps, campaignId, registry, scene, ammo, reached, ammoCards, {
+          viaArea: area !== undefined,
+        })
       : undefined;
   if (ammo?.check) {
     const skill = registry.skills.find((entry) => entry.id === ammo.check!.skillId);

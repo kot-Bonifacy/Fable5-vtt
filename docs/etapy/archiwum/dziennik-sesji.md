@@ -1,5 +1,29 @@
 # Dziennik sesji — archiwum
 
+### Sesja 05.12 (piętnasta) — etap 79g1: pancerz z chromu (G1, #89, K11)
+
+**Zrobione (`shared`, serwer, klient, E2E; bez migracji).** Pytania na starcie: 79g **dzielony na
+79g1 (pancerz) / 79g2 (EMP)**; naprawa pancerza z chromu **tylko w dniu leczenia PW** (jak dotąd);
+na 79g2 — **pancerz z chromu odporny na EMP**, **wyłączona podstawa gasi swoje opcje**. Decyzje
+w pliku etapu („79g — podział i decyzje MG z 05.12”) i w `decyzje-i-uproszczenia.md`.
+
+- `shared/chromeplating.ts`: Pancerz podskórny (OB 11) i Splot skórny (OB 7) to dwa wiersze
+  pancerza `chrome:<id>/head` i `…/body` z normalizacji karty (obok tarczy z ręki —
+  `cpredWithChromeShields` przepuszcza je teraz dalej), zawsze na sobie, bez kary; `armor:wear` →
+  `CHROME_ARMOR_FIXED`, kurtka idzie na wierzch także w walce.
+- Trafienie: `applyDamageToSheet` zdziera każde założone źródło lokacji, gdy jest wśród nich chrom
+  (`cpredArmorRowsToAblate`), karta obrażeń niesie `armorAlso` („Kurtka: OB 12 → 11 · Pancerz
+  podskórny: OB 11 → 10”), „Cofnij” oddaje wszystkie. Naprawa po dobie rozpoznaje wiersz po
+  pochodzeniu, karta odpoczynku pisze lokację („Pancerz podskórny (głowa)”).
+- Karta: stała nazwa bez „Zdejmij”, pod kurtką — „Pod spodem … słabsza”.
+- **E2E:** nowe `t79-k11-pancerz` (4), krok OB w `t79-k15-statysta`, `t79-katalog` WEW-A bez
+  `test.fail` #89. Pełne `54-cyborgizacje` **246 zielonych w 12,2 min**. Oglądane w **Firefoksie** (gracz: karta
+  z Pancerzem podskórnym na głowie i korpusie, potem z kurtką na wierzchu — zrzuty z E2E)
+  i **Chromium** (MG: karta Rębajły w K15).
+- Testy: `shared` **3640** (`chrome-79g.test.ts`, 14), serwer **2027** (`damage.test.ts` › „79g1”),
+  klient **562**.
+- **Następne: 79g2** — EMP wyłącza chrom (G2, #90; K17), plan w pliku etapu.
+
 ### Sesja 05.12 (czternasta) — etap 79f: Sandevistan, Rolki, Dopalacz skoku, pary (G5, G6, G7)
 
 **Zrobione (`shared`, serwer, klient, E2E; bez migracji).** Pytania na starcie: „Włącz”

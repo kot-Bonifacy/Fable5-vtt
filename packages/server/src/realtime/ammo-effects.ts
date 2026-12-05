@@ -1,6 +1,7 @@
 import type {
   CpredAmmoCheck,
   CpredAmmoProfile,
+  CpredCharacterData,
   CpredRegistry,
   CpredTimedInjury,
   DamageLogEntry,
@@ -10,6 +11,7 @@ import type {
 import {
   CPRED_EMP_STATUS_ID,
   cpredAmmoCheckOutcome,
+  cpredAmmoGuard,
   createDefaultCharacterData,
   cpredCheckBase,
   CPRED_BLINDED_STATUS_ID,
@@ -98,6 +100,11 @@ export async function resolveAmmoChecks(
    * i przyjść po niej — `postAmmoFailureCards`.
    */
   cards: AmmoFailureCard[],
+  /**
+   * Etap 79h1 (G12): granat (chmura), a nie pocisk w jedną osobę — tylko wtedy
+   * gazowa amunicja jest gazem, przed którym chronią Filtry nosowe.
+   */
+  options: { viaArea: boolean } = { viaArea: false },
 ): Promise<RollForcedCheck[]> {
   const check = ammo.check;
   if (!check) return [];
@@ -121,11 +128,25 @@ export async function resolveAmmoChecks(
 
   const rows: RollForcedCheck[] = [];
   for (const target of targets) {
-    const base = await checkBaseOf(deps, registry, target.token, check);
+    const sheet = await sheetOf(deps, registry, target.token);
+    // Etap 79h1 (G12): Filtry nosowe przed gazem z granatu, cyberoczy przed
+    // łzawiącym, Przeciwoślepiacz i Wygłuszacz przed hukbłyskiem.
+    const guard = sheet ? cpredAmmoGuard(sheet, ammo, options) : null;
+    if (guard?.immune) {
+      rows.push({
+        name: tokenTableName(target.token, target.token.name),
+        detail: `${formatMetres(target.metres)} · bez Testu — ${guard.immune}`,
+        success: true,
+        ownerId: await controllerOf(deps, target.token),
+      });
+      continue;
+    }
+    const base = cpredCheckBase(sheet ?? createDefaultCharacterData(), registry, check);
     const outcome = cpredAmmoCheckOutcome(rng(10), base.total, check.dv);
+    const guardNote = guard && guard.notes.length > 0 ? ` · ${guard.notes.join(' · ')}` : '';
     const detail = `${formatMetres(target.metres)} · ${base.label} ${outcome.die}+${
       outcome.modifier
-    } = ${outcome.total} vs PT ${check.dv}`;
+    } = ${outcome.total} vs PT ${check.dv}${guardNote}`;
 
     if (outcome.resisted) {
       rows.push({
@@ -137,10 +158,22 @@ export async function resolveAmmoChecks(
       continue;
     }
 
+    const guarded: CpredAmmoCheck =
+      guard && guard.dropInjuries.length > 0
+        ? {
+            ...check,
+            failure: {
+              ...check.failure,
+              injuries: (check.failure.injuries ?? []).filter(
+                (id) => !guard.dropInjuries.includes(id),
+              ),
+            },
+          }
+        : check;
     const applied = await applyAmmoFailure(deps, campaignId, scene, {
       token: target.token,
       ammo,
-      check,
+      check: guarded,
       timed,
       compendium,
       rng,
@@ -158,32 +191,20 @@ export async function resolveAmmoChecks(
 }
 
 /**
- * What one target rolls the check on.
- *
- * A statist has no sheet, so its combat profile is dressed as one — the same
- * two-pass trick stage 16b uses to let an extra fire a gun, minus the second
- * pass: a forced check names its own skill, so there is nothing to look up in
- * the catalogue first.
+ * Karta celu — albo `null` dla figury bez karty, która rzuca kartą zastępczą
+ * zwykłego człowieka (wszystkie Cechy po pięć, żadnych Umiejętności; do 38a
+ * rolę tę pełnił pusty profil bojowy) i nie ma chromu.
  */
-async function checkBaseOf(
+async function sheetOf(
   deps: RealtimeDeps,
   registry: CpredRegistry,
   token: Token,
-  check: CpredAmmoCheck,
-): Promise<{ total: number; label: string }> {
-  if (token.characterId) {
-    const character = await deps.ctx.prisma.character.findUnique({
-      where: { id: token.characterId },
-    });
-    if (character) {
-      const base = cpredCheckBase(parseCharacterData(character.data, registry), registry, check);
-      return { total: base.total, label: base.label };
-    }
-  }
-  // Figura bez karty rzuca kartą zastępczą zwykłego człowieka: wszystkie Cechy
-  // po pięć, żadnych Umiejętności. Do 38a rolę tę pełnił pusty profil bojowy.
-  const base = cpredCheckBase(createDefaultCharacterData(), registry, check);
-  return { total: base.total, label: base.label };
+): Promise<CpredCharacterData | null> {
+  if (!token.characterId) return null;
+  const character = await deps.ctx.prisma.character.findUnique({
+    where: { id: token.characterId },
+  });
+  return character ? parseCharacterData(character.data, registry) : null;
 }
 
 /** Who may read a row naming this figure — its owner, or its sheet's owner. */

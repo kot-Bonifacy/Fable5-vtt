@@ -39,7 +39,9 @@
  *    nie wie, czy Test Percepcji idzie wzrokiem, czy słuchem, więc Poprawa
  *    obrazu liczy się zawsze (jej trzy Testy prawie zawsze idą wzrokiem),
  *    a Ulepszony słuch i śpiew AudioVoksa dolicza MG modyfikatorem
- *    sytuacyjnym — karta mówi o nich notką (`tableNote`).
+ *    sytuacyjnym — karta mówi o nich notką (`tableNote`). Wyjątek od etapu
+ *    79h1 (G11): Percepcję skradania i ukrytych figur rzuca serwer, który wie,
+ *    że to nasłuch — tam Ulepszony słuch liczy się sam (`hearingPerception`).
  *
  * Moduł nie importuje karty: `character.ts` importuje `stateffects.ts`, a ten
  * — ten plik. Wiersze są więc strukturalne, jak w `cyberware.ts`.
@@ -130,6 +132,21 @@ export interface CpredChromeMod {
   runBonusM?: number;
   /** Etap 79f (G6): Skok kosztuje tyle metrów zamiast `JUMP_COST_M` (Dopalacz skoku). */
   jumpCostM?: number;
+  /**
+   * Etap 79h1 (G11, decyzja bramki z 04.12): premia do Percepcji „na słuch”,
+   * którą dolicza Percepcja rzucana przez serwer — skradanie i ukryte figury.
+   * W innym Teście serwer nie wie, którym zmysłem idzie, więc zostaje notka.
+   */
+  hearingPerception?: number;
+  /**
+   * Etap 79h1 (G12): oddycha własnym powietrzem — gaz z granatu nie działa
+   * (Test pominięty), a dym nie daje kary (zasada domowa z bramki 04.12).
+   */
+  cleanAir?: true;
+  /** Etap 79h1 (G12): hukbłysk nie zostawia Urazu oka (`eyes`) albo ucha (`ears`). */
+  flashProof?: 'eyes' | 'ears';
+  /** Etap 79h1 (G10): radar — zasięg w metrach, w którym pika nowy ruch niewidzianej figury. */
+  radarM?: number;
 }
 
 const REPAIR_SKILLS = [
@@ -143,6 +160,9 @@ const REPAIR_SKILLS = [
 ] as const;
 
 const MEDICAL_SKILLS = ['first-aid', 'paramedic'] as const;
+
+/** Id wiersza Złączy interfejsu — egzoszkielety i Sieć (etap 79h1, G16). */
+export const CPRED_INTERFACE_PLUGS = 'interface-plugs';
 
 /** Id wiersza przeszczepu — ramownice liczą go w swoich wymaganiach. */
 export const CPRED_CHROME_MUSCLE_LACE = 'muscle-bone-lace';
@@ -203,7 +223,7 @@ export const CPRED_CHROME_MODS: readonly CpredChromeMod[] = [
     stat: { stat: 'body', setTo: 12 },
     needsConnected: true,
     requires: {
-      mods: [{ id: 'interface-plugs', count: 1 }],
+      mods: [{ id: CPRED_INTERFACE_PLUGS, count: 1 }],
       text: 'złącza interfejsu',
     },
   },
@@ -216,13 +236,14 @@ export const CPRED_CHROME_MODS: readonly CpredChromeMod[] = [
     stat: { stat: 'body', setTo: 14 },
     needsConnected: true,
     requires: {
-      mods: [{ id: 'interface-plugs', count: 2 }],
+      mods: [{ id: CPRED_INTERFACE_PLUGS, count: 2 }],
       text: 'dwa złącza interfejsu',
     },
   },
   {
-    // Bez skutku — liczy się w wymaganiach egzoszkieletów.
-    id: 'interface-plugs',
+    // Liczy się w wymaganiach egzoszkieletów, a od 79h1 (G16) bez nich nie ma
+    // podłączenia do Sieci (`cpredJackInProblem`).
+    id: CPRED_INTERFACE_PLUGS,
     label: 'Złącza interfejsu',
     carriers: ['cyberware'],
     compendiumIds: ['cyberware.zlacza-interfejsu'],
@@ -320,6 +341,9 @@ export const CPRED_CHROME_MODS: readonly CpredChromeMod[] = [
     compendiumIds: ['cyberware.analizator-stresu-w-glosie'],
     names: ['Analizator stresu w głosie'],
     skills: { ids: ['human-perception', 'interrogation'], value: 2 },
+    // Etap 79h1 (G15, decyzja MG z 05.12): wykrywacz kłamstw zostaje notką.
+    tableNote:
+      'Akcją włącza wykrywacz kłamstw na minutę — wtedy MG rzuca za gracza Odczytywanie emocji i Przesłuchiwanie w ukryciu',
   },
   {
     id: 'audiovox',
@@ -345,7 +369,70 @@ export const CPRED_CHROME_MODS: readonly CpredChromeMod[] = [
     carriers: ['cyberware'],
     compendiumIds: ['cyberware.ulepszony-sluch'],
     names: ['Ulepszony słuch'],
-    tableNote: '+2 do Percepcji słuchem — dolicza MG',
+    hearingPerception: 2,
+    tableNote: 'w innym Teście Percepcji słuchem +2 dolicza MG',
+  },
+  {
+    // Etap 79h1 (G12): gaz z granatu i dym (zasada domowa) — `chromeair.ts`.
+    id: 'nasal-filters',
+    label: 'Filtry nosowe',
+    carriers: ['cyberware'],
+    compendiumIds: ['cyberware.filtry-nosowe'],
+    names: ['Filtry nosowe'],
+    cleanAir: true,
+  },
+  {
+    id: 'independent-air',
+    label: 'Niezależny zapas powietrza',
+    carriers: ['cyberware'],
+    compendiumIds: ['cyberware.niezalezny-zapas-powietrza'],
+    names: ['Niezależny zapas powietrza'],
+    cleanAir: true,
+    tableNote: 'powietrze na 30 minut (pod wodą, w próżni) — pilnuje MG',
+  },
+  {
+    // Etap 79h1 (G12): tylko w parze oczu, jak każda opcja „w parze” (G7).
+    id: 'anti-dazzle',
+    label: 'Przeciwoślepiacz',
+    carriers: ['cyberware'],
+    compendiumIds: ['cyberware.przeciwoslepiacz'],
+    names: ['Przeciwoślepiacz'],
+    flashProof: 'eyes',
+    pair: 'eyes',
+  },
+  {
+    id: 'level-damper',
+    label: 'Wygłuszacz',
+    carriers: ['cyberware'],
+    compendiumIds: ['cyberware.wygluszacz'],
+    names: ['Wygłuszacz'],
+    flashProof: 'ears',
+  },
+  {
+    // Etap 79h1 (G10): pik i kierunek — `realtime/radar.ts`.
+    id: 'radar-sonar',
+    label: 'Radar/Sonar',
+    carriers: ['cyberware'],
+    compendiumIds: ['cyberware.radar-sonar'],
+    names: ['Radar/Sonar', 'Radar', 'Sonar'],
+    radarM: 50,
+  },
+  {
+    // Etap 79h1 (G15): czip — sama notka dla stołu.
+    id: 'chem-analyzer',
+    label: 'Analizator biochemiczny',
+    carriers: ['cyberware'],
+    compendiumIds: ['cyberware.analizator-biochemiczny'],
+    names: ['Analizator biochemiczny'],
+    tableNote: 'Akcją: MG mówi, co to za substancja',
+  },
+  {
+    id: 'olfactory-boost',
+    label: 'Dopalacz zapachu',
+    carriers: ['cyberware'],
+    compendiumIds: ['cyberware.dopalacz-zapachu'],
+    names: ['Dopalacz zapachu'],
+    tableNote: 'Tropienie także węchem — MG',
   },
   {
     id: 'medscanner',
@@ -708,6 +795,14 @@ export function describeCpredChromeMod(
   if (mod.runBonusM) parts.push(`+${mod.runBonusM} m przy Biegu`);
   if (mod.jumpCostM !== undefined) parts.push(`Skok za ${mod.jumpCostM} m ruchu`);
   if (mod.whileOn) parts.push('po włączeniu (Akcja), przez minutę, potem godzina przerwy');
+  if (mod.hearingPerception) {
+    parts.push(`Percepcja +${mod.hearingPerception} przy skradaniu i ukrytych figurach`);
+  }
+  if (mod.cleanAir) parts.push('gaz z granatu nie działa, dym bez kary');
+  if (mod.flashProof) {
+    parts.push(mod.flashProof === 'eyes' ? 'hukbłysk bez Urazu oka' : 'hukbłysk bez Urazu ucha');
+  }
+  if (mod.radarM) parts.push(`pik i kierunek ruchu niewidzianej figury do ${mod.radarM} m`);
   if (mod.pair) parts.push(mod.pair === 'eyes' ? 'w parze oczu' : 'w parze nóg');
   if (mod.minCount) parts.push(`od ${mod.minCount} sztuk`);
   if (mod.tableNote) parts.push(mod.tableNote);
@@ -814,6 +909,54 @@ export function cpredChromeJumpCost(sheet: CpredChromeSheet): number {
     if (mod.jumpCostM !== undefined) cost = Math.min(cost, mod.jumpCostM);
   }
   return cost;
+}
+
+/**
+ * Etap 79h1 (G11): wiersz premii „na słuch” do Percepcji rzucanej przez serwer
+ * (skradanie, ukryte figury) — albo nic. Kilka sztuk się nie sumuje. Wiersz
+ * sytuacyjny obok Umiejętności, bo Poprawa obrazu siedzi już w bazie Percepcji
+ * (wzrok), a słuch to drugi zmysł tego samego nasłuchiwania.
+ */
+export function cpredChromeHearingModifiers(
+  sheet: CpredChromeSheet,
+): { label: string; value: number; kind: 'situational' }[] {
+  let best: { label: string; value: number; kind: 'situational' } | null = null;
+  for (const { mod } of cpredActiveChrome(sheet)) {
+    if (!mod.hearingPerception) continue;
+    if (!best || mod.hearingPerception > best.value) {
+      best = { label: mod.label, value: mod.hearingPerception, kind: 'situational' };
+    }
+  }
+  return best ? [best] : [];
+}
+
+/** Etap 79h1 (G12): czym ta karta oddycha czystym powietrzem — nazwa wszczepu albo `null`. */
+export function cpredChromeCleanAir(sheet: CpredChromeSheet): string | null {
+  return cpredActiveChrome(sheet).find(({ mod }) => mod.cleanAir === true)?.mod.label ?? null;
+}
+
+/** Etap 79h1 (G12): co chroni przed błyskiem (`eyes`) i hukiem (`ears`) hukbłysku. */
+export function cpredChromeFlashProof(sheet: CpredChromeSheet): {
+  eyes: string | null;
+  ears: string | null;
+} {
+  const active = cpredActiveChrome(sheet);
+  return {
+    eyes: active.find(({ mod }) => mod.flashProof === 'eyes')?.mod.label ?? null,
+    ears: active.find(({ mod }) => mod.flashProof === 'ears')?.mod.label ?? null,
+  };
+}
+
+/** Etap 79h1 (G10): zasięg radaru tej karty w metrach albo `null`. */
+export function cpredChromeRadar(
+  sheet: CpredChromeSheet,
+): { label: string; rangeM: number } | null {
+  let best: { label: string; rangeM: number } | null = null;
+  for (const { mod } of cpredActiveChrome(sheet)) {
+    if (!mod.radarM) continue;
+    if (!best || mod.radarM > best.rangeM) best = { label: mod.label, rangeM: mod.radarM };
+  }
+  return best;
 }
 
 /**

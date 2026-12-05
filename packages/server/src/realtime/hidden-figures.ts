@@ -225,7 +225,8 @@ async function spotFigure(
     data: { sightings: writeTokenSightings({ ...sightings, tried: [...sightings.tried, key] }) },
   });
 
-  const roll = await rollSecretPerception(deps, spotter, hiding.dv);
+  // Etap 79h1 (G11): ukrytego też słychać — Ulepszony słuch liczy się sam.
+  const roll = await rollSecretPerception(deps, spotter, hiding.dv, { hearing: true });
   const success = roll?.outcome?.success === true && (await addSpotter(deps, hider.id, ownerId));
   const verdict = roll ? `wynik ${roll.total}` : 'bez rzutu';
   await logGmZoneLine(

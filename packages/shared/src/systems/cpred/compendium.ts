@@ -1352,6 +1352,7 @@ function readAmmoCheck(
     ...(statId ? { statId } : {}),
     dv,
     ...(input?.biologicalOnly === true ? { biologicalOnly: true as const } : {}),
+    ...(input?.inhaled === true ? { inhaled: true as const } : {}),
     failure: {
       ...(typeof damage === 'string' ? { damage } : {}),
       ...(statuses.length > 0 ? { statuses } : {}),

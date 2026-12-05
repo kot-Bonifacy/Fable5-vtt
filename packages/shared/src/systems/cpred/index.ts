@@ -38,6 +38,7 @@ export * from './cyberweapons.js';
 export * from './chromeshield.js';
 export * from './chromeplating.js';
 export * from './chromeemp.js';
+export * from './chromeair.js';
 export * from './casing.js';
 export * from './attacks.js';
 export * from './statblock.js';

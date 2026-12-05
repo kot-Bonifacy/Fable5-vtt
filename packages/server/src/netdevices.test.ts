@@ -310,6 +310,8 @@ describe('węzły kontrolne na żywych gniazdach', () => {
           // REF 8 i Broń krótka 9 — liczby, których wieżyczka nie ma i mieć nie może.
           stats: { ...(netrunner.data as CpredCharacterData).stats, ref: 8 },
           skills: { handgun: 9, evasion: 2 },
+          // Etap 79h1 (G16): dek podpina się Złączami interfejsu.
+          cyberware: [{ id: 'cw-plugs', name: 'Złącza interfejsu', notes: '' }],
           cyberdeck: { name: 'Cyberdek zwykłej jakości', slots: 7, installed: [] },
         },
       },
@@ -1029,6 +1031,8 @@ describe('węzły kontrolne na żywych gniazdach', () => {
         data: {
           roleId: 'netrunner',
           roleAbilityRank: 4,
+          // Etap 79h1 (G16): dek podpina się Złączami interfejsu.
+          cyberware: [{ id: 'cw-plugs', name: 'Złącza interfejsu', notes: '' }],
           cyberdeck: { name: 'Cyberdek zwykłej jakości', slots: 7, installed: [] },
         },
       },

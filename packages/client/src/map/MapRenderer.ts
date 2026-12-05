@@ -15,6 +15,7 @@ import { Viewport } from 'pixi-viewport';
 import { MapFxLayer } from './MapFxLayer.js';
 import { ChaseLayer } from './ChaseLayer.js';
 import { ThermalLayer } from './ThermalLayer.js';
+import { RadarLayer } from './RadarLayer.js';
 import type { ThermalGhost } from './thermal-ghosts.js';
 import type { ChaseGhost } from '../stores/chaseStore.js';
 import { stackedTargetsAt } from './stacked-targets.js';
@@ -1209,6 +1210,8 @@ export class MapRenderer {
   private readonly chase = new ChaseLayer();
   /** Termowizja (etap 75b): obwódki ciepła, sygnatury i „?” nad zasłoną ciemności. */
   private readonly thermal = new ThermalLayer();
+  /** Piki Radaru/Sonaru (etap 79h1, G10) — strzałka przy figurze posiadacza. */
+  private readonly radar = new RadarLayer();
   /**
    * Drugi klik dwukliku w figurę otworzył kartę (21.11.2026) — ten sam gest
    * nie jest już klikiem w mapę. Bez tego puszczenie dwukliku na figurze
@@ -1974,6 +1977,8 @@ export class MapRenderer {
     // Sygnatury termowizji (etap 75b) — nad zasłoną ciemności, jak znaczki
     // drzwi: cały ich sens to plama w czerni.
     viewport.addChild(this.thermal.over);
+    // Pik radaru (etap 79h1) — też nad zasłoną: ruch w czerni.
+    viewport.addChild(this.radar.over);
     // The GM's own layer: drawings the players never receive, drawn over the
     // fog so the GM can plan through it — the same treatment as note pins.
     viewport.addChild(this.gmDrawLayer);
@@ -2059,6 +2064,7 @@ export class MapRenderer {
     this.app.ticker.add(this.tickTurn);
     this.app.ticker.add(this.tickRings);
     this.app.ticker.add(this.tickThermal);
+    this.app.ticker.add(this.tickRadar);
     this.app.ticker.add(this.tickFx);
     this.app.ticker.add(this.tickPing);
     this.app.ticker.add(this.tickChase);
@@ -3602,6 +3608,7 @@ export class MapRenderer {
       assetsCached: cache?.size ?? -1,
       tokenNodes: this.tokenNodes.size,
       thermalRings: this.thermal.ringsDrawn,
+      radarArrows: this.radar.arrowsDrawn,
       unlitNightCells: this.unlitNightCells,
     };
   }
@@ -5824,6 +5831,28 @@ export class MapRenderer {
       return { x: node.x + extent / 2, y: node.y + extent / 2, r };
     });
   };
+
+  /** Klatka pików radaru (etap 79h1): strzałka idzie za figurą i gaśnie. */
+  private readonly tickRadar = (): void => {
+    if (this.destroyed) return;
+    const gridPx = this.scene?.grid.sizePx ?? 100;
+    this.radar.setGrid(gridPx);
+    this.radar.tick(Date.now(), this.reducedMotion, (tokenId) => {
+      const node = this.tokenNodes.get(tokenId);
+      if (!node || node.destroyed || !node.visible) return null;
+      const extent = node.token.size * gridPx;
+      const r = furnitureRadius(extent, tokenHpShare(node.token) !== null);
+      return { x: node.x + extent / 2, y: node.y + extent / 2, r };
+    });
+  };
+
+  /** Nowe piki radaru (etap 79h1, G10); stare gasną same. */
+  addRadarPings(
+    pings: readonly { id: number; tokenId: string; angleDeg: number; at: number }[],
+  ): void {
+    if (this.destroyed) return;
+    for (const ping of pings) this.radar.add(ping);
+  }
 
   /**
    * Obraz termowizji widza (etap 75b). Puste listy u każdego, kto jej nie ma —
@@ -8873,6 +8902,8 @@ export class MapRenderer {
       this.chase.destroy();
       this.app.ticker.remove(this.tickThermal);
       this.thermal.destroy();
+      this.app.ticker.remove(this.tickRadar);
+      this.radar.destroy();
       this.app.destroy(true, DESTROY_TREE);
       this.tokenNodes.clear();
       this.noteNodes.clear();

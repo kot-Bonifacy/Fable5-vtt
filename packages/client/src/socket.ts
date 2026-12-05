@@ -317,6 +317,7 @@ import type {
   TradeUpdateBroadcast,
   TradeView,
   ThermalSyncBroadcast,
+  RadarPingBroadcast,
   VisionSyncBroadcast,
   WallKind,
   WallSyncBroadcast,
@@ -459,6 +460,7 @@ import { useNoteStore } from './stores/noteStore.js';
 import { useWallStore } from './stores/wallStore.js';
 import { useLightStore } from './stores/lightStore.js';
 import { useThermalStore } from './stores/thermalStore.js';
+import { useRadarStore } from './stores/radarStore.js';
 import { useExplorationStore } from './stores/explorationStore.js';
 import { useCoverStore } from './stores/coverStore.js';
 import { useSmokeStore } from './stores/smokeStore.js';
@@ -1656,6 +1658,11 @@ export function connectSocket(userId: string): Socket {
     if (!viewingScene(broadcast.sceneId)) return;
     const round = useCombatStore.getState().combat?.round ?? null;
     useThermalStore.getState().setThermal(broadcast, { round, now: Date.now() });
+  });
+  // Radar/Sonar (etap 79h1, G10) — pik celowany w gniazda posiadacza, bez seq.
+  onPresented('radar:ping', (broadcast: RadarPingBroadcast) => {
+    if (!viewingScene(broadcast.sceneId)) return;
+    useRadarStore.getState().addPing(broadcast, Date.now());
   });
   // Lamp rows are GM-only and targeted at the GM room — no seq, like walls.
   onPresented('light:sync', (broadcast: LightSyncBroadcast) => {

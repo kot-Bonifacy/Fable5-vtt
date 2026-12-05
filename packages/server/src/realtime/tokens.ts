@@ -34,6 +34,7 @@ import type {
   TokenView,
   TokenWalkPayload,
 } from '@vtt/shared';
+import { markRadarMoved } from './radar.js';
 import {
   sanitizeHeatLevel,
   mergeCharacterData,
@@ -2708,6 +2709,9 @@ export async function performTokenMove(
     // kolejności gracz ma to przeczytać, a lądowanie leży już w jego magazynie.
     if (noticeHalt) await emitNoticeHalt(deps, campaignId, scene, token);
     await showHiddenSpots(deps, campaignId, scene, token, spots);
+    // Etap 79h1 (G10): Radar/Sonar liczy ruch od tej figury, nawet gdy jej
+    // poprzedniej pozycji jeszcze nie znał.
+    markRadarMoved(scene.id, token.id);
     // Etap 56: czy ten krok (albo ruch wroga) pokazał drużynie wroga. Klatka
     // marszu jeszcze nie leży w bazie, więc jedzie jako pozycja na żywo.
     const halted = await checkSighting(

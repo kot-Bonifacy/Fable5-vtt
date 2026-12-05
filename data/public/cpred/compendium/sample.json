@@ -477,6 +477,7 @@
         "skillLabel": "Odporność na tortury/narkotyki",
         "statId": "will",
         "dv": 13,
+        "inhaled": true,
         "failure": {
           "statuses": [
             "prone",
@@ -502,6 +503,7 @@
         "skillLabel": "Odporność na tortury/narkotyki",
         "statId": "will",
         "dv": 13,
+        "inhaled": true,
         "biologicalOnly": true,
         "failure": {
           "damage": "2k6",

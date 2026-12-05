@@ -1,5 +1,12 @@
 # Pomysły poza zakresem etapów
 
+**05.12.2026 (etap 79h1, zmysły i gaz z chromu) — poza zakresem.** (1) **Systemy stref z gazem**
+(pułapki z Testem Odporności, `zone-effects.ts`) nie znają Filtrów nosowych, Zapasu powietrza ani
+cyberoczu — ochrony z `chromeair.ts` działają tylko przy amunicji; wpięcie w `zone-effects` to kilka
+linijek, gdy MG zbuduje taką pułapkę. (2) **Radar dla NPC-a** — pik dostaje tylko gracz; MG i tak
+widzi wszystko. (3) **Kara dymu w Testach poza atakiem** (s. 347, kara za działanie w dymie) — VTT liczy
+ją tylko przy strzale, więc i Filtry zdejmują ją tylko tam.
+
 **04.12.2026 (etap 79a, weryfikacja chromu) — chrom z DLC, którego katalog nie ma (lista braków,
 bez oceny; decyzja MG 04.12).** Katalog VTT to 96 wpisów podręcznika głównego. Poza nim:
 (1) **Must Have Cyberware Deals** — 12 wpisów: Appetite Controller, Cyberpillow, External Vidscreen,

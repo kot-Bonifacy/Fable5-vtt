@@ -190,7 +190,7 @@ export const CHROME_BATCHES: readonly ChromeBatch[] = [
       s('WEW-02', 'cyberwaz'),
       s('WEW-03', 'dama-nocy-implant-seksualny'),
       s('WEW-04', 'detoksykator', undefined, 'toxin-binders'),
-      s('WEW-05', 'filtry-nosowe'),
+      s('WEW-05', 'filtry-nosowe', undefined, 'nasal-filters'),
       s('WEW-06', 'implant-antykoncepcyjny'),
       s('WEW-07', 'mr-drag-implant-seksualny'),
       s('ZEW-01', 'kieszen-podskorna'),
@@ -204,10 +204,10 @@ export const CHROME_BATCHES: readonly ChromeBatch[] = [
     player: 'Cezary',
     body: 6,
     steps: [
-      s('WEW-08', 'niezalezny-zapas-powietrza'),
+      s('WEW-08', 'niezalezny-zapas-powietrza', undefined, 'independent-air'),
       s('WEW-09', 'przeszczep-splotu-miesniowokostnego', undefined, 'muscle-bone-lace'),
       s('WEW-09', 'przeszczep-splotu-miesniowokostnego', undefined, 'muscle-bone-lace'),
-      s('WEW-10', 'radar-sonar'),
+      s('WEW-10', 'radar-sonar', undefined, 'radar-sonar'),
       s('WEW-11', 'skrzela'),
       s('WEW-12', 'ulepszone-przeciwciala'),
       s('WEW-13', 'wampirki'),
@@ -226,7 +226,7 @@ export const CHROME_BATCHES: readonly ChromeBatch[] = [
       s('SYN-10', 'rejestrator-braindance-u', 'neural'),
       s('SYN-03', 'czip-umiejetnosci', 'neural', 'skill-chip'),
       s('SYN-07', 'edytor-bolu', 'neural'),
-      s('SYN-02', 'analizator-biochemiczny', 'neural'),
+      s('SYN-02', 'analizator-biochemiczny', 'neural', 'chem-analyzer'),
     ],
   },
   {
@@ -238,7 +238,7 @@ export const CHROME_BATCHES: readonly ChromeBatch[] = [
       s('REK-14', 'uchwyt-podskorny', 'neural'),
       s('SYN-04', 'czip-pamieci', 'neural'),
       s('SYN-05', 'dopalacz-dotyku', 'neural'),
-      s('SYN-06', 'dopalacz-zapachu', 'neural'),
+      s('SYN-06', 'dopalacz-zapachu', 'neural', 'olfactory-boost'),
     ],
   },
   {
@@ -259,7 +259,7 @@ export const CHROME_BATCHES: readonly ChromeBatch[] = [
     player: 'Grażyna',
     steps: [
       ...eyes('OPT-01', 'cyberoko'),
-      ...eyes('OPT-08', 'przeciwoslepiacz'),
+      ...eyes('OPT-08', 'przeciwoslepiacz', 'anti-dazzle'),
       ...eyes('OPT-11', 'wirtual'),
       s('OPT-02', 'celownik-optyczny', 'eyeRight', 'targeting-scope'),
       s('OPT-09', 'teleskop', 'eyeLeft', 'teleoptics'),
@@ -280,7 +280,7 @@ export const CHROME_BATCHES: readonly ChromeBatch[] = [
       audio(),
       s('AUD-08', 'rejestrator-dzwieku', 'cyberaudio'),
       s('AUD-09', 'ulepszony-sluch', 'cyberaudio', 'amplified-hearing'),
-      s('AUD-10', 'wygluszacz', 'cyberaudio'),
+      s('AUD-10', 'wygluszacz', 'cyberaudio', 'level-damper'),
     ],
   },
   {

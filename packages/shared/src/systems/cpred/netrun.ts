@@ -29,6 +29,13 @@
  */
 
 import type { CpredRegistry } from './character.js';
+import { cpredWorkingCyberware } from './chromeemp.js';
+import {
+  CPRED_INTERFACE_PLUGS,
+  cpredActiveChrome,
+  type CpredChromeRow,
+  type CpredChromeSheet,
+} from './chromestats.js';
 import { cpredRoleAbilityRank, type CpredRoleSheet } from './roleability.js';
 import type {
   CpredNetArchitecture,
@@ -72,6 +79,37 @@ export function cpredInterfaceRank(data: CpredRoleSheet, registry: CpredRegistry
   // another Role keeps the deck they paid for — „cały czas możesz […]
   // korzystać z oferowanych przez nią korzyści" (s. 143).
   return cpredRoleAbilityRank(data, registry, NET_INTERFACE_ABILITY);
+}
+
+/** Karta oczami bramki podłączenia (etap 79h1, G16). */
+export interface CpredJackInSheet extends CpredChromeSheet {
+  cyberware?: readonly (CpredChromeRow & { id?: string })[];
+  cyberdeck?: { builtIn?: string } | null;
+}
+
+/**
+ * Etap 79h1 (G16, SYN-12; bramka MG z 04.12): czym chrom tej karty nie pozwala
+ * się podłączyć — albo `null`. Dek podpina się przez Złącza interfejsu (s. 359;
+ * opis Cyberdeku też każe mu działać przez Złącza i Sprzęg), więc bez
+ * działających Złączy — odmowa. Złącza i wbudowany Cyberdek wyłączone
+ * impulsem EMP też nie działają (decyzja MG z 05.12; trwający run się nie
+ * przerywa — tę bramkę przechodzi się tylko przy podłączeniu).
+ */
+export function cpredJackInProblem(
+  sheet: CpredJackInSheet,
+): 'NET_NO_PLUGS' | 'NET_CHROME_EMP' | null {
+  const plugsWork = cpredActiveChrome(sheet).some(({ mod }) => mod.id === CPRED_INTERFACE_PLUGS);
+  if (!plugsWork) {
+    const plugsAtAll = cpredActiveChrome({ cyberware: sheet.cyberware ?? [] }).some(
+      ({ mod }) => mod.id === CPRED_INTERFACE_PLUGS,
+    );
+    return plugsAtAll ? 'NET_CHROME_EMP' : 'NET_NO_PLUGS';
+  }
+  const builtIn = sheet.cyberdeck?.builtIn;
+  if (builtIn && !cpredWorkingCyberware(sheet).some((row) => row.id === builtIn)) {
+    return 'NET_CHROME_EMP';
+  }
+  return null;
 }
 
 // ──────────────────────────── Zdolności Interfejsu ────────────────────────────
@@ -1707,6 +1745,8 @@ export function netIsBottom(
 export type NetRunProblem =
   | 'NET_NO_INTERFACE'
   | 'NET_NO_DECK'
+  | 'NET_NO_PLUGS'
+  | 'NET_CHROME_EMP'
   | 'NET_OUT_OF_RANGE'
   | 'NET_WALL_BLOCKS'
   | 'NET_ALREADY_JACKED'
@@ -1729,6 +1769,10 @@ export type NetRunProblem =
 export const NET_RUN_PROBLEM_MESSAGES: Record<NetRunProblem, string> = {
   NET_NO_INTERFACE: 'Ta postać nie ma zdolności Interfejs — bez niej nie da się sieciować.',
   NET_NO_DECK: 'Ta postać nie ma cyberdeku. Bez deku nie ma czym się podłączyć.',
+  NET_NO_PLUGS:
+    'Ta postać nie ma Złączy interfejsu — deku nie ma czym podpiąć. Złącza wszczepia Medyk (wymagają Sprzęgu neuralnego).',
+  NET_CHROME_EMP:
+    'Złącza interfejsu albo wbudowany Cyberdek są wyłączone przez EMP — podłączyć się można, gdy impuls minie.',
   NET_OUT_OF_RANGE: 'Za daleko od punktu dostępu — trzeba być w promieniu 6 metrów.',
   NET_WALL_BLOCKS: 'Między tobą a punktem dostępu stoi ściana.',
   NET_ALREADY_JACKED: 'Ta postać jest już podłączona do Architektury Sieciowej.',

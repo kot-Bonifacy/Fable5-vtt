@@ -184,6 +184,7 @@ import { ChaseObstacleMenu, useObstacleNotice } from './ChaseObstacleMenu.js';
 import { isVehicleDrag, readVehicleDrag } from '../map/vehicle-drag.js';
 import { useTargetStore } from '../stores/targetStore.js';
 import { useThermalStore } from '../stores/thermalStore.js';
+import { useRadarStore } from '../stores/radarStore.js';
 import { liveThermalGhosts, rebaseThermalGhosts } from '../map/thermal-ghosts.js';
 import { NoticeColumn, type PinnedNotice } from './NoticeColumn.js';
 import { useFoesDefeatedNotice } from '../foes-defeated.js';
@@ -2612,6 +2613,22 @@ export function MapArea() {
       offCombat();
       window.clearInterval(timer);
     };
+  }, [ready]);
+
+  // Radar/Sonar (etap 79h1, G10): każdy nowy pik staje strzałką przy figurze;
+  // gaśnie sam w warstwie mapy, magazyn tylko podaje nowe.
+  useEffect(() => {
+    if (!ready) return;
+    const push = () => {
+      const renderer = rendererRef.current;
+      const current = useSceneStore.getState().effectiveScene;
+      if (!renderer || !current) return;
+      renderer.addRadarPings(
+        useRadarStore.getState().pings.filter((ping) => ping.sceneId === current.id),
+      );
+    };
+    push();
+    return useRadarStore.subscribe(push);
   }, [ready]);
 
   // Trwałe cele (etap 50c): grot strzelca na cel i narożniki na celu
