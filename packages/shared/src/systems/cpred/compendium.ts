@@ -505,6 +505,11 @@ export interface CyberwareEntry extends CompendiumEntryBase, CyberwareHumanityLo
   slotFamily?: CyberwareType;
   /** Etap 76a: działa w parze — po sztuce w każdym oku albo w każdej nodze. */
   paired?: boolean;
+  /** Etap 79d1 (B3): wolno ją wszczepić jako jedyną w ręce / nodze biologicznej. */
+  bioLimb?: boolean;
+  /** Etap 79d1 (B5): dodatkowe gniazda opcji rodziny `extraSlotsFamily` (System nasłuchowy). */
+  extraSlots?: number;
+  extraSlotsFamily?: CyberwareType;
   /**
    * Etap 76a: ikona grupy (`CPRED_CYBERWARE_ICONS`) — z `cyberware-icons.json`
    * albo z edytora MG. Brak = ikona z pól wpisu (`cpredCyberwareIcon`).
@@ -2117,6 +2122,16 @@ function validateCyberware(
     cyberware.slotFamily = input.slotFamily;
   }
   if (input.paired === true) cyberware.paired = true;
+  if (input.bioLimb === true) cyberware.bioLimb = true;
+  if (
+    isInteger(input.extraSlots) &&
+    input.extraSlots > 0 &&
+    input.extraSlots <= CYBERWARE_SLOTS_MAX &&
+    isCyberwareType(input.extraSlotsFamily)
+  ) {
+    cyberware.extraSlots = input.extraSlots;
+    cyberware.extraSlotsFamily = input.extraSlotsFamily;
+  }
   if (input.icon !== undefined && input.icon !== null && input.icon !== '') {
     if (!isCpredCyberwareIcon(input.icon)) {
       issues.push({ field: 'icon', message: 'Nieznana ikona cyborgizacji.' });

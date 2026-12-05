@@ -5233,6 +5233,9 @@ function cyberwareErrorText(code: string | undefined, bodySlot?: CyberwareBodySl
     case 'NO_SLOTS_HERE':
     case 'PLACE_TAKEN':
     case 'NO_CHIP_SOCKET':
+    // Etap 79d1: ręka biologiczna na jedną opcję (B3), Rana Krytyczna (G8).
+    case 'BIO_LIMB_FULL':
+    case 'CRITICAL_INJURY':
       return cyberwareInstallRefusalMessage(code, bodySlot);
     case 'BODY_SLOT_MISMATCH':
       return 'Ten wszczep nie pasuje do tego miejsca na ciele — np. wszczep do ręki nie wejdzie w nogę.';

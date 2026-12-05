@@ -173,6 +173,13 @@ export const CPRED_ACTION_CRYO = 'cryo-freeze';
 export const CPRED_ACTION_COAT_BLADE = 'coat-blade';
 
 /**
+ * Włożenie albo wyjęcie czipu w walce (etap 79d1, G17) — „włożenie i wyjęcie
+ * czipu to Akcja” (s. 359). Poza walką nic nie kosztuje; robi to
+ * `character:cyberware` gracza (czip „Bez operacji” z Wyposażenia i z powrotem).
+ */
+export const CPRED_ACTION_CHIP = 'chip-swap';
+
+/**
  * Pojazd w pościgu (etap 65c, s. 191–192): uruchomienie i zatrzymanie są
  * Akcją, a Nitro za Akcję dokłada ruchu. Rozstrzyga je `realtime/chase-driving.ts`.
  * Test zwykłej jazdy słabego kierowcy od etapu 72c rzuca się na początku rundy
@@ -449,6 +456,13 @@ export const CPRED_ACTIONS: readonly CpredActionDefinition[] = [
     name: 'Kriopompa',
     cost: 'action',
     hint: 'Medyk podłącza nieprzytomnego albo zgadzającego się pacjenta do kriopompy — jeden ładunek.',
+    handledElsewhere: true,
+  },
+  {
+    id: CPRED_ACTION_CHIP,
+    name: 'Czip',
+    cost: 'action',
+    hint: 'Włożenie albo wyjęcie czipu z Gniazda czipów — w walce Akcja (s. 359).',
     handledElsewhere: true,
   },
   {

@@ -27,6 +27,8 @@
 import type { CpredCharacterData, CpredRegistry } from './character.js';
 import type { CompendiumEntry, CyberwareEntry } from './compendium.js';
 import {
+  CYBERWARE_BIO_LIMB_LABELS,
+  CYBERWARE_BODY_SLOT_LABELS,
   CYBERWARE_INSTALL_COST,
   CYBERWARE_INSTALL_DV,
   CYBERWARE_INSTALL_LABELS,
@@ -34,8 +36,10 @@ import {
   HUMANITY_THERAPY_DEFINITIONS,
   bodySlotsForRow,
   cyberwareAllowsSelfInstall,
+  cyberwareCapacity,
   cyberwareChipSockets,
   cyberwareInstallRefusal,
+  cyberwareIsBioBox,
   cyberwarePlacedSlot,
   cyberwareSlotFamily,
   cyberwareSlotsTaken,
@@ -115,6 +119,11 @@ export function cyberwareRemovalBlock(
 
   const chipsAfter = cyberwareChipSockets(rest);
   if (chipsAfter.used > chipsAfter.capacity) return 'HAS_OPTIONS';
+  // Etap 79d1 (B5): bez Systemu nasłuchowego cyberaudio traci jego gniazda.
+  if (row.extraSlotsFamily && (row.extraSlots ?? 0) > 0) {
+    const after = cyberwareCapacity(rest).find((entry) => entry.type === row.extraSlotsFamily);
+    if (after && after.used > after.capacity) return 'HAS_OPTIONS';
+  }
   if (row.foundation !== true) return null;
 
   const family = cyberwareSlotFamily(row);
@@ -172,6 +181,16 @@ export const CPRED_CHROME_BLOCK_MESSAGES: Record<
 export interface CpredChromeSlotChoice {
   slot: CyberwareBodySlot;
   refusal: CyberwareInstallRefusal | null;
+  /** Etap 79d1 (B3): opcja idzie w rękę albo nogę biologiczną (pudełko bez podstawy). */
+  bio?: boolean;
+}
+
+/** „Prawa cyberręka” albo „Prawa ręka (biologiczna)” — pole „Miejsce” okna Medyka. */
+export function cpredChromeSlotLabel(choice: CpredChromeSlotChoice): string {
+  return (
+    (choice.bio ? CYBERWARE_BIO_LIMB_LABELS[choice.slot] : undefined) ??
+    CYBERWARE_BODY_SLOT_LABELS[choice.slot]
+  );
 }
 
 /** Jedna pozycja okna „🦾 Cyborgizacje…”. */
@@ -239,9 +258,11 @@ function installChoice(
   if (selfInstall && !cyberwareAllowsSelfInstall(entry.install)) {
     return { slots: [], blocked: 'SELF_INSTALL' };
   }
+  // Etap 79d1 (G8): Rana Krytyczna zamyka swoje pudełko do wyleczenia.
   const slots: CpredChromeSlotChoice[] = bodySlotsForRow(entry).map((slot) => ({
     slot,
-    refusal: cyberwareInstallRefusal(patient.cyberware, entry, slot),
+    refusal: cyberwareInstallRefusal(patient.cyberware, entry, slot, patient.criticalInjuries),
+    ...(entry.bioLimb === true && cyberwareIsBioBox(patient.cyberware, slot) ? { bio: true } : {}),
   }));
   if (slots.length === 0) {
     const refusal = cyberwareInstallRefusal(patient.cyberware, entry);

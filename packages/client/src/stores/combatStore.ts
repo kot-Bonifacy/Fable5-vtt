@@ -48,6 +48,10 @@ export function useCombatLocked(): boolean {
 /** Podpowiedź na wyszarzonym w walce guziku. */
 export const COMBAT_LOCKED_HINT = 'W trakcie walki — poczekaj na koniec starcia.';
 
+/** Etap 79d1 (G17): czip w walce wkłada się i wyjmuje za Akcję (s. 359). */
+export const CHIP_IN_COMBAT_HINT =
+  'W walce włożenie albo wyjęcie czipu kosztuje Akcję — tylko w swojej turze (s. 359).';
+
 /*
  * Helpers below are NOT selectors: they build fresh values and would loop a
  * component if passed to `useCombatStore(...)` (the trap from stages 10 and

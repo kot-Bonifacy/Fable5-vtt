@@ -1031,6 +1031,22 @@ CYBERWARE_NEEDS_CHIP_SOCKET = re.compile(r"gniazd\w*\s+czip", re.IGNORECASE)
 CYBERWARE_NEURAL_SLOT = re.compile(r"zajmuje\s+gniazd\w*\s+modyfikacji\s+cybersynaps", re.IGNORECASE)
 # „Wymaga dwojga cyberoczu i sparowania" — one piece in each eye or leg.
 CYBERWARE_PAIRED = re.compile(r"sparowani|dwojga\s+cyberocz|dwóch\s+cybernóg", re.IGNORECASE)
+# Stage 79d1 (B3): an option the book allows as the only piece in a meat arm or
+# leg, plus the standard hand and foot, which do not count there at all — both
+# say so by naming the biological limb.
+CYBERWARE_BIO_LIMB = re.compile(
+    r"w\s+(?:ręce|nodze)\s+biologicznej|w\s+(?:rękę|nogę)\s+biologiczną", re.IGNORECASE
+)
+# Stage 79d1 (B5): extra option slots in another family (the audio harness).
+CYBERWARE_EXTRA_SLOTS = re.compile(
+    r"do\s+(?P<n>\d+)\s+dodatkowych\s+modyfikacji\s+(?P<family>cyberaudio|cyberoptyki|cybersynaps)",
+    re.IGNORECASE,
+)
+CYBERWARE_EXTRA_FAMILIES = {
+    "cyberaudio": "cyberaudio",
+    "cyberoptyki": "cyberoptics",
+    "cybersynaps": "neuralware",
+}
 
 
 def parse_cyberware(market: str) -> list[dict]:
@@ -1154,6 +1170,13 @@ def build_cyberware(family: str, head: str, tail: re.Match[str], page: int | Non
             entry["slotCost"] = int(cost_match.group("n"))
         if family != "neuralware" and CYBERWARE_NEURAL_SLOT.search(description):
             entry["slotFamily"] = "neuralware"
+    if family == "cyberlimb" and not entry.get("foundation") and not entry.get("slotFamily"):
+        if CYBERWARE_BIO_LIMB.search(description):
+            entry["bioLimb"] = True
+    extra = CYBERWARE_EXTRA_SLOTS.search(description)
+    if extra:
+        entry["extraSlots"] = int(extra.group("n"))
+        entry["extraSlotsFamily"] = CYBERWARE_EXTRA_FAMILIES[extra.group("family").lower()]
     requires = CYBERWARE_REQUIRES.search(description)
     if requires:
         entry["requires"] = clean(requires.group("what"))

@@ -1,5 +1,27 @@
 # Dziennik sesji — archiwum
 
+### Sesja 04.12 (ósma) — etap 79c1: rozegranie, konfiguracje przekrojowe, lista bramki
+
+**Zrobione (E2E i dokumenty, bez zmian aplikacji i bez migracji).** Decyzje MG na starcie
+(pytania w sesji): **79c dzielone „bramka najpierw”** — 79c1 rozegranie + K16/K18/K19 + lista
+bramki, 79c2 reszta K; **K05, K08, K11, K12, K14, K17 odłożone do doróbek** (piszą się od razu
+w kształcie docelowym). Plik etapu przepisany pod 79c1 / 79c2.
+
+- **Specyfikacje** `54-cyborgizacje/t79-k16-cyberpsychoza` (6), `t79-k18-lup-wymiana` (5),
+  `t79-k19-technik` (4) — gracz Firefox, MG Chromium, stan dzisiejszy, zielone; pomocniki UI
+  okna Medyka w `fixtures/chrom.ts` (`openClinic`, `shelfInstall`, `rollCardAfter`, `edLabel`).
+- **Rozegranie „Dzień w Klinice”** (Playwright MCP na instancji E2E z `chrom-start`: gracz
+  Dorota w **Firefoksie**, MG w **czystym Chromium**) — ocena w trzech punktach w macierzy.
+- **Nowe błędy:** #94 (montaż chromu statysty MG idzie publiczną kartą czatu), #95 (Czip
+  Umiejętności bez wybranej Umiejętności, bez znaczka). #89 potwierdzony w walce.
+- **Lista bramki** na końcu `chrom-macierz.md`: B1–B8 (błędy), G1–G17 (mechanizmy), U1–U3
+  (okno Medyka), D1–D5 (rewizja decyzji), propozycja podetapów 79c2, 79d–79h.
+- Obserwacje spoza chromu (lista „Załóż starcie”, „Zakończ walkę”, urwany opis czipu w danych) —
+  `zaleglosci.md`; dwie pułapki (`ogledziny`, `testy`).
+- Testy jednostkowe nieruszane: `shared` 3544, serwer 1999, klient 560. E2E: pełne
+  `54-cyborgizacje` **197 zielonych w 5,3 min** (trzy oczekiwane `test.fail` #89, #91, #93).
+- **Następne:** bramka MG (lista w macierzy), potem 79c2 / 79d.
+
 ### Sesja 04.12 (siódma) — etap 79b: punkt `chrom-start` i pętla katalogu
 
 **Zrobione (sam E2E, bez zmian aplikacji i bez migracji).** Drugi podetap etapu 79

@@ -9,7 +9,10 @@ import type {
   CampaignSummary,
   CharacterView,
   ChatMessageBroadcast,
+  CombatView,
   CpredCharacterData,
+  SceneView,
+  TokenView,
   SocketAck,
   StateSyncPayload,
 } from '@vtt/shared';
@@ -992,5 +995,200 @@ describe('etap 76a: montaż w miejsce na ciele, czipy i Uchwyt', () => {
         patch: { data: { cyberware: moved } },
       }),
     ).toEqual({ ok: false, error: 'BODY_SLOT_MISMATCH' });
+  });
+});
+
+/**
+ * Etap 79d1 — błędy chromu z bramki MG (04.12): pamięć czipów (B4, #92), czip
+ * w walce za Akcję (G17), chrom statysty tylko dla MG (B7, #94) i Rana
+ * Krytyczna w pudełku (G8). Ręka biologiczna (B3) i System nasłuchowy (B5) —
+ * `shared` (`chrome-79d.test.ts`) i E2E `t79-k04-k20-rece` / `t79-k09-borgizacje`.
+ */
+describe('etap 79d1: czipy, statysta, rana', () => {
+  let gm: ClientSocket;
+  let vex: ClientSocket;
+  let id: string;
+  const chip = 'cyberware.czip-przykladowy';
+
+  const plug = () =>
+    emitAck<{ messageId: number }>(vex, 'character:cyberware', {
+      characterId: id,
+      action: 'install',
+      entryId: chip,
+      payment: 'installOnly',
+    });
+  const unplug = async () => {
+    const row = (await sheetOf(gm, id)).cyberware.find((entry) => entry.compendiumId === chip)!;
+    return emitAck(vex, 'character:cyberware', {
+      characterId: id,
+      action: 'remove',
+      rowId: row.id,
+    });
+  };
+  const gmInstall = (characterId: string, entryId: string, bodySlot?: string) =>
+    emitAck<{ messageId: number }>(gm, 'character:cyberware', {
+      characterId,
+      action: 'install',
+      entryId,
+      ...(bodySlot ? { bodySlot } : {}),
+    });
+
+  it('zakłada postać gracza ze Sprzęgiem, Gniazdem i czipem w Wyposażeniu', async () => {
+    const gmConn = createSocket(gmCookie);
+    const vexConn = createSocket(vexCookie);
+    gm = gmConn.socket;
+    vex = vexConn.socket;
+    await Promise.all([gmConn.firstSync, vexConn.firstSync]);
+    const created = await emitAck<CharacterView>(gm, 'character:create', {
+      name: 'Czipiarz',
+      ownerId: vexId,
+    });
+    if (!created.ok || !created.data) throw new Error('character:create failed');
+    id = created.data.id;
+    const stats = (created.data.data as CpredCharacterData).stats;
+    expect(
+      (
+        await emitAck(gm, 'character:update', {
+          characterId: id,
+          patch: {
+            data: {
+              eddies: 50_000,
+              stats: { ...stats, emp: 8 },
+              humanityCurrent: 80,
+              gear: [{ id: 'chip1', name: 'Czip', notes: '', compendiumId: chip, qty: 1 }],
+            },
+          },
+        })
+      ).ok,
+    ).toBe(true);
+    expect((await gmInstall(id, 'cyberware.sprzeg-neuralny-przykladowy')).ok).toBe(true);
+    expect((await gmInstall(id, 'cyberware.gniazdo-czipow-przykladowe')).ok).toBe(true);
+  });
+
+  it('B4: pierwszy raz czip kosztuje UC, ponowne włożenie — nie; karta go pamięta', async () => {
+    const before = (await sheetOf(gm, id)).humanityCurrent;
+    expect((await plug()).ok).toBe(true);
+    const first = await sheetOf(gm, id);
+    expect(first.humanityCurrent).toBeLessThan(before);
+    expect(first.knownChips).toEqual([chip]);
+
+    expect((await unplug()).ok).toBe(true);
+    const card = waitFor<ChatMessageBroadcast>(gm, 'chat:message');
+    expect((await plug()).ok).toBe(true);
+    const second = await sheetOf(gm, id);
+    expect(second.humanityCurrent).toBe(first.humanityCurrent);
+    expect(second.knownChips).toEqual([chip]);
+    const message = (await card).message;
+    expect(message.roll?.outcome?.label).toBe('Bez utraty Człowieczeństwa');
+    expect(message.roll?.outcome?.detail).toContain('znany czip');
+  });
+
+  it('B4: gracz nie dopisze sobie znanego czipu łatą karty, MG może', async () => {
+    expect(
+      await emitAck(vex, 'character:update', {
+        characterId: id,
+        patch: { data: { knownChips: [chip, 'cyberware.inny'] } },
+      }),
+    ).toEqual({ ok: false, error: 'FORBIDDEN' });
+    const ack = await emitAck<CharacterView>(gm, 'character:update', {
+      characterId: id,
+      patch: { data: { knownChips: [chip] } },
+    });
+    expect(ack.ok).toBe(true);
+  });
+
+  it('G17: w walce czip zmienia się za Akcję, tylko w swojej turze', async () => {
+    const scene = await emitAck<SceneView>(gm, 'scene:create', { name: 'Zaplecze' });
+    if (!scene.ok || !scene.data) throw new Error('scene:create failed');
+    const sceneId = scene.data.id;
+    const activated = waitFor(vex, 'scene:activate');
+    await emitAck(gm, 'scene:activate', { sceneId });
+    await activated;
+    const mine = await emitAck<TokenView>(gm, 'token:create', {
+      sceneId,
+      name: 'Czipiarz',
+      x: 0,
+      y: 0,
+      ownerId: vexId,
+      characterId: id,
+    });
+    const foe = await emitAck<TokenView>(gm, 'token:create', {
+      sceneId,
+      name: 'Ochroniarz',
+      x: 200,
+      y: 0,
+    });
+    if (!mine.ok || !mine.data || !foe.ok || !foe.data) throw new Error('token:create failed');
+    const started = await emitAck<CombatView>(gm, 'combat:start', {
+      sceneId,
+      tokenIds: [mine.data.id, foe.data.id],
+    });
+    if (!started.ok || !started.data) throw new Error('combat:start failed');
+    const rowOf = (view: CombatView, tokenId: string) =>
+      view.combatants.find((row) => row.tokenId === tokenId)!;
+    await emitAck(gm, 'combat:set-initiative', {
+      combatantId: rowOf(started.data, foe.data.id).id,
+      initiative: 20,
+    });
+    await emitAck(gm, 'combat:set-initiative', {
+      combatantId: rowOf(started.data, mine.data.id).id,
+      initiative: 5,
+    });
+    // Runda 1: tura ochroniarza — czipu nie ruszy się poza swoją turą.
+    expect((await emitAck<CombatView>(gm, 'combat:next', {})).ok).toBe(true);
+    expect(await unplug()).toEqual({ ok: false, error: 'NOT_YOUR_TURN' });
+    // Tura czipiarza: wyjęcie za Akcję, a drugi ruch czipem w tej turze — już nie.
+    const turn = await emitAck<CombatView>(gm, 'combat:next', {});
+    if (!turn.ok || !turn.data) throw new Error('combat:next failed');
+    expect(turn.data.activeCombatantId).toBe(rowOf(turn.data, mine.data.id).id);
+    expect((await unplug()).ok).toBe(true);
+    const refused = await plug();
+    expect(refused.ok).toBe(false);
+    expect((await sheetOf(gm, id)).cyberware.some((row) => row.compendiumId === chip)).toBe(false);
+    expect((await emitAck(gm, 'combat:end', {})).ok).toBe(true);
+    // Poza walką czip wchodzi bez Akcji (i bez UC — jest znany).
+    expect((await plug()).ok).toBe(true);
+  });
+
+  it('B7: chrom statysty bez właściciela — karta UC tylko u MG', async () => {
+    const created = await emitAck<CharacterView>(gm, 'character:create', { name: 'Rębajło' });
+    if (!created.ok || !created.data) throw new Error('character:create failed');
+    const npcId = created.data.id;
+    const seen: ChatMessageBroadcast[] = [];
+    const listen = (payload: ChatMessageBroadcast) => seen.push(payload);
+    vex.on('chat:message', listen);
+    const card = waitFor<ChatMessageBroadcast>(gm, 'chat:message');
+    const gift = await emitAck<{ messageId: number }>(gm, 'character:cyberware', {
+      characterId: npcId,
+      action: 'install',
+      entryId: 'cyberware.sprzeg-neuralny-przykladowy',
+      payment: 'none',
+    });
+    expect(gift.ok).toBe(true);
+    expect((await card).message.kind).toBe('gmroll');
+    // Karta gracza dostaje swoje karty natychmiast; chwila zapasu na spóźnioną.
+    await new Promise((done) => setTimeout(done, 200));
+    vex.off('chat:message', listen);
+    expect(seen).toHaveLength(0);
+  });
+
+  it('G8: Rana Krytyczna ręki — MG przechodzi, a karta czatu zapisuje odmowę', async () => {
+    expect(
+      (
+        await emitAck(gm, 'character:update', {
+          characterId: id,
+          patch: {
+            data: {
+              criticalInjuries: [
+                { id: 'injury.body-zlamana-reka', name: 'Złamana ręka', effect: 'Ręka bezwładna.' },
+              ],
+            },
+          },
+        })
+      ).ok,
+    ).toBe(true);
+    const card = waitFor<ChatMessageBroadcast>(gm, 'chat:message');
+    expect((await gmInstall(id, 'cyberware.reka-przykladowa', 'armLeft')).ok).toBe(true);
+    expect((await card).message.roll?.outcome?.detail).toContain('Rana Krytyczna');
   });
 });

@@ -44,7 +44,8 @@ import type { CyberwareBodySlot } from '../../../shared/src/index.ts';
  * - Stelaż multioptyki i Stelaż na sztuczne ramiona stoją w oknie „Borgizacje”,
  *   a trzecie Cyberoko / trzecia Cyberręka dalej nie wchodzą („miejsce zajęte”).
  *
- * System nasłuchowy (BOR-05, #93 → B5) dojdzie w 79d.
+ * Na koniec (79d1, B5, #93) System nasłuchowy dokłada pięć gniazd cyberaudio:
+ * zestaw z trzema opcjami przyjmuje czwartą dopiero z nim („3 / 8”).
  */
 
 const CEZARY = { player: 'Cezary', card: 'Chrom WEW-B' } as const;
@@ -54,6 +55,10 @@ const OPTICS_RACK = chromeEntry('stelaz-multioptyki');
 const ARMS_RACK = chromeEntry('stelaz-na-sztuczne-ramiona');
 const EYE = chromeEntry('cyberoko');
 const ARM = chromeEntry('cyberreka');
+const AUDIO_SUITE = chromeEntry('zestaw-cyberaudio');
+const AUDIO_OPTIONS = ['koder-dekoder', 'wykrywacz-podsluchu', 'wykrywacz-radaru'].map(chromeEntry);
+const AGENT = chromeEntry('agent-wewnetrzny');
+const LISTENER = chromeEntry('system-nasluchowy');
 /** Test montażu Wróbel: 25 z dziewiątką — przechodzi szpital (PT 17). */
 const PASS = 9;
 
@@ -215,6 +220,32 @@ test.describe
     await window.getByRole('searchbox', { name: 'Szukaj na półce' }).fill(EYE.name);
     await expect(clinicItem(window, EYE.name).first()).toHaveClass(/chrome-clinic-item--blocked/);
     await closeClinic(cezary.page);
+  });
+
+  test('K09 BOR-05 System nasłuchowy (79d1, #93): cyberaudio 3 + 5, czwarta opcja wchodzi', async () => {
+    await gmInstall(AUDIO_SUITE, 'cyberaudio');
+    for (const entry of AUDIO_OPTIONS) await gmInstall(entry, 'cyberaudio');
+    const agentRefusal = async () => {
+      const offer = await chromeOffer(await cezary.socket(), CEZARY.card);
+      const item = offer.find((candidate) => candidate.id === `shelf:${AGENT.id}`);
+      expect(item, `${AGENT.name} na półce`).toBeDefined();
+      return item!.slots?.[0]?.refusal ?? null;
+    };
+    // Bez Systemu: zestaw ma trzy gniazda — czwarta opcja nie wejdzie.
+    expect(await agentRefusal()).toBe('NO_SLOTS_HERE');
+
+    await gmInstall(LISTENER);
+    expect(await agentRefusal()).toBe(null);
+    const sheet = await sheetPage('Cyborgizacje');
+    await expect(
+      sheet.locator('[data-cw-window="cyberaudio"]').locator('.cw-head-count'),
+    ).toHaveText('3 / 8', { timeout: 30_000 });
+    await expect(
+      sheet
+        .locator('[data-cw-window="borgware"]')
+        .getByRole('button', { name: chipName(LISTENER) }),
+    ).toBeVisible();
+    await closeSheet(cezary.page);
 
     for (const actor of [mg, cezary]) expect(actor.unexpectedErrors(), actor.name).toEqual([]);
   });

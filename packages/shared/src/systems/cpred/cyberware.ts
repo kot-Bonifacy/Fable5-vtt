@@ -203,6 +203,19 @@ export interface CyberwareInstallation {
    * bez pary znaczek; montażu to nie blokuje (pozycja z 24.10 w `POMYSLY.md`).
    */
   paired?: boolean;
+  /**
+   * Etap 79d1 (B3, #91): opcję wolno wszczepić jako **jedyną** w ręce albo
+   * nodze biologicznej (s. 364) — w pudełko kończyny bez podstawy.
+   */
+  bioLimb?: boolean;
+  /**
+   * Etap 79d1 (B5, #93): dodatkowe gniazda opcji w innej rodzinie — System
+   * nasłuchowy daje pięć gniazd cyberaudio (s. 366), sam żadnego nie zajmując.
+   * Liczy się największa wartość, nie suma: takiego systemu ma się tylko jeden.
+   */
+  extraSlots?: number;
+  /** Rodzina, której gniazda dokłada `extraSlots`. */
+  extraSlotsFamily?: CyberwareType;
 }
 
 /** Pola wpisu, które wiersz kopiuje przy montażu i które czyta reszta modułu. */
@@ -217,6 +230,9 @@ export type CyberwareSlotFields = Pick<
   | 'chipSockets'
   | 'slotFamily'
   | 'paired'
+  | 'bioLimb'
+  | 'extraSlots'
+  | 'extraSlotsFamily'
 >;
 
 /**
@@ -291,6 +307,10 @@ function cyberwarePlacementFields(entry: CyberwareSlotFields): CyberwareInstalla
       ? { slotFamily: entry.slotFamily }
       : {}),
     ...(entry.paired ? { paired: true as const } : {}),
+    ...(entry.bioLimb ? { bioLimb: true as const } : {}),
+    ...(entry.extraSlots !== undefined && entry.extraSlots > 0 && entry.extraSlotsFamily
+      ? { extraSlots: entry.extraSlots, extraSlotsFamily: entry.extraSlotsFamily }
+      : {}),
   };
 }
 
@@ -454,6 +474,14 @@ export const CYBERWARE_BODY_SLOT_LABELS: Record<CyberwareBodySlot, string> = {
   armLeft: 'Lewa cyberręka',
   legRight: 'Prawa cybernoga',
   legLeft: 'Lewa cybernoga',
+};
+
+/** Etap 79d1 (B3): pudełko kończyny bez podstawy, w którym siedzi opcja. */
+export const CYBERWARE_BIO_LIMB_LABELS: Partial<Record<CyberwareBodySlot, string>> = {
+  armRight: 'Prawa ręka (biologiczna)',
+  armLeft: 'Lewa ręka (biologiczna)',
+  legRight: 'Prawa noga (biologiczna)',
+  legLeft: 'Lewa noga (biologiczna)',
 };
 
 /** Which family belongs in which box. */
@@ -630,6 +658,65 @@ export function cyberwareBodyMap<T extends CyberwarePlacement>(
   return { slots, lists, unplaced };
 }
 
+// ───────────── kończyna biologiczna i gniazda z zewnątrz (etap 79d1) ─────────────
+
+/**
+ * Ile gniazd ma ręka albo noga biologiczna (B3, #91): jedną opcję oznaczoną
+ * `bioLimb` (s. 364). Standardowa dłoń i stopa zajmują zero gniazd, więc
+ * mieszczą się obok tej opcji bez osobnej reguły.
+ */
+export const CYBERWARE_BIO_LIMB_SLOTS = 1;
+
+/** Pudełka kończyn — tylko one mają biologiczną wersję na jedną opcję. */
+const LIMB_BOXES: readonly CyberwareBodySlot[] = ['armRight', 'armLeft', 'legRight', 'legLeft'];
+
+export function isCyberwareLimbBox(slot: CyberwareBodySlot): boolean {
+  return LIMB_BOXES.includes(slot);
+}
+
+/**
+ * Czy to pudełko kończyny jest dziś biologiczne — bez cyberręki ani cybernogi
+ * w nim. Wiersze to całe ciało albo sama rodzina, wszystko jedno.
+ */
+export function cyberwareIsBioBox(
+  rows: readonly CyberwareInstallation[],
+  slot: CyberwareBodySlot,
+): boolean {
+  return (
+    isCyberwareLimbBox(slot) &&
+    !rows.some((row) => row.foundation === true && cyberwarePlacedSlot(row) === slot)
+  );
+}
+
+/**
+ * Opcja siedząca w kończynie biologicznej: oznaczona `bioLimb` i postawiona
+ * w pudełku kończyny bez podstawy. Taka opcja nie zajmuje gniazd cyberkończyn,
+ * tylko jedyne miejsce ręki biologicznej.
+ */
+export function cyberwareInBioLimb(
+  row: CyberwareInstallation,
+  rows: readonly CyberwareInstallation[],
+): boolean {
+  if (row.foundation === true || row.bioLimb !== true) return false;
+  const slot = cyberwarePlacedSlot(row);
+  return slot !== null && cyberwareIsBioBox(rows, slot);
+}
+
+/**
+ * Gniazda, które rodzinie dokładają wszczepy z innych rodzin (B5, #93) —
+ * największa wartość, bo System nasłuchowy ma się jeden (s. 366).
+ */
+export function cyberwareExtraSlots(
+  rows: readonly CyberwareInstallation[],
+  type: CyberwareType,
+): number {
+  return rows.reduce(
+    (best, row) =>
+      row.extraSlotsFamily === type && (row.extraSlots ?? 0) > best ? row.extraSlots! : best,
+    0,
+  );
+}
+
 /** Room left in one family of cyberware — what the sheet prints as „3 / 4". */
 export interface CyberwareCapacity {
   type: CyberwareType;
@@ -673,6 +760,8 @@ export interface CyberwarePlaceCapacity {
   used: number;
   /** An option in this box with no base piece in the same box. */
   missingFoundation: boolean;
+  /** Etap 79d1 (B3): ręka albo noga biologiczna z opcją — jedno miejsce. */
+  bio?: boolean;
 }
 
 /**
@@ -716,16 +805,27 @@ export function cyberwareCapacity(rows: readonly CyberwareInstallation[]): Cyber
     const boxes = bodySlotsForType(type);
     const perBox = boxes.length > 1;
     const chips = cyberwareChipSockets(family);
+    // Etap 79d1: ręka biologiczna z opcją ma swoje jedno miejsce (B3), a System
+    // nasłuchowy dokłada gniazda cyberaudio — o ile jest zestaw (B5).
+    const bioBoxes = boxes.filter(
+      (slot) =>
+        cyberwareIsBioBox(family, slot) && options.some((row) => cyberwarePlacedSlot(row) === slot),
+    );
+    const extra = foundations.length > 0 ? cyberwareExtraSlots(rows, type) : 0;
+    const homeless = options.filter((row) => !cyberwareInBioLimb(row, family));
     return [
       {
         type,
         label: CYBERWARE_TYPE_LABELS[type],
-        capacity: foundations.reduce((sum, row) => sum + (row.slots ?? 0), 0),
+        capacity:
+          foundations.reduce((sum, row) => sum + (row.slots ?? 0), 0) +
+          extra +
+          bioBoxes.length * CYBERWARE_BIO_LIMB_SLOTS,
         used: options.reduce((sum, row) => sum + cyberwareSlotsTaken(row), 0),
         pool: false,
         missingFoundation:
           CYBERWARE_FOUNDATION_TYPES.includes(type) &&
-          options.length > 0 &&
+          homeless.length > 0 &&
           foundations.length === 0,
         ...(perBox
           ? {
@@ -733,12 +833,17 @@ export function cyberwareCapacity(rows: readonly CyberwareInstallation[]): Cyber
                 const here = family.filter((row) => cyberwarePlacedSlot(row) === slot);
                 const base = here.filter((row) => row.foundation === true);
                 const opts = here.filter((row) => row.foundation !== true);
+                const bio = base.length === 0 && bioBoxes.includes(slot);
                 return {
                   slot,
                   label: CYBERWARE_BODY_SLOT_LABELS[slot],
-                  capacity: base.reduce((sum, row) => sum + (row.slots ?? 0), 0),
+                  capacity: bio
+                    ? CYBERWARE_BIO_LIMB_SLOTS
+                    : base.reduce((sum, row) => sum + (row.slots ?? 0), 0),
                   used: opts.reduce((sum, row) => sum + cyberwareSlotsTaken(row), 0),
-                  missingFoundation: opts.length > 0 && base.length === 0,
+                  missingFoundation:
+                    base.length === 0 && opts.some((row) => !cyberwareInBioLimb(row, family)),
+                  ...(bio ? { bio: true } : {}),
                 };
               }),
               unplaced: family.filter((row) => cyberwarePlacedSlot(row) === null).length,
@@ -835,6 +940,8 @@ export interface CyberwareBodyWindow<T> {
   overflow: number;
   /** Opcje w pudełku bez podstawy — „nie ma w czym". */
   missingFoundation: boolean;
+  /** Etap 79d1 (B3): ręka albo noga biologiczna z opcją `bioLimb`. */
+  bio?: boolean;
   /** Tylko Sprzęg neuralny: rząd „Gniazda czipów" — kratka na każde Gniazdo. */
   chips?: {
     capacity: number;
@@ -898,10 +1005,14 @@ export function cyberwareBodyWindows<T extends CyberwareWindowRow>(
     const cap = numbers?.capacity ?? 0;
     const used = numbers?.used ?? 0;
     const chips = family?.chips ?? { capacity: 0, used: 0 };
+    const bio = place?.bio === true;
     windows.push({
       id: slot,
       kind: 'place',
-      label: CYBERWARE_BODY_SLOT_LABELS[slot],
+      label: bio
+        ? (CYBERWARE_BIO_LIMB_LABELS[slot] ?? CYBERWARE_BODY_SLOT_LABELS[slot])
+        : CYBERWARE_BODY_SLOT_LABELS[slot],
+      ...(bio ? { bio: true } : {}),
       family: type,
       foundations,
       items,
@@ -979,7 +1090,11 @@ export function cyberwareFitsSpot(entry: CyberwareSlotFields, spot: CyberwareIns
   if (!cyberwareFitsBodySlot(entry, spot.window)) return false;
   switch (spot.kind) {
     case 'foundation':
-      return entry.foundation === true;
+      // Etap 79d1 (B3): w pustą kończynę wchodzi też opcja „jedyna w ręce
+      // biologicznej” (Pazury) — „+” pustego pudełka ją pokazuje.
+      return (
+        entry.foundation === true || (entry.bioLimb === true && isCyberwareLimbBox(spot.window))
+      );
     case 'option':
       return entry.foundation !== true && entry.chip !== true;
     case 'chip':
@@ -1069,6 +1184,8 @@ export const CYBERWARE_INSTALL_REFUSALS = [
   'NO_SLOTS_HERE',
   'PLACE_TAKEN',
   'NO_CHIP_SOCKET',
+  'BIO_LIMB_FULL',
+  'CRITICAL_INJURY',
 ] as const;
 export type CyberwareInstallRefusal = (typeof CYBERWARE_INSTALL_REFUSALS)[number];
 
@@ -1086,7 +1203,41 @@ export const CYBERWARE_INSTALL_REFUSAL_MESSAGES: Record<CyberwareInstallRefusal,
   NO_SLOTS_HERE: 'W tym miejscu na ciele nie ma wolnych gniazd (s. 111).',
   PLACE_TAKEN: 'To miejsce na ciele ma już cyborgizację podstawową.',
   NO_CHIP_SOCKET: 'Brak wolnego Gniazda czipów — jedno Gniazdo mieści jeden czip.',
+  BIO_LIMB_FULL: 'Ręka albo noga biologiczna mieści tylko jedną cyborgizację (s. 364).',
+  CRITICAL_INJURY:
+    'W tym miejscu jest Rana Krytyczna — najpierw trzeba ją wyleczyć, potem wszczepiać (s. 110, 222).',
 };
+
+/**
+ * Rany Krytyczne, które zamykają pudełko sylwetki dla montażu (G8, s. 110:
+ * chromu nie wszczepia się w część ciała z raną, która jej dotyczy; s. 222:
+ * najpierw leczenie, potem cyborgizacja).
+ *
+ * Rana na karcie nie ma strony, więc ręka blokuje **obie** ręce, noga obie
+ * nogi, oko oba oczy (decyzja MG z 04.12, etap 79d). Rana spoza tabeli (MG
+ * wpisał własną) niczego nie blokuje — tabela patrzy na `id` wpisu ran.
+ */
+export const CYBERWARE_INJURY_BOXES: Readonly<Record<string, readonly CyberwareBodySlot[]>> = {
+  'injury.body-odcieta-reka': ['armRight', 'armLeft'],
+  'injury.body-odcieta-dlon': ['armRight', 'armLeft'],
+  'injury.body-zlamana-reka': ['armRight', 'armLeft'],
+  'injury.body-strzaskane-palce': ['armRight', 'armLeft'],
+  'injury.body-zlamana-noga': ['legRight', 'legLeft'],
+  'injury.body-odcieta-noga': ['legRight', 'legLeft'],
+  'injury.head-utrata-oka': ['eyeRight', 'eyeLeft'],
+  'injury.head-uraz-oka': ['eyeRight', 'eyeLeft'],
+  'injury.head-uraz-ucha': ['cyberaudio'],
+  'injury.head-urwane-ucho': ['cyberaudio'],
+  'injury.head-uraz-mozgu': ['neural'],
+};
+
+/** Czy któraś z ran zamyka to pudełko dla montażu (G8). */
+export function cyberwareInjuryBlocks(
+  injuries: readonly { id: string }[],
+  bodySlot: CyberwareBodySlot,
+): boolean {
+  return injuries.some((injury) => CYBERWARE_INJURY_BOXES[injury.id]?.includes(bodySlot) === true);
+}
 
 /** „w prawej cyberręce" — miejscownik pudełka, do zdań odmowy (etap 76a). */
 export const CYBERWARE_BODY_SLOT_LOCATIVE: Record<CyberwareBodySlot, string> = {
@@ -1142,9 +1293,12 @@ export function cyberwareInstallRefusal(
   rows: readonly CyberwareInstallation[],
   entry: CyberwareSlotFields,
   bodySlot?: CyberwareBodySlot,
+  /** Etap 79d1 (G8): Rany Krytyczne pacjenta — zamykają swoje pudełka. */
+  injuries: readonly { id: string }[] = [],
 ): CyberwareInstallRefusal | null {
   const type = cyberwareSlotFamily(entry);
   if (!type) return null;
+  if (bodySlot && cyberwareInjuryBlocks(injuries, bodySlot)) return 'CRITICAL_INJURY';
   const family = rows.filter((row) => cyberwareSlotFamily(row) === type);
   if (CYBERWARE_POOL_TYPES.includes(type)) {
     return family.length >= CYBERWARE_POOL_LIMIT ? 'POOL_FULL' : null;
@@ -1159,25 +1313,36 @@ export function cyberwareInstallRefusal(
   if (entry.foundation) {
     return bodySlot && here.some((row) => row.foundation === true) ? 'PLACE_TAKEN' : null;
   }
+  const cost = cyberwareSlotsTaken(entry);
+  const optionsHere = here.filter((row) => row.foundation !== true);
+  const usedHere = optionsHere.reduce((sum, row) => sum + cyberwareSlotsTaken(row), 0);
+  // Etap 79d1 (B3, #91): ręka albo noga biologiczna przyjmuje jedną opcję
+  // `bioLimb` (s. 364) — bez żadnej cyberkończyny w ciele.
+  if (bodySlot && entry.chip !== true && cyberwareIsBioBox(family, bodySlot)) {
+    if (entry.bioLimb !== true) return 'MISSING_FOUNDATION';
+    return usedHere + cost > CYBERWARE_BIO_LIMB_SLOTS ? 'BIO_LIMB_FULL' : null;
+  }
   const foundations = family.filter((row) => row.foundation === true);
   if (foundations.length === 0) return 'MISSING_FOUNDATION';
   if (entry.chip === true) {
     const chips = cyberwareChipSockets(family);
     return chips.used + 1 > chips.capacity ? 'NO_CHIP_SOCKET' : null;
   }
-  const cost = cyberwareSlotsTaken(entry);
+  // Etap 79d1 (B5, #93): System nasłuchowy dokłada gniazda cyberaudio.
+  const extra = cyberwareExtraSlots(rows, type);
   if (bodySlot) {
     const base = here.filter((row) => row.foundation === true);
     if (base.length === 0) return 'MISSING_FOUNDATION';
-    const capacityHere = base.reduce((sum, row) => sum + (row.slots ?? 0), 0);
-    const usedHere = here
-      .filter((row) => row.foundation !== true)
-      .reduce((sum, row) => sum + cyberwareSlotsTaken(row), 0);
+    const single = bodySlotsForType(type).length === 1;
+    const capacityHere =
+      base.reduce((sum, row) => sum + (row.slots ?? 0), 0) + (single ? extra : 0);
     if (usedHere + cost > capacityHere) return 'NO_SLOTS_HERE';
   }
-  const capacity = foundations.reduce((sum, row) => sum + (row.slots ?? 0), 0);
+  // Rodzina liczy gniazda podstaw; opcje w kończynach biologicznych mają swoje
+  // jedyne miejsce i gniazd cyberkończyn nie zajmują.
+  const capacity = foundations.reduce((sum, row) => sum + (row.slots ?? 0), 0) + extra;
   const used = family
-    .filter((row) => row.foundation !== true)
+    .filter((row) => row.foundation !== true && !cyberwareInBioLimb(row, family))
     .reduce((sum, row) => sum + cyberwareSlotsTaken(row), 0);
   return used + cost > capacity ? 'NO_SLOTS' : null;
 }

@@ -3,7 +3,7 @@ import {
   CPRED_CHROME_SERVICES,
   CPRED_CHROME_SERVICE_LABELS,
   CPRED_MELEE_REACH_M,
-  CYBERWARE_BODY_SLOT_LABELS,
+  cpredChromeSlotLabel,
   CYBERWARE_TYPE_LABELS,
   HUMANITY_THERAPY_DEFINITIONS,
   ROLE_GM,
@@ -473,14 +473,14 @@ export function ChromeClinicWindow() {
                                   value={choice.slot}
                                   disabled={choice.refusal !== null}
                                 >
-                                  {CYBERWARE_BODY_SLOT_LABELS[choice.slot]}
+                                  {cpredChromeSlotLabel(choice)}
                                   {choice.refusal ? ' — nie wejdzie' : ''}
                                 </option>
                               ))}
                             </select>
                           </label>
                         ) : slots.length === 1 ? (
-                          <span>Miejsce: {CYBERWARE_BODY_SLOT_LABELS[slots[0]!.slot]}</span>
+                          <span>Miejsce: {cpredChromeSlotLabel(slots[0]!)}</span>
                         ) : null}
                         <span className="chrome-clinic-test">
                           {selected.dv !== null ? `Test Medyka PT ${selected.dv}` : 'bez Testu'}

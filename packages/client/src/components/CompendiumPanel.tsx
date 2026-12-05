@@ -85,7 +85,7 @@ import { useAuthStore } from '../stores/authStore.js';
 import { VehicleOffer } from './VehicleOffer.js';
 import { VehicleArt, useModelOwners } from './VehicleArt.js';
 import { CompendiumUpgradeBuy } from './VehicleWorkshop.js';
-import { COMBAT_LOCKED_HINT, useCombatLocked } from '../stores/combatStore.js';
+import { CHIP_IN_COMBAT_HINT, COMBAT_LOCKED_HINT, useCombatLocked } from '../stores/combatStore.js';
 import { useCharacterStore } from '../stores/characterStore.js';
 import {
   COMPENDIUM_SHELF_LABELS,
@@ -1140,10 +1140,9 @@ function EntryCard({
               className="small-button"
               title={
                 inCombat
-                  ? COMBAT_LOCKED_HINT
+                  ? CHIP_IN_COMBAT_HINT
                   : 'Czip „Bez operacji” wkładasz sam — wiersz schodzi z Wyposażenia, bez opłaty i bez Testu.'
               }
-              disabled={inCombat}
               onClick={() => void install('installOnly')}
             >
               Włóż z Wyposażenia

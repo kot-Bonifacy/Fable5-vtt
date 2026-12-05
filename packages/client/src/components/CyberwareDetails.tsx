@@ -24,7 +24,7 @@ import { sendCyberwareAction } from '../socket.js';
 import { useAuthStore } from '../stores/authStore.js';
 import { useCharacterStore } from '../stores/characterStore.js';
 import { useChromeClinicStore } from '../stores/chromeClinicStore.js';
-import { COMBAT_LOCKED_HINT, useCombatLocked } from '../stores/combatStore.js';
+import { CHIP_IN_COMBAT_HINT, COMBAT_LOCKED_HINT, useCombatLocked } from '../stores/combatStore.js';
 
 /**
  * Panel szczegółów klikniętego wszczepu (etap 76c) — jedyne miejsce edycji
@@ -161,13 +161,12 @@ function DetailsBody({
           <button
             type="button"
             className="small-button cw-details-remove"
-            disabled={locked}
             onClick={() =>
               void sendCyberwareAction({ characterId, action: 'remove', rowId: row.id })
             }
             title={
               locked
-                ? COMBAT_LOCKED_HINT
+                ? CHIP_IN_COMBAT_HINT
                 : 'Czip wychodzi z Gniazda do Wyposażenia — bez Medyka i bez opłaty'
             }
           >
@@ -205,7 +204,9 @@ function DetailsBody({
             }}
             onBlur={() => setConfirming(false)}
             title={
-              locked ? COMBAT_LOCKED_HINT : 'Usuń wszczep (maksymalne Człowieczeństwo wraca, utracone punkty nie)'
+              locked
+                ? COMBAT_LOCKED_HINT
+                : 'Usuń wszczep (maksymalne Człowieczeństwo wraca, utracone punkty nie)'
             }
           >
             {confirming ? 'Tak, usuń' : 'Usuń wszczep'}

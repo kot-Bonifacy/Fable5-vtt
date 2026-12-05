@@ -92,7 +92,12 @@ const cyberarm = chrome('cyberware.cyberreka', {
   slots: 4,
   limb: 'arm',
 });
-const wolvers = chrome('cyberware.rosomaki', { name: 'Rosomaki', type: 'cyberlimb', limb: 'arm' });
+const wolvers = chrome('cyberware.rosomaki', {
+  name: 'Rosomaki',
+  type: 'cyberlimb',
+  limb: 'arm',
+  bioLimb: true,
+});
 const subdermalGrip = chrome('cyberware.uchwyt-podskorny', {
   name: 'Uchwyt podskórny',
   type: 'cyberlimb',
@@ -119,11 +124,14 @@ const audioHarness = chrome('cyberware.system-nasluchowy', {
   name: 'System nasłuchowy',
   type: 'borgware',
   slotCost: 0,
+  extraSlots: 5,
+  extraSlotsFamily: 'cyberaudio',
 });
 
 describe('chrom-macierz 79a: montaż (PRZ)', () => {
-  it('REK-08 / PRZ-04 Rosomaki bez cyberręki: odmowa MISSING_FOUNDATION, choć podręcznik dopuszcza rękę biologiczną', () => {
+  it('REK-08 / PRZ-04 Rosomaki bez cyberręki (79d1, #91): w ręce biologicznej wolno, bez pudełka — MISSING_FOUNDATION', () => {
     expect(cyberwareInstallRefusal([], wolvers)).toBe('MISSING_FOUNDATION');
+    expect(cyberwareInstallRefusal([], wolvers, 'armLeft')).toBe(null);
     expect(cyberwareInstallRefusal([fitted(cyberarm, 'armRight')], wolvers, 'armRight')).toBe(null);
   });
 
@@ -151,13 +159,16 @@ describe('chrom-macierz 79a: montaż (PRZ)', () => {
     expect(cyberwareInstallRefusal(body, cybereye, 'eyeLeft')).toBe('PLACE_TAKEN');
   });
 
-  it('BOR-05 System nasłuchowy nie podnosi pojemności cyberaudio: czwarta opcja — NO_SLOTS_HERE', () => {
+  it('BOR-05 System nasłuchowy (79d1, #93): +5 gniazd cyberaudio — czwarta opcja wchodzi, dziewiąta nie', () => {
     const body = [
       fitted(audioSuite, 'cyberaudio'),
       fitted(audioHarness),
       ...[1, 2, 3].map((n) => fitted(audioOption(n), 'cyberaudio')),
     ];
-    expect(cyberwareInstallRefusal(body, audioOption(4), 'cyberaudio')).toBe('NO_SLOTS_HERE');
+    expect(cyberwareInstallRefusal(body, audioOption(4), 'cyberaudio')).toBe(null);
+    const full = [...body, ...[4, 5, 6, 7, 8].map((n) => fitted(audioOption(n), 'cyberaudio'))];
+    expect(cyberwareInstallRefusal(full, audioOption(9), 'cyberaudio')).toBe('NO_SLOTS_HERE');
+    expect(cyberwareInstallRefusal(full, audioOption(9))).toBe('NO_SLOTS');
     expect(cyberwareInstallRefusal(body, audioHarness)).toBe(null);
   });
 });

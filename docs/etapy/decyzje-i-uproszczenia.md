@@ -9,6 +9,25 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Chrom po bramce 79: ręka biologiczna, pamięć czipów, rany (etap 79d1, 04.12.2026, decyzje MG)
+
+- **Ręka albo noga biologiczna mieści jedną opcję oznaczoną „jedyna w kończynie biologicznej”**
+  (s. 364, pole wpisu `bioLimb`). Liczona jak pudełko z jednym gniazdem, więc Standardowa dłoń
+  i stopa (0 gniazd) mieszczą się obok niej — to podręcznikowe „nie liczy się do cyborgizacji
+  w tej ręce”. Cyberręka wszczepiona później w tę rękę przejmuje opcję jako swoją.
+- **System nasłuchowy dokłada 5 gniazd cyberaudio, ale tylko przy Zestawie** i nie sumuje się
+  z drugim (liczy się największa wartość — „tylko jeden system nasłuchowy”, montażu drugiego VTT
+  nie zabrania). Wymaganie zestawu przy samym montażu systemu zostaje notką (D4).
+- **Pamięć czipów po wpisie, a Czipu Umiejętności po wpisie i Umiejętności** (B4). Czip
+  Umiejętności bez nazwanej Umiejętności zawsze kosztuje UC — nie wiadomo, co się wkłada.
+  Pamięć dotyczy postaci, nie fizycznej sztuki: znany czip kupiony drugi raz też wchodzi bez UC.
+- **Rana Krytyczna zamyka pudełko do wyleczenia, a rana nie ma strony** (G8, s. 110 i 222):
+  ręka blokuje obie ręce, noga obie nogi, oko oba oczy, ucho cyberaudio, Uraz mózgu Sprzęg
+  (`CYBERWARE_INJURY_BOXES`). Rana wpisana przez MG spoza tabeli niczego nie blokuje. Strefy bez
+  pudełka (wnętrze ciała, pod skórą) ran nie sprawdzają.
+- **Czip w walce kosztuje Akcję figury karty** (G17, s. 359). Karta bez figury na scenie albo
+  figura spoza walki zmienia czip bez kosztu — tak samo płaci Wsparcie i Prowizorka (71c0).
+
 ## Gniazda czipów wg podręcznika głównego, Uchwyt podskórny w Sprzęgu (etap 76, 02.12.2026, decyzje MG)
 
 Gniazda czipów liczymy **jak w podręczniku głównym**. MG rozważał wariant z Edgerunners Mission

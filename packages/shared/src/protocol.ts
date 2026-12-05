@@ -1113,6 +1113,12 @@ export interface CharacterCyberwarePayload {
    * i liczy gniazda w tym pudełku (`NO_SLOTS_HERE`). Brak — montaż jak przed 76a.
    */
   bodySlot?: CyberwareBodySlot;
+  /**
+   * `install`, etap 79d1 (B4): Umiejętność Czipu Umiejętności — z Wyposażenia
+   * bierze się czip nagrany na nią (albo świeży, który ją dostaje). Czip
+   * w Wyposażeniu z zapisaną Umiejętnością wnosi swoją.
+   */
+  skillId?: string;
   /** Present when the roll was thrown with the dice cup. */
   gesture?: RollGesture;
 }

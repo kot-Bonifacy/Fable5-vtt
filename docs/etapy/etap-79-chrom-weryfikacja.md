@@ -5,7 +5,7 @@ Człowieczeństwa), 41 (prośba do Medyka), 48c (wszczep w Wyposażeniu), 59 (ch
 liczby), 71 (Wytwarzanie i Ulepszanie Technika), 75 (noktowizja), 76 (sylwetka), 77 (chrom
 u Medyka), 78 (dopasowanie przed zakupem) — wszystkie ukończone.
 
-> **Projekt z 04.12.2026 (zlecenie MG).** Stan: 79a ✅, 79b ✅, 79c1 ✅, **bramka MG ✅ i 79c2 ✅ (04.12)**, następne **79d**. Etap wielosesyjny wzorem etapu 71: audyt → stan
+> **Projekt z 04.12.2026 (zlecenie MG).** Stan: 79a ✅, 79b ✅, 79c1 ✅, **bramka MG ✅ i 79c2 ✅ (04.12)**, **79d1 ✅ (04.12)**, następne **79d2**. Etap wielosesyjny wzorem etapu 71: audyt → stan
 > dzisiejszy w przeglądarce → **jedna bramka MG** → doróbki według mechanizmów → zamknięcie.
 > Zakres podetapów po bramce (79d…) jest **wstępny**, ostateczny ustala bramka po 79c.
 > Etap testowy w `testy.md`: **T79**.
@@ -294,7 +294,8 @@ wiersz macierzy przestawiony na ✅ / 🟡, `test.fail` przy naprawionym błędz
   cyberpsychoza — decyzja w panelu MG), B7 (UC statysty tylko dla MG, #94), B8 (wybór
   Umiejętności czipu przed zapłatą, #95), U1–U3, G8 (Rana Krytyczna), G17 (czip w walce za
   Akcję). Konfiguracja **K07** (czipy) w kształcie docelowym; K04 i K09 dostają kroki ręki
-  biologicznej i Systemu nasłuchowego; K15 zdejmuje `test.fail` #94.
+  biologicznej i Systemu nasłuchowego; K15 zdejmuje `test.fail` #94. **Podzielony na 79d1
+  (zasady w `shared` i na serwerze) i 79d2 (UI) — decyzja MG z 04.12, niżej.**
 - **79e — M9 cyberbroń:** G3 (osiem cyberbroni jako stały wiersz broni, „w ręce”, gdy ręka pusta,
   bez guzika), G3a (wysuwana broń biała / dystansowa / granatnik z bronią z Wyposażenia), G3b
   (Pistolet strzałkowy: pistolet średni, 1 nabój), G4 (Wysuwana tarcza, „Rozłóż / Złóż” Akcją),
@@ -311,6 +312,51 @@ wiersz macierzy przestawiony na ✅ / 🟡, `test.fail` przy naprawionym błędz
   w granacie, dym — zasada domowa), G13 (schowek), G14 („Wyjmij chrom” z ciała, także NPC-Medyk
   za opłatą), G15 z ukrytym Testem MG Analizatora stresu, G16 (Sieć wymaga Złączy interfejsu).
   Konfiguracja **K14**; K18 dostaje krok „Wyjmij chrom” z ciała.
+
+### 79d — podział i decyzje MG z 04.12 (pytania na starcie sesji 79d1)
+
+| pytanie | decyzja |
+| ------- | ------- |
+| Podział 79d | **79d1 + 79d2**: 79d1 — B3, B4, B5, B7, G8, G17 + kroki K04, K09, K15; 79d2 — B6, B8, U1–U3 + K07 |
+| B6 „przejmuje, kiedy chce” | **„Przejmij” odbiera graczowi sterowanie**: serwer odmawia mu ruchu figury i akcji z karty, MG steruje sam, karta zostaje u gracza do wglądu; „Oddaj” przywraca. Powrót Człowieczeństwa nad zero daje MG przypomnienie, sterowanie nie wraca samo (M) |
+| G8 a rana bez strony | **Blokuje obie strony** — ręka obie ręce, noga obie nogi, oko oba oczy; ucho — cyberaudio, Uraz mózgu — Sprzęg; do wyleczenia rany; MG przechodzi jak przez każdą odmowę s. 111 |
+
+#### 79d1 — Błędy chromu w zasadach (B3, B4, B5, B7, G8, G17)
+
+- [x] B3 (#91): pole wpisu `bioLimb` (parser: „…jako jedyną cyborgizację w ręce / nodze
+      biologicznej”, Standardowa dłoń i stopa), pudełko kończyny bez podstawy na jedną opcję
+      (`CYBERWARE_BIO_LIMB_SLOTS`, odmowa `BIO_LIMB_FULL`), „Lewa ręka (biologiczna)” na
+      sylwetce i w polu „Miejsce” okna Medyka, „+” pustej kończyny pokazuje też takie opcje
+- [x] B4 (#92): `knownChips` na karcie (klucz `cpredChipKey`), montaż znanego czipu bez UC,
+      wyjęcie dopisuje klucz; wyjęty Czip Umiejętności niesie `skillId` w Wyposażeniu;
+      łata gracza `knownChips` — `FORBIDDEN`
+- [x] B5 (#93): pola wpisu `extraSlots` / `extraSlotsFamily` (parser), cyberaudio 3 + 5
+      (największa wartość), wyjęcie Systemu przy zajętych gniazdach — `HAS_OPTIONS`
+- [x] B7 (#94): karta czatu chromu karty bez właściciela — `gmroll`
+- [x] G8: `CYBERWARE_INJURY_BOXES`, odmowa `CRITICAL_INJURY` w oknie Medyka i u MG (karta czatu)
+- [x] G17: `CPRED_ACTION_CHIP` — czip gracza w walce za Akcję w swojej turze, poza walką bez
+      kosztu; przyciski czipu nie są już wyszarzone w walce
+- [x] E2E: `t79-katalog` (MOD: Pazury w ręce biologicznej; OPT-D: System nasłuchowy 3 + 5),
+      `t79-k04-k20-rece` (krok B3), `t79-k09-borgizacje` (krok B5), `t79-k15-statysta` bez
+      `test.fail`
+
+**79d1 ✅ 04.12.2026.** Odstępstwa od planu: (1) **dane katalogu z parsera** — `bioLimb`
+i `extraSlots` dopisuje `parse-manual.py`, więc **przy wdrożeniu trzeba skopiować na VPS
+`data/private/cpred/compendium/cyberware.json`** (wiersze w ciele uzupełnia `cyberware-backfill`
+przy starcie); (2) serwer przyjmuje już `skillId` w `character:cyberware` (wybór Umiejętności
+czipu z Wyposażenia) — UI tego wyboru to B8 w 79d2; (3) G17 płaci Akcję figurą karty
+(`characterFigure`), a karta bez figury w walce zmienia czip bez kosztu, jak Wsparcie.
+
+#### 79d2 — UI: panel MG, czip i okno Medyka (B6, B8, U1–U3, K07)
+
+- [ ] B6: pozycja „cyberpsychoza” w panelu decyzji MG, „Przejmij / Oddaj” (decyzja wyżej)
+- [ ] B8 (#95): wybór Umiejętności Czipu Umiejętności w oknie Medyka i przy „Włóż
+      z Wyposażenia” przed zapłatą (bez wyboru guzik nieaktywny; serwer zna już `skillId`);
+      Umiejętność czipu w Wyposażeniu widoczna w nazwie / dymku wiersza
+- [ ] U1: „W Kompendium →” w oknie Medyka; U2: nagłówki rodzin na półce; U3: dopisek rodziny
+      przy „Zmiantaktach”
+- [ ] K07 (czipy) w kształcie docelowym: Sprzęg + Gniazdo + czipy, wybór Umiejętności,
+      ponowne włożenie bez UC, czip w walce za Akcję
 
 ### 79z — Zamknięcie
 

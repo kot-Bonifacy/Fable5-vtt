@@ -39,7 +39,8 @@ import { pendingDice, scriptDice } from '../../instance/instance.ts';
  * odmawia jej też gniazdem. Potem lewą rękę wyjmuje: najpierw Pazury, dopiero
  * potem podstawa — oba wracają do Wyposażenia, prawa ręka zostaje nietknięta.
  *
- * Krok „opcja jedyna w ręce biologicznej” (B3, #91) dojdzie w 79d.
+ * Na koniec (79d1, B3, #91) Pazury wracają z plecaka w lewą rękę — już
+ * biologiczną: „Lewa ręka (biologiczna)”, jedna opcja, druga „nie wejdzie”.
  */
 
 const KUBA = { player: 'Kuba', card: 'Chrom REK-B' } as const;
@@ -200,6 +201,61 @@ test.describe
     sheet = await chromePage();
     await expect(windowOf(sheet, 'armLeft')).toHaveClass(/cw-window--empty/, { timeout: 30_000 });
     await expect(countOf(sheet, 'armRight')).toHaveText('4 / 4');
+    await closeSheet(kuba.page);
+  });
+
+  test('K04 B3 (#91, 79d1) Pazury z plecaka w lewą rękę biologiczną — jedna opcja na rękę', async () => {
+    const before = kubaCard();
+    const window = await openClinic(kuba);
+    await clinicTab(window, 'Z plecaka').click();
+    await clinicItem(window, CLAWS.name).first().click();
+    const place = window.getByRole('combobox', { name: 'Miejsce' });
+    await expect(place).toHaveValue('armLeft');
+    await expect(place.locator('option[value="armLeft"]')).toHaveText('Lewa ręka (biologiczna)');
+    await expect(place.locator('option[value="armRight"]')).toHaveText(
+      'Prawa cyberręka — nie wejdzie',
+    );
+    scriptDice([PASS, 1]);
+    await window.getByRole('button', { name: `Wszczep — ${edLabel(LABOUR.gallery)}` }).click();
+    await expect.poll(() => rowsOf(kubaCard(), 'pazury').length, { timeout: 20_000 }).toBe(1);
+    expect(pendingDice()).toBe('');
+    expect(rowsOf(kubaCard(), 'pazury')[0]).toMatchObject({ bodySlot: 'armLeft', bioLimb: true });
+    expect(gearCount(kubaCard(), CLAWS.id)).toBe(0);
+    expect(kubaCard().eddies).toBe(before.eddies - LABOUR.gallery);
+
+    // Druga opcja do tej samej ręki biologicznej — „nie wejdzie”, serwer odmawia.
+    // Żadne pudełko jej nie przyjmie, więc pozycja jest wyszarzona powodem
+    // pierwszego (pełna prawa ręka) — liczy się, że nic nie wchodzi i nic nie schodzi.
+    await clinicTab(window, 'Z półki').click();
+    await window.getByRole('searchbox', { name: 'Szukaj na półce' }).fill(CLAWS.name);
+    await clinicItem(window, CLAWS.name).first().click();
+    await expect(place.locator('option[value="armLeft"]')).toHaveText(
+      'Lewa ręka (biologiczna) — nie wejdzie',
+    );
+    const socket = await kuba.socket();
+    const eddies = kubaCard().eddies;
+    const refused = await emitAck(socket, 'chrome:operate', {
+      surgeonTokenId: tokenOn(DOCTOR).id,
+      characterId: characterId(KUBA.card),
+      itemId: `shelf:${CLAWS.id}`,
+      bodySlot: 'armLeft',
+      expectPrice: CLAWS.cost * PRICE_SCALE,
+    });
+    expect(refused.ok).toBe(false);
+    expect(kubaCard().eddies).toBe(eddies);
+    expect(rowsOf(kubaCard(), 'pazury')).toHaveLength(1);
+    await closeClinic(kuba.page);
+
+    const sheet = await chromePage();
+    const left = windowOf(sheet, 'armLeft');
+    await expect(left.locator('.cw-head-label')).toHaveText('Lewa ręka (biologiczna)', {
+      timeout: 30_000,
+    });
+    await expect(countOf(sheet, 'armLeft')).toHaveText('1 / 1');
+    await expect(left.locator('.cw-warn')).toHaveCount(0);
+    await expect(
+      left.getByRole('button', { name: /^Pazury — Lewa ręka \(biologiczna\)/ }),
+    ).toBeVisible();
     await closeSheet(kuba.page);
 
     for (const actor of [mg, kuba]) expect(actor.unexpectedErrors(), actor.name).toEqual([]);

@@ -40,7 +40,7 @@ import type { CyberwareBodySlot } from '../../../shared/src/index.ts';
  * martwy przycisk) i powtórzona przez serwer, gdyby gracz wysłał zamówienie
  * gniazdem:
  *
- * - **brak podstawy** — Pazury bez cyberręki; w Kompendium werdykt „⚠” i dopiero
+ * - **brak podstawy** — Techskaner bez cyberręki (Pazury od 79d1 wchodzą w rękę biologiczną); w Kompendium werdykt „⚠” i dopiero
  *   drugie kliknięcie „Kup mimo to” kupuje;
  * - **zajęte miejsce** — trzecie Cyberoko przy dwóch wszczepionych;
  * - **limit 7 w rodzinie bez podstawy** — ósma Cyborgizacja wewnętrzna; werdykt
@@ -52,7 +52,8 @@ import type { CyberwareBodySlot } from '../../../shared/src/index.ts';
  */
 
 const MIETEK = { player: 'Mietek', card: 'Chrom NOG-A' } as const;
-const CLAWS = chromeEntry('pazury');
+/** Opcja tylko do cyberręki — Pazury od 79d1 (B3) wchodzą też w rękę biologiczną. */
+const SCANNER = chromeEntry('techskaner');
 const EYE = chromeEntry('cyberoko');
 /** Siedem Cyborgizacji wewnętrznych, które MG wszczepia przed ósmą. */
 const INTERNAL_SEVEN = [
@@ -136,22 +137,22 @@ test.describe.serial('t79 K06 odmowy: brak podstawy, zajęte miejsce, limit 7', 
     await cast.closeAll();
   });
 
-  test('K06 brak podstawy: Pazury bez cyberręki — okno i serwer odmawiają', async () => {
+  test('K06 brak podstawy: Techskaner bez cyberręki — okno i serwer odmawiają', async () => {
     const window = await openClinic(mietek);
     await expectBlockedOnShelf(
       window,
-      CLAWS,
+      SCANNER,
       'W prawej cyberręce nie ma cyborgizacji podstawowej, w którą można to wszczepić (s. 111).',
     );
     await closeClinic(mietek.page);
     const before = mietekCard().eddies;
-    expect(await operate(CLAWS, 'armRight')).toEqual({ ok: false, error: 'MISSING_FOUNDATION' });
+    expect(await operate(SCANNER, 'armRight')).toEqual({ ok: false, error: 'MISSING_FOUNDATION' });
     expect(mietekCard().eddies).toBe(before);
-    expect(rowsOf(mietekCard(), 'pazury')).toHaveLength(0);
+    expect(rowsOf(mietekCard(), 'techskaner')).toHaveLength(0);
   });
 
-  test('K06 werdykt 78: Pazury w Kompendium — „⚠”, a kupuje dopiero „Kup mimo to”', async () => {
-    const card = await compendiumEntry(mietek, CLAWS.name);
+  test('K06 werdykt 78: Techskaner w Kompendium — „⚠”, a kupuje dopiero „Kup mimo to”', async () => {
+    const card = await compendiumEntry(mietek, SCANNER.name);
     const verdict = card.locator('.compendium-fit');
     await expect(verdict).toHaveClass(/compendium-fit--warn/);
     await expect(verdict).toContainText(`${MIETEK.card}: Nie ma w co tego wszczepić`);
@@ -161,13 +162,13 @@ test.describe.serial('t79 K06 odmowy: brak podstawy, zajęte miejsce, limit 7', 
     await expect(anyway).toBeVisible();
     expect(mietekCard().eddies).toBe(before);
     await anyway.click();
-    await expect.poll(() => gearCount(mietekCard(), CLAWS.id)).toBe(1);
-    expect(mietekCard().eddies).toBe(before - CLAWS.cost * PRICE_SCALE);
+    await expect.poll(() => gearCount(mietekCard(), SCANNER.id)).toBe(1);
+    expect(mietekCard().eddies).toBe(before - SCANNER.cost * PRICE_SCALE);
 
     // Z plecaka też nie wejdzie — ta sama odmowa przy pozycji „Z plecaka”.
     const window = await openClinic(mietek);
     await clinicTab(window, 'Z plecaka').click();
-    await expect(clinicItem(window, CLAWS.name)).toHaveClass(/chrome-clinic-item--blocked/);
+    await expect(clinicItem(window, SCANNER.name)).toHaveClass(/chrome-clinic-item--blocked/);
     await closeClinic(mietek.page);
   });
 

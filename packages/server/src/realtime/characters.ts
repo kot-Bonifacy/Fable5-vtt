@@ -389,6 +389,9 @@ export const characterUpdateEvent = defineEvent<CharacterUpdatePayload, Characte
         throw new RealtimeError('FORBIDDEN');
       }
       if (!isGm && sheet.cryoPumpGranted !== undefined) throw new RealtimeError('FORBIDDEN');
+      // Etap 79d1 (B4): pamięć czipów pisze montaż i wyjęcie — łata gracza
+      // z dopisanym kluczem dałaby mu czip bez Utraty Człowieczeństwa.
+      if (!isGm && sheet.knownChips !== undefined) throw new RealtimeError('FORBIDDEN');
       // Etap 41: co postać trzyma w rękach, zmienia wyłącznie `weapon:draw`.
       // Schowanie broni kosztuje Akcję (s. 168), a łata karty nie ma czym jej
       // zapłacić — ta sama umowa, co przy Zmyśle Walki. Odmowa jest **dla

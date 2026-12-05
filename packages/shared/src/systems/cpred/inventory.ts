@@ -232,6 +232,8 @@ function stacksWith(a: CpredGearRow, b: CpredGearRow): boolean {
     a.notes === b.notes &&
     a.consumable === b.consumable &&
     a.upgrade === b.upgrade &&
+    // Etap 79d1: czipy nagrane na różne Umiejętności to różne czipy.
+    a.skillId === b.skillId &&
     // Etap 59a: podłączony egzoszkielet nie wchłania drugiego z plecaka.
     (a.connected === true) === (b.connected === true) &&
     // Zapalona latarka nie wchłania zgaszonej z plecaka.

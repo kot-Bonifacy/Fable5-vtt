@@ -31,8 +31,8 @@ import { pendingDice, scriptDice } from '../../instance/instance.ts';
  * starcie z Frankiem („Chrom OPT-A”, Firefox): Inicjatywa Rębajły liczy
  * Kerenzikova (+2) jak u gracza.
  *
- * - **B7 (#94)** — karty Utraty Człowieczeństwa z montażu chromu statysty idą
- *   dziś publicznie; po bramce mają być tylko dla MG. Krok jest `test.fail` do 79d.
+ * - **B7 (#94)** — karty Utraty Człowieczeństwa z montażu chromu statysty widzi
+ *   tylko MG (`gmroll`, naprawa 79d1).
  * - **Wartość bojowa** dotyczy wzorców statystów z Kompendium (`statBlock`), nie
  *   pełnej karty — Rębajło ma pełną kartę, więc tu jej nie ma.
  * - **OB z Pancerza podskórnego** (B1 / G1) dojdzie w 79g.
@@ -157,14 +157,13 @@ test.describe
     });
   }
 
-  test('K15 B7 (#94) stan dzisiejszy: gracz widzi na czacie kartę UC Kerenzikova statysty', async () => {
-    await expect(await playerLossCards()).toHaveCount(1, { timeout: 20_000 });
-  });
-
-  test('K15 B7 (#94): karty UC z montażu u statysty widzi tylko MG', async () => {
-    test.fail(true, '#94 — karta UC statysty idzie publicznie; naprawa w 79d (B7)');
+  test('K15 B7 (#94, 79d1): karty UC z montażu u statysty widzi tylko MG', async () => {
+    // Karty istnieją — rodzaju `gmroll`, czyli tylko dla MG.
+    const losses = cardsAfter(mark).filter((row) => row.title.startsWith('Utrata Człowieczeństwa'));
+    expect(losses.map((row) => row.kind)).toEqual(['gmroll', 'gmroll']);
     // Gracz nie widzi chromu statysty — ani karty UC, ani nazwy wszczepu.
-    await expect(await playerLossCards()).toHaveCount(0, { timeout: 5_000 });
+    await expect(await playerLossCards()).toHaveCount(0);
+    await expect(franek.page.locator('.chat-roll', { hasText: KERENZIKOV.name })).toHaveCount(0);
   });
 
   test('K15 SYN-04 starcie z Frankiem: Inicjatywa Rębajły to REF 7 + Kerenzikov 2', async () => {

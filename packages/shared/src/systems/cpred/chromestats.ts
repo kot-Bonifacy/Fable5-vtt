@@ -403,6 +403,26 @@ export function cpredChromeModOf(
   return CPRED_CHROME_MODS.find((mod) => mod.carriers.includes(carrier) && rowIs(mod, row)) ?? null;
 }
 
+/**
+ * Klucz czipu w pamięci karty (`knownChips`, etap 79d1, B4 — decyzja MG
+ * z 04.12): wpis Kompendium, a Czip Umiejętności — wpis **i** Umiejętność,
+ * bo czip z inną Umiejętnością to inny czip. `null` — to nie czip, czip bez
+ * wpisu albo Czip Umiejętności, któremu jeszcze nikt nie nazwał Umiejętności
+ * (taki zawsze kosztuje UC, bo nie wiadomo, co się wkłada).
+ */
+export function cpredChipKey(row: {
+  name: string;
+  compendiumId?: string;
+  chip?: boolean;
+  skillId?: string;
+}): string | null {
+  if (row.chip !== true || !row.compendiumId) return null;
+  if (cpredChromeModOf(row, 'cyberware')?.skillChip) {
+    return row.skillId ? `${row.compendiumId}|${row.skillId}` : null;
+  }
+  return row.compendiumId;
+}
+
 /** Ile sztuk tej rzeczy karta ma — wszczepy wierszami, sprzęt sztukami. */
 function countOf(mod: CpredChromeMod, sheet: CpredChromeSheet): number {
   let count = 0;

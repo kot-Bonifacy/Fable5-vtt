@@ -469,6 +469,13 @@ export interface CpredGearRow extends CpredItemRow {
    * od Obsługi kriosystemów Medyka). Pisze go silnik (`character:cryo`).
    */
   cryoUsed?: number;
+  /**
+   * Etap 79d1 (B4): Umiejętność Czipu Umiejętności wyjętego do Wyposażenia —
+   * czip pamięta, na co go nagrano, a ponowne włożenie znanego czipu nie
+   * kosztuje UC. Pisze ją serwer przy wyjęciu; łata gracza jej nie zmieni
+   * (`GEAR_FREE`). Bez Umiejętności (świeży czip z Kompendium) — brak pola.
+   */
+  skillId?: string;
 }
 
 /**
@@ -719,6 +726,21 @@ export interface CpredRecovery {
 
 /** Ile dni działa jedna dawka Antybiotyku (s. 150). */
 export const CPRED_ANTIBIOTIC_DAYS = 7;
+
+/** Etap 79d1 (B4): ile czipów karta pamięta — dużo więcej, niż mieści ciało. */
+export const CPRED_KNOWN_CHIPS_MAX = 64;
+
+/** Pamięć czipów z karty: napisy do 160 znaków, bez powtórzeń, z limitem. */
+export function readCpredKnownChips(input: unknown): string[] {
+  if (!Array.isArray(input)) return [];
+  const keys = new Set<string>();
+  for (const value of input) {
+    if (typeof value !== 'string' || value.length === 0 || value.length > 160) continue;
+    keys.add(value);
+    if (keys.size >= CPRED_KNOWN_CHIPS_MAX) break;
+  }
+  return [...keys];
+}
 
 /**
  * A Critical Injury the character currently suffers (stage 15). The row keeps
@@ -1208,6 +1230,13 @@ export interface CpredCharacterData {
    */
   cryoPumpGranted: boolean;
   /**
+   * Etap 79d1 (B4, #92): czipy, za które ta postać już zapłaciła
+   * Człowieczeństwem — klucze `cpredChipKey` (wpis, a Czip Umiejętności także
+   * Umiejętność). Ponowne włożenie znanego czipu nie rzuca UC (s. 359, FAQ).
+   * Pisze serwer przy montażu i wyjęciu; łata gracza tego pola nie zmienia.
+   */
+  knownChips: string[];
+  /**
    * Etap 71d2 (G19): ta postać leży w kriośnie — nie rzuca przeciw śmierci,
    * dopóki stan trwa (s. 353). Pisany wyłącznie przez silnik, jak
    * `woundSuspension`: `character:cryo` i przemiatanie zegara świata.
@@ -1558,6 +1587,7 @@ export function createDefaultCharacterData(): CpredCharacterData {
     halfLaterClosed: false,
     fleetGift: null,
     cryoPumpGranted: false,
+    knownChips: [],
     cryo: null,
     fans: [],
     rumourWeek: null,
@@ -2296,6 +2326,8 @@ function collectCharacterDataPatch(
   // Etap 71d2: oba pola pisze wyłącznie `character:cryo` — `character:update`
   // odmawia łaty z nimi; tu tylko czytnik, który przyjmie starą kartę.
   if ('cryoPumpGranted' in input) patch.cryoPumpGranted = input.cryoPumpGranted === true;
+  // Etap 79d1 (B4): pamięć czipów pisze serwer (montaż, wyjęcie) i MG.
+  if ('knownChips' in input) patch.knownChips = readCpredKnownChips(input.knownChips);
   if ('cryo' in input) patch.cryo = readCpredCryo(input.cryo);
   // Etap 71f: cztery pola Ról pisze wyłącznie silnik — `character:update`
   // odmawia łaty z nimi; tu tylko czytniki, które przyjmą starą kartę.
@@ -2551,10 +2583,18 @@ function collectCharacterDataPatch(
       const lit = row.lit === true && cpredGearLightProfile(base) !== null;
       // Etap 71d2: zużyte ładunki — tylko przy kriopompie.
       const cryoUsed = readCpredCryoUsed(base, row.cryoUsed);
+      // Etap 79d1 (B4): Umiejętność czipu — tylko przy Czipie Umiejętności.
+      const skillId =
+        typeof row.skillId === 'string' &&
+        registry.skillIds.has(row.skillId) &&
+        cpredChromeModOf(base, 'cyberware')?.skillChip
+          ? row.skillId
+          : undefined;
       return {
         ...base,
         qty,
         ...(cryoUsed !== undefined ? { cryoUsed } : {}),
+        ...(skillId ? { skillId } : {}),
         ...(consumable ? { consumable } : {}),
         ...(ammo ? { ammo } : {}),
         ...(key ? { key } : {}),
@@ -2619,6 +2659,14 @@ function collectCharacterDataPatch(
             ? { slotFamily: row.slotFamily }
             : {}),
           ...(row.paired === true ? { paired: true as const } : {}),
+          // Etap 79d1: kończyna biologiczna (B3) i gniazda z System nasłuchowego (B5).
+          ...(row.bioLimb === true ? { bioLimb: true as const } : {}),
+          ...(isInteger(row.extraSlots) &&
+          row.extraSlots > 0 &&
+          row.extraSlots <= CYBERWARE_SLOTS_MAX &&
+          isCyberwareType(row.extraSlotsFamily)
+            ? { extraSlots: row.extraSlots, extraSlotsFamily: row.extraSlotsFamily }
+            : {}),
           // Etap 59a: nieznana Umiejętność odpada, jak każde pole wyżej.
           ...(typeof row.skillId === 'string' && registry.skillIds.has(row.skillId)
             ? { skillId: row.skillId }

@@ -15,6 +15,8 @@ import type {
   SessionUser,
 } from '@vtt/shared';
 import {
+  CPRED_ACTION_CHIP,
+  cpredChipKey,
   cpredEffectiveStats,
   cpredGearRowOfEntry,
   cpredLandInGear,
@@ -56,7 +58,8 @@ import { sanitizeGesture } from './chat.js';
 import { createMixedRng } from './dice-rng.js';
 import { applyBalance } from './economy.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
-import { refuseInCombat } from './combat-lock.js';
+import { campaignInCombat, refuseInCombat } from './combat-lock.js';
+import { characterFigure, requireTurnSpend } from './combat-actions.js';
 import { emitTokensOfCharacter } from './tokens.js';
 
 /**
@@ -167,7 +170,9 @@ async function postCard(
     data: {
       campaignId,
       authorId: user.id,
-      kind: 'roll',
+      // Etap 79d1 (B7, #94): chrom karty bez właściciela (statysta MG) widzi
+      // tylko MG — karta statysty do graczy nie jedzie, więc jej chrom też nie.
+      kind: character.ownerId === null ? 'gmroll' : 'roll',
       text: result.title ?? 'Człowieczeństwo',
       payload: JSON.stringify(result),
     },
@@ -197,13 +202,49 @@ export const characterCyberwareEvent = defineEvent<
     refusePlayerChrome(deps, user, data, payload);
 
     // 21.10.2026: montaż i wyjęcie to zabieg na stole, nie Akcja w starciu.
-    if (payload?.action === 'install' || payload?.action === 'remove') {
+    // Etap 79d1 (G17): czip gracza („Bez operacji”) wkłada się i wyjmuje
+    // w walce za Akcję (s. 359) — płaci ją figura karty po wszystkich
+    // odmowach, tuż przed skutkiem (`spendChipAction`).
+    const playerChip = user.role !== ROLE_GM;
+    if (!playerChip && (payload?.action === 'install' || payload?.action === 'remove')) {
       await refuseInCombat(deps.ctx.prisma, campaign.id, user);
     }
+    const spendChipAction = playerChip
+      ? async (name: string) => {
+          if (!(await campaignInCombat(deps.ctx.prisma, campaign.id))) return;
+          const found = await characterFigure(
+            deps,
+            campaign.id,
+            character.id,
+            undefined,
+            socket.data.viewedSceneId,
+          );
+          if (!found) return;
+          await requireTurnSpend(
+            deps,
+            campaign.id,
+            found.scene,
+            found.token.id,
+            { kind: 'action', actionId: CPRED_ACTION_CHIP },
+            user,
+            CPRED_ACTION_CHIP,
+            { silent: false, note: name },
+          );
+        }
+      : undefined;
 
     switch (payload?.action) {
       case 'install':
-        return installCyberware(deps, campaign.id, user, character, data, payload, gesture);
+        return installCyberware(
+          deps,
+          campaign.id,
+          user,
+          character,
+          data,
+          payload,
+          gesture,
+          spendChipAction,
+        );
       case 'remove':
         return removeCyberware(
           deps,
@@ -213,6 +254,7 @@ export const characterCyberwareEvent = defineEvent<
           data,
           payload,
           user.role !== ROLE_GM,
+          spendChipAction,
         );
       case 'therapy':
         return runTherapy(deps, campaign.id, user, character, data, payload, gesture);
@@ -502,6 +544,8 @@ async function installCyberware(
   data: CpredCharacterData,
   payload: CharacterCyberwarePayload,
   gesture: RollGesture | undefined,
+  /** Etap 79d1 (G17): Akcja czipu gracza w walce — po odmowach, przed skutkiem. */
+  spendAction?: (name: string) => Promise<void>,
 ): Promise<{ messageId: number }> {
   const entry = requireCyberwareEntry(deps, payload.entryId);
   if (data.cyberware.length >= ITEM_ROWS_MAX) throw new RealtimeError('TOO_MANY_ROWS');
@@ -512,7 +556,8 @@ async function installCyberware(
   // samo jak przy blokadach ruchu i progach sklepu — ale karta to zapisuje,
   // żeby „skąd on ma trzecie cyberoko?" miało jutro odpowiedź.
   const bodySlot = requireInstallBodySlot(entry, payload.bodySlot);
-  const refusal = cyberwareInstallRefusal(data.cyberware, entry, bodySlot);
+  // Etap 79d1 (G8): Rana Krytyczna w pudełku — MG przechodzi, karta zapisuje.
+  const refusal = cyberwareInstallRefusal(data.cyberware, entry, bodySlot, data.criticalInjuries);
   if (refusal && user.role !== ROLE_GM) throw new RealtimeError(refusal);
 
   // Od etapu 77 tędy montuje wyłącznie MG — także bez Testu i ripperdokiem.
@@ -524,6 +569,11 @@ async function installCyberware(
   if (data.eddies < bill.cost) throw new RealtimeError('NOT_ENOUGH_EDDIES');
   const fromGear = payload.payment === 'installOnly';
   if (fromGear) requireFoundCyberware(data, entry);
+  const skillId = readChipSkill(deps, payload.skillId);
+  if (fromGear && skillId && !chipGearRow(data, entry, skillId)) {
+    throw new RealtimeError('CYBERWARE_NOT_IN_GEAR');
+  }
+  if (spendAction) await spendAction(entry.name);
 
   return performInstall(deps, campaignId, user, character, data, {
     entry,
@@ -533,7 +583,38 @@ async function installCyberware(
     refusal,
     fromGear,
     ...(bodySlot ? { bodySlot } : {}),
+    ...(skillId ? { skillId } : {}),
   });
+}
+
+/** Umiejętność czipu z ładunku — nieznana to błąd żądania, brak to brak. */
+function readChipSkill(deps: RealtimeDeps, raw: unknown): string | undefined {
+  if (raw === undefined || raw === null || raw === '') return undefined;
+  if (typeof raw !== 'string' || !deps.ctx.cpred.skillIds.has(raw)) {
+    throw new RealtimeError('BAD_REQUEST');
+  }
+  return raw;
+}
+
+/**
+ * Sztuka wpisu z Wyposażenia do montażu. Ulepszona idzie pierwsza (gracz,
+ * który zapłacił Technikowi, nie wszczepia przez pomyłkę zwykłej z tego samego
+ * stosu). Etap 79d1 (B4): przy Czipie Umiejętności z wybraną Umiejętnością —
+ * czip nagrany na nią, a bez takiego świeży, jeszcze bez Umiejętności.
+ */
+function chipGearRow(
+  data: CpredCharacterData,
+  entry: CyberwareEntry,
+  skillId: string | undefined,
+): CpredCharacterData['gear'][number] | undefined {
+  const rows = data.gear.filter((row) => row.compendiumId === entry.id && !row.ammo);
+  const pool = skillId
+    ? [
+        ...rows.filter((row) => row.skillId === skillId),
+        ...rows.filter((row) => row.skillId === undefined),
+      ]
+    : rows;
+  return pool.find((row) => row.upgrade === 'humanity') ?? pool[0];
 }
 
 /**
@@ -560,21 +641,25 @@ export async function performInstall(
     fromGear?: boolean;
     /** Etap 76a: pudełko sylwetki, w które idzie wszczep — zapisane na wierszu. */
     bodySlot?: CyberwareBodySlot;
+    /**
+     * Etap 79d1 (B4): Umiejętność Czipu Umiejętności — wybrana przy montażu
+     * albo zapisana na czipie z Wyposażenia (ta wygrywa).
+     */
+    skillId?: string;
   },
 ): Promise<{ messageId: number; failed: boolean }> {
   const { entry, surgeon, bill, gesture, refusal } = input;
   /** Stempel Ulepszania ze znalezionej sztuki (etap 71d1) — czytany przy UC. */
   let upgrade: string | undefined;
+  let skillId = input.skillId;
   if (input.fromGear) {
-    // Ulepszona sztuka idzie pierwsza: gracz, który zapłacił Technikowi,
-    // nie wszczepia przez pomyłkę drugiej, zwykłej z tego samego stosu.
     const found =
-      data.gear.find((row) => row.compendiumId === entry.id && row.upgrade === 'humanity') ??
-      cpredGearRowOfEntry(data.gear, entry.id);
+      chipGearRow(data, entry, input.skillId) ?? cpredGearRowOfEntry(data.gear, entry.id);
     const taken = found ? cpredTakeOneGear(data, found.id) : null;
     if (!taken) throw new RealtimeError('CYBERWARE_NOT_IN_GEAR');
     data = taken.data;
     upgrade = found?.upgrade;
+    if (found?.skillId) skillId = found.skillId;
   }
   if (surgeon) {
     const failed = await rollSurgery(deps, campaignId, user, character, data, {
@@ -591,7 +676,22 @@ export async function performInstall(
     }
   }
 
-  const { loss, result, notation, reduced } = rollHumanityLoss(entry, gesture?.entropy, upgrade);
+  // Etap 79d1 (B4, #92): czip, za który ta postać już zapłaciła UC, wchodzi
+  // ponownie bez rzutu (s. 359, FAQ) — pamięć po wpisie, a Czip Umiejętności
+  // po wpisie i Umiejętności (decyzja MG z 04.12).
+  const chipKey = cpredChipKey({
+    name: entry.name,
+    compendiumId: entry.id,
+    ...(entry.chip ? { chip: true } : {}),
+    ...(skillId ? { skillId } : {}),
+  });
+  const known = chipKey !== null && data.knownChips.includes(chipKey);
+  const { loss, result, notation, reduced } = known
+    ? rollHumanityLoss(
+        { ...entry, humanityLoss: undefined, humanityLossFixed: 0 },
+        gesture?.entropy,
+      )
+    : rollHumanityLoss(entry, gesture?.entropy, upgrade);
   const row: CpredCyberwareRow = {
     id: nextRowId(),
     name: entry.name,
@@ -600,6 +700,7 @@ export async function performInstall(
     ...(entry.install ? { install: entry.install } : {}),
     ...cyberwareInstallationFrom(entry),
     ...(input.bodySlot ? { bodySlot: input.bodySlot } : {}),
+    ...(skillId ? { skillId } : {}),
     humanityLoss: loss,
   };
   // The patch carries both halves at once on purpose: `mergeCharacterData`
@@ -607,6 +708,7 @@ export async function performInstall(
   const withRow = mergeCharacterData(data, {
     cyberware: [...data.cyberware, row],
     humanityCurrent: data.humanityCurrent - loss,
+    ...(chipKey !== null && !known ? { knownChips: [...data.knownChips, chipKey] } : {}),
   });
   // One write for the chrome and the money — `applyBalance` saves the sheet it
   // is handed, so a paid-for implant cannot end up on nobody's card.
@@ -627,6 +729,7 @@ export async function performInstall(
     label: loss > 0 ? `−${loss} Człowieczeństwa` : 'Bez utraty Człowieczeństwa',
     detail:
       (entry.type ? `${CYBERWARE_TYPE_LABELS[entry.type]} · ` : '') +
+      (known ? 'znany czip — UC tylko przy pierwszym użyciu (s. 359) · ' : '') +
       (reduced ? `Łagodniejsza cyborgizacja: ${entry.humanityLoss} → ${notation} · ` : '') +
       (entry.humanityLossHalved === true ? `${notation} / 2 w górę · ` : '') +
       (bill.cost > 0 ? `${formatEddies(bill.cost)} ed · ` : '') +
@@ -648,7 +751,14 @@ async function removeCyberware(
   payload: CharacterCyberwarePayload,
   /** Gracz wyjmuje czip do Wyposażenia; „Usuń wszczep” MG wiersz kasuje. */
   toGear: boolean,
+  /** Etap 79d1 (G17): Akcja czipu gracza w walce — po sprawdzeniu wiersza. */
+  spendAction?: (name: string) => Promise<void>,
 ): Promise<{ messageId: number }> {
+  if (spendAction) {
+    const row = data.cyberware.find((entry) => entry.id === payload.rowId);
+    if (!row) throw new RealtimeError('ROW_NOT_FOUND');
+    await spendAction(row.name);
+  }
   return performRemoval(deps, campaignId, user, character, data, payload.rowId, {
     toGear,
     bill: null,
@@ -679,8 +789,14 @@ export async function performRemoval(
   // points it cost. „Człowieczeństwa nie da się całkowicie odzyskać, nie
   // usuwając cyborgizacji" (s. 230) — removal makes the therapy worth paying
   // for, it is not the therapy.
+  // Etap 79d1 (B4): wyjęty czip zostaje w pamięci karty — także taki, któremu
+  // Umiejętność nazwano dopiero po montażu.
+  const chipKey = cpredChipKey(row);
   let updated = mergeCharacterData(data, {
     cyberware: data.cyberware.filter((entry) => entry.id !== rowId),
+    ...(chipKey !== null && !data.knownChips.includes(chipKey)
+      ? { knownChips: [...data.knownChips, chipKey] }
+      : {}),
   });
   if (options.toGear) {
     // Wyjęty wszczep to znaleziony wszczep (etap 48c): leży w plecaku, da się
@@ -697,6 +813,8 @@ export async function performRemoval(
           qty: 1,
           ...(row.compendiumId ? { compendiumId: row.compendiumId } : {}),
           ...(row.upgrade ? { upgrade: row.upgrade } : {}),
+          // Etap 79d1 (B4): Czip Umiejętności pamięta, na co go nagrano.
+          ...(row.skillId ? { skillId: row.skillId } : {}),
         },
       ],
       nextRowId,

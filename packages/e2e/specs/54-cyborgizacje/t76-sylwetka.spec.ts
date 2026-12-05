@@ -162,7 +162,8 @@ test.describe.serial('t76 sylwetka cyborgizacji @szybkie', () => {
       .click();
     await expectInstallBar(mg.page, ARM, 'Kowal');
 
-    // Pusta ręka: wyłącznie podstawa ręki — bez Cybernogi i bez opcji.
+    // Pusta ręka: podstawa ręki i (od 79d1, B3) opcje „jedyne w ręce
+    // biologicznej” — bez Cybernogi i bez opcji tylko do cyberręki.
     await expect(listRow(mg.page, 'Cyberręka')).toHaveCount(1);
     const offered = await listNames(mg.page);
     expect(
@@ -171,6 +172,10 @@ test.describe.serial('t76 sylwetka cyborgizacji @szybkie', () => {
     ).toBe(false);
     expect(
       offered.some((name) => name.startsWith('Pazury')),
+      offered.join(', '),
+    ).toBe(true);
+    expect(
+      offered.some((name) => name.startsWith('Techskaner')),
       offered.join(', '),
     ).toBe(false);
 

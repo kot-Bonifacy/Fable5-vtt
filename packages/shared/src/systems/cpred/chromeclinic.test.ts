@@ -242,7 +242,7 @@ describe('oferta okna „🦾 Cyborgizacje…”', () => {
     ]);
   });
 
-  it('Pazury bez ręki: wszystkie pudełka odmawiają, pozycja wyszarzona', () => {
+  it('opcja tylko do cyberręki (bez `bioLimb`) bez ręki: wszystkie pudełka odmawiają, pozycja wyszarzona', () => {
     const patient = sheet({
       gear: [{ id: 'g1', name: 'Pazury', notes: '', compendiumId: 'cw.claws', qty: 1 }],
     } as Partial<CpredCharacterData>);

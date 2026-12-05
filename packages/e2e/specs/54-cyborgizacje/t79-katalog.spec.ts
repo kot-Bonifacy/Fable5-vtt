@@ -30,6 +30,7 @@ import {
   cpredSkillLevel,
   cpredWoundSuspensionSource,
   CYBERWARE_BODY_SLOT_LABELS,
+  cyberwareBodyWindows,
   hasCyberarm,
 } from '../../../shared/src/index.ts';
 
@@ -45,8 +46,8 @@ import {
  * wiersza po `id` katalogu i nazwie to dokładnie to, co mogłoby się rozjechać).
  *
  * Znane błędy z 79a są `test.fail` — opisują, jak **powinno** być: #89 (Pancerz
- * podskórny bez OB), #91 (opcja w ręce biologicznej), #93 (System nasłuchowy bez
- * gniazd). Po naprawie (bramka MG) `test.fail` zdejmuje się razem z wierszem ⚠️.
+ * podskórny bez OB). Po naprawie (bramka MG) `test.fail` zdejmuje się razem
+ * z wierszem ⚠️ — #91 (ręka biologiczna) i #93 (System nasłuchowy) zdjęte w 79d1.
  *
  * Bez UI i bez przeglądarek: konfiguracje klikane to 79c. Poza `@szybkie`.
  */
@@ -78,14 +79,32 @@ const BATCH_EFFECTS: Record<string, Record<string, Check>> = {
       const ids = active(cardOf(card));
       expect(ids).toEqual(expect.arrayContaining(['chemskin', 'techhair', 'light-tattoo']));
     },
-    'PRZ-04 stan dzisiejszy: Pazury bez cyberręki — MISSING_FOUNDATION': async ({
+    // Etap 79d1 (B3, #91 naprawiony): opcja „jedyna w ręce biologicznej”.
+    'PRZ-04 Pazury wchodzą w rękę biologiczną — jedna opcja na rękę': async ({
+      gm,
       socket,
       card,
     }) => {
-      expect((await shelfItem(socket, card, 'pazury')).blocked).toBe('MISSING_FOUNDATION');
-    },
-    '#91 PRZ-04: Pazury wchodzą w rękę biologiczną': async ({ socket, card }) => {
-      expect((await shelfItem(socket, card, 'pazury')).blocked).toBeUndefined();
+      const offered = await shelfItem(socket, card, 'pazury');
+      expect(offered.blocked).toBeUndefined();
+      expect(offered.slots).toEqual([
+        { slot: 'armRight', refusal: null, bio: true },
+        { slot: 'armLeft', refusal: null, bio: true },
+      ]);
+      const { row } = await buyAndInstall(
+        gm,
+        socket,
+        card,
+        { nr: 'REK-08', slug: 'pazury', slot: 'armLeft' },
+        true,
+      );
+      expect(row).toMatchObject({ bodySlot: 'armLeft', bioLimb: true });
+      const left = cyberwareBodyWindows(cardOf(card).cyberware as never).windows.find(
+        (window) => window.id === 'armLeft',
+      );
+      expect(left).toMatchObject({ label: 'Lewa ręka (biologiczna)', capacity: 1, used: 1 });
+      const again = await shelfItem(socket, card, 'pazury');
+      expect(again.slots?.find((slot) => slot.slot === 'armLeft')?.refusal).toBe('BIO_LIMB_FULL');
     },
   },
   'Chrom WEW-A': {
@@ -169,23 +188,22 @@ const BATCH_EFFECTS: Record<string, Record<string, Check>> = {
     },
   },
   'Chrom OPT-D': {
-    'BOR-05 stan dzisiejszy: trzecia opcja wchodzi, czwartej odmowa NO_SLOTS_HERE': async ({
+    // Etap 79d1 (B5, #93 naprawiony): System nasłuchowy daje +5 gniazd.
+    'BOR-05 System nasłuchowy: cyberaudio 3 + 5, czwarta opcja wchodzi': async ({
       gm,
       socket,
       card,
     }) => {
-      await buyAndInstall(
-        gm,
-        socket,
-        card,
-        { nr: 'AUD-04', slug: 'koder-dekoder', slot: 'cyberaudio' },
-        true,
+      for (const [nr, slug] of [
+        ['AUD-04', 'koder-dekoder'],
+        ['AUD-02', 'agent-wewnetrzny'],
+      ] as const) {
+        await buyAndInstall(gm, socket, card, { nr, slug, slot: 'cyberaudio' }, true);
+      }
+      const audioBox = cyberwareBodyWindows(cardOf(card).cyberware as never).windows.find(
+        (window) => window.id === 'cyberaudio',
       );
-      const agent = await shelfItem(socket, card, 'agent-wewnetrzny');
-      expect(agent.slots?.[0]?.refusal).toBe('NO_SLOTS_HERE');
-    },
-    '#93 BOR-05: System nasłuchowy mieści czwartą opcję cyberaudio': async ({ socket, card }) => {
-      expect((await shelfItem(socket, card, 'agent-wewnetrzny')).blocked).toBeUndefined();
+      expect(audioBox).toMatchObject({ capacity: 8, used: 4, free: 4, overflow: 0 });
     },
   },
   'Chrom REK-A': {

@@ -117,6 +117,10 @@ function slotFieldsOf(entry: CyberwareEntry): CyberwareInstallation {
     ...(entry.chipSockets !== undefined ? { chipSockets: entry.chipSockets } : {}),
     ...(entry.slotFamily ? { slotFamily: entry.slotFamily } : {}),
     ...(entry.paired ? { paired: true } : {}),
+    ...(entry.bioLimb ? { bioLimb: true } : {}),
+    ...(entry.extraSlots !== undefined && entry.extraSlotsFamily
+      ? { extraSlots: entry.extraSlots, extraSlotsFamily: entry.extraSlotsFamily }
+      : {}),
   };
 }
 
@@ -199,6 +203,9 @@ const REFUSAL_VERDICTS: Record<CyberwareInstallRefusal, CpredChromeFitVerdict> =
   POOL_FULL: 'poolFull',
   PLACE_TAKEN: 'placeTaken',
   NO_CHIP_SOCKET: 'noChipSocket',
+  BIO_LIMB_FULL: 'noSlots',
+  // Werdykt przed zakupem nie patrzy na rany (mijają) — gałąź dla kompletu typu.
+  CRITICAL_INJURY: 'placeTaken',
 };
 
 /** Pudełka, w których podstawa tej rodziny pasuje do opcji (ręka do Pazurów). */
