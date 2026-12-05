@@ -17,6 +17,7 @@ import {
   ROLE_GM,
   cpredAssortmentCyberware,
   cpredChromeBill,
+  cpredChromeBuiltInChoice,
   cpredChromeOffer,
   cpredShelfPrice,
   cpredSurgeonOffers,
@@ -40,6 +41,7 @@ import { refuseInCombat } from './combat-lock.js';
 import { requireCampaignId } from './combat.js';
 import {
   medtechRollFor,
+  builtInLookupOf,
   performInstall,
   requireChipSkill,
   performRemoval,
@@ -190,7 +192,11 @@ async function offerFor(
     shelf,
     deps.ctx.cpred,
     catalog.entryOf,
-    { selfInstall: visit.patient.id === visit.surgeon.id },
+    {
+      selfInstall: visit.patient.id === visit.surgeon.id,
+      // Etap 79e2: broń z listy pacjenta, którą Medyk może wbudować w rękę.
+      resolveWeaponRow: builtInLookupOf(deps, catalog.entryOf).resolveWeaponRow,
+    },
   );
   return { offer, catalog };
 }
@@ -275,8 +281,17 @@ export const chromeOperateEvent = defineEvent<ChromeOperatePayload, ChromeOperat
       const { offer, catalog } = await offerFor(deps, campaignId, visit);
       const bill = billFor(visit, offer, itemId, bodySlot, expectPrice);
       const skillId = chipSkillFor(deps, user, visit, bill, catalog, payload?.skillId);
+      const builtInRowId = builtInFor(bill, payload?.builtInRowId);
       if (needsApproval(visit, user)) {
-        const messageId = await postRequest(deps, campaignId, user, visit, bill, skillId);
+        const messageId = await postRequest(
+          deps,
+          campaignId,
+          user,
+          visit,
+          bill,
+          skillId,
+          builtInRowId,
+        );
         return { pending: true, messageId };
       }
       const { messageId } = await performService(
@@ -287,6 +302,7 @@ export const chromeOperateEvent = defineEvent<ChromeOperatePayload, ChromeOperat
         bill,
         catalog,
         skillId,
+        builtInRowId,
       );
       return { pending: false, messageId };
     });
@@ -301,6 +317,7 @@ async function postRequest(
   visit: ChromeVisit,
   bill: CpredChromeBill,
   skillId: string | undefined,
+  builtInRowId: string | undefined,
 ): Promise<number> {
   const { item } = bill;
   const entry: SurgeryRequestEntry = {
@@ -319,6 +336,7 @@ async function postRequest(
     place: item.place ?? '',
     ...(bill.bodySlot ? { bodySlot: bill.bodySlot } : {}),
     ...(skillId ? { skillId } : {}),
+    ...(builtInRowId ? { builtInRowId } : {}),
   };
   const message = await insertChatMessage(deps.ctx.prisma, {
     campaignId,
@@ -370,7 +388,18 @@ export async function operateRequest(
       catalog,
       entry.skillId,
     );
-    const { failed } = await performService(deps, campaignId, user, visit, bill, catalog, skillId);
+    // Broń albo dek wybrał zamawiający — oferta czytana od nowa musi je mieć.
+    const builtInRowId = builtInFor(bill, entry.builtInRowId);
+    const { failed } = await performService(
+      deps,
+      campaignId,
+      user,
+      visit,
+      bill,
+      catalog,
+      skillId,
+      builtInRowId,
+    );
     return failed ? 'failed' : 'operated';
   });
 }
@@ -394,6 +423,16 @@ function chipSkillFor(
   return requireChipSkill(deps, user, visit.patientData, entry, raw, item.service === 'backpack');
 }
 
+/**
+ * Broń albo dek do wbudowania (etap 79e2, decyzja MG z 05.12: obowiązkowe) —
+ * jedna z opcji pozycji oferty, przed pieniędzmi.
+ */
+function builtInFor(bill: CpredChromeBill, raw: unknown): string | undefined {
+  const choice = cpredChromeBuiltInChoice(bill.item.builtIn, raw);
+  if (!choice.ok) throw new RealtimeError(choice.error);
+  return choice.source;
+}
+
 /** Wpis Kompendium pozycji montażu — katalog kampanii, z własnymi wpisami MG. */
 function cyberwareEntryOf(catalog: ShopCatalog, entryId: string | undefined): CyberwareEntry {
   const entry = entryId ? catalog.entryOf(entryId) : undefined;
@@ -411,6 +450,8 @@ async function performService(
   catalog: ShopCatalog,
   /** Etap 79d2 (B8): Umiejętność Czipu Umiejętności z okna, przed zapłatą. */
   skillId?: string,
+  /** Etap 79e2: broń albo dek do wbudowania, wybrane w oknie. */
+  builtInRowId?: string,
 ): Promise<{ messageId: number; failed: boolean }> {
   const { item } = bill;
   const name = surgeonName(visit);
@@ -438,6 +479,9 @@ async function performService(
         fromGear: item.service === 'backpack',
         ...(bill.bodySlot ? { bodySlot: bill.bodySlot } : {}),
         ...(skillId ? { skillId } : {}),
+        ...(builtInRowId
+          ? { builtIn: { source: builtInRowId, lookup: builtInLookupOf(deps, catalog.entryOf) } }
+          : {}),
       });
     }
     case 'remove': {

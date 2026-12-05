@@ -695,6 +695,48 @@
       "requires": "gniazda na czip"
     },
     {
+      "id": "cyberware.wysuwana-bron-biala",
+      "category": "cyberware",
+      "name": "Wysuwana broń biała",
+      "description": "Mechanizm w cyberręce, który chowa i wysuwa ostrze przyniesione przez właściciela. Wymyślone do testów.",
+      "cost": 500,
+      "costCategory": "expensive",
+      "humanityLoss": "2k6",
+      "humanityLossFixed": 7,
+      "type": "cyberlimb",
+      "install": "clinic",
+      "slotCost": 2,
+      "limb": "arm"
+    },
+    {
+      "id": "cyberware.wysuwana-tarcza",
+      "category": "cyberware",
+      "name": "Wysuwana tarcza",
+      "description": "Składana osłona w cyberręce, rozkładana jednym ruchem. Wymyślone do testów.",
+      "cost": 500,
+      "costCategory": "expensive",
+      "humanityLoss": "2k6",
+      "humanityLossFixed": 7,
+      "type": "cyberlimb",
+      "install": "clinic",
+      "slotCost": 3,
+      "limb": "arm"
+    },
+    {
+      "id": "cyberware.cyberdek",
+      "category": "cyberware",
+      "name": "Cyberdek",
+      "description": "Gniazdo w cyberręce na dek przyniesiony przez właściciela. Wymyślone do testów.",
+      "cost": 500,
+      "costCategory": "expensive",
+      "humanityLoss": "1k6",
+      "humanityLossFixed": 3,
+      "type": "cyberlimb",
+      "install": "clinic",
+      "slotCost": 3,
+      "limb": "arm"
+    },
+    {
       "id": "cyberware.czip-umiejetnosci",
       "category": "cyberware",
       "name": "Czip Umiejętności",

@@ -325,6 +325,7 @@ import type {
   WeaponClearJamPayload,
   VisionModePayload,
   WeaponDrawPayload,
+  ArmorShieldSwapPayload,
   ArmorWearPayload,
   WeaponReloadPayload,
   VehicleCreatePayload,
@@ -397,6 +398,8 @@ import {
   cyberwareInstallRefusalMessage,
   isCyberwareInstallRefusal,
   CPRED_CHROME_BLOCK_MESSAGES,
+  CPRED_CHROME_BUILT_IN_MESSAGES,
+  CPRED_CHROME_SHIELD_SWAP_MESSAGES,
   MAX_DICE_PER_TERM,
   MAX_DIE_SIDES,
   MAX_ROLL_TERMS,
@@ -2464,6 +2467,8 @@ function attackAckErrorText(code: string): string {
       return CPRED_ATTACHMENT_PROBLEM_MESSAGES.ATTACHMENT_GROUP_TAKEN;
     case 'ATTACHMENT_BUILT_IN':
       return CPRED_ATTACHMENT_PROBLEM_MESSAGES.ATTACHMENT_BUILT_IN;
+    case 'ATTACHMENT_FIXED':
+      return CPRED_ATTACHMENT_PROBLEM_MESSAGES.ATTACHMENT_FIXED;
     // Etap 48c: dodatek jest towarem — montuje się go z Wyposażenia.
     case 'ATTACHMENT_NOT_IN_GEAR':
       return 'Tego dodatku nie masz w Wyposażeniu — kup go, weź od kogoś albo poproś MG.';
@@ -4520,6 +4525,26 @@ export async function wearArmor(
   noteAck('character', ack, armorWearErrorText);
 }
 
+/**
+ * Wymiana tarczy z ręki na Tarczę kuloodporną z Wyposażenia (etap 79e2) —
+ * poza walką, bez kosztu.
+ */
+export async function swapChromeShield(
+  characterId: string,
+  armorRowId: string,
+  shieldRowId: string,
+): Promise<void> {
+  const payload: ArmorShieldSwapPayload = { characterId, armorRowId, shieldRowId };
+  const ack = await emitSceneAck<CharacterView>('armor:shield-swap', payload);
+  noteAck('character', ack, (code) =>
+    code in CPRED_CHROME_SHIELD_SWAP_MESSAGES
+      ? CPRED_CHROME_SHIELD_SWAP_MESSAGES[code as keyof typeof CPRED_CHROME_SHIELD_SWAP_MESSAGES]
+      : code === 'COMBAT_LOCKED'
+        ? COMBAT_LOCKED_TEXT
+        : `Serwer odmówił (${code}).`,
+  );
+}
+
 function armorWearErrorText(code: string): string {
   if (code in CPRED_ARMOR_WEAR_MESSAGES) {
     return CPRED_ARMOR_WEAR_MESSAGES[code as keyof typeof CPRED_ARMOR_WEAR_MESSAGES];
@@ -5245,6 +5270,20 @@ function cyberwareErrorText(code: string | undefined, bodySlot?: CyberwareBodySl
     // Etap 79d2 (B8, #95): Czip Umiejętności bez Umiejętności nie wchodzi.
     case 'CHIP_SKILL_REQUIRED':
       return 'Wybierz Umiejętność, którą niesie ten czip — wybór jest przed zapłatą.';
+    // Etap 79e2: broń albo dek, które Medyk wbudowuje w rękę.
+    case 'BUILT_IN_REQUIRED':
+    case 'BUILT_IN_MISMATCH':
+      return CPRED_CHROME_BUILT_IN_MESSAGES[code];
+    case 'NO_MELEE_TO_BUILD_IN':
+    case 'NO_RANGED_TO_BUILD_IN':
+    case 'NO_DECK_TO_BUILD_IN':
+      return CPRED_CHROME_BLOCK_MESSAGES[code];
+    case 'CARRIER_WEAPON_NOT_FOUND':
+      return 'Tej broni nie ma już na liście — otwórz okno jeszcze raz.';
+    case 'CARRIER_WEAPON_DOES_NOT_FIT':
+      return 'Ta broń nie wejdzie w rękę — tylko jednoręczna, biała albo dystansowa, zależnie od wszczepu.';
+    case 'DECK_BUILT_IN':
+      return 'Dek jest wbudowany w cyberrękę — wychodzi tylko z wszczepem Cyberdek, u Medyka.';
     case 'CHARACTER_NOT_FOUND':
       return 'Nie możesz zmieniać tej karty.';
     // Etap 77: gracz wszczepia, wyjmuje i leczy chrom tylko u Medyka.
@@ -5350,6 +5389,9 @@ export function deckErrorText(code: string): string {
       return 'Gniazd nie może być mniej niż zajętych ani więcej niż 16.';
     case 'NET_RUN_ACTIVE':
       return 'W trakcie runu nie przepina się deku — najpierw wyjdź z Sieci.';
+    // Etap 79e2 (REK-03).
+    case 'DECK_BUILT_IN':
+      return 'Dek jest wbudowany w cyberrękę — nie odepniesz go ani nie podepniesz innego; wychodzi tylko z wszczepem Cyberdek, u Medyka.';
     case 'FORBIDDEN':
       return 'Liczbę gniazd zmienia MG.';
     default:
@@ -6053,6 +6095,9 @@ export function chromeErrorText(code: string, bodySlot?: CyberwareBodySlot): str
     case 'HUMANITY_FULL':
     case 'NO_MEDTECH_SKILL':
     case 'SELF_INSTALL':
+    case 'NO_MELEE_TO_BUILD_IN':
+    case 'NO_RANGED_TO_BUILD_IN':
+    case 'NO_DECK_TO_BUILD_IN':
       return CPRED_CHROME_BLOCK_MESSAGES[code];
     case 'CHARACTER_NOT_FOUND':
     case 'TOKEN_NOT_FOUND':

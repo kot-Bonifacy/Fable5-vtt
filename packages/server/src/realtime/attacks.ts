@@ -2924,6 +2924,8 @@ export const weaponAttachmentEvent = defineEvent<WeaponAttachmentPayload, Weapon
     if (!entry || !isWeaponEntry(entry)) throw new RealtimeError('UNKNOWN_WEAPON');
     // Etap 71d1: „Dodatkowe gniazdo” Technika to czwarte gniazdo tej broni.
     const resolved = cpredRowWeapon(resolveWeapon(entry, { weaponTypeById }), row);
+    // Etap 79e2: broń wbudowana w cyberrękę niesie dodatki na stałe (s. 364).
+    if (resolved.attachmentsFixed) throw new RealtimeError('ATTACHMENT_FIXED');
     const catalogue = attachmentProfilesOf(compendium.entries);
     const fitted = fittedAttachmentsFor(row.attachmentIds, catalogue, resolved);
 

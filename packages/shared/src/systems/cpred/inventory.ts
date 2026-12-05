@@ -24,6 +24,7 @@ import { cpredSameAmmo } from './ammostock.js';
 import { cpredIsBareHandsRow, cpredWithoutBareHands } from './barehands.js';
 import { cpredIsChromeWeaponRow, cpredWithoutChromeWeapons } from './cyberweapons.js';
 import { cpredIsCasingRow } from './casing.js';
+import { cpredIsChromeArmorRow } from './chromeshield.js';
 import {
   ITEM_QTY_MAX,
   ITEM_ROWS_MAX,
@@ -197,8 +198,9 @@ export function cpredInventoryView(
       mark(cpredItemView('weapons', row), inHands.has(row.id) ? 'hands' : null),
     ),
     // Obudowa maszyny (26.11) też nie jest przedmiotem — siedzi w figurze.
+    // Tarcza z ręki (79e2) tak samo — siedzi w cyberręce.
     ...data.armor
-      .filter((row) => !cpredIsCasingRow(row))
+      .filter((row) => !cpredIsCasingRow(row) && !cpredIsChromeArmorRow(row))
       .map((row) => mark(cpredItemView('armor', row), row.equipped === false ? null : 'worn')),
     ...data.gear.map((row) =>
       mark(
@@ -318,7 +320,7 @@ export function cpredTakeRows(
     const index =
       (ref.list === 'weapons' &&
         (cpredIsBareHandsRow(ref.rowId) || cpredIsChromeWeaponRow(ref.rowId))) ||
-      (ref.list === 'armor' && cpredIsCasingRow(ref.rowId))
+      (ref.list === 'armor' && (cpredIsCasingRow(ref.rowId) || cpredIsChromeArmorRow(ref.rowId)))
         ? -1
         : rows.findIndex((row) => row.id === ref.rowId);
     if (index === -1) return { ok: false, error: 'ITEM_NOT_FOUND' };

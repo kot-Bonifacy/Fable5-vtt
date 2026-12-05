@@ -1,5 +1,28 @@
 # Dziennik sesji — archiwum
 
+### Sesja 05.12 (jedenasta) — etap 79d2: „Przejmij” przy cyberpsychozie, czip, okno Medyka
+
+**Zrobione (`shared`, serwer z migracją `20261205100000_character_held_owner`, klient, E2E).**
+Pytania na starcie: zakres B6 — MG zaproponował **kopię postaci na konto MG**; zrobione jako
+**przepisanie właściciela na MG z pamięcią gracza** (bez kopii, która by się rozjechała);
+„Przejmij” **tylko przy ostrej cyberpsychozie**. Decyzje w pliku etapu („Decyzje MG z 05.12”).
+
+- **B6** `Character.heldOwnerId`, `character:gm-hold` (MG): gracz ogląda kartę (`sheet-lock`,
+  pasek), patrzy oczami figury, serwer odmawia mu reszty sam; rodzaj `psychosis` w panelu decyzji
+  („Przejmij”, a nad zerem przypomnienie „Oddaj”), przycisk w wierszu „Postacie”, notki u gracza;
+  karta UC przejętej postaci zostaje jawna (`postCard`), eksport — jako postać gracza.
+- **B8 (#95)** `ChipSkillPicker` w oknie Medyka i przy „Włóż z Wyposażenia”, `requireChipSkill`
+  (`CHIP_SKILL_REQUIRED` dla gracza), wyjęty czip „Czip Umiejętności (Broń krótka)”.
+- **U1–U3** „W Kompendium →” (`compendiumStore.reveal`), półka rodzinami z nagłówkami, dopisek
+  rodziny przy powtórzonej nazwie. Poprawiony stary błąd lintu w `socket.ts` (`no-fallthrough`).
+- **E2E:** nowe `t79-k07-czipy` (4), K16 przestawiony pod B6 (7; terapię po przejęciu zleca MG),
+  pętla katalogu wkłada Czip Umiejętności z Umiejętnością. Pełne `54-cyborgizacje` **221 zielonych
+  w 9,4 min**. Oglądane w **Firefoksie** (gracz: okno Medyka z wyborem Umiejętności, półka
+  z nagłówkami, karta z paskiem przejęcia) i **Chromium** (MG: panel decyzji) — zrzuty z E2E.
+- Testy: `shared` **3568**, serwer **2010** (`cyberware.test.ts` › „etap 79d2”, macierz izolacji
+  z `character:gm-hold`), klient **561**. Próbka `data/public` ma wymyślony „Czip Umiejętności”.
+- **Następne: 79e** — cyberbroń (G3, G3a, G3b, G4, REK-03) + K12.
+
 ### Sesja 04–05.12 (dziesiąta) — etap 79d1: błędy chromu w zasadach (B3, B4, B5, B7, G8, G17)
 
 **Zrobione (`shared`, serwer, drobny klient, parser, E2E; bez migracji).** Pytania na starcie:

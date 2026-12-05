@@ -5,6 +5,7 @@ import {
   CHROME_BATCHES,
   CHIP_SKILL,
   bringToDoctor,
+  BUILT_IN_GIFTS,
   buyAndInstall,
   cardOf,
   chromeEntry,
@@ -28,6 +29,7 @@ import {
   cpredChromeStats,
   cpredChromeWeaponRowId,
   cpredChromeWeaponSpecOf,
+  cpredChromeCarrierSpecOf,
   cpredHealRate,
   cpredSkillLevel,
   cpredWoundSuspensionSource,
@@ -266,7 +268,7 @@ test.describe.serial('t79 katalog chromu', () => {
       const entry = chromeEntry(step.slug);
       const where = step.slot ? ` → ${CYBERWARE_BODY_SLOT_LABELS[step.slot]}` : '';
       test(`${step.nr} ${entry.name}${where} [${batch.card} #${i + 1}]`, async () => {
-        const { row, route } = await buyAndInstall(
+        const { row, route, builtIn } = await buyAndInstall(
           gm,
           sockets.get(batch.card)!,
           batch.card,
@@ -284,7 +286,23 @@ test.describe.serial('t79 katalog chromu', () => {
         const weapon = (cardOf(batch.card).weapons as { id: string; compendiumId?: string }[]).find(
           (candidate) => candidate.id === cpredChromeWeaponRowId(row.id),
         );
-        expect(weapon?.compendiumId ?? null, 'wiersz cyberbroni').toBe(spec?.weaponId ?? null);
+        // Etap 79e2: broń wniesiona to wiersz z liczbami broni, którą dał MG.
+        const carrier = cpredChromeCarrierSpecOf(row);
+        expect(weapon?.compendiumId ?? null, 'wiersz cyberbroni').toBe(
+          carrier ? BUILT_IN_GIFTS[carrier.carries].compendiumId : (spec?.weaponId ?? null),
+        );
+        if (carrier) expect(builtIn, 'broń wybrana w oknie').toBeDefined();
+        // Etap 79e2: Cyberdek wbudowuje dek (gniazdo więcej), tarcza z ręki to wiersz pancerza.
+        const sheet = cardOf(batch.card) as unknown as {
+          cyberdeck: { builtIn?: string; slots: number } | null;
+          armor: { id: string; location: string }[];
+        };
+        if (row.compendiumId === 'cyberware.cyberdek') {
+          expect(sheet.cyberdeck, 'dek w ręce').toMatchObject({ builtIn: row.id, slots: 8 });
+        }
+        if (row.compendiumId === 'cyberware.wysuwana-tarcza') {
+          expect(sheet.armor.find((a) => a.id === `chrome:${row.id}`)?.location).toBe('shield');
+        }
       });
     });
 

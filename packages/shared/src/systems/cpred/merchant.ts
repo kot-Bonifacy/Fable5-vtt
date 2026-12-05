@@ -46,6 +46,7 @@ import { cpredAmmoPiecePrice } from './ammostock.js';
 import { cpredIsBareHandsRow } from './barehands.js';
 import { cpredIsChromeWeaponRow } from './cyberweapons.js';
 import { cpredIsCasingRow } from './casing.js';
+import { cpredIsChromeArmorRow } from './chromeshield.js';
 import {
   CPRED_DEBTS_MAX,
   cpredCutPrice,
@@ -166,6 +167,8 @@ export function cpredMerchantShelf(
       if (list === 'weapons' && cpredIsChromeWeaponRow(row)) continue;
       // Obudowa maszyny (26.11) też nie — handlarz-dron nie sprzeda swojego pancerza.
       if (list === 'armor' && cpredIsCasingRow(row)) continue;
+      // Tarcza z ręki handlarza (79e2) — sprzedaje się wszczep, nie tarczę.
+      if (list === 'armor' && cpredIsChromeArmorRow(row)) continue;
       const overlay = overlays[merchantRowKey(list, row.id)];
       const price = cpredShelfPrice(cpredRowCatalogPrice(list, row, ctx), overlay, priceMul);
       const hidden = overlay?.hidden === true;

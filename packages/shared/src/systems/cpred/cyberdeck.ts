@@ -46,7 +46,9 @@ export type CpredDeckError =
   | 'NO_DECK'
   | 'NO_FREE_SLOTS'
   | 'TOO_MANY_ROWS'
-  | 'BAD_SLOTS';
+  | 'BAD_SLOTS'
+  /** Etap 79e2: dek wbudowany w cyberrękę — nie odpina się i nic go nie zastąpi. */
+  | 'DECK_BUILT_IN';
 
 export type CpredDeckResult =
   { ok: true; data: CpredCharacterData } | { ok: false; error: CpredDeckError };
@@ -111,6 +113,8 @@ function installedAsGear(row: CpredNetInstallRow): CpredGearRow {
 export function cpredUnplugDeck(data: CpredCharacterData, makeId: () => string): CpredDeckResult {
   const deck = data.cyberdeck;
   if (!deck) return { ok: false, error: 'NO_DECK' };
+  // Etap 79e2: dek w cyberręce wychodzi tylko z wszczepem — i wtedy się psuje.
+  if (deck.builtIn) return { ok: false, error: 'DECK_BUILT_IN' };
   const deckRow: CpredGearRow = {
     id: makeId(),
     name: deck.name,
@@ -138,6 +142,7 @@ export function cpredPlugDeck(
   lookup: CpredDeckLookup,
   makeId: () => string,
 ): CpredDeckResult {
+  if (data.cyberdeck?.builtIn) return { ok: false, error: 'DECK_BUILT_IN' };
   const row = data.gear.find((candidate) => candidate.id === rowId);
   if (!row) return { ok: false, error: 'ITEM_NOT_FOUND' };
   const slots = cpredDeckSlotsOf(entryOfRow(row, lookup));
@@ -267,4 +272,108 @@ export function cpredFitDeckFromGear(
     }
   }
   return next;
+}
+
+/* ------------------------------------------------------------------ *
+ * Cyberdek w cyberręce (etap 79e2, REK-03)
+ * ------------------------------------------------------------------ */
+
+/**
+ * Źródło deku „ten, który jest podpięty” — zamiast id wiersza Wyposażenia.
+ * Podręcznik każe dek „dostarczyć przed montażem” i nie zabrania deku
+ * z Programami (decyzja MG z 05.12: „wg podręcznika”), więc wchodzi on w rękę
+ * razem z zawartością gniazd.
+ */
+export const CPRED_PLUGGED_DECK_SOURCE = 'plugged';
+
+/** Gniazdo, które wszczep Cyberdek dokłada dekowi (s. 364). */
+export const CPRED_BUILT_IN_DECK_EXTRA_SLOTS = 1;
+
+const CYBERDECK_PIECE_IDS: readonly string[] = ['cyberware.cyberdek'];
+
+/** Czy ten wszczep to Cyberdek (dek wbudowany w cyberrękę). */
+export function cpredIsCyberdeckPiece(piece: { compendiumId?: string; name: string }): boolean {
+  return (
+    (piece.compendiumId !== undefined && CYBERDECK_PIECE_IDS.includes(piece.compendiumId)) ||
+    piece.name.trim().toLowerCase() === 'cyberdek'
+  );
+}
+
+/** Dek do wyboru przy montażu: podpięty albo wiersz Wyposażenia. */
+export interface CpredBuildInDeckOption {
+  /** `CPRED_PLUGGED_DECK_SOURCE` albo id wiersza Wyposażenia. */
+  source: string;
+  label: string;
+}
+
+/** Deki, które da się wbudować w rękę tej postaci — lista okna Medyka. */
+export function cpredBuildInDeckOptions(
+  data: CpredCharacterData,
+  lookup: CpredDeckLookup,
+): CpredBuildInDeckOption[] {
+  // Drugi wbudowany dek nie ma gdzie się podpiąć — jeden dek naraz (s. 196).
+  if (data.cyberdeck?.builtIn) return [];
+  return [
+    ...(data.cyberdeck
+      ? [{ source: CPRED_PLUGGED_DECK_SOURCE, label: `${data.cyberdeck.name} (podpięty)` }]
+      : []),
+    ...cpredGearDeckRows(data, lookup).map((row) => ({ source: row.id, label: row.name })),
+  ];
+}
+
+/**
+ * Wbudowuje dek w rękę po udanym montażu Cyberdeku: dek z Wyposażenia
+ * podpina się (podpięty wcześniej wraca do plecaka), podpięty zostaje
+ * z Programami, a w obu razach dostaje gniazdo więcej i znak `builtIn`.
+ */
+export function cpredBuildInDeck(
+  data: CpredCharacterData,
+  cyberwareRowId: string,
+  source: string,
+  lookup: CpredDeckLookup,
+  makeId: () => string,
+): CpredDeckResult {
+  if (data.cyberdeck?.builtIn) return { ok: false, error: 'DECK_BUILT_IN' };
+  let next = data;
+  if (source !== CPRED_PLUGGED_DECK_SOURCE) {
+    const plugged = cpredPlugDeck(data, source, lookup, makeId);
+    if (!plugged.ok) return plugged;
+    next = plugged.data;
+  }
+  const deck = next.cyberdeck;
+  if (!deck) return { ok: false, error: 'NO_DECK' };
+  return {
+    ok: true,
+    data: {
+      ...next,
+      cyberdeck: {
+        ...deck,
+        slots: Math.min(deck.slots + CPRED_BUILT_IN_DECK_EXTRA_SLOTS, CYBERDECK_SLOTS_MAX),
+        builtIn: cyberwareRowId,
+      },
+    },
+  };
+}
+
+/**
+ * Wyjęcie Cyberdeku (s. 364): „próba wymontowania deku doszczętnie go psuje,
+ * ale Programy i ulepszenia sprzętowe można z łatwością pozyskać” — dek znika,
+ * zawartość gniazd ląduje w Wyposażeniu. Inny wszczep albo dek niewbudowany —
+ * karta bez zmian.
+ */
+export function cpredDestroyBuiltInDeck(
+  data: CpredCharacterData,
+  cyberwareRowId: string,
+  makeId: () => string,
+): CpredDeckResult & { destroyed?: string } {
+  const deck = data.cyberdeck;
+  if (!deck || deck.builtIn !== cyberwareRowId) return { ok: true, data };
+  const landed = landInGear(
+    { ...data, cyberdeck: null },
+    deck.installed.map(installedAsGear),
+    makeId,
+  );
+  return landed
+    ? { ok: true, data: landed, destroyed: deck.name }
+    : { ok: false, error: 'TOO_MANY_ROWS' };
 }

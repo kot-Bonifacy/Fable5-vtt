@@ -40,6 +40,7 @@ import type {
   CpredWeaponRow,
 } from './character.js';
 import { cpredIsCasingRow } from './casing.js';
+import { cpredIsChromeArmorRow } from './chromeshield.js';
 import { cyberwareFitsBodySlot } from './cyberware.js';
 import { cpredIsChromeWeaponRow } from './cyberweapons.js';
 
@@ -120,6 +121,22 @@ export function cpredPlayerItemPatchProblem(
       (!next || next.equipped !== casing.equipped || next.location !== casing.location)
     ) {
       return 'ITEM_LOCKED';
+    }
+  }
+  // Etap 79e2: tarczy z ręki gracz nie wyrzuci ani nie rozłoży łatą — siedzi
+  // w cyberręce, a „Rozłóż / Złóż” to Akcja (`armor:wear`).
+  if (patch.armor) {
+    const next = new Map(patch.armor.map((row) => [row.id, row]));
+    for (const row of current.armor) {
+      if (!cpredIsChromeArmorRow(row)) continue;
+      const kept = next.get(row.id);
+      if (
+        !kept ||
+        (kept.equipped !== false) !== (row.equipped !== false) ||
+        kept.location !== row.location
+      ) {
+        return 'ITEM_LOCKED';
+      }
     }
   }
   if (

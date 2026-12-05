@@ -1453,3 +1453,275 @@ describe('etap 79e1: cyberbroń jako stały wiersz broni', () => {
     );
   });
 });
+
+describe('etap 79e2: broń wbudowana, tarcza z ręki, Cyberdek', () => {
+  let gm: ClientSocket;
+  let vex: ClientSocket;
+  let id: string;
+
+  const install = (entryId: string, extra: Record<string, unknown> = {}) =>
+    emitAck<{ messageId: number }>(gm, 'character:cyberware', {
+      characterId: id,
+      action: 'install',
+      entryId,
+      bodySlot: 'armRight',
+      ...extra,
+    });
+
+  it('zakłada postać z cyberręką, Szponem, Zgrzytem, dekiem z Programem i Tarczą kuloodporną', async () => {
+    const gmConn = createSocket(gmCookie);
+    const vexConn = createSocket(vexCookie);
+    gm = gmConn.socket;
+    vex = vexConn.socket;
+    await Promise.all([gmConn.firstSync, vexConn.firstSync]);
+    const created = await emitAck<CharacterView>(gm, 'character:create', {
+      name: 'Składak',
+      ownerId: vexId,
+    });
+    if (!created.ok || !created.data) throw new Error('character:create failed');
+    id = created.data.id;
+    const stats = (created.data.data as CpredCharacterData).stats;
+    const weapon = (rowId: string, compendiumId: string, name: string) => ({
+      id: rowId,
+      name,
+      notes: '',
+      compendiumId,
+      damage: '3k6',
+      ammoCurrent: 0,
+      ammoMax: 0,
+      ammoType: '',
+      rof: '2',
+    });
+    const ack = await emitAck(gm, 'character:update', {
+      characterId: id,
+      patch: {
+        data: {
+          eddies: 50_000,
+          stats: { ...stats, emp: 8 },
+          humanityCurrent: 80,
+          cyberware: [
+            {
+              id: 'cw-arm',
+              name: 'Cyberręka przykładowa',
+              notes: '',
+              compendiumId: 'cyberware.reka-przykladowa',
+              type: 'cyberlimb',
+              install: 'hospital',
+              foundation: true,
+              slots: 4,
+              limb: 'arm',
+              bodySlot: 'armRight',
+              humanityLoss: 7,
+            },
+          ],
+          weapons: [
+            weapon('w-szpon', 'weapon.szpon', 'Szpon'),
+            weapon('w-zgrzyt', 'weapon.zgrzyt-9', 'Zgrzyt 9'),
+          ],
+          armor: [
+            {
+              id: 'a-bp',
+              name: 'Tarcza kuloodporna',
+              notes: '',
+              compendiumId: 'armor.bulletproof-shield',
+              sp: 10,
+              spCurrent: 10,
+              location: 'shield',
+              equipped: false,
+            },
+          ],
+          gear: [
+            {
+              id: 'g-dek',
+              name: 'Dek przykładowy',
+              notes: '',
+              compendiumId: 'gear.dek-przykladowy',
+              qty: 1,
+            },
+            { id: 'g-iskra', name: 'Iskra', notes: '', compendiumId: 'program.iskra', qty: 1 },
+          ],
+        },
+      },
+    });
+    expect(ack).toMatchObject({ ok: true });
+    // Ręce ustawia wyłącznie `weapon:draw` (pułapka 79e1).
+    expect(
+      await emitAck(vex, 'weapon:draw', { characterId: id, weaponRowId: 'w-szpon', mode: 'draw' }),
+    ).toMatchObject({ ok: true });
+    expect(
+      (await emitAck(vex, 'character:deck', { characterId: id, action: 'plug', rowId: 'g-dek' }))
+        .ok,
+    ).toBe(true);
+    const plugged = await sheetOf(vex, id);
+    const iskra = plugged.gear.find((row) => row.compendiumId === 'program.iskra')!;
+    expect(
+      (
+        await emitAck(vex, 'character:deck', {
+          characterId: id,
+          action: 'install',
+          rowId: iskra.id,
+        })
+      ).ok,
+    ).toBe(true);
+  });
+
+  it('G3a: Wysuwana broń biała bez broni — odmowa przed rzutem (także u MG)', async () => {
+    expect(await install('cyberware.wysuwana-bron-biala')).toEqual({
+      ok: false,
+      error: 'BUILT_IN_REQUIRED',
+    });
+    // Pistolet nie jest bronią białą.
+    expect(await install('cyberware.wysuwana-bron-biala', { builtInRowId: 'w-zgrzyt' })).toEqual({
+      ok: false,
+      error: 'BUILT_IN_MISMATCH',
+    });
+    expect((await sheetOf(gm, id)).cyberware).toHaveLength(1);
+  });
+
+  it('G3a: Szpon wchodzi w rękę — wiersz `chrome:` z liczbami Szponu, z rąk wypada', async () => {
+    const card = waitFor<ChatMessageBroadcast>(gm, 'chat:message');
+    expect((await install('cyberware.wysuwana-bron-biala', { builtInRowId: 'w-szpon' })).ok).toBe(
+      true,
+    );
+    expect((await card).message.roll?.outcome?.detail).toContain('w ręce: Szpon');
+    const sheet = await sheetOf(vex, id);
+    const piece = sheet.cyberware.find(
+      (row) => row.compendiumId === 'cyberware.wysuwana-bron-biala',
+    )!;
+    expect(sheet.weapons.find((row) => row.id === `chrome:${piece.id}`)).toMatchObject({
+      name: 'Szpon',
+      compendiumId: 'weapon.szpon',
+      chromeWeapon: 'wysuwana-bron-biala',
+    });
+    expect(sheet.weapons.some((row) => row.id === 'w-szpon')).toBe(false);
+    expect(sheet.drawnWeaponRowIds ?? []).not.toContain('w-szpon');
+  });
+
+  it('G3a: wyjęcie wszczepu oddaje Szpon na listę broni', async () => {
+    const before = await sheetOf(gm, id);
+    const piece = before.cyberware.find(
+      (row) => row.compendiumId === 'cyberware.wysuwana-bron-biala',
+    )!;
+    const card = waitFor<ChatMessageBroadcast>(gm, 'chat:message');
+    expect(
+      (
+        await emitAck(gm, 'character:cyberware', {
+          characterId: id,
+          action: 'remove',
+          rowId: piece.id,
+        })
+      ).ok,
+    ).toBe(true);
+    expect((await card).message.roll?.outcome?.detail).toContain(
+      'Broń wraca do Wyposażenia: Szpon',
+    );
+    const after = await sheetOf(gm, id);
+    expect(after.weapons.find((row) => row.id === `${piece.id}-bron`)).toMatchObject({
+      name: 'Szpon',
+      compendiumId: 'weapon.szpon',
+    });
+    expect(after.weapons.some((row) => row.id.startsWith('chrome:'))).toBe(false);
+  });
+
+  it('G4: Wysuwana tarcza przychodzi złożona, rozkłada się `armor:wear`, wymienia na kuloodporną', async () => {
+    expect((await install('cyberware.wysuwana-tarcza')).ok).toBe(true);
+    const sheet = await sheetOf(vex, id);
+    const piece = sheet.cyberware.find((row) => row.compendiumId === 'cyberware.wysuwana-tarcza')!;
+    const rowId = `chrome:${piece.id}`;
+    expect(sheet.armor.find((row) => row.id === rowId)).toMatchObject({
+      location: 'shield',
+      sp: 10,
+      spCurrent: 10,
+      equipped: false,
+    });
+    // Gracz nie wyrzuci jej łatą.
+    expect(
+      await emitAck(vex, 'character:update', {
+        characterId: id,
+        patch: { data: { armor: sheet.armor.filter((row) => row.id !== rowId) } },
+      }),
+    ).toMatchObject({ ok: false, error: 'ITEM_LOCKED' });
+    expect(
+      (await emitAck(vex, 'armor:wear', { characterId: id, armorRowId: rowId, mode: 'wear' })).ok,
+    ).toBe(true);
+    expect((await sheetOf(vex, id)).armor.find((row) => row.id === rowId)?.equipped).toBe(true);
+    // MG psuje tarczę do 0 — zniszczonej nie złożysz.
+    const worn = await sheetOf(gm, id);
+    expect(
+      (
+        await emitAck(gm, 'character:update', {
+          characterId: id,
+          patch: {
+            data: {
+              armor: worn.armor.map((row) => (row.id === rowId ? { ...row, spCurrent: 0 } : row)),
+            },
+          },
+        })
+      ).ok,
+    ).toBe(true);
+    expect((await sheetOf(vex, id)).armor.find((row) => row.id === rowId)).toMatchObject({
+      spCurrent: 0,
+      equipped: true,
+    });
+    expect(
+      await emitAck(vex, 'armor:wear', { characterId: id, armorRowId: rowId, mode: 'remove' }),
+    ).toEqual({ ok: false, error: 'SHIELD_BROKEN' });
+    // Wymiana: ręka bierze Tarczę kuloodporną, zniszczona wraca odłożona.
+    expect(
+      (
+        await emitAck(vex, 'armor:shield-swap', {
+          characterId: id,
+          armorRowId: rowId,
+          shieldRowId: 'a-bp',
+        })
+      ).ok,
+    ).toBe(true);
+    const swapped = await sheetOf(vex, id);
+    expect(swapped.armor.find((row) => row.id === rowId)).toMatchObject({
+      spCurrent: 10,
+      equipped: true,
+    });
+    expect(swapped.armor.find((row) => row.id === 'a-bp')).toMatchObject({
+      spCurrent: 0,
+      equipped: false,
+    });
+  });
+
+  it('REK-03: Cyberdek bierze podpięty dek z Programem, +1 gniazdo; odpiąć się nie da', async () => {
+    expect(await install('cyberware.cyberdek', { builtInRowId: 'g-nie-ma' })).toEqual({
+      ok: false,
+      error: 'BUILT_IN_MISMATCH',
+    });
+    expect(await install('cyberware.cyberdek', { builtInRowId: 'plugged' })).toMatchObject({
+      ok: true,
+    });
+    const sheet = await sheetOf(vex, id);
+    const piece = sheet.cyberware.find((row) => row.compendiumId === 'cyberware.cyberdek')!;
+    expect(sheet.cyberdeck).toMatchObject({ name: 'Dek przykładowy', slots: 7, builtIn: piece.id });
+    expect(sheet.cyberdeck?.installed.map((row) => row.compendiumId)).toEqual(['program.iskra']);
+    expect(await emitAck(vex, 'character:deck', { characterId: id, action: 'unplug' })).toEqual({
+      ok: false,
+      error: 'DECK_BUILT_IN',
+    });
+  });
+
+  it('REK-03: wyjęcie Cyberdeku niszczy dek, Program wraca do Wyposażenia', async () => {
+    const before = await sheetOf(gm, id);
+    const piece = before.cyberware.find((row) => row.compendiumId === 'cyberware.cyberdek')!;
+    const card = waitFor<ChatMessageBroadcast>(gm, 'chat:message');
+    expect(
+      (
+        await emitAck(gm, 'character:cyberware', {
+          characterId: id,
+          action: 'remove',
+          rowId: piece.id,
+        })
+      ).ok,
+    ).toBe(true);
+    expect((await card).message.roll?.outcome?.detail).toContain('Dek Dek przykładowy zniszczony');
+    const after = await sheetOf(gm, id);
+    expect(after.cyberdeck).toBeNull();
+    expect(after.gear.some((row) => row.compendiumId === 'program.iskra')).toBe(true);
+    expect(after.gear.some((row) => row.compendiumId === 'gear.dek-przykladowy')).toBe(false);
+  });
+});

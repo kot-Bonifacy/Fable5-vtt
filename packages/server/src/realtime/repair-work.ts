@@ -35,6 +35,7 @@ import {
   cpredFabricationWorkTask,
   cpredFailedWorkMinutes,
   cpredIsBareHandsRow,
+  cpredChromeCarrierSpec,
   cpredChromeWeaponSourceId,
   cpredRowWeapon,
   cpredItemTechSkillId,
@@ -162,7 +163,10 @@ async function itemSubject(
             )
           : null;
       // Pasmo ceny cyberbroni (PT i surowce Ulepszania) to pasmo wszczepu, nie typu broni.
-      const sourceId = cpredChromeWeaponSourceId(weapon.id);
+      // Etap 79e2: broń wbudowana w rękę ulepsza się jak ona sama — pasmo jej wpisu.
+      const sourceId = cpredChromeCarrierSpec(weapon.chromeWeapon)
+        ? null
+        : cpredChromeWeaponSourceId(weapon.id);
       const source = sourceId ? data.cyberware.find((piece) => piece.id === sourceId) : undefined;
       const band = source?.compendiumId
         ? await campaignEntry(deps, campaignId, source.compendiumId)

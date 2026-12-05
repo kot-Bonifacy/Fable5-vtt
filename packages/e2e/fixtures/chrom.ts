@@ -685,7 +685,69 @@ type OfferItem = {
   dv: number | null;
   slots?: { slot: CyberwareBodySlot; refusal: string | null }[];
   blocked?: string;
+  /** Etap 79e2: broń albo dek, które Medyk wbudowuje w rękę. */
+  builtIn?: { kind: 'melee' | 'ranged' | 'deck'; options: { id: string; label: string }[] };
 };
+
+/**
+ * Co MG daje karcie, gdy wszczep wbudowuje rzecz pacjenta (etap 79e2): duża
+ * broń biała, ciężki pistolet albo dek zwykłej jakości — wpisy katalogu.
+ */
+export const BUILT_IN_GIFTS = {
+  melee: { list: 'weapons', compendiumId: 'weapon.heavy-melee', name: 'Duża broń biała' },
+  ranged: { list: 'weapons', compendiumId: 'weapon.heavy-pistol', name: 'Ciężki pistolet' },
+  deck: {
+    list: 'gear',
+    compendiumId: 'gear.cyberdek-zwyklej-jakosci',
+    name: 'Cyberdek zwykłej jakości',
+  },
+} as const;
+
+/** MG dopisuje karcie broń albo dek do wbudowania (łata sędziego, bez ed). */
+export async function giveBuiltIn(
+  gm: Socket,
+  card: string,
+  kind: keyof typeof BUILT_IN_GIFTS,
+): Promise<string> {
+  const gift = BUILT_IN_GIFTS[kind];
+  const sheet = cardOf(card) as unknown as {
+    weapons: Record<string, unknown>[];
+    gear: Record<string, unknown>[];
+  };
+  const id = `e2e-${kind}-${Date.now().toString(36)}`;
+  const patch =
+    gift.list === 'weapons'
+      ? {
+          weapons: [
+            ...sheet.weapons.filter((row) => !String(row.id).startsWith('bare-hands.')),
+            {
+              id,
+              name: gift.name,
+              notes: '',
+              compendiumId: gift.compendiumId,
+              damage: '3k6',
+              ammoCurrent: kind === 'ranged' ? 8 : 0,
+              ammoMax: kind === 'ranged' ? 8 : 0,
+              ammoType: kind === 'ranged' ? 'C. Pistolet' : '',
+              rof: '2',
+            },
+          ],
+        }
+      : {
+          gear: [
+            ...sheet.gear,
+            { id, name: gift.name, notes: '', compendiumId: gift.compendiumId, qty: 1 },
+          ],
+        };
+  dataOf(
+    await emitAck(gm, 'character:update', {
+      characterId: characterId(card),
+      patch: { data: patch },
+    }),
+    `character:update ${card}: ${gift.name}`,
+  );
+  return id;
+}
 
 export async function chromeOffer(socket: Socket, card: string): Promise<OfferItem[]> {
   return dataOf<{ items: OfferItem[] }>(
@@ -744,8 +806,9 @@ export async function buyAndInstall(
   card: string,
   step: ChromeStep,
   preferShelf: boolean,
-): Promise<{ row: ChromeRow; route: ChromeRoute }> {
+): Promise<{ row: ChromeRow; route: ChromeRoute; builtIn?: string }> {
   const entry = chromeEntry(step.slug);
+  let builtIn: string | undefined;
   const before = cardOf(card);
   const doctorBefore = cardOf(DOCTOR).eddies;
   const loss = scriptedLoss(entry);
@@ -783,8 +846,16 @@ export async function buyAndInstall(
       itemId = `gear:${entry.id}`;
       items = await chromeOffer(socket, card);
     }
-    const item = items.find((candidate) => candidate.id === itemId);
+    let item = items.find((candidate) => candidate.id === itemId);
     expect(item, `${entry.name}: pozycja ${itemId} w oknie Wróbel`).toBeDefined();
+    // Etap 79e2: wszczep, który wbudowuje broń albo dek — bez nich pozycja stoi.
+    if (item?.builtIn && item.builtIn.options.length === 0) {
+      expect(item.blocked, `${entry.name}: bez rzeczy do wbudowania`).toMatch(/_TO_BUILD_IN$/);
+      await giveBuiltIn(gm, card, item.builtIn.kind);
+      items = await chromeOffer(socket, card);
+      item = items.find((candidate) => candidate.id === itemId);
+    }
+    builtIn = item?.builtIn?.options[0]?.id;
     expect(item!.blocked, `${entry.name}: pozycja nie jest wyszarzona`).toBeUndefined();
     const install = entry.install ?? 'none';
     expect(item!.price, `${entry.name}: cena w oknie`).toBe(
@@ -804,6 +875,7 @@ export async function buyAndInstall(
         characterId: characterId(card),
         itemId,
         ...(step.slot ? { bodySlot: step.slot } : {}),
+        ...(builtIn ? { builtInRowId: builtIn } : {}),
         expectPrice: item!.price,
       }),
       `chrome:operate ${entry.name}`,
@@ -834,7 +906,7 @@ export async function buyAndInstall(
   expect(after.humanityCurrent, `${entry.name}: Człowieczeństwo`).toBe(
     Math.min(before.humanityCurrent - loss, ceiling),
   );
-  return { row, route };
+  return { row, route, ...(builtIn ? { builtIn } : {}) };
 }
 
 /** Wiersze cyborgizacji karty po wpisie. */

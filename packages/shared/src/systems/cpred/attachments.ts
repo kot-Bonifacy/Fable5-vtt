@@ -236,12 +236,16 @@ export function attachmentSlotsFree(
  * dystansowych" means every row here is about a gun.
  */
 export function attachmentFitsWeapon(
-  attachment: Pick<CpredAttachmentProfile, 'fit'>,
+  attachment: Pick<CpredAttachmentProfile, 'fit' | 'id'>,
   resolved:
-    Pick<ResolvedWeapon, 'attachmentSlots' | 'melee' | 'skillId' | 'magazine'> | null | undefined,
+    | Pick<ResolvedWeapon, 'attachmentSlots' | 'melee' | 'skillId' | 'magazine' | 'attachmentsOnly'>
+    | null
+    | undefined,
 ): boolean {
   if (!resolved || resolved.melee) return false;
   if ((resolved.attachmentSlots ?? 0) <= 0) return false;
+  // Etap 79e2: Wysuwany granatnik przyjmuje wyłącznie Złącze smartguna.
+  if (resolved.attachmentsOnly && !resolved.attachmentsOnly.includes(attachment.id)) return false;
   const fit = attachment.fit ?? {};
   const skillId = resolved.skillId ?? null;
   if (fit.skillIds && fit.skillIds.length > 0) {
@@ -259,7 +263,9 @@ export type CpredAttachmentProblem =
   | 'ATTACHMENT_NO_SLOTS'
   | 'ATTACHMENT_ALREADY_FITTED'
   | 'ATTACHMENT_GROUP_TAKEN'
-  | 'ATTACHMENT_BUILT_IN';
+  | 'ATTACHMENT_BUILT_IN'
+  /** Etap 79e2: broń wbudowana w cyberrękę ma dodatki na stałe. */
+  | 'ATTACHMENT_FIXED';
 
 export const CPRED_ATTACHMENT_PROBLEM_MESSAGES: Record<CpredAttachmentProblem, string> = {
   UNKNOWN_ATTACHMENT: 'Nie ma takiego dodatku w kompendium.',
@@ -268,6 +274,8 @@ export const CPRED_ATTACHMENT_PROBLEM_MESSAGES: Record<CpredAttachmentProblem, s
   ATTACHMENT_ALREADY_FITTED: 'Ten dodatek jest już zamontowany — efekty się nie kumulują.',
   ATTACHMENT_GROUP_TAKEN: 'Do broni można doczepić tylko jeden magazynek naraz.',
   ATTACHMENT_BUILT_IN: 'Ten dodatek jest wbudowany w broń — nie da się go zdjąć.',
+  ATTACHMENT_FIXED:
+    'Broń wbudowana w cyberrękę ma dodatki na stałe — zmieni je tylko wyjęcie wszczepu u Medyka.',
 };
 
 /**
@@ -281,7 +289,9 @@ export const CPRED_ATTACHMENT_PROBLEM_MESSAGES: Record<CpredAttachmentProblem, s
 export function attachmentMountProblem(
   attachment: CpredAttachmentProfile,
   resolved:
-    Pick<ResolvedWeapon, 'attachmentSlots' | 'melee' | 'skillId' | 'magazine'> | null | undefined,
+    | Pick<ResolvedWeapon, 'attachmentSlots' | 'melee' | 'skillId' | 'magazine' | 'attachmentsOnly'>
+    | null
+    | undefined,
   fitted: readonly CpredAttachmentProfile[],
 ): CpredAttachmentProblem | null {
   if (!attachmentFitsWeapon(attachment, resolved)) return 'ATTACHMENT_DOES_NOT_FIT';
@@ -300,7 +310,9 @@ export function attachmentMountProblem(
 export function attachmentOptionsFor<T extends CpredAttachmentProfile>(
   catalogue: readonly T[],
   resolved:
-    Pick<ResolvedWeapon, 'attachmentSlots' | 'melee' | 'skillId' | 'magazine'> | null | undefined,
+    | Pick<ResolvedWeapon, 'attachmentSlots' | 'melee' | 'skillId' | 'magazine' | 'attachmentsOnly'>
+    | null
+    | undefined,
   fitted: readonly CpredAttachmentProfile[],
 ): T[] {
   return catalogue.filter((entry) => attachmentMountProblem(entry, resolved, fitted) === null);

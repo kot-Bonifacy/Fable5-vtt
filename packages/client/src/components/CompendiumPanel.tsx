@@ -9,6 +9,9 @@ import type {
   WeaponTypeDefinition,
 } from '@vtt/shared';
 import {
+  CPRED_CHROME_BLOCK_MESSAGES,
+  cpredChromeBuiltInFor,
+  cpredRowWeapon,
   cpredIsSkillChip,
   cyberwarePlayerPlugsIn,
   cpredChromeExtraRequirements,
@@ -110,6 +113,7 @@ import { CompendiumEditor } from './CompendiumEditor.js';
 import { ChromeFitBadge, ChromeFitLine, useChromeFit } from './ChromeFit.js';
 import { EmptyState } from './EmptyState.js';
 import { ChipSkillPicker, chipSkillsInGear, defaultChipSkill } from './ChipSkillPicker.js';
+import { BuiltInPicker, defaultBuiltIn } from './BuiltInPicker.js';
 import { formatEd } from './exchange/items.js';
 import {
   ItemIcon,
@@ -683,6 +687,26 @@ function EntryCard({
         ? defaultChipSkill(gearChips)
         : '';
   const chipSkillMissing = skillChip && !isGm && chipSkill === '';
+  // Etap 79e2 (G3a, REK-03): broń albo dek, które wszczep wbudowuje w rękę —
+  // obowiązkowe także u MG (decyzja z 05.12), wybór przed montażem.
+  const targetData = characters[target]?.data;
+  const builtInChoice = useMemo(() => {
+    if (!isGm || entry.category !== 'cyberware' || !targetData) return null;
+    const types = new Map(Object.entries(weaponTypeById));
+    const entryOf = (id: string) => entriesById[id];
+    return cpredChromeBuiltInFor(targetData, entry, {
+      entryOf,
+      resolveWeaponRow: (row) => {
+        const weaponEntry = row.compendiumId ? entryOf(row.compendiumId) : undefined;
+        return weaponEntry?.category === 'weapon'
+          ? cpredRowWeapon(resolveWeapon(weaponEntry, { weaponTypeById: types }), row)
+          : null;
+      },
+    });
+  }, [isGm, entry, targetData, weaponTypeById, entriesById]);
+  const [builtInPick, setBuiltInPick] = useState<{ key: string; id: string } | null>(null);
+  const builtIn =
+    builtInPick?.key === chipKey ? builtInPick.id : defaultBuiltIn(builtInChoice ?? undefined);
 
   // Stage 23b: a band is a price („50 ed (Drogie)" and „(Drogie)" cost the
   // same), so an entry priced only by its band is still buyable.
@@ -799,6 +823,7 @@ function EntryCard({
       surgeon,
       ...(bodySlot ? { bodySlot } : {}),
       ...(skillChip && chipSkill ? { skillId: chipSkill } : {}),
+      ...(builtInChoice && builtIn ? { builtInRowId: builtIn } : {}),
     });
     if (refusal) {
       notifyRefusal('character', refusal);
@@ -1161,6 +1186,27 @@ function EntryCard({
               value={chipSkill}
               onChange={(skillId) => setChipSkillPick({ key: chipKey, skillId })}
             />
+          ) : null}
+          {builtInChoice && target ? (
+            builtInChoice.options.length > 0 ? (
+              <BuiltInPicker
+                builtIn={builtInChoice}
+                value={builtIn}
+                onChange={(id) => setBuiltInPick({ key: chipKey, id })}
+              />
+            ) : (
+              <span className="compendium-note">
+                {
+                  CPRED_CHROME_BLOCK_MESSAGES[
+                    builtInChoice.kind === 'deck'
+                      ? 'NO_DECK_TO_BUILD_IN'
+                      : builtInChoice.kind === 'melee'
+                        ? 'NO_MELEE_TO_BUILD_IN'
+                        : 'NO_RANGED_TO_BUILD_IN'
+                  ]
+                }
+              </span>
+            )
           ) : null}
           {playerChip && foundInGear ? (
             <button

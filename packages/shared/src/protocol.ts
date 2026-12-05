@@ -1119,6 +1119,12 @@ export interface CharacterCyberwarePayload {
    * w Wyposażeniu z zapisaną Umiejętnością wnosi swoją.
    */
   skillId?: string;
+  /**
+   * `install`, etap 79e2 (G3a, REK-03): co wszczep wbudowuje w rękę — wiersz
+   * broni (Wysuwana broń biała / dystansowa) albo dek (wiersz Wyposażenia lub
+   * `CPRED_PLUGGED_DECK_SOURCE`). Obowiązkowe przy takim wszczepie, także u MG.
+   */
+  builtInRowId?: string;
   /** Present when the roll was thrown with the dice cup. */
   gesture?: RollGesture;
 }
@@ -1456,6 +1462,18 @@ export interface ArmorWearPayload {
   characterId: string;
   armorRowId: string;
   mode: 'wear' | 'remove';
+}
+
+/**
+ * Wymiana tarczy z ręki (Wysuwana tarcza, etap 79e2) na Tarczę kuloodporną
+ * z Wyposażenia — poza walką, bez Medyka.
+ */
+export interface ArmorShieldSwapPayload {
+  characterId: string;
+  /** Wiersz tarczy z ręki (`chrome:<id wszczepu>`). */
+  armorRowId: string;
+  /** Tarcza kuloodporna z Wyposażenia, która wchodzi w rękę. */
+  shieldRowId: string;
 }
 
 /** Reloading a weapon row to a full magazine (an Action at the table). */

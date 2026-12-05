@@ -108,6 +108,7 @@ import {
   cpredIsChromeWeaponRow,
   cpredWithChromeWeapons,
 } from './cyberweapons.js';
+import { cpredWithChromeShields } from './chromeshield.js';
 import { cpredIsMountRowId } from './mountrows.js';
 import {
   CPRED_STAT_IDS,
@@ -1588,6 +1589,14 @@ export interface CpredCyberdeck {
    * policzone w `slots`.
    */
   upgrade?: string;
+  /**
+   * Etap 79e2 (REK-03): dek wbudowany w cyberrękę wszczepem Cyberdek — id
+   * wiersza tego wszczepu. Wbudowanego deku nie odpina się ani nie podpina
+   * innego w jego miejsce; wyjęcie wszczepu dek niszczy, a zawartość gniazd
+   * wraca do Wyposażenia (`cpredDestroyBuiltInDeck`). Gniazdo z wszczepu jest
+   * już policzone w `slots`.
+   */
+  builtIn?: string;
 }
 
 /** What kind of thing occupies a deck slot. */
@@ -2947,6 +2956,9 @@ function validateCyberdeck(
     ...(typeof input.upgrade === 'string' && cpredItemUpgrade(input.upgrade)
       ? { upgrade: input.upgrade }
       : {}),
+    ...(typeof input.builtIn === 'string' && input.builtIn.length > 0
+      ? { builtIn: input.builtIn }
+      : {}),
   };
   // The one hard rule of the deck: „dek nie pomieści wszystkiego" (s. 208).
   if (cyberdeckSlotsUsed(deck) > slots) {
@@ -3025,10 +3037,18 @@ export function normalizeCharacterData(data: CpredCharacterData): CpredCharacter
       Math.min(data.humanityCurrent, humanityMaxWith(data.stats, data.cyberware)),
     ),
     ...armed,
+    // Etap 79e2: dek „wbudowany” we wszczep, którego w ciele już nie ma, to
+    // zwykły podpięty dek — zawartość gniazd zostaje (niszczy go tylko
+    // wyjęcie u Medyka, `cpredDestroyBuiltInDeck`).
+    cyberdeck:
+      data.cyberdeck?.builtIn && !data.cyberware.some((row) => row.id === data.cyberdeck?.builtIn)
+        ? (({ builtIn: _gone, ...deck }) => deck)(data.cyberdeck)
+        : data.cyberdeck,
     // Ablation can never leave a piece of armor above its undamaged SP.
     // Etap 71c0: pełne OB bez trwającej łaty to „zupełna naprawa” (s. 147) —
     // ślad zużytej Prowizorki schodzi tu, przy każdym zapisie i odczycie.
-    armor: data.armor.map((row) => cpredSettledArmorRow(row)),
+    // Etap 79e2: tarcze z ręki (Wysuwana tarcza) zgodne z ciałem — `chromeshield.ts`.
+    armor: cpredWithChromeShields(data).map((row) => cpredSettledArmorRow(row)),
     // Zasada domowa MG z 23.10.2026: kule, śrut i strzały się nie kończą, więc
     // ich pudełek nie ma w ekwipunku — te sprzed zmiany znikają przy odczycie
     // (także z kopii i półek handlarzy, bo półka to ekwipunek karty).

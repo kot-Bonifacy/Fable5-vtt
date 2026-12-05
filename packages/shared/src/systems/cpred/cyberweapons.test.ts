@@ -112,7 +112,7 @@ const shield = {
 };
 
 describe('etap 79e1 — wiersz cyberbroni z wszczepu (M9, G3, G3b)', () => {
-  it('tabela zna dziewięć wszczepów-broni', () => {
+  it('tabela zna dziesięć wszczepów-broni (od 79e2 z granatnikiem)', () => {
     expect(CPRED_CHROME_WEAPONS.map((spec) => spec.key)).toEqual([
       'pazury',
       'rosomaki',
@@ -123,6 +123,7 @@ describe('etap 79e1 — wiersz cyberbroni z wszczepu (M9, G3, G3b)', () => {
       'wampirki',
       'cyberwaz',
       'pistolet-strzalkowy',
+      'wysuwany-granatnik',
     ]);
   });
 

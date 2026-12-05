@@ -17,6 +17,10 @@
 
 import type { CpredArmorRow } from './character.js';
 import { cpredIsCasingRow } from './casing.js';
+import {
+  CPRED_CHROME_SHIELD_BROKEN_MESSAGE,
+  cpredChromeShieldFoldProblem,
+} from './chromeshield.js';
 import type { ArmorLocation } from './locations.js';
 import { CPRED_ACTION_ARMOR_OFF, CPRED_ACTION_ARMOR_ON, CPRED_ACTION_SHIELD } from './turn.js';
 
@@ -26,7 +30,9 @@ export type CpredArmorWearProblem =
   /** Obudowa maszyny jest częścią figury — nie schodzi i nie wchodzi. */
   | 'ARMOR_CASING'
   /** W walce miejsce zajmuje inna założona sztuka — najpierw ją zdejmij. */
-  | 'ARMOR_SLOT_TAKEN';
+  | 'ARMOR_SLOT_TAKEN'
+  /** Etap 79e2: tarcza z ręki bez PW — ani się nie rozkłada, ani nie składa (s. 364). */
+  | 'SHIELD_BROKEN';
 
 /** Miejsca, które sztuka zajmuje — sztuka z kapturem stoi na korpusie i na głowie. */
 function coveredLocations(row: Pick<CpredArmorRow, 'location' | 'coversHead'>): ArmorLocation[] {
@@ -66,6 +72,8 @@ export function cpredArmorWearProblem(
   inCombat: boolean,
 ): CpredArmorWearProblem | null {
   if (cpredIsCasingRow(row)) return 'ARMOR_CASING';
+  const broken = cpredChromeShieldFoldProblem(row);
+  if (broken) return broken;
   if (mode === 'wear' && inCombat && cpredArmorSlotBlocker(armor, row)) return 'ARMOR_SLOT_TAKEN';
   return null;
 }
@@ -94,4 +102,5 @@ export const CPRED_ARMOR_WEAR_MESSAGES: Record<CpredArmorWearProblem, string> = 
   ARMOR_CASING: 'Obudowa maszyny jest częścią figury — nie da się jej zdjąć ani założyć.',
   ARMOR_SLOT_TAKEN:
     'W walce nie założysz pancerza na zajęte miejsce — najpierw zdejmij ten, który masz na sobie (to osobna Akcja).',
+  SHIELD_BROKEN: CPRED_CHROME_SHIELD_BROKEN_MESSAGE,
 };

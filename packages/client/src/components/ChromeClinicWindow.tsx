@@ -42,6 +42,7 @@ import { firstSentence } from './CyberwareBody.js';
 import { formatEd } from './exchange/items.js';
 import { HudIcon } from './HudIcon.js';
 import { ChipSkillPicker, defaultChipSkill } from './ChipSkillPicker.js';
+import { BuiltInPicker, defaultBuiltIn } from './BuiltInPicker.js';
 
 /**
  * „🦾 Cyborgizacje…” — chrom u Medyka z Chirurgią stojącego obok (etap 77c,
@@ -144,6 +145,8 @@ export function ChromeClinicWindow() {
   const [pending, setPending] = useState<string | null>(null);
   /** Etap 79d2 (B8): Umiejętność Czipu Umiejętności wybrana dla zaznaczonej pozycji. */
   const [chipSkillPick, setChipSkillPick] = useState<string | null>(null);
+  // Etap 79e2: broń albo dek do wbudowania w rękę — wybór przed zapłatą.
+  const [builtInPick, setBuiltInPick] = useState<string | null>(null);
 
   // Każde otwarcie ustawia okno od nowa: pacjent, zakładka i zaznaczenie z wejścia.
   useEffect(() => {
@@ -257,6 +260,8 @@ export function ChromeClinicWindow() {
   const chipSkill =
     chipSkillPick ?? (selected?.chipSkill ? defaultChipSkill(selected.chipSkill) : '');
   const chipSkillMissing = Boolean(selected?.chipSkill) && chipSkill === '';
+  const builtIn = builtInPick ?? defaultBuiltIn(selected?.builtIn);
+  const builtInMissing = Boolean(selected?.builtIn) && builtIn === '';
 
   // Miejsce na ciele: wybrane, z „+”, albo pierwsze wolne pudełko.
   const slots = selected?.slots ?? [];
@@ -289,6 +294,7 @@ export function ChromeClinicWindow() {
       itemId: selected.id,
       ...(billed.bill.bodySlot ? { bodySlot: billed.bill.bodySlot } : {}),
       ...(selected.chipSkill && chipSkill ? { skillId: chipSkill } : {}),
+      ...(selected.builtIn && builtIn ? { builtInRowId: builtIn } : {}),
       expectPrice: billed.bill.price,
     });
     setBusy(false);
@@ -303,6 +309,7 @@ export function ChromeClinicWindow() {
       setSelectedId((current) => (current === ordered ? null : current));
       setSlotChoice(null);
       setChipSkillPick(null);
+      setBuiltInPick(null);
     }
   }
 
@@ -310,6 +317,7 @@ export function ChromeClinicWindow() {
     setSelectedId(item.id);
     setSlotChoice(null);
     setChipSkillPick(null);
+    setBuiltInPick(null);
   }
 
   const entry = selected ? cyberwareEntry(entries, selected.entryId) : undefined;
@@ -559,6 +567,16 @@ export function ChromeClinicWindow() {
                           />
                         </div>
                       )}
+                      {selected.builtIn && selected.builtIn.options.length > 0 && (
+                        <div className="chrome-clinic-row">
+                          <BuiltInPicker
+                            builtIn={selected.builtIn}
+                            value={builtIn}
+                            disabled={busy}
+                            onChange={setBuiltInPick}
+                          />
+                        </div>
+                      )}
                       {problem && <p className="chrome-clinic-problem">{problem}</p>}
                     </>
                   ) : (
@@ -572,17 +590,26 @@ export function ChromeClinicWindow() {
                     <button
                       type="button"
                       className="small-button"
-                      disabled={busy || !selected || !billed?.ok || short || chipSkillMissing}
+                      disabled={
+                        busy ||
+                        !selected ||
+                        !billed?.ok ||
+                        short ||
+                        chipSkillMissing ||
+                        builtInMissing
+                      }
                       title={
                         short
                           ? 'Za mało eurodolców — Medyk nie operuje na kredyt'
                           : chipSkillMissing
                             ? 'Najpierw wybierz Umiejętność czipu — wybór jest przed zapłatą'
-                            : offer.approval
-                              ? 'Zamówienie pójdzie kartą czatu — Medyk zatwierdza „Operuję”'
-                              : selected?.dv !== null && selected !== null
-                                ? 'Płatne z góry; Test rzuca Medyk, porażka nie zwraca pieniędzy'
-                                : 'Płatne z góry'
+                            : builtInMissing
+                              ? 'Najpierw wybierz, co Medyk wbuduje w rękę — wybór jest przed zapłatą'
+                              : offer.approval
+                                ? 'Zamówienie pójdzie kartą czatu — Medyk zatwierdza „Operuję”'
+                                : selected?.dv !== null && selected !== null
+                                  ? 'Płatne z góry; Test rzuca Medyk, porażka nie zwraca pieniędzy'
+                                  : 'Płatne z góry'
                       }
                       onClick={() => void order()}
                     >

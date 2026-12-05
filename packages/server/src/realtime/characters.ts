@@ -1,5 +1,6 @@
 import type {
   ArmorWearPayload,
+  ArmorShieldSwapPayload,
   CharacterBackupCallPayload,
   CharacterCombatAwarenessPayload,
   CharacterCreatePayload,
@@ -19,6 +20,7 @@ import {
   cpredArmorWearActionId,
   cpredArmorWearChanges,
   cpredArmorWearProblem,
+  cpredSwapChromeShield,
   cpredArmorWearPatched,
   CPRED_ACTION_COMBAT_AWARENESS,
   CPRED_BACKUP_ABILITY,
@@ -1010,6 +1012,42 @@ export const armorWearEvent = defineEvent<ArmorWearPayload, CharacterView>({
     const view = toCharacterView(saved, deps.ctx.cpred);
     await emitCharacterUpsert(deps, campaignId, view);
     // Pasek pancerza na karcie figury i kara do RUCH-u czytają kartę.
+    await emitTokensOfCharacter(deps, campaignId, saved);
+    return view;
+  },
+});
+
+/**
+ * Wymiana tarczy z ręki na Tarczę kuloodporną z Wyposażenia (etap 79e2, G4;
+ * decyzja MG z 05.12): „tarczę montowaną w cyberręce można łatwo wymienić”
+ * (s. 364) — poza walką, bez Medyka i bez kosztu. Zużyta wraca do Wyposażenia
+ * jako zwykła tarcza (`cpredSwapChromeShield`).
+ */
+export const armorShieldSwapEvent = defineEvent<ArmorShieldSwapPayload, CharacterView>({
+  name: 'armor:shield-swap',
+  handler: async ({ deps, socket, user, payload }) => {
+    const campaignId = requireCampaignId(socket.data);
+    const character = await requireCampaignCharacter(
+      deps.ctx.prisma,
+      campaignId,
+      payload?.characterId,
+    );
+    const isGm = user.role === ROLE_GM;
+    if (!isGm && character.ownerId !== user.id) throw new RealtimeError('CHARACTER_NOT_FOUND');
+    refuseAwaitingGm(character, user);
+    await refuseInCombat(deps.ctx.prisma, campaignId, user);
+    if (typeof payload?.armorRowId !== 'string' || typeof payload.shieldRowId !== 'string') {
+      throw new RealtimeError('BAD_REQUEST');
+    }
+    const data = parseCharacterData(character.data, deps.ctx.cpred);
+    const swapped = cpredSwapChromeShield(data, payload.armorRowId, payload.shieldRowId);
+    if (!swapped.ok) throw new RealtimeError(swapped.error);
+    const saved = await deps.ctx.prisma.character.update({
+      where: { id: character.id },
+      data: { data: JSON.stringify(mergeCharacterData(swapped.data, {})) },
+    });
+    const view = toCharacterView(saved, deps.ctx.cpred);
+    await emitCharacterUpsert(deps, campaignId, view);
     await emitTokensOfCharacter(deps, campaignId, saved);
     return view;
   },

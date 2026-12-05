@@ -3,6 +3,7 @@ import type {
   ChatMessageView,
   CompendiumEntry,
   CpredCharacterData,
+  CpredChromeBuiltInLookup,
   CpredCyberwareRow,
   CyberwareBodySlot,
   CyberwareEntry,
@@ -16,7 +17,19 @@ import type {
 } from '@vtt/shared';
 import {
   CPRED_ACTION_CHIP,
+  cpredBuildInDeck,
   cpredChipKey,
+  cpredChromeBuiltInChoice,
+  cpredChromeBuiltInFor,
+  cpredChromeCarrierSpecOf,
+  cpredChromeWeaponRowId,
+  cpredDestroyBuiltInDeck,
+  cpredIsCyberdeckPiece,
+  cpredMountChromeCarrier,
+  cpredRowWeapon,
+  isWeaponEntry,
+  normalizeCharacterData,
+  resolveWeapon,
   cpredIsSkillChip,
   cpredEffectiveStats,
   cpredGearRowOfEntry,
@@ -62,6 +75,7 @@ import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { campaignInCombat, refuseInCombat } from './combat-lock.js';
 import { characterFigure, requireTurnSpend } from './combat-actions.js';
 import { emitTokensOfCharacter } from './tokens.js';
+import { shopCatalogFor } from './merchant.js';
 
 /**
  * Chrome going in and coming out (stage 23a).
@@ -572,6 +586,8 @@ async function installCyberware(
   const fromGear = payload.payment === 'installOnly';
   if (fromGear) requireFoundCyberware(data, entry);
   const skillId = requireChipSkill(deps, user, data, entry, payload.skillId, fromGear);
+  // Etap 79e2: broń albo dek do wbudowania — obowiązkowe także u MG (decyzja z 05.12).
+  const builtIn = await requireBuiltIn(deps, campaignId, data, entry, payload.builtInRowId);
   if (spendAction) await spendAction(entry.name);
 
   return performInstall(deps, campaignId, user, character, data, {
@@ -583,7 +599,95 @@ async function installCyberware(
     fromGear,
     ...(bodySlot ? { bodySlot } : {}),
     ...(skillId ? { skillId } : {}),
+    ...(builtIn ? { builtIn } : {}),
   });
+}
+
+/**
+ * Katalog rzeczy, które wszczep wbudowuje w rękę (etap 79e2): wpisy kampanii
+ * (z własnymi MG) i broń wiersza tak, jak ją widzi stół (`cpredRowWeapon`).
+ */
+export function builtInLookupOf(
+  deps: RealtimeDeps,
+  entryOf: (id: string) => CompendiumEntry | undefined,
+): CpredChromeBuiltInLookup {
+  const weaponTypeById = deps.ctx.compendium.weaponTypeById;
+  return {
+    entryOf,
+    resolveWeaponRow: (row) => {
+      const entry = row.compendiumId ? entryOf(row.compendiumId) : undefined;
+      return entry && isWeaponEntry(entry)
+        ? cpredRowWeapon(resolveWeapon(entry, { weaponTypeById }), row)
+        : null;
+    },
+  };
+}
+
+/** Wybór rzeczy do wbudowania — źródło i katalog dla `performInstall`; `undefined`, gdy wszczep nic nie niesie. */
+export function builtInChoice(
+  data: CpredCharacterData,
+  entry: CyberwareEntry,
+  lookup: CpredChromeBuiltInLookup,
+  raw: unknown,
+): { source: string; lookup: CpredChromeBuiltInLookup } | undefined {
+  const builtIn = cpredChromeBuiltInFor(data, entry, lookup);
+  const choice = cpredChromeBuiltInChoice(builtIn, raw);
+  if (!choice.ok) throw new RealtimeError(choice.error);
+  return choice.source === undefined ? undefined : { source: choice.source, lookup };
+}
+
+async function requireBuiltIn(
+  deps: RealtimeDeps,
+  campaignId: string,
+  data: CpredCharacterData,
+  entry: CyberwareEntry,
+  raw: unknown,
+): Promise<{ source: string; lookup: CpredChromeBuiltInLookup } | undefined> {
+  const piece = { compendiumId: entry.id, name: entry.name };
+  if (!cpredChromeCarrierSpecOf(piece) && !cpredIsCyberdeckPiece(piece)) {
+    return builtInChoice(
+      data,
+      entry,
+      builtInLookupOf(deps, () => undefined),
+      raw,
+    );
+  }
+  const catalog = await shopCatalogFor(deps, campaignId);
+  return builtInChoice(data, entry, builtInLookupOf(deps, catalog.entryOf), raw);
+}
+
+/**
+ * Wbudowanie po udanym montażu (etap 79e2): broń z listy przechodzi w wiersz
+ * cyberbroni, dek podpina się na stałe z gniazdem więcej. Zwraca też zdanie
+ * na kartę czatu.
+ */
+function mountBuiltIn(
+  data: CpredCharacterData,
+  rowId: string,
+  builtIn: { source: string; lookup: CpredChromeBuiltInLookup },
+): { data: CpredCharacterData; line: string } {
+  const row = data.cyberware.find((piece) => piece.id === rowId);
+  if (row && cpredChromeCarrierSpecOf(row)) {
+    const weapon = data.weapons.find((candidate) => candidate.id === builtIn.source);
+    const mounted = cpredMountChromeCarrier(
+      data,
+      rowId,
+      builtIn.source,
+      builtIn.lookup.resolveWeaponRow,
+    );
+    if (!mounted.ok) throw new RealtimeError(mounted.error);
+    return {
+      data: normalizeCharacterData(mounted.data),
+      line: `w ręce: ${weapon?.name ?? 'broń'}`,
+    };
+  }
+  const deck = cpredBuildInDeck(data, rowId, builtIn.source, builtIn.lookup.entryOf, nextRowId);
+  if (!deck.ok) throw new RealtimeError(deck.error);
+  const built = deck.data.cyberdeck;
+  return {
+    data: deck.data,
+    line: built ? `w ręce: ${built.name} (${built.slots} gniazd)` : 'dek w ręce',
+  };
 }
 
 /**
@@ -672,6 +776,11 @@ export async function performInstall(
      * albo zapisana na czipie z Wyposażenia (ta wygrywa).
      */
     skillId?: string;
+    /**
+     * Etap 79e2 (G3a, REK-03): broń albo dek do wbudowania w rękę — po udanym
+     * Teście; przy porażce zostają w Wyposażeniu.
+     */
+    builtIn?: { source: string; lookup: CpredChromeBuiltInLookup };
   },
 ): Promise<{ messageId: number; failed: boolean }> {
   const { entry, surgeon, bill, gesture, refusal } = input;
@@ -731,11 +840,17 @@ export async function performInstall(
   };
   // The patch carries both halves at once on purpose: `mergeCharacterData`
   // clamps the pool against the ceiling, and the ceiling has just moved.
-  const withRow = mergeCharacterData(data, {
+  let withRow = mergeCharacterData(data, {
     cyberware: [...data.cyberware, row],
     humanityCurrent: data.humanityCurrent - loss,
     ...(chipKey !== null && !known ? { knownChips: [...data.knownChips, chipKey] } : {}),
   });
+  let builtInLine = '';
+  if (input.builtIn) {
+    const mounted = mountBuiltIn(withRow, row.id, input.builtIn);
+    withRow = mounted.data;
+    builtInLine = `${mounted.line} · `;
+  }
   // One write for the chrome and the money — `applyBalance` saves the sheet it
   // is handed, so a paid-for implant cannot end up on nobody's card.
   let updated = withRow;
@@ -756,6 +871,7 @@ export async function performInstall(
     detail:
       (entry.type ? `${CYBERWARE_TYPE_LABELS[entry.type]} · ` : '') +
       (known ? 'znany czip — UC tylko przy pierwszym użyciu (s. 359) · ' : '') +
+      builtInLine +
       (reduced ? `Łagodniejsza cyborgizacja: ${entry.humanityLoss} → ${notation} · ` : '') +
       (entry.humanityLossHalved === true ? `${notation} / 2 w górę · ` : '') +
       (bill.cost > 0 ? `${formatEddies(bill.cost)} ed · ` : '') +
@@ -818,6 +934,17 @@ export async function performRemoval(
   // Etap 79d1 (B4): wyjęty czip zostaje w pamięci karty — także taki, któremu
   // Umiejętność nazwano dopiero po montażu.
   const chipKey = cpredChipKey(row);
+  // Etap 79e2: broń wbudowana wraca do listy broni sama (normalizacja karty),
+  // a dek z Cyberdeku się psuje — Programy lądują w Wyposażeniu (s. 364).
+  const carried = data.weapons.find((weapon) => weapon.id === cpredChromeWeaponRowId(row.id));
+  const builtInNote =
+    cpredChromeCarrierSpecOf(row) && carried ? `Broń wraca do Wyposażenia: ${carried.name} · ` : '';
+  const deckGone = cpredDestroyBuiltInDeck(data, row.id, nextRowId);
+  if (!deckGone.ok) throw new RealtimeError(deckGone.error);
+  const deckNote = deckGone.destroyed
+    ? `Dek ${deckGone.destroyed} zniszczony — Programy w Wyposażeniu · `
+    : '';
+  data = deckGone.data;
   let updated = mergeCharacterData(data, {
     cyberware: data.cyberware.filter((entry) => entry.id !== rowId),
     ...(chipKey !== null && !data.knownChips.includes(chipKey)
@@ -873,6 +1000,8 @@ export async function performRemoval(
       detail:
         (bill?.payee ? `${bill.payee.name} · ` : '') +
         (bill && bill.cost > 0 ? `${formatEddies(bill.cost)} ed · ` : '') +
+        builtInNote +
+        deckNote +
         `Maksymalne Człowieczeństwo wraca · ${humanityLine(updated)}`,
     },
   };

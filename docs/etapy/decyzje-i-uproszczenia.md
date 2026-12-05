@@ -9,6 +9,27 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Broń wbudowana, tarcza z ręki i Cyberdek (etap 79e2, 05.12.2026, decyzje MG)
+
+- **Broń do Wysuwanej broni białej / dystansowej jest obowiązkowa przy montażu** (MG 05.12) —
+  także u MG; pustego mechanizmu w ręce nie ma, a bez pasującej broni w Wyposażeniu pozycja okna
+  Medyka stoi wyszarzona. Pasuje broń jednoręczna: biała z Umiejętnością Broń biała (lekka,
+  średnia, duża) albo dystansowa, której się nie rzuca.
+- **Po wyjęciu wszczepu broń wraca do Wyposażenia** — opis mówi tylko o montażu; VTT nie niszczy
+  broni kupionej za własne ed. Przy porażce Testu montażu wszczep przepada (s. 226), broń zostaje.
+- **Wysuwanej broni białej nie wymienia się bez Medyka** — opis nie mówi „na stałe” tylko przy
+  białej; dla prostoty obie wychodzą z ręki wyłącznie z wszczepem. Dodatki broni dystansowej są
+  na stałe (opis), Ulepszanie Technika idzie z pasmem ceny **tej broni**, nie wszczepu.
+- **Wysuwana tarcza = Tarcza kuloodporna (OB 10) w miejscu „Tarcza”**, złożona nie zajmuje ręki
+  i nie chroni; „Rozłóż / Złóż” to gest tarczy z katalogu akcji (Akcja w walce). Bez PW ani się nie
+  rozkłada, ani nie składa (opis) — rozłożona zniszczona zostaje w ręce do naprawy albo wymiany.
+  Wymiana na Tarczę kuloodporną z Wyposażenia — poza walką, bez Medyka i bez kosztu (MG 05.12).
+- **Cyberdek bierze dek z plecaka albo podpięty, z Programami** (MG 05.12: „wg podręcznika” — dek
+  „dostarcza użytkownik”, Programy „łatwo pozyskać”). Wyjęcie niszczy dek, a zawartość gniazd
+  wraca do Wyposażenia.
+- **Wysuwany granatnik przychodzi z wszczepem** z jednym granatem (zwykłym) w magazynku; bębna
+  i wydłużonego magazynka nie przyjmuje, z dodatków tylko Złącze smartguna (MG 05.12).
+
 ## Cyberbroń jako broń (etap 79e1, 05.12.2026, bramka i decyzje MG)
 
 - **Cyberbroni się nie dobywa** (bramka G3): „wysuwanie nie zabiera Akcji”, więc wiersz broni

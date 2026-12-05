@@ -5,7 +5,7 @@ Człowieczeństwa), 41 (prośba do Medyka), 48c (wszczep w Wyposażeniu), 59 (ch
 liczby), 71 (Wytwarzanie i Ulepszanie Technika), 75 (noktowizja), 76 (sylwetka), 77 (chrom
 u Medyka), 78 (dopasowanie przed zakupem) — wszystkie ukończone.
 
-> **Projekt z 04.12.2026 (zlecenie MG).** Stan: 79a ✅, 79b ✅, 79c1 ✅, **bramka MG ✅ i 79c2 ✅ (04.12)**, **79d1 ✅ (04.12)**, **79d2 ✅ (05.12)**, **79e1 ✅ (05.12)**, następne **79e2**. Etap wielosesyjny wzorem etapu 71: audyt → stan
+> **Projekt z 04.12.2026 (zlecenie MG).** Stan: 79a ✅, 79b ✅, 79c1 ✅, **bramka MG ✅ i 79c2 ✅ (04.12)**, **79d1 ✅ (04.12)**, **79d2 ✅ (05.12)**, **79e1 ✅ (05.12)**, **79e2 ✅ (05.12)**, następne **79f**. Etap wielosesyjny wzorem etapu 71: audyt → stan
 > dzisiejszy w przeglądarce → **jedna bramka MG** → doróbki według mechanizmów → zamknięcie.
 > Zakres podetapów po bramce (79d…) jest **wstępny**, ostateczny ustala bramka po 79c.
 > Etap testowy w `testy.md`: **T79**.
@@ -407,13 +407,33 @@ opis wszczepu; (3) Wampirki dostają wiersz broni teraz, a fiolkę w schowku —
 
 #### 79e2 — Broń wbudowana, tarcza, Cyberdek (G3a, G4, REK-03)
 
-- [ ] G3a: montaż Wysuwanej broni białej / dystansowej zabiera broń z Wyposażenia (wiersz
+**Decyzje MG z 05.12 (pytania na starcie 79e2):**
+
+| pytanie | decyzja |
+| ------- | ------- |
+| Broń w Wysuwanej broni białej / dystansowej | **Zawsze obowiązkowa** — gracz i MG wskazują broń z Wyposażenia przed zapłatą; bez pasującej broni pozycja okna Medyka stoi wyszarzona. Pustych wszczepów nie ma |
+| Wymiana tarczy z ręki | **Tak, poza walką** — „Wymień tarczę” bierze Tarczę kuloodporną z Wyposażenia, zużyta wraca do Wyposażenia jako zwykła tarcza; bez Medyka |
+| Skąd dek przy montażu Cyberdeku | **MG: „wg podręcznika”** — dek „dostarcza użytkownik”, a Programy przy wyjęciu „łatwo pozyskać”, więc źródłem jest **dek z plecaka albo podpięty** (ten wchodzi z Programami w gniazdach). Wbudowanego deku nie da się odpiąć ani podpiąć innego w jego miejsce |
+| Dodatki granatnika z ręki | **Tylko Złącze smartguna** — zwykłym gestem dodatku; inne dodatki odmowa |
+
+- [x] G3a: montaż Wysuwanej broni białej / dystansowej zabiera broń z Wyposażenia (wiersz
       cyberbroni z bronią wbudowaną), wyjęcie oddaje ją do Wyposażenia; Wysuwany granatnik
       wbudowany (1 granat, przeładowanie granatem)
-- [ ] G4: Wysuwana tarcza — stały wiersz tarczy, „Rozłóż / Złóż” Akcją, rozłożona zajmuje rękę
-- [ ] REK-03: Cyberdek zabiera dek z Wyposażenia, +1 gniazdo, wyjęcie niszczy dek (Programy do
+- [x] G4: Wysuwana tarcza — stały wiersz tarczy, „Rozłóż / Złóż” Akcją, rozłożona zajmuje rękę
+- [x] REK-03: Cyberdek zabiera dek z Wyposażenia, +1 gniazdo, wyjęcie niszczy dek (Programy do
       Wyposażenia)
-- [ ] K12: kroki wysuwanej broni, tarczy i Cyberdeku
+- [x] K12: kroki wysuwanej broni, tarczy i Cyberdeku (`t79-k12b-wbudowane`)
+
+**79e2 ✅ 05.12.2026.** Odstępstwa od planu: (1) **broń wniesiona to przeniesiony wiersz broni**,
+nie wiersz z tabeli — `chrome:<id wszczepu>` niesie wpis, dodatki, stempel i naboje tej broni,
+a po wyjęciu wszczepu normalizacja oddaje ją na listę pod `<id wszczepu>-bron`; Ulepszanie bierze
+pasmo ceny tej broni; (2) **tarcza z ręki to wiersz pancerza** `chrome:` (Tarcza kuloodporna,
+OB 10), a nie broni — „Rozłóż / Złóż” to istniejący gest tarczy `armor:wear`, nowe zdarzenie tylko
+dla wymiany (`armor:shield-swap`); (3) wybór broni / deku ma także MG w karcie Kompendium
+(`BuiltInPicker`) — decyzja „obowiązkowa” obejmuje oba miejsca; (4) próbka `data/public` dostała
+trzy wymyślone wpisy (Wysuwana broń biała, Wysuwana tarcza, Cyberdek) pod testy serwera;
+(5) pętla katalogu: brakującą broń i dek daje MG łatą (`giveBuiltIn`), a krok sprawdza wiersz broni
+z ręki, dek w ręce i tarczę.
 
 ### 79z — Zamknięcie
 

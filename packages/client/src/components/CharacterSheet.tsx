@@ -181,12 +181,16 @@ import {
   CPRED_TEAMWORK_ABILITY,
   cpredIsBareHandsRow,
   cpredIsChromeWeaponRow,
-  cpredChromeWeaponSpec,
+  cpredChromeWeaponSiteOf,
+  cpredChromeCarrierSpec,
   cpredChromeWeaponReady,
   cpredRowWeapon,
   CPRED_CHROME_HANDS_BUSY_REFUSAL,
   CPRED_CHROME_WEAPON_SITE_LABELS,
   cpredIsCasingRow,
+  cpredIsChromeArmorRow,
+  cpredChromeShieldSwapCandidates,
+  CPRED_CHROME_SHIELD_BROKEN_MESSAGE,
 } from '@vtt/shared';
 import { apiUpload } from '../api.js';
 import {
@@ -218,6 +222,7 @@ import {
   economyErrorText,
   endFieldRepair,
   wearArmor,
+  swapChromeShield,
   fetchLedger,
   flushCharacterSave,
   queueCharacterSave,
@@ -1931,11 +1936,16 @@ function WeaponAttachments({
         ))}
       </span>
       {fitted.map((attachment) =>
-        attachment.builtIn ? (
+        // Etap 79e2: broń wbudowana w cyberrękę ma dodatki na stałe.
+        attachment.builtIn || resolved?.attachmentsFixed ? (
           <span
             key={attachment.id}
             className="weapon-slot-chip weapon-slot-chip--built-in"
-            title={`${describeAttachment(attachment)} — wbudowany w broń, nie zajmuje gniazda i nie da się go zdjąć`}
+            title={
+              attachment.builtIn
+                ? `${describeAttachment(attachment)} — wbudowany w broń, nie zajmuje gniazda i nie da się go zdjąć`
+                : `${describeAttachment(attachment)} — broń siedzi w cyberręce razem z dodatkami, na stałe`
+            }
           >
             {attachment.name}
           </span>
@@ -1951,7 +1961,7 @@ function WeaponAttachments({
           </button>
         ),
       )}
-      {free > 0 && options.length > 0 && (
+      {free > 0 && options.length > 0 && !resolved?.attachmentsFixed && (
         <button
           type="button"
           className="small-button"
@@ -2224,9 +2234,11 @@ function WeaponStrip({
               const innate = cpredIsBareHandsRow(row);
               // Etap 79e1: cyberbroń z wszczepu — nie przedmiot (bez uchwytu „na
               // mapę”, dodatków i kosza), ale z uwagami gracza i Ulepszaniem.
-              const chromeSpec = cpredChromeWeaponSpec(row.chromeWeapon);
-              const fixed = innate || chromeSpec !== null;
-              const chromeReady = !chromeSpec || cpredChromeWeaponReady(data, row, outsideHands);
+              // Etap 79e2: także broń wniesiona (Wysuwana broń) i granatnik z ręki.
+              const chromeSite = cpredChromeWeaponSiteOf(row.chromeWeapon);
+              const carried = cpredChromeCarrierSpec(row.chromeWeapon) !== null;
+              const fixed = innate || chromeSite !== null;
+              const chromeReady = !chromeSite || cpredChromeWeaponReady(data, row, outsideHands);
               return [
                 <tr key={row.id} className={fixed ? 'weapon-innate' : undefined}>
                   <td>
@@ -2237,9 +2249,11 @@ function WeaponStrip({
                           <span
                             className="weapon-innate-name"
                             title={
-                              chromeSpec
-                                ? 'Cyberbroń z wszczepu — wysuwa się bez Akcji, ukrywa bez Testu. Nie sprzedaje się jej ani nie oddaje; wychodzi z ciała tylko u Medyka.'
-                                : 'Gołe ręce ma każda postać — tego się nie kupuje, nie oddaje ani nie traci.'
+                              carried
+                                ? 'Broń wbudowana w cyberrękę — wysuwa się bez Akcji, ukrywa bez Testu. Wraca do Wyposażenia, gdy Medyk wyjmie wszczep.'
+                                : chromeSite
+                                  ? 'Cyberbroń z wszczepu — wysuwa się bez Akcji, ukrywa bez Testu. Nie sprzedaje się jej ani nie oddaje; wychodzi z ciała tylko u Medyka.'
+                                  : 'Gołe ręce ma każda postać — tego się nie kupuje, nie oddaje ani nie traci.'
                             }
                           >
                             {row.name}
@@ -2316,7 +2330,7 @@ function WeaponStrip({
                       jest zawsze pod ręką — bez guzików. Od 03.11.2026 o tym,
                       że broń jest w rękach, mówi sekcja („Używane” → „Ręce”),
                       a nie plakietka przy wierszu. */}
-                    {innate ? null : chromeSpec ? (
+                    {innate ? null : chromeSite ? (
                       <span
                         className="weapon-ready-badge"
                         title={
@@ -2325,9 +2339,7 @@ function WeaponStrip({
                             : CPRED_CHROME_HANDS_BUSY_REFUSAL
                         }
                       >
-                        {chromeReady
-                          ? CPRED_CHROME_WEAPON_SITE_LABELS[chromeSpec.site]
-                          : 'ręce zajęte'}
+                        {chromeReady ? CPRED_CHROME_WEAPON_SITE_LABELS[chromeSite] : 'ręce zajęte'}
                       </span>
                     ) : scope === 'hands' ? (
                       <span className="weapon-hands">
@@ -2369,8 +2381,9 @@ function WeaponStrip({
                         Dobądź
                       </button>
                     )}
-                    {/* Etap 31: trzy gniazda i to, co w nich siedzi. */}
-                    {!fixed && (
+                    {/* Etap 31: trzy gniazda i to, co w nich siedzi. Etap 79e2:
+                      także broń z ręki (dodatki na stałe) i granatnik (smartgun). */}
+                    {!innate && (
                       <WeaponAttachments
                         characterId={character.id}
                         row={row}
@@ -2401,7 +2414,9 @@ function WeaponStrip({
                         title={
                           innate
                             ? 'Obrażenia gołych rąk zależą od Budowy Ciała (s. 176).'
-                            : 'Obrażenia cyberbroni idą z opisu wszczepu.'
+                            : carried
+                              ? 'Obrażenia broni wbudowanej w rękę — takie, jakie miała w Wyposażeniu.'
+                              : 'Obrażenia cyberbroni idą z opisu wszczepu.'
                         }
                       >
                         {row.damage}
@@ -2926,6 +2941,8 @@ function ArmorStrip({
                         {row.name}
                       </span>
                     </span>
+                  ) : row && cpredIsChromeArmorRow(row) ? (
+                    <ChromeShieldName row={row} />
                   ) : row ? (
                     <span className="item-name-cell">
                       <MapDropHandle
@@ -2953,7 +2970,9 @@ function ArmorStrip({
                   ) : null}
                   {/* Pod nazwą, jak „Dobądź” przy broni (24.10.2026): zdjęcie
                     zmienia to, co postać ma na sobie, a nie samą sztukę. */}
-                  {row && !cpredIsCasingRow(row) ? (
+                  {row && cpredIsChromeArmorRow(row) ? (
+                    <ChromeShieldActions characterId={character.id} row={row} data={data} />
+                  ) : row && !cpredIsCasingRow(row) ? (
                     <div className="armor-wear">
                       <button
                         type="button"
@@ -3042,16 +3061,18 @@ function ArmorStrip({
                           +1 OB
                         </button>
                       )}
-                      <RemoveItemButton
-                        label={`Usuń: ${row.name}`}
-                        onClick={() =>
-                          askRemoval(row.name, () =>
-                            write(
-                              latestData(character.id, data).armor.filter((r) => r.id !== row.id),
-                            ),
-                          )
-                        }
-                      />
+                      {!cpredIsChromeArmorRow(row) && (
+                        <RemoveItemButton
+                          label={`Usuń: ${row.name}`}
+                          onClick={() =>
+                            askRemoval(row.name, () =>
+                              write(
+                                latestData(character.id, data).armor.filter((r) => r.id !== row.id),
+                              ),
+                            )
+                          }
+                        />
+                      )}
                     </td>
                   </>
                 ) : (
@@ -3082,101 +3103,111 @@ function ArmorStrip({
               {rest.map((row) => (
                 <tr key={row.id} className={row.equipped === false ? 'armor-row--stowed' : ''}>
                   <td className="armor-slot-cell">
-                    <select
-                      value={row.coversHead ? ARMOR_HOOD_OPTION : row.location}
-                      onChange={(e) => {
-                        // „Głowa i korpus” (24.11.2026) to kurtka z kapturem:
-                        // stoi na korpusie i chroni też głowę jednym OB.
-                        const hood = e.target.value === ARMOR_HOOD_OPTION;
-                        const location = hood ? 'body' : (e.target.value as ArmorLocation);
-                        // Kurtka przeniesiona na samą głowę nosi „(głowa)” w nazwie
-                        // (24.11.2026) — przenosiny ją dokładają albo zdejmują.
-                        // Wiersz spoza katalogu zostaje z nazwą, którą wpisał MG.
-                        const entry = row.compendiumId
-                          ? compendiumEntries[row.compendiumId]
-                          : undefined;
-                        const fits = entry?.category === 'armor' ? entry.locations : undefined;
-                        const { coversHead: _hood, ...rest } = row;
-                        write(
-                          data.armor.map((other) =>
-                            other.id === row.id
-                              ? {
-                                  ...rest,
-                                  location,
-                                  ...(hood ? { coversHead: true as const } : {}),
-                                  ...(fits
-                                    ? { name: armorPieceName(row.name, location, fits) }
-                                    : {}),
-                                }
-                              : other,
-                          ),
-                        );
-                      }}
-                      aria-label="Lokacja pancerza"
-                    >
-                      {ARMOR_LOCATIONS.map((id) => (
-                        <option key={id} value={id}>
-                          {ARMOR_LOCATION_LABELS[id]}
-                        </option>
-                      ))}
-                      <option value={ARMOR_HOOD_OPTION}>{ARMOR_HEAD_AND_BODY_LABEL}</option>
-                    </select>
-                    <span className="item-name-cell">
-                      <MapDropHandle
-                        characterId={character.id}
-                        source={{
-                          ref: { list: 'armor', rowId: row.id },
-                          name: row.name,
-                          icon: rowIcon('armor', { ...row, armorLocation: row.location }),
-                        }}
-                      >
-                        <ItemIcon
-                          icon={rowIcon('armor', { ...row, armorLocation: row.location })}
-                        />
-                      </MapDropHandle>
-                      <input
-                        type="text"
-                        maxLength={64}
-                        value={row.name}
-                        readOnly={!isGm}
-                        {...(isGm ? {} : { title: 'Nazwę pancerza zmienia MG.' })}
-                        onChange={(e) => update(row.id, { name: e.target.value })}
-                        aria-label="Nazwa pancerza"
-                      />
-                    </span>
-                    {/* Sztuka noszona, która i tak stoi tutaj, jest słabsza od
+                    {cpredIsChromeArmorRow(row) ? (
+                      <>
+                        <span className="cp-armor-slot">{ARMOR_LOCATION_LABELS[row.location]}</span>
+                        <ChromeShieldName row={row} />
+                        <ChromeShieldActions characterId={character.id} row={row} data={data} />
+                      </>
+                    ) : (
+                      <>
+                        <select
+                          value={row.coversHead ? ARMOR_HOOD_OPTION : row.location}
+                          onChange={(e) => {
+                            // „Głowa i korpus” (24.11.2026) to kurtka z kapturem:
+                            // stoi na korpusie i chroni też głowę jednym OB.
+                            const hood = e.target.value === ARMOR_HOOD_OPTION;
+                            const location = hood ? 'body' : (e.target.value as ArmorLocation);
+                            // Kurtka przeniesiona na samą głowę nosi „(głowa)” w nazwie
+                            // (24.11.2026) — przenosiny ją dokładają albo zdejmują.
+                            // Wiersz spoza katalogu zostaje z nazwą, którą wpisał MG.
+                            const entry = row.compendiumId
+                              ? compendiumEntries[row.compendiumId]
+                              : undefined;
+                            const fits = entry?.category === 'armor' ? entry.locations : undefined;
+                            const { coversHead: _hood, ...rest } = row;
+                            write(
+                              data.armor.map((other) =>
+                                other.id === row.id
+                                  ? {
+                                      ...rest,
+                                      location,
+                                      ...(hood ? { coversHead: true as const } : {}),
+                                      ...(fits
+                                        ? { name: armorPieceName(row.name, location, fits) }
+                                        : {}),
+                                    }
+                                  : other,
+                              ),
+                            );
+                          }}
+                          aria-label="Lokacja pancerza"
+                        >
+                          {ARMOR_LOCATIONS.map((id) => (
+                            <option key={id} value={id}>
+                              {ARMOR_LOCATION_LABELS[id]}
+                            </option>
+                          ))}
+                          <option value={ARMOR_HOOD_OPTION}>{ARMOR_HEAD_AND_BODY_LABEL}</option>
+                        </select>
+                        <span className="item-name-cell">
+                          <MapDropHandle
+                            characterId={character.id}
+                            source={{
+                              ref: { list: 'armor', rowId: row.id },
+                              name: row.name,
+                              icon: rowIcon('armor', { ...row, armorLocation: row.location }),
+                            }}
+                          >
+                            <ItemIcon
+                              icon={rowIcon('armor', { ...row, armorLocation: row.location })}
+                            />
+                          </MapDropHandle>
+                          <input
+                            type="text"
+                            maxLength={64}
+                            value={row.name}
+                            readOnly={!isGm}
+                            {...(isGm ? {} : { title: 'Nazwę pancerza zmienia MG.' })}
+                            onChange={(e) => update(row.id, { name: e.target.value })}
+                            aria-label="Nazwa pancerza"
+                          />
+                        </span>
+                        {/* Sztuka noszona, która i tak stoi tutaj, jest słabsza od
                         wydrukowanej — mówimy to wprost, zamiast zostawiać MG
                         z pytaniem, czemu jej nie widać wyżej. Pod nazwą, jak
                         „Dobądź” przy broni (24.10.2026). */}
-                    <div className="armor-wear">
-                      {row.equipped === false ? (
-                        <button
-                          type="button"
-                          className="small-button"
-                          title="Zakładasz sztukę — wraca na swoje miejsce w „Używanych” i chroni. W walce kosztuje Akcję, a zajęte miejsce trzeba najpierw zwolnić."
-                          onClick={() => void wearArmor(character.id, row.id, 'wear')}
-                        >
-                          Załóż
-                        </button>
-                      ) : (
-                        <>
-                          <span
-                            className="armor-weaker"
-                            title="Noszona, ale słabsza od wpisanej wyżej"
-                          >
-                            słabsza
-                          </span>
-                          <button
-                            type="button"
-                            className="small-button"
-                            title="Sztuka wraca do plecaka. W walce kosztuje Akcję."
-                            onClick={() => void wearArmor(character.id, row.id, 'remove')}
-                          >
-                            Zdejmij
-                          </button>
-                        </>
-                      )}
-                    </div>
+                        <div className="armor-wear">
+                          {row.equipped === false ? (
+                            <button
+                              type="button"
+                              className="small-button"
+                              title="Zakładasz sztukę — wraca na swoje miejsce w „Używanych” i chroni. W walce kosztuje Akcję, a zajęte miejsce trzeba najpierw zwolnić."
+                              onClick={() => void wearArmor(character.id, row.id, 'wear')}
+                            >
+                              Załóż
+                            </button>
+                          ) : (
+                            <>
+                              <span
+                                className="armor-weaker"
+                                title="Noszona, ale słabsza od wpisanej wyżej"
+                              >
+                                słabsza
+                              </span>
+                              <button
+                                type="button"
+                                className="small-button"
+                                title="Sztuka wraca do plecaka. W walce kosztuje Akcję."
+                                onClick={() => void wearArmor(character.id, row.id, 'remove')}
+                              >
+                                Zdejmij
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </>
+                    )}
                   </td>
                   <td className="armor-sp-cell">
                     <ArmorSp row={row} update={update} />
@@ -3195,22 +3226,114 @@ function ArmorStrip({
                   </td>
                   <td className="armor-actions">
                     <ArmorRepairButton character={character} data={data} row={row} />
-                    <RemoveItemButton
-                      label={`Usuń: ${row.name}`}
-                      onClick={() =>
-                        askRemoval(row.name, () =>
-                          write(
-                            latestData(character.id, data).armor.filter((r) => r.id !== row.id),
-                          ),
-                        )
-                      }
-                    />
+                    {!cpredIsChromeArmorRow(row) && (
+                      <RemoveItemButton
+                        label={`Usuń: ${row.name}`}
+                        onClick={() =>
+                          askRemoval(row.name, () =>
+                            write(
+                              latestData(character.id, data).armor.filter((r) => r.id !== row.id),
+                            ),
+                          )
+                        }
+                      />
+                    )}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </>
+      )}
+    </div>
+  );
+}
+
+/** Nazwa tarczy z ręki (etap 79e2) — stała, bez uchwytu „na mapę”: siedzi w cyberręce. */
+function ChromeShieldName({ row }: { row: CpredArmorRow }) {
+  return (
+    <span className="item-name-cell">
+      <ItemIcon icon="shield" />
+      <span
+        className="weapon-innate-name"
+        title="Tarcza kuloodporna w cyberręce (Wysuwana tarcza). Złożona jest ukryta i nie zajmuje ręki; nie sprzedaje się jej ani nie oddaje — wychodzi z ciała tylko z wszczepem, u Medyka."
+      >
+        {row.name}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * „Rozłóż / Złóż” i „Wymień tarczę” przy tarczy z ręki (etap 79e2, G4):
+ * rozłożenie i złożenie to gest tarczy (`armor:wear`, w walce Akcja), ale
+ * tylko póki tarcza ma PW; wymiana na Tarczę kuloodporną z Wyposażenia —
+ * poza walką (decyzja MG z 05.12).
+ */
+function ChromeShieldActions({
+  characterId,
+  row,
+  data,
+}: {
+  characterId: string;
+  row: CpredArmorRow;
+  data: CpredCharacterData;
+}) {
+  const [picking, setPicking] = useState(false);
+  const deployed = row.equipped !== false;
+  const broken = row.spCurrent < 1;
+  const spares = cpredChromeShieldSwapCandidates(data.armor);
+  return (
+    <div className="armor-wear">
+      <button
+        type="button"
+        className="small-button"
+        disabled={broken}
+        title={
+          broken
+            ? CPRED_CHROME_SHIELD_BROKEN_MESSAGE
+            : deployed
+              ? 'Tarcza chowa się w cyberręce — ręka wolna, tarcza ukryta. W walce kosztuje Akcję.'
+              : 'Tarcza rozkłada się z cyberręki — zasłania jak Tarcza kuloodporna, ale zajmuje tę rękę. W walce kosztuje Akcję.'
+        }
+        onClick={() => void wearArmor(characterId, row.id, deployed ? 'remove' : 'wear')}
+      >
+        {deployed ? 'Złóż' : 'Rozłóż'}
+      </button>
+      {spares.length > 0 && (
+        <button
+          type="button"
+          className="small-button"
+          title="Wymień tarczę w ręce na Tarczę kuloodporną z Wyposażenia — zużyta wraca do Wyposażenia. Tylko poza walką."
+          onClick={() =>
+            spares.length === 1
+              ? void swapChromeShield(characterId, row.id, spares[0]!.id)
+              : setPicking((open) => !open)
+          }
+        >
+          Wymień tarczę
+        </button>
+      )}
+      {picking && spares.length > 1 && (
+        <ul className="weapon-slot-picker">
+          {spares.map((spare) => (
+            <li key={spare.id}>
+              <button
+                type="button"
+                className="weapon-picker-row"
+                onClick={() => {
+                  setPicking(false);
+                  void swapChromeShield(characterId, row.id, spare.id);
+                }}
+              >
+                <span className="weapon-picker-name">{spare.name}</span>
+                <span className="weapon-picker-stats">
+                  OB {spare.spCurrent}/{spare.sp}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );
@@ -3932,6 +4055,15 @@ function CyberdeckSection({
     <div className="cp-panel cp-deck" data-sheet-panel="cyberdeck">
       <div className="cp-bar cp-bar--plain">
         <span>{deck.name}</span>
+        {/* Etap 79e2 (REK-03): dek wbudowany wszczepem Cyberdek. */}
+        {deck.builtIn && (
+          <span
+            className="cp-deck-tag"
+            title="Dek wbudowany w cyberrękę (Cyberdek) — z gniazdem więcej. Nie odpina się; wyjęcie wszczepu u Medyka niszczy dek, a Programy wracają do Wyposażenia."
+          >
+            w cyberręce
+          </span>
+        )}
         <span className={`cp-deck-slots ${free === 0 ? 'cp-deck-slots--full' : ''}`}>
           gniazda {used} / {deck.slots}
         </span>
@@ -3950,16 +4082,18 @@ function CyberdeckSection({
             />
           </label>
         )}
-        <button
-          type="button"
-          className="cp-mini-button cp-mini-button--danger"
-          title="Odłącz cyberdek — dek i zawartość gniazd wracają do Wyposażenia"
-          aria-label="Odłącz cyberdek"
-          disabled={busy}
-          onClick={() => void act({ action: 'unplug' })}
-        >
-          ✕
-        </button>
+        {!deck.builtIn && (
+          <button
+            type="button"
+            className="cp-mini-button cp-mini-button--danger"
+            title="Odłącz cyberdek — dek i zawartość gniazd wracają do Wyposażenia"
+            aria-label="Odłącz cyberdek"
+            disabled={busy}
+            onClick={() => void act({ action: 'unplug' })}
+          >
+            ✕
+          </button>
+        )}
       </div>
 
       <table className="cp-table cp-deck-table">

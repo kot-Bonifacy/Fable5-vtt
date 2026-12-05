@@ -24,8 +24,14 @@
  *    z karty Medyka; Medyk bez tej Umiejętności terapii nie prowadzi.
  */
 
-import type { CpredCharacterData, CpredRegistry } from './character.js';
-import type { CompendiumEntry, CyberwareEntry } from './compendium.js';
+import type { CpredCharacterData, CpredRegistry, CpredWeaponRow } from './character.js';
+import type { CompendiumEntry, CyberwareEntry, ResolvedWeapon } from './compendium.js';
+import {
+  cpredChromeCarrierCandidates,
+  cpredChromeCarrierSpecOf,
+  type CpredChromeCarrierKind,
+} from './cyberweapons.js';
+import { cpredBuildInDeckOptions, cpredIsCyberdeckPiece } from './cyberdeck.js';
 import {
   CYBERWARE_BIO_LIMB_LABELS,
   CYBERWARE_BODY_SLOT_LABELS,
@@ -166,7 +172,15 @@ export const CPRED_CHROME_SERVICE_LABELS: Record<CpredChromeService, string> = {
  * wszczep, którego sam sobie nie wszczepisz (s. 226).
  */
 export type CpredChromeBlock =
-  CyberwareInstallRefusal | 'HAS_OPTIONS' | 'HUMANITY_FULL' | 'NO_MEDTECH_SKILL' | 'SELF_INSTALL';
+  | CyberwareInstallRefusal
+  | 'HAS_OPTIONS'
+  | 'HUMANITY_FULL'
+  | 'NO_MEDTECH_SKILL'
+  | 'SELF_INSTALL'
+  /** Etap 79e2 (G3a, REK-03): w Wyposażeniu nie ma czego wbudować. */
+  | 'NO_MELEE_TO_BUILD_IN'
+  | 'NO_RANGED_TO_BUILD_IN'
+  | 'NO_DECK_TO_BUILD_IN';
 
 export const CPRED_CHROME_BLOCK_MESSAGES: Record<
   Exclude<CpredChromeBlock, CyberwareInstallRefusal>,
@@ -176,6 +190,99 @@ export const CPRED_CHROME_BLOCK_MESSAGES: Record<
   HUMANITY_FULL: 'Człowieczeństwo jest już maksymalne — terapia nic nie przywróci.',
   NO_MEDTECH_SKILL: 'Ten Medyk nie ma Technologii Medycznej — terapii nie poprowadzi.',
   SELF_INSTALL: 'Sam sobie tego nie wszczepisz — poza galerią potrzebny jest ktoś drugi (s. 226).',
+  NO_MELEE_TO_BUILD_IN:
+    'Najpierw kup jednoręczną broń białą (lekką, średnią albo dużą) — Medyk wbuduje ją w rękę.',
+  NO_RANGED_TO_BUILD_IN:
+    'Najpierw kup jednoręczną broń dystansową — Medyk wbuduje ją w rękę razem z dodatkami.',
+  NO_DECK_TO_BUILD_IN: 'Najpierw kup cyberdek — Medyk wbuduje go w rękę (dek nie jest w cenie).',
+};
+
+/** Co wszczep wbudowuje w rękę (etap 79e2): broń białą, dystansową albo dek. */
+export type CpredChromeBuiltInKind = CpredChromeCarrierKind | 'deck';
+
+/**
+ * Wybór przed zapłatą przy wszczepie, który niesie rzecz pacjenta (etap 79e2,
+ * decyzje MG z 05.12): broń z Wyposażenia (Wysuwana broń biała / dystansowa)
+ * albo dek (Cyberdek — z plecaka albo podpięty). Wybór jest obowiązkowy.
+ */
+export interface CpredChromeBuiltIn {
+  kind: CpredChromeBuiltInKind;
+  /** `id` — wiersz broni, wiersz Wyposażenia z dekiem albo `CPRED_PLUGGED_DECK_SOURCE`. */
+  options: { id: string; label: string }[];
+}
+
+/** Katalog wołającego dla rzeczy, które wszczep wbudowuje. */
+export interface CpredChromeBuiltInLookup {
+  entryOf: (id: string) => CompendiumEntry | undefined;
+  /** Broń wiersza tak, jak ją widzi stół (`cpredRowWeapon`); `null` — bez wpisu. */
+  resolveWeaponRow: (row: CpredWeaponRow) => ResolvedWeapon | null;
+}
+
+/** Czy ten wszczep coś wbudowuje — i co da się wbudować w rękę tego pacjenta. */
+export function cpredChromeBuiltInFor(
+  patient: CpredCharacterData,
+  entry: Pick<CyberwareEntry, 'id' | 'name'>,
+  lookup: CpredChromeBuiltInLookup,
+): CpredChromeBuiltIn | null {
+  const piece = { compendiumId: entry.id, name: entry.name };
+  const carrier = cpredChromeCarrierSpecOf(piece);
+  if (carrier) {
+    return {
+      kind: carrier.carries,
+      options: cpredChromeCarrierCandidates(
+        patient.weapons,
+        carrier.carries,
+        lookup.resolveWeaponRow,
+      ).map((row) => ({ id: row.id, label: row.name })),
+    };
+  }
+  if (cpredIsCyberdeckPiece(piece)) {
+    return {
+      kind: 'deck',
+      options: cpredBuildInDeckOptions(patient, lookup.entryOf).map((option) => ({
+        id: option.source,
+        label: option.label,
+      })),
+    };
+  }
+  return null;
+}
+
+const BUILT_IN_EMPTY: Record<CpredChromeBuiltInKind, CpredChromeBlock> = {
+  melee: 'NO_MELEE_TO_BUILD_IN',
+  ranged: 'NO_RANGED_TO_BUILD_IN',
+  deck: 'NO_DECK_TO_BUILD_IN',
+};
+
+/**
+ * Wybrana rzecz do wbudowania (etap 79e2): pozycja bez `builtIn` nie bierze
+ * niczego (`undefined`), z `builtIn` — wymaga jednej z jej opcji.
+ */
+export function cpredChromeBuiltInChoice(
+  builtIn: CpredChromeBuiltIn | null | undefined,
+  raw: unknown,
+):
+  | { ok: true; source: string | undefined }
+  | { ok: false; error: 'BUILT_IN_REQUIRED' | 'BUILT_IN_MISMATCH' } {
+  const given = typeof raw === 'string' && raw.length > 0 ? raw : undefined;
+  if (!builtIn) {
+    return given === undefined
+      ? { ok: true, source: undefined }
+      : { ok: false, error: 'BUILT_IN_MISMATCH' };
+  }
+  if (given === undefined) return { ok: false, error: 'BUILT_IN_REQUIRED' };
+  if (!builtIn.options.some((option) => option.id === given)) {
+    return { ok: false, error: 'BUILT_IN_MISMATCH' };
+  }
+  return { ok: true, source: given };
+}
+
+export const CPRED_CHROME_BUILT_IN_MESSAGES: Record<
+  'BUILT_IN_REQUIRED' | 'BUILT_IN_MISMATCH',
+  string
+> = {
+  BUILT_IN_REQUIRED: 'Wybierz, co Medyk wbuduje w rękę — broń albo dek z Wyposażenia.',
+  BUILT_IN_MISMATCH: 'Tej rzeczy nie da się wbudować w ten wszczep — wybierz z listy.',
 };
 
 /** Pudełko sylwetki do wyboru przy montażu — z odmową s. 111 w tym miejscu albo bez. */
@@ -228,6 +335,11 @@ export interface CpredChromeItem {
    * Umiejętności (na półce zawsze). Brak pola — to nie Czip Umiejętności.
    */
   chipSkill?: { recorded: string[]; blank: boolean };
+  /**
+   * Etap 79e2 (G3a, REK-03): broń albo dek z Wyposażenia, które Medyk wbuduje
+   * w rękę — wybór obowiązkowy przed zapłatą. Brak pola — wszczep nic nie niesie.
+   */
+  builtIn?: CpredChromeBuiltIn;
 }
 
 export interface CpredChromeOffer {
@@ -262,10 +374,25 @@ function installChoice(
   patient: CpredCharacterData,
   entry: CyberwareEntry,
   selfInstall: boolean,
-): Pick<CpredChromeItem, 'slots' | 'blocked'> {
+  lookup?: CpredChromeBuiltInLookup,
+): Pick<CpredChromeItem, 'slots' | 'blocked' | 'builtIn'> {
   if (selfInstall && !cyberwareAllowsSelfInstall(entry.install)) {
     return { slots: [], blocked: 'SELF_INSTALL' };
   }
+  const placed = installSlots(patient, entry);
+  // Etap 79e2: wszczep z bronią albo dekiem pacjenta stoi, dopóki nie ma czego wbudować.
+  const builtIn = lookup ? cpredChromeBuiltInFor(patient, entry, lookup) : null;
+  if (!builtIn) return placed;
+  if (!placed.blocked && builtIn.options.length === 0) {
+    return { ...placed, builtIn, blocked: BUILT_IN_EMPTY[builtIn.kind] };
+  }
+  return { ...placed, builtIn };
+}
+
+function installSlots(
+  patient: CpredCharacterData,
+  entry: CyberwareEntry,
+): Pick<CpredChromeItem, 'slots' | 'blocked'> {
   // Etap 79d1 (G8): Rana Krytyczna zamyka swoje pudełko do wyleczenia.
   const slots: CpredChromeSlotChoice[] = bodySlotsForRow(entry).map((slot) => ({
     slot,
@@ -304,9 +431,17 @@ export function cpredChromeOffer(
   shelf: readonly CpredChromeShelfEntry[],
   registry: CpredRegistry,
   entryOf: (id: string) => CompendiumEntry | undefined,
-  options: { selfInstall?: boolean } = {},
+  options: {
+    selfInstall?: boolean;
+    /** Etap 79e2: broń wiersza karty — bez niej broni wniesionej nie widać w ofercie. */
+    resolveWeaponRow?: (row: CpredWeaponRow) => ResolvedWeapon | null;
+  } = {},
 ): CpredChromeOffer {
   const selfInstall = options.selfInstall === true;
+  const lookup: CpredChromeBuiltInLookup = {
+    entryOf,
+    resolveWeaponRow: options.resolveWeaponRow ?? (() => null),
+  };
   const items: CpredChromeItem[] = [];
 
   for (const { entry, price } of shelf) {
@@ -318,7 +453,7 @@ export function cpredChromeOffer(
       price,
       dv: installDv(entry.install),
       ...(entry.install ? { place: CYBERWARE_INSTALL_LABELS[entry.install] } : {}),
-      ...installChoice(patient, entry, selfInstall),
+      ...installChoice(patient, entry, selfInstall, lookup),
       ...(cpredIsSkillChip(entry) ? { chipSkill: { recorded: [], blank: true } } : {}),
     });
   }
@@ -343,7 +478,7 @@ export function cpredChromeOffer(
       price: cpredChromeLabourPrice(entry.install),
       dv: installDv(entry.install),
       ...(entry.install ? { place: CYBERWARE_INSTALL_LABELS[entry.install] } : {}),
-      ...installChoice(patient, entry, selfInstall),
+      ...installChoice(patient, entry, selfInstall, lookup),
     };
     if (cpredIsSkillChip(entry)) {
       item.chipSkill = { recorded: [], blank: false };
@@ -486,6 +621,11 @@ export interface ChromeOperatePayload extends ChromeOfferPayload {
    * Gracz musi ją podać, chyba że wkłada czip z nagraną już Umiejętnością.
    */
   skillId?: string;
+  /**
+   * Etap 79e2 (G3a, REK-03): co Medyk wbuduje w rękę — jedna z opcji
+   * `builtIn` pozycji. Obowiązkowe, gdy pozycja je ma.
+   */
+  builtInRowId?: string;
   /** Cena, którą pokazało okno — inna po stronie serwera to `QUOTE_CHANGED`. */
   expectPrice: number;
 }

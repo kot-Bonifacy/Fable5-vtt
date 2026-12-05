@@ -667,6 +667,7 @@ sprawdzaj sumę rozbicia rzutu, nie liczbę w kolumnie.
 
 ## karta — Karta postaci: układ, panele, pola
 
+- **Czytnik karty gubi `equipped: true` na pancerzu** (05.12, 79e2) — „brak pola = założony”, więc zapisany wiersz ma `equipped` tylko jako `false`. Kod, który przepisuje wiersz pancerza przy normalizacji, pyta `old.equipped !== false`, nie `=== true` (tarcza z ręki składała się sama przy każdym odczycie; test jednostkowy bez `parseCharacterData` tego nie złapał).
 - **Firefox rysuje syntetyczne kapitaliki większe niż Chromium** — „POWAŻNIE RANNY” przy 0,94 rem: 105 px w Chromium, 116 px w Firefoksie, przy 105 px miejsca. Ciasną etykietę `.cp-label` mierz w Firefoksie (`scrollWidth`), nie w Chrome.
 - **`font-size` na polu karty nic nie robi, jeśli w środku stoi przełącznik liczbowy** — `.sheet-window .cp-step { font: inherit }` (0-2-0) bije gołe `.cp-stat-value` (0-1-0), więc liczba zostaje przy 16 px, choćbyś wpisał 2,6 rem. Rozpoznanie: `getComputedStyle(el).fontSize` w konsoli, nie oko — pudełko rośnie, liczba nie.
 - **Ujemne `hpCurrent` wpisane wprost do bazy znika przy pierwszym odczycie karty** — `collectCharacterDataPatch` odrzuca `hpCurrent < 0`, a `parseCharacterData` podstawia wtedy PW **domyślnej** karty (35), nie maksimum tej postaci ani zera. Konający NPC przygotowany na −5 wraca jako 35/40 i pierwszy Test idzie na PT z innego progu ran. Obrażenia i tak mają podłogę na zerze (`damage.ts`, „HP floor at 0”), więc **poligon przygotowuje się przez 0**.

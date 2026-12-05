@@ -2314,6 +2314,16 @@ export interface ResolvedWeapon {
   quality?: WeaponQuality;
   /** `WeaponEntry.builtInAttachmentIds`, carried for `fittedAttachmentsFor`. */
   builtInAttachmentIds?: string[];
+  /**
+   * Etap 79e2: jedyne dodatki, które ta broń przyjmuje (Wysuwany granatnik —
+   * Złącze smartguna). Brak pola — każdy, który pasuje wg katalogu.
+   */
+  attachmentsOnly?: readonly string[];
+  /**
+   * Etap 79e2: dodatki są w broni na stałe (Wysuwana broń dystansowa — broń
+   * montuje się w ręce razem z nimi); `weapon:attachment` odmawia `ATTACHMENT_FIXED`.
+   */
+  attachmentsFixed?: true;
 }
 
 export function resolveWeapon(
@@ -2540,7 +2550,12 @@ export function fittedAttachmentsFor(
   resolved:
     | Pick<
         ResolvedWeapon,
-        'attachmentSlots' | 'melee' | 'skillId' | 'magazine' | 'builtInAttachmentIds'
+        | 'attachmentSlots'
+        | 'melee'
+        | 'skillId'
+        | 'magazine'
+        | 'builtInAttachmentIds'
+        | 'attachmentsOnly'
       >
     | null
     | undefined,
