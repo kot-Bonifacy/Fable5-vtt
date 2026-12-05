@@ -1,5 +1,32 @@
 # Dziennik sesji — archiwum
 
+### Sesja 05.12 (szesnasta) — etap 79g2: EMP wyłącza chrom (G2, #90, K17)
+
+**Zrobione (`shared`, serwer, klient, E2E; bez migracji).** Pytania na starcie: wyłączona
+cyberkończyna / cyberoko — **część ciała bezwładna**; pula losowania — **cały chrom, jak dziś**;
+Cyberdek i Złącza pod EMP — **odłożone do 79h** (z G16). Decyzje w pliku etapu („79g2 — Decyzje MG
+z 05.12”) i w `decyzje-i-uproszczenia.md` („EMP wyłącza chrom”).
+
+- `shared/chromeemp.ts`: pole karty `empOff` (wylosowane id wierszy; łata — `FORBIDDEN`),
+  `cpredEmpDraw` (bez pancerza z chromu i osłoniętej kończyny, podstawa zabiera opcje z puli),
+  `cpredWorkingCyberware` — filtr, przez który idzie `cpredActiveChrome`, czip, Edytor bólu (D2),
+  szczebel pięści, Złącze smartguna; cyberbroń `CHROME_EMP_OFF`, tarcza z ręki stoi, Sandevistan
+  `{ kind: 'emp' }`. Ramownica wg FAQ: pule PW `cpredChromeStats(…, { emp: false })`.
+- Ciało: `cpredBlockedHands` / `cpredHandsRefusal` (`ARM_EMP_OFF` w planerze, pasku i
+  `weapon:draw`), cybernoga −4 RUCH (`cpredEmpMoveModifiers`), dwoje oczu — status `blinded`
+  z tym samym terminem.
+- Serwer: losowanie i zapis w `applyAmmoFailure` (statusy na figurę **przed** zapisem karty),
+  sprzątanie `releaseEmpOffOfToken` w `emitTokenUpsert`, gdy żadna figura karty nie nosi `emp`.
+- Klient: linia „EMP” nad sylwetką i przygaszone, kreskowane kratki (`cw-emp`, `cw-cell--emp`).
+- **E2E:** nowe `t79-k17-emp` (6; granat EMP Rębajły na pustej scenie „Poligon EMP”, kości ze
+  skryptu). Pełne `54-cyborgizacje` + `53-wzrok`: **260 zielonych, 1 czerwony w 12,5 min** — K03
+  w `t79-k01-k03-montaz` pada stale **także na czystym `main`** (kamera Joli nie centruje się na
+  Iskrze nocą) → `zaleglosci.md`. Oglądane w **Firefoksie** (gracz: strona „Cyborgizacje” Edka z
+  wyłączonym Sprzęgiem i Cyberręką — zrzut z E2E) i **Chromium** (MG, w E2E).
+- Testy: `shared` **3659** (`chrome-79g2.test.ts`, 19), serwer **2028** (`ammo-effects.test.ts` ›
+  „79g2”), klient **562**.
+- **Następne: 79h** — tanie mechanizmy (G10–G16, K14), w G16 odmowa Sieci przy chromie pod EMP.
+
 ### Sesja 05.12 (piętnasta) — etap 79g1: pancerz z chromu (G1, #89, K11)
 
 **Zrobione (`shared`, serwer, klient, E2E; bez migracji).** Pytania na starcie: 79g **dzielony na

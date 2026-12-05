@@ -11,6 +11,7 @@ import {
   ROLE_GM,
   compareExchangeCounterparts,
   cpredHasKey,
+  cpredBodyChipViews,
   cpredInventoryView,
   exchangeOptionsFor,
   parseCharacterData,
@@ -160,6 +161,8 @@ export const exchangeCounterpartsEvent = defineEvent<
       // dopiero gdy któraś karta pokazuje zawartość (znaczek „w rękach” na
       // kaflu, 03.11.2026). Wynik nie zależy od karty, tylko od katalogu.
       let grenades: Promise<CpredOutsideHands> | null = null;
+      const skillNameOf = (id: string) =>
+        deps.ctx.cpred.skills.find((skill) => skill.id === id)?.name;
       const itemsOf = async (data: CpredCharacterData) =>
         cpredInventoryView(
           data,
@@ -186,11 +189,20 @@ export const exchangeCounterpartsEvent = defineEvent<
           merchant: merchant ? { closed: merchant.closed } : null,
           container: container ? { lock: container.lock } : null,
         });
+        const looted = options.some((option) => option.kind === 'loot');
         const items =
-          options.some((option) => option.kind === 'loot') ||
-          (container && (container.lock === 'open' || isGm))
-            ? await itemsOf(data)
-            : [];
+          looted || (container && (container.lock === 'open' || isGm)) ? await itemsOf(data) : [];
+        // Etap 79h2 (G13): schowka w ciele przeszukanie nie widzi nigdy — MG tak
+        // (znaczek „w schowku” niesie widok). Czipy z Gniazd ciała NPC-a bierze
+        // każdy (s. 226), więc stoją w łupie jak rzeczy.
+        const lootItems = looted
+          ? [
+              ...(isGm ? items : items.filter((item) => item.stash === undefined)),
+              ...(card.ownerId === null && card.heldOwnerId === null
+                ? cpredBodyChipViews(data, skillNameOf)
+                : []),
+            ]
+          : items;
         // Wyłączony dron albo zniszczona wieżyczka to nie ciało (zaległość 14.11, pkt 5).
         const device =
           options.some((option) => option.kind === 'loot') &&
@@ -224,7 +236,7 @@ export const exchangeCounterpartsEvent = defineEvent<
             ...(isGm || card.ownerId !== null ? { characterId: card.id } : {}),
             ...(unavailable ? { unavailable } : {}),
             ...(option.kind === 'loot'
-              ? { items, eddies: data.eddies, ...(device ? { device: true } : {}) }
+              ? { items: lootItems, eddies: data.eddies, ...(device ? { device: true } : {}) }
               : {}),
             // Zawartość pojemnika jedzie wyłącznie otwartego (decyzja MG 14);
             // MG widzi ją zawsze — to jego skrzynia.

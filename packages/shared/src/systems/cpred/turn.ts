@@ -180,6 +180,14 @@ export const CPRED_ACTION_COAT_BLADE = 'coat-blade';
 export const CPRED_ACTION_CHIP = 'chip-swap';
 
 /**
+ * Schowek w ciele w walce (etap 79h2, G13) — schowanie rzeczy w Kieszeni
+ * podskórnej, Ukrytej kaburze albo w schowku Wampirków i wyjęcie jej to
+ * Akcja. „Wstrzyknij” z Wampirków Akcji nie zabiera (s. 362), a dobycie broni
+ * z Kabury to zwykłe dobycie. Rozstrzyga `character:stash`.
+ */
+export const CPRED_ACTION_STASH = 'stash';
+
+/**
  * Włączenie Sandevistana w walce (etap 79f, G5) — włączenie to Akcja (s. 359). Poza walką i przed własnym rzutem Inicjatywy nic nie
  * kosztuje (decyzja MG z 05.12); rozstrzyga `character:sandevistan`.
  */
@@ -469,6 +477,13 @@ export const CPRED_ACTIONS: readonly CpredActionDefinition[] = [
     name: 'Czip',
     cost: 'action',
     hint: 'Włożenie albo wyjęcie czipu z Gniazda czipów — w walce Akcja (s. 359).',
+    handledElsewhere: true,
+  },
+  {
+    id: CPRED_ACTION_STASH,
+    name: 'Schowek',
+    cost: 'action',
+    hint: 'Schowanie albo wyjęcie rzeczy z Kieszeni podskórnej, Ukrytej kabury albo schowka Wampirków.',
     handledElsewhere: true,
   },
   {

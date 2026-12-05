@@ -7,6 +7,17 @@ import {
   CPRED_SANDEVISTAN_MOD,
   ROLE_GM,
   cpredSandevistanStatus,
+  CPRED_STASH_EMPTY,
+  CPRED_STASH_FITS,
+  CPRED_STASH_LABELS,
+  cpredChromeWeaponRowId,
+  cpredCoatingOf,
+  cpredDrawnWeapons,
+  cpredStashCandidates,
+  cpredStashKindOf,
+  cpredStashes,
+  isWeaponEntry,
+  resolveWeapon,
   bodySlotsForRow,
   cpredChromeModOf,
   cpredChromeRequirementNote,
@@ -23,7 +34,8 @@ import { useSurgeonNear } from '../chrome-reach.js';
 import { useCyberwareRowInfo } from './CyberwareBody.js';
 import { HudIcon } from './HudIcon.js';
 import { ItemUpgrade } from './ItemUpgrade.js';
-import { sendCyberwareAction, sendSandevistan } from '../socket.js';
+import { sendCyberwareAction, sendSandevistan, sendStash } from '../socket.js';
+import { useCompendiumStore } from '../stores/compendiumStore.js';
 import { useGameTimeStore } from '../stores/gameTimeStore.js';
 import { useAuthStore } from '../stores/authStore.js';
 import { useCharacterStore } from '../stores/characterStore.js';
@@ -299,6 +311,10 @@ function DetailsBody({
         <SandevistanControl characterId={characterId} data={data} isGm={isGm} />
       ) : null}
 
+      {cpredStashKindOf(row) ? (
+        <StashControl characterId={characterId} data={data} row={row} />
+      ) : null}
+
       {/* Etap 71d1: „Dodatkowe gniazdo” wszczepu bazowego (s. 148). */}
       <div className="cw-details-upgrade">
         <ItemUpgrade<CpredCyberwareRow>
@@ -369,6 +385,117 @@ function SandevistanControl({
         >
           Zdejmij
         </button>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Schowek wszczepu (etap 79h2, G13): Kieszeń podskórna, Ukryta kabura, schowek
+ * Wampirków. Co w nim siedzi, „Wyjmij”, a pusty — wybór rzeczy i „Schowaj”;
+ * przy Wampirkach „Wstrzyknij” bez Akcji. Akcję w walce i pasowanie liczy serwer.
+ */
+function StashControl({
+  characterId,
+  data,
+  row,
+}: {
+  characterId: string;
+  data: CpredCharacterData;
+  row: CpredCyberwareRow;
+}) {
+  const entries = useCompendiumStore((s) => s.entries);
+  const weaponTypeById = useCompendiumStore((s) => s.weaponTypeById);
+  const [pick, setPick] = useState('');
+  const [busy, setBusy] = useState(false);
+  const view = cpredStashes(data).find((entry) => entry.rowId === row.id);
+  if (!view) return null;
+  const types = new Map(Object.entries(weaponTypeById));
+  const candidates = cpredStashCandidates(data, view.kind, (weapon) => {
+    const entry = weapon.compendiumId ? entries[weapon.compendiumId] : undefined;
+    return (
+      entry !== undefined &&
+      isWeaponEntry(entry) &&
+      resolveWeapon(entry, { weaponTypeById: types }).concealable === true
+    );
+  });
+  const nameOf = (ref: { list: 'gear' | 'weapons'; rowId: string }) =>
+    (ref.list === 'gear' ? data.gear : data.weapons).find((item) => item.id === ref.rowId)?.name ??
+    '—';
+  const chosen = candidates.find((ref) => `${ref.list}:${ref.rowId}` === pick) ?? candidates[0];
+  const content = view.content;
+  const inHands =
+    content?.list === 'weapons' &&
+    cpredDrawnWeapons(data).some((weapon) => weapon.id === content.row.id);
+  const coated =
+    view.kind === 'fangs' ? cpredCoatingOf(data, cpredChromeWeaponRowId(row.id)) : null;
+
+  async function run(action: 'put' | 'take' | 'inject') {
+    setBusy(true);
+    await sendStash({
+      characterId,
+      stashRowId: row.id,
+      action,
+      ...(action === 'put' && chosen ? { item: chosen } : {}),
+    });
+    setBusy(false);
+  }
+
+  return (
+    <div className="cw-details-effect cw-details-stash" data-testid="stash-control">
+      <span className="cyberware-effect">
+        {content
+          ? `${CPRED_STASH_LABELS[view.kind]}: ${content.row.name}${inHands ? ' (teraz w rękach)' : ''} — przeszukanie tego nie znajdzie.`
+          : `${CPRED_STASH_LABELS[view.kind]} ${CPRED_STASH_EMPTY[view.kind]} — mieści: ${CPRED_STASH_FITS[view.kind]}.`}
+        {coated ? ` Kły zatrute: ${coated.toxin.name}.` : ''}
+      </span>
+      {content ? (
+        <>
+          {view.kind === 'fangs' ? (
+            <button
+              type="button"
+              className="small-button"
+              disabled={busy}
+              onClick={() => void run('inject')}
+              title="Bez Akcji (s. 362) — fiolka się zużywa, kły są zatrute przez 30 minut"
+            >
+              Wstrzyknij
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="small-button"
+            disabled={busy}
+            onClick={() => void run('take')}
+            title="Do zwykłego Wyposażenia — w walce za Akcję"
+          >
+            Wyjmij
+          </button>
+        </>
+      ) : candidates.length > 0 ? (
+        <>
+          <select
+            aria-label="Co schować"
+            value={chosen ? `${chosen.list}:${chosen.rowId}` : ''}
+            disabled={busy}
+            onChange={(event) => setPick(event.target.value)}
+          >
+            {candidates.map((ref) => (
+              <option key={`${ref.list}:${ref.rowId}`} value={`${ref.list}:${ref.rowId}`}>
+                {nameOf(ref)}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="small-button"
+            disabled={busy || !chosen}
+            onClick={() => void run('put')}
+            title="Jedna sztuka do schowka — w walce za Akcję"
+          >
+            Schowaj
+          </button>
+        </>
       ) : null}
     </div>
   );

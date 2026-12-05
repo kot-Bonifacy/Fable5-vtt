@@ -965,6 +965,12 @@ const CASES: Record<string, Case> = {
   'character:cryo': foreign((a) => ({ action: 'thaw', characterId: a.characterId })),
   // Sandevistan (etap 79f): włączenie na karcie z cudzej kampanii
   'character:sandevistan': foreign((a) => ({ characterId: a.characterId })),
+  // etap 79h2 (G13): schowek w ciele
+  'character:stash': foreign((a) => ({
+    characterId: a.characterId,
+    stashRowId: 'x',
+    action: 'take',
+  })),
   // chase (etap 65b)
   'chase:place': foreign((a) => ({ sceneId: a.sceneId, vehicleId: a.vehicleId, x: 1, y: 1 })),
   'chase:move': foreign((a) => ({ sceneVehicleId: a.sceneVehicleId, x: 1, y: 1 })),

@@ -5,6 +5,7 @@ import type {
   ChromeOperateResult,
   CpredCharacterData,
   CpredChromeBill,
+  CpredChromeBody,
   CpredChromeOffer,
   CpredChromeShelfEntry,
   CyberwareBodySlot,
@@ -19,6 +20,7 @@ import {
   cpredChromeBill,
   cpredChromeBuiltInChoice,
   cpredChromeOffer,
+  cpredHarvestable,
   cpredShelfPrice,
   cpredSurgeonOffers,
   cyberwareNeedsSurgeon,
@@ -45,10 +47,14 @@ import {
   performInstall,
   requireChipSkill,
   performRemoval,
+  performHarvest,
   performTherapy,
   surgeonRollFor,
+  surgeonSkillRoll,
 } from './cyberware.js';
+import { searchableBody } from './inventory.js';
 import { findCampaignCharacter } from './inventory.js';
+
 import { shopCatalogFor, type ShopCatalog } from './merchant.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { toSceneView } from './scenes.js';
@@ -179,13 +185,63 @@ async function shelfOf(
   });
 }
 
+/** Ciało przy Medyku z kartą — do pozyskania chromu (etap 79h2, G14). */
+interface ChromeBodyAt extends CpredChromeBody {
+  character: Character;
+}
+
+/**
+ * Ciała z chromem na wyciągnięcie ręki Medyka (decyzje MG z 05.12): NPC-e
+ * (karta bez właściciela, nie pojemnik), którzy leżą albo nie żyją — to samo
+ * „leży otworem” co Przeszukanie. Pacjent i sam Medyk ciałem nie są. Ukrytej
+ * figury gracz nie dostaje.
+ */
+async function bodiesAt(
+  deps: RealtimeDeps,
+  visit: ChromeVisit,
+  user: SessionUser,
+): Promise<ChromeBodyAt[]> {
+  const prisma = deps.ctx.prisma;
+  const tokens = await prisma.token.findMany({
+    where: { sceneId: visit.surgeonToken.sceneId, characterId: { not: null } },
+    orderBy: { createdAt: 'asc' },
+  });
+  const sceneView = toSceneView(visit.scene);
+  const bodies: ChromeBodyAt[] = [];
+  const seen = new Set<string>();
+  for (const token of tokens) {
+    const characterId = token.characterId!;
+    if (characterId === visit.surgeon.id || characterId === visit.patient.id) continue;
+    if (seen.has(characterId)) continue;
+    if (user.role !== ROLE_GM && tokenHiddenFrom(token, user.id)) continue;
+    const metres = metresForRules(
+      reachMetresBetweenTokens(
+        toTokenView(token, true),
+        toTokenView(visit.surgeonToken, true),
+        sceneView,
+      ),
+    );
+    if (metres > CPRED_MELEE_REACH_M) continue;
+    const character = await prisma.character.findUnique({ where: { id: characterId } });
+    if (!character || character.ownerId !== null || character.heldOwnerId !== null) continue;
+    const data = parseCharacterData(character.data, deps.ctx.cpred);
+    if (data.container || !data.cyberware.some(cpredHarvestable)) continue;
+    if (!searchableBody(token, data, deps.ctx.statuses.list)) continue;
+    seen.add(characterId);
+    bodies.push({ tokenId: token.id, name: tokenTableName(token, token.name), data, character });
+  }
+  return bodies;
+}
+
 async function offerFor(
   deps: RealtimeDeps,
   campaignId: string,
   visit: ChromeVisit,
-): Promise<{ offer: CpredChromeOffer; catalog: ShopCatalog }> {
+  user: SessionUser,
+): Promise<{ offer: CpredChromeOffer; catalog: ShopCatalog; bodies: ChromeBodyAt[] }> {
   const catalog = await shopCatalogFor(deps, campaignId);
   const shelf = await shelfOf(deps, visit, catalog);
+  const bodies = await bodiesAt(deps, visit, user);
   const offer = cpredChromeOffer(
     visit.patientData,
     visit.surgeonData,
@@ -196,9 +252,10 @@ async function offerFor(
       selfInstall: visit.patient.id === visit.surgeon.id,
       // Etap 79e2: broń z listy pacjenta, którą Medyk może wbudować w rękę.
       resolveWeaponRow: builtInLookupOf(deps, catalog.entryOf).resolveWeaponRow,
+      bodies,
     },
   );
-  return { offer, catalog };
+  return { offer, catalog, bodies };
 }
 
 /** Czy zamówienie musi czekać na „Operuję” właściciela karty Medyka. */
@@ -215,7 +272,7 @@ export const chromeOfferEvent = defineEvent<ChromeOfferPayload, ChromeOfferResul
   handler: async ({ deps, socket, user, payload }) => {
     const campaignId = requireCampaignId(socket.data);
     const visit = await requireVisit(deps, campaignId, user, payload);
-    const { offer } = await offerFor(deps, campaignId, visit);
+    const { offer } = await offerFor(deps, campaignId, visit, user);
     return {
       surgeonName: surgeonName(visit),
       patientName: visit.patient.name,
@@ -278,7 +335,7 @@ export const chromeOperateEvent = defineEvent<ChromeOperatePayload, ChromeOperat
 
     const visit = await requireVisit(deps, campaignId, user, payload);
     return withPatient(visit.patient.id, async () => {
-      const { offer, catalog } = await offerFor(deps, campaignId, visit);
+      const { offer, catalog, bodies } = await offerFor(deps, campaignId, visit, user);
       const bill = billFor(visit, offer, itemId, bodySlot, expectPrice);
       const skillId = chipSkillFor(deps, user, visit, bill, catalog, payload?.skillId);
       const builtInRowId = builtInFor(bill, payload?.builtInRowId);
@@ -301,6 +358,7 @@ export const chromeOperateEvent = defineEvent<ChromeOperatePayload, ChromeOperat
         visit,
         bill,
         catalog,
+        bodies,
         skillId,
         builtInRowId,
       );
@@ -377,7 +435,11 @@ export async function operateRequest(
   const patientData = await requirePatientInReach(deps, at, patient);
   const visit: ChromeVisit = { ...at, patient, patientData };
   return withPatient(patient.id, async () => {
-    const { offer, catalog } = await offerFor(deps, campaignId, visit);
+    // Ciała liczone od strony zamawiającego — tak, jak widział je w oknie.
+    const { offer, catalog, bodies } = await offerFor(deps, campaignId, visit, {
+      ...user,
+      role: ROLE_GM,
+    });
     const bill = billFor(visit, offer, entry.itemId!, entry.bodySlot, entry.price!);
     // Umiejętność czipu wybrał zamawiający — Medyk gracza tylko „Operuję”.
     const skillId = chipSkillFor(
@@ -397,6 +459,7 @@ export async function operateRequest(
       visit,
       bill,
       catalog,
+      bodies,
       skillId,
       builtInRowId,
     );
@@ -448,6 +511,8 @@ async function performService(
   visit: ChromeVisit,
   bill: CpredChromeBill,
   catalog: ShopCatalog,
+  /** Etap 79h2 (G14): ciała przy Medyku z tej samej oferty. */
+  bodies: readonly ChromeBodyAt[],
   /** Etap 79d2 (B8): Umiejętność Czipu Umiejętności z okna, przed zapłatą. */
   skillId?: string,
   /** Etap 79e2: broń albo dek do wbudowania, wybrane w oknie. */
@@ -502,6 +567,25 @@ async function performService(
         },
       );
       return { messageId, failed: false };
+    }
+    case 'harvest': {
+      const body = bodies.find((candidate) => candidate.tokenId === item.bodyTokenId);
+      if (!body || !item.rowId) throw new RealtimeError('UNKNOWN_CHROME_ITEM');
+      return performHarvest(deps, campaignId, user, {
+        body: body.character,
+        bodyName: body.name,
+        bodyRowId: item.rowId,
+        recipient: visit.patient,
+        recipientData: visit.patientData,
+        surgeon: { ...surgeonSkillRoll(deps, visit.surgeon), label: name },
+        dv: item.dv,
+        place: item.place,
+        bill: {
+          cost: bill.price,
+          label: `${item.label} — pozyskanie z ciała (${body.name}): ${name}`,
+          ...(bill.price > 0 ? { payee } : {}),
+        },
+      });
     }
     case 'therapy': {
       if (!item.therapy) throw new RealtimeError('BAD_REQUEST');

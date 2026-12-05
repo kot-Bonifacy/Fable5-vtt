@@ -124,8 +124,15 @@ export function cyberwareRemovalBlock(
   if (!row) return null;
   const rest = rows.filter((entry) => entry.id !== rowId);
 
+  // Czipy blokują tylko wyjęcie tego, co daje im Gniazda (etap 79h2: statysta
+  // MG z czipem bez Gniazda nie zamyka wyjęcia reszty chromu).
   const chipsAfter = cyberwareChipSockets(rest);
-  if (chipsAfter.used > chipsAfter.capacity) return 'HAS_OPTIONS';
+  if (
+    chipsAfter.used > chipsAfter.capacity &&
+    chipsAfter.capacity < cyberwareChipSockets(rows).capacity
+  ) {
+    return 'HAS_OPTIONS';
+  }
   // Etap 79d1 (B5): bez Systemu nasłuchowego cyberaudio traci jego gniazda.
   if (row.extraSlotsFamily && (row.extraSlots ?? 0) > 0) {
     const after = cyberwareCapacity(rest).find((entry) => entry.type === row.extraSlotsFamily);
@@ -156,7 +163,7 @@ export function cyberwareRemovalBlock(
  * Oferta
  * ------------------------------------------------------------------ */
 
-export const CPRED_CHROME_SERVICES = ['shelf', 'backpack', 'remove', 'therapy'] as const;
+export const CPRED_CHROME_SERVICES = ['shelf', 'backpack', 'remove', 'therapy', 'harvest'] as const;
 export type CpredChromeService = (typeof CPRED_CHROME_SERVICES)[number];
 
 export const CPRED_CHROME_SERVICE_LABELS: Record<CpredChromeService, string> = {
@@ -164,6 +171,7 @@ export const CPRED_CHROME_SERVICE_LABELS: Record<CpredChromeService, string> = {
   backpack: 'Z plecaka',
   remove: 'Wyjęcie',
   therapy: 'Terapia',
+  harvest: 'Z ciała',
 };
 
 /**
@@ -314,13 +322,20 @@ export interface CpredChromeItem {
   label: string;
   /** Wpis Kompendium wszczepu (półka, plecak, wyjęcie wiersza z wpisem). */
   entryId?: string;
-  /** Wiersz cyborgizacji pacjenta — przy wyjęciu. */
+  /** Wiersz cyborgizacji pacjenta — przy wyjęciu; ciała — przy pozyskaniu (79h2). */
   rowId?: string;
+  /** Etap 79h2 (G14): figura ciała, z którego Medyk wyjmuje chrom. */
+  bodyTokenId?: string;
+  /** Etap 79h2 (G14): nazwa ciała przy stole — nagłówek grupy w oknie. */
+  bodyName?: string;
   therapy?: HumanityTherapy;
   /** Sztuk w plecaku. */
   qty?: number;
   price: number;
-  /** PT Testu z karty Medyka; `null` — bez Testu (wyjęcie, „Bez operacji”). */
+  /**
+   * PT Testu z karty Medyka; `null` — bez Testu (wyjęcie, „Bez operacji”).
+   * Pozyskanie z ciała ma PT montażu (s. 226).
+   */
   dv: number | null;
   /** Miejsce montażu („Klinika”) — przy montażu i wyjęciu. */
   place?: string;
@@ -356,6 +371,27 @@ const SHELF = 'shelf:';
 const GEAR = 'gear:';
 const REMOVE = 'remove:';
 const THERAPY = 'therapy:';
+const HARVEST = 'harvest:';
+
+/**
+ * Ciało przy Medyku (etap 79h2, G14): figura NPC-a, który leży albo nie żyje,
+ * w zasięgu ręki Medyka. Listę zbiera serwer — on wie, kto leży i gdzie stoi.
+ */
+export interface CpredChromeBody {
+  tokenId: string;
+  /** Nazwa przy stole (alias NPC-a), nie nazwa karty. */
+  name: string;
+  data: CpredCharacterData;
+}
+
+/**
+ * Czy ten wszczep wyjmuje się z ciała u Medyka (G14). Czip „Bez operacji” — nie:
+ * podręcznik daje go każdemu za Akcję (s. 226), więc bierze się go
+ * w Przeszukaniu (`cpredBodyChipViews`, decyzja MG z 05.12).
+ */
+export function cpredHarvestable(row: { install?: CyberwareInstall; chip?: boolean }): boolean {
+  return !cyberwarePlayerPlugsIn(row);
+}
 
 /** Robocizna s. 375 za montaż albo wyjęcie z tego miejsca (cennik domowy). „Bez operacji” — 0. */
 export function cpredChromeLabourPrice(install: CyberwareInstall | undefined): number {
@@ -435,6 +471,8 @@ export function cpredChromeOffer(
     selfInstall?: boolean;
     /** Etap 79e2: broń wiersza karty — bez niej broni wniesionej nie widać w ofercie. */
     resolveWeaponRow?: (row: CpredWeaponRow) => ResolvedWeapon | null;
+    /** Etap 79h2 (G14): ciała z chromem przy Medyku — zakładka „Z ciała”. */
+    bodies?: readonly CpredChromeBody[];
   } = {},
 ): CpredChromeOffer {
   const selfInstall = options.selfInstall === true;
@@ -531,6 +569,33 @@ export function cpredChromeOffer(
       dv: definition.dv,
       ...(blocked ? { blocked } : {}),
     });
+  }
+
+  // Etap 79h2 (G14): pozyskanie z ciała — PT montażu, najpierw opcje (jak
+  // wyjęcie u żywego), robocizna jak montaż; Medyk sam dla siebie — za darmo.
+  for (const body of options.bodies ?? []) {
+    for (const row of body.data.cyberware) {
+      if (!cpredHarvestable(row)) continue;
+      const entry = row.compendiumId ? entryOf(row.compendiumId) : undefined;
+      const install = row.install ?? (entry?.category === 'cyberware' ? entry.install : undefined);
+      const blocked = cyberwareRemovalBlock(body.data.cyberware, row.id);
+      const skill = row.skillId
+        ? registry.skills.find((candidate) => candidate.id === row.skillId)?.name
+        : undefined;
+      items.push({
+        id: `${HARVEST}${body.tokenId}:${row.id}`,
+        service: 'harvest',
+        label: skill ? `${row.name} (${skill})` : row.name,
+        rowId: row.id,
+        bodyTokenId: body.tokenId,
+        bodyName: body.name,
+        ...(row.compendiumId ? { entryId: row.compendiumId } : {}),
+        price: selfInstall ? 0 : cpredChromeLabourPrice(install),
+        dv: installDv(install),
+        ...(install ? { place: CYBERWARE_INSTALL_LABELS[install] } : {}),
+        ...(blocked ? { blocked } : {}),
+      });
+    }
   }
   return { items };
 }
@@ -635,4 +700,94 @@ export interface ChromeOperateResult {
   pending: boolean;
   /** Karta prośby albo karta wyniku; `null` — gdy nie było czego pokazać. */
   messageId: number | null;
+}
+
+/* ------------------------------------------------------------------ *
+ * Czipy z ciała w Przeszukaniu (etap 79h2, decyzja MG z 05.12)
+ * ------------------------------------------------------------------ */
+
+/**
+ * Czip wyjmuje z ciała każdy, za Akcję i bez Medyka (s. 226) — czip
+ * z Gniazda ciała NPC-a bierze się w Przeszukaniu, bez Testu (w walce za
+ * Akcję). W łupie stoi jako wiersz Wyposażenia o id
+ * `chip:<id wiersza wszczepu>`; serwer przy wzięciu wyjmuje go z ciała
+ * (`cpredPullBodyChips`), a dalej jedzie jak każda rzecz.
+ */
+export const CPRED_BODY_CHIP_PREFIX = 'chip:';
+
+export function cpredIsBodyChipRef(rowId: string): boolean {
+  return rowId.startsWith(CPRED_BODY_CHIP_PREFIX);
+}
+
+/** Nazwa czipu z ciała — Czip Umiejętności z Umiejętnością, jak po wyjęciu u Medyka. */
+function bodyChipName(
+  row: { name: string; skillId?: string },
+  skillName: (id: string) => string | undefined,
+): string {
+  const skill = row.skillId ? skillName(row.skillId) : undefined;
+  return skill ? `${row.name} (${skill})` : row.name;
+}
+
+/** Czipy ciała jako rzeczy łupu — tylko te, które wyjmuje się bez Medyka. */
+export function cpredBodyChipViews(
+  data: Pick<CpredCharacterData, 'cyberware'>,
+  skillName: (id: string) => string | undefined,
+): {
+  list: 'gear';
+  rowId: string;
+  name: string;
+  detail: string;
+  qty: number;
+  stackable: false;
+  compendiumId?: string;
+}[] {
+  return data.cyberware
+    .filter((row) => !cpredHarvestable(row))
+    .map((row) => ({
+      list: 'gear' as const,
+      rowId: `${CPRED_BODY_CHIP_PREFIX}${row.id}`,
+      name: bodyChipName(row, skillName),
+      detail: 'czip w Gnieździe — wyjęcie za Akcję',
+      qty: 1,
+      stackable: false as const,
+      ...(row.compendiumId ? { compendiumId: row.compendiumId } : {}),
+    }));
+}
+
+/**
+ * Wyjmuje wskazane czipy z ciała do jego Wyposażenia i mówi, pod jakimi id
+ * wierszy leżą — `inventory:take` przenosi je stamtąd zwykłą drogą. Nieznany
+ * albo nie-czip — `null` (odmowa `ITEM_NOT_FOUND`).
+ */
+export function cpredPullBodyChips(
+  data: CpredCharacterData,
+  refs: readonly string[],
+  skillName: (id: string) => string | undefined,
+  makeId: () => string,
+): { data: CpredCharacterData; ids: Map<string, string> } | null {
+  const ids = new Map<string, string>();
+  const taken = new Set(data.gear.map((row) => row.id));
+  const gear = [...data.gear];
+  let cyberware = data.cyberware;
+  for (const ref of refs) {
+    if (!cpredIsBodyChipRef(ref) || ids.has(ref)) return null;
+    const rowId = ref.slice(CPRED_BODY_CHIP_PREFIX.length);
+    const row = cyberware.find((entry) => entry.id === rowId);
+    if (!row || cpredHarvestable(row)) return null;
+    let id = makeId();
+    while (taken.has(id)) id = makeId();
+    taken.add(id);
+    ids.set(ref, id);
+    cyberware = cyberware.filter((entry) => entry.id !== rowId);
+    gear.push({
+      id,
+      name: bodyChipName(row, skillName),
+      notes: '',
+      qty: 1,
+      ...(row.compendiumId ? { compendiumId: row.compendiumId } : {}),
+      ...(row.upgrade ? { upgrade: row.upgrade } : {}),
+      ...(row.skillId ? { skillId: row.skillId } : {}),
+    });
+  }
+  return { data: { ...data, cyberware, gear }, ids };
 }

@@ -9,6 +9,26 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Schowek w ciele i chrom z ciała (etap 79h2, 05.12.2026, bramka i decyzje MG)
+
+- **Schowka przeszukanie nie widzi nigdy** (MG 05.12): rzecz w Kieszeni podskórnej, w Ukrytej
+  kaburze (broń poza rękami) i fiolka w Wampirkach nie stoją w łupie i nie da się ich wziąć — bez
+  Testu Percepcji ani Ukrywania. MG widzi je ze znaczkiem i wyda ręką. **Uproszczenia:** Kieszeń
+  mieści jedną sztukę z Wyposażenia (o rozmiarze decyduje MG, VTT liczy sztuki); Kabura — jedną
+  broń do ukrycia, dobyta jest widoczna jak każda; schowanie i wyjęcie w walce to Akcja (dobycie
+  z Kabury — zwykłe, darmowe), „Wstrzyknij” z Wampirków Akcji nie kosztuje. Depozyt broni
+  w Klinice to zwykła skrzynia — co gracz do niej nie odłoży, zostaje przy nim i tak.
+- **Chrom z ciała wycina Medyk z Chirurgią usługą „Z ciała”** (bramka G14, MG 05.12): tylko NPC
+  (karta bez właściciela), który leży albo nie żyje, na wyciągnięcie ręki Medyka. Test TECHNIKA +
+  Chirurgia o PT montażu tego wszczepu (s. 226), najpierw opcje, porażka niszczy wszczep; płaci
+  zamawiający robociznę jak za montaż (Medyk sam dla siebie — nic), także przy porażce. Czas (4 h,
+  przy porażce 2 h) stoi na karcie rzutu jako propozycja dla MG. Ciał postaci graczy nie
+  „patroszy” nikt. **„Maczety” (wyrwanie przez nie-Medyka) nie ma** — VTT nie zna stanu
+  „zniszczony, do naprawy” (decyzja z 48c / 71).
+- **Czip z Gniazda ciała NPC-a bierze każdy w Przeszukaniu** (MG 05.12, s. 226) — bez Testu,
+  w walce za Akcję. Cyberręki z Uniwersalnym mocowaniem w ten sposób się nie zdejmie (REK-15 to
+  opis).
+
 ## Zmysły, gaz i Sieć z chromu (etap 79h1, 05.12.2026, bramka i decyzje MG)
 
 - **Radar/Sonar pika „nowym kontaktem”** (MG 05.12): figura bez gracza, której posiadacz nie

@@ -67,6 +67,7 @@ const ORDER_VERBS: Record<CpredChromeService, string> = {
   backpack: 'Wszczep',
   remove: 'Wyjmij',
   therapy: 'Terapia',
+  harvest: 'Wyjmij z ciała',
 };
 
 const EMPTY_TABS: Record<CpredChromeService, string> = {
@@ -74,6 +75,8 @@ const EMPTY_TABS: Record<CpredChromeService, string> = {
   backpack: 'W Wyposażeniu nie ma wszczepów — kupisz je w Kompendium.',
   remove: 'Nie ma czego wyjmować.',
   therapy: 'Terapii tu nie ma.',
+  harvest:
+    'Przy Medyku nie leży ciało z chromem — NPC musi leżeć albo nie żyć na wyciągnięcie ręki Medyka.',
 };
 
 function blockText(item: CpredChromeItem, slot?: CyberwareBodySlot): string | null {
@@ -147,6 +150,8 @@ export function ChromeClinicWindow() {
   const [chipSkillPick, setChipSkillPick] = useState<string | null>(null);
   // Etap 79e2: broń albo dek do wbudowania w rękę — wybór przed zapłatą.
   const [builtInPick, setBuiltInPick] = useState<string | null>(null);
+  /** Etap 79h2: po zabiegu z ciała oferta liczy się od nowa (ciało straciło wiersz). */
+  const [refresh, setRefresh] = useState(0);
 
   // Każde otwarcie ustawia okno od nowa: pacjent, zakładka i zaznaczenie z wejścia.
   useEffect(() => {
@@ -178,7 +183,7 @@ export function ChromeClinicWindow() {
     return () => {
       alive = false;
     };
-  }, [surgeonTokenId, characterId, sheetStamp, surgeon?.chromeClinic]);
+  }, [surgeonTokenId, characterId, sheetStamp, surgeon?.chromeClinic, refresh]);
 
   // Nowy pacjent — nowe zaznaczenie.
   useEffect(() => {
@@ -235,6 +240,11 @@ export function ChromeClinicWindow() {
       ...list.filter((item) => !item.blocked),
       ...list.filter((item) => item.blocked),
     ];
+    // Etap 79h2 (G14): z ciała — ciałami w kolejności oferty, każde z nagłówkiem.
+    if (activeTab === 'harvest') {
+      const bodies = [...new Set(list.map((item) => item.bodyTokenId))];
+      return bodies.flatMap((id) => ordered.filter((item) => item.bodyTokenId === id));
+    }
     if (activeTab !== 'shelf') return ordered;
     // Etap 79d2 (U2): półka rodzinami w kolejności katalogu, każda z nagłówkiem
     // (do 79d2 dwa ciągi alfabetyczne bez podpisów — podstawy, potem opcje).
@@ -298,6 +308,7 @@ export function ChromeClinicWindow() {
       expectPrice: billed.bill.price,
     });
     setBusy(false);
+    setRefresh((value) => value + 1);
     if (!noteAck('character', ack, (code) => chromeErrorText(code, bodySlot))) return;
     // Potwierdzenie zabiegu czeka na kości (`emitSceneAck`) — przez ten czas
     // okno mogło się otworzyć na nowo z innym zaznaczeniem; tego nie ruszamy.
@@ -324,7 +335,9 @@ export function ChromeClinicWindow() {
   const about = selected
     ? selected.service === 'therapy' && selected.therapy
       ? `Oddaje ${HUMANITY_THERAPY_DEFINITIONS[selected.therapy].notation} Człowieczeństwa, najwyżej do maksimum; tydzień terapii.`
-      : firstSentence(entry?.description)
+      : selected.service === 'harvest'
+        ? `Z ciała: ${selected.bodyName ?? '—'}. Porażka Testu niszczy wszczep; 4 godziny pracy (s. 226).`
+        : firstSentence(entry?.description)
     : null;
 
   return (
@@ -460,11 +473,19 @@ export function ChromeClinicWindow() {
                       const previous = cyberwareEntry(entries, visible[index - 1]?.entryId)?.type;
                       const header =
                         activeTab === 'shelf' && type && (index === 0 || previous !== type);
+                      const bodyHeader =
+                        activeTab === 'harvest' &&
+                        (index === 0 || visible[index - 1]?.bodyTokenId !== item.bodyTokenId);
                       return (
                         <Fragment key={item.id}>
                           {header && (
                             <li className="chrome-clinic-group" role="presentation">
                               {CYBERWARE_TYPE_LABELS[type]}
+                            </li>
+                          )}
+                          {bodyHeader && (
+                            <li className="chrome-clinic-group" role="presentation">
+                              {item.bodyName}
                             </li>
                           )}
                           <li>
@@ -607,9 +628,11 @@ export function ChromeClinicWindow() {
                               ? 'Najpierw wybierz, co Medyk wbuduje w rękę — wybór jest przed zapłatą'
                               : offer.approval
                                 ? 'Zamówienie pójdzie kartą czatu — Medyk zatwierdza „Operuję”'
-                                : selected?.dv !== null && selected !== null
-                                  ? 'Płatne z góry; Test rzuca Medyk, porażka nie zwraca pieniędzy'
-                                  : 'Płatne z góry'
+                                : selected?.service === 'harvest'
+                                  ? 'Test rzuca Medyk; porażka niszczy wszczep i nie zwraca pieniędzy'
+                                  : selected?.dv !== null && selected !== null
+                                    ? 'Płatne z góry; Test rzuca Medyk, porażka nie zwraca pieniędzy'
+                                    : 'Płatne z góry'
                       }
                       onClick={() => void order()}
                     >

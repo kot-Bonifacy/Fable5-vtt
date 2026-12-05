@@ -5,7 +5,7 @@ Człowieczeństwa), 41 (prośba do Medyka), 48c (wszczep w Wyposażeniu), 59 (ch
 liczby), 71 (Wytwarzanie i Ulepszanie Technika), 75 (noktowizja), 76 (sylwetka), 77 (chrom
 u Medyka), 78 (dopasowanie przed zakupem) — wszystkie ukończone.
 
-> **Projekt z 04.12.2026 (zlecenie MG).** Stan: 79a ✅, 79b ✅, 79c1 ✅, **bramka MG ✅ i 79c2 ✅ (04.12)**, **79d1 ✅ (04.12)**, **79d2 ✅ (05.12)**, **79e1 ✅ (05.12)**, **79e2 ✅ (05.12)**, **79f ✅ (05.12)**, **79g1 ✅ (05.12)**, **79g2 ✅ (05.12)**, **79h1 ✅ (05.12)**, następne **79h2**. Etap wielosesyjny wzorem etapu 71: audyt → stan
+> **Projekt z 04.12.2026 (zlecenie MG).** Stan: 79a ✅, 79b ✅, 79c1 ✅, **bramka MG ✅ i 79c2 ✅ (04.12)**, **79d1 ✅ (04.12)**, **79d2 ✅ (05.12)**, **79e1 ✅ (05.12)**, **79e2 ✅ (05.12)**, **79f ✅ (05.12)**, **79g1 ✅ (05.12)**, **79g2 ✅ (05.12)**, **79h1 ✅ (05.12)**, **79h2 ✅ (05.12)**, następne **79z**. Etap wielosesyjny wzorem etapu 71: audyt → stan
 > dzisiejszy w przeglądarce → **jedna bramka MG** → doróbki według mechanizmów → zamknięcie.
 > Zakres podetapów po bramce (79d…) jest **wstępny**, ostateczny ustala bramka po 79c.
 > Etap testowy w `testy.md`: **T79**.
@@ -560,6 +560,41 @@ a **ukryta przez MG — pika** (radar jest przeciw zasadzce); scena pościgu rad
 (6) systemy stref z gazem ochron nie znają (`POMYSLY.md` 05.12). E2E: nowe `t79-h1-zmysly` (4),
 skutki partii WEW-B i OPT-C w `t79-katalog`; G11 w `server/src/sneak.test.ts` (Strażnik z
 Ulepszonym słuchem), G16 w `server/src/netrun.test.ts`.
+
+#### 79h2 — Schowek i chrom z ciała (G13, G14, K14, krok K18)
+
+Decyzje MG z 05.12 (pytania na starcie sesji 79h2):
+
+| pytanie | decyzja |
+| ------- | ------- |
+| G14: gdzie się zamawia, gdzie leży ciało | **Piąta usługa okna Medyka „Z ciała”** — lista ciał na wyciągnięcie ręki **Medyka** (u Wróbel ciało musi leżeć przy niej — figurę przesuwa MG); Medyk-gracz wycina sam dla siebie za darmo, inni zamawiają u niego jak montaż („Operuję”) |
+| G14: z których ciał | **NPC-e martwi albo bez przytomności** — to samo „leży otworem” co Przeszukanie, tylko karty bez właściciela; ciał graczy nie |
+| Czipy z ciała | **W Przeszukaniu, każdy** — bez Medyka i Testu, w walce za Akcję; Uniwersalne mocowanie (REK-15) zostaje opisem |
+| G13: czy przeszukujący znajdzie schowek | **Nie widzi nigdy** — ani w łupie, ani przy wzięciu; MG i właściciel widzą znaczek |
+| Kieszeń podskórna — co mieści | **Jedna sztuka z Wyposażenia** (ilość 1; rozmiar ocenia MG), bez broni i pancerza |
+| Fiolka w Wampirkach | **Schowek + „Wstrzyknij”** — jedna fiolka trucizny / biotoksyny w schowku, „Wstrzyknij” bez Akcji zatruwa kły na czas fiolki (30 min) |
+
+- [x] G13: `chromestash.ts` — pole `stash` wiersza Wyposażenia i broni, `character:stash`
+      (schowaj / wyjmij za Akcję w walce, `CPRED_ACTION_STASH`; „Wstrzyknij” bez Akcji),
+      normalizacja zdejmuje schowek bez wszczepu, łata gracza go nie zmieni
+- [x] G13: przeszukanie nie widzi schowka (`exchange:counterparts`), `inventory:take` odmawia
+      `ITEM_NOT_FOUND`; znaczek „w schowku” na kaflu u właściciela i MG; panel schowka na stronie
+      „Cyborgizacje”
+- [x] G14: usługa „Z ciała” (`harvest`) — `cpredChromeOffer(…, { bodies })`, `performHarvest`:
+      Test TECHNIKA + Chirurgia o PT montażu, porażka niszczy, robocizna jak montaż, czas na karcie
+      rzutu (4 h, przy porażce 2 h); okno grupuje pozycje ciałami
+- [x] Czipy z ciała w Przeszukaniu (`cpredBodyChipViews`, `cpredPullBodyChips`), w walce za Akcję
+- [x] E2E: **K14** `t79-k14-schowek` (5), krok G14 w **K18**; macierz ZEW-01, ZEW-04, WEW-13, PRZ-13
+
+**79h2 ✅ 05.12.2026.** Odstępstwa od planu: (1) **depozyt broni w Klinice to zwykła skrzynia** —
+gracz odkłada do niej sam, więc schowek nie ma tam czego „przepuszczać”; K14 sprawdza znaczek
+schowka we własnym oknie Wymiany i przeszukanie ciała; (2) **broń w Kaburze jest schowana tylko
+poza rękami** — schowanie zdejmuje ją z rąk, dobyta jest widoczna jak każda, a schowana znowu
+siedzi w Kaburze; (3) **czip w ciele blokuje wyjęcie tylko tego, co daje mu Gniazda** — statysta MG
+z czipem bez Gniazda nie zamykał wycięcia reszty chromu (`cyberwareRemovalBlock`, dotyczy też
+wyjęcia u żywego); (4) przy wycięciu **Kieszeni z ciała jej zawartość wypada do łupu** (normalizacja),
+a broń wbudowana wraca do broni ciała; (5) zmiana zegara z karty rzutu jak przy pracy Technika
+(„⏩ Przesuń zegar”, MG), sam rzut zegara nie rusza.
 
 ### 79z — Zamknięcie
 

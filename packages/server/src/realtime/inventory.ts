@@ -14,6 +14,7 @@ import type {
   TokenCondition,
 } from '@vtt/shared';
 import {
+  CPRED_ACTION_CHIP,
   CPRED_MELEE_REACH_M,
   EDDIES_MAX,
   INVENTORY_ITEMS_MAX,
@@ -21,8 +22,12 @@ import {
   ROLE_GM,
   bodySearchable,
   conditionRegistry,
+  cpredDrawnWeapons,
+  cpredIsBodyChipRef,
   cpredItemLine,
   cpredMoveItems,
+  cpredPullBodyChips,
+  cpredStashHiddenRowIds,
   cpredSheetHpMax,
   formatEddies,
   isCpredItemList,
@@ -47,6 +52,8 @@ import { emitTokensOfCharacter, requireCampaignToken, toTokenView } from './toke
 import { toSceneView } from './scenes.js';
 import { requireTeamCard } from './team-cards.js';
 import { sweepEmptyPile } from './containers.js';
+import { characterFigure, requireTurnSpend } from './combat-actions.js';
+import { campaignInCombat } from './combat-lock.js';
 import {
   INCLUDE_CHAT_NAMES,
   deliverChatMessageTo,
@@ -574,7 +581,58 @@ export const inventoryTakeEvent = defineEvent<InventoryTakePayload, { messageId:
     const metres = Math.min(...stands.map((stand) => metresBetweenPlaced(stand, { token, scene })));
     if (metres > CPRED_MELEE_REACH_M) throw new RealtimeError('OUT_OF_REACH');
 
-    const result = await moveBetweenCards(deps, campaignId, from, to, refs, eddies, user.id);
+    // Etap 79h2 (G13): schowka w ciele przeszukujący nie widzi — więc i nie weźmie.
+    if (!isGm && !fromData.container) {
+      const drawn = new Set(cpredDrawnWeapons(fromData).map((row) => row.id));
+      const hidden = cpredStashHiddenRowIds(fromData, drawn);
+      if (refs.some((ref) => hidden.has(ref.rowId))) throw new RealtimeError('ITEM_NOT_FOUND');
+    }
+
+    // Etap 79h2 (G14, decyzja MG z 05.12): czip z Gniazda ciała NPC-a bierze
+    // każdy za Akcję (s. 226) — najpierw wychodzi z ciała do jego Wyposażenia,
+    // dalej jedzie zwykłą drogą łupu.
+    let source = from;
+    let moveRefs = refs;
+    const chipRefs = refs.filter((ref) => ref.list === 'gear' && cpredIsBodyChipRef(ref.rowId));
+    if (chipRefs.length > 0) {
+      if (fromData.container || from.ownerId !== null || from.heldOwnerId !== null) {
+        throw new RealtimeError('ITEM_NOT_FOUND');
+      }
+      const pulled = cpredPullBodyChips(
+        fromData,
+        chipRefs.map((ref) => ref.rowId),
+        (id) => deps.ctx.cpred.skills.find((skill) => skill.id === id)?.name,
+        () => Math.random().toString(36).slice(2, 10),
+      );
+      if (!pulled) throw new RealtimeError('ITEM_NOT_FOUND');
+      if (await campaignInCombat(prisma, campaignId)) {
+        const figure = await characterFigure(
+          deps,
+          campaignId,
+          to.id,
+          undefined,
+          socket.data.viewedSceneId,
+        );
+        if (figure) {
+          await requireTurnSpend(
+            deps,
+            campaignId,
+            figure.scene,
+            figure.token.id,
+            { kind: 'action', actionId: CPRED_ACTION_CHIP },
+            user,
+            CPRED_ACTION_CHIP,
+            { silent: false, note: 'czip z ciała' },
+          );
+        }
+      }
+      source = { ...from, data: JSON.stringify(pulled.data) };
+      moveRefs = refs.map((ref) =>
+        cpredIsBodyChipRef(ref.rowId) ? { ...ref, rowId: pulled.ids.get(ref.rowId)! } : ref,
+      );
+    }
+
+    const result = await moveBetweenCards(deps, campaignId, source, to, moveRefs, eddies, user.id);
     const entry: InventoryMoveEntry = {
       kind: 'take',
       fromCharacterId: from.id,

@@ -112,6 +112,7 @@ import type {
   CharacterCryoPayload,
   CharacterSandevistanAck,
   CharacterSandevistanPayload,
+  CharacterStashPayload,
   CpredRollRequest,
   CpredStatId,
   CpredTeamProblem,
@@ -378,6 +379,7 @@ import {
   CPRED_FABRICATION_PROBLEMS,
   CPRED_CRYO_PROBLEMS,
   CPRED_SANDEVISTAN_PROBLEM_MESSAGES,
+  CPRED_STASH_ERROR_MESSAGES,
   CPRED_FANS_PROBLEMS,
   CPRED_PUBLICATION_PROBLEMS,
   ADVANCEMENT_UNDO_PROBLEMS,
@@ -4690,6 +4692,24 @@ export async function coatWeapon(
 ): Promise<void> {
   const ack = await emitSceneAck('character:coat-weapon', { characterId, gearRowId, weaponRowId });
   noteAck('character', ack, recoveryErrorText);
+}
+
+/**
+ * Schowek w ciele (etap 79h2, G13): schowaj, wyjmij albo wstrzyknij fiolkę
+ * z Wampirków. Akcję w walce liczy serwer.
+ */
+export async function sendStash(payload: CharacterStashPayload): Promise<boolean> {
+  flushCharacterSave(payload.characterId);
+  const ack = await emitSceneAck('character:stash', payload);
+  noteAck('character', ack, stashErrorText);
+  return ack.ok;
+}
+
+export function stashErrorText(code: string | undefined): string {
+  if (code !== undefined && code in CPRED_STASH_ERROR_MESSAGES) {
+    return CPRED_STASH_ERROR_MESSAGES[code as keyof typeof CPRED_STASH_ERROR_MESSAGES];
+  }
+  return code === undefined ? 'Serwer nie przyjął tej czynności.' : combatErrorText(code);
 }
 
 /** Ręka MG na chemii karty (etap 59b/59c): dawka, trucizna, terapia, uzależnienie. */

@@ -44,7 +44,8 @@ import { pendingDice, scriptDice } from '../../instance/instance.ts';
  * Wyjęty u Doktor Wróbel chrom to zwykły wiersz Wyposażenia (znaleziony wszczep
  * z 48c): da się go sprzedać handlarzowi „Szrot”, przekazać drugiej postaci,
  * zabrać z ciała i wszczepić z powrotem za samą robociznę. Wszczepiony chrom
- * z ciała **nie** wychodzi — łup widzi tylko plecak (PRZ-13, dziś ręka MG).
+ * z ciała łup nie bierze — od 79h2 (G14) wycina go Medyk: Kuba zamawia u Wróbel
+ * „Z ciała” Cyberrękę Rębajły (Test o PT montażu, robocizna szpitala).
  */
 
 const KUBA = { player: 'Kuba', card: 'Chrom REK-B' } as const;
@@ -217,13 +218,42 @@ test.describe.serial('t79 K18 łup i wymiana chromu', () => {
     const window = exchange(lena);
     await expect(window).toHaveAttribute('data-exchange-mode', 'loot');
     await expect(window).toContainText(EYE.name);
-    // Stan dzisiejszy (PRZ-13): chrom w ciele nie jest łupem — wyjmuje go dziś tylko MG.
+    // PRZ-13: chrom w ciele nie jest łupem — wycina go Medyk (następny krok).
     await expect(window).not.toContainText(ARM.name);
     await window.getByRole('button', { name: 'Zabierz wszystko' }).click();
     await expect.poll(() => gearCount(cardOf(LENA.card), EYE.id)).toBe(2);
     expect(gearCount(cardOf(REBAJLO), EYE.id)).toBe(0);
     expect(rowsOf(cardOf(REBAJLO), 'cyberreka')).toHaveLength(1);
     await closeExchange(lena);
+  });
+
+  test('K18 PRZ-13 G14 „Z ciała”: Kuba u Wróbel — Cyberręka Rębajły do Wyposażenia za robociznę szpitala', async () => {
+    // Ciało na stole: tuż pod Doktor, na wyciągnięcie jej ręki.
+    const doctor = tokenOn(DOCTOR);
+    await place(REBAJLO, doctor.x, doctor.y + G);
+    const before = { kuba: cardOf(KUBA.card), doctor: cardOf(DOCTOR) };
+    const window = await openClinic(kuba);
+    await clinicTab(window, 'Z ciała').click();
+    await expect(window.locator('.chrome-clinic-group')).toHaveText([REBAJLO]);
+    await clinicItem(window, ARM.name).click();
+    await expect(window).toContainText('Test Medyka PT 17');
+    const since = lastChatId();
+    scriptDice([PASS]);
+    await window
+      .getByRole('button', { name: `Wyjmij z ciała — ${edLabel(LABOUR.hospital)}` })
+      .click();
+    await expect
+      .poll(() => gearCount(cardOf(KUBA.card), ARM.id), { timeout: 20_000 })
+      .toBe(gearCount(before.kuba, ARM.id) + 1);
+    expect(pendingDice()).toBe('');
+    expect(rowsOf(cardOf(REBAJLO), 'cyberreka')).toHaveLength(0);
+    expect(cardOf(KUBA.card).eddies).toBe(before.kuba.eddies - LABOUR.hospital);
+    expect(cardOf(DOCTOR).eddies).toBe(before.doctor.eddies + LABOUR.hospital);
+    const card = await rollCardAfter(since, 'Pozyskanie z ciała — Cyberręka');
+    expect(card.actor).toBe(DOCTOR);
+    // Puste ciało znika z zakładki.
+    await expect(clinicTab(window, 'Z ciała')).toBeDisabled();
+    await closeClinic(kuba.page);
   });
 
   test('K18 PRZ-14 znaleziony wszczep: Lena przy Wróbel wszczepia Cyberoko z plecaka za samą robociznę', async () => {

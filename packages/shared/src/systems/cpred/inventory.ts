@@ -25,6 +25,7 @@ import { cpredIsBareHandsRow, cpredWithoutBareHands } from './barehands.js';
 import { cpredIsChromeWeaponRow, cpredWithoutChromeWeapons } from './cyberweapons.js';
 import { cpredIsCasingRow } from './casing.js';
 import { cpredIsChromeArmorRow } from './chromeshield.js';
+import { cpredStashLabelOf } from './chromestash.js';
 import {
   ITEM_QTY_MAX,
   ITEM_ROWS_MAX,
@@ -101,6 +102,12 @@ export interface CpredItemView {
   ammo?: Pick<CpredGearAmmo, 'pattern'>;
   /** W użyciu na karcie (03.11.2026) — tylko z `cpredInventoryView`. */
   equipped?: CpredItemEquipped;
+  /**
+   * Etap 79h2 (G13): w schowku w ciele („Kieszeń podskórna”) — tylko
+   * z `cpredInventoryView`. Właściciel i MG widzą znaczek; przeszukujący
+   * takiego wiersza nie dostaje wcale (serwer go wycina).
+   */
+  stash?: string;
 }
 
 export type CpredItemMoveError = 'ITEM_NOT_FOUND' | 'BAD_QTY' | 'TOO_MANY_ROWS' | 'NO_ITEMS';
@@ -189,13 +196,23 @@ export function cpredInventoryView(
   outside?: CpredOutsideHands,
 ): CpredItemView[] {
   const inHands = new Set(cpredDrawnWeapons(data, outside).map((row) => row.id));
-  const mark = (view: CpredItemView, equipped: CpredItemEquipped | null): CpredItemView =>
-    equipped ? { ...view, equipped } : view;
+  const mark = (
+    view: CpredItemView,
+    equipped: CpredItemEquipped | null,
+    row?: { stash?: string },
+  ): CpredItemView => {
+    const stash = row ? cpredStashLabelOf(data, row) : null;
+    const marked = stash ? { ...view, stash } : view;
+    return equipped ? { ...marked, equipped } : marked;
+  };
   return [
     // Gołe ręce z urzędu (47b) nie są przedmiotem — nie ma ich w żadnym oknie wymiany.
     // Cyberbroń (79e1) też nie: siedzi w ciele, wychodzi z nim tylko u Medyka.
     ...cpredWithoutChromeWeapons(cpredWithoutBareHands(data.weapons)).map((row) =>
-      mark(cpredItemView('weapons', row), inHands.has(row.id) ? 'hands' : null),
+      // Etap 79h2: broń dobyta z Kabury jest w dłoni — widać ją jak każdą.
+      inHands.has(row.id)
+        ? mark(cpredItemView('weapons', row), 'hands')
+        : mark(cpredItemView('weapons', row), null, row),
     ),
     // Obudowa maszyny (26.11) też nie jest przedmiotem — siedzi w figurze.
     // Tarcza z ręki (79e2) tak samo — siedzi w cyberręce.
@@ -206,6 +223,7 @@ export function cpredInventoryView(
       mark(
         cpredItemView('gear', row),
         row.lit === true || row.connected === true ? 'in-use' : null,
+        row,
       ),
     ),
   ];
@@ -238,6 +256,8 @@ function stacksWith(a: CpredGearRow, b: CpredGearRow): boolean {
     a.upgrade === b.upgrade &&
     // Etap 79d1: czipy nagrane na różne Umiejętności to różne czipy.
     a.skillId === b.skillId &&
+    // Etap 79h2: sztuka w schowku nie wsiąka w stos z plecaka.
+    a.stash === b.stash &&
     // Etap 59a: podłączony egzoszkielet nie wchłania drugiego z plecaka.
     (a.connected === true) === (b.connected === true) &&
     // Zapalona latarka nie wchłania zgaszonej z plecaka.
@@ -262,6 +282,12 @@ export function cpredLandedRow<T extends CpredItemRow>(
   taken: ReadonlySet<string>,
   makeId: () => string,
 ): T {
+  // Etap 79h2 (G13): schowek to miejsce w ciele dawnego właściciela — u nowego
+  // rzecz leży w zwykłym Wyposażeniu.
+  if ('stash' in row && row.stash !== undefined) {
+    const { stash: _gone, ...rest } = row as T & { stash?: string };
+    row = rest as unknown as T;
+  }
   if (!taken.has(row.id) && row.id !== STATIST_WEAPON_ROW_ID) return row;
   let id = makeId();
   while (taken.has(id)) id = makeId();

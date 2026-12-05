@@ -66,6 +66,11 @@ export interface GridTile {
    * i słowo na pasku — oddajesz broń z ręki albo kurtkę z grzbietu.
    */
   equipped?: CpredItemEquipped;
+  /**
+   * Etap 79h2 (G13): rzecz w schowku w ciele („Kieszeń podskórna”) — znaczek
+   * w prawym górnym rogu. Widzi go właściciel i MG; przeszukujący kafla nie dostaje.
+   */
+  stash?: string;
   /** Wpis kompendium rzeczy — po nim dymek informacji w sklepie (25.11.2026). */
   compendiumId?: string;
 }
@@ -94,6 +99,7 @@ export function useItemTile(): (
     stackable: boolean;
     detail: string;
     equipped?: CpredItemEquipped;
+    stash?: string;
   },
   extra?: Partial<GridTile>,
 ) => GridTile {
@@ -109,6 +115,7 @@ export function useItemTile(): (
       ...(item.stackable ? {} : { detail: item.detail }),
       kind: CPRED_ITEM_LIST_LABELS[item.list],
       ...(item.equipped ? { equipped: item.equipped } : {}),
+      ...(item.stash ? { stash: item.stash } : {}),
       ...(item.compendiumId ? { compendiumId: item.compendiumId } : {}),
       ...extra,
     }),
@@ -374,6 +381,7 @@ export function ItemGrid({
               : [
                   tile.name,
                   tile.equipped ? ITEM_EQUIPPED_LABELS[tile.equipped] : '',
+                  tile.stash ? `w schowku: ${tile.stash}` : '',
                   tile.detail,
                   tile.price,
                   tile.kind,
@@ -411,6 +419,15 @@ export function ItemGrid({
                     data-equipped={tile.equipped}
                   >
                     <HudIcon name={EQUIPPED_ICONS[tile.equipped]} />
+                  </span>
+                )}
+                {tile.stash && (
+                  <span
+                    className="item-tile-stash"
+                    aria-label={`w schowku: ${tile.stash}`}
+                    data-stash={tile.stash}
+                  >
+                    <HudIcon name="cw-pocket" />
                   </span>
                 )}
                 {tile.badge && <span className="item-tile-badge">{tile.badge}</span>}

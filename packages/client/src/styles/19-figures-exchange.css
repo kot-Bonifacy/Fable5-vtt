@@ -1193,6 +1193,23 @@
   height: 0.75rem;
 }
 
+/* Etap 79h2 (G13): rzecz w schowku w ciele — suwak RealSkinn w prawym górnym
+   rogu, bez kółka (w kółku czytał się jak „i” informacji). Widzi go tylko
+   właściciel i MG — przeszukujący kafla nie dostaje. */
+.item-tile-stash {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  color: var(--text-dim);
+}
+
+.item-tile-stash .hud-icon {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
 .item-tile-price {
   position: absolute;
   right: 0;

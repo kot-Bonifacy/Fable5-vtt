@@ -369,6 +369,15 @@ export function surgeonRollFor(
   if (doctor.id === patient.id && !cyberwareAllowsSelfInstall(entry.install)) {
     throw new RealtimeError('SELF_INSTALL');
   }
+  return surgeonSkillRoll(deps, doctor);
+}
+
+/**
+ * TECHNIKA + Chirurgia z karty Medyka, bez pytania o pacjenta — montaż
+ * (`surgeonRollFor`) i pozyskanie chromu z ciała (etap 79h2, G14: „sam sobie”
+ * nie dotyczy ciała, które leży obok).
+ */
+export function surgeonSkillRoll(deps: RealtimeDeps, doctor: Character): CyberwareSurgeonRoll {
   const doctorData = parseCharacterData(doctor.data, deps.ctx.cpred);
   const surgery = cpredMedicineSkillLevel(doctorData, deps.ctx.cpred, 'medicine.surgery');
   // „PT montażu (Tylko Medycy)" (s. 226). Karta bez Chirurgii nie jest odmową
@@ -1142,4 +1151,133 @@ export async function performTherapy(
   };
   const messageId = await postCard(deps, campaignId, user, character, result);
   return { messageId, failed: false };
+}
+
+/** Pozyskanie trwa 4 h pracy; nieudane zabiera Medykowi 2 h (s. 226). */
+const HARVEST_MINUTES = 240;
+const HARVEST_FAILED_MINUTES = 120;
+
+/**
+ * Pozyskanie chromu z ciała (etap 79h2, G14; decyzje MG z 05.12) — Medyk
+ * z Chirurgią przy ciele NPC-a, który leży albo nie żyje. Test TECHNIKA +
+ * Chirurgia o PT montażu tego wszczepu (s. 226); sukces — wszczep do
+ * Wyposażenia zamawiającego (`recipient`), porażka — wszczep zniszczony.
+ * Wiersz schodzi z ciała w obu wypadkach. Rachunek (robocizna jak montaż,
+ * Medyk-NPC) płaci się i przy porażce, jak przy montażu. Karta rzutu niesie
+ * czas pracy dla MG (`clock`: 4 h, przy porażce 2 h).
+ *
+ * Broń wbudowana wraca do broni ciała (normalizacja), dek z Cyberdeku się
+ * psuje, a zawartość schowka wypada do Wyposażenia ciała — wszystko to
+ * zostaje w łupie.
+ */
+export async function performHarvest(
+  deps: RealtimeDeps,
+  campaignId: string,
+  user: SessionUser,
+  input: {
+    body: Character;
+    bodyName: string;
+    bodyRowId: string;
+    recipient: Character;
+    recipientData: CpredCharacterData;
+    surgeon: CyberwareSurgeonRoll;
+    dv: number | null;
+    place: string | undefined;
+    bill: CyberwareBill;
+  },
+): Promise<{ messageId: number; failed: boolean }> {
+  const { body, bodyName, recipient, surgeon, dv, place, bill } = input;
+  // Ciało czytane od nowa — między ofertą a zabiegiem ktoś mógł je przeszukać.
+  const fresh = await deps.ctx.prisma.character.findUnique({ where: { id: body.id } });
+  if (!fresh) throw new RealtimeError('CHARACTER_NOT_FOUND');
+  let bodyData = parseCharacterData(fresh.data, deps.ctx.cpred);
+  const row = bodyData.cyberware.find((entry) => entry.id === input.bodyRowId);
+  if (!row) throw new RealtimeError('ROW_NOT_FOUND');
+  if (input.recipientData.eddies < bill.cost) throw new RealtimeError('NOT_ENOUGH_EDDIES');
+
+  let success = true;
+  const roll =
+    dv === null
+      ? null
+      : rollFormula(
+          {
+            terms: [
+              { kind: 'dice', sign: 1, count: 1, sides: 10 },
+              { kind: 'modifier', sign: 1, value: surgeon.bonus },
+            ],
+          },
+          createMixedRng(undefined),
+          { checkRule: true },
+        );
+  if (roll) success = roll.total > dv!;
+
+  // Ciało traci wiersz zawsze — wycięty albo zniszczony.
+  const deckGone = cpredDestroyBuiltInDeck(bodyData, row.id, nextRowId);
+  if (!deckGone.ok) throw new RealtimeError(deckGone.error);
+  bodyData = mergeCharacterData(deckGone.data, {
+    cyberware: deckGone.data.cyberware.filter((entry) => entry.id !== row.id),
+  });
+  await saveSheet(deps, campaignId, fresh, bodyData);
+
+  let updated = input.recipientData;
+  if (success) {
+    const skillName = row.skillId
+      ? deps.ctx.cpred.skills.find((skill) => skill.id === row.skillId)?.name
+      : undefined;
+    const landed = cpredLandInGear(
+      updated,
+      [
+        {
+          id: nextRowId(),
+          name: skillName ? `${row.name} (${skillName})` : row.name,
+          notes: '',
+          qty: 1,
+          ...(row.compendiumId ? { compendiumId: row.compendiumId } : {}),
+          ...(row.upgrade ? { upgrade: row.upgrade } : {}),
+          ...(row.skillId ? { skillId: row.skillId } : {}),
+        },
+      ],
+      nextRowId,
+    );
+    if (!landed) throw new RealtimeError('TOO_MANY_ROWS');
+    updated = landed;
+  }
+  if (bill.cost > 0) {
+    updated = await payBill(
+      deps,
+      campaignId,
+      user,
+      recipient,
+      updated,
+      bill,
+      success ? bill.label : `${bill.label} — wszczep zniszczony`,
+    );
+  } else if (success) {
+    await saveSheet(deps, campaignId, recipient, updated);
+  }
+
+  const detail =
+    `ciało: ${bodyName} · ` +
+    (success ? `do Wyposażenia: ${recipient.name}` : 'cyborgizacja zniszczona (s. 226)') +
+    (bill.cost > 0 ? ` · ${formatEddies(bill.cost)} ed` : '');
+  const result: RollResult = roll ?? {
+    notation: '',
+    terms: [],
+    total: 0,
+    criticalDamage: false,
+  };
+  result.title = `Pozyskanie z ciała — ${row.name}`;
+  result.actor = surgeon.label;
+  if (roll) result.breakdown = surgeon.breakdown;
+  result.outcome = {
+    success,
+    label: success ? 'Wszczep wyjęty z ciała' : 'Wszczep zniszczony',
+    detail: roll ? `${roll.total} vs PT ${dv}${place ? ` (${place})` : ''} · ${detail}` : detail,
+  };
+  result.clock = {
+    minutes: success ? HARVEST_MINUTES : HARVEST_FAILED_MINUTES,
+    label: `Pozyskanie chromu: ${row.name}`,
+  };
+  const messageId = await postCard(deps, campaignId, user, recipient, result);
+  return { messageId, failed: !success };
 }

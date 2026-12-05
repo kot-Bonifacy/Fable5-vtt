@@ -112,6 +112,7 @@ import {
 } from './cyberweapons.js';
 import { cpredWithChromeShields } from './chromeshield.js';
 import { cpredWithChromePlating } from './chromeplating.js';
+import { cpredWithSettledStashes } from './chromestash.js';
 import {
   cpredEmpDeadArms,
   cpredEmpRowOff,
@@ -493,6 +494,13 @@ export interface CpredGearRow extends CpredItemRow {
    * (`GEAR_FREE`). Bez Umiejętności (świeży czip z Kompendium) — brak pola.
    */
   skillId?: string;
+  /**
+   * Etap 79h2 (G13): id wiersza wszczepu ze schowkiem (Kieszeń podskórna,
+   * schowek Wampirków), w którym ta sztuka siedzi — przeszukanie jej nie widzi.
+   * Pisze wyłącznie `character:stash`; normalizacja zdejmuje schowek bez
+   * wszczepu (`chromestash.ts`).
+   */
+  stash?: string;
 }
 
 /**
@@ -598,6 +606,11 @@ export interface CpredWeaponRow extends CpredItemRow {
    * once — and an id the catalogue forgot simply frees its slot again.
    */
   attachmentIds?: string[];
+  /**
+   * Etap 79h2 (G13): id wiersza Ukrytej kabury, w której ta broń siedzi, gdy
+   * nie jest w rękach — przeszukanie jej wtedy nie widzi (`chromestash.ts`).
+   */
+  stash?: string;
   /**
    * Rounds left in each bolted-on weapon, by attachment id (stage 31).
    *
@@ -2539,6 +2552,7 @@ function collectCharacterDataPatch(
         ...(row.jammed === true ? { jammed: true } : {}),
         ...(row.nightSightOn === true ? { nightSightOn: true as const } : {}),
         ...(cpredIsChromeWeaponKey(row.chromeWeapon) ? { chromeWeapon: row.chromeWeapon } : {}),
+        ...(readStash(row.stash) ? { stash: row.stash as string } : {}),
       };
     });
     if (weapons) patch.weapons = weapons;
@@ -2733,6 +2747,7 @@ function collectCharacterDataPatch(
       return {
         ...base,
         qty,
+        ...(readStash(row.stash) ? { stash: row.stash as string } : {}),
         ...(cryoUsed !== undefined ? { cryoUsed } : {}),
         ...(skillId ? { skillId } : {}),
         ...(consumable ? { consumable } : {}),
@@ -3097,6 +3112,15 @@ export function normalizeCharacterData(data: CpredCharacterData): CpredCharacter
   // Etap 47b: Bijatyka (i Sztuki walki z Umiejętnością) z urzędu, na końcu listy.
   // Etap 79e1: przed nimi wiersze cyberbroni zgodne z ciałem (`cyberweapons.ts`).
   const armed = cpredWithBareHands({ ...data, ...cpredWithChromeWeapons(data) });
+  // Etap 79h2 (G13): schowki zgodne z ciałem — wyjęta Kieszeń wysypuje zawartość.
+  const stashed = cpredWithSettledStashes({
+    cyberware: data.cyberware,
+    weapons: armed.weapons,
+    // Zasada domowa MG z 23.10.2026: kule, śrut i strzały się nie kończą, więc
+    // ich pudełek nie ma w ekwipunku — te sprzed zmiany znikają przy odczycie
+    // (także z kopii i półek handlarzy, bo półka to ekwipunek karty).
+    gear: data.gear.filter((row) => !row.ammo || cpredAmmoPatternCounted(row.ammo.pattern)),
+  });
   return {
     ...data,
     hpCurrent,
@@ -3108,6 +3132,7 @@ export function normalizeCharacterData(data: CpredCharacterData): CpredCharacter
       Math.min(data.humanityCurrent, humanityMaxWith(data.stats, data.cyberware)),
     ),
     ...armed,
+    weapons: stashed.weapons,
     // Etap 79e2: dek „wbudowany” we wszczep, którego w ciele już nie ma, to
     // zwykły podpięty dek — zawartość gniazd zostaje (niszczy go tylko
     // wyjęcie u Medyka, `cpredDestroyBuiltInDeck`).
@@ -3124,10 +3149,7 @@ export function normalizeCharacterData(data: CpredCharacterData): CpredCharacter
       cyberware: data.cyberware,
       armor: cpredWithChromeShields(data),
     }).map((row) => cpredSettledArmorRow(row)),
-    // Zasada domowa MG z 23.10.2026: kule, śrut i strzały się nie kończą, więc
-    // ich pudełek nie ma w ekwipunku — te sprzed zmiany znikają przy odczycie
-    // (także z kopii i półek handlarzy, bo półka to ekwipunek karty).
-    gear: data.gear.filter((row) => !row.ammo || cpredAmmoPatternCounted(row.ammo.pattern)),
+    gear: stashed.gear,
     // RAW: the Death Save modifiers accumulate „dopóki nie zostaniesz
     // ustabilizowany" — a single regained HP wipes the counter.
     deathSaves: hpCurrent >= 1 ? 0 : Math.min(data.deathSaves, DEATH_SAVES_MAX),
@@ -3168,6 +3190,11 @@ export function mergeCharacterData(
  * or malformed falls back to defaults. Old rows (or a future schema bump)
  * never take the sheet down.
  */
+/** Etap 79h2: id wiersza schowka — krótki napis; zły odpada po cichu, wiersz zostaje. */
+function readStash(raw: unknown): boolean {
+  return typeof raw === 'string' && raw.length > 0 && raw.length <= 64;
+}
+
 export function parseCharacterData(raw: unknown, registry: CpredRegistry): CpredCharacterData {
   const defaults = createDefaultCharacterData();
   let parsed: unknown = raw;
