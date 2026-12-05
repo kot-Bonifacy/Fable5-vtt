@@ -5,7 +5,7 @@ Człowieczeństwa), 41 (prośba do Medyka), 48c (wszczep w Wyposażeniu), 59 (ch
 liczby), 71 (Wytwarzanie i Ulepszanie Technika), 75 (noktowizja), 76 (sylwetka), 77 (chrom
 u Medyka), 78 (dopasowanie przed zakupem) — wszystkie ukończone.
 
-> **Projekt z 04.12.2026 (zlecenie MG).** Stan: 79a ✅, 79b ✅, 79c1 ✅, **bramka MG ✅ i 79c2 ✅ (04.12)**, **79d1 ✅ (04.12)**, **79d2 ✅ (05.12)**, **79e1 ✅ (05.12)**, **79e2 ✅ (05.12)**, **79f ✅ (05.12)**, **79g1 ✅ (05.12)**, następne **79g2**. Etap wielosesyjny wzorem etapu 71: audyt → stan
+> **Projekt z 04.12.2026 (zlecenie MG).** Stan: 79a ✅, 79b ✅, 79c1 ✅, **bramka MG ✅ i 79c2 ✅ (04.12)**, **79d1 ✅ (04.12)**, **79d2 ✅ (05.12)**, **79e1 ✅ (05.12)**, **79e2 ✅ (05.12)**, **79f ✅ (05.12)**, **79g1 ✅ (05.12)**, **79g2 ✅ (05.12)**, następne **79h**. Etap wielosesyjny wzorem etapu 71: audyt → stan
 > dzisiejszy w przeglądarce → **jedna bramka MG** → doróbki według mechanizmów → zamknięcie.
 > Zakres podetapów po bramce (79d…) jest **wstępny**, ostateczny ustala bramka po 79c.
 > Etap testowy w `testy.md`: **T79**.
@@ -501,13 +501,32 @@ wiersze mają jedną nazwę.
 
 #### 79g2 — EMP wyłącza chrom (G2)
 
-- [ ] Stan „wyłączone EMP” na karcie (wiersze chromu, termin jak statusu `emp` figury) zamiast samych
-      nazw przy statusie; sprzątanie razem ze statusem (także zdjętym ręką MG)
-- [ ] Skutki gasną: `chromestats.ts` (Cechy, Umiejętności, Inicjatywa, ataki, zmysły, Rolki, Skok,
-      Sandevistan), Edytor bólu (D2), cios cyberręki, cyberbroń i broń wbudowana; podstawa gasi opcje
-- [ ] Ramownica wg FAQ: BC i Przeżywalność bez wszczepu, PW zostają
-- [ ] Losowanie pomija pancerz z chromu i kończynę z Wzmocnioną osłoną (z jej opcjami)
-- [ ] Karta i sylwetka: wyłączone wiersze widać; E2E **K17** (z Edytorem bólu pod EMP — D2)
+**Decyzje MG z 05.12 (pytania na starcie 79g2):**
+
+| pytanie | decyzja |
+| ------- | ------- |
+| Wyłączona cyberręka / cybernoga / cyberoko | **Część ciała bezwładna** — cyberręka nie trzyma broni (dłoń zajęta jak tarczą), cybernoga jak Złamana noga (RUCH −4), dwa cyberoczy — status Oślepiony na ten sam czas |
+| Z czego losuje się dwie cyborgizacje | **Cały chrom, jak dziś** (także ozdoby), poza pancerzem z chromu i osłoniętą kończyną; opcja w podstawie, która już padła, nie zjada drugiego losu |
+| Cyberdek / Złącza interfejsu pod EMP | **Odłożone do 79h** (z G16) — w 79g2 tylko znak „wyłączone”; trwający run się nie przerywa |
+
+- [x] Stan „wyłączone EMP” na karcie (`empOff`, wylosowane wiersze) obok nazw przy statusie;
+      sprzątanie razem ze statusem (termin, „Minęła minuta”, „Cofnij”, zdjęcie ręką MG)
+- [x] Skutki gasną: `chromestats.ts` (Cechy, Umiejętności, Inicjatywa, ataki, zmysły, Rolki, Skok,
+      Sandevistan), czipy, Edytor bólu (D2), cios cyberręki, cyberbroń i broń wbudowana, tarcza
+      z ręki, Złącze smartguna; podstawa gasi opcje
+- [x] Ramownica wg FAQ: BC i Przeżywalność bez wszczepu, PW zostają
+- [x] Losowanie pomija pancerz z chromu i kończynę z Wzmocnioną osłoną (z jej opcjami)
+- [x] Część ciała bezwładna: ręka (dłoń zajęta), noga (RUCH −4), dwoje oczu (Oślepiony)
+- [x] Karta i sylwetka: wyłączone wiersze widać (linia „EMP”, przygaszone kratki); E2E **K17**
+      (`t79-k17-emp`, z Edytorem bólu pod EMP — D2)
+
+**79g2 ✅ 05.12.2026.** Odstępstwa od planu: (1) **termin trzyma status figury, nie karta** — karta
+ma tylko listę wierszy, a zdejmuje ją serwer, gdy żadna figura karty nie nosi już statusu EMP
+(`releaseEmpOffOfToken` w `emitTokenUpsert` — jedno miejsce dla wszystkich dróg zdjęcia statusu);
+(2) **Oślepionego z dwóch oczu** zdejmuje termin, „Minęła minuta” i „Cofnij”, ale nie samo zdjęcie
+statusu EMP ręką MG (zwykły status, MG zdejmuje go tym samym gestem); (3) wyłączone Gniazdo czipów
+nie gasi czipu (VTT nie wie, który czip siedzi w którym Gnieździe) — gaśnie z całym Sprzęgiem;
+(4) statysta bez karty jak dotąd — dwie „cyborgizacje albo urządzenia” zostają MG.
 
 ### 79z — Zamknięcie
 

@@ -30,7 +30,7 @@ import type { CyberwareBodySlot } from '../../../shared/src/index.ts';
  * „Edytor bólu +2” — kara zostaje na karcie, ale jest zawieszona (umowa 12.09).
  *
  * Noktowizja i termowizja z cyberoka mają własne E2E (`53-wzrok/t75-noktowizja`)
- * — tu bez dublowania. Edytor bólu pod EMP (G2, D2) dojdzie w 79g (K17).
+ * — tu bez dublowania. Edytor bólu pod EMP (G2, D2) — `t79-k17-emp` (K17, 79g2).
  */
 
 const EDEK = { player: 'Edek', card: 'Chrom SYN-B' } as const;

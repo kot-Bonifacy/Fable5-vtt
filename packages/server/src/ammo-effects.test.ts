@@ -702,6 +702,25 @@ describe('ammunition that deals no damage', () => {
       expect(token.statuses).toContain('emp');
     }, 30_000);
 
+    // Etap 79g2 (G2, #90): nazwy na czacie to także stan karty — skutek gaśnie
+    // do zejścia statusu, a zdjęcie statusu ręką MG oddaje chrom.
+    it('79g2: wylosowane wiersze stoją na karcie, a zdjęcie statusu EMP je zdejmuje', async () => {
+      const cardOf = async () =>
+        JSON.parse(
+          (await built.prisma.character.findUniqueOrThrow({ where: { id: chromeCharacterId } }))
+            .data,
+        ) as CpredCharacterData;
+      expect((await cardOf()).empOff?.rowIds).toHaveLength(2);
+      const ack = await emitAck(gm, 'token:effect', {
+        tokenId: chromeTokenId,
+        statusId: 'emp',
+        active: false,
+      });
+      expect(ack.ok).toBe(true);
+      await settle();
+      expect((await cardOf()).empOff ?? null).toBe(null);
+    }, 30_000);
+
     // Do 04.09.2026 „Cofnij" zdejmowało naklejkę, ale zostawiało to, co przy
     // niej wisiało — zegar i listę wyłączonych. Następna walka zgłaszała wtedy
     // „Minęła minuta" dla statusu, którego na żetonie już nie było.

@@ -26,6 +26,7 @@
  *    nie stawia terminu rundowego przed rundą 1, a minuta świata w walce stoi.
  */
 
+import { cpredWorkingCyberware } from './chromeemp.js';
 import { cpredActiveChrome, type CpredChromeSheet } from './chromestats.js';
 import {
   cpredStatEffectDeadlines,
@@ -63,9 +64,17 @@ export function cpredHasSandevistan(sheet: CpredChromeSheet): boolean {
   );
 }
 
+/** Etap 79g2 (G2): Sandevistan jest w ciele, ale żaden nie działa przez EMP. */
+export function cpredSandevistanEmpOff(sheet: CpredChromeSheet): boolean {
+  if (!sheet.empOff || !cpredHasSandevistan(sheet)) return false;
+  return !cpredHasSandevistan({ ...sheet, cyberware: cpredWorkingCyberware(sheet) });
+}
+
 export type CpredSandevistanStatus =
   | { kind: 'none' }
   | { kind: 'ready' }
+  /** Etap 79g2 (G2): w ciele, ale wyłączony impulsem EMP. */
+  | { kind: 'emp' }
   | { kind: 'on'; expiresAtRound?: number; expiresAtMinute?: number }
   | { kind: 'cooldown'; readyAtMinute: number };
 
@@ -75,6 +84,7 @@ export function cpredSandevistanStatus(
   minutes: number | null,
 ): CpredSandevistanStatus {
   if (!cpredHasSandevistan(sheet)) return { kind: 'none' };
+  if (cpredSandevistanEmpOff(sheet)) return { kind: 'emp' };
   const state = sheet.sandevistan ?? null;
   if (state?.on) {
     return {
@@ -90,13 +100,16 @@ export function cpredSandevistanStatus(
   return { kind: 'ready' };
 }
 
-export type CpredSandevistanProblem = 'NO_SANDEVISTAN' | 'SANDEVISTAN_ON' | 'SANDEVISTAN_COOLDOWN';
+export type CpredSandevistanProblem =
+  'NO_SANDEVISTAN' | 'SANDEVISTAN_ON' | 'SANDEVISTAN_COOLDOWN' | 'SANDEVISTAN_EMP';
 
 export const CPRED_SANDEVISTAN_PROBLEM_MESSAGES: Record<CpredSandevistanProblem, string> = {
   NO_SANDEVISTAN: 'Ta postać nie ma Sandevistana.',
   SANDEVISTAN_ON: 'Sandevistan już działa.',
   SANDEVISTAN_COOLDOWN:
     'Sandevistan odpoczywa — po minucie działania trzeba odczekać godzinę (s. 359).',
+  SANDEVISTAN_EMP:
+    'Sandevistan nie działa — wyłączył go impuls EMP. Wróci, gdy zejdzie status EMP.',
 };
 
 /** Odmowa włączenia albo `null`, gdy wolno. */
@@ -106,6 +119,8 @@ export function cpredSandevistanRefusal(
 ): CpredSandevistanProblem | null {
   const status = cpredSandevistanStatus(sheet, minutes);
   if (status.kind === 'none') return 'NO_SANDEVISTAN';
+  // Etap 79g2 (G2): wyłączony EMP (sam albo ze Sprzęgiem) się nie włączy.
+  if (status.kind === 'emp') return 'SANDEVISTAN_EMP';
   if (status.kind === 'on') return 'SANDEVISTAN_ON';
   if (status.kind === 'cooldown') return 'SANDEVISTAN_COOLDOWN';
   return null;

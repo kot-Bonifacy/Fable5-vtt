@@ -240,12 +240,14 @@ describe('chrom-macierz 79a: czego tabela chromu nie zna', () => {
     expect(cpredChromeWeaponSpecOf(row(wolvers))?.weaponId).toBe('weapon.heavy-melee');
   });
 
-  it('PRZ-11 EMP losuje dwie nazwy, a skutek wyłączonego chromu liczy się dalej', () => {
+  it('PRZ-11 EMP losuje dwie nazwy, a od 79g2 wyłączony chrom przestaje działać (#90)', () => {
     const rows = [row(neuralLink), row(kerenzikov)];
     // Kość zawsze wskazuje ostatni wiersz puli: najpierw Kerenzikov, potem Sprzęg.
     const disabled = cpredEmpDisabled(rows, (sides) => sides);
     expect(disabled).toEqual(['Kerenzikov', 'Sprzęg neuralny']);
-    // Moduł chromu nie zna listy wyłączonych — Inicjatywa dalej +2.
     expect(cpredChromeInitiative({ cyberware: rows })).toEqual({ label: 'Kerenzikov', value: 2 });
+    // Etap 79g2 (G2): stan karty `empOff` gasi skutek — Inicjatywy już nie ma.
+    const ids = rows.map((piece, index) => ({ ...piece, id: `r${index}` }));
+    expect(cpredChromeInitiative({ cyberware: ids, empOff: { rowIds: ['r1'] } })).toBe(null);
   });
 });

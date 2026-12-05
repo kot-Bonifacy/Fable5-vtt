@@ -20,7 +20,9 @@ import { cpredIsCasingRow } from './casing.js';
 import {
   CPRED_CHROME_SHIELD_BROKEN_MESSAGE,
   cpredChromeShieldFoldProblem,
+  cpredChromeShieldSourceId,
 } from './chromeshield.js';
+import { cpredEmpRowOff, type CpredEmpSheet } from './chromeemp.js';
 import { CPRED_CHROME_ARMOR_FIXED_MESSAGE, cpredIsChromePlatingRow } from './chromeplating.js';
 import type { ArmorLocation } from './locations.js';
 import { CPRED_ACTION_ARMOR_OFF, CPRED_ACTION_ARMOR_ON, CPRED_ACTION_SHIELD } from './turn.js';
@@ -35,7 +37,9 @@ export type CpredArmorWearProblem =
   /** Etap 79e2: tarcza z ręki bez PW — ani się nie rozkłada, ani nie składa (s. 364). */
   | 'SHIELD_BROKEN'
   /** Etap 79g1: pancerz z chromu siedzi pod skórą — nie schodzi i nie wchodzi. */
-  | 'CHROME_ARMOR_FIXED';
+  | 'CHROME_ARMOR_FIXED'
+  /** Etap 79g2: tarcza z ręki wyłączona EMP stoi, jak stała — bez „Rozłóż / Złóż”. */
+  | 'CHROME_EMP_OFF';
 
 /** Miejsca, które sztuka zajmuje — sztuka z kapturem stoi na korpusie i na głowie. */
 function coveredLocations(row: Pick<CpredArmorRow, 'location' | 'coversHead'>): ArmorLocation[] {
@@ -75,11 +79,15 @@ export function cpredArmorWearProblem(
   row: CpredArmorRow,
   mode: CpredArmorWearMode,
   inCombat: boolean,
+  /** Etap 79g2: chrom karty z wyłączonym EMP — tarcza z wyłączonego wszczepu stoi. */
+  chrome: CpredEmpSheet = {},
 ): CpredArmorWearProblem | null {
   if (cpredIsCasingRow(row)) return 'ARMOR_CASING';
   if (cpredIsChromePlatingRow(row)) return 'CHROME_ARMOR_FIXED';
   const broken = cpredChromeShieldFoldProblem(row);
   if (broken) return broken;
+  const source = cpredChromeShieldSourceId(row.id);
+  if (source !== null && cpredEmpRowOff(chrome, source)) return 'CHROME_EMP_OFF';
   if (mode === 'wear' && inCombat && cpredArmorSlotBlocker(armor, row)) return 'ARMOR_SLOT_TAKEN';
   return null;
 }
@@ -110,4 +118,6 @@ export const CPRED_ARMOR_WEAR_MESSAGES: Record<CpredArmorWearProblem, string> = 
     'W walce nie założysz pancerza na zajęte miejsce — najpierw zdejmij ten, który masz na sobie (to osobna Akcja).',
   SHIELD_BROKEN: CPRED_CHROME_SHIELD_BROKEN_MESSAGE,
   CHROME_ARMOR_FIXED: CPRED_CHROME_ARMOR_FIXED_MESSAGE,
+  CHROME_EMP_OFF:
+    'Tarcza z ręki nie działa (EMP) — stoi tak, jak stała, dopóki nie zejdzie status EMP.',
 };

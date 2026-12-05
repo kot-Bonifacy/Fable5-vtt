@@ -3044,6 +3044,36 @@
   opacity: 0.85;
 }
 
+/* Etap 79g2: chrom wyłączony EMP — kratka przygaszona i przekreślona ukośnie,
+   zdanie w dymku; linia nad sylwetką mówi, co padło i do kiedy. */
+.cw-cell--emp,
+.cw-chip--emp {
+  opacity: 0.55;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 5px,
+    color-mix(in srgb, var(--cp-ink) 18%, transparent) 5px 6px
+  );
+}
+
+.cw-emp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.3rem 0.45rem;
+  background: var(--cp-paper);
+  border-left: 3px solid var(--warn);
+  font-size: 0.78rem;
+}
+
+.cw-emp-label {
+  font-family: var(--font-cp-cond);
+  letter-spacing: 0.04em;
+  color: var(--warn);
+}
+
 .cw-zones {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));

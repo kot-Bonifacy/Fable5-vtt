@@ -384,6 +384,7 @@ import {
   CPRED_ROLE_CHANGE_PROBLEMS,
   CPRED_ATTACHMENT_PROBLEM_MESSAGES,
   CPRED_ARMOR_WEAR_MESSAGES,
+  CPRED_EMP_ARM_REFUSAL,
   CPRED_ATTACK_PROBLEM_MESSAGES,
   NET_DEVICE_MESSAGES,
   CPRED_TURN_PROBLEM_MESSAGES,
@@ -2455,6 +2456,9 @@ function attackAckErrorText(code: string): string {
     // Etap 41. Od 29.10 pada już tylko przy broni dwuręcznej i tarczy w ręce.
     case 'HANDS_FULL':
       return 'Tarcza zajmuje ci rękę — odłóż ją, zanim dobędziesz broni dwuręcznej.';
+    // Etap 79g2 (G2): cyberręka wyłączona EMP — dłoń zajęta jak tarczą.
+    case 'ARM_EMP_OFF':
+      return CPRED_EMP_ARM_REFUSAL;
     // Stage 31 — the four ways an attachment can be refused. The engine's own
     // messages are reused so the greyed-out button and the refusal say the same
     // sentence, which is the umowa the ammunition codes already follow.

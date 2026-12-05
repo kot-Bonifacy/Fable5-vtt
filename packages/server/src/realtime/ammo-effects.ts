@@ -12,7 +12,11 @@ import {
   cpredAmmoCheckOutcome,
   createDefaultCharacterData,
   cpredCheckBase,
-  cpredEmpDisabled,
+  CPRED_BLINDED_STATUS_ID,
+  cpredEmpBlind,
+  cpredEmpDraw,
+  cpredEmpOffWith,
+  cpredEmpRowLabel,
   criticalInjuryNames,
   describeAmmoFailure,
   formatMetres,
@@ -240,19 +244,58 @@ async function applyAmmoFailure(
    * a nie o trzech różnych parach.
    */
   let empDisabled: string[] = [];
+  /**
+   * Etap 79g2 (G2): wylosowane wiersze idą na kartę (`empOff`) i gaszą skutki
+   * do zejścia statusu; dwa wyłączone cyberoczy dokładają Oślepionego na ten
+   * sam czas (decyzja MG z 05.12 — „część ciała bezwładna”).
+   */
+  const failureStatuses = [...(check.failure.statuses ?? [])];
+  // Statuses go on the token whether or not it has a sheet, and they carry the
+  // timer: „Powalony i Nieprzytomny na minutę" is two rows in the data and one
+  // sentence at the table.
+  const putStatuses = () =>
+    applyFailureStatuses(
+      deps,
+      campaignId,
+      token.id,
+      failureStatuses,
+      {
+        source: ammo.name,
+        durationS: check.failure.durationS ?? 0,
+        ...(timed?.expiresAtRound !== undefined ? { expiresAtRound: timed.expiresAtRound } : {}),
+      },
+      empDisabled,
+    );
+  let added: string[];
 
   if (token.characterId) {
     const character = await deps.ctx.prisma.character.findUnique({
       where: { id: token.characterId },
     });
     if (!character) throw new RealtimeError('CHARACTER_NOT_FOUND');
-    if ((check.failure.statuses ?? []).includes(CPRED_EMP_STATUS_ID)) {
-      empDisabled = cpredEmpDisabled(
-        parseCharacterData(character.data, deps.ctx.cpred).cyberware,
-        rng,
-      );
+    let empOffRowIds: string[] = [];
+    if (failureStatuses.includes(CPRED_EMP_STATUS_ID)) {
+      const sheet = parseCharacterData(character.data, deps.ctx.cpred);
+      const drawn = cpredEmpDraw(sheet, rng);
+      empOffRowIds = drawn.map((row) => row.id);
+      empDisabled = drawn.map((row) => cpredEmpRowLabel(sheet.cyberware, row));
+      const after = {
+        cyberware: sheet.cyberware,
+        empOff: cpredEmpOffWith(sheet.empOff, empOffRowIds),
+      };
+      if (!cpredEmpBlind(sheet) && cpredEmpBlind(after)) {
+        failureStatuses.push(CPRED_BLINDED_STATUS_ID);
+      }
     }
-    const applied = applyForcedFailureToSheet(character, deps.ctx.cpred, failure, compendium);
+    // Etap 79g2: status EMP stoi na figurze **przed** zapisem karty — rozesłanie
+    // figur po zapisie zdejmuje `empOff` karcie, której żadna figura go nie nosi.
+    added = await putStatuses();
+    const applied = applyForcedFailureToSheet(
+      character,
+      deps.ctx.cpred,
+      empOffRowIds.length > 0 ? { ...failure, empOffRowIds } : failure,
+      compendium,
+    );
     const saved = await deps.ctx.prisma.character.update({
       where: { id: character.id },
       data: { data: applied.data },
@@ -292,6 +335,7 @@ async function applyAmmoFailure(
         },
       });
     }
+    added = await putStatuses();
     // Nazwy ran do zdania na czacie — dla figury bez karty to jedyny ślad.
     statistInjuries = criticalInjuryNames(compendium, failure.injuryIds ?? []);
     log = {
@@ -303,25 +347,7 @@ async function applyAmmoFailure(
     };
   }
 
-  // Statuses go on the token whether or not it has a sheet, and they carry the
-  // timer: „Powalony i Nieprzytomny na minutę" is two rows in the data and one
-  // sentence at the table.
-  const added = await applyFailureStatuses(
-    deps,
-    campaignId,
-    token.id,
-    check.failure.statuses ?? [],
-    {
-      source: ammo.name,
-      durationS: check.failure.durationS ?? 0,
-      ...(timed?.expiresAtRound !== undefined ? { expiresAtRound: timed.expiresAtRound } : {}),
-    },
-    empDisabled,
-  );
-
-  const statusLabels = (check.failure.statuses ?? []).map((id) =>
-    statusName(deps.ctx.statuses, id),
-  );
+  const statusLabels = failureStatuses.map((id) => statusName(deps.ctx.statuses, id));
   const sheetInjuries = [log.injury?.name, log.injuryExtra?.name].filter(
     (name): name is string => typeof name === 'string',
   );

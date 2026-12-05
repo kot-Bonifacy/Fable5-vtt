@@ -344,7 +344,9 @@ function SandevistanControl({
         }.`
       : status.kind === 'cooldown'
         ? `Odpoczywa — znów gotowy za ${Math.max(1, status.readyAtMinute - minutes)} min zegara świata.`
-        : 'Gotowy.';
+        : status.kind === 'emp'
+          ? 'Wyłączony przez EMP — wróci, gdy zejdzie status EMP.'
+          : 'Gotowy.';
   return (
     <div className="cw-details-effect cw-details-boost" data-testid="sandevistan-control">
       <span className="cyberware-effect">{text}</span>

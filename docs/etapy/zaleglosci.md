@@ -6,6 +6,21 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**05.12.2026 — E2E `t79-k01-k03-montaz` K03 pada stale (także na czystym `main` sprzed 79g2).**
+`openClinic(jola, Iskra)`: po `place()` Iskry trzy kratki pod Doktor kamera Joli (Firefox) nie
+centruje się na figurze — Iskra stoi na skraju widzenia, prawy klik w `centreOfFigure` trafia
+w ciemność i `.context-menu` się nie otwiera (zrzut: zegar „15 marca 2045 · noc”). W 79g1 i 79f
+K03 przechodził (79f: raz czerwony, powtórka zielona). Podejrzenie: `centreCamera` albo widzenie
+nocą po przesunięciu figury; zacząć od `fixtures/chrom.ts` `openClinic` i `fixtures/table.ts`
+`centreCamera`.
+
+**05.12.2026 — 79g2: stan „wyłączone EMP” zostaje na karcie, gdy figurę z EMP skasowano.**
+`empOff` zdejmuje `releaseEmpOffOfToken` przy rozesłaniu figury bez statusu `emp`; figura
+skasowana (albo przeniesiona razem z kartą na inną kampanię) w trakcie minuty takiego rozesłania
+nie ma, więc chrom karty zostaje wyłączony do następnego ruchu stanów jakiejkolwiek jej figury
+(np. MG nada i zdejmie EMP na nowej figurze). Rzadkie; naprawa — to samo sprawdzenie
+w `token:delete` dla karty usuwanej figury.
+
 **04.12.2026 — rozegranie 79c1: dwie obserwacje spoza chromu i urwany opis w danych.**
 (1) W zakładce „Walka” MG zmiana postawy statysty na „Wroga” w liście „Załóż starcie” założyła
 od razu starcie z **całą** drużyną na scenie (Kowal, Iskra, 14 „Chromiarzy”…), choć zaznaczone

@@ -73,6 +73,9 @@ import type { PrismaClient } from '../db.js';
 import type { Character, Scene, Token } from '../generated/prisma/client.js';
 import {
   isSheetLightShape,
+  releaseSheetEmpOff,
+  SHEET_EMP_OFF_MARKER,
+  SHEET_EMP_STATUS_ID,
   readSheetFearedTokens,
   readSheetSenses,
   sheetFromQuickStats,
@@ -845,6 +848,38 @@ async function loadLinkedSheet(deps: RealtimeDeps, token: Token): Promise<Linked
  * owner. Hidden tokens go to the GM room only; tokens on non-active scenes go
  * to that scene's viewers (GM previews).
  */
+/**
+ * Etap 79g2 (G2): zdejmuje z karty stan „wyłączone EMP”, gdy żadna jej figura
+ * nie nosi już statusu EMP. Karta bez stanu nie kosztuje nic poza jednym
+ * zapytaniem z `contains` — ten sam wzór co `statuses: { contains }` niżej.
+ */
+async function releaseEmpOffOfToken(
+  deps: RealtimeDeps,
+  campaignId: string,
+  token: Token,
+): Promise<void> {
+  if (!token.characterId) return;
+  if (parseStatuses(token.statuses).includes(SHEET_EMP_STATUS_ID)) return;
+  const character = await deps.ctx.prisma.character.findFirst({
+    where: { id: token.characterId, data: { contains: SHEET_EMP_OFF_MARKER } },
+  });
+  if (!character) return;
+  const stillHit = await deps.ctx.prisma.token.count({
+    where: { characterId: character.id, statuses: { contains: `"${SHEET_EMP_STATUS_ID}"` } },
+  });
+  if (stillHit > 0) return;
+  const data = releaseSheetEmpOff(character, deps.ctx.cpred);
+  if (data === null) return;
+  const saved = await deps.ctx.prisma.character.update({
+    where: { id: character.id },
+    data: { data },
+  });
+  await emitCharacterUpsert(deps, campaignId, toCharacterView(saved, deps.ctx.cpred));
+  // Figury karty: pasek, PW i ręce liczą się od nowa (to nie wraca tu ponownie —
+  // karta nie ma już stanu, więc `findFirst` wyżej nic nie znajdzie).
+  await emitTokensOfCharacter(deps, campaignId, saved);
+}
+
 export async function emitTokenUpsert(
   deps: RealtimeDeps,
   campaignId: string,
@@ -863,6 +898,9 @@ export async function emitTokenUpsert(
   // stoi rama pościgu — odświeżenie aut idzie stąd, bo tu kończy się każda
   // zmiana stanów. Przesunięcie stanów nie zmienia, a dryf rozsyła auta sam.
   if (!options.moved) await refreshChaseForDriver(deps, campaignId, scene, token);
+  // Etap 79g2 (G2): status EMP zszedł (termin, „Minęła minuta”, „Cofnij”, ręka
+  // MG) — chrom karty wraca. Tu, bo tu kończy się każda zmiana stanów figury.
+  if (!options.moved) await releaseEmpOffOfToken(deps, campaignId, token);
   // Figura piesza na jezdni pościgu zostaje w tyle krokami zegara (28.11).
   if (scene.kind === 'chase' && token.sceneVehicleId === null) {
     nudgeChaseCoast(deps, campaignId, scene.id);

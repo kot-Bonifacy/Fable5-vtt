@@ -40,6 +40,8 @@ import {
   dvForRange,
   cpredGrenadesOutsideHands,
   cpredShieldInHand,
+  cpredHandsRefusal,
+  cpredWorkingCyberware,
   cpredHasNightSight,
   cpredSheetSenses,
   cpredStoredVisionMode,
@@ -1373,7 +1375,7 @@ export async function performAttackRoll(
           (await drivesMovingByHand(
             deps.ctx.prisma,
             attacker,
-            data.cyberware.map((piece) => piece.name),
+            cpredWorkingCyberware(data).map((piece) => piece.name),
           ))
             ? { drivingMoving: true }
             : {}),
@@ -2578,6 +2580,10 @@ export const weaponDrawEvent = defineEvent<WeaponDrawPayload, { hands: string[] 
       // Ile rąk zajmuje broń, wie katalog — a katalog należy do serwera.
       const needed = (await resolveWeaponRow(deps, campaignId, data, row.id)).resolved?.hands ?? 1;
       if (needed === 2 && cpredShieldInHand(data)) throw new RealtimeError('HANDS_FULL');
+      // Etap 79g2 (G2): cyberręka wyłączona EMP nie złapie broni (jak tarcza — dłoń zajęta).
+      if (cpredHandsRefusal(data, needed === 2 ? 2 : 1) === 'armEmp') {
+        throw new RealtimeError('ARM_EMP_OFF');
+      }
       // Zamiana: poprzednia broń idzie do ekwipunku, a schowanie kosztuje Akcję.
       if (before.length >= CPRED_DRAWN_WEAPONS_MAX) {
         // Płaci się „Schowanie broni", ale stół widzi zamianę (zaległość 05.11).

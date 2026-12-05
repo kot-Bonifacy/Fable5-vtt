@@ -280,6 +280,9 @@ export const CPRED_DROWNING_STATUS_ID = 'drowning';
 /** Cyberware knocked out by an EMP round for a minute (stage 16h). */
 export const CPRED_EMP_STATUS_ID = 'emp';
 
+/** Etap 79g2 (G2): oba cyberoczy wyłączone EMP — figura nie widzi na czas impulsu. */
+export const CPRED_BLINDED_STATUS_ID = 'blinded';
+
 /** Generic poison: the same machinery as fire, with a value the GM picks. */
 export const CPRED_POISONED_STATUS_ID = 'poisoned';
 

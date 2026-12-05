@@ -14,6 +14,7 @@
  * rules questions. The UI's job is to draw nine boxes.
  */
 
+import { CPRED_EMP_ARM_REFUSAL, CPRED_EMP_OFF_REFUSAL } from './chromeemp.js';
 import {
   ammoFitsWeapon,
   cpredWeaponAmmoCounted,
@@ -36,8 +37,11 @@ import type {
 } from './character.js';
 import {
   cpredDrawnWeapons,
+  cpredChromeWeaponEmpOff,
+  cpredHandsRefusal,
   cpredShieldInHand,
   cpredWeaponInHands,
+  cpredWeaponOutsideHands,
   CPRED_SHIELD_TWO_HANDED_REFUSAL,
 } from './character.js';
 import {
@@ -96,7 +100,11 @@ import {
   cpredAction,
   type CpredActionCost,
 } from './turn.js';
-import { CPRED_SANDEVISTAN_BONUS, type CpredSandevistanStatus } from './sandevistan.js';
+import {
+  CPRED_SANDEVISTAN_BONUS,
+  CPRED_SANDEVISTAN_PROBLEM_MESSAGES,
+  type CpredSandevistanStatus,
+} from './sandevistan.js';
 
 /** One thing a token can attack with, whatever the numbers come from. */
 export interface CpredWeaponOption {
@@ -139,7 +147,7 @@ export interface CpredWeaponOption {
    * `handsBusy` (etap 79e1): cyberbroń w ręce, a obie ręce zajęte (broń
    * dwuręczna albo tarcza z bronią) — `cpredChromeWeaponReady`.
    */
-  notDrawn?: 'holstered' | 'swap' | 'shield' | 'handsBusy';
+  notDrawn?: 'holstered' | 'swap' | 'shield' | 'handsBusy' | 'armEmp' | 'empOff';
   /**
    * Broń dwuręczna przy tarczy, która mimo to stoi w rękach karty (05.11.2026):
    * domyślne „pierwsza broń z karty” nie pyta o tarczę. Odmowa zostaje
@@ -196,6 +204,8 @@ export type CpredHotbarSheet = Pick<CpredCharacterData, 'weapons' | 'drawnWeapon
   /** Chrom w oku i tryb wzroku — rządek „Wzrok” (29.11.2026). */
   cyberware?: CpredChromeSheet['cyberware'];
   visionMode?: CpredCharacterData['visionMode'];
+  /** Etap 79g2 (G2): chrom wyłączony EMP — ręka bez prądu, cyberbroń bez skutku. */
+  empOff?: CpredCharacterData['empOff'];
 };
 
 /**
@@ -285,16 +295,28 @@ function weaponOptionsOf(
       const catalogue = resolve(row.compendiumId);
       const resolved = catalogue ? cpredChromeWeaponResolved(catalogue, row) : null;
       const inHands = cpredWeaponInHands(sheet, row.id, outside);
-      const blocked = resolved?.hands === 2 && shieldInHand;
-      const notDrawn: CpredWeaponOption['notDrawn'] = blocked
-        ? 'shield'
-        : inHands
-          ? undefined
-          : cpredIsChromeWeaponRow(row)
-            ? 'handsBusy'
-            : handsEmpty
-              ? 'holstered'
-              : 'swap';
+      // Etap 79g2 (G2): ta sama odmowa co w planerze — cyberręka wyłączona EMP
+      // zajmuje dłoń jak tarcza, a cyberbroń z wyłączonego wszczepu nie działa.
+      const chrome = cpredIsChromeWeaponRow(row);
+      const handsProblem =
+        !chrome && !cpredWeaponOutsideHands(row, outside)
+          ? cpredHandsRefusal(sheet, resolved?.hands === 2 ? 2 : 1)
+          : resolved?.hands === 2 && shieldInHand
+            ? 'shield'
+            : null;
+      const empOff = chrome && cpredChromeWeaponEmpOff(sheet, row);
+      const blocked = handsProblem !== null || empOff;
+      const notDrawn: CpredWeaponOption['notDrawn'] = empOff
+        ? 'empOff'
+        : handsProblem
+          ? handsProblem
+          : inHands
+            ? undefined
+            : cpredIsChromeWeaponRow(row)
+              ? 'handsBusy'
+              : handsEmpty
+                ? 'holstered'
+                : 'swap';
       const primary: CpredWeaponOption = {
         rowId: row.id,
         attachmentId: null,
@@ -864,6 +886,8 @@ function weaponRefusal(
   if (option.notDrawn === 'swap') return CPRED_NOT_DRAWN_REFUSAL;
   if (option.notDrawn === 'shield') return CPRED_SHIELD_TWO_HANDED_REFUSAL;
   if (option.notDrawn === 'handsBusy') return CPRED_CHROME_HANDS_BUSY_REFUSAL;
+  if (option.notDrawn === 'armEmp') return CPRED_EMP_ARM_REFUSAL;
+  if (option.notDrawn === 'empOff') return CPRED_EMP_OFF_REFUSAL;
   if (option.throwsFromStock && (option.stock ?? 0) < 1) return CPRED_NO_THROWABLE_REFUSAL;
   const ammo = option.ammo;
   if (!ammo) return null;
@@ -1230,6 +1254,15 @@ function sandevistanSlot(
       label: 'Sandevistan działa',
       hint: `+${CPRED_SANDEVISTAN_BONUS} do rzutów na Inicjatywę ${until}. Potem godzina przerwy.`,
       disabled: `Sandevistan już działa — ${until}.`,
+      cost: 'free',
+    };
+  }
+  if (status.kind === 'emp') {
+    return {
+      ...base,
+      label: 'Sandevistan',
+      hint: 'Wyłączony impulsem EMP.',
+      disabled: CPRED_SANDEVISTAN_PROBLEM_MESSAGES.SANDEVISTAN_EMP,
       cost: 'free',
     };
   }

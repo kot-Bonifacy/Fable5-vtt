@@ -134,7 +134,8 @@ export interface CpredStatBlockCarrier {
  * które mają same Cechy i żadnej karty — kreatora postaci przede wszystkim.
  */
 export function cpredSheetHpMax(sheet: CpredStatBlockCarrier): number {
-  return statBlockHpMax(cpredChromeStats(sheet.stats, sheet), sheet.statBlock);
+  // Etap 79g2 (G2, FAQ): wyłączona EMP ramownica nie zabiera PW — pula bez EMP.
+  return statBlockHpMax(cpredChromeStats(sheet.stats, sheet, { emp: false }), sheet.statBlock);
 }
 
 /**

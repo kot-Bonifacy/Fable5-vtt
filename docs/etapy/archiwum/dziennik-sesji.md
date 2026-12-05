@@ -1,5 +1,36 @@
 # Dziennik sesji — archiwum
 
+### Sesja 05.12 (czternasta) — etap 79f: Sandevistan, Rolki, Dopalacz skoku, pary (G5, G6, G7)
+
+**Zrobione (`shared`, serwer, klient, E2E; bez migracji).** Pytania na starcie: „Włącz”
+Sandevistana — **kafel w „Akcjach” belki + guzik na karcie**; po założeniu starcia, przed własnym
+rzutem Inicjatywy — **bez Akcji, +3 do tego rzutu**; wiersze „w parze” bez miejsca — **dwie sztuki
+= para**. Decyzje w pliku etapu („Decyzje MG z 05.12 (pytania na starcie 79f)”) i w
+`decyzje-i-uproszczenia.md`.
+
+- **G7:** `pair: 'eyes' | 'legs'` w `CPRED_CHROME_MODS` — Poprawa obrazu, Widzenie w ciemności,
+  Rolki, Dopalacz skoku działają od sztuki w drugim oku / nodze; notka „Wymaga: …” w panelu
+  szczegółów (znaczek „bez pary” był od 76a).
+- **G5:** `shared/sandevistan.ts` (stan `CpredCharacterData.sandevistan`, minuta działania, godzina
+  przerwy na zegarze świata, przemiatania obu zegarów), `whileOn` (+3 w `cpredSheetInitiative`),
+  zdarzenie `character:sandevistan` (Akcja `sandevistan` tylko po własnym rzucie Inicjatywy, MG
+  `reset`), kafel `cw-reflex` w Akcjach, `SandevistanControl` na karcie. Drugi dopalacz innego
+  rodzaju — `SPEEDWARE_TAKEN` (okno Medyka, serwer), werdykt 78 `speedwareTaken`.
+- **G6:** Rolki — `runBonusM` w przydziale ruchu, +6 m tylko po wzięciu Biegu; Dopalacz skoku —
+  Skok za 4 m (`cpredChromeJumpCost` w `token:jump`, na kaflu i w podpisie Skoku).
+- Pułapka `postac`: fikstury z jednym okiem noktowizji przepięte na parę (`nightsight`, `attacks`,
+  `chromestats`, `vision-senses`, `vision-thermal`, `t75`).
+- **E2E:** nowe `t79-k05-k10-pary` (5) i `t79-k08-dopalacze` (3), skutki partii SYN-B i NOG-A
+  w `t79-katalog`. Pełne `54-cyborgizacje` + `53-wzrok`: 247 zielonych i 2 czerwone w 15,8 min
+  — K03 (menu kontekstowe nie zdążyło; powtórka zielona) i K08 (gracz nie widzi Sandevistana
+  w Kompendium — ponad poziomem sklepu; krok zdjęty, werdykt sprawdza `shared`); potem kafel
+  klikany przed dojściem „Zdejmij” MG (`deferView` po kościach) — test czeka na stan kafla.
+  Powtórka K05/K10/K08 8/8. Oglądane w **Firefoksie** (gracz: karta z „bez pary” i notką, belka
+  z kaflem Sandevistana — zrzuty z E2E) i **Chromium** (MG, w E2E).
+- Testy: `shared` **3626** (`chrome-79f.test.ts`, 18), serwer **2026** (`cyberware.test.ts` ›
+  „etap 79f”, `jump.test.ts`), klient **562**.
+- **Następne: 79g** — pancerz z chromu i EMP (G1, G2; K11, K17, krok OB w K15).
+
 ### Sesja 05.12 (trzynasta) — etap 79e2: broń wbudowana, tarcza z ręki, Cyberdek (G3a, G4, REK-03)
 
 **Zrobione (`shared`, serwer, klient, E2E; bez migracji).** Pytania na starcie: broń do Wysuwanej

@@ -3,6 +3,8 @@ import {
   ROLE_GM,
   cpredChromeModOf,
   cpredCyberwareRowIcon,
+  cpredEmpOffRowIds,
+  cpredEmpRowLabel,
   cyberpsychosisFor,
   cyberwareBodyWindows,
   describeCpredChromeMod,
@@ -167,6 +169,11 @@ export function CyberwareBody({ characterId, data, selectedId, onSelect }: BodyP
     [data.cyberware],
   );
   const byId = useMemo(() => new Map(windows.map((window) => [window.id, window])), [windows]);
+  // Etap 79g2 (G2): chrom wyłączony impulsem EMP — kratki przygaszone, linia nad sylwetką.
+  const empOff = useMemo(() => cpredEmpOffRowIds(data), [data]);
+  const empNames = data.cyberware
+    .filter((row) => (data.empOff?.rowIds ?? []).includes(row.id))
+    .map((row) => cpredEmpRowLabel(data.cyberware, row));
   const zones = windows.filter((window) => window.kind === 'zone');
 
   const isGm = useAuthStore((s) => s.user?.role === ROLE_GM);
@@ -186,6 +193,7 @@ export function CyberwareBody({ characterId, data, selectedId, onSelect }: BodyP
         ? useChromeClinicStore.getState().open(surgeonTokenId, { characterId, spot })
         : startInstall(characterId, spot),
     via: isGm ? 'gm' : surgeonTokenId ? 'medtech' : 'shop',
+    empOff,
   };
 
   const bodyRef = useRef<HTMLDivElement | null>(null);
@@ -203,6 +211,12 @@ export function CyberwareBody({ characterId, data, selectedId, onSelect }: BodyP
 
   return (
     <div className="cw-page">
+      {empNames.length > 0 ? (
+        <p className="cw-emp" role="status">
+          <span className="cw-emp-label">EMP</span>
+          nie działa: {empNames.join(', ')} — do zejścia statusu EMP
+        </p>
+      ) : null}
       {unplaced.length > 0 ? (
         <div className="cw-unplaced" role="group" aria-label="Wszczepy bez miejsca na ciele">
           <span className="cw-unplaced-label">Bez miejsca</span>
@@ -310,6 +324,8 @@ interface WindowContext {
   onInstall: (spot: CyberwareInstallSpot) => void;
   /** Co zrobi „+” (etap 77c) — końcówka etykiety kratki. */
   via: InstallVia;
+  /** Etap 79g2 (G2): wiersze, które nie działają przez EMP (także opcje wyłączonej podstawy). */
+  empOff: ReadonlySet<string>;
 }
 
 /**
@@ -509,14 +525,16 @@ function slotColumns(count: number): CSSProperties {
   return { '--cw-cols': Math.max(1, count) } as CSSProperties;
 }
 
-function tipOf(item: Item, info: RowInfo, where: string): HudTipContent {
+function tipOf(item: Item, info: RowInfo, where: string, off = false): HudTipContent {
   return {
     title: item.row.name || 'bez nazwy',
     cost: where,
     body: info.summaryOf(item.row),
-    refusal: item.unpaired
-      ? 'Bez pary — ten wszczep działa w parze, a w drugim oku albo nodze go nie ma.'
-      : null,
+    refusal: off
+      ? 'Wyłączone przez EMP — nie działa, dopóki nie zejdzie status EMP.'
+      : item.unpaired
+        ? 'Bez pary — ten wszczep działa w parze, a w drugim oku albo nodze go nie ma.'
+        : null,
   };
 }
 
@@ -532,7 +550,8 @@ function WareCell({
   where: string;
   ctx: WindowContext;
 }) {
-  const tip = useHudTip(tipOf(item, ctx.info, where));
+  const off = ctx.empOff.has(item.row.id);
+  const tip = useHudTip(tipOf(item, ctx.info, where, off));
   const name = item.row.name || 'bez nazwy';
   const style = item.span > 1 ? ({ gridColumn: `span ${item.span}` } as CSSProperties) : undefined;
   const classes = [
@@ -540,6 +559,7 @@ function WareCell({
     'cw-cell--ware',
     ctx.selectedId === item.row.id ? 'cw-cell--on' : '',
     over ? 'cw-cell--over' : '',
+    off ? 'cw-cell--emp' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -548,7 +568,7 @@ function WareCell({
       type="button"
       className={classes}
       style={style}
-      aria-label={`${name} — ${where}${item.span > 1 ? `, ${item.span} gniazda` : ''}${item.unpaired ? ', bez pary' : ''}`}
+      aria-label={`${name} — ${where}${item.span > 1 ? `, ${item.span} gniazda` : ''}${item.unpaired ? ', bez pary' : ''}${off ? ', wyłączone przez EMP' : ''}`}
       aria-pressed={ctx.selectedId === item.row.id}
       onClick={() => ctx.onSelect(item.row.id)}
       {...tip}
@@ -572,12 +592,14 @@ function WareChip({
   ctx: WindowContext;
   base?: boolean;
 }) {
-  const tip = useHudTip(tipOf(item, ctx.info, base ? `${where} — podstawa` : where));
+  const off = ctx.empOff.has(item.row.id);
+  const tip = useHudTip(tipOf(item, ctx.info, base ? `${where} — podstawa` : where, off));
   const name = item.row.name || 'bez nazwy';
   const classes = [
     'cw-chip',
     base ? 'cw-chip--base' : '',
     ctx.selectedId === item.row.id ? 'cw-chip--on' : '',
+    off ? 'cw-chip--emp' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -585,7 +607,7 @@ function WareChip({
     <button
       type="button"
       className={classes}
-      aria-label={`${name} — ${where}${base ? ', cyborgizacja podstawowa' : ''}${item.unpaired ? ', bez pary' : ''}`}
+      aria-label={`${name} — ${where}${base ? ', cyborgizacja podstawowa' : ''}${item.unpaired ? ', bez pary' : ''}${off ? ', wyłączone przez EMP' : ''}`}
       aria-pressed={ctx.selectedId === item.row.id}
       onClick={() => ctx.onSelect(item.row.id)}
       {...tip}

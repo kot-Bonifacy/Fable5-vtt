@@ -48,6 +48,8 @@ import {
   cpredExpireStatEffects,
   cpredStatEffectExpired,
   cpredChromeRunBonus,
+  cpredEmpMoveModifiers,
+  cpredEmpOffWith,
   cpredChromeJumpCost,
   cpredSandevistanSweep,
   cpredFieldRepairEnded,
@@ -350,7 +352,8 @@ export function readSheetMoveBudget(
     armor: data.armor,
     injuries: data.criticalInjuries,
     statEffects: data.statEffects,
-    extra,
+    // Etap 79g2 (G2): cybernoga wyłączona EMP zabiera RUCH jak Złamana noga.
+    extra: [...extra, ...cpredEmpMoveModifiers(data)],
   });
   const note = budget.modifiers
     .map(({ label, value }) => `${label} ${value > 0 ? '+' : '−'}${Math.abs(value)}`)
@@ -749,6 +752,11 @@ export interface SheetForcedFailure {
   injuryIds?: readonly string[];
   /** When those wounds come off by themselves; absent = they stay. */
   timed?: CpredTimedInjury;
+  /**
+   * Etap 79g2 (G2): wiersze chromu, które ten impuls EMP wyłącza — dopisane do
+   * `empOff` karty; zdejmuje je zejście statusu EMP figury (`chrome-emp.ts`).
+   */
+  empOffRowIds?: readonly string[];
 }
 
 export function applyForcedFailureToSheet(
@@ -802,6 +810,9 @@ export function applyForcedFailureToSheet(
   }
   if (missing.length > 0) {
     log.injuryNote = `Brak w kompendium rany: ${missing.join(', ')} — uzupełnij tabelę ran.`;
+  }
+  if (failure.empOffRowIds && failure.empOffRowIds.length > 0) {
+    patch.empOff = cpredEmpOffWith(data.empOff, failure.empOffRowIds);
   }
 
   const merged = mergeCharacterData(data, patch);
@@ -1417,6 +1428,23 @@ export const describeSheetTimer = describeCpredTimer;
 
 /** Cyberware knocked out by an EMP round for a minute (stage 16h). */
 export const SHEET_EMP_STATUS_ID = CPRED_EMP_STATUS_ID;
+
+/** Etap 79g2: fragment zapisu karty, po którym baza znajduje kartę z wyłączonym chromem. */
+export const SHEET_EMP_OFF_MARKER = '"empOff":{';
+
+/**
+ * Etap 79g2 (G2): karta bez stanu „wyłączone EMP” — nowy zapis albo `null`,
+ * gdy karta niczego wyłączonego nie miała. Woła to sprzątanie po zejściu
+ * statusu EMP ostatniej figury karty (`releaseEmpOffOfToken`).
+ */
+export function releaseSheetEmpOff(
+  character: Pick<Character, 'data'>,
+  registry: SheetRegistry,
+): string | null {
+  const data = parseCharacterData(character.data, registry);
+  if (!data.empOff) return null;
+  return JSON.stringify(mergeCharacterData(data, { empOff: null }));
+}
 
 /** Statuses whose damage the GM may dial, and the rungs offered for fire. */
 export const SHEET_FIRE_INTENSITIES = CPRED_FIRE_INTENSITIES;

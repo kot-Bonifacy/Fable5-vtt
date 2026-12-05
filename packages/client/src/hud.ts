@@ -20,6 +20,8 @@ import {
   cpredDrug,
   cpredEffectiveStats,
   hasCyberarm,
+  cpredWorkingCyberware,
+  cpredEmpMoveModifiers,
   metresBetweenTokens,
   metresForRules,
   CPRED_ACTION_GRAPPLE,
@@ -304,6 +306,8 @@ function hudVitalsFor(sheet: CpredCharacterData | null): HudVitals | null {
       armor: sheet.armor,
       injuries: sheet.criticalInjuries,
       statEffects: sheet.statEffects,
+      // Etap 79g2 (G2): cybernoga wyłączona EMP — jak Złamana noga.
+      extra: cpredEmpMoveModifiers(sheet),
     });
     const ceiling = humanityMaxWith(sheet.stats, sheet.cyberware);
     return {
@@ -392,7 +396,7 @@ export function hudContextFor(tokenId: string | null): HudContext {
     unarmed: character
       ? {
           body: cpredEffectiveStats(character.data).body,
-          cyberarm: hasCyberarm(character.data.cyberware),
+          cyberarm: hasCyberarm(cpredWorkingCyberware(character.data)),
         }
       : null,
     resolve: (compendiumId) => {

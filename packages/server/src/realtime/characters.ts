@@ -383,6 +383,9 @@ export const characterUpdateEvent = defineEvent<CharacterUpdatePayload, Characte
       // Etap 79f (G5): stan Sandevistana pisze `character:sandevistan` i zegar —
       // łata nie ma terminów ani godziny przerwy.
       if (sheet.sandevistan !== undefined) throw new RealtimeError('FORBIDDEN');
+      // Etap 79g2 (G2): chrom wyłączony EMP pisze trafienie Impulsem, a zdejmuje
+      // zejście statusu figury — łata nie ma ani rzutu, ani terminu.
+      if (sheet.empOff !== undefined) throw new RealtimeError('FORBIDDEN');
       // Etap 71g1 (D2): środek za punkt Farmaceutyków wybiera się raz, przy
       // punkcie — `character:pharma-pick`; łata przestawiłaby wybory za darmo.
       if (sheet.pharmaPicks !== undefined) throw new RealtimeError('FORBIDDEN');
@@ -985,7 +988,7 @@ export const armorWearEvent = defineEvent<ArmorWearPayload, CharacterView>({
     const inCombat =
       figure !== null &&
       (await findCombatantForToken(deps.ctx.prisma, figure.scene.id, figure.token.id)) !== null;
-    const problem = cpredArmorWearProblem(data.armor, row, mode, inCombat);
+    const problem = cpredArmorWearProblem(data.armor, row, mode, inCombat, data);
     if (problem) throw new RealtimeError(problem);
     if (figure && inCombat) {
       const actionId = cpredArmorWearActionId(row, mode);

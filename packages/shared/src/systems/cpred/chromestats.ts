@@ -47,6 +47,7 @@
 
 import { JUMP_COST_M } from '../../jump.js';
 import { NIGHT_SIGHT_RANGE_M, type FigureSenses } from '../../lights.js';
+import { cpredWorkingCyberware, type CpredEmpOffState } from './chromeemp.js';
 import { CPRED_STAT_LABELS, CPRED_STAT_MAX, type CpredStatId, type CpredStats } from './stats.js';
 
 /** Z której listy karty rzecz jest czytana. */
@@ -405,8 +406,14 @@ export const CPRED_CHROME_MODS: readonly CpredChromeMod[] = [
 
 /** Wiersz cyborgizacji oczami tego modułu. */
 export interface CpredChromeRow {
+  /** Etap 79g2 (G2): id wiersza — stan „wyłączone EMP” wskazuje wiersze nim. */
+  id?: string;
   name: string;
   compendiumId?: string;
+  /** Etap 79g2: rodzina, podstawa i rodzina gniazd — podstawa gasi opcje swojego miejsca. */
+  type?: string;
+  foundation?: boolean;
+  slotFamily?: string;
   /** Czip Umiejętności: która Umiejętność (id z `skills.json`). */
   skillId?: string;
   /** Etap 79f (G7): oko albo noga — para liczy się po stronach ciała. */
@@ -431,6 +438,8 @@ export interface CpredChromeSheet {
   gear?: readonly CpredChromeGearRow[];
   /** Etap 79f (G5): Sandevistan włączony — skutki `whileOn` działają. */
   sandevistan?: { on: boolean } | null;
+  /** Etap 79g2 (G2): wiersze wyłączone impulsem EMP (`chromeemp.ts`) — nie działają. */
+  empOff?: CpredEmpOffState | null;
 }
 
 /**
@@ -535,8 +544,10 @@ export interface CpredActiveChrome {
  * Wszystko z tabeli, co działa teraz: jest na karcie, w wymaganej liczbie
  * sztuk, z parą (`together`) i — dla egzoszkieletu — podłączone.
  */
-export function cpredActiveChrome(sheet: CpredChromeSheet): CpredActiveChrome[] {
-  if ((sheet.cyberware?.length ?? 0) === 0 && (sheet.gear?.length ?? 0) === 0) return [];
+export function cpredActiveChrome(input: CpredChromeSheet): CpredActiveChrome[] {
+  if ((input.cyberware?.length ?? 0) === 0 && (input.gear?.length ?? 0) === 0) return [];
+  // Etap 79g2 (G2): chrom wyłączony impulsem EMP nie działa — ani sam, ani w parze.
+  const sheet = input.empOff ? { ...input, cyberware: cpredWorkingCyberware(input) } : input;
   const counts = new Map(CPRED_CHROME_MODS.map((mod) => [mod.id, countOf(mod, sheet)]));
   const active: CpredActiveChrome[] = [];
   for (const mod of CPRED_CHROME_MODS) {
@@ -603,8 +614,11 @@ function statSteps<T extends Partial<Record<CpredStatId, number>>>(
   return { stats: result, steps };
 }
 
-function implants(sheet: CpredChromeSheet): CpredActiveChrome[] {
-  return cpredActiveChrome({ cyberware: sheet.cyberware ?? [] }).filter((entry) => entry.mod.stat);
+function implants(sheet: CpredChromeSheet, emp = true): CpredActiveChrome[] {
+  return cpredActiveChrome({
+    cyberware: sheet.cyberware ?? [],
+    ...(emp && sheet.empOff ? { empOff: sheet.empOff } : {}),
+  }).filter((entry) => entry.mod.stat);
 }
 
 function connectedGear(sheet: CpredChromeSheet): CpredActiveChrome[] {
@@ -620,8 +634,11 @@ function connectedGear(sheet: CpredChromeSheet): CpredActiveChrome[] {
 export function cpredChromeStats<T extends Partial<Record<CpredStatId, number>>>(
   stats: T,
   sheet: CpredChromeSheet,
+  options: { emp?: boolean } = {},
 ): T {
-  const active = implants(sheet);
+  // Etap 79g2 (G2, FAQ): pule PW liczą chrom bez EMP — wyłączona ramownica
+  // zabiera BC z rzutów i Przeżywalności, ale PW zostają (`{ emp: false }`).
+  const active = implants(sheet, options.emp !== false);
   return active.length === 0 ? stats : statSteps(stats, active).stats;
 }
 
@@ -711,11 +728,12 @@ export function cpredIsSkillChip(row: { name: string; compendiumId?: string }): 
 
 /** Poziom z czipu dla tej Umiejętności albo 0, gdy żaden czip jej nie niesie. */
 export function cpredSkillChipLevel(
-  sheet: { cyberware?: readonly CpredChromeRow[] },
+  sheet: { cyberware?: readonly CpredChromeRow[]; empOff?: CpredEmpOffState | null },
   skillId: string,
 ): number {
   let level = 0;
-  for (const row of sheet.cyberware ?? []) {
+  // Etap 79g2 (G2): czip wyłączony EMP (albo w wyłączonym Sprzęgu) nie gra.
+  for (const row of cpredWorkingCyberware(sheet)) {
     if (row.skillId !== skillId) continue;
     const mod = cpredChromeModOf(row, 'cyberware');
     if (mod?.skillChip) level = Math.max(level, mod.skillChip);
@@ -730,7 +748,11 @@ export function cpredSkillChipLevel(
  * to, co postać kupiła za PD, i tylko awans ma prawo czytać je wprost.
  */
 export function cpredSkillLevel(
-  sheet: { skills: Readonly<Record<string, number>>; cyberware?: readonly CpredChromeRow[] },
+  sheet: {
+    skills: Readonly<Record<string, number>>;
+    cyberware?: readonly CpredChromeRow[];
+    empOff?: CpredEmpOffState | null;
+  },
   skillId: string,
 ): number {
   const learned = sheet.skills[skillId] ?? 0;

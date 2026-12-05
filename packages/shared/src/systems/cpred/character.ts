@@ -105,12 +105,20 @@ import { isCpredKeyId } from './lock.js';
 import { cpredIsBareHandsRow, cpredWithBareHands } from './barehands.js';
 import {
   cpredChromeWeaponNeedsHand,
+  cpredChromeWeaponSourceId,
   cpredIsChromeWeaponKey,
   cpredIsChromeWeaponRow,
   cpredWithChromeWeapons,
 } from './cyberweapons.js';
 import { cpredWithChromeShields } from './chromeshield.js';
 import { cpredWithChromePlating } from './chromeplating.js';
+import {
+  cpredEmpDeadArms,
+  cpredEmpRowOff,
+  readCpredEmpOff,
+  type CpredEmpOffState,
+  type CpredEmpSheet,
+} from './chromeemp.js';
 import { cpredIsMountRowId } from './mountrows.js';
 import {
   CPRED_STAT_IDS,
@@ -961,12 +969,16 @@ export function cpredWeaponOutsideHands(row: CpredWeaponRow, outside?: CpredOuts
  */
 export function cpredHandsBusy(
   data: Pick<CpredCharacterData, 'weapons' | 'drawnWeaponRowIds'> &
-    Partial<Pick<CpredCharacterData, 'container'>> & { armor?: readonly CpredArmorRow[] },
+    Partial<Pick<CpredCharacterData, 'container'>> &
+    CpredEmpSheet & {
+      armor?: readonly CpredArmorRow[];
+    },
   outside?: CpredOutsideHands,
 ): number {
   const held = cpredDrawnWeapons(data, outside)[0];
   const weaponHands = held ? Math.max(1, outside?.handsOf?.(held) ?? 1) : 0;
-  return Math.min(CPRED_HANDS, weaponHands + cpredShieldHands(data));
+  // Etap 79g2: cyberręka wyłączona EMP zajmuje dłoń jak tarcza.
+  return Math.min(CPRED_HANDS, weaponHands + cpredBlockedHands(data));
 }
 
 /**
@@ -977,11 +989,16 @@ export function cpredHandsBusy(
  */
 export function cpredChromeWeaponReady(
   data: Pick<CpredCharacterData, 'weapons' | 'drawnWeaponRowIds'> &
-    Partial<Pick<CpredCharacterData, 'container'>> & { armor?: readonly CpredArmorRow[] },
+    Partial<Pick<CpredCharacterData, 'container'>> &
+    CpredEmpSheet & {
+      armor?: readonly CpredArmorRow[];
+    },
   row: CpredWeaponRow,
   outside?: CpredOutsideHands,
 ): boolean {
   if (data.container) return false;
+  // Etap 79g2 (G2): cyberbroń z wszczepu wyłączonego EMP (albo w wyłączonej ręce) nie działa.
+  if (cpredChromeWeaponEmpOff(data, row)) return false;
   if (!cpredChromeWeaponNeedsHand(row)) return true;
   return cpredHandsBusy(data, outside) < CPRED_HANDS;
 }
@@ -994,7 +1011,10 @@ export function cpredChromeWeaponReady(
  */
 export function cpredWeaponInHands(
   data: Pick<CpredCharacterData, 'weapons' | 'drawnWeaponRowIds'> &
-    Partial<Pick<CpredCharacterData, 'container'>> & { armor?: readonly CpredArmorRow[] },
+    Partial<Pick<CpredCharacterData, 'container'>> &
+    CpredEmpSheet & {
+      armor?: readonly CpredArmorRow[];
+    },
   rowId: string,
   outside?: CpredOutsideHands,
 ): boolean {
@@ -1060,6 +1080,37 @@ export function cpredShieldInHand(data: { armor?: readonly CpredArmorRow[] }): b
 /** Ile rąk zajmuje tarcza — jedna albo żadna. */
 export function cpredShieldHands(data: { armor?: readonly CpredArmorRow[] }): number {
   return cpredShieldInHand(data) ? 1 : 0;
+}
+
+/**
+ * Ile rąk nie może trzymać broni (etap 79g2, G2): trzymana tarcza i każda
+ * cyberręka wyłączona impulsem EMP (decyzja MG z 05.12 — „część ciała
+ * bezwładna”, jak Złamana ręka).
+ */
+export function cpredBlockedHands(
+  data: { armor?: readonly CpredArmorRow[] } & CpredEmpSheet,
+): number {
+  return Math.min(CPRED_HANDS, cpredShieldHands(data) + cpredEmpDeadArms(data).length);
+}
+
+/**
+ * Dlaczego broń na tyle rąk nie zmieści się teraz w dłoniach — albo `null`
+ * (etap 79g2). Tarcza ma pierwszeństwo, gdy sama wystarcza do odmowy: jej
+ * zdanie mówi, co zrobić (odłożyć), a ręki bez prądu odłożyć się nie da.
+ */
+export function cpredHandsRefusal(
+  data: { armor?: readonly CpredArmorRow[] } & CpredEmpSheet,
+  hands: number,
+): 'shield' | 'armEmp' | null {
+  if (hands + cpredBlockedHands(data) <= CPRED_HANDS) return null;
+  return cpredEmpDeadArms(data).length > 0 ? 'armEmp' : 'shield';
+}
+
+/** Czy wszczep, z którego jest ten wiersz cyberbroni, nie działa przez EMP (etap 79g2). */
+export function cpredChromeWeaponEmpOff(data: CpredEmpSheet, row: { id: string }): boolean {
+  if (!data.empOff) return false;
+  const source = cpredChromeWeaponSourceId(row.id);
+  return source !== null && cpredEmpRowOff(data, source);
 }
 
 /** Odmowa broni dwuręcznej przy tarczy — jedno zdanie dla planera i paska akcji. */
@@ -1310,6 +1361,12 @@ export interface CpredCharacterData {
    * i przemiatania zegarów); łata karty — `FORBIDDEN`.
    */
   sandevistan: CpredSandevistanState | null;
+  /**
+   * Etap 79g2 (G2): chrom wyłączony impulsem EMP — wylosowane wiersze
+   * (`chromeemp.ts`), dopóki figura karty nosi status EMP. Pisze wyłącznie
+   * serwer (trafienie Impulsem i zejście statusu); łata karty — `FORBIDDEN`.
+   */
+  empOff: CpredEmpOffState | null;
   /**
    * Etap 71f (G27, ROC-08, ROC-09): grupy fanów Rockera z blokadami próśb.
    * Pisze je wyłącznie silnik: udany Test „nowi fani”, nieudana prośba
@@ -1666,6 +1723,7 @@ export function createDefaultCharacterData(): CpredCharacterData {
     knownChips: [],
     cryo: null,
     sandevistan: null,
+    empOff: null,
     fans: [],
     rumourWeek: null,
     publications: [],
@@ -2408,6 +2466,8 @@ function collectCharacterDataPatch(
   if ('cryo' in input) patch.cryo = readCpredCryo(input.cryo);
   // Etap 79f (G5): stan Sandevistana pisze `character:sandevistan` i zegar.
   if ('sandevistan' in input) patch.sandevistan = readCpredSandevistan(input.sandevistan);
+  // Etap 79g2 (G2): stan „wyłączone EMP” pisze serwer razem ze statusem figury.
+  if ('empOff' in input) patch.empOff = readCpredEmpOff(input.empOff);
   // Etap 71f: cztery pola Ról pisze wyłącznie silnik — `character:update`
   // odmawia łaty z nimi; tu tylko czytniki, które przyjmą starą kartę.
   if ('fans' in input) patch.fans = readCpredFans(input.fans);

@@ -1,4 +1,5 @@
 import { cpredChromeStats, cpredSkillLevel } from './chromestats.js';
+import { cpredWorkingCyberware } from './chromeemp.js';
 import { hasCyberarm } from './cyberware.js';
 import type { CpredCharacterData, CpredWeaponRow } from './character.js';
 import type { CpredWeaponIcon } from './weaponicons.js';
@@ -101,13 +102,15 @@ function bareHandsRow(id: string, name: string, entryId: string, damage: string)
 
 /** Stałe wiersze, które należą się tej karcie (pojemnik — żadne). */
 export function cpredBareHandsRows(
-  data: Pick<CpredCharacterData, 'stats' | 'skills' | 'cyberware' | 'container'>,
+  data: Pick<CpredCharacterData, 'stats' | 'skills' | 'cyberware' | 'container'> &
+    Partial<Pick<CpredCharacterData, 'empOff'>>,
 ): CpredWeaponRow[] {
   if (data.container) return [];
   // Etap 59a: BC z wszczepami — pięść z ramownicą bije 4k6 także na wydruku
   // wiersza (atak i tak liczy z BC „jak teraz”, `attackDamageNotation`).
   const body = cpredChromeStats(data.stats, data).body;
-  const damage = unarmedDamage(body, hasCyberarm(data.cyberware));
+  // Etap 79g2 (G2): cyberręka wyłączona EMP bije jak ręka bez chromu.
+  const damage = unarmedDamage(body, hasCyberarm(cpredWorkingCyberware(data)));
   const rows = [
     bareHandsRow(CPRED_BARE_HANDS_ROW_IDS.brawling, 'Bijatyka', CPRED_BRAWLING_ENTRY_ID, damage),
   ];

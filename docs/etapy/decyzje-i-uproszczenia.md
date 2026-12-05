@@ -9,6 +9,26 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## EMP wyłącza chrom (etap 79g2, 05.12.2026, bramka i decyzje MG)
+
+- **Stan „wyłączone EMP” trwa, dopóki figura karty nosi status EMP** — termin ma status (runda
+  albo „Minęła minuta” MG), karta trzyma tylko listę wylosowanych wierszy (`empOff`). Zejście statusu
+  którąkolwiek drogą (termin, przycisk, „Cofnij”, zdjęcie ręką MG) oddaje chrom.
+- **Losowanie z całego chromu, także ozdób** (MG 05.12, jak od 04.09) — bez pancerza z chromu
+  i bez kończyny z Wzmocnioną osłoną (razem z jej opcjami). Opcja w podstawie, która już padła,
+  nie zjada drugiego losu; drugi impuls w tej minucie dokłada dwa kolejne.
+- **Podstawa gaśnie z opcjami** — w Sprzęgu także czipy i Gniazda; wyłączone Gniazdo czipów samo
+  nie gasi czipu (VTT nie wie, który czip siedzi w którym Gnieździe).
+- **Część ciała bezwładna** (MG 05.12): wyłączona cyberręka zajmuje dłoń jak trzymana tarcza
+  (dwuręczna odpada, przy obu — żadna broń w rękach; pięść i kopniak zostają), wyłączona cybernoga
+  zabiera RUCH −4 jak Złamana noga (każda osobno), dwa wyłączone cyberoczy dają status Oślepiony na
+  ten sam czas. **Oślepionego zdejmuje termin, „Minęła minuta” i „Cofnij”** — zdjęcie samego
+  statusu EMP ręką MG go nie rusza (to zwykły status, MG zdejmuje go tym samym gestem).
+- **Ramownica i przeszczep wg FAQ**: BC i Przeżywalność spadają, PW i Próg Ran zostają (pule liczą
+  chrom bez EMP). Sandevistan pod EMP nie działa i się nie włącza; minuta działania biegnie dalej.
+- **Cyberdek i Złącza interfejsu pod EMP — tylko znak „wyłączone”** (MG 05.12); odmowa wejścia do
+  Sieci dojdzie w 79h razem z G16, trwający run się nie przerywa.
+
 ## Pancerz z chromu (etap 79g1, 05.12.2026, bramka i decyzje MG)
 
 - **Pancerz podskórny i Splot skórny to dwa wiersze pancerza — głowa i korpus — każdy z własnym
@@ -1683,8 +1703,8 @@ to jest ten akapit do przeczytania na nowo.
   zawieszane; Stym podany Śmiertelnie Rannemu i tak się zapisuje, bo zadziała, gdy cel w ciągu
   godziny wróci do Poważnie Rannego. (2) **Druga dawka nadpisuje termin**, nie kumuluje się.
   (3) **Edytor bólu działa zawsze, dopóki w chromie jest wiersz o tej nazwie** — podręcznik mówi
-  „gdy zachodzi taka potrzeba", a karta nie wie, co wyłączył impuls EMP (nazwy wyłączonych stoją
-  tylko na karcie czatu), więc minuta bez chipu zostaje przy MG. Wymogu gniazda czipów nikt osobno
+  „gdy zachodzi taka potrzeba". Od etapu 79g2 (D2) **nie działa pod EMP** — karta wie, co
+  wyłączył impuls (`empOff`). Wymogu gniazda czipów nikt osobno
   nie sprawdza — pilnuje go montaż (s. 111).
 
 - **Dawka schodzi z ekwipunku także wtedy, gdy środek nic nie zdziałał.** Turbo uzdrawiacz podany

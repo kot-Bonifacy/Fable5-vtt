@@ -40,10 +40,13 @@ import {
 import { CPRED_BLAST_SIDE_M, CPRED_THROW_RANGE_M } from './areas.js';
 import {
   cpredArmorStatPenalty,
+  cpredChromeWeaponEmpOff,
   cpredChromeWeaponReady,
   cpredDrawnWeapons,
+  cpredHandsRefusal,
   cpredShieldInHand,
   cpredWeaponInHands,
+  cpredWeaponOutsideHands,
   CPRED_ARMOR_PENALTY_LABEL,
   CPRED_SHIELD_TWO_HANDED_REFUSAL,
   type CpredCharacterData,
@@ -67,6 +70,11 @@ import {
   hasRequiredCyberware,
   type CpredAttachmentProfile,
 } from './attachments.js';
+import {
+  CPRED_EMP_ARM_REFUSAL,
+  CPRED_EMP_OFF_REFUSAL,
+  cpredWorkingCyberware,
+} from './chromeemp.js';
 import { hasCyberarm } from './cyberware.js';
 import { cpredSeesThroughObscurement } from './nightsight.js';
 import type { VehicleWindowSide } from '../../chase.js';
@@ -415,7 +423,9 @@ export type CpredAttackProblem =
   | 'WEAPON_JAMMED'
   | 'WEAPON_NOT_DRAWN'
   | 'WEAPON_HOLSTERED'
-  | 'CHROME_HANDS_BUSY';
+  | 'CHROME_HANDS_BUSY'
+  | 'CHROME_EMP_OFF'
+  | 'ARM_EMP_OFF';
 
 /** Everything the chat card needs to explain a hit — and to offer the damage roll. */
 export interface CpredAttackMeta {
@@ -909,13 +919,24 @@ export function planCpredAttack(
   // Przed odmową „dobądź / schowaj tamto”, bo mówi, co naprawdę blokuje.
   // Pytamy nosiciela, jak przy zacięciu: granatnik podwieszany pod karabinem
   // trzyma się razem z karabinem.
-  if (weapon.resolved?.hands === 2 && cpredShieldInHand(data)) {
-    return { ok: false, error: 'SHIELD_TWO_HANDED' };
-  }
+  // Etap 79g2 (G2): cyberręka wyłączona EMP zajmuje dłoń jak tarcza — broń
+  // trzymana w rękach pyta o wolne dłonie (`cpredHandsRefusal`), a broń spoza
+  // limitu rąk (pięść, granat, cyberbroń) tylko o tarczę przy dwuręcznej.
+  const heldInHands =
+    !cpredIsChromeWeaponRow(hostRow) && !cpredWeaponOutsideHands(hostRow, weapon.outsideHands);
+  const handsProblem = heldInHands
+    ? cpredHandsRefusal(data, weapon.resolved?.hands === 2 ? 2 : 1)
+    : weapon.resolved?.hands === 2 && cpredShieldInHand(data)
+      ? 'shield'
+      : null;
+  if (handsProblem === 'shield') return { ok: false, error: 'SHIELD_TWO_HANDED' };
+  if (handsProblem === 'armEmp') return { ok: false, error: 'ARM_EMP_OFF' };
 
   const grenade = !firedWith && cpredThrowsFromStock(hostRow, weapon.resolved);
   // Etap 79e1: cyberbroni się nie dobywa — w ręce potrzebuje tylko wolnej dłoni.
   if (cpredIsChromeWeaponRow(hostRow)) {
+    // Etap 79g2 (G2): wszczep wyłączony EMP (sam albo z podstawą) nie strzela.
+    if (cpredChromeWeaponEmpOff(data, hostRow)) return { ok: false, error: 'CHROME_EMP_OFF' };
     if (!cpredChromeWeaponReady(data, hostRow, weapon.outsideHands)) {
       return { ok: false, error: 'CHROME_HANDS_BUSY' };
     }
@@ -949,7 +970,8 @@ export function planCpredAttack(
   // but because until 23a the sheet had no chrome to check and refusing would
   // have been guessing. `smart.requires` is the round's own sentence about what
   // it needs, so a GM's own round with the same field is enforced the same way.
-  const installedCyberware = data.cyberware.map((piece) => piece.name);
+  // Etap 79g2 (G2): Złącze smartguna wyłączone EMP nie prowadzi pocisku ani dodatku.
+  const installedCyberware = cpredWorkingCyberware(data).map((piece) => piece.name);
   if (ammo?.smart?.requires && !hasRequiredCyberware([ammo.smart.requires], installedCyberware)) {
     return { ok: false, error: 'AMMO_NEEDS_CYBERWARE' };
   }
@@ -1076,7 +1098,8 @@ export function planCpredAttack(
             // (s. 176), więc obniżona Budowa Ciała bije słabiej.
             cpredEffectiveStats(data),
             weaponTypeId,
-            hasCyberarm(data.cyberware),
+            // Etap 79g2: cyberręka wyłączona EMP nie podnosi szczebla pięści.
+            hasCyberarm(cpredWorkingCyberware(data)),
           );
   if (mode !== 'suppressive') {
     const parsed = parseRollNotation(damage);
@@ -1537,4 +1560,6 @@ export const CPRED_ATTACK_PROBLEM_MESSAGES: Record<CpredAttackProblem, string> =
   WEAPON_NOT_DRAWN: CPRED_NOT_DRAWN_REFUSAL,
   WEAPON_HOLSTERED: CPRED_HOLSTERED_REFUSAL,
   CHROME_HANDS_BUSY: CPRED_CHROME_HANDS_BUSY_REFUSAL,
+  CHROME_EMP_OFF: CPRED_EMP_OFF_REFUSAL,
+  ARM_EMP_OFF: CPRED_EMP_ARM_REFUSAL,
 };

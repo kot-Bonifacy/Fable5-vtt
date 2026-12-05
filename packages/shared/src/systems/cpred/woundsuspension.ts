@@ -23,15 +23,15 @@
  *    nowego zastrzyku.
  *
  * 3. **Edytor bólu działa, dopóki siedzi w ciele** — rozpoznawany po nazwie
- *    wiersza, tak jak Ulepszone przeciwciała w `recovery.ts`. Karta nie wie,
- *    co wyłączył impuls EMP (nazwy stoją tylko na karcie czatu), więc chip
- *    wyłączony na minutę zostaje przy MG.
+ *    wiersza, tak jak Ulepszone przeciwciała w `recovery.ts`. Od etapu 79g2
+ *    (D2) gaśnie pod EMP: wyłączony wiersz (`chromeemp.ts`) nie zawiesza kar.
  *
  * Moduł nie importuje ani karty, ani planera rzutu: `character.ts` czyta stąd
  * typ i czytnik, a `rolls.ts` — źródło zawieszenia. Import w drugą stronę
  * zamknąłby cykl, ten sam, przed którym broni się `stateffects.ts`.
  */
 
+import { cpredWorkingCyberware, type CpredEmpOffState, type CpredEmpRow } from './chromeemp.js';
 import { cpredChemWoundSuspension, type CpredChemSheet } from './drugs.js';
 import { CPRED_STAT_EFFECT_DURATION_MAX_S } from './stateffects.js';
 
@@ -58,7 +58,8 @@ export interface CpredWoundSuspension {
 
 /** Karta oczami tego modułu — dwa pola, nie cały arkusz. */
 export interface CpredWoundSuspensionSheet extends CpredChemSheet {
-  cyberware: readonly { name: string }[];
+  cyberware: readonly CpredEmpRow[];
+  empOff?: CpredEmpOffState | null;
   woundSuspension: CpredWoundSuspension | null;
 }
 
@@ -73,7 +74,8 @@ function sameName(a: string, b: string): boolean {
  * to, co zostanie, kiedy zastrzyk zejdzie.
  */
 export function cpredWoundSuspensionSource(sheet: CpredWoundSuspensionSheet): string | null {
-  if (sheet.cyberware.some((row) => sameName(row.name, CPRED_PAIN_EDITOR_CYBERWARE))) {
+  // Etap 79g2 (G2, D2): Edytor bólu wyłączony EMP (albo w wyłączonym Sprzęgu) nie działa.
+  if (cpredWorkingCyberware(sheet).some((row) => sameName(row.name, CPRED_PAIN_EDITOR_CYBERWARE))) {
     return CPRED_PAIN_EDITOR_CYBERWARE;
   }
   // Etap 59b: Czarna szpryca zawiesza je przez dobę — dawka, nie osobne pole.

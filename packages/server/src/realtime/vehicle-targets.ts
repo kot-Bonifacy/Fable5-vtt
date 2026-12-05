@@ -1,5 +1,6 @@
 import type { AttackBlocked, ScenePoint, SessionUser } from '@vtt/shared';
 import {
+  cpredWorkingCyberware,
   ROLE_GM,
   VEHICLE_WINDOW_LABELS,
   chaseBodyNearestPoint,
@@ -206,7 +207,7 @@ async function linkedDriverOf(
   const data = parseCharacterData(character.data, deps.ctx.cpred);
   return cpredInterfaceLinkDodges(stats, {
     ref: cpredEffectiveStats(data).ref,
-    cyberware: data.cyberware.map((piece) => piece.name),
+    cyberware: cpredWorkingCyberware(data).map((piece) => piece.name),
   })
     ? driver.id
     : null;
