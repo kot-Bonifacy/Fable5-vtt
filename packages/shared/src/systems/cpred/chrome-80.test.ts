@@ -224,7 +224,8 @@ describe('wycięcie w terenie — skutek', () => {
       compendiumId: 'cyberware.pazury',
     };
     expect(cpredRowCatalogPrice('gear', row, ctx)).toBe(500);
-    expect(cpredRowCatalogPrice('gear', { ...row, dirty: true }, ctx)).toBe(250);
+    const dirtyRow: CpredGearRow = { ...row, dirty: true };
+    expect(cpredRowCatalogPrice('gear', dirtyRow, ctx)).toBe(250);
   });
 });
 
