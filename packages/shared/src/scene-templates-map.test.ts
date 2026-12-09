@@ -1029,6 +1029,77 @@ describe('wzorzec „Kryjówka Maelstromu” (09.12, etap 66i)', () => {
   });
 });
 
+describe('wzorzec „Zakład ripperdoca” (09.12, etap 66j)', () => {
+  const root = resolve(import.meta.dirname, '../../../data/public/scenes');
+
+  it('Kostka sam za ladą: Medyk R9 z półką chromu do poziomu 3, Sieć z długiem, magazyn na zamek', () => {
+    const raw: unknown = JSON.parse(
+      readFileSync(join(root, 'zaklad-ripperdoca', 'scene.json'), 'utf8'),
+    );
+    const template = readSceneTemplate(raw, 'zaklad-ripperdoca')!;
+    expect(template.name).toBe('Zakład ripperdoca');
+    expect(cpredTemplateProblems(template)).toEqual([]);
+    expect(template.scene.backgroundWidth! / template.scene.gridSizePx).toBe(24);
+    expect(template.scene.backgroundHeight! / template.scene.gridSizePx).toBe(16);
+
+    // Jedyna osoba to ripperdoc (MG 09.12: „nikt inny”) — reszta to kamery i wieżyczka.
+    const people = template.figures.filter((figure) => figure.glyph === null);
+    expect(people.map((figure) => [figure.key, figure.portrait])).toEqual([['kostka', '55.webp']]);
+    expect(template.figures.every((figure) => figure.disposition === 'neutral')).toBe(true);
+    const kostka = people[0]!;
+    expect(kostka.system).toMatchObject({
+      roleId: 'medtech',
+      roleRank: 9,
+      medicalService: true,
+      medicine: { surgery: 5, pharma: 2, cryo: 2 },
+    });
+    // Sklep: sam chrom do poziomu 3 (Wojskowe) po cenie katalogowej.
+    expect(kostka.merchant).toMatchObject({ priceMul: 100, open: true });
+    expect(readCpredTemplateAssortment(kostka.system)).toEqual({
+      base: 0,
+      categories: { cyberware: 3 },
+    });
+    const chrome = readCpredTemplateNpcExtras(kostka.system).cyberware;
+    expect(chrome.filter((row) => row.bodySlot === 'armRight').map((row) => row.ids[0])).toEqual([
+      'cyberware.cyberreka',
+      'cyberware.dlon-z-narzedziami',
+      'cyberware.skaner-medyczny',
+    ]);
+
+    // Start na ulicy przed wejściem, Kostka w środku.
+    const entrance = template.walls.find((wall) => wall.key === 'drzwi-wejscie')!;
+    expect(template.scene.spawn!.y).toBeGreaterThan(entrance.points[0]!.y);
+    expect(kostka.y).toBeLessThan(entrance.points[0]!.y);
+
+    // Hak: plik z długiem za Czarnym LOD-em, dwa wejścia do Sieci.
+    const [net] = readCpredTemplateNets(template.system);
+    const kinds = net!.floors.map((floor) => floor.kind);
+    expect(kinds.indexOf('ice')).toBeLessThan(
+      net!.floors.findIndex((floor) => floor.label.includes('46 000 ed')),
+    );
+    expect(template.accessPoints.map((point) => point.net)).toEqual(['zaklad', 'zaklad']);
+    expect(net!.floors.flatMap((floor) => floor.devices).map((d) => d.figure || d.wall)).toEqual([
+      'kam-wejscie',
+      'kam-poczekalnia',
+      'kam-magazyn',
+      'wiez-poczekalnia',
+      'drzwi-wejscie',
+      'drzwi-magazyn',
+    ]);
+
+    // Skrzynia z demobilu w magazynie, klucz u Kostki.
+    const crate = readCpredTemplateContainer(
+      template.containers.find((container) => container.key === 'skrzynia-demobil')!.system,
+    );
+    expect(crate.keyHolder).toBe('kostka');
+    expect(crate.items.map((item) => item.ids[0])).toEqual([
+      'cyberware.pancerz-podskorny',
+      'cyberware.wysuwana-bron-dystansowa',
+      'cyberware.kerenzikov',
+    ]);
+  });
+});
+
 describe('format wzorca: światła, zamki, strefy i pojemniki (etap 66e)', () => {
   const extended = () => ({
     ...mapTemplate(),

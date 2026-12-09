@@ -26,8 +26,8 @@ Mooks / Lieutenants / Mini-bosses, Everyday People) i w scenariuszu „Pociąg C
 nieprzejrzany pod kątem nowych wpisów. (1) i (2) są tylko po angielsku; dodanie wymaga
 parsera (`dane`) i tłumaczenia nazw.
 
-**04.12.2026 (etap 77d, chrom u Medyka) — do sprawdzenia przy stole.** **„Wymiana” z Doktor
-Wróbel** — jej sklep „Łapa i Chrom” ma tylko półkę chromu (pozostałe 0, plecak bez cen), więc
+**04.12.2026 (etap 77d, chrom u Medyka) — do sprawdzenia przy stole.** **„Wymiana” z Medykiem
+z samą półką chromu** (od 09.12 Doktor Kostka z „Zakładu ripperdoca”; Wróbel sklepu już nie ma) — sklep ma tylko półkę chromu (pozostałe 0, plecak bez cen), więc
 lada w „Wymianie” wychodzi pewnie pusta; jeśli to myli graczy, okno „Wymiana” mogłoby odsyłać
 Medyka z samą półką chromu do „🦾 Cyborgizacje…”.
 

@@ -479,6 +479,18 @@
         "y": 0.25,
         "zoom": 1.45
       }
+    },
+    {
+      "file": "55.webp",
+      "name": "Avatar 55",
+      "gmOnly": true,
+      "width": 642,
+      "height": 1024,
+      "crop": {
+        "x": 0.44,
+        "y": 0.2,
+        "zoom": 1.45
+      }
     }
   ]
 }

@@ -29,8 +29,8 @@ import {
  * (`etap-79-chrom-weryfikacja.md`, macierz `chrom-macierz.md`).
  *
  * Punkt powstaje z `po-T6` (kampania „Nocna zmiana”) w `t79-00-start.spec.ts`:
- * scena „Klinika weterynaryjna” ze wzorca (Doktor Wróbel, Medyk R8 z półką
- * „Łapa i Chrom” do poziomu 3), czternaście kart „Chromiarzy” — każda z własnym
+ * scena „Klinika weterynaryjna” ze wzorca (Doktor Wróbel, Medyk R8; półkę
+ * „Łapa i Chrom” do poziomu 3 stawia jej `openDoctorShelf`), czternaście kart „Chromiarzy” — każda z własnym
  * graczem, wysoką EMP i zapasem ed — oraz obsada konfiguracji 79c: Technik,
  * „Psychol” z niską EMP, statysta z kartą i handlarz. Kowal i Iskra idą za
  * aktywną sceną jak zawsze (Kowal ma z `po-T6` Cyberoko bez miejsca — pętli to
@@ -65,6 +65,31 @@ export const PRICE_SCALE = 10;
 export const LABOUR = { gallery: 1_000, clinic: 5_000, hospital: 10_000, none: 0 } as const;
 /** Zapas każdego „Chromiarza” — dość na całą partię z robocizną. */
 export const CHROME_WALLET = 2_000_000;
+/**
+ * Półka chromu Wróbel na potrzeby E2E. Od 09.12 (MG) wzorzec „Kliniki
+ * weterynaryjnej” nie ma sklepu — chrom sprzedaje Kostka z „Zakładu
+ * ripperdoca” — ale pętla katalogu i `t77` dalej kupują „Z półki” u Wróbel,
+ * więc MG stawia jej ten sam sklep, który wzorzec miał do 09.12.
+ */
+export async function openDoctorShelf(gm: Socket, characterId: string): Promise<void> {
+  dataOf(
+    await emitAck(gm, 'merchant:config', {
+      characterId,
+      merchant: {
+        sign: 'Łapa i Chrom — chrom po godzinach',
+        open: true,
+        access: 'reach',
+        betweenSessions: false,
+        priceMul: 100,
+        buyBackPct: 50,
+        cashInfinite: false,
+      },
+      assortment: { base: 0, categories: { cyberware: 3 } },
+    }),
+    'merchant:config (półka Wróbel)',
+  );
+}
+
 /** Kość Testu montażu: Wróbel TECH 8 + Chirurgia 8 (przydział 4 w Medycynie) + 9 = 25, przechodzi i szpital (PT 17). */
 const SURGERY_FACE = 9;
 
@@ -542,6 +567,7 @@ export async function buildChromeStart(): Promise<void> {
     );
     dataOf(await emitAck(gm, 'scene:activate', { sceneId }), 'scene:activate');
     dataOf(await emitAck(gm, 'scene:view', { sceneId }), 'scene:view');
+    await openDoctorShelf(gm, tokenOn(DOCTOR).characterId);
 
     let slot = 0;
     for (const batch of CHROME_BATCHES) {

@@ -1122,14 +1122,12 @@ describe('28.11: „Klinika weterynaryjna” — Medyk R8, ranny pacjent na stol
     expect(wrobel.pharmaPicks).toEqual(['pharma.antybiotyk', 'pharma.dynadetoks']);
     // Etap 66h2: Doktor przyjmuje pacjentów od startu sceny.
     expect(wrobel.medicalService).toBe(true);
-    // Etap 77d: sklep przy jej karcie to półka chromu do poziomu 3 po cenie katalogowej,
-    // bez innych towarów i bez skupu (MG 04.12).
+    // Od 09.12 (MG) Doktor chromu nie sprzedaje — półkę ma Kostka z „Zakładu ripperdoca”;
+    // montaż z plecaka, wyjęcie i terapia zostają (sklep do tego niepotrzebny).
     const wrobelToken = tokens.find((token) => token.name === 'Doktor Wróbel')!;
-    const shop = await built.prisma.merchant.findFirstOrThrow({
-      where: { characterId: wrobelToken.characterId! },
-    });
-    expect(shop).toMatchObject({ sign: 'Łapa i Chrom — chrom po godzinach', priceMul: 100 });
-    expect(JSON.parse(shop.assortment!)).toEqual({ base: 0, categories: { cyberware: 3 } });
+    expect(
+      await built.prisma.merchant.findFirst({ where: { characterId: wrobelToken.characterId! } }),
+    ).toBeNull();
 
     // Pacjent: 6 PW, nieprzytomny, nieustabilizowany, z raną „nadaną” z wpisu kampanii.
     const kolec = sheetOf('Kolec');
@@ -1245,6 +1243,66 @@ describe('09.12: „Kryjówka Maelstromu” — chrom i cyberdeki NPC-ów ze wzo
     expect(await built.prisma.netAccessPoint.count({ where: { sceneId } })).toBe(2);
     const walls = await built.prisma.wall.findMany({ where: { sceneId } });
     expect(walls.filter((wall) => wall.kind === 'door')).toHaveLength(2);
+  });
+});
+
+describe('09.12: „Zakład ripperdoca” — Kostka z półką wojskowego chromu i Siecią z długiem', () => {
+  it('staje na próbce: Medyk R9 z chromem w prawym oku i ręce, sklep z samym chromem do poziomu 3', async () => {
+    const gm = await connect(gmCookie);
+    const result = data(
+      await emitAck<SceneTemplateCreateResult>(gm, 'scene:from-template', {
+        templateId: 'zaklad-ripperdoca',
+      }),
+      'from-template',
+    );
+    // Próbka z repo nie zna Złączy i skanera medycznego — idą do braków
+    // (na E2E i u MG z `data/private` braków nie ma).
+    expect([...result.missing].sort()).toEqual([
+      'cyberware.skaner-medyczny',
+      'cyberware.zlacza-interfejsu',
+    ]);
+    const sceneId = result.sceneId;
+    const tokens = await built.prisma.token.findMany({
+      where: { sceneId },
+      include: { character: true },
+    });
+    const sheetOf = (name: string) =>
+      JSON.parse(
+        tokens.find((token) => token.name === name)!.character!.data,
+      ) as CpredCharacterData;
+
+    const kostka = sheetOf('Doktor Kostka');
+    expect(kostka).toMatchObject({ roleId: 'medtech', roleAbilityRank: 9, medicalService: true });
+    expect(kostka.medicine).toEqual({ surgery: 5, pharma: 2, cryo: 2 });
+    // Prawe oko i prawa ręka jak na portrecie; na próbce zamienniki z repo.
+    expect(kostka.cyberware.map((row) => [row.name, row.bodySlot ?? null])).toEqual([
+      ['Sprzęg neuralny przykładowy', null],
+      ['Cyberoko przykładowe', 'eyeRight'],
+      ['Wkładka teleoptyczna', 'eyeRight'],
+      ['Cyberręka przykładowa', 'armRight'],
+      ['Dłoń przykładowa', 'armRight'],
+    ]);
+    expect(kostka.humanityCurrent).toBe(
+      70 - kostka.cyberware.reduce((sum, row) => sum + (row.humanityLoss ?? 0), 0),
+    );
+
+    // Sklep przy karcie: sam chrom do poziomu 3 (Wojskowe), cena katalogowa.
+    const kostkaToken = tokens.find((token) => token.name === 'Doktor Kostka')!;
+    const shop = await built.prisma.merchant.findFirstOrThrow({
+      where: { characterId: kostkaToken.characterId! },
+    });
+    expect(shop).toMatchObject({ sign: 'Kostka — chrom z demobilu', priceMul: 100, open: true });
+    expect(JSON.parse(shop.assortment!)).toEqual({ base: 0, categories: { cyberware: 3 } });
+
+    // Skrzynia z demobilu zamknięta, klucz u Kostki; Sieć z dwoma gniazdami.
+    const crate = sheetOf('Skrzynia z demobilu');
+    expect(crate.container).toMatchObject({ lock: 'locked' });
+    expect(kostka.gear.some((row) => row.name.includes('Skrzynia z demobilu'))).toBe(true);
+    expect(await built.prisma.netAccessPoint.count({ where: { sceneId } })).toBe(2);
+    const doors = (await built.prisma.wall.findMany({ where: { sceneId } })).filter(
+      (wall) => wall.kind === 'door',
+    );
+    expect(doors).toHaveLength(5);
   });
 });
 

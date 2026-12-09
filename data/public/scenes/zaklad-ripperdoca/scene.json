@@ -1,0 +1,1057 @@
+{
+  "schemaVersion": 1,
+  "name": "Zakład ripperdoca",
+  "category": "examples",
+  "description": "Zakład Doktora Kostki: sala operacyjna, warsztat chromu i sklep z wojskowymi wszczepami za ladą z neonem. Kostka, Medyk rangi 9 z cyberręką i cyberokiem, wszczepia, wyjmuje, leczy i sprzedaje chrom do poziomu Wojskowe po cenie katalogowej. Jest sam — i jest winien 46 000 ed bukmacherowi Maelstromu, co da się wyczytać z Sieci zakładu. Scena do zakupów i operacji z hakiem do rozegrania.",
+  "scene": {
+    "kind": "map",
+    "backgroundUrl": "/public/scenes/zaklad-ripperdoca/map.webp",
+    "backgroundWidth": 1536,
+    "backgroundHeight": 1024,
+    "width": 1536,
+    "height": 1024,
+    "gridSizePx": 64,
+    "gridOffsetX": 0,
+    "gridOffsetY": 0,
+    "gridVisible": true,
+    "gridPlayers": false,
+    "metersPerSquare": 2,
+    "visibility": "dynamic",
+    "dark": true,
+    "darkSightM": 4,
+    "explore": true,
+    "partySight": false,
+    "playerMove": "explore",
+    "ambience": "none",
+    "spawn": {
+      "x": 12.5,
+      "y": 14.8
+    }
+  },
+  "figures": [
+    {
+      "key": "kostka",
+      "name": "Doktor Kostka",
+      "x": 18.5,
+      "y": 10.5,
+      "facing": 180,
+      "disposition": "neutral",
+      "portrait": "55.webp",
+      "merchant": {
+        "sign": "Kostka — chrom z demobilu",
+        "open": true,
+        "access": "reach",
+        "betweenSessions": false,
+        "priceMul": 100,
+        "buyBackPct": 50,
+        "cashInfinite": false
+      },
+      "system": {
+        "roleId": "medtech",
+        "roleRank": 9,
+        "medicalService": true,
+        "assortment": {
+          "base": 0,
+          "categories": {
+            "cyberware": 3
+          }
+        },
+        "medicine": {
+          "surgery": 5,
+          "pharma": 2,
+          "cryo": 2
+        },
+        "stats": {
+          "int": 8,
+          "ref": 6,
+          "dex": 7,
+          "tech": 8,
+          "cool": 5,
+          "will": 5,
+          "luck": 6,
+          "move": 5,
+          "body": 6,
+          "emp": 7
+        },
+        "hpMax": 40,
+        "skills": {
+          "first-aid": 8,
+          "paramedic": 8,
+          "cybertech": 9,
+          "basic-tech": 6,
+          "electronics-security": 4,
+          "science": 6,
+          "education": 6,
+          "deduction": 5,
+          "human-perception": 5,
+          "conversation": 5,
+          "persuasion": 5,
+          "acting": 3,
+          "business": 5,
+          "trading": 7,
+          "accounting": 2,
+          "bribery": 4,
+          "gamble": 7,
+          "streetwise": 6,
+          "local-expert": 6,
+          "concentration": 5,
+          "resist-torture-drugs": 4,
+          "perception": 6,
+          "handgun": 4,
+          "shoulder-arms": 3,
+          "evasion": 3,
+          "brawling": 3
+        },
+        "weapons": [
+          [
+            "weapon.heavy-pistol",
+            "weapon.zgrzyt-9"
+          ],
+          [
+            "weapon.shotgun",
+            "weapon.huk-12"
+          ]
+        ],
+        "armorBody": [
+          "armor.light-armorjack",
+          "armor.kurtka-warsztatowa"
+        ],
+        "cyberware": [
+          [
+            "cyberware.sprzeg-neuralny",
+            "cyberware.sprzeg-neuralny-przykladowy"
+          ],
+          [
+            "cyberware.zlacza-interfejsu"
+          ],
+          {
+            "ids": [
+              "cyberware.cyberoko",
+              "cyberware.oko-przykladowe"
+            ],
+            "bodySlot": "eyeRight"
+          },
+          {
+            "ids": [
+              "cyberware.mikrooptyka",
+              "cyberware.wkladka-teleoptyczna"
+            ],
+            "bodySlot": "eyeRight"
+          },
+          {
+            "ids": [
+              "cyberware.cyberreka",
+              "cyberware.reka-przykladowa"
+            ],
+            "bodySlot": "armRight"
+          },
+          {
+            "ids": [
+              "cyberware.dlon-z-narzedziami",
+              "cyberware.dlon-przykladowa"
+            ],
+            "bodySlot": "armRight"
+          },
+          {
+            "ids": [
+              "cyberware.skaner-medyczny"
+            ],
+            "bodySlot": "armRight"
+          }
+        ],
+        "gear": [
+          {
+            "name": "Komunikator",
+            "notes": "Siedem nieodebranych od „Księgowego”. Ostatnia wiadomość: „Piątek. Całość. Albo bierzemy rękę — tę lepszą.”"
+          },
+          {
+            "name": "Szczęśliwe kości",
+            "notes": "Para kości do gry, podobno wytoczonych z kości pacjenta, który nie zapłacił. Kostka obraca je w palcach cyberręki, kiedy się denerwuje."
+          },
+          {
+            "name": "Żetony kasyna „Złota Rybka”",
+            "notes": "Żetony na 300 ed. Do wymiany tylko w kasynie — a kasyno ma Kostkę na czarnej liście."
+          },
+          {
+            "name": "Fartuch z narzędziami",
+            "notes": "Skalpele, kleszcze, nożyczki chirurgiczne. Z tym robi Łatanie i Leczenie poza salą."
+          }
+        ],
+        "eddies": 600
+      }
+    },
+    {
+      "key": "wiez-poczekalnia",
+      "name": "Wieżyczka sufitowa — poczekalnia",
+      "x": 12.5,
+      "y": 9.5,
+      "glyph": "turret",
+      "facing": 180,
+      "disposition": "neutral",
+      "hidden": true,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 6,
+          "dex": 6,
+          "tech": 3,
+          "cool": 6,
+          "will": 4,
+          "luck": 0,
+          "move": 1,
+          "body": 5,
+          "emp": 1
+        },
+        "hpMax": 25,
+        "statBlock": {
+          "combatValue": 12
+        },
+        "casing": 11,
+        "skills": {
+          "perception": 5,
+          "stealth": 6
+        },
+        "weapons": [
+          [
+            "weapon.submachine-gun",
+            "weapon.zardzewiak"
+          ]
+        ]
+      }
+    },
+    {
+      "key": "kam-wejscie",
+      "name": "Kamera — wejście",
+      "x": 11.2,
+      "y": 13.25,
+      "glyph": "camera",
+      "facing": 180,
+      "visionRange": 20,
+      "disposition": "neutral",
+      "hidden": false,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 1,
+          "dex": 2,
+          "tech": 1,
+          "cool": 1,
+          "will": 1,
+          "luck": 0,
+          "move": 1,
+          "body": 1,
+          "emp": 1
+        },
+        "hpMax": 5,
+        "skills": {
+          "perception": 6
+        }
+      }
+    },
+    {
+      "key": "kam-poczekalnia",
+      "name": "Kamera — poczekalnia",
+      "x": 6.0,
+      "y": 5.5,
+      "glyph": "camera",
+      "facing": 135,
+      "visionRange": 30,
+      "disposition": "neutral",
+      "hidden": false,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 1,
+          "dex": 2,
+          "tech": 1,
+          "cool": 1,
+          "will": 1,
+          "luck": 0,
+          "move": 1,
+          "body": 1,
+          "emp": 1
+        },
+        "hpMax": 5,
+        "skills": {
+          "perception": 6
+        }
+      }
+    },
+    {
+      "key": "kam-magazyn",
+      "name": "Kamera — magazyn",
+      "x": 2.2,
+      "y": 8.5,
+      "glyph": "camera",
+      "facing": 135,
+      "visionRange": 10,
+      "disposition": "neutral",
+      "hidden": false,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 1,
+          "dex": 2,
+          "tech": 1,
+          "cool": 1,
+          "will": 1,
+          "luck": 0,
+          "move": 1,
+          "body": 1,
+          "emp": 1
+        },
+        "hpMax": 5,
+        "skills": {
+          "perception": 6
+        }
+      }
+    }
+  ],
+  "walls": [
+    {
+      "points": [
+        [
+          13.7,
+          12.95
+        ],
+        [
+          22.2,
+          12.95
+        ],
+        [
+          22.2,
+          0.9
+        ],
+        [
+          1.75,
+          0.9
+        ],
+        [
+          1.75,
+          12.95
+        ],
+        [
+          11.3,
+          12.95
+        ]
+      ]
+    },
+    {
+      "kind": "door",
+      "key": "drzwi-wejscie",
+      "points": [
+        [
+          11.3,
+          12.95
+        ],
+        [
+          13.7,
+          12.95
+        ]
+      ],
+      "open": false,
+      "playerToggle": true,
+      "lockRule": {
+        "dv": 13,
+        "skills": [
+          "pick-lock",
+          "electronics-security"
+        ]
+      },
+      "netControlled": true
+    },
+    {
+      "points": [
+        [
+          1.75,
+          5.05
+        ],
+        [
+          7.35,
+          5.05
+        ]
+      ]
+    },
+    {
+      "kind": "door",
+      "key": "drzwi-warsztat",
+      "points": [
+        [
+          7.35,
+          5.05
+        ],
+        [
+          8.6,
+          5.05
+        ]
+      ],
+      "open": false,
+      "playerToggle": true
+    },
+    {
+      "points": [
+        [
+          8.6,
+          5.05
+        ],
+        [
+          10.85,
+          5.05
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          10.85,
+          0.9
+        ],
+        [
+          10.85,
+          5.05
+        ],
+        [
+          12.1,
+          6.35
+        ]
+      ]
+    },
+    {
+      "kind": "door",
+      "key": "drzwi-sala",
+      "points": [
+        [
+          12.1,
+          6.35
+        ],
+        [
+          13.0,
+          7.3
+        ]
+      ],
+      "open": false,
+      "playerToggle": true
+    },
+    {
+      "points": [
+        [
+          13.0,
+          7.3
+        ],
+        [
+          13.25,
+          7.55
+        ],
+        [
+          22.2,
+          7.55
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          5.45,
+          5.05
+        ],
+        [
+          5.45,
+          6.25
+        ]
+      ]
+    },
+    {
+      "kind": "door",
+      "key": "drzwi-lazienka",
+      "points": [
+        [
+          5.45,
+          6.25
+        ],
+        [
+          5.45,
+          7.45
+        ]
+      ],
+      "open": false,
+      "playerToggle": true
+    },
+    {
+      "points": [
+        [
+          5.45,
+          7.45
+        ],
+        [
+          5.45,
+          8.5
+        ]
+      ]
+    },
+    {
+      "kind": "door",
+      "key": "drzwi-magazyn",
+      "points": [
+        [
+          5.45,
+          8.5
+        ],
+        [
+          5.45,
+          10.4
+        ]
+      ],
+      "open": false,
+      "playerToggle": true,
+      "locked": true,
+      "lockRule": {
+        "dv": 15,
+        "skills": [
+          "pick-lock",
+          "electronics-security"
+        ]
+      },
+      "netControlled": true
+    },
+    {
+      "points": [
+        [
+          5.45,
+          10.4
+        ],
+        [
+          5.45,
+          12.95
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          1.75,
+          8.05
+        ],
+        [
+          5.45,
+          8.05
+        ]
+      ]
+    }
+  ],
+  "covers": [
+    {
+      "name": "Stół warsztatowy",
+      "x": 3.9,
+      "y": 1.1,
+      "width": 3.85,
+      "height": 1.3,
+      "hp": 30
+    },
+    {
+      "name": "Szafka narzędziowa",
+      "x": 8.05,
+      "y": 1.1,
+      "width": 0.95,
+      "height": 1.55,
+      "hp": 25
+    },
+    {
+      "name": "Stół operacyjny",
+      "x": 14.25,
+      "y": 3.65,
+      "width": 3.7,
+      "height": 1.2,
+      "hp": 30
+    },
+    {
+      "name": "Wózek z aparaturą",
+      "x": 15.7,
+      "y": 5.8,
+      "width": 1.7,
+      "height": 0.85,
+      "hp": 15
+    },
+    {
+      "name": "Kanapa",
+      "x": 7.0,
+      "y": 6.25,
+      "width": 1.55,
+      "height": 3.6,
+      "hp": 20
+    },
+    {
+      "name": "Stolik",
+      "x": 9.0,
+      "y": 7.15,
+      "width": 1.0,
+      "height": 2.05,
+      "hp": 15
+    },
+    {
+      "name": "Lada",
+      "x": 15.6,
+      "y": 9.85,
+      "width": 4.0,
+      "height": 1.5,
+      "hp": 30
+    },
+    {
+      "name": "Lada — skos",
+      "x": 19.5,
+      "y": 9.2,
+      "width": 1.0,
+      "height": 1.6,
+      "hp": 30
+    },
+    {
+      "name": "Gablota z neonem",
+      "x": 20.55,
+      "y": 7.9,
+      "width": 1.0,
+      "height": 1.4,
+      "hp": 15
+    },
+    {
+      "name": "Regał z kartonami",
+      "x": 1.95,
+      "y": 8.35,
+      "width": 2.5,
+      "height": 0.75,
+      "hp": 20
+    }
+  ],
+  "lights": [
+    {
+      "x": 16.0,
+      "y": 2.3,
+      "brightM": 4,
+      "dimM": 9,
+      "color": "#e8fbff"
+    },
+    {
+      "x": 14.3,
+      "y": 2.6,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#3fffd0"
+    },
+    {
+      "x": 17.3,
+      "y": 1.4,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#3ff0ff"
+    },
+    {
+      "x": 11.6,
+      "y": 1.9,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#3fb8ff"
+    },
+    {
+      "x": 18.8,
+      "y": 4.2,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#9fe8ff"
+    },
+    {
+      "x": 21.3,
+      "y": 2.0,
+      "brightM": 2,
+      "dimM": 4,
+      "color": "#6fd8ff"
+    },
+    {
+      "x": 21.6,
+      "y": 5.6,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#3fffd0"
+    },
+    {
+      "x": 4.6,
+      "y": 1.5,
+      "brightM": 2,
+      "dimM": 5,
+      "color": "#3ff0ff"
+    },
+    {
+      "x": 6.0,
+      "y": 1.4,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#3fffd0"
+    },
+    {
+      "x": 8.5,
+      "y": 1.6,
+      "brightM": 1,
+      "dimM": 4,
+      "color": "#ff3030"
+    },
+    {
+      "x": 9.8,
+      "y": 1.6,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#3f9fff"
+    },
+    {
+      "x": 3.5,
+      "y": 5.6,
+      "brightM": 1,
+      "dimM": 4,
+      "color": "#bfefff"
+    },
+    {
+      "x": 3.3,
+      "y": 10.2,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#ff2a2a"
+    },
+    {
+      "x": 9.4,
+      "y": 5.3,
+      "brightM": 2,
+      "dimM": 5,
+      "color": "#ffe8c0"
+    },
+    {
+      "x": 12.6,
+      "y": 6.8,
+      "brightM": 1,
+      "dimM": 4,
+      "color": "#bfefff"
+    },
+    {
+      "x": 16.3,
+      "y": 7.8,
+      "brightM": 2,
+      "dimM": 6,
+      "color": "#ffd9b0"
+    },
+    {
+      "x": 17.5,
+      "y": 11.2,
+      "brightM": 2,
+      "dimM": 6,
+      "color": "#ff3cc8"
+    },
+    {
+      "x": 17.6,
+      "y": 10.3,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#3fd8ff"
+    },
+    {
+      "x": 16.3,
+      "y": 9.9,
+      "brightM": 1,
+      "dimM": 2,
+      "color": "#ff4fd8"
+    },
+    {
+      "x": 21.0,
+      "y": 8.6,
+      "brightM": 2,
+      "dimM": 5,
+      "color": "#ff3cc8"
+    },
+    {
+      "x": 19.8,
+      "y": 8.6,
+      "brightM": 1,
+      "dimM": 2,
+      "color": "#3fffd0"
+    },
+    {
+      "x": 20.0,
+      "y": 9.6,
+      "brightM": 1,
+      "dimM": 2,
+      "color": "#ff7a30"
+    },
+    {
+      "x": 11.2,
+      "y": 13.0,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#3fd8ff"
+    },
+    {
+      "x": 13.8,
+      "y": 13.0,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#3fd8ff"
+    },
+    {
+      "x": 12.5,
+      "y": 13.1,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#bfefff"
+    },
+    {
+      "x": 1.5,
+      "y": 14.3,
+      "brightM": 2,
+      "dimM": 5,
+      "color": "#ff3cc8"
+    },
+    {
+      "x": 2.9,
+      "y": 15.4,
+      "brightM": 2,
+      "dimM": 5,
+      "color": "#ffb060"
+    },
+    {
+      "x": 0.8,
+      "y": 1.5,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#ff4fd8"
+    },
+    {
+      "x": 1.1,
+      "y": 5.5,
+      "brightM": 1,
+      "dimM": 3,
+      "color": "#ff2a2a"
+    },
+    {
+      "x": 12.5,
+      "y": 15.2,
+      "brightM": 2,
+      "dimM": 7,
+      "color": "#3fa0ff"
+    },
+    {
+      "x": 6.5,
+      "y": 14.0,
+      "brightM": 1,
+      "dimM": 5,
+      "color": "#ff3cc8"
+    },
+    {
+      "x": 18.0,
+      "y": 14.0,
+      "brightM": 1,
+      "dimM": 5,
+      "color": "#ff3cc8"
+    },
+    {
+      "x": 22.8,
+      "y": 12.5,
+      "brightM": 2,
+      "dimM": 6,
+      "color": "#3f8fff"
+    },
+    {
+      "x": 17.2,
+      "y": 15.4,
+      "brightM": 1,
+      "dimM": 4,
+      "color": "#9fc8ff"
+    }
+  ],
+  "zones": [],
+  "containers": [
+    {
+      "key": "skrzynia-demobil",
+      "name": "Skrzynia z demobilu",
+      "x": 3.3,
+      "y": 11.7,
+      "preset": "chest",
+      "hidden": false,
+      "system": {
+        "lock": "locked",
+        "dv": 15,
+        "skills": [
+          "pick-lock",
+          "electronics-security"
+        ],
+        "keyHolder": "kostka",
+        "items": [
+          {
+            "ids": [
+              "cyberware.pancerz-podskorny",
+              "cyberware.wysuwana-tarcza"
+            ]
+          },
+          {
+            "ids": [
+              "cyberware.wysuwana-bron-dystansowa",
+              "cyberware.wysuwana-bron-biala"
+            ]
+          },
+          {
+            "ids": [
+              "cyberware.kerenzikov",
+              "cyberware.czip-przykladowy"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "kasetka",
+      "name": "Kasetka pod ladą",
+      "x": 20.0,
+      "y": 9.9,
+      "preset": "stash",
+      "hidden": true,
+      "system": {
+        "lock": "closed",
+        "items": [],
+        "eddies": 350
+      }
+    }
+  ],
+  "accessPoints": [
+    {
+      "name": "Terminal recepcji",
+      "x": 17.6,
+      "y": 10.3,
+      "hidden": false,
+      "net": "zaklad",
+      "notes": "Holograficzny ekran w ladzie. Kostka siedzi tuż za nim — run na jego oczach to koniec uprzejmości. Najlepiej, kiedy Kostka operuje w sali."
+    },
+    {
+      "name": "Stanowisko w warsztacie",
+      "x": 6.0,
+      "y": 1.5,
+      "hidden": false,
+      "net": "zaklad",
+      "notes": "Monitory nad stołem warsztatowym, za zwykłymi drzwiami z poczekalni. Kostka zagląda tu tylko po części do wszczepów."
+    }
+  ],
+  "notes": [
+    {
+      "x": 12.5,
+      "y": 15.3,
+      "icon": "📌",
+      "text": "ZAKŁAD DOKTORA KOSTKI — o co chodzi\n\nZakład ripperdoca w parterze starego bloku: sala operacyjna z lampą jak spodek, warsztat do chromu, poczekalnia z kanapą i lada z różowym neonem, za którą Kostka sprzedaje wszczepy. Jego chrom pochodzi z demobilu, z rozbitych transportów i z „odzysku” po wojnach korporacyjnych — wojskowy sprzęt bez numerów i bez pytań.\n\nStan na wejście drużyny:\n• Kostka stoi za ladą, sam. Asystentkę zwolnił miesiąc temu — „nie było z czego płacić”.\n• Drzwi wejściowe otwarte (godziny przyjęć), warsztat zamknięty zwykłymi drzwiami, magazyn na zamek PT 15.\n• Nad poczekalnią ukryta wieżyczka sufitowa, wyłączona z obszaru straży. Kamery: wejście, poczekalnia, magazyn.\n\nFigura jest Neutralna — wejście drużyny nie zakłada walki. Zakład to sklep i sala zabiegowa: zakupy, montaż chromu, leczenie, terapia. Hak: Kostka jest zadłużonym hazardzistą (notatka „Dług u Maelstromu”)."
+    },
+    {
+      "x": 15.0,
+      "y": 12.3,
+      "icon": "💰",
+      "text": "USŁUGI I CENY\n\nChrom: gracz przy Kostce → menu jego figury → „🦾 Cyborgizacje…”. Z półki — wszczep z operacją w cenie (chrom do poziomu 3 Wojskowe, cena katalogowa; półkę MG zmienia w asortymencie sklepu „Kostka — chrom z demobilu”). Z plecaka — montaż chromu kupionego w Kompendium albo znalezionego, za robociznę (Galeria 1000 / Klinika 5000 / Szpital 10 000 ed). Wyjęcie — wszczep wraca do Wyposażenia, za tę samą robociznę. Test montażu (TECH + Chirurgia, PT miejsca) rzuca serwer z jego karty — porażka niszczy wszczep. Pieniądze idą na jego kartę. Brudny chrom (wycięty z ciała) najpierw „Oczyszczenie” w tym samym oknie.\n\nLeczenie ran: menu figury → „🩺 Leczenie…” — zabiegi z PT, płaci się za najtrudniejszy (cena wg PT, s. 225), z góry, bez zwrotów; Testy rzuca serwer z jego karty. Przyjmowanie pacjentów MG przełącza na karcie (panel „Leczenie”).\n\nTerapia Człowieczeństwa: okno „Cyborgizacje…”, zakładka „Terapia” — tydzień wg cennika, Test Technologii Medycznej z jego karty.\n\nSkup: Wymiana z jego kartą — tylko chrom, za połowę ceny. Gotówki ma mało (600 ed na karcie, 350 w kasetce pod ladą), więc za większy wszczep zapłaci „jutro”. Rabat dla drużyny (szantaż, przysługa): MG obniża mnożnik ceny sklepu."
+    },
+    {
+      "x": 20.5,
+      "y": 11.8,
+      "icon": "💬",
+      "text": "DOKTOR KOSTKA — Medyk, Ranga 9\n\nBogusław Kostecki. Medycyna: Chirurgia 5 (poziom 10), Farmaceutyki 2, Obsługa kriosystemów 2. Cybertechnika 9, Pierwsza pomoc 8, Ratownictwo medyczne 8, Handel 7, Hazard 7.\nChrom: Sprzęg neuralny, Złącza interfejsu, prawe Cyberoko z Mikrooptyką (do szwów pod mikroskopem), prawa cyberręka z dłonią z narzędziami i skanerem medycznym.\nPod ladą strzelba, przy pasie ciężki pistolet, pod koszulą lekka kurtka kuloodporna.\n\nByły chirurg polowy, kroił i składał żołnierzy na wojnach korporacyjnych — stąd kontakty do wojskowego chromu. Ręce ma pewne, głowę — nie: gra o wszystko, od walk w Combat Zone po pachinko.\n\nKwestie:\n• „Wojskowy, mówisz? Synku, ja ten chrom wyjmowałem z ludzi, zanim nauczyłeś się chodzić.”\n• „Cena jest z katalogu. Pewność ręki — gratis.”\n• (zerkając na komunikator) „Przepraszam. Wierzyciel. Znaczy — dostawca.”"
+    },
+    {
+      "x": 9.5,
+      "y": 11.6,
+      "icon": "🎲",
+      "text": "HAK: DŁUG U MAELSTROMU\n\nKostka jest winien 46 000 ed „Księgowemu” — bukmacherowi Maelstromu. Termin: piątek. Odsetki 10% tygodniowo spłaca chromem: dzieciaki Maelstromu dostają u niego wszczepy za darmo (z „Kryjówki Maelstromu”: Rosomaki Bolca i Jebkłykcie Złoma są stąd). W magazynie czeka skrzynia z demobilu wyceniona „dla Księgowego”.\n\nJak to wyjdzie na jaw:\n• Sieć zakładu (terminal recepcji albo stanowisko w warsztacie): kartoteka PT 6 z dziećmi Maelstromu „na poczet odsetek”, za Czarnym LOD-em plik zakładów i weksli PT 8 — cała prawda z kwotą i terminem.\n• Ludzka percepcja PT 15: Kostka co chwilę zerka na komunikator i obraca kości w cyberręce.\n• Przeszukanie jego karty / komunikatora: wiadomości od „Księgowego”.\nZapytany wprost — zaprzecza (Aktorstwo 3 + COOL 5, marnie).\n\nCo z tym zrobić (do wyboru MG):\n• Szantaż: rabat w sklepie (MG obniża mnożnik ceny) albo darmowa robocizna.\n• Spłata długu przez drużynę: Kostka jest jej winien — operacje bez kolejki i bez pytań.\n• Zlecenie: odnieść Księgowemu skrzynię z demobilu jako ratę. Towar jest wart mniej, niż Kostka twierdzi.\n• Sprzedanie informacji Maelstromowi: gang przychodzi przed piątkiem, a zakład dostaje nowego „wspólnika”.\n• Ostatni zakład: Kostka stawia wszystko na walkę w Combat Zone i prosi drużynę, żeby faworyt przegrał."
+    },
+    {
+      "x": 8.0,
+      "y": 3.6,
+      "icon": "🔥",
+      "text": "SIEĆ ZAKŁADU\n\nWejścia: terminal recepcji (na oczach Kostki) i stanowisko w warsztacie (za zwykłymi drzwiami).\nHasło PT 6 → Plik: kartoteka PT 6 → Kamery PT 6 (wejście, poczekalnia, magazyn) → Czarny LOD: Skorpion → Plik: zakłady i weksle PT 8 → Obrona i drzwi PT 8 (wieżyczka poczekalni, drzwi wejściowe, drzwi magazynu).\nKostka ma Sprzęg i Złącza: kiedy siedzi przy ladzie, widzi alarm Sieci od razu. Kiedy operuje w sali, run w warsztacie ma spokój na kilka minut."
+    },
+    {
+      "x": 3.3,
+      "y": 12.4,
+      "icon": "🔑",
+      "text": "MAGAZYN I SKRZYNIA Z DEMOBILU\n\nMagazyn: drzwi na zamek PT 15 (Otwieranie zamków albo Elektronika i zabezpieczenia), sterowane z Sieci. Kartony z opatrunkami, butle, szafka z czerwoną lampką.\nSkrzynia z demobilu: zamek PT 15, klucz u Kostki. W środku: pancerz podskórny, wysuwana broń dystansowa, Kerenzikov — wojskowy towar odłożony dla Księgowego jako rata. Na próbce danych z repo leżą zamienniki.\nKasetka pod ladą (ukryta): 350 ed — cała gotówka zakładu."
+    },
+    {
+      "x": 16.0,
+      "y": 6.6,
+      "icon": "🩺",
+      "text": "SALA OPERACYJNA\n\nStół z pasami, lampa, ramiona chirurgiczne, kriozbiornik w prawym górnym rogu (Kostka ma Obsługę kriosystemów 2), zasłona przy łóżku pooperacyjnym. Przeszklone drzwi ze skosu poczekalni.\nKrew na posadzce jest z wczoraj. Kostka tłumaczy, że to „trudny pacjent”. To prawda — i była to wizyta windykacyjna."
+    },
+    {
+      "x": 11.0,
+      "y": 8.8,
+      "icon": "⚠️",
+      "text": "GDY ZACZNIE SIĘ STRZELANINA\n\n• Kostka chowa się za ladą ze strzelbą i przez Złącza budzi ukrytą wieżyczkę poczekalni (MG: węzeł „Obrona i drzwi” albo ręcznie).\n• W drugiej rundzie zamyka drzwi wejściowe z Sieci — chce świadków zatrzymać, nie wypuścić.\n• Ucieka do sali operacyjnej, jeśli straci połowę PW. Poddaje się szybko: życie jest mu potrzebne do piątku.\n\nTrudniej: włącz od startu obszar straży wieżyczki. Łatwiej: Kostka nie sięga po broń, tylko po komunikator — dzwoni do Księgowego."
+    }
+  ],
+  "system": {
+    "net": [
+      {
+        "key": "zaklad",
+        "name": "Sieć zakładu Kostki",
+        "difficulty": "standard",
+        "notes": "Sieć postawiona przez znajomego netrunnera Kostki za darmowy wszczep. Kartoteka na wierzchu, kamery PT 6, za Czarnym LOD-em księga zakładów z długiem u Maelstromu i obrona (wieżyczka poczekalni, drzwi wejściowe, drzwi magazynu) PT 8. Wieżyczka startuje ukryta, bez obszaru straży — strzela, gdy każe MG (Kostka przez Złącza).",
+        "floors": [
+          {
+            "kind": "password",
+            "label": "Hasło: siedem-siedem",
+            "dv": 6
+          },
+          {
+            "kind": "file",
+            "label": "Plik: kartoteka — trzy dzieciaki Maelstromu z chromem „na poczet odsetek”",
+            "dv": 6,
+            "notes": "Kto, kiedy i jaki chrom. Wśród zwykłych klientów trzy wpisy bez ceny, z dopiskiem „na poczet odsetek — K.”: dzieciaki Maelstromu (z „Kryjówki Maelstromu”: Bolec — Rosomaki, Złom — Jebkłykcie). Pierwszy ślad, że Kostka płaci gangowi chromem."
+          },
+          {
+            "kind": "controlNode",
+            "label": "Kamery",
+            "dv": 6,
+            "devices": [
+              {
+                "figure": "kam-wejscie"
+              },
+              {
+                "figure": "kam-poczekalnia"
+              },
+              {
+                "figure": "kam-magazyn"
+              }
+            ]
+          },
+          {
+            "kind": "ice",
+            "label": "Czarny LOD",
+            "programs": [
+              [
+                "program.skorpion",
+                "program.osa"
+              ]
+            ]
+          },
+          {
+            "kind": "file",
+            "label": "Plik: zakłady i weksle — 46 000 ed długu u bukmachera Maelstromu, termin w piątek",
+            "dv": 8,
+            "notes": "Księga zakładów: walki w Combat Zone, wyścigi, pachinko — przez dwa lata prawie same przegrane. Weksle podpisane „Księgowemu” (bukmacher Maelstromu), odsetki 10% tygodniowo. Wiadomości: „Piątek. Całość. Albo bierzemy rękę — tę lepszą.” Na końcu lista towaru ze skrzyni z demobilu wyceniona „dla Księgowego”."
+          },
+          {
+            "kind": "controlNode",
+            "label": "Obrona i drzwi",
+            "dv": 8,
+            "devices": [
+              {
+                "figure": "wiez-poczekalnia"
+              },
+              {
+                "wall": "drzwi-wejscie",
+                "name": "Drzwi wejściowe"
+              },
+              {
+                "wall": "drzwi-magazyn",
+                "name": "Drzwi magazynu"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

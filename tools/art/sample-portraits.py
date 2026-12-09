@@ -93,6 +93,8 @@ APPENDED_CROPS: dict[str, dict[str, float]] = {
     "mealstrom_5": {"x": 0.52, "y": 0.25, "zoom": 1.45},  # 52 Złom
     "mealstrom_6": {"x": 0.5, "y": 0.2, "zoom": 1.4},  # 53 Głośnik
     "mealstrom_7": {"x": 0.5, "y": 0.25, "zoom": 1.45},  # 54 Szpila
+    # „Zakład ripperdoca” (09.12.2026): Doktor Kostka.
+    "ripperdoc": {"x": 0.44, "y": 0.2, "zoom": 1.45},  # 55 Kostka
 }
 # Every appended portrait is GM-only: the faces of a scene's NPCs.
 APPENDED_GM_ONLY = True

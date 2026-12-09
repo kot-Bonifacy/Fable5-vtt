@@ -37,25 +37,10 @@
       "facing": 90,
       "disposition": "neutral",
       "portrait": "41.webp",
-      "merchant": {
-        "sign": "Łapa i Chrom — chrom po godzinach",
-        "open": true,
-        "access": "reach",
-        "betweenSessions": false,
-        "priceMul": 100,
-        "buyBackPct": 50,
-        "cashInfinite": false
-      },
       "system": {
         "roleId": "medtech",
         "roleRank": 8,
         "medicalService": true,
-        "assortment": {
-          "base": 0,
-          "categories": {
-            "cyberware": 3
-          }
-        },
         "medicine": {
           "surgery": 4,
           "pharma": 2,
@@ -998,7 +983,7 @@
       "x": 13.5,
       "y": 14.4,
       "icon": "💰",
-      "text": "USŁUGI I CENY\n\nLeczenie ran (Ustabilizowanie, Łatanie i Leczenie Ran Krytycznych, Chirurgia): płaci się za najtrudniejszy zabieg — cena wg PT, jak za szpital (s. 225); reszta zabiegów w cenie. Nocleg na łóżku w sterylizatorni — jak noc w szpitalu. Gracz przy Doktor: menu jej figury → „🩺 Leczenie…” — wybiera zabiegi, płaci z góry (bez zwrotów), a Testy rzuca serwer z jej karty. Bez ed odmowa. Przyjmowanie pacjentów MG przełącza na karcie Doktor (panel „Leczenie”).\n\nChrom: gracz przy Doktor → menu jej figury → „🦾 Cyborgizacje…”. Z półki — wszczep z operacją w cenie (chrom do poziomu 3, cena katalogowa; półkę MG zmienia w asortymencie jej sklepu „Łapa i Chrom”). Z plecaka — montaż chromu kupionego w Kompendium albo znalezionego, za robociznę (Galeria 1000 / Klinika 5000 / Szpital 10 000 ed). Wyjęcie — wszczep wraca do Wyposażenia, za tę samą robociznę. Test montażu (TECH + Chirurgia, PT miejsca) rzuca serwer z jej karty — porażka niszczy wszczep. Pieniądze idą na jej kartę. Chromu nie odkupuje. Czip „Bez operacji” gracz wkłada sam.\n\nTerapia Człowieczeństwa: w tym samym oknie, zakładka „Terapia” — tydzień terapii wg cennika, Test Technologii Medycznej rzuca serwer z jej karty; porażka — pieniądze przepadają, Człowieczeństwo nie wraca. Odwyk od uzależnień: tydzień terapii z karty postaci, Test rzuca MG za Doktor.\n\nKriokomora w magazynie: zarejestrowany kriozbiornik kliniki (Doktor ma Obsługę kriosystemów 2 i kriopompę). Pacjent, którego nie da się dziś uratować, czeka tu w zamrożeniu.\n\nStali klienci z półświatka płacą czasem przysługą zamiast ed — to już rozmowa, nie mechanika."
+      "text": "USŁUGI I CENY\n\nLeczenie ran (Ustabilizowanie, Łatanie i Leczenie Ran Krytycznych, Chirurgia): płaci się za najtrudniejszy zabieg — cena wg PT, jak za szpital (s. 225); reszta zabiegów w cenie. Nocleg na łóżku w sterylizatorni — jak noc w szpitalu. Gracz przy Doktor: menu jej figury → „🩺 Leczenie…” — wybiera zabiegi, płaci z góry (bez zwrotów), a Testy rzuca serwer z jej karty. Bez ed odmowa. Przyjmowanie pacjentów MG przełącza na karcie Doktor (panel „Leczenie”).\n\nChrom: gracz przy Doktor → menu jej figury → „🦾 Cyborgizacje…”. Doktor chromu nie sprzedaje (gotowe wszczepy z półki ma Doktor Kostka w scenie „Zakład ripperdoca”). Z plecaka — montaż chromu kupionego w Kompendium albo znalezionego, za robociznę (Galeria 1000 / Klinika 5000 / Szpital 10 000 ed). Wyjęcie — wszczep wraca do Wyposażenia, za tę samą robociznę. Test montażu (TECH + Chirurgia, PT miejsca) rzuca serwer z jej karty — porażka niszczy wszczep. Pieniądze idą na jej kartę. Chromu nie odkupuje. Czip „Bez operacji” gracz wkłada sam.\n\nTerapia Człowieczeństwa: w tym samym oknie, zakładka „Terapia” — tydzień terapii wg cennika, Test Technologii Medycznej rzuca serwer z jej karty; porażka — pieniądze przepadają, Człowieczeństwo nie wraca. Odwyk od uzależnień: tydzień terapii z karty postaci, Test rzuca MG za Doktor.\n\nKriokomora w magazynie: zarejestrowany kriozbiornik kliniki (Doktor ma Obsługę kriosystemów 2 i kriopompę). Pacjent, którego nie da się dziś uratować, czeka tu w zamrożeniu.\n\nStali klienci z półświatka płacą czasem przysługą zamiast ed — to już rozmowa, nie mechanika."
     },
     {
       "x": 2.5,

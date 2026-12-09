@@ -1,5 +1,34 @@
 # Dziennik sesji — archiwum
 
+### Sesja 09.12 (dwudziesta pierwsza) — etap 80: chrom wycięty w terenie
+
+**Zrobione (`shared`, serwer, klient, E2E, dokumenty; bez migracji, niewdrożone).** Zlecenie MG:
+wycinanie chromu z ciał z Testem, czy czyn nie jest zbyt brutalny, a Ripperdoc potem i tak
+czyści i aktywuje wszczep. Pytania na starcie (osiem, wszystkie zalecane): **WOLA + Koncentracja**
+o PT montażu; porażka — **nie wycina, ta postać drugi raz na tym ciele nie próbuje**; wycięty
+**zawsze cały, ale brudny**; **nowa usługa Medyka „Oczyszczenie”** (TECHNIKA + Cyberinżynieria,
+robocizna, porażka niszczy); **w oknie Przeszukania**; ciała **jak u Medyka** (NPC leży albo nie
+żyje); **tylko poza walką**, ~30 min na karcie; handlarz — **połowa ceny**. Plik etapu
+`etap-80-chrom-wyciety-w-terenie.md`, sekcja na górze `decyzje-i-uproszczenia.md`.
+
+- `shared`: `fieldharvest.ts` (lista z powodami, PT, skutek, `harvestTried`), pole `dirty` wiersza
+  Wyposażenia (normalizacja, klucz stosu, `cpredGearRowOfEntry` go pomija, `cpredRowCatalogPrice`
+  — połowa), usługa `clean` w `cpredChromeOffer` (brudne nie stoją w „Z plecaka”).
+- Serwer: `chrome:cut` (`realtime/field-harvest.ts`) wystawia wezwanie z adresem `fieldCut` po
+  białej liście, rozlicza `settleFieldCut` w `character-rolls.ts` (etykieta „Wycina / Nie daje
+  rady”, zegar 30 min, karta łupu); `exchange:counterparts` niesie `chrome` przy łupie;
+  `performClean` + `cybertechRollFor`; półka handlarza niesie `dirty`; macierz izolacji ma
+  `chrome:cut`.
+- Klient: sekcja „Chrom w ciele” w `LootPane.tsx` (kubek z wezwania, odświeżenie po figurze ciała),
+  nóż na kaflu (`.item-tile-dirty`), linijka pod wierszem na karcie, zakładka „Oczyszczenie”.
+- E2E: nowe `t80-wyciecie` (4), pełne `54-cyborgizacje` **268/268**; K18 PRZ-13 przepięty (chrom w ciele stoi teraz w sekcji, nie
+  w siatce). Oglądane w **Firefoksie** (gracze w specu; zrzuty okna Przeszukania przed i po
+  wycięciu), MG w Chromium.
+- Testy: `shared` **3709** (`chrome-80.test.ts`, 12), serwer **2048** (+4 w
+  `chrome-clinic.test.ts`), klient **565**.
+- **Następne:** etapy 79 i 80 czekają na wdrożenie (kopia `cyberware.json` i
+  `cyberware-icons.json` na VPS) i stół MG; kolejny etap wybiera MG.
+
 ### Sesja 09.12 (dwudziesta) — zaległości: EMP po skasowaniu figury, `47-siec`, lista „Walka”
 
 **Zrobione (serwer, klient, E2E, parser; bez migracji, niewdrożone).** Pytania na starcie (trzy):

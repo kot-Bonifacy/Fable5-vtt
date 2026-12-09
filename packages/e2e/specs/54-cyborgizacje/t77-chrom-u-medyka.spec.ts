@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { Socket } from 'socket.io-client';
 import { expect, test, type Actor } from '../../fixtures/actors.ts';
+import { openDoctorShelf } from '../../fixtures/chrom.ts';
 import { compendiumEntry } from '../../fixtures/kompendium.ts';
 import { apiGm, characterId, cookieHeader, userId } from '../../fixtures/nocna-zmiana.ts';
 import { query, queryOne, seat, startFromPoT6 } from '../../fixtures/regresja.ts';
@@ -146,6 +147,7 @@ test.describe.serial('t77 chrom u Medyka @szybkie', () => {
     );
     const wrobel = tokenRow(DOCTOR);
     doctorAt = { x: wrobel.x, y: wrobel.y };
+    await openDoctorShelf(gm, wrobel.characterId);
     // Kowal tuż obok Doktor, Iskra dwie kratki pod Kowalem — poza ręką obojga.
     for (const [name, player, x, y] of [
       ['Kowal', 'Marek', wrobel.x + G, wrobel.y],
