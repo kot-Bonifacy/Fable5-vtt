@@ -71,6 +71,8 @@ export interface GridTile {
    * w prawym górnym rogu. Widzi go właściciel i MG; przeszukujący kafla nie dostaje.
    */
   stash?: string;
+  /** Etap 80: chrom wycięty w terenie, do oczyszczenia u Medyka — znaczek z nożem. */
+  dirty?: boolean;
   /** Wpis kompendium rzeczy — po nim dymek informacji w sklepie (25.11.2026). */
   compendiumId?: string;
 }
@@ -81,6 +83,9 @@ const EQUIPPED_ICONS: Record<CpredItemEquipped, string> = {
   worn: 'armor',
   'in-use': 'grab',
 };
+
+/** Etap 80: dymek znaczka chromu wyciętego w terenie. */
+export const ITEM_DIRTY_LABEL = 'brudny chrom — do oczyszczenia u Medyka';
 
 /** Słowo znaczka „w użyciu” — dymek kafla i pasek pod siatką. */
 export const ITEM_EQUIPPED_LABELS: Record<CpredItemEquipped, string> = {
@@ -100,6 +105,7 @@ export function useItemTile(): (
     detail: string;
     equipped?: CpredItemEquipped;
     stash?: string;
+    dirty?: true;
   },
   extra?: Partial<GridTile>,
 ) => GridTile {
@@ -116,6 +122,7 @@ export function useItemTile(): (
       kind: CPRED_ITEM_LIST_LABELS[item.list],
       ...(item.equipped ? { equipped: item.equipped } : {}),
       ...(item.stash ? { stash: item.stash } : {}),
+      ...(item.dirty ? { dirty: true } : {}),
       ...(item.compendiumId ? { compendiumId: item.compendiumId } : {}),
       ...extra,
     }),
@@ -382,6 +389,7 @@ export function ItemGrid({
                   tile.name,
                   tile.equipped ? ITEM_EQUIPPED_LABELS[tile.equipped] : '',
                   tile.stash ? `w schowku: ${tile.stash}` : '',
+                  tile.dirty ? ITEM_DIRTY_LABEL : '',
                   tile.detail,
                   tile.price,
                   tile.kind,
@@ -428,6 +436,11 @@ export function ItemGrid({
                     data-stash={tile.stash}
                   >
                     <HudIcon name="cw-pocket" />
+                  </span>
+                )}
+                {tile.dirty && (
+                  <span className="item-tile-dirty" aria-label={ITEM_DIRTY_LABEL} data-dirty>
+                    <HudIcon name="knife" />
                   </span>
                 )}
                 {tile.badge && <span className="item-tile-badge">{tile.badge}</span>}

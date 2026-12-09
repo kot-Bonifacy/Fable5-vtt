@@ -501,6 +501,13 @@ export interface CpredGearRow extends CpredItemRow {
    * wszczepu (`chromestash.ts`).
    */
   stash?: string;
+  /**
+   * Etap 80 (MG 09.12): chrom wycięty z ciała w terenie, jeszcze nieoczyszczony
+   * przez Medyka — nie da się go wszczepić, handlarz daje za niego połowę.
+   * Pisze go wyłącznie `chrome:cut`, zdejmuje usługa Medyka „Oczyszczenie”;
+   * łata gracza go nie zmieni (`itemlocks.ts`). Tylko przy wierszu z wpisem.
+   */
+  dirty?: true;
 }
 
 /**
@@ -768,6 +775,20 @@ export const CPRED_ANTIBIOTIC_DAYS = 7;
 export const CPRED_KNOWN_CHIPS_MAX = 64;
 
 /** Pamięć czipów z karty: napisy do 160 znaków, bez powtórzeń, z limitem. */
+/** Etap 80: ile prób wycięcia pamięta ciało — z zapasem na drużynę i jej NPC-e. */
+export const CPRED_HARVEST_TRIED_MAX = 32;
+
+/** Etap 80: czytnik `harvestTried` ze starej albo zepsutej karty. */
+export function readCpredHarvestTried(input: unknown): string[] {
+  if (!Array.isArray(input)) return [];
+  const ids = new Set<string>();
+  for (const value of input) {
+    if (typeof value !== 'string' || value.length === 0 || value.length > 64) continue;
+    ids.add(value);
+  }
+  return [...ids].slice(-CPRED_HARVEST_TRIED_MAX);
+}
+
 export function readCpredKnownChips(input: unknown): string[] {
   if (!Array.isArray(input)) return [];
   const keys = new Set<string>();
@@ -1362,6 +1383,12 @@ export interface CpredCharacterData {
    * Pisze serwer przy montażu i wyjęciu; łata gracza tego pola nie zmienia.
    */
   knownChips: string[];
+  /**
+   * Etap 80 (MG 09.12): postacie, które nie dały rady wyciąć chromu z tego
+   * ciała w terenie (Test WOLA + Koncentracja) — drugi raz nie próbują.
+   * Pisze wyłącznie serwer (`fieldharvest.ts`); pole ciała NPC-a.
+   */
+  harvestTried?: string[];
   /**
    * Etap 71d2 (G19): ta postać leży w kriośnie — nie rzuca przeciw śmierci,
    * dopóki stan trwa (s. 353). Pisany wyłącznie przez silnik, jak
@@ -2476,6 +2503,11 @@ function collectCharacterDataPatch(
   if ('cryoPumpGranted' in input) patch.cryoPumpGranted = input.cryoPumpGranted === true;
   // Etap 79d1 (B4): pamięć czipów pisze serwer (montaż, wyjęcie) i MG.
   if ('knownChips' in input) patch.knownChips = readCpredKnownChips(input.knownChips);
+  // Etap 80: pamięć nieudanych wycięć pisze serwer (`chrome:cut`).
+  if ('harvestTried' in input) {
+    const tried = readCpredHarvestTried(input.harvestTried);
+    patch.harvestTried = tried.length > 0 ? tried : undefined;
+  }
   if ('cryo' in input) patch.cryo = readCpredCryo(input.cryo);
   // Etap 79f (G5): stan Sandevistana pisze `character:sandevistan` i zegar.
   if ('sandevistan' in input) patch.sandevistan = readCpredSandevistan(input.sandevistan);
@@ -2748,6 +2780,7 @@ function collectCharacterDataPatch(
         ...base,
         qty,
         ...(readStash(row.stash) ? { stash: row.stash as string } : {}),
+        ...(row.dirty === true && base.compendiumId ? { dirty: true as const } : {}),
         ...(cryoUsed !== undefined ? { cryoUsed } : {}),
         ...(skillId ? { skillId } : {}),
         ...(consumable ? { consumable } : {}),

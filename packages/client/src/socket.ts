@@ -405,6 +405,7 @@ import {
   cyberwareInstallRefusalMessage,
   isCyberwareInstallRefusal,
   CPRED_CHROME_BLOCK_MESSAGES,
+  CPRED_FIELD_CUT_BLOCK_MESSAGES,
   CPRED_CHROME_BUILT_IN_MESSAGES,
   CPRED_CHROME_SHIELD_SWAP_MESSAGES,
   MAX_DICE_PER_TERM,
@@ -2045,6 +2046,13 @@ export const openContainer = (payload: ContainerOpenPayload) =>
 export const putIntoContainer = (payload: ContainerPutPayload) =>
   emitSceneAck<{ messageId: number }>('container:put', payload);
 
+/**
+ * Etap 80: „🔪 Wytnij” w Przeszukaniu — serwer wzywa do Testu WOLA +
+ * Koncentracja; kubek otwiera się z wezwania, wynik rozlicza serwer.
+ */
+export const cutChrome = (payload: { characterId: string; tokenId: string; rowId: string }) =>
+  emitSceneAck<{ callMessageId: number }>('chrome:cut', payload);
+
 /** Wiersz z karty na mapę — nowy „Stos” albo dołożenie do stosu na tym polu. */
 export const dropInventory = (payload: InventoryDropPayload) =>
   emitSceneAck<InventoryDropResult>('inventory:drop', payload);
@@ -2220,6 +2228,13 @@ export function inventoryErrorText(code: string): string {
       return 'Tego zamka nie otworzysz tą Umiejętnością.';
     case 'LOCK_KEY_ONLY':
       return 'Tego zamka nie da się otworzyć bez klucza.';
+    // Etap 80 — chrom wycięty w terenie.
+    case 'IN_COMBAT':
+    case 'ALREADY_TRIED':
+    case 'HAS_OPTIONS':
+      return CPRED_FIELD_CUT_BLOCK_MESSAGES[code];
+    case 'ROW_NOT_FOUND':
+      return 'Tego wszczepu już nie ma w ciele.';
     case 'TOO_MANY_PILES':
       return 'Na tej scenie leży już za dużo stosów i pojemników — pozbierajcie coś najpierw.';
     case 'BAD_REQUEST':

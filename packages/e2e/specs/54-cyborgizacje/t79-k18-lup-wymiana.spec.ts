@@ -209,7 +209,7 @@ test.describe.serial('t79 K18 łup i wymiana chromu', () => {
     await closeExchange(kuba);
   });
 
-  test('K18 PRZ-13 łup z ciała Rębajły: Cyberoko z plecaka tak, wszczepiona Cyberręka nie', async () => {
+  test('K18 PRZ-13 łup z ciała Rębajły: Cyberoko z plecaka tak, wszczepiona Cyberręka tylko do wycięcia', async () => {
     await lena.page.keyboard.press('Escape');
     const { x, y } = await worldToClient(lena.page, centreOfFigure(REBAJLO));
     await lena.page.mouse.move(x - 4, y - 4);
@@ -218,8 +218,12 @@ test.describe.serial('t79 K18 łup i wymiana chromu', () => {
     const window = exchange(lena);
     await expect(window).toHaveAttribute('data-exchange-mode', 'loot');
     await expect(window).toContainText(EYE.name);
-    // PRZ-13: chrom w ciele nie jest łupem — wycina go Medyk (następny krok).
-    await expect(window).not.toContainText(ARM.name);
+    // PRZ-13: chrom w ciele nie jest rzeczą łupu — wycina go Medyk (następny
+    // krok) albo, od etapu 80, ktoś w terenie z sekcji „Chrom w ciele” (t80).
+    await expect(tileIn(window, ARM.name)).toHaveCount(0);
+    await expect(window.getByRole('list', { name: `Chrom w ciele: ${REBAJLO}` })).toContainText(
+      ARM.name,
+    );
     await window.getByRole('button', { name: 'Zabierz wszystko' }).click();
     await expect.poll(() => gearCount(cardOf(LENA.card), EYE.id)).toBe(2);
     expect(gearCount(cardOf(REBAJLO), EYE.id)).toBe(0);

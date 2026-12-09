@@ -65,6 +65,7 @@ import { BuiltInPicker, defaultBuiltIn } from './BuiltInPicker.js';
 const ORDER_VERBS: Record<CpredChromeService, string> = {
   shelf: 'Kup i wszczep',
   backpack: 'Wszczep',
+  clean: 'Oczyść',
   remove: 'Wyjmij',
   therapy: 'Terapia',
   harvest: 'Wyjmij z ciała',
@@ -73,6 +74,7 @@ const ORDER_VERBS: Record<CpredChromeService, string> = {
 const EMPTY_TABS: Record<CpredChromeService, string> = {
   shelf: 'Ten Medyk nie ma chromu na półce.',
   backpack: 'W Wyposażeniu nie ma wszczepów — kupisz je w Kompendium.',
+  clean: 'W Wyposażeniu nie ma brudnego chromu — taki daje wycięcie z ciała w terenie.',
   remove: 'Nie ma czego wyjmować.',
   therapy: 'Terapii tu nie ma.',
   harvest:
@@ -337,7 +339,9 @@ export function ChromeClinicWindow() {
       ? `Oddaje ${HUMANITY_THERAPY_DEFINITIONS[selected.therapy].notation} Człowieczeństwa, najwyżej do maksimum; tydzień terapii.`
       : selected.service === 'harvest'
         ? `Z ciała: ${selected.bodyName ?? '—'}. Porażka Testu niszczy wszczep; 4 godziny pracy (s. 226).`
-        : firstSentence(entry?.description)
+        : selected.service === 'clean'
+          ? 'Wycięty w terenie — Medyk oczyszcza go i aktywuje (TECHNIKA + Cyberinżynieria). Porażka niszczy wszczep; około godziny pracy.'
+          : firstSentence(entry?.description)
     : null;
 
   return (
@@ -628,7 +632,7 @@ export function ChromeClinicWindow() {
                               ? 'Najpierw wybierz, co Medyk wbuduje w rękę — wybór jest przed zapłatą'
                               : offer.approval
                                 ? 'Zamówienie pójdzie kartą czatu — Medyk zatwierdza „Operuję”'
-                                : selected?.service === 'harvest'
+                                : selected?.service === 'harvest' || selected?.service === 'clean'
                                   ? 'Test rzuca Medyk; porażka niszczy wszczep i nie zwraca pieniędzy'
                                   : selected?.dv !== null && selected !== null
                                     ? 'Płatne z góry; Test rzuca Medyk, porażka nie zwraca pieniędzy'

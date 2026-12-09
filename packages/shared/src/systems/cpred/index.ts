@@ -85,6 +85,7 @@ export * from './initiative.js';
 export * from './treatment.js';
 export * from './clinic.js';
 export * from './chromeclinic.js';
+export * from './fieldharvest.js';
 export * from './chromefit.js';
 export * from './repairshop.js';
 export * from './recovery.js';

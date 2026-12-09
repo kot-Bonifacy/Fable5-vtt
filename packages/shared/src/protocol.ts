@@ -580,6 +580,8 @@ export interface CpredItemViewWire {
   coversHead?: true;
   /** W użyciu na karcie (03.11.2026): w rękach, na sobie, zapalone/podłączone. */
   equipped?: 'hands' | 'worn' | 'in-use';
+  /** Etap 80: chrom wycięty w terenie, do oczyszczenia u Medyka. */
+  dirty?: true;
 }
 
 /* ------------------------------------------------------------------ *
@@ -789,6 +791,22 @@ export interface ExchangeCounterpartView {
   lockTried?: boolean;
   /** Pojemnik na zamek: na karcie patrzącego jest klucz do niego. */
   hasKey?: boolean;
+  /**
+   * Etap 80: łup z ciała NPC-a — chrom do wycięcia w terenie („🔪 Wytnij”).
+   * Kształt `CpredFieldCutView`; rdzeń nie importuje typów systemu.
+   */
+  chrome?: ExchangeChromeCutWire[];
+}
+
+/** Jeden wszczep ciała w sekcji „Chrom w ciele” (etap 80). */
+export interface ExchangeChromeCutWire {
+  rowId: string;
+  name: string;
+  compendiumId?: string;
+  dv: number;
+  place?: string;
+  /** `IN_COMBAT` · `ALREADY_TRIED` · `HAS_OPTIONS`. */
+  blocked?: string;
 }
 
 export interface ExchangeCounterpartsResult {

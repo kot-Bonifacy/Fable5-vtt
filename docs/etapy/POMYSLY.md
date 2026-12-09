@@ -321,7 +321,9 @@ fabularna” w karcie wpisu MG skróciłyby to do jednego kroku.
 Gdyby wyjęty chrom wracał do Wyposażenia (jak dek i dodatek), dałoby się go sprzedać albo wszczepić
 komuś „Znaleziony — montaż” — a łup z ciała z chromem (s. 375) miałby źródło bez ręki MG.~~
 **ZROBIONE 03.12 (etap 77a)** dla gracza: wyjęcie u Medyka za robociznę oddaje wiersz do
-Wyposażenia. „Usuń wszczep” MG dalej kasuje; łup chromu z ciała — nadal ręką MG.
+Wyposażenia. „Usuń wszczep” MG dalej kasuje; łup chromu z ciała — nadal ręką MG. **Łup chromu
+z ciała ZROBIONY**: u Medyka usługą „Z ciała” (05.12, 79h2), w terenie „🔪 Wytnij” w Przeszukaniu
+(09.12, etap 80).
 
 **10.10.2026 (etap 48c) — Ulepszanie Technika jako akcja.** Od 48c ⊕ (+1 OB) klika tylko MG.
 Zdarzenie z Testem/kosztem Technika (wskazany przedmiot, karta czatu) oddałoby to graczowi.

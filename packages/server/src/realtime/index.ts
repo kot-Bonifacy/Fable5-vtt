@@ -138,6 +138,7 @@ import {
 import { characterCyberwareEvent } from './cyberware.js';
 import { cyberwareRespondEvent } from './surgery.js';
 import { chromeOfferEvent, chromeOperateEvent } from './chrome-clinic.js';
+import { chromeCutEvent } from './field-harvest.js';
 import { characterStashEvent } from './chrome-stash.js';
 import { clinicOfferEvent, clinicTreatEvent } from './clinic.js';
 import { repairShopOfferEvent, repairShopRepairEvent } from './repairshop.js';
@@ -571,6 +572,7 @@ export const EVENTS: RealtimeEvent<never, unknown>[] = [
   containerOpenEvent,
   containerPutEvent,
   inventoryDropEvent,
+  chromeCutEvent,
   characterDeckEvent,
   tradeInviteEvent,
   tradeRespondEvent,

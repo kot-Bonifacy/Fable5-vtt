@@ -45,6 +45,9 @@ import {
   ITEM_ROWS_MAX,
   ROLE_GM,
   cpredMedicineSkillLevel,
+  cpredSkillLevel,
+  CPRED_CLEAN_MINUTES,
+  CPRED_CLEAN_SKILL_ID,
   cyberpsychosisFor,
   cyberwareAllowsSelfInstall,
   cyberwareFitsBodySlot,
@@ -1279,5 +1282,109 @@ export async function performHarvest(
     label: `Pozyskanie chromu: ${row.name}`,
   };
   const messageId = await postCard(deps, campaignId, user, recipient, result);
+  return { messageId, failed: !success };
+}
+
+/**
+ * Strona Testu oczyszczenia (etap 80) — TECHNIKA + Cyberinżynieria z karty
+ * Medyka. Cyberinżynieria to zwykła Umiejętność, więc Medyk bez niej rzuca
+ * samą TECHNIKĄ (podręcznik nie zamyka jej przed nikim).
+ */
+export function cybertechRollFor(deps: RealtimeDeps, doctor: Character): CyberwareSurgeonRoll {
+  const doctorData = parseCharacterData(doctor.data, deps.ctx.cpred);
+  const level = cpredSkillLevel(doctorData, CPRED_CLEAN_SKILL_ID);
+  const tech = cpredEffectiveStats(doctorData).tech;
+  const name =
+    deps.ctx.cpred.skills.find((skill) => skill.id === CPRED_CLEAN_SKILL_ID)?.name ??
+    'Cyberinżynieria';
+  return {
+    label: doctor.name,
+    bonus: tech + level,
+    breakdown: [
+      { label: 'TECHNIKA', value: tech, kind: 'stat' },
+      { label: name, value: level, kind: 'skill' },
+    ],
+  };
+}
+
+/**
+ * Oczyszczenie chromu wyciętego w terenie (etap 80, decyzje MG z 09.12) —
+ * usługa okna Medyka. Test TECHNIKA + Cyberinżynieria o PT montażu: sukces
+ * zdejmuje z jednej sztuki znak „brudny”, porażka ją niszczy. Rachunek
+ * (robocizna jak montaż) płaci się i przy porażce. Karta rzutu niesie czas
+ * pracy dla MG (~1 h).
+ */
+export async function performClean(
+  deps: RealtimeDeps,
+  campaignId: string,
+  user: SessionUser,
+  input: {
+    patient: Character;
+    patientData: CpredCharacterData;
+    gearRowId: string;
+    surgeon: CyberwareSurgeonRoll;
+    dv: number | null;
+    place: string | undefined;
+    bill: CyberwareBill;
+  },
+): Promise<{ messageId: number; failed: boolean }> {
+  const { patient, surgeon, dv, place, bill } = input;
+  const row = input.patientData.gear.find((entry) => entry.id === input.gearRowId);
+  if (!row || !row.dirty) throw new RealtimeError('ROW_NOT_FOUND');
+  if (input.patientData.eddies < bill.cost) throw new RealtimeError('NOT_ENOUGH_EDDIES');
+
+  const roll =
+    dv === null
+      ? null
+      : rollFormula(
+          {
+            terms: [
+              { kind: 'dice', sign: 1, count: 1, sides: 10 },
+              { kind: 'modifier', sign: 1, value: surgeon.bonus },
+            ],
+          },
+          createMixedRng(undefined),
+          { checkRule: true },
+        );
+  const success = roll ? roll.total > dv! : true;
+
+  // Jedna sztuka schodzi ze stosu brudnych — czysta wraca, zniszczona nie.
+  const taken = cpredTakeOneGear(input.patientData, row.id);
+  if (!taken) throw new RealtimeError('ROW_NOT_FOUND');
+  let updated = taken.data;
+  if (success) {
+    const { dirty: _dirty, ...clean } = taken.row;
+    const landed = cpredLandInGear(updated, [{ ...clean, id: nextRowId() }], nextRowId);
+    if (!landed) throw new RealtimeError('TOO_MANY_ROWS');
+    updated = landed;
+  }
+  if (bill.cost > 0) {
+    updated = await payBill(
+      deps,
+      campaignId,
+      user,
+      patient,
+      updated,
+      bill,
+      success ? bill.label : `${bill.label} — wszczep zniszczony`,
+    );
+  } else {
+    await saveSheet(deps, campaignId, patient, updated);
+  }
+
+  const detail =
+    (success ? `gotowe do montażu: ${patient.name}` : 'cyborgizacja zniszczona') +
+    (bill.cost > 0 ? ` · ${formatEddies(bill.cost)} ed` : '');
+  const result: RollResult = roll ?? { notation: '', terms: [], total: 0, criticalDamage: false };
+  result.title = `Oczyszczenie — ${row.name}`;
+  result.actor = surgeon.label;
+  if (roll) result.breakdown = surgeon.breakdown;
+  result.outcome = {
+    success,
+    label: success ? 'Wszczep oczyszczony i aktywny' : 'Wszczep zniszczony',
+    detail: roll ? `${roll.total} vs PT ${dv}${place ? ` (${place})` : ''} · ${detail}` : detail,
+  };
+  result.clock = { minutes: CPRED_CLEAN_MINUTES, label: `Oczyszczenie chromu: ${row.name}` };
+  const messageId = await postCard(deps, campaignId, user, patient, result);
   return { messageId, failed: !success };
 }

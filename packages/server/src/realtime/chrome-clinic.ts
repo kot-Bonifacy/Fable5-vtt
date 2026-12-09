@@ -48,6 +48,8 @@ import {
   requireChipSkill,
   performRemoval,
   performHarvest,
+  performClean,
+  cybertechRollFor,
   performTherapy,
   surgeonRollFor,
   surgeonSkillRoll,
@@ -583,6 +585,22 @@ async function performService(
         bill: {
           cost: bill.price,
           label: `${item.label} — pozyskanie z ciała (${body.name}): ${name}`,
+          ...(bill.price > 0 ? { payee } : {}),
+        },
+      });
+    }
+    case 'clean': {
+      if (!item.rowId) throw new RealtimeError('UNKNOWN_CHROME_ITEM');
+      return performClean(deps, campaignId, user, {
+        patient: visit.patient,
+        patientData: visit.patientData,
+        gearRowId: item.rowId,
+        surgeon: { ...cybertechRollFor(deps, visit.surgeon), label: name },
+        dv: item.dv,
+        place: item.place,
+        bill: {
+          cost: bill.price,
+          label: `${item.label} — oczyszczenie: ${name}`,
           ...(bill.price > 0 ? { payee } : {}),
         },
       });

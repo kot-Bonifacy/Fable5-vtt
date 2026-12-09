@@ -244,6 +244,11 @@ export async function createCheckCall(
      * Prowadzenia nie daje zrywu.
      */
     chaseRace?: { sceneId: string; round: number; vehicleId: string };
+    /**
+     * Wycięcie chromu z ciała w terenie (etap 80) — tak samo po białej liście:
+     * wystawia je tylko `chrome:cut`.
+     */
+    fieldCut?: { tokenId: string; rowId: string; name: string };
     /** Kto „wzywa” na karcie, gdy nie MG — przy zamku to nazwa pojemnika. */
     calledByName?: string;
   },
@@ -270,6 +275,7 @@ export async function createCheckCall(
     ...(input.lockWallId !== undefined ? { lockWallId: input.lockWallId } : {}),
     ...(input.sneakTokenId ? { sneakTokenId: input.sneakTokenId } : {}),
     ...(input.chaseRace ? { chaseRace: input.chaseRace } : {}),
+    ...(input.fieldCut ? { fieldCut: input.fieldCut } : {}),
   };
   const prompt = typeof input.prompt === 'string' ? input.prompt.trim() : '';
   if (prompt.length > CHECK_CALL_PROMPT_MAX) throw new RealtimeError('BAD_REQUEST');

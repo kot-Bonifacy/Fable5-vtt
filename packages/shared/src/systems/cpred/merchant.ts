@@ -101,6 +101,8 @@ export function cpredRowCatalogPrice(
   // Etap 46c: cena wpisu amunicji jest ceną paczki (s. 344), a wiersz liczy naboje.
   const ammo = (row as CpredGearRow).ammo;
   if (ammo) return cpredAmmoPiecePrice(base, ammo.pattern);
+  // Etap 80 (MG 09.12): brudny chrom, wycięty w terenie, jest wart połowę.
+  if ((row as CpredGearRow).dirty) return base / 2;
   return base;
 }
 

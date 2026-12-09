@@ -163,12 +163,20 @@ export function cyberwareRemovalBlock(
  * Oferta
  * ------------------------------------------------------------------ */
 
-export const CPRED_CHROME_SERVICES = ['shelf', 'backpack', 'remove', 'therapy', 'harvest'] as const;
+export const CPRED_CHROME_SERVICES = [
+  'shelf',
+  'backpack',
+  'clean',
+  'remove',
+  'therapy',
+  'harvest',
+] as const;
 export type CpredChromeService = (typeof CPRED_CHROME_SERVICES)[number];
 
 export const CPRED_CHROME_SERVICE_LABELS: Record<CpredChromeService, string> = {
   shelf: 'Z półki',
   backpack: 'Z plecaka',
+  clean: 'Oczyszczenie',
   remove: 'Wyjęcie',
   therapy: 'Terapia',
   harvest: 'Z ciała',
@@ -312,7 +320,8 @@ export function cpredChromeSlotLabel(choice: CpredChromeSlotChoice): string {
 /** Jedna pozycja okna „🦾 Cyborgizacje…”. */
 export interface CpredChromeItem {
   /**
-   * `shelf:<wpis>`, `gear:<wpis>`, `remove:<wiersz>`, `therapy:<rodzaj>` —
+   * `shelf:<wpis>`, `gear:<wpis>`, `clean:<wiersz Wyposażenia>`,
+   * `remove:<wiersz>`, `therapy:<rodzaj>` —
    * tym klient wybiera pozycję. Plecak liczy się po wpisie, nie po wierszu:
    * montaż zdejmuje sztukę wpisu (ulepszoną pierwszą), jak „Znaleziony”.
    */
@@ -372,6 +381,7 @@ const GEAR = 'gear:';
 const REMOVE = 'remove:';
 const THERAPY = 'therapy:';
 const HARVEST = 'harvest:';
+const CLEAN = 'clean:';
 
 /**
  * Ciało przy Medyku (etap 79h2, G14): figura NPC-a, który leży albo nie żyje,
@@ -498,7 +508,8 @@ export function cpredChromeOffer(
 
   const seen = new Map<string, CpredChromeItem>();
   for (const row of patient.gear) {
-    if (!row.compendiumId || row.ammo) continue;
+    // Etap 80: brudny chrom wszczepia się dopiero po „Oczyszczeniu”.
+    if (!row.compendiumId || row.ammo || row.dirty) continue;
     const known = seen.get(row.compendiumId);
     if (known) {
       known.qty = (known.qty ?? 0) + row.qty;
@@ -524,6 +535,26 @@ export function cpredChromeOffer(
     }
     seen.set(entry.id, item);
     items.push(item);
+  }
+
+  // Etap 80 (MG 09.12): chrom wycięty w terenie — oczyszczenie i aktywacja.
+  // Test TECHNIKA + Cyberinżynieria o PT montażu, robocizna jak montaż;
+  // Medyk czyści swój własny za darmo (to nie operacja na sobie).
+  for (const row of patient.gear) {
+    if (!row.dirty || !row.compendiumId) continue;
+    const entry = entryOf(row.compendiumId);
+    if (!entry || entry.category !== 'cyberware') continue;
+    items.push({
+      id: `${CLEAN}${row.id}`,
+      service: 'clean',
+      label: row.name,
+      entryId: entry.id,
+      rowId: row.id,
+      qty: row.qty,
+      price: selfInstall ? 0 : cpredChromeLabourPrice(entry.install),
+      dv: installDv(entry.install),
+      ...(entry.install ? { place: CYBERWARE_INSTALL_LABELS[entry.install] } : {}),
+    });
   }
 
   for (const row of patient.cyberware) {

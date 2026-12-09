@@ -1,5 +1,33 @@
 # Dziennik sesji — archiwum
 
+### Sesja 09.12 (dziewiętnasta) — etap 79z: zamknięcie weryfikacji chromu
+
+**Zrobione (dokumenty, E2E, mała poprawka `shared` / serwer / klient; bez migracji).** Pytania na
+starcie (trzy): drugie rozegranie — **ten sam zestaw co 04.12 + doróbki** (Pancerz podskórny z OB,
+granat EMP); **K03 naprawić w 79z**; **bez wdrożenia**. Etap 79 ✅ (79a–79z), niewdrożony.
+
+- **Macierz przeliczona** — „Podsumowanie po etapie 79” w `chrom-macierz.md` (96 wpisów: ✅ 20 → 54,
+  🟡 9 → 3, 📝 1 → 2, 📜 63 → 37, ⚠️ 3 → 0; przekrojowe ✅ 7 → 14, ⚠️ 3 → 0). **Rewizja decyzji
+  o chromie** na górze `decyzje-i-uproszczenia.md`; poprawione dwa nieaktualne wpisy (Czip
+  Umiejętności — wybór przed zapłatą; poziom sklepu — „Zainstaluj” ma tylko MG od 77).
+- **Drugie rozegranie „Dnia w Klinice”** (Playwright MCP na instancji E2E: Dorota w **Firefoksie**,
+  MG w **czystym Chromium**) — ocena w trzech punktach w macierzy („Rozegranie po doróbkach”):
+  U1, U2, B8 i G3 widać od pierwszego kliku, Pancerz podskórny daje OB 11 i schodzi 11 → 10, EMP
+  gasi chrom obu stron.
+- **Poprawka z rozegrania:** przypomnienie EMP („Początek tury” na czacie i pasek walki) mówiło
+  „MG mówi które” — teraz nazywa zgaszony chrom (`cpredEmpReminder` w `chromeemp.ts`,
+  `cpredTurnReminders(…, { empSheet })`; serwer tylko z karty gracza, statysta zostaje przy zdaniu
+  ogólnym). Umowa na górze `postac`.
+- **K03 (zaległość z 05.12) zamknięty** — to nie kamera, tylko kolejka prezentacji rzutów u klienta
+  (`rollPresentation` wstrzymuje `token:move` do końca animacji), a K03 klikał w Iskrę przestawioną
+  zaraz po rzutach K02. `openClinic` czeka na `clientSeesFigure` (`fixtures/chrom.ts`); pułapka na
+  górze `testy`, wpis w `archiwum/zamkniete-zaleglosci.md`.
+- **E2E:** pełne `54-cyborgizacje` **264/264** (przed poprawką 263 + K03 czerwony). Gracze Firefox,
+  MG Chromium.
+- Testy: `shared` **3697** (`chrome-79z.test.ts`, 5), serwer **2043**, klient **562**.
+- **Następne:** etap 79 czeka na wdrożenie (kopia `cyberware.json` i `cyberware-icons.json` na VPS)
+  i stół MG; kolejny etap wybiera MG (otwarte: 73, 66h3, 72 przy stole).
+
 ### Sesja 05–06.12 (osiemnasta) — etap 79h2: schowek i chrom z ciała (G13, G14, K14, krok K18)
 
 **Zrobione (`shared`, serwer, klient, E2E; bez migracji).** Pytania na starcie (sześć): G14 —

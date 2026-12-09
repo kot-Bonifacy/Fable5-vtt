@@ -915,6 +915,12 @@ const CASES: Record<string, Case> = {
     itemId: 'therapy:ordinary',
     expectPrice: 1000,
   })),
+  // Etap 80: wycięcie chromu z ciała w terenie.
+  'chrome:cut': foreign((a) => ({
+    characterId: a.characterId,
+    tokenId: a.npcTokenId,
+    rowId: 'x',
+  })),
   'cyberware:respond': foreign((a) => ({ messageId: a.messageId, action: 'decline' })),
   'state:request': own('pełny stan kampanii gniazda'),
   // tables
@@ -1197,6 +1203,10 @@ const MIXED: MixedCase[] = [
   {
     event: 'container:open',
     payload: (a, b) => ({ characterId: b.characterId, tokenId: a.npcTokenId }),
+  },
+  {
+    event: 'chrome:cut',
+    payload: (a, b) => ({ characterId: b.characterId, tokenId: a.npcTokenId, rowId: 'x' }),
   },
   {
     event: 'container:put',

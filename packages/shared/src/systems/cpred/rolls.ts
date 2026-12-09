@@ -540,6 +540,12 @@ export interface CpredRollRequest {
    * (`startChaseRace`); rzut czyta je z zapisanego wezwania, nigdy z żądania.
    */
   chaseRace?: { sceneId: string; round: number; vehicleId: string };
+  /**
+   * Etap 80 — ciało i wszczep, które ten Test WOLA + Koncentracja wycina
+   * w terenie. Wpisuje je wyłącznie serwer w `chrome:cut`; rzut czyta je
+   * z zapisanego wezwania, nigdy z żądania klienta.
+   */
+  fieldCut?: { tokenId: string; rowId: string; name: string };
   /** Server-filled: DV read off the target's wound threshold (10/13/15). */
   stabilizeDv?: number;
   /** Server-filled: whose name the card names. */

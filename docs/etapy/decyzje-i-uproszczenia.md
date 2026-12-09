@@ -9,6 +9,23 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Chrom wycięty w terenie (etap 80, 09.12.2026, decyzje MG)
+
+Zasada domowa — podręcznik nie zna wycinania chromu bez Medyka (79h2: „Maczety” nie było).
+
+- **Każda postać przy ciele NPC-a, który leży albo nie żyje, może wyciąć chrom „🔪 Wytnij” w oknie
+  Przeszukania — tylko poza walką.** Test **WOLA + Koncentracja** o PT montażu wszczepu (Galeria 13,
+  Klinika 15, Szpital 17) rozstrzyga, czy czyn nie jest dla postaci zbyt brutalny. Najpierw opcje,
+  jak u Medyka; czipy „Bez operacji” dalej idą łupem bez Testu.
+- **Porażka: postać nie wycina, wszczep zostaje w ciele, a ta postać drugi raz na tym ciele nie
+  próbuje** (inna może, Medyk usługą „Z ciała” też). Bez straty Człowieczeństwa.
+- **Sukces: wszczep zawsze cały, ale brudny.** Wszczepi go dopiero Medyk po usłudze
+  **„Oczyszczenie”** (Test TECHNIKA + Cyberinżynieria o ten sam PT, robocizna jak montaż, Medyk sam
+  sobie — nic; porażka niszczy wszczep). **Handlarz daje za brudny połowę** (i tak go wystawia).
+- **Uproszczenia:** czas (~30 min wycięcia, ~1 h oczyszczenia) to propozycja zegara na karcie
+  rzutu, nie blokada; Medyk bez Cyberinżynierii czyści samą TECHNIKĄ; Test rzuca gracz kubkiem
+  z wezwania, za NPC-a — MG.
+
 ## Zaległości zamknięte jako zamierzone (09.12.2026)
 
 - **Kolejka „Przed walką” pokazuje każdemu graczowi wszystkich uczestników starcia** (decyzja MG) — także

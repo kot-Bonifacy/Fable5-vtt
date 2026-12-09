@@ -108,6 +108,8 @@ export interface CpredItemView {
    * takiego wiersza nie dostaje wcale (serwer go wycina).
    */
   stash?: string;
+  /** Etap 80: chrom wycięty w terenie, do oczyszczenia u Medyka — jedzie z rzeczą. */
+  dirty?: true;
 }
 
 export type CpredItemMoveError = 'ITEM_NOT_FOUND' | 'BAD_QTY' | 'TOO_MANY_ROWS' | 'NO_ITEMS';
@@ -177,6 +179,7 @@ export function cpredItemView(list: CpredItemList, row: CpredItemRow): CpredItem
         stackable: true,
         ...source,
         ...(gear.ammo ? { ammo: { pattern: gear.ammo.pattern } } : {}),
+        ...(gear.dirty ? { dirty: true as const } : {}),
       };
     }
   }
@@ -258,6 +261,8 @@ function stacksWith(a: CpredGearRow, b: CpredGearRow): boolean {
     a.skillId === b.skillId &&
     // Etap 79h2: sztuka w schowku nie wsiąka w stos z plecaka.
     a.stash === b.stash &&
+    // Etap 80: brudny chrom nie wchłania czystego (i odwrotnie).
+    (a.dirty === true) === (b.dirty === true) &&
     // Etap 59a: podłączony egzoszkielet nie wchłania drugiego z plecaka.
     (a.connected === true) === (b.connected === true) &&
     // Zapalona latarka nie wchłania zgaszonej z plecaka.
@@ -432,7 +437,8 @@ export function cpredGearRowOfEntry(
   gear: readonly CpredGearRow[],
   compendiumId: string,
 ): CpredGearRow | undefined {
-  return gear.find((row) => row.compendiumId === compendiumId && !row.ammo);
+  // Etap 80: brudny chrom (wycięty w terenie) nie jest „znaleziony do montażu”.
+  return gear.find((row) => row.compendiumId === compendiumId && !row.ammo && !row.dirty);
 }
 
 /**

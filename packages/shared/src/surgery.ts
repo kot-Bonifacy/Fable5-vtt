@@ -107,6 +107,7 @@ const SERVICE_RESOLUTION_LABELS: Partial<
   remove: { operated: 'Wyjęte do Wyposażenia' },
   therapy: { operated: 'Terapia udana', failed: 'Terapia nieudana' },
   harvest: { operated: 'Wyjęte z ciała', failed: 'Wszczep zniszczony' },
+  clean: { operated: 'Oczyszczone', failed: 'Wszczep zniszczony' },
 };
 
 /** Plakietka zamkniętej karty: „Zoperowane — 5 000 ed", „Wycofane". */

@@ -845,6 +845,152 @@ describe('chrom u Medyka (77a)', () => {
     });
   });
 
+  describe('80: chrom wycięty w terenie i Oczyszczenie u Medyka', () => {
+    let gangId: string;
+    let gangTokenId: string;
+
+    function counterparts(socket: ClientSocket, characterId: string) {
+      return emitAck<ExchangeCounterpartsResult>(socket, 'exchange:counterparts', { characterId });
+    }
+
+    async function lootChrome(socket: ClientSocket, characterId: string) {
+      return data(
+        await counterparts(socket, characterId),
+        'exchange:counterparts',
+      ).counterparts.find((row) => row.kind === 'loot' && row.name === 'Gangster')?.chrome;
+    }
+
+    function cut(socket: ClientSocket, characterId: string) {
+      return emitAck<{ callMessageId: number }>(socket, 'chrome:cut', {
+        characterId,
+        tokenId: gangTokenId,
+        rowId: 'g-lens',
+      });
+    }
+
+    function rollCall(socket: ClientSocket, characterId: string, callMessageId: number) {
+      return emitAck(socket, 'character:roll', {
+        characterId,
+        request: { kind: 'skill', skillId: 'concentration', luckSpent: 0 },
+        callMessageId,
+      });
+    }
+
+    it('martwy Gangster obok Kowala: Przeszukanie pokazuje wkładkę do wycięcia, PT montażu', async () => {
+      gangId = data(
+        await emitAck<CharacterView>(gm, 'character:create', { name: 'Gangster' }),
+        'character:create',
+      ).id;
+      await update(gangId, {
+        stats: STATS,
+        hpCurrent: 0,
+        cyberware: [
+          {
+            id: 'g-lens',
+            name: 'Wkładka teleoptyczna',
+            notes: '',
+            compendiumId: LENS,
+            install: 'clinic',
+            type: 'cyberoptics',
+          },
+        ],
+      } as Partial<CpredCharacterData>);
+      const scene = (await sync(gm)).tokens.find((row) => row.id === kowalTokenId)!.sceneId;
+      gangTokenId = data(
+        await emitAck<TokenView>(gm, 'token:create', {
+          sceneId: scene,
+          name: 'Gangster',
+          x: 2 * PX_PER_M,
+          y: 0,
+          characterId: gangId,
+        }),
+        'token:create',
+      ).id;
+      expect(await lootChrome(marek, kowalId)).toEqual([
+        {
+          rowId: 'g-lens',
+          name: 'Wkładka teleoptyczna',
+          compendiumId: LENS,
+          dv: 15,
+          place: 'Klinika',
+        },
+      ]);
+    });
+
+    it('oblany Test WOLA + Koncentracja: wkładka zostaje, Kowal drugi raz nie spróbuje', async () => {
+      const call = data(await cut(marek, kowalId), 'chrome:cut').callMessageId;
+      // Drugie „Wytnij” nie wystawia drugiego wezwania.
+      expect(data(await cut(marek, kowalId), 'chrome:cut again').callMessageId).toBe(call);
+      // WOLA 6 + Koncentracja 0 + 2 = 8 ≤ 15.
+      scriptDice([2]);
+      expect((await rollCall(marek, kowalId, call)).ok).toBe(true);
+      await new Promise((done) => setTimeout(done, 300));
+      const body = await sheetOf(gangId);
+      expect(body.cyberware.map((row) => row.id)).toEqual(['g-lens']);
+      expect(body.harvestTried).toEqual([kowalId]);
+      expect(await cut(marek, kowalId)).toEqual({ ok: false, error: 'ALREADY_TRIED' });
+      expect((await lootChrome(marek, kowalId))?.[0]?.blocked).toBe('ALREADY_TRIED');
+    });
+
+    it('zdany Test Iskry: wkładka brudna w jej Wyposażeniu, 30 minut na karcie rzutu', async () => {
+      const call = data(await cut(ola, iskraId), 'chrome:cut').callMessageId;
+      // 6 + 10 + 5 = 21 > 15.
+      scriptDice([10, 5]);
+      const chat = collectChat(ola);
+      expect((await rollCall(ola, iskraId, call)).ok).toBe(true);
+      await new Promise((done) => setTimeout(done, 300));
+      chat.stop();
+      expect((await sheetOf(gangId)).cyberware).toEqual([]);
+      const lens = (await sheetOf(iskraId)).gear.filter((row) => row.compendiumId === LENS);
+      expect(lens.map((row) => [row.qty, row.dirty ?? null])).toEqual([[1, true]]);
+      expect(chat.messages.find((row) => row.kind === 'roll')?.roll).toMatchObject({
+        outcome: { success: true, label: 'Wycina' },
+        clock: { minutes: 30 },
+      });
+      expect(chat.messages.some((row) => row.kind === 'inventory')).toBe(true);
+    });
+
+    it('brudnej wkładki Wróbel nie wszczepi z plecaka — najpierw Oczyszczenie', async () => {
+      await setEddies(iskraId, 10_000);
+      const items = data(
+        await emitAck<ChromeOfferResult>(ola, 'chrome:offer', {
+          surgeonTokenId: wrobelTokenId,
+          characterId: iskraId,
+        }),
+        'chrome:offer',
+      ).items;
+      expect(items.some((item) => item.service === 'backpack' && item.entryId === LENS)).toBe(
+        false,
+      );
+      const clean = items.find((item) => item.service === 'clean');
+      expect(clean).toMatchObject({ dv: 15, price: CYBERWARE_INSTALL_COST.clinic });
+
+      // Wróbel: TECH 8 + Cyberinżynieria 0 + 10 + 3 = 21 > 15.
+      scriptDice([10, 3]);
+      const chat = collectChat(ola);
+      expect(
+        await emitAck<ChromeOperateResult>(ola, 'chrome:operate', {
+          surgeonTokenId: wrobelTokenId,
+          characterId: iskraId,
+          itemId: clean!.id,
+          expectPrice: CYBERWARE_INSTALL_COST.clinic,
+        }),
+      ).toMatchObject({ ok: true });
+      await new Promise((done) => setTimeout(done, 300));
+      chat.stop();
+      const iskra = await sheetOf(iskraId);
+      expect(
+        iskra.gear.filter((row) => row.compendiumId === LENS).map((row) => row.dirty ?? null),
+      ).toEqual([null]);
+      expect(iskra.eddies).toBe(10_000 - CYBERWARE_INSTALL_COST.clinic);
+      expect(chat.messages.find((row) => row.kind === 'roll')?.roll).toMatchObject({
+        title: 'Oczyszczenie — Wkładka teleoptyczna',
+        outcome: { success: true },
+        clock: { minutes: 60 },
+      });
+    });
+  });
+
   it('Wróbel bez „Przyjmuje pacjentów” nie wszczepia, a figura przestaje to ogłaszać', async () => {
     await update(wrobelId, { medicalService: false });
     expect(await offer(wrobelTokenId)).toMatchObject({ ok: false, error: 'CHROME_CLOSED' });

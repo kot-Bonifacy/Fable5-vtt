@@ -1,8 +1,15 @@
-import { useState } from 'react';
-import type { ExchangeCounterpartView, InventoryItemRefWire } from '@vtt/shared';
-import { notifyInfo, notifyRefusal } from '../../notices.js';
-import { inventoryErrorText, takeInventory } from '../../socket.js';
+import { useEffect, useRef, useState } from 'react';
+import type {
+  ExchangeChromeCutWire,
+  ExchangeCounterpartView,
+  InventoryItemRefWire,
+} from '@vtt/shared';
+import { CPRED_FIELD_CUT_BLOCK_MESSAGES, type CpredFieldCutBlock } from '@vtt/shared';
+import { takeCallCup } from '../../call-cup.js';
+import { clearNotices, notifyInfo, notifyRefusal } from '../../notices.js';
+import { cutChrome, inventoryErrorText, takeInventory } from '../../socket.js';
 import { useCharacterStore } from '../../stores/characterStore.js';
+import { useTokenStore } from '../../stores/tokenStore.js';
 import { clampQty, formatEd, refOf } from './items.js';
 import { OWN_DROP_ZONE, OwnInventoryColumn } from './OwnInventoryColumn.js';
 import { TakeGrid } from './TakeGrid.js';
@@ -17,6 +24,10 @@ import { TakeGrid } from './TakeGrid.js';
  * (`exchange:counterparts`) — gracz nie zna karty cudzej figury. Po każdym
  * wzięciu lista przychodzi od nowa (`onChanged`), bo cudza karta nie jedzie do
  * gracza przez `character:upsert`.
+ *
+ * Etap 80: chrom ciała NPC-a stoi pod łupem („Chrom w ciele”) z „🔪 Wytnij” —
+ * serwer wzywa do Testu WOLA + Koncentracja o PT montażu, kubek otwiera się od
+ * razu, a lista przychodzi od nowa, gdy zapis ciała przesunie jego figurę.
  */
 export function LootPane({
   anchorId,
@@ -34,6 +45,34 @@ export function LootPane({
 
   const items = body.items ?? [];
   const purse = body.eddies ?? 0;
+  const chrome = body.chrome ?? [];
+
+  // Wynik Testu wycięcia zapisuje ciało — jego figura przychodzi od nowa,
+  // a z nią ma przyjść nowa lista (jak skrzynia po Teście zamka, 46b2).
+  const token = useTokenStore((s) => (body.tokenId ? s.tokens[body.tokenId] : undefined));
+  const seen = useRef(token);
+  useEffect(() => {
+    if (seen.current === token) return;
+    seen.current = token;
+    onChanged();
+  }, [token, onChanged]);
+
+  async function cut(row: ExchangeChromeCutWire) {
+    if (!body.tokenId) return;
+    setBusy(true);
+    const ack = await cutChrome({ characterId: anchorId, tokenId: body.tokenId, rowId: row.rowId });
+    setBusy(false);
+    if (!ack.ok || !ack.data) {
+      notifyRefusal('exchange', inventoryErrorText(ack.ok ? 'BAD_REQUEST' : ack.error));
+      return;
+    }
+    clearNotices('exchange');
+    notifyInfo('Test WOLA + Koncentracja — rzuć kubkiem. Wezwanie czeka też na czacie.', {
+      title: `Wycięcie: ${row.name}`,
+      topic: 'exchange',
+    });
+    takeCallCup(ack.data.callMessageId);
+  }
   // Wyłączony dron albo zniszczona wieżyczka (70f) to nie ciało — zaległość 14.11, pkt 5.
   const where = body.device ? 'W urządzeniu' : 'Przy ciele';
 
@@ -70,7 +109,12 @@ export function LootPane({
             items={items}
             label={`${where}: ${body.name}`}
             busy={busy}
-            {...(purse === 0 ? { emptyText: 'Nic tu już nie zostało.' } : {})}
+            {...(purse === 0
+              ? {
+                  emptyText:
+                    chrome.length > 0 ? 'Rzeczy nie ma — został chrom.' : 'Nic tu już nie zostało.',
+                }
+              : {})}
             onTake={(refs) => void take(refs, 0)}
             onHoverZone={setHover}
           />
@@ -98,6 +142,42 @@ export function LootPane({
                 value={money}
                 onChange={(e) => setMoney(e.target.value)}
               />
+            </div>
+          )}
+          {chrome.length > 0 && (
+            <div className="loot-chrome">
+              <p
+                className="trade-column-title"
+                title="Wycięcie to Test WOLA + Koncentracja o PT montażu. Wycięty chrom jest brudny — wszczepi go dopiero Medyk po Oczyszczeniu."
+              >
+                Chrom w ciele
+              </p>
+              <ul className="inventory-list" aria-label={`Chrom w ciele: ${body.name}`}>
+                {chrome.map((row) => (
+                  <li key={row.rowId} className="inventory-row">
+                    <span className="inventory-row-name">{row.name}</span>
+                    <span className="inventory-row-detail">
+                      PT {row.dv}
+                      {row.place ? ` · ${row.place}` : ''}
+                    </span>
+                    <button
+                      type="button"
+                      className="small-button"
+                      disabled={busy || row.blocked !== undefined}
+                      title={
+                        row.blocked
+                          ? (CPRED_FIELD_CUT_BLOCK_MESSAGES[row.blocked as CpredFieldCutBlock] ??
+                            row.blocked)
+                          : `Test WOLA + Koncentracja, PT ${row.dv}`
+                      }
+                      aria-label={`Wytnij: ${row.name}`}
+                      onClick={() => void cut(row)}
+                    >
+                      🔪 Wytnij
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
         </div>

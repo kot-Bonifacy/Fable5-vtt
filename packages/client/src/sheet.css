@@ -3423,3 +3423,18 @@
   border-color: var(--cp-red);
   color: var(--cp-red);
 }
+
+/* Etap 80: brudny chrom (wycięty w terenie) — linijka pod wierszem Wyposażenia. */
+.cp-gear-dirty {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0.15rem 0 0;
+  font-size: 0.75rem;
+  color: var(--warn-bright);
+}
+
+.cp-gear-dirty .hud-icon {
+  width: 0.9rem;
+  height: 0.9rem;
+}

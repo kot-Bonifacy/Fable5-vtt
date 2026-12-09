@@ -21,6 +21,7 @@ import {
   cpredChromeHearingModifiers,
   tokenHiddenFrom,
   CPRED_ACTION_FIELD_REPAIR,
+  CPRED_FIELD_CUT_MINUTES,
   CPRED_ACTION_STABILIZE,
   CPRED_CHARISMA_AUDIENCE_LABELS,
   CPRED_CHARISMA_REFUSAL_DAYS,
@@ -107,6 +108,7 @@ import { emitCheckCallUpdate, resolveAnsweredCall } from './checks.js';
 import { settleChaseRaceRoll } from './chase-race.js';
 import { revealSighting } from './sighting.js';
 import { settleLockTest } from './containers.js';
+import { isFieldCutAddress, settleFieldCut } from './field-harvest.js';
 import { settleOpeningLockTest } from './opening-locks.js';
 import { requireSneakStart, settleSneakTest } from './sneak.js';
 import { settleDisarmTest } from './zones.js';
@@ -1362,6 +1364,9 @@ async function performScopedRoll(
       ? (call.entry.system as { sneakTokenId?: unknown }).sneakTokenId
       : undefined;
     const raceAddress = call ? (call.entry.system as { chaseRace?: unknown }).chaseRace : undefined;
+    // Etap 80: wycięcie chromu w terenie — adres tylko z zapisanego wezwania.
+    const cutRaw = call ? (call.entry.system as { fieldCut?: unknown }).fieldCut : undefined;
+    const fieldCut = isFieldCutAddress(cutRaw) ? cutRaw : undefined;
     if (call && typeof sneakTokenId === 'string') {
       await requireSneakStart(deps, campaignId, user, sneakTokenId);
     }
@@ -1700,6 +1705,21 @@ async function performScopedRoll(
       }
     }
 
+    // Etap 80: wycięcie w terenie — werdykt mówi, co się stało z ciałem, a udane
+    // niesie ~30 min pracy jako propozycję zegara dla MG.
+    if (call && fieldCut && result.outcome) {
+      result.outcome = {
+        ...result.outcome,
+        label: result.outcome.success ? 'Wycina' : 'Nie daje rady',
+      };
+      if (result.outcome.success) {
+        result.clock = {
+          minutes: CPRED_FIELD_CUT_MINUTES,
+          label: `Wycięcie chromu: ${fieldCut.name}`,
+        };
+      }
+    }
+
     if (options.clock === null) delete result.clock;
     else if (options.clock !== undefined) result.clock = options.clock;
 
@@ -1771,6 +1791,17 @@ async function performScopedRoll(
         deps,
         campaignId,
         lockTokenId,
+        call.entry.characterId,
+        result.outcome.success,
+      );
+    }
+    // Etap 80: Test wycięcia chromu — ciało i wiersz z zapisanego wezwania.
+    if (call && result.outcome && fieldCut) {
+      await settleFieldCut(
+        deps,
+        campaignId,
+        user,
+        fieldCut,
         call.entry.characterId,
         result.outcome.success,
       );

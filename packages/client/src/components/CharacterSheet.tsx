@@ -4373,6 +4373,12 @@ function GearTab({ character, data, saveData }: TabProps & { character: Characte
           }}
           below={(row) => (
             <>
+              {/* Etap 80: chrom wycięty z ciała w terenie. */}
+              {row.dirty && (
+                <p className="cp-gear-dirty" data-testid="gear-dirty">
+                  <HudIcon name="knife" /> Brudny chrom — Medyk wszczepi go dopiero po Oczyszczeniu.
+                </p>
+              )}
               <GearLightHands
                 row={row}
                 data={data}

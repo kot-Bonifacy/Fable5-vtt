@@ -30,7 +30,8 @@ import {
   tokensOf,
   type PlacedToken,
 } from './inventory.js';
-import { merchantsOfCampaign } from './merchant.js';
+import { merchantsOfCampaign, shopCatalogFor, type ShopCatalog } from './merchant.js';
+import { fieldCutViewsFor, isHarvestBody, sceneInCombat } from './field-harvest.js';
 import { netDevicesOfToken } from './net-control.js';
 import { concealedFrom, concealmentFor, requireCampaignToken } from './tokens.js';
 import { teamCardsWhere } from './team-cards.js';
@@ -161,6 +162,7 @@ export const exchangeCounterpartsEvent = defineEvent<
       // dopiero gdy któraś karta pokazuje zawartość (znaczek „w rękach” na
       // kaflu, 03.11.2026). Wynik nie zależy od karty, tylko od katalogu.
       let grenades: Promise<CpredOutsideHands> | null = null;
+      let catalog: ShopCatalog | undefined;
       const skillNameOf = (id: string) =>
         deps.ctx.cpred.skills.find((skill) => skill.id === id)?.name;
       const itemsOf = async (data: CpredCharacterData) =>
@@ -203,6 +205,18 @@ export const exchangeCounterpartsEvent = defineEvent<
                 : []),
             ]
           : items;
+        // Etap 80: chrom ciała NPC-a do wycięcia w terenie — lista liczona dla
+        // postaci, która patrzy (jej nieudana próba wyszarza „Wytnij”).
+        const chrome =
+          looted && isHarvestBody(deps, token, card, data)
+            ? fieldCutViewsFor(
+                deps,
+                data,
+                anchor.id,
+                await sceneInCombat(prisma, placed.scene.id),
+                (catalog ??= await shopCatalogFor(deps, campaignId)).entryOf,
+              )
+            : [];
         // Wyłączony dron albo zniszczona wieżyczka to nie ciało (zaległość 14.11, pkt 5).
         const device =
           options.some((option) => option.kind === 'loot') &&
@@ -236,7 +250,12 @@ export const exchangeCounterpartsEvent = defineEvent<
             ...(isGm || card.ownerId !== null ? { characterId: card.id } : {}),
             ...(unavailable ? { unavailable } : {}),
             ...(option.kind === 'loot'
-              ? { items: lootItems, eddies: data.eddies, ...(device ? { device: true } : {}) }
+              ? {
+                  items: lootItems,
+                  eddies: data.eddies,
+                  ...(device ? { device: true } : {}),
+                  ...(chrome.length > 0 ? { chrome } : {}),
+                }
               : {}),
             // Zawartość pojemnika jedzie wyłącznie otwartego (decyzja MG 14);
             // MG widzi ją zawsze — to jego skrzynia.

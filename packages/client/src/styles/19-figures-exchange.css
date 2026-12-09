@@ -1210,6 +1210,21 @@
   height: 1.05rem;
 }
 
+/* Etap 80: chrom wycięty w terenie — nóż w lewym dolnym rogu, kolor ostrzeżenia. */
+.item-tile-dirty {
+  position: absolute;
+  bottom: 2px;
+  left: 2px;
+  display: grid;
+  place-items: center;
+  color: var(--warn-bright);
+}
+
+.item-tile-dirty .hud-icon {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
 .item-tile-price {
   position: absolute;
   right: 0;
@@ -1558,4 +1573,9 @@
   margin: 0;
   color: var(--text-dim);
   font-style: italic;
+}
+
+/* Etap 80: chrom ciała do wycięcia w terenie, pod łupem. */
+.loot-chrome {
+  margin-top: 0.5rem;
 }
