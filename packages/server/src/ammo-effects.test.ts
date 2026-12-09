@@ -797,6 +797,31 @@ describe('ammunition that deals no damage', () => {
         await emitAck(gm, 'combat:end', { sceneId });
       }
     }, 30_000);
+
+    // Zaległość z 05.12: figura z EMP skasowana w trakcie minuty zostawiała
+    // chrom karty wyłączony, bo nikt już nie rozsyłał figury bez statusu.
+    it('skasowanie figury z EMP oddaje chrom karty', async () => {
+      const cardOf = async () =>
+        JSON.parse(
+          (await built.prisma.character.findUniqueOrThrow({ where: { id: chromeCharacterId } }))
+            .data,
+        ) as CpredCharacterData;
+      await load('ammo.sample-emp');
+      for (let attempt = 0; attempt < 25 && !(await cardOf()).empOff; attempt += 1) {
+        await emitAck(gm, 'token:effect', {
+          tokenId: chromeTokenId,
+          statusId: 'emp',
+          active: false,
+        });
+        await lob();
+      }
+      expect((await cardOf()).empOff?.rowIds).toHaveLength(2);
+
+      const ack = await emitAck(gm, 'token:delete', { tokenId: chromeTokenId });
+      expect(ack.ok).toBe(true);
+      await settle();
+      expect((await cardOf()).empOff ?? null).toBe(null);
+    }, 30_000);
   });
 
   describe('79h1 G12: gaz z granatu a Filtry nosowe', () => {

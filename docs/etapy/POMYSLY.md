@@ -1,5 +1,11 @@
 # Pomysły poza zakresem etapów
 
+**09.12.2026 (sesja zaległości) — do oceny MG.** **Pytanie „Koniec walki” daleko od przycisku**
+— „Zakończ walkę” na dole zakładki „Walka” pyta paskiem w kolumnie komunikatów u góry mapy
+(`askEndCombat`, zlecenie MG z 21.10), więc kto patrzy na prawy panel, może uznać, że przycisk nie
+działa (tak wyszło w rozegraniu 79c1). Gdyby to myliło przy stole: potwierdzenie w miejscu
+przycisku (drugi klik „Na pewno?”) zamiast paska.
+
 **05.12.2026 (etap 79h1, zmysły i gaz z chromu) — poza zakresem.** (1) **Systemy stref z gazem**
 (pułapki z Testem Odporności, `zone-effects.ts`) nie znają Filtrów nosowych, Zapasu powietrza ani
 cyberoczu — ochrony z `chromeair.ts` działają tylko przy amunicji; wpięcie w `zone-effects` to kilka

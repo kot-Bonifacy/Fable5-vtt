@@ -861,8 +861,21 @@ async function releaseEmpOffOfToken(
 ): Promise<void> {
   if (!token.characterId) return;
   if (parseStatuses(token.statuses).includes(SHEET_EMP_STATUS_ID)) return;
+  await releaseEmpOffOfCharacter(deps, campaignId, token.characterId);
+}
+
+/**
+ * Rdzeń `releaseEmpOffOfToken` bez patrzenia na jedną figurę — także dla karty,
+ * której figurę z EMP właśnie skasowano (zaległość z 05.12): figury już nie ma
+ * w bazie, więc liczenie pozostałych figur z EMP wystarcza.
+ */
+async function releaseEmpOffOfCharacter(
+  deps: RealtimeDeps,
+  campaignId: string,
+  characterId: string,
+): Promise<void> {
   const character = await deps.ctx.prisma.character.findFirst({
-    where: { id: token.characterId, data: { contains: SHEET_EMP_OFF_MARKER } },
+    where: { id: characterId, data: { contains: SHEET_EMP_OFF_MARKER } },
   });
   if (!character) return;
   const stillHit = await deps.ctx.prisma.token.count({
@@ -1827,6 +1840,10 @@ export const tokenDeleteEvent = defineEvent<TokenIdPayload>({
     if (orphanCharacterId) {
       await deps.ctx.prisma.character.delete({ where: { id: orphanCharacterId } });
       await emitCharacterDelete(deps, campaignId, orphanCharacterId, null);
+    } else if (token.characterId && parseStatuses(token.statuses).includes(SHEET_EMP_STATUS_ID)) {
+      // Skasowana figura niosła EMP (zaległość z 05.12): bez niej chrom karty
+      // zostałby wyłączony do następnej zmiany stanów innej jej figury.
+      await releaseEmpOffOfCharacter(deps, campaignId, token.characterId);
     }
     // Removing a token can take a player's eyes off the map with it, and with
     // them everything those eyes were keeping visible.

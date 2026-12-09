@@ -186,8 +186,8 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (09.12, 79z: `shared` 3697, serwer 2043,
-  klient 562; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
+- Liczby testów — w notatce ostatniej sesji niżej (09.12, zaległości: `shared` 3697, serwer 2044,
+  klient 565; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
 
@@ -224,12 +224,38 @@ a nie do tego pliku.
 | `dane`      | `parse-manual.py`, kompendium poza repo, tabele z podręcznika  | 9    | 12      |
 | `kopie`     | `snapshot`, `archive`, paczki ZIP, wczytanie kampanii, „czeka na gracza”, kopie kampanii i cofnięcie, sklep i bot w paczce, zgłoszenie karty gracza, pojazdy w paczce, auta na scenie pościgu, przeszkody poza paczką, pasy i zamiary aut w paczce, ciepło figury we wzorcu i paczce | 24   | 6       |
 | `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 0    | 131     |
-| `testy`     | vitest, migotanie, `tsc --noEmit`, środowisko dev                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | 0    | 174     |
+| `testy`     | vitest, migotanie, `tsc --noEmit`, środowisko dev                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | 0    | 175     |
 
 
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 09.12 (dwudziesta) — zaległości: EMP po skasowaniu figury, `47-siec`, lista „Walka”
+
+**Zrobione (serwer, klient, E2E, parser; bez migracji, niewdrożone).** Pytania na starcie (trzy):
+zakres — **drobne naprawy, czerwone `47-siec`, lista „Walka” u MG** (bez drobiazgów „Reklamacji”);
+„Droga jedzie” — **poprawić podpowiedź**; kolejka „Przed walką” u kolegi — **zostawić**. Obie
+decyzje i stan listy „Walka” w `decyzje-i-uproszczenia.md` („Zaległości zamknięte jako
+zamierzone”). Siedem pozycji przeniesionych z diagnozą do `archiwum/zamkniete-zaleglosci.md`.
+
+- **EMP:** `token:delete` figury z EMP oddaje chrom karty, gdy inna jej figura EMP nie nosi
+  (`releaseEmpOffOfCharacter` w `realtime/tokens.ts`); test w `ammo-effects.test.ts`.
+- **`net-drone.test.ts`:** Kontrola ze skryptu kości, bez pętli ponowień (3 × 10/10).
+- **Parser:** opis „Czipu Umiejętności” bez urwanego „500 ed (Kosztowny) lub” (`CYBERWARE_ALT_PRICE`
+  w `parse-manual.py`); cena 1000 ed bez zmian. `cyberware.json` przebudowany — i tak jedzie na VPS
+  przy wdrożeniu 79.
+- **`47-siec`:** trzy czerwone pliki to druga figura netrunnera z `bringPartyToScene` (29.11) —
+  `buildNetScene` zdejmuje przeniesione figury. Pełne `47-siec` **43/43**. Pułapka na górze `testy`.
+- **Lista „Walka”:** wiersze nie przeskakują po zmianie postawy (`settledDispositionOrder`
+  w `disposition.ts`, obie listy w `CombatPanel.tsx`). „Wroga” zakładające starcie to walka
+  z zauważenia (etap 56), a „Zakończ walkę” pyta paskiem u góry mapy — oba działają; pomysł
+  potwierdzenia przy przycisku w `POMYSLY.md`. Oglądane w **Firefoksie** (MG, tymczasowy spec
+  na instancji E2E, skasowany).
+- Podpowiedź „Droga jedzie” (`ChaseSetup.tsx`) mówi, że wyłączona droga stoi też w walce.
+- Testy: `shared` **3697**, serwer **2044** (+1), klient **565** (`disposition.test.ts`, 3).
+- **Następne:** bez zmian — etap 79 czeka na wdrożenie i stół MG; kolejny etap albo zaległości
+  wybiera MG (otwarte m.in. drobiazgi „Reklamacji”, migotanie `48-poscig`, `t65-przeszkody`).
 
 ### Sesja 09.12 (dziewiętnasta) — etap 79z: zamknięcie weryfikacji chromu
 
@@ -258,31 +284,3 @@ granat EMP); **K03 naprawić w 79z**; **bez wdrożenia**. Etap 79 ✅ (79a–79z
 - Testy: `shared` **3697** (`chrome-79z.test.ts`, 5), serwer **2043**, klient **562**.
 - **Następne:** etap 79 czeka na wdrożenie (kopia `cyberware.json` i `cyberware-icons.json` na VPS)
   i stół MG; kolejny etap wybiera MG (otwarte: 73, 66h3, 72 przy stole).
-
-### Sesja 05–06.12 (osiemnasta) — etap 79h2: schowek i chrom z ciała (G13, G14, K14, krok K18)
-
-**Zrobione (`shared`, serwer, klient, E2E; bez migracji).** Pytania na starcie (sześć): G14 —
-**piąta usługa okna Medyka „Z ciała”**, ciało na wyciągnięcie ręki **Medyka**, tylko **NPC-e martwi
-lub bez przytomności**; **czipy z ciała w Przeszukaniu, każdy** (w walce Akcja); schowek —
-**przeszukanie nie widzi nigdy**; Kieszeń — **jedna sztuka z Wyposażenia**; Wampirki — **schowek
-+ „Wstrzyknij”** bez Akcji. Decyzje w pliku etapu („79h2”) i w `decyzje-i-uproszczenia.md`
-(„Schowek w ciele i chrom z ciała”).
-
-- G13: `shared/chromestash.ts` — pole `stash` wiersza Wyposażenia / broni, `character:stash`
-  (`realtime/chrome-stash.ts`: schowaj, wyjmij — w walce `CPRED_ACTION_STASH`; „Wstrzyknij”
-  zatruwa wiersz `chrome:<Wampirki>` przez `cpredCoatBlade`), normalizacja `cpredWithSettledStashes`,
-  `cpredLandedRow` zdejmuje schowek; łup filtruje `cpredStashHiddenRowIds` (`exchange.ts`,
-  `inventory:take`). Klient: panel schowka w `CyberwareDetails` (`StashControl`), znaczek suwaka
-  na kaflu (`.item-tile-stash`, właściciel i MG). Umowa na górze `ekwipunek`.
-- G14: usługa `harvest` w `cpredChromeOffer(…, { bodies })`, `bodiesAt` + `performHarvest`
-  (`surgeonSkillRoll`, PT montażu, porażka niszczy, robocizna, `clock` 240 / 120 min); okno grupuje
-  ciała; czipy w łupie `chip:<id>` (`cpredBodyChipViews`, `cpredPullBodyChips`). Poprawka przy okazji:
-  `cyberwareRemovalBlock` blokuje czipami tylko wyjęcie wiersza z Gniazdami. Umowa na górze `postac`.
-- **E2E:** nowe `t79-k14-schowek` (5), krok G14 w `t79-k18-lup-wymiana` (6). Pełne
-  `54-cyborgizacje`: **263 zielone, 1 czerwony** — K03 (znana zaległość, `openClinic` Iskry, ten sam
-  `.context-menu`). Oglądane w **Firefoksie** (Adam: panel Wampirków, znaczek schowka w Wymianie;
-  Kuba: zakładka „Z ciała” u Wróbel — zrzuty z E2E; poprawione po oględzinach: odmiana „pusty /
-  pusta” i znaczek bez kółka, który czytał się jak „i”) i **Chromium** (MG, w E2E).
-- Testy: `shared` **3692** (`chrome-79h2.test.ts`, 17), serwer **2043** (`chrome-clinic.test.ts` ›
-  „79h2”, 7; macierz izolacji z `character:stash`), klient **562**.
-- **Następne: 79z** — zamknięcie etapu 79.

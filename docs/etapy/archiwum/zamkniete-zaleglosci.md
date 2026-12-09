@@ -9,6 +9,92 @@ go czytać.
 albo gdy chcesz sprawdzić, czy pozycja, która wygląda na nową, nie jest wracającą starą.
 Treść wpisów jest niezmieniona — łącznie z datami i odsyłaczami do notatek sesji.
 
+## Zamknięte 2026-12-09, sesja zaległości
+
+**05.12.2026 — E2E `47-siec`: trzy testy padają także na czystym `main` (sprawdzone w 79h1).**
+`t70c-dron-oczy` krok 2 (strzał drona — kubek nie daje rzutu w 20 s), `t70e-automat-lod` krok 1
+(Iskra dwa razy w kolejce: `[Kruk 70e, Iskra, Iskra]`), `t70g-wykrycie-walka` krok 1 (kolejka
+`[Kowal, Iskra, Iskra]` zamiast `[Iskra]`); dalsze kroki tych plików się nie uruchamiają (10).
+Wspólny trop: druga figura Iskry / Kowal na scenie z punktu startowego Sieci — zacząć od tego,
+na czym te pliki stają (`fixtures/siec.ts` `buildNetScene` stawia Iskrę, a punkt może ją już mieć).
+Ostatni pełny zielony przebieg `47-siec` przed 79h1 nie jest zapisany. Przy pełnym `vitest`
+serwera pod obciążeniem raz migotał też `net-encounter.test.ts` (Maskowanie, prawdziwe kości);
+osobno i drugi pełny przebieg — zielone.
+
+**Zamknięte 09.12.2026 (zaległości).** Diagnoza: od 29.11 `scene:activate` przenosi figury drużyny
+na nową aktywną scenę (`bringPartyToScene`), a `buildNetScene` po aktywacji dokładał netrunnera
+`token:create` — Iskra stała dwa razy, a Kowal wchodził do kolejki. Naprawa w fixture: przeniesione
+figury postaci graczy schodzą, netrunner staje jak dawniej. Pełne `47-siec` **43/43** (09.12).
+Pułapka na górze sekcji `testy`.
+
+**05.12.2026 — 79g2: stan „wyłączone EMP” zostaje na karcie, gdy figurę z EMP skasowano.**
+`empOff` zdejmuje `releaseEmpOffOfToken` przy rozesłaniu figury bez statusu `emp`; figura
+skasowana (albo przeniesiona razem z kartą na inną kampanię) w trakcie minuty takiego rozesłania
+nie ma, więc chrom karty zostaje wyłączony do następnego ruchu stanów jakiejkolwiek jej figury
+(np. MG nada i zdejmie EMP na nowej figurze). Rzadkie; naprawa — to samo sprawdzenie
+w `token:delete` dla karty usuwanej figury.
+
+**Zamknięte 09.12.2026 (zaległości).** `token:delete` przy figurze z EMP (karta zostaje) woła
+`releaseEmpOffOfCharacter` (`realtime/tokens.ts`, rdzeń wyjęty z `releaseEmpOffOfToken`): gdy żadna
+inna figura karty nie nosi EMP, chrom wraca od razu. Przeniesienia karty na inną kampanię nie
+ruszano (rzadsze, karta i tak jedzie paczką). Test: `ammo-effects.test.ts` › „skasowanie figury
+z EMP oddaje chrom karty” (bez naprawy czerwony).
+
+**04.12.2026 — rozegranie 79c1: dwie obserwacje spoza chromu i urwany opis w danych.**
+(1) W zakładce „Walka” MG zmiana postawy statysty na „Wroga” w liście „Załóż starcie” założyła
+od razu starcie z **całą** drużyną na scenie (Kowal, Iskra, 14 „Chromiarzy”…), choć zaznaczone
+były dwie figury; lista przestawia też wiersze po każdym zaznaczeniu, więc klik trafia w sąsiedni
+wiersz. Sprawdzić, czy to zamierzona „walka z zauważenia”, czy błąd listy. (2) Przycisk
+„Zakończ walkę” w panelu MG po kliknięciu automatu nie zakończył starcia (może czeka na
+`window.confirm`, którego Playwright nie widzi — sprawdzić przy ręce MG). (3) Obszar `dane`: opis
+„Czip Umiejętności” w `data/private/cpred/compendium/cyberware.json` kończy się w pół zdania
+(„… 500 ed (Kosztowny) lub”) — parser ucina akapit; sprawdzić `parse-manual.py` na s. 359.
+
+**Zamknięte 09.12.2026 (zaległości).** (1) Zmiana postawy na „Wroga” zakładająca starcie z drużyną
+to walka z zauważenia z etapu 56 (figurę widział ktoś z drużyny), nie błąd listy — opisuje ją dymek
+przełącznika; zapisane w `decyzje-i-uproszczenia.md`. Przeskakiwanie wierszy było błędem: lista
+sortowała się po postawie przy każdym rysunku. Teraz `settledDispositionOrder` (`disposition.ts`)
+trzyma kolejność, póki lista jest otwarta; nowe figury wchodzą do swojej grupy postawy (obie listy
+w `CombatPanel.tsx`; test `disposition.test.ts`). (2) „Zakończ walkę” działa — pyta paskiem „Koniec
+walki” („Tak, zakończ / Anuluj”) u góry mapy, którego automat nie kliknął. Obie rzeczy obejrzane
+w **Firefoksie** (MG, tymczasowy spec na instancji E2E, skasowany). (3) Parser: wiersz z dwiema
+cenami („500 ed (Kosztowny) lub 1000 ed (B. kosztowny)”) zostawiał pierwszą w opisie;
+`CYBERWARE_ALT_PRICE` w `parse-manual.py` ją wycina, cena wpisu zostaje 1000 ed (decyzja 59a).
+Po przebudowie kompendium zmienił się tylko ten opis — **przy wdrożeniu `cyberware.json` na VPS**
+(i tak w planie wdrożenia 79).
+
+**03.12.2026 — `net-drone.test.ts` migocze na Kontroli (wyszło przy 77a).**
+W pełnym przebiegu serwera 7 testów `przejęty dron i oczy urządzeń (etap 70c)` padło na
+`netrun:ability failed: NET_HACK_FAILED`; osobno 3 × 10/10. Ta sama przyczyna co w pułapce z 14.11
+(`net-scene.test.ts`, sekcja `testy`): naturalna 1 na k10 przegrywa Kontrolę mimo niskiego PT.
+Naprawa jak tam — rzut Kontroli ze skryptu (`VTT_DICE_SCRIPT`, `scriptDice([9])`).
+
+**Zamknięte 09.12.2026 (zaległości).** Kontrola ze skryptu kości (`scriptDice([9])`, plik skryptu
+w `beforeAll`, jak `net-scene.test.ts`), pętla ponowień zniknęła — i tak nie działała, bo druga próba
+dostaje `NET_HACK_FAILED` (jedna próba). Plik 3 × 10/10, pełny serwer 2044/2044.
+
+**29.11.2026 — kolejka „Przed walką” zdradza koledze wroga, którego widzi tylko noktowizja (etap 75d).**
+W rozegraniu „Fabryki dronów” starcie założone, gdy Iskra z cyberokiem zobaczyła Szerszenia
+z 16 m, wpisało go do kolejki — i Marek (Kowal obok, w ciemności) czyta „Szerszeń patrolowy”
+w pasie „Przed walką” i dostaje jego figurę w `combat:update`, choć na mapie go nie ma. To stara
+reguła (kolejka filtruje tylko ukryte przez MG, nie „niewidziane przeze mnie”) i tak samo działa
+z latarką jednego gracza, ale decyzja MG 3 z 29.11 („obraz noktowizji ma tylko posiadacz”) tu
+przecieka. Decyzja MG: zostawić (drużyna wie, że jest walka i z kim) albo pokazywać koledze
+uczestnika jako „?” do czasu, aż sam go zobaczy.
+
+**Zamknięte 09.12.2026 — decyzja MG: zostawić.** Drużyna wie, że jest walka i z kim; wpis
+w `decyzje-i-uproszczenia.md` („Zaległości zamknięte jako zamierzone”).
+
+**28.11.2026 — podpowiedź „Droga jedzie” mówi, że „w walce droga i tak jedzie”, a nie jedzie.**
+Przy wyłączonym przełączniku (`Scene.chaseRunning = false`) w walce bieżnia u klienta stoi
+(`ChaseLayer.tick`), przeszkody nie dryfują (`chaseObstacleDriftSquares(…, running)`), a od 28.11
+tak samo figury piesze i dym — zostaje tylko sztywne przesunięcie kadru. Albo poprawić podpowiedź
+w `ChaseSetup.tsx`, albo w walce liczyć drogę bez względu na przełącznik — decyzja MG. Wyszło przy
+oględzinach sceny „Zastaw” (miała przełącznik wyłączony).
+
+**Zamknięte 09.12.2026 — decyzja MG: poprawić podpowiedź.** Zachowanie zostaje (wyłączona droga
+stoi też w walce, przeskakuje tylko kadr), podpowiedź w `ChaseSetup.tsx` mówi to wprost.
+
 ## Zamknięte 2026-12-09, etap 79z
 
 **05.12.2026 — E2E `t79-k01-k03-montaz` K03 pada stale (także na czystym `main` sprzed 79g2).**

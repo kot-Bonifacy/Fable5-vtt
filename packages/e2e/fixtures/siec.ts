@@ -3,6 +3,7 @@ import type { Socket } from 'socket.io-client';
 import { expect, type Actor } from './actors.ts';
 import { runOf } from './brama.ts';
 import { characterId, userId } from './nocna-zmiana.ts';
+import { query } from './db.ts';
 import { centreCamera, clickOnMap } from './scene.ts';
 import { emitAck } from './socket.ts';
 import { shakeCup } from './table.ts';
@@ -117,6 +118,12 @@ export interface NetSceneOptions {
  * Scena z gniazdem wpiętym w Architekturę — wszystko surowym gniazdem MG, bo
  * edytor Architektury i sceny sprawdzają już T5a i T3; tu liczy się okno runu.
  * Scena zostaje aktywna, figura netrunnera stoi przy jawnym gnieździe.
+ *
+ * Drużyna idzie za aktywną sceną (29.11, `bringPartyToScene`): po aktywacji
+ * stoją tu już figury postaci graczy z poprzedniej sceny. Specyfikacje Sieci
+ * liczą na samego netrunnera (kolejka walki `[Iskra]`), więc przeniesione
+ * figury schodzą, a netrunner staje od nowa w `runner.at` (zaległość z 05.12:
+ * `t70c`, `t70e`, `t70g` miały Iskrę dwa razy i Kowala w kolejce).
  */
 export async function buildNetScene(
   gm: Socket,
@@ -131,6 +138,14 @@ export async function buildNetScene(
     patch: { width: 2000, height: 2000, playerMove: 'explore' },
   });
   await emitAck(gm, 'scene:activate', { sceneId });
+  const followed = query<{ id: string }>(
+    `SELECT t.id FROM Token t JOIN Character c ON c.id = t.characterId
+     WHERE t.sceneId = ? AND c.ownerId IS NOT NULL`,
+    sceneId,
+  );
+  for (const row of followed) {
+    dataOf(await emitAck(gm, 'token:delete', { tokenId: row.id }), 'token:delete (party)');
+  }
   const architectureId = dataOf<{ id: string }>(
     await emitAck(gm, 'net:save', {
       architecture: { difficulty: 'standard', ...options.architecture },

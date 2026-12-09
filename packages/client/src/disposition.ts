@@ -26,6 +26,32 @@ export const DISPOSITION_RANK: Readonly<Record<TokenDisposition, number>> = {
 
 export { TOKEN_DISPOSITIONS, TOKEN_DISPOSITION_LABELS };
 
+/**
+ * Kolejność wierszy list postaw w zakładce „Walka” (zaległość z 04.12): wrogie
+ * na górze, ale wiersz, który już stoi na liście, **nie przeskakuje** po zmianie
+ * postawy — inaczej znaczek ucieka spod kursora, a następny klik trafia
+ * w sąsiedni wiersz. `previous` to id w kolejności poprzedniego rysunku; figury,
+ * których w nim nie było, wchodzą na koniec swojej grupy postawy, a te, które
+ * zeszły ze sceny, wypadają. Pusta `previous` daje zwykłe sortowanie.
+ */
+export function settledDispositionOrder<
+  T extends Pick<TokenView, 'id' | 'disposition' | 'ownerId'>,
+>(previous: readonly string[], tokens: readonly T[]): T[] {
+  const byId = new Map(tokens.map((token) => [token.id, token]));
+  const rows: T[] = previous.flatMap((id) => {
+    const token = byId.get(id);
+    return token ? [token] : [];
+  });
+  const kept = new Set(rows.map((token) => token.id));
+  const rank = (token: T) => DISPOSITION_RANK[dispositionOf(token)];
+  const fresh = tokens.filter((token) => !kept.has(token.id)).sort((a, b) => rank(a) - rank(b));
+  for (const token of fresh) {
+    const at = rows.findIndex((row) => rank(row) > rank(token));
+    rows.splice(at === -1 ? rows.length : at, 0, token);
+  }
+  return rows;
+}
+
 /** Podpowiedzi przycisków postawy — widzi je tylko MG. */
 export const DISPOSITION_HINTS: Readonly<Record<TokenDisposition, string>> = {
   friendly: 'Sojusznik drużyny. Niczego nie wyzwala.',

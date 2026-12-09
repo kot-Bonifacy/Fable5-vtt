@@ -6,33 +6,6 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
-**05.12.2026 — E2E `47-siec`: trzy testy padają także na czystym `main` (sprawdzone w 79h1).**
-`t70c-dron-oczy` krok 2 (strzał drona — kubek nie daje rzutu w 20 s), `t70e-automat-lod` krok 1
-(Iskra dwa razy w kolejce: `[Kruk 70e, Iskra, Iskra]`), `t70g-wykrycie-walka` krok 1 (kolejka
-`[Kowal, Iskra, Iskra]` zamiast `[Iskra]`); dalsze kroki tych plików się nie uruchamiają (10).
-Wspólny trop: druga figura Iskry / Kowal na scenie z punktu startowego Sieci — zacząć od tego,
-na czym te pliki stają (`fixtures/siec.ts` `buildNetScene` stawia Iskrę, a punkt może ją już mieć).
-Ostatni pełny zielony przebieg `47-siec` przed 79h1 nie jest zapisany. Przy pełnym `vitest`
-serwera pod obciążeniem raz migotał też `net-encounter.test.ts` (Maskowanie, prawdziwe kości);
-osobno i drugi pełny przebieg — zielone.
-
-**05.12.2026 — 79g2: stan „wyłączone EMP” zostaje na karcie, gdy figurę z EMP skasowano.**
-`empOff` zdejmuje `releaseEmpOffOfToken` przy rozesłaniu figury bez statusu `emp`; figura
-skasowana (albo przeniesiona razem z kartą na inną kampanię) w trakcie minuty takiego rozesłania
-nie ma, więc chrom karty zostaje wyłączony do następnego ruchu stanów jakiejkolwiek jej figury
-(np. MG nada i zdejmie EMP na nowej figurze). Rzadkie; naprawa — to samo sprawdzenie
-w `token:delete` dla karty usuwanej figury.
-
-**04.12.2026 — rozegranie 79c1: dwie obserwacje spoza chromu i urwany opis w danych.**
-(1) W zakładce „Walka” MG zmiana postawy statysty na „Wroga” w liście „Załóż starcie” założyła
-od razu starcie z **całą** drużyną na scenie (Kowal, Iskra, 14 „Chromiarzy”…), choć zaznaczone
-były dwie figury; lista przestawia też wiersze po każdym zaznaczeniu, więc klik trafia w sąsiedni
-wiersz. Sprawdzić, czy to zamierzona „walka z zauważenia”, czy błąd listy. (2) Przycisk
-„Zakończ walkę” w panelu MG po kliknięciu automatu nie zakończył starcia (może czeka na
-`window.confirm`, którego Playwright nie widzi — sprawdzić przy ręce MG). (3) Obszar `dane`: opis
-„Czip Umiejętności” w `data/private/cpred/compendium/cyberware.json` kończy się w pół zdania
-(„… 500 ed (Kosztowny) lub”) — parser ucina akapit; sprawdzić `parse-manual.py` na s. 359.
-
 **04.12.2026 — punkty `po-T6a` i `po-T6` sprzed etapu 77 (decyzja MG z 77d).**
 T6a 6.3 idzie od 77d nową drogą (Cyberoko z Kompendium, montaż z plecaka u Iskry w prawe oko za
 robociznę 5000 ed) i przeszło od `po-T5` 13/13 (6.2 `@llm` pominięte bez bramy AI), ale punkty
@@ -40,12 +13,6 @@ zostały stare: Kowal ma w nich Cyberoko **bez miejsca** z dawnej prośby #41. P
 łańcucha (pełny T6a z bramą AI → T6b → `po-T6`) przepiąć `t76-sylwetka` krok „Cyberoko z paska
 „Bez miejsca”” — po nowym T6a pasek będzie pusty, a Cyberoko już w prawym oku; sprawdzić też
 testy na `po-T6`, które liczą ed albo Człowieczeństwo Kowala (robocizna 5000 ed, dopłata MG).
-
-**03.12.2026 — `net-drone.test.ts` migocze na Kontroli (wyszło przy 77a).**
-W pełnym przebiegu serwera 7 testów `przejęty dron i oczy urządzeń (etap 70c)` padło na
-`netrun:ability failed: NET_HACK_FAILED`; osobno 3 × 10/10. Ta sama przyczyna co w pułapce z 14.11
-(`net-scene.test.ts`, sekcja `testy`): naturalna 1 na k10 przegrywa Kontrolę mimo niskiego PT.
-Naprawa jak tam — rzut Kontroli ze skryptu (`VTT_DICE_SCRIPT`, `scriptDice([9])`).
 
 **03.12.2026 — wdrożenie: `cyberware-icons.json` na VPS (etap 76b).**
 `data/private/cpred/cyberware-icons.json` (przydział 96 wpisów do grup ikon `cw-*`) jest poza gitem.
@@ -61,15 +28,6 @@ wdrożeniu skopiować na VPS do `vtt-data/private/cpred/compendium/` **przed** r
 wiersze kart uzupełnia serwer przy starcie z tego pliku (`cyberware-backfill.ts`), a bez niego
 Gniazda czipów zostaną za 0 gniazd.
 
-**29.11.2026 — kolejka „Przed walką” zdradza koledze wroga, którego widzi tylko noktowizja (etap 75d).**
-W rozegraniu „Fabryki dronów” starcie założone, gdy Iskra z cyberokiem zobaczyła Szerszenia
-z 16 m, wpisało go do kolejki — i Marek (Kowal obok, w ciemności) czyta „Szerszeń patrolowy”
-w pasie „Przed walką” i dostaje jego figurę w `combat:update`, choć na mapie go nie ma. To stara
-reguła (kolejka filtruje tylko ukryte przez MG, nie „niewidziane przeze mnie”) i tak samo działa
-z latarką jednego gracza, ale decyzja MG 3 z 29.11 („obraz noktowizji ma tylko posiadacz”) tu
-przecieka. Decyzja MG: zostawić (drużyna wie, że jest walka i z kim) albo pokazywać koledze
-uczestnika jako „?” do czasu, aż sam go zobaczy.
-
 **29.11.2026 — rozegranie 75d: drobne uwagi do „Fabryki dronów” i paska wykrytych.**
 (1) Górny korytarz hali przecina taśmociąg (bariera, „Coś stoi na drodze”), więc z lewej połowy
 hali do lądowiska Sowy idzie się z powrotem pod dolną bramę i prawą stroną — czy tak miało być,
@@ -84,13 +42,6 @@ z naklejką, tylko odnotowane.
 DLC i powiększony `magazine` przy wbudowanych magazynkach — przy wdrożeniu skopiować na VPS do
 `vtt-data/private/cpred/compendium/`. Wiersze broni kupione wcześniej (np. Nomad .357) mają stary
 `ammoMax`; poprawia go dopiero ręka MG albo ponowny zakup.
-
-**28.11.2026 — podpowiedź „Droga jedzie” mówi, że „w walce droga i tak jedzie”, a nie jedzie.**
-Przy wyłączonym przełączniku (`Scene.chaseRunning = false`) w walce bieżnia u klienta stoi
-(`ChaseLayer.tick`), przeszkody nie dryfują (`chaseObstacleDriftSquares(…, running)`), a od 28.11
-tak samo figury piesze i dym — zostaje tylko sztywne przesunięcie kadru. Albo poprawić podpowiedź
-w `ChaseSetup.tsx`, albo w walce liczyć drogę bez względu na przełącznik — decyzja MG. Wyszło przy
-oględzinach sceny „Zastaw” (miała przełącznik wyłączony).
 
 **28.11.2026 — śrut po zasadzie domowej: oględziny w przeglądarce i kompendium na VPS.**
 (1) Karty ataku śrutem (wiersz „PT N · chybiony”, werdykt stożka, „Unik” zamiast „Odskok”)

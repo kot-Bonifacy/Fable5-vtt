@@ -1,5 +1,33 @@
 # Dziennik sesji — archiwum
 
+### Sesja 05–06.12 (osiemnasta) — etap 79h2: schowek i chrom z ciała (G13, G14, K14, krok K18)
+
+**Zrobione (`shared`, serwer, klient, E2E; bez migracji).** Pytania na starcie (sześć): G14 —
+**piąta usługa okna Medyka „Z ciała”**, ciało na wyciągnięcie ręki **Medyka**, tylko **NPC-e martwi
+lub bez przytomności**; **czipy z ciała w Przeszukaniu, każdy** (w walce Akcja); schowek —
+**przeszukanie nie widzi nigdy**; Kieszeń — **jedna sztuka z Wyposażenia**; Wampirki — **schowek
++ „Wstrzyknij”** bez Akcji. Decyzje w pliku etapu („79h2”) i w `decyzje-i-uproszczenia.md`
+(„Schowek w ciele i chrom z ciała”).
+
+- G13: `shared/chromestash.ts` — pole `stash` wiersza Wyposażenia / broni, `character:stash`
+  (`realtime/chrome-stash.ts`: schowaj, wyjmij — w walce `CPRED_ACTION_STASH`; „Wstrzyknij”
+  zatruwa wiersz `chrome:<Wampirki>` przez `cpredCoatBlade`), normalizacja `cpredWithSettledStashes`,
+  `cpredLandedRow` zdejmuje schowek; łup filtruje `cpredStashHiddenRowIds` (`exchange.ts`,
+  `inventory:take`). Klient: panel schowka w `CyberwareDetails` (`StashControl`), znaczek suwaka
+  na kaflu (`.item-tile-stash`, właściciel i MG). Umowa na górze `ekwipunek`.
+- G14: usługa `harvest` w `cpredChromeOffer(…, { bodies })`, `bodiesAt` + `performHarvest`
+  (`surgeonSkillRoll`, PT montażu, porażka niszczy, robocizna, `clock` 240 / 120 min); okno grupuje
+  ciała; czipy w łupie `chip:<id>` (`cpredBodyChipViews`, `cpredPullBodyChips`). Poprawka przy okazji:
+  `cyberwareRemovalBlock` blokuje czipami tylko wyjęcie wiersza z Gniazdami. Umowa na górze `postac`.
+- **E2E:** nowe `t79-k14-schowek` (5), krok G14 w `t79-k18-lup-wymiana` (6). Pełne
+  `54-cyborgizacje`: **263 zielone, 1 czerwony** — K03 (znana zaległość, `openClinic` Iskry, ten sam
+  `.context-menu`). Oglądane w **Firefoksie** (Adam: panel Wampirków, znaczek schowka w Wymianie;
+  Kuba: zakładka „Z ciała” u Wróbel — zrzuty z E2E; poprawione po oględzinach: odmiana „pusty /
+  pusta” i znaczek bez kółka, który czytał się jak „i”) i **Chromium** (MG, w E2E).
+- Testy: `shared` **3692** (`chrome-79h2.test.ts`, 17), serwer **2043** (`chrome-clinic.test.ts` ›
+  „79h2”, 7; macierz izolacji z `character:stash`), klient **562**.
+- **Następne: 79z** — zamknięcie etapu 79.
+
 ### Sesja 05.12 (siedemnasta) — etap 79h1: Radar/Sonar, słuch, gaz, notki, Sieć (G10, G11, G12, G15, G16)
 
 **Zrobione (`shared`, serwer, klient, E2E; bez migracji).** Pytania na starcie: 79h **dzielony na

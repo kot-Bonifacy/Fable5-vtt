@@ -31,11 +31,11 @@ import {
 import { usePortraitFrameStyle } from '../portrait-banner.js';
 import {
   DISPOSITION_HINTS,
-  DISPOSITION_RANK,
   TOKEN_DISPOSITIONS,
   TOKEN_DISPOSITION_LABELS,
   dispositionOf,
   setDisposition,
+  settledDispositionOrder,
 } from '../disposition.js';
 import { BotTurnButton } from './BotTurnButton.js';
 import { CombatActions } from './CombatActions.js';
@@ -63,6 +63,7 @@ function CombatSetup({ tokens }: { tokens: TokenView[] }) {
   const setSelection = useCombatStore((s) => s.setSelection);
   const [starting, setStarting] = useState(false);
   const initialized = useRef(false);
+  const rows = useDispositionOrder(tokens);
 
   // Pre-tick the player tokens once, then leave the GM's choices alone.
   useEffect(() => {
@@ -93,7 +94,7 @@ function CombatSetup({ tokens }: { tokens: TokenView[] }) {
         />
       ) : (
         <ul className="combat-picker">
-          {byDisposition(tokens).map((token) => (
+          {rows.map((token) => (
             <li key={token.id}>
               <label className="combat-picker-row">
                 <input
@@ -154,11 +155,18 @@ function DispositionTag({ token }: { token: TokenView }) {
   );
 }
 
-/** Wrogie na górze, potem neutralne i przyjazne; w grupie — kolejność sceny. */
-function byDisposition(tokens: TokenView[]): TokenView[] {
-  return [...tokens].sort(
-    (a, b) => DISPOSITION_RANK[dispositionOf(a)] - DISPOSITION_RANK[dispositionOf(b)],
-  );
+/**
+ * Wrogie na górze, potem neutralne i przyjazne; w grupie — kolejność sceny.
+ * Zmiana postawy nie przestawia wiersza, póki lista jest otwarta
+ * (`settledDispositionOrder`, zaległość z 04.12).
+ */
+function useDispositionOrder(tokens: TokenView[]): TokenView[] {
+  const order = useRef<string[]>([]);
+  return useMemo(() => {
+    const rows = settledDispositionOrder(order.current, tokens);
+    order.current = rows.map((token) => token.id);
+    return rows;
+  }, [tokens]);
 }
 
 /**
@@ -169,7 +177,7 @@ function byDisposition(tokens: TokenView[]): TokenView[] {
 function JoinFightPicker({ outsiders }: { outsiders: TokenView[] }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const rows = useMemo(() => byDisposition(outsiders), [outsiders]);
+  const rows = useDispositionOrder(outsiders);
   // Figura, która w międzyczasie weszła do walki albo zeszła ze sceny, wypada z wyboru.
   const chosen = picked.filter((id) => outsiders.some((token) => token.id === id));
 

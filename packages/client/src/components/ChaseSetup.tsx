@@ -271,7 +271,7 @@ export function ChaseDriveSection({ scene }: { scene: SceneView }) {
       </div>
       <label
         className="settings-row settings-row--switch"
-        title="Poza walką droga przewija się pod autami z prędkością startową. Wyłączona — scena zaczyna się na postoju; w walce droga i tak jedzie z autem kadru."
+        title="Poza walką droga przewija się pod autami z prędkością startową. Wyłączona — droga stoi także w walce: bieżnia, przeszkody i piesi nie przesuwają się, a na początku rundy przeskakuje tylko kadr za autem drużyny."
       >
         <input
           type="checkbox"

@@ -1009,6 +1009,11 @@ CYBERWARE_TAIL = re.compile(
 CYBERWARE_MOUNT = re.compile(
     r"^(?P<name>.{2,70}?)\s*(?P<mount>Galeria|Klinika|Szpital|Nd\.)(?=\s|[A-ZŁŚŻĆÓĘĄŃ]|$)"
 )
+# „500 ed (Kosztowny) lub 1000 ed (B. kosztowny)" — a row with two prices
+# (Skill Chip, s. 359). The tail takes the second one, so the first would stay
+# glued to the end of the description (backlog of 04.12); the entry keeps the
+# higher price, as decided in 59a („one price from the compendium").
+CYBERWARE_ALT_PRICE = re.compile(r"\s*\d[\d ]*\s*ed\s*\([^)]{2,30}\)\s*lub\s*$")
 CYBERWARE_MOUNTS = {"Galeria": "gallery", "Klinika": "clinic", "Szpital": "hospital", "Nd.": "none"}
 # Repeated column header of a table continued on the next page.
 CYBERWARE_HEADER = re.compile(r"Nazwa\s*Montaż\s*Opis i informacje\s*Cena\s*UC")
@@ -1090,6 +1095,7 @@ def parse_cyberware(market: str) -> list[dict]:
             # Leading dots are leftovers of the heading; the trailing one is the
             # description's own full stop and has to survive.
             head = head.strip().lstrip(".").strip()
+            head = CYBERWARE_ALT_PRICE.sub("", head)
             entry = build_cyberware(family, head, tail, page)
             if not entry:
                 continue

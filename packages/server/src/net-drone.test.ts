@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdtempSync, unlinkSync } from 'node:fs';
+import { mkdtempSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -153,7 +153,21 @@ function exploredAt(mask: ExplorationMask | null, point: { x: number; y: number 
   return decodeFlagRuns(mask.runs, mask.cols * mask.rows)[row * mask.cols + col] === 1;
 }
 
+/**
+ * Kości ze skryptu (`VTT_DICE_SCRIPT`, jak w `net-scene.test.ts`) — pusty plik
+ * to los serwera. Kontrola przegrywała naturalną 1 mimo niskiego PT, a ponowić
+ * jej nie wolno (jedna próba), więc cała grupa padała na `NET_HACK_FAILED`
+ * w pełnym przebiegu (zaległość z 03.12).
+ */
+const DICE = join(mkdtempSync(join(tmpdir(), 'vtt-net-drone-dice-')), 'dice.txt');
+const previousDiceScript = process.env.VTT_DICE_SCRIPT;
+function scriptDice(faces: number[]): void {
+  writeFileSync(DICE, faces.join(' '));
+}
+
 beforeAll(async () => {
+  process.env.VTT_DICE_SCRIPT = DICE;
+  scriptDice([]);
   execSync('npx prisma migrate deploy', {
     env: { ...process.env, DATABASE_URL: config.databaseUrl },
     stdio: 'pipe',
@@ -195,6 +209,8 @@ beforeAll(async () => {
 }, 60_000);
 
 afterAll(async () => {
+  if (previousDiceScript === undefined) delete process.env.VTT_DICE_SCRIPT;
+  else process.env.VTT_DICE_SCRIPT = previousDiceScript;
   for (const socket of openSockets) socket.disconnect();
   await built.app.close();
   try {
@@ -409,16 +425,12 @@ describe('przejęty dron i oczy urządzeń (etap 70c)', () => {
   });
 
   it('po Kontroli dron i wieżyczka pożyczają oczy w ciemności — tylko netrunnerowi', async () => {
-    let result = data(
+    scriptDice([9]);
+    const result = data(
       await emitAck<NetRunAbilityResult>(player, 'netrun:ability', { runId, ability: 'control' }),
       'netrun:ability',
     );
-    for (let attempt = 1; attempt < 6 && !result.success; attempt += 1) {
-      result = data(
-        await emitAck<NetRunAbilityResult>(player, 'netrun:ability', { runId, ability: 'control' }),
-        'netrun:ability',
-      );
-    }
+    scriptDice([]);
     expect(result.success).toBe(true);
 
     const seen = await namesSeenBy(player);

@@ -9,6 +9,21 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Zaległości zamknięte jako zamierzone (09.12.2026)
+
+- **Kolejka „Przed walką” pokazuje każdemu graczowi wszystkich uczestników starcia** (decyzja MG) — także
+  wroga, którego widzi tylko kolega z noktowizją, termowizją albo latarką (nazwa w pasie
+  inicjatywy, figura w `combat:update`). Drużyna wie, że jest walka i z kim. Kolejka filtruje
+  wyłącznie figury ukryte przez MG, nie „niewidziane przeze mnie”. Wyjątek od decyzji 3 z 29.11
+  („obraz noktowizji ma tylko posiadacz”), który dotyczy mapy, a nie kolejki.
+- **„Droga jedzie” wyłączona zatrzymuje drogę także w walce** (decyzja MG) — bieżnia, przeszkody, piesi i dym
+  stoją, a na początku rundy przeskakuje tylko kadr za autem drużyny. Podpowiedź przełącznika
+  w `ChaseSetup.tsx` mówiła odwrotnie i została poprawiona; zachowanie zostaje.
+- **Zmiana postawy na „Wroga” w zakładce „Walka” zakłada starcie z drużyną, jeśli ktoś z niej tę
+  figurę widzi** (zachowanie z etapu 56, nie błąd) — to walka z zauważenia, a nie zaznaczenie na liście „Załóż starcie”.
+  Mówi to dymek przełącznika postawy. Lista nie przestawia już wierszy po zmianie postawy
+  (`settledDispositionOrder`).
+
 ## Rewizja decyzji o chromie po etapie 79 (79z, 09.12.2026)
 
 Audyt 79a zadał każdemu wpisowi o chromie pytanie „czy powód nadal aktualny?” (tabela „Rewizja
