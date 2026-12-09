@@ -9,6 +9,24 @@ go czytać.
 albo gdy chcesz sprawdzić, czy pozycja, która wygląda na nową, nie jest wracającą starą.
 Treść wpisów jest niezmieniona — łącznie z datami i odsyłaczami do notatek sesji.
 
+## Zamknięte 2026-12-09, etap 79z
+
+**05.12.2026 — E2E `t79-k01-k03-montaz` K03 pada stale (także na czystym `main` sprzed 79g2).**
+`openClinic(jola, Iskra)`: po `place()` Iskry trzy kratki pod Doktor kamera Joli (Firefox) nie
+centruje się na figurze — Iskra stoi na skraju widzenia, prawy klik w `centreOfFigure` trafia
+w ciemność i `.context-menu` się nie otwiera (zrzut: zegar „15 marca 2045 · noc”). W 79g1 i 79f
+K03 przechodził (79f: raz czerwony, powtórka zielona). Podejrzenie: `centreCamera` albo widzenie
+nocą po przesunięciu figury; zacząć od `fixtures/chrom.ts` `openClinic` i `fixtures/table.ts`
+`centreCamera`. W 79h2 (06.12) pełne `54-cyborgizacje`: znów tylko K03 czerwony, ten sam
+`.context-menu`.
+
+**Zamknięte 09.12.2026 (79z).** Diagnoza: to nie kamera ani noc, tylko kolejka prezentacji klienta —
+`rollPresentation` wstrzymuje zdarzenia stołu (`token:move`, `token:sync`) do końca animacji rzutu,
+a K03 przestawiał Iskrę i Jolę gniazdem MG tuż po rzutach K02 (Test montażu i UC Techskanera). Magazyn
+figur Joli w chwili kliku miał stare pozycje i nie miał Iskry, więc prawy klik trafiał w puste płótno.
+Naprawa w teście: `openClinic` czeka na `clientSeesFigure` (`fixtures/chrom.ts`) — figura Medyka u aktora
+w miejscu z bazy. Pełne `54-cyborgizacje` 264/264 (09.12). Pułapka na górze sekcji `testy`.
+
 ## Zamknięte 2026-12-01, testy E2E i kopie kampanii sprzed kaptura
 
 **28.11.2026 — `net-cameras.test.ts` migocze w pełnej suicie serwera (`NET_HACK_FAILED`).**

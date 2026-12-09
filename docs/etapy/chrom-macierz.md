@@ -37,6 +37,39 @@ propozycje dotykają `cyberwareInstallRefusal` / `cyberwareCapacity` (`cyberware
 (`chromefit.ts`): pary (PRZ-03), opcja w ręce lub nodze biologicznej (PRZ-04), jeden dopalacz
 (PRZ-05), Rana Krytyczna (PRZ-18), pojemność z Borgizacji (BOR-03…05), pamięć czipów (PRZ-08).
 
+## Podsumowanie po etapie 79 (79z, 09.12.2026)
+
+Liczby przeliczone z tabel niżej po wszystkich doróbkach (79d1–79h2). Para „przed → po” to stan
+audytu 79a (04.12) i stan na zamknięcie etapu.
+
+| rodzina          | wpisów | ✅       | 🟡      | 📝      | 📜       | ⚠️      |
+| ---------------- | ------ | -------- | ------- | ------- | -------- | ------- |
+| MOD Cybermoda    | 7      | 3 → 3    | 0 → 0   | 0 → 0   | 4 → 4    | 0 → 0   |
+| SYN Cybersynapsy | 12     | 4 → 7    | 2 → 0   | 0 → 2   | 6 → 3    | 0 → 0   |
+| OPT Cyberoptyka  | 13     | 3 → 7    | 2 → 0   | 0 → 0   | 8 → 6    | 0 → 0   |
+| AUD Cyberaudio   | 12     | 1 → 4    | 1 → 0   | 1 → 0   | 9 → 8    | 0 → 0   |
+| WEW Wewnętrzne   | 13     | 3 → 8    | 1 → 1   | 0 → 0   | 9 → 4    | 0 → 0   |
+| ZEW Zewnętrzne   | 4      | 0 → 4    | 0 → 0   | 0 → 0   | 2 → 0    | 2 → 0   |
+| REK Ręce         | 19     | 4 → 14   | 1 → 0   | 0 → 0   | 14 → 5   | 0 → 0   |
+| NOG Nogi         | 11     | 2 → 6    | 0 → 0   | 0 → 0   | 9 → 5    | 0 → 0   |
+| BOR Borgizacje   | 5      | 0 → 1    | 2 → 2   | 0 → 0   | 2 → 2    | 1 → 0   |
+| **razem**        | **96** | 20 → 54  | 9 → 3   | 1 → 2   | 63 → 37  | 3 → 0   |
+| PRZ przekrojowe  | 21     | 7 → 14   | 8 → 6   | 0 → 0   | 3 → 1    | 3 → 0   |
+
+- **Ani jednego ⚠️.** Pięć błędów audytu i rozegrania (#89–#95) naprawionych w 79d1–79g2.
+- **37 wpisów zostaje opisem (📜) świadomie**: 35 ma użyteczność 1–2 (33 — fabuła i kosmetyka),
+  a dwa z użytecznością 3 MG odrzucił na bramce: Dopalacz dotyku (SYN-05, G10) i Stelaż na
+  sztuczne ramiona (BOR-04, G9 — razem ze Stelażem multioptyki BOR-03). Żaden wpis
+  z użytecznością 4–5 nie został opisem.
+- **🟡 zostają z decyzji, nie z braku:** AudioVox przy śpiewie (WEW-01, MG dolicza), ramownice
+  z wymaganiami jako notką (BOR-01, BOR-02 — D4). Przekrojowe 🟡: terapia bez tygodnia na zegarze
+  (PRZ-10), wyjęcie bez Testu (PRZ-12 — D3), ręce z Uniwersalnym mocowaniem (PRZ-13), stempel
+  Ulepszania (PRZ-16), chrom bez stanu uszkodzenia (PRZ-17), wymagania jako notka (PRZ-21 — D4).
+- **E2E:** pętla `t79-katalog` (96 wpisów, 132 montaże) i konfiguracje K01–K20 (`t79-k*`,
+  `t79-h1-zmysly`) — stan pełnego `54-cyborgizacje` w notatce sesji 79z w `POSTEP.md`.
+
+Drugie rozegranie „Dnia w Klinice” (79z) — sekcja „Rozegranie po doróbkach (79z, 09.12)” przed listą bramki.
+
 ## Podsumowanie audytu
 
 | rodzina          | wpisów | ✅  | 🟡  | 📝  | 📜  | ⚠️  | uż. 4–5 bez ✅ (najmocniejsi kandydaci)                                        |
@@ -377,6 +410,40 @@ na instancji E2E.
 
 Znaleziska rozegrania: **#94** (chrom statysty na publicznym czacie, B7), **#95** (czip bez
 Umiejętności, B8), U1–U3 (okno Medyka); spoza chromu — `zaleglosci.md` (04.12, 79c1).
+
+## Rozegranie po doróbkach (79z, 09.12)
+
+**Drugie rozegranie „Dnia w Klinice”** (Playwright MCP na instancji E2E z `chrom-start`; gracz Dorota,
+karta „Chrom SYN-A”, w **Firefoksie**; MG w **czystym Chromium**). Ten sam zestaw co 04.12 (decyzja
+MG z 09.12: „ten sam + doróbki”): u Wróbel z półki Cyberręka z Rosomakami, Cyberoko z Celownikiem
+optycznym, Sprzęg z Gniazdem czipów, Kerenzikov i Czip Umiejętności (Broń krótka). MG wszczepił
+Rębajle z „+” sylwetki Sprzęg, Kerenzikova i Pancerz podskórny („Dodaj za darmo” — „Zainstaluj”
+odmówił czytelnie: „Za mało eurodolców…”), a w walce rzucił w Dorotę **granatem EMP**.
+
+| punkt oceny (jak 71b)               | 04.12 (79c1)                                              | 09.12 (79z)                                                                                                                                                                                                                                    |
+| ----------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| czy gracz **znajdzie** skutek sam   | Kerenzikov tak; czip z trudem (B8); Rosomaki nie (U1, G3) | **tak, wszystkie**: okno Medyka ma nagłówki rodzin (U2), krótki skutek z „W Kompendium →” (U1), czip **czeka na Umiejętność przed zapłatą** (B8); po montażu Rosomaki stoją w „Broń” w belce (3k6, SS 2, „W ręku — kliknij cel na mapie”) |
+| czy **rozumie** go z karty i czatu  | jasne poza #89 (MG nie widział, że OB 11 nie działa)      | kubek „Inicjatywa +8”, karta „Refleks (REF) + Kerenzikov 2”; PANCERZ 11 Rębajły w belce, trafienie „przebicie 9” i Pancerz podskórny 11 → 10 na korpusie; po EMP znaczek „EMP” przy karcie i piorun na figurze; **przypomnienie EMP nazywa zgaszony chrom** (poprawione w 79z, niżej) |
+| ile kliknięć kosztuje typowe użycie | ~4 na wszczep, Kerenzikov w walce 0                       | bez zmian: 4 kroki na wszczep (czip — 5, z Umiejętnością); Rosomaki w walce — 2 kliki (cel, kubek), jak broń z ręki; Kerenzikov i pancerz z chromu — 0                                                                                       |
+
+**Znaleziska 79z:**
+
+1. **Przypomnienie EMP mówiło „MG mówi które”** (czat „Początek tury” i pasek walki), choć od 79g2
+   karta zna wylosowane wiersze — **naprawione w 79z**: `cpredEmpReminder` (`chromeemp.ts`) nazywa je
+   („Impuls EMP wyłączył ci: Gniazdo czipów, Celownik optyczny — do zejścia statusu EMP.”).
+   Serwer nazywa chrom tylko z karty gracza (wiersz czatu jest jawny, statysta MG zostaje przy
+   zdaniu ogólnym — jak B7), pasek walki — z kart, które widz i tak ma. Test `chrome-79z.test.ts`.
+2. **K03 padał stale od 79g2 — błąd testu, nie aplikacji.** Klient wstrzymuje zdarzenia stołu na
+   czas animacji rzutu (`rollPresentation`), a K03 przestawiał figury gniazdem MG tuż po rzutach
+   K02 i od razu klikał w Iskrę, której klient jeszcze nie znał. `openClinic` czeka teraz, aż
+   klient zna figurę Medyka w miejscu z bazy (pułapka na górze `testy`).
+3. Bez zmian, zgodnie z decyzjami: zgaszone **Gniazdo czipów** samo nie gasi czipu (79g2 — VTT nie
+   wie, który czip siedzi w którym Gnieździe; „Broń krótka 9” zostaje); pudło Rosomakami
+   w ciemności (−4 „Cel w ciemności”, Broń biała nietrenowana) to zasady, nie chrom.
+4. Drobne, bez zmian: okienko „Miejsce” przy szybkim drugim montażu pokazuje przez chwilę
+   „ręka (biologiczna)”, bo klient trzyma kartę sprzed montażu do końca animacji kości —
+   wszczep i tak trafia w dobre miejsce (`armRight`); literówka w skrócie opisu Cyberręki (pierwsza
+   osoba czasownika) pochodzi z samego podręcznika (dane w `data/private/`), nie z VTT.
 
 ## Lista bramki
 

@@ -9,6 +9,29 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Rewizja decyzji o chromie po etapie 79 (79z, 09.12.2026)
+
+Audyt 79a zadał każdemu wpisowi o chromie pytanie „czy powód nadal aktualny?” (tabela „Rewizja
+wpisów decyzji o chromie” w `chrom-macierz.md`), bramka MG z 04.12 rozstrzygnęła D1–D5, a doróbki
+79d1–79h2 dopisały własne sekcje wyżej. Stan na zamknięcie etapu:
+
+| wpis (data)                                                        | po etapie 79                                                                                     |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Wymagania z opisu to notka, nie odmowa (59a)                       | **w mocy** (D4 na bramce) — ramownice, egzoszkielet; K09 to sprawdza                            |
+| … para oczu i nóg też notką (59a)                                  | **zastąpione** — skutek „w parze” od drugiej sztuki (79f, G7 wariant a)                          |
+| Premie zależne od zmysłu: obraz zawsze, słuch i śpiew — MG (59a)   | **w mocy**, z wyjątkiem: Ulepszony słuch liczy Percepcja serwera w skradaniu i ukrytych (79h1)   |
+| Premie do jednej Umiejętności się nie kumulują (59a)               | **w mocy**                                                                                       |
+| Celownik optyczny przy każdym Celowaniu, także wręcz (59a)         | **w mocy**                                                                                       |
+| Czip Umiejętności: jedna cena, wybór raz (59a)                     | **w mocy, zmieniona chwila wyboru** — przed zapłatą (79d2, B8); wpis 59a poprawiony             |
+| Wszczep nie leczy (59a)                                            | **w mocy**; pancerz z chromu naprawia się 1 OB po dniu leczenia PW (79g1)                         |
+| Edytor bólu działa zawsze (12.09)                                  | **zmienione** — gaśnie pod EMP (79g2, D2); wpis przy leczeniu już to mówi                         |
+| Gniazda czipów wg podręcznika głównego, Uchwyt w Sprzęgu (76)      | **w mocy**                                                                                       |
+| Poziom sklepu nie dotyczy montażu wszczepów (13.09)                | **w mocy dla MG i montażu z plecaka**; gracz od 77 kupuje do Wyposażenia — wpis poprawiony      |
+| Wyjęcie u Medyka bez Testu (77)                                    | **w mocy** (D3); Test ma tylko wycięcie z ciała (79h2)                                           |
+| „Kup mimo to” tylko przy braku podstawy (78)                       | **w mocy**                                                                                       |
+| Broń, sprzęt i chrom bez stanu uszkodzenia (48c / 71)              | **w mocy** — pancerz z chromu ma własne OB i zdzieranie (79g1), sam wszczep nie                  |
+| Odkupiony chrom na półce handlarza jak każdy towar (K18)           | **w mocy** (D5)                                                                                  |
+
 ## Schowek w ciele i chrom z ciała (etap 79h2, 05.12.2026, bramka i decyzje MG)
 
 - **Schowka przeszukanie nie widzi nigdy** (MG 05.12): rzecz w Kieszeni podskórnej, w Ukrytej
@@ -1706,8 +1729,9 @@ to jest ten akapit do przeczytania na nowo.
 - **Celownik optyczny działa przy każdym Celowaniu, także wręcz** — opis mówi tylko „+1 do Testu
   przy Celowaniu”. Teleskop — wyłącznie z broni dystansowej („Strzelając…”).
 - **Czip Umiejętności: jedna cena z kompendium, Umiejętność wybierana na karcie raz.** Podręcznik
-  różnicuje cenę (Umiejętności ×2 — 1000 ed, reszta 500 ed); VTT bierze cenę wpisu, a Umiejętność
-  gracz wybiera po montażu (zmienia ją już tylko MG). Czip bez wybranej Umiejętności nie daje nic.
+  różnicuje cenę (Umiejętności ×2 — 1000 ed, reszta 500 ed); VTT bierze cenę wpisu. **Od 79d2
+  (B8) Umiejętność wybiera się przed zapłatą** — w oknie Medyka i przy wkładaniu z plecaka, bez
+  wyboru guzik jest nieaktywny; potem zmienia ją już tylko MG.
 - **Wszczep nie leczy.** Przeszczep podnosi maksimum PW, ale nie bieżące — postać z 35/35 po
   montażu ma 35/40 i jest Lekko ranna, jak po każdej zmianie maksimum.
 
@@ -1848,7 +1872,10 @@ to jest ten akapit do przeczytania na nowo.
 - **Poziom sklepu nie dotyczy montażu wszczepów (13.09, decyzja MG).** Tarcza kampanii („Uliczne —
   do 50 ed") blokuje graczowi w Kompendium wyłącznie „Kup"; „Zainstaluj — … ed" przy cyborgizacji
   zostaje dostępne także dla wpisu z wyższego poziomu (oględziny: „Celownik optyczny", Zawodowe,
-  500 ed, przy sklepie Ulicznym). Powód: wszczep przychodzi przy stole także z łupu, od znajomego
+  500 ed, przy sklepie Ulicznym). **Od etapu 77 „Zainstaluj” w Kompendium ma tylko MG** — gracz
+  kupuje do Wyposażenia (tarcza kampanii dotyczy go jak każdego zakupu), a wszczepia u Medyka;
+  montaż z plecaka tarczy nie zna (wszczep z łupu), półka Medyka ma własny poziom (rewizja 79z).
+  Powód: wszczep przychodzi przy stole także z łupu, od znajomego
   ripperdoca albo w nagrodę za zlecenie, więc tarcza tempa zakupów nie ma czego tu pilnować. Gdyby
   to zaczęło uwierać, warunek `locked && !isGm` z guzika „Kup" (`CompendiumPanel.tsx`) trzeba dopisać
   **i** po stronie serwera w `character:cyberware` — sam klient byłby tylko zasłoną.

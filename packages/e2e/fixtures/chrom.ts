@@ -933,9 +933,36 @@ export function centreOfFigure(name: string): { x: number; y: number } {
   return { x: token.x + G / 2, y: token.y + G / 2 };
 }
 
+/**
+ * Czeka, aż klient aktora zna figurę tam, gdzie stoi w bazie (79z, K03). Klient
+ * wstrzymuje zdarzenia stołu na czas animacji rzutu (`rollPresentation`), więc
+ * figura przestawiona gniazdem MG tuż po rzucie (Test montażu, UC) bywa u gracza
+ * jeszcze na starym miejscu albo w ogóle niewidoczna — prawy klik trafiał wtedy
+ * w puste płótno i menu się nie otwierało.
+ */
+async function clientSeesFigure(page: Page, name: string): Promise<void> {
+  const token = tokenOn(name);
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          ({ id, x, y }) => {
+            const state = window.__vttE2E?.stores.token?.getState() as
+              { tokens: Record<string, { x: number; y: number }> } | undefined;
+            const seen = state?.tokens[id];
+            return seen !== undefined && seen.x === x && seen.y === y;
+          },
+          { id: token.id, x: token.x, y: token.y },
+        ),
+      { timeout: 20_000, message: `${name}: klient zna figurę w miejscu z bazy` },
+    )
+    .toBe(true);
+}
+
 /** Menu figury Medyka → „🦾 Cyborgizacje…” → okno tego Medyka. */
 export async function openClinic(actor: Actor, surgeon = DOCTOR): Promise<Locator> {
   const page = actor.page;
+  await clientSeesFigure(page, surgeon);
   await page.keyboard.press('Escape');
   await centreCamera(page, centreOfFigure(surgeon));
   await page.waitForTimeout(500);

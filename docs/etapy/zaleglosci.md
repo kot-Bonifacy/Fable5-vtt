@@ -16,15 +16,6 @@ Ostatni pełny zielony przebieg `47-siec` przed 79h1 nie jest zapisany. Przy pe�
 serwera pod obciążeniem raz migotał też `net-encounter.test.ts` (Maskowanie, prawdziwe kości);
 osobno i drugi pełny przebieg — zielone.
 
-**05.12.2026 — E2E `t79-k01-k03-montaz` K03 pada stale (także na czystym `main` sprzed 79g2).**
-`openClinic(jola, Iskra)`: po `place()` Iskry trzy kratki pod Doktor kamera Joli (Firefox) nie
-centruje się na figurze — Iskra stoi na skraju widzenia, prawy klik w `centreOfFigure` trafia
-w ciemność i `.context-menu` się nie otwiera (zrzut: zegar „15 marca 2045 · noc”). W 79g1 i 79f
-K03 przechodził (79f: raz czerwony, powtórka zielona). Podejrzenie: `centreCamera` albo widzenie
-nocą po przesunięciu figury; zacząć od `fixtures/chrom.ts` `openClinic` i `fixtures/table.ts`
-`centreCamera`. W 79h2 (06.12) pełne `54-cyborgizacje`: znów tylko K03 czerwony, ten sam
-`.context-menu`.
-
 **05.12.2026 — 79g2: stan „wyłączone EMP” zostaje na karcie, gdy figurę z EMP skasowano.**
 `empOff` zdejmuje `releaseEmpOffOfToken` przy rozesłaniu figury bez statusu `emp`; figura
 skasowana (albo przeniesiona razem z kartą na inną kampanię) w trakcie minuty takiego rozesłania

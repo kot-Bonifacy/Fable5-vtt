@@ -5,7 +5,7 @@ Człowieczeństwa), 41 (prośba do Medyka), 48c (wszczep w Wyposażeniu), 59 (ch
 liczby), 71 (Wytwarzanie i Ulepszanie Technika), 75 (noktowizja), 76 (sylwetka), 77 (chrom
 u Medyka), 78 (dopasowanie przed zakupem) — wszystkie ukończone.
 
-> **Projekt z 04.12.2026 (zlecenie MG).** Stan: 79a ✅, 79b ✅, 79c1 ✅, **bramka MG ✅ i 79c2 ✅ (04.12)**, **79d1 ✅ (04.12)**, **79d2 ✅ (05.12)**, **79e1 ✅ (05.12)**, **79e2 ✅ (05.12)**, **79f ✅ (05.12)**, **79g1 ✅ (05.12)**, **79g2 ✅ (05.12)**, **79h1 ✅ (05.12)**, **79h2 ✅ (05.12)**, następne **79z**. Etap wielosesyjny wzorem etapu 71: audyt → stan
+> **Projekt z 04.12.2026 (zlecenie MG).** Stan: 79a ✅, 79b ✅, 79c1 ✅, **bramka MG ✅ i 79c2 ✅ (04.12)**, **79d1 ✅ (04.12)**, **79d2 ✅ (05.12)**, **79e1 ✅ (05.12)**, **79e2 ✅ (05.12)**, **79f ✅ (05.12)**, **79g1 ✅ (05.12)**, **79g2 ✅ (05.12)**, **79h1 ✅ (05.12)**, **79h2 ✅ (05.12)**, **79z ✅ (09.12) — etap zamknięty**. Etap wielosesyjny wzorem etapu 71: audyt → stan
 > dzisiejszy w przeglądarce → **jedna bramka MG** → doróbki według mechanizmów → zamknięcie.
 > Zakres podetapów po bramce (79d…) jest **wstępny**, ostateczny ustala bramka po 79c.
 > Etap testowy w `testy.md`: **T79**.
@@ -598,11 +598,24 @@ a broń wbudowana wraca do broni ciała; (5) zmiana zegara z karty rzutu jak prz
 
 ### 79z — Zamknięcie
 
-- [ ] Pełne `54-cyborgizacje` zielone (Firefox + Chromium); `t76`, `t77` bez regresji
-- [ ] Drugie rozegranie „Dnia w Klinice” po doróbkach, ocena w tych samych trzech punktach
-- [ ] Macierz przeliczona (tabela podsumowania: stan wyjściowy i po etapie), rewizja wpisów
+Decyzje MG z 09.12 (pytania na starcie sesji 79z): drugie rozegranie — **ten sam zestaw co 04.12
+plus doróbki** (Pancerz podskórny z OB u Rębajły, granat EMP w walce); **K03 naprawić w 79z**;
+**bez wdrożenia** w tej sesji.
+
+- [x] Pełne `54-cyborgizacje` zielone (Firefox + Chromium); `t76`, `t77` bez regresji
+- [x] Drugie rozegranie „Dnia w Klinice” po doróbkach, ocena w tych samych trzech punktach
+- [x] Macierz przeliczona (tabela podsumowania: stan wyjściowy i po etapie), rewizja wpisów
       decyzji dopisana do `decyzje-i-uproszczenia.md`
-- [ ] Wiersz T79 w `testy.md` ✅, `POSTEP.md`, `archiwum/tabela-etapow.md`
+- [x] Wiersz T79 w `testy.md` ✅, `POSTEP.md`, `archiwum/tabela-etapow.md`
+
+**79z ✅ 09.12.2026 — etap 79 zamknięty (niewdrożony).** Macierz: 96 wpisów ✅ 20 → 54, 🟡 9 → 3,
+📝 1 → 2, 📜 63 → 37, ⚠️ 3 → 0; przekrojowe ✅ 7 → 14, ⚠️ 3 → 0 („Podsumowanie po etapie 79”
+w `chrom-macierz.md`). Drugie rozegranie (Firefox + Chromium) — sekcja „Rozegranie po doróbkach”
+w macierzy. Rewizja decyzji — na górze `decyzje-i-uproszczenia.md`. Odstępstwa od planu:
+(1) **poprawka aplikacji w zamknięciu** — przypomnienie EMP na początku tury i w pasku walki nazywa
+zgaszony chrom zamiast „MG mówi które” (`cpredEmpReminder`; serwer tylko z karty gracza), znalezisko
+rozegrania; (2) **K03 to był błąd testu** — kolejka prezentacji rzutów u klienta, nie kamera
+(`clientSeesFigure` w `openClinic`); (3) walka rozegrania znów w „Klinice” (Poligon jest w `dev.db`).
 
 ## Testy w przeglądarce — szczegóły
 

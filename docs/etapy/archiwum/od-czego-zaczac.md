@@ -6,6 +6,50 @@ wyłącznie wtedy, gdy ktoś wraca do świeżo zamkniętego etapu. **To, co z ni
 w kodzie, mieszka w sekcjach obszarów `umowy-kodu.md` i `pulapki-dev.md`** — tu leży kontekst:
 po co to powstało, co było przed, czego świadomie nie zrobiono.
 
+## Etap 79 (wyprowadzone 09.12.2026 przy zamknięciu 79z)
+
+**Weryfikacja chromu (etap 79, zlecenie MG z 04.12) — 🟨 79a–79h2 i bramka MG ✅, następne 79z.**
+Wzorem etapu 71. **Macierz `chrom-macierz.md`** (96 wierszy, reguły przekrojowe, lista bramki), wynik
+bramki w „Decyzje bramki” `etap-79-chrom-weryfikacja.md`. **Następne: 79z** — zamknięcie (pełne
+`54-cyborgizacje`, drugie rozegranie „Dnia w Klinice”, macierz przeliczona, T79 ✅; checklista
+w pliku etapu). Działa już (niewdrożone):
+z 79d1 (bez migracji) opcja „jedyna w ręce / nodze biologicznej” (`bioLimb`), System nasłuchowy
++5 cyberaudio, pamięć czipów (`knownChips`), karta UC statysty tylko dla MG, Rana Krytyczna
+zamyka pudełko, czip w walce za Akcję; z 79d2 (**migracja**
+`20261205100000_character_held_owner`) „Przejmij / Oddaj” przy ostrej cyberpsychozie (panel
+decyzji MG, postać przepisana na MG, gracz ogląda kartę), Umiejętność Czipu Umiejętności przed
+zapłatą, „W Kompendium →” i rodziny na półce Medyka — umowy na górze `postac` i `ui`; z 79e1 (bez
+migracji) **cyberbroń jako zapisany wiersz broni `chrome:<id wszczepu>`** (`cyberweapons.ts`, poza
+limitem rąk, „druga ręka wolna”, Ulepszanie Technika) — umowa na górze `atak`; z 79e2 (bez migracji)
+**broń wbudowana w rękę** (broń z Wyposażenia przechodzi w wiersz `chrome:` przy montażu, wraca po
+wyjęciu; wybór obowiązkowy w oknie Medyka i u MG w Kompendium — `BuiltInPicker`), Wysuwany granatnik,
+**tarcza z ręki** (wiersz pancerza `chrome:`, „Rozłóż / Złóż”, `armor:shield-swap`) i **Cyberdek**
+(`cyberdeck.builtIn`, +1 gniazdo, wyjęcie niszczy dek) — umowy na górze `atak` i `postac`; z 79f (bez
+migracji) **opcje „w parze” od drugiej sztuki** (`pair`), **Sandevistan** (kafel w Akcjach i guzik na
+karcie, `character:sandevistan`, stan `sandevistan` na karcie, godzina przerwy na zegarze świata),
+**jeden dopalacz** (`SPEEDWARE_TAKEN`), Rolki +6 m przy Biegu (`runBonusM`), Skok za 4 m z Dopalaczem
+skoku — umowy na górze `postac` i `tura`; z 79g1 (bez migracji) **pancerz z chromu** — Pancerz
+podskórny i Splot skórny to wiersze pancerza `chrome:<id>/head` i `…/body` (`chromeplating.ts`),
+lokacja bierze najwyższą OB, trafienie zdziera każde źródło lokacji z chromem (`armorAlso` na
+karcie obrażeń), 1 OB po dniu leczenia PW — umowa na górze `atak`; z 79g2 (bez migracji) **EMP
+wyłącza chrom** — stan karty `empOff` (wylosowane wiersze, `chromeemp.ts`) do zejścia statusu EMP
+figury (sprząta `releaseEmpOffOfToken` w `emitTokenUpsert`), skutki czytają `cpredWorkingCyberware`,
+podstawa gaśnie z opcjami, pancerz z chromu i osłonięta kończyna odporne, ręka bezwładna (dłoń
+zajęta), noga RUCH −4, dwoje oczu — Oślepiony, ramownica wg FAQ — umowa na górze `postac`; z 79h1
+(bez migracji) **Radar/Sonar** — pik „nowego kontaktu” strzałką przy figurze i wierszem czatu
+(`realtime/radar.ts`, umowa na górze `mapa`), **Ulepszony słuch +2** w Percepcji skradania
+i ukrytych figur, **gaz z granatu** pomijany Filtrami nosowymi / Zapasem powietrza, dym bez kary dla
+nich (zasada domowa), cyberoczy i Przeciwoślepiacz / Wygłuszacz przeciw łzawiącemu i hukbłyskowi
+(`chromeair.ts`), notki wykrywacza kłamstw, Analizatora biochemicznego i Dopalacza zapachu,
+**Sieć wymaga Złączy interfejsu** (`NET_NO_PLUGS`, pod EMP `NET_CHROME_EMP`) — umowy na górze
+`postac` i `siec`; z 79h2 (bez migracji) **schowek w ciele** — pole `stash` wiersza (Kieszeń
+podskórna: jedna sztuka, Ukryta kabura: broń do ukrycia, Wampirki: fiolka i „Wstrzyknij” bez Akcji;
+`chromestash.ts`, `character:stash`), przeszukanie go nie widzi, i **chrom z ciała** — usługa „Z ciała”
+okna Medyka (NPC leży albo nie żyje przy Medyku, Test o PT montażu, porażka niszczy, robocizna,
+`performHarvest`), czipy z ciała w Przeszukaniu — umowy na górze `ekwipunek` i `postac`. **Przy wdrożeniu skopiuj na VPS `data/private/cpred/compendium/cyberware.json`**
+(nowe pola z `parse-manual.py`). E2E: punkt `chrom-start`, pętla `t79-katalog`, konfiguracje
+`54-cyborgizacje/t79-k*` (od 79d2 także `t79-k07-czipy`, od 79e1 `t79-k12-cyberbron`, od 79e2 `t79-k12b-wbudowane`, od 79f `t79-k05-k10-pary` i `t79-k08-dopalacze`, od 79g1 `t79-k11-pancerz`, od 79g2 `t79-k17-emp`, od 79h1 `t79-h1-zmysly`, od 79h2 `t79-k14-schowek`); T79 w `testy.md`. Otwartych `test.fail` etapu 79 nie ma (#89, #90 naprawione).
+
 ## Etap 77 (wyprowadzone 04.12.2026 przy zamknięciu 77d)
 
 **Chrom u Medyka (etap 77, zlecenie MG z 03.12) — 77a, 77b (03.12) i 77c (04.12) zrobione

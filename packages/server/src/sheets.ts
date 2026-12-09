@@ -1476,9 +1476,18 @@ export function sheetExpiringStatuses(statuses: readonly string[]): string[] {
   return cpredExpiringStatuses(statuses);
 }
 
-/** Nudges for the participant whose turn just began; never a refusal. */
-export function sheetTurnReminders(statuses: readonly string[]): string[] {
-  return cpredTurnReminders(statuses);
+/**
+ * Nudges for the participant whose turn just began; never a refusal. The card
+ * (79z) lets the EMP nudge name the chrome that went dark — pass it only for a
+ * player's card, the line goes to the public chat.
+ */
+export function sheetTurnReminders(
+  statuses: readonly string[],
+  card: Pick<Character, 'data'> | null = null,
+  registry?: SheetRegistry,
+): string[] {
+  const empSheet = card && registry ? parseCharacterData(card.data, registry) : null;
+  return cpredTurnReminders(statuses, { empSheet });
 }
 
 /** Debts a turn hands to the next one, as the tracker stores them. */

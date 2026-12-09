@@ -263,7 +263,8 @@ export async function runTurnStart(
   });
   const applied = await applyPeriodicDamage(deps, campaignId, combatant, due);
 
-  const reminders = sheetTurnReminders(statuses);
+  // 79z: nazwy zgaszonego chromu tylko z karty gracza — wiersz czatu jest jawny.
+  const reminders = sheetTurnReminders(statuses, sheet?.ownerId ? sheet : null, deps.ctx.cpred);
   if (applied.length > 0 || reminders.length > 0) {
     await logTurnStart(deps, campaignId, user, combatant, applied, reminders);
   }

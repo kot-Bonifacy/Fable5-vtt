@@ -23,6 +23,7 @@
 import { cpredActiveInjuries, type CpredCriticalInjuryRow } from './character.js';
 import { CPRED_CRITICAL_INJURY_BONUS_DAMAGE } from './damage.js';
 import { CPRED_HEAD_DAMAGE_MULTIPLIER } from './locations.js';
+import { cpredEmpReminder, type CpredEmpSheet } from './chromeemp.js';
 
 /** When in a turn periodic damage lands. */
 export type CpredDotPhase = 'turn-start' | 'turn-end';
@@ -377,12 +378,22 @@ export function cpredExpiringStatuses(statuses: readonly string[]): string[] {
   return statuses.filter((id) => CPRED_STATUS_EFFECTS[id]?.expiresAtTurnEnd === true);
 }
 
-/** Nudges to show the participant whose turn just began; never a refusal. */
-export function cpredTurnReminders(statuses: readonly string[]): string[] {
+/**
+ * Nudges to show the participant whose turn just began; never a refusal.
+ *
+ * `empSheet` (79z): the card of the figure, when the caller may show its chrome —
+ * the EMP nudge then names what went dark (`cpredEmpReminder`) instead of
+ * „MG mówi które”. A statist's card stays out of a public line (as B7 did for UC).
+ */
+export function cpredTurnReminders(
+  statuses: readonly string[],
+  options: { empSheet?: CpredEmpSheet | null } = {},
+): string[] {
   const notes: string[] = [];
   for (const id of STATUS_ORDER) {
     if (!statuses.includes(id)) continue;
-    const reminder = CPRED_STATUS_EFFECTS[id]!.reminder;
+    const named = id === 'emp' && options.empSheet ? cpredEmpReminder(options.empSheet) : null;
+    const reminder = named ?? CPRED_STATUS_EFFECTS[id]!.reminder;
     if (reminder) notes.push(reminder);
   }
   return notes;

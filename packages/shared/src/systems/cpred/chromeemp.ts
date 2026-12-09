@@ -237,6 +237,23 @@ export function cpredEmpRowLabel(rows: readonly CpredEmpRow[], row: CpredEmpRow)
   return hasOptions ? `${name} z opcjami` : name;
 }
 
+/**
+ * Przypomnienie na początku tury (79z, drugie rozegranie „Dnia w Klinice”):
+ * **które** wiersze zgasły. Do 79z pasek walki i czat mówiły „MG mówi które”,
+ * choć od 79g2 karta to wie. `null`, gdy na karcie nie ma wylosowanych wierszy
+ * (impuls trafił urządzenia albo kartę bez chromu) — wtedy zostaje zdanie ogólne.
+ */
+export function cpredEmpReminder(sheet: CpredEmpSheet): string | null {
+  const drawn = sheet.empOff?.rowIds ?? [];
+  const rows = sheet.cyberware ?? [];
+  const names = drawn
+    .map((id) => rows.find((row) => row.id === id))
+    .filter((row): row is CpredEmpRow => row !== undefined)
+    .map((row) => cpredEmpRowLabel(rows, row));
+  if (names.length === 0) return null;
+  return `Impuls EMP wyłączył ci: ${names.join(', ')} — do zejścia statusu EMP.`;
+}
+
 /* ------------------------------------------------------------------ *
  * Część ciała bezwładna (decyzja MG z 05.12)
  * ------------------------------------------------------------------ */

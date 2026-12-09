@@ -1,5 +1,32 @@
 # Dziennik sesji — archiwum
 
+### Sesja 05.12 (siedemnasta) — etap 79h1: Radar/Sonar, słuch, gaz, notki, Sieć (G10, G11, G12, G15, G16)
+
+**Zrobione (`shared`, serwer, klient, E2E; bez migracji).** Pytania na starcie: 79h **dzielony na
+79h1 / 79h2**; pik radaru — **strzałka przy figurze + wiersz czatu** dla gracza i MG; wyzwalacz —
+**nowy kontakt**; wykrywacz kłamstw Analizatora stresu — **tylko notka** (zmienia bramkę). Decyzje
+w pliku etapu („79h — podział i decyzje MG z 05.12”) i w `decyzje-i-uproszczenia.md` („Zmysły, gaz
+i Sieć z chromu”).
+
+- G10: `shared/radar.ts` (`radarStep`, róża kierunków), `realtime/radar.ts` w kolejce
+  `checkSighting` + `markRadarMoved` z `performTokenMove`; `radar:ping` → `radarStore` →
+  `RadarLayer` (zielona strzałka z falą, 5 s, nad zasłoną). Umowa na górze `mapa`.
+- G11: `hearingPerception` + `rollSecretPerception(…, { hearing: true })` w skradaniu i ukrytych
+  figurach. G12: `chromeair.ts` (`cpredAmmoGuard`, `CPRED_GAS_AMMO_IDS`, pole `check.inhaled`)
+  w `resolveAmmoChecks` z `viaArea`; dym bez kary dla Filtrów / Zapasu (`cpredSmokeIgnoredBy`).
+  G15: trzy `tableNote`. G16: `cpredJackInProblem` w `requireNetrunner` (`NET_NO_PLUGS`,
+  `NET_CHROME_EMP`); netrunnerzy testów serwera dostali Złącza. Umowy na górze `postac` i `siec`.
+- **Bez kopii danych na VPS** — gaz rozpoznaje lista id, `ammo.json` bez zmian.
+- **E2E:** nowe `t79-h1-zmysly` (4), skutki WEW-B i OPT-C w `t79-katalog`. Pełne
+  `54-cyborgizacje` **zielone** (K03 z zaległości tym razem przeszedł). `47-siec`: **3 czerwone
+  także na czystym `main`** (t70c, t70e, t70g) → `zaleglosci.md`. Oglądane w **Firefoksie**
+  (gracz Edek: strzałka radaru na mapie i wiersz czatu, panel Radaru na stronie „Cyborgizacje” —
+  zrzuty z E2E) i **Chromium** (MG, w E2E).
+- Testy: `shared` **3675** (`chrome-79h.test.ts`, 16), serwer **2036** (`radar.test.ts` 5,
+  `netrun.test.ts` › „79h1 G16”, `ammo-effects.test.ts` › „79h1 G12” 2; Strażnik w
+  `sneak.test.ts` z Ulepszonym słuchem), klient **562**.
+- **Następne: 79h2** — G13 schowek i G14 „Wyjmij chrom” z ciała, K14, krok K18.
+
 ### Sesja 05.12 (szesnasta) — etap 79g2: EMP wyłącza chrom (G2, #90, K17)
 
 **Zrobione (`shared`, serwer, klient, E2E; bez migracji).** Pytania na starcie: wyłączona

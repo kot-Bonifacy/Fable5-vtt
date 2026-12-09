@@ -19,6 +19,7 @@ import {
   startCombat,
 } from '../socket.js';
 import { useAuthStore } from '../stores/authStore.js';
+import { useCharacterStore } from '../stores/characterStore.js';
 import { useRollStore } from '../stores/rollStore.js';
 import { useCombatStore, activeCombatantOf } from '../stores/combatStore.js';
 import { useSceneStore } from '../stores/sceneStore.js';
@@ -285,9 +286,18 @@ export function CombatBar() {
   // What the acting participant's own statuses want them to remember (stage
   // 14e). „Przygwożdżony" cannot be enforced — the map has no cover — so the
   // honest form of the rule is a sentence in front of the person it concerns.
+  // 79z: karta, którą ten widz i tak ma (własna, u MG każda), nazywa zgaszony
+  // chrom w przypomnieniu EMP zamiast „MG mówi które”.
+  const actingCharacterId = acting?.tokenId ? tokens[acting.tokenId]?.characterId : null;
+  const actingSheet = useCharacterStore((s) =>
+    actingCharacterId ? (s.characters[actingCharacterId]?.data ?? null) : null,
+  );
   const reminders = useMemo(
-    () => (acting?.tokenId ? cpredTurnReminders(tokens[acting.tokenId]?.statuses ?? []) : []),
-    [acting, tokens],
+    () =>
+      acting?.tokenId
+        ? cpredTurnReminders(tokens[acting.tokenId]?.statuses ?? [], { empSheet: actingSheet })
+        : [],
+    [acting, tokens, actingSheet],
   );
   // RAW: a Mortally Wounded character rolls at the start of each of their turns.
   const deathSave = useDeathSavePrompt();
