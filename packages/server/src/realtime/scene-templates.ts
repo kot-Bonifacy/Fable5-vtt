@@ -16,7 +16,10 @@ import {
   chaseRoadByUrl,
   chaseSnapToLane,
   clampChaseVehicle,
+  cpredCatalogBoughtRow,
   cpredKeyRow,
+  cpredTemplateChromeAndDeck,
+  cpredTemplateChromeIds,
   cpredTemplateContainerSheet,
   cpredTemplateLockRule,
   cpredTemplateNetArchitecture,
@@ -32,7 +35,6 @@ import {
   mergeCharacterData,
   netDifficultyDv,
   netrunningDataOf,
-  purchasedSheetRow,
   readCpredTemplateAssortment,
   cpredTemplateMerchantRows,
   readCpredTemplateContainer,
@@ -333,12 +335,20 @@ export async function instantiateSceneTemplate(
   for (const id of new Set(npcs.flatMap(cpredTemplateNpcEntryIds))) {
     if (await campaignEntry(deps, campaignId, id)) known.add(id);
   }
+  // Chrom i cyberdek (09.12, „Kryjówka Maelstromu”): wpisy dociągnięte przed
+  // pętlą, bo składanie karty w `shared` pyta o nie synchronicznie.
+  const npcExtras = template.figures.map((figure) => readCpredTemplateNpcExtras(figure.system));
+  const chromeEntries = new Map<string, CompendiumEntry>();
+  for (const id of new Set(npcExtras.flatMap(cpredTemplateChromeIds))) {
+    const entry = await campaignEntry(deps, campaignId, id);
+    if (entry) chromeEntries.set(id, entry);
+  }
   const sheets: Awaited<ReturnType<typeof npcSheetFrom>>[] = [];
   for (const [index, npc] of npcs.entries()) {
     const { input, missing: lacking } = cpredTemplateNpcInput(npc, (id) => known.has(id));
     lacking.forEach((id) => missing.add(id));
     const sheet = await npcSheetFrom(deps, campaignId, input);
-    const extras = readCpredTemplateNpcExtras(template.figures[index]!.system);
+    const extras = npcExtras[index]!;
     // Rany na starcie (28.11, pacjent kliniki): pierwsza znana alternatywa jako
     // rana „nadana” — tą samą funkcją co „Nadaj ranę” MG; nieznana do `missing`.
     const injuries: CpredCriticalInjuryRow[] = [];
@@ -354,7 +364,14 @@ export async function instantiateSceneTemplate(
       if (row) injuries.push(row);
       else missing.add(slot[0]!);
     }
-    sheets.push(cpredTemplateNpcFinish(sheet, extras, nextRowId, injuries));
+    const chromed = cpredTemplateChromeAndDeck(
+      cpredTemplateNpcFinish(sheet, extras, nextRowId, injuries),
+      extras,
+      (id) => chromeEntries.get(id),
+      nextRowId,
+    );
+    chromed.missing.forEach((id) => missing.add(id));
+    sheets.push(chromed.sheet);
   }
 
   // Sieć: Programy LOD-u sprawdza się przed transakcją jak broń NPC-ów.
@@ -404,7 +421,9 @@ export async function instantiateSceneTemplate(
         entry?.category === 'weapon'
           ? resolveWeapon(entry, { weaponTypeById: deps.ctx.compendium.weaponTypeById })
           : null;
-      const row = entry ? purchasedSheetRow(entry, resolved, nextRowId()) : null;
+      // Wszczep (09.12) leży w skrzyni jak kupiony chrom — w Wyposażeniu,
+      // do montażu u Medyka (`cpredCatalogBoughtRow`).
+      const row = entry ? cpredCatalogBoughtRow(entry, resolved, nextRowId()) : null;
       if (row) rows.push({ row, qty: item.qty });
       else missing.add(item.ids[0]!);
     }

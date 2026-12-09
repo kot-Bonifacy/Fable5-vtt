@@ -68,9 +68,10 @@ afterAll(async () => {
 });
 
 describe('przykładowe portrety', () => {
-  it('zestaw w repo: 49 avatarów z numerami, 10 tylko dla MG, twarze scen przykładowych z kadrem', async () => {
+  it('zestaw w repo: 54 avatary z numerami, 15 tylko dla MG, twarze scen przykładowych z kadrem', async () => {
     const samples = await loadSamplePortraits(SAMPLES);
-    expect(samples).toHaveLength(49);
+    // 50–54 (09.12, „Kryjówka Maelstromu”) dopisane na koniec — bez przenumerowania.
+    expect(samples).toHaveLength(54);
     expect(samples[0]).toMatchObject({ file: '01.webp', name: 'Avatar 01', gmOnly: true });
     expect(samples.filter((sample) => sample.gmOnly).map((sample) => sample.name)).toEqual([
       'Avatar 01',
@@ -83,6 +84,11 @@ describe('przykładowe portrety', () => {
       'Avatar 34',
       'Avatar 45',
       'Avatar 48',
+      'Avatar 50',
+      'Avatar 51',
+      'Avatar 52',
+      'Avatar 53',
+      'Avatar 54',
     ]);
     for (const sample of samples) expect(existsSync(join(SAMPLES, sample.file))).toBe(true);
     // Piotrówna z „Reklamacji” (MG 21.11), a od 28.11 każda twarz figury scen
@@ -120,7 +126,7 @@ describe('przykładowe portrety', () => {
       where: { campaignId },
       orderBy: { createdAt: 'desc' },
     });
-    expect(pool).toHaveLength(49);
+    expect(pool).toHaveLength(54);
     expect(pool[0]).toMatchObject({ name: 'Avatar 01', gmOnly: true });
     expect(pool[1]).toMatchObject({ name: 'Avatar 02', gmOnly: false });
     expect(pool.find((row) => row.name === 'Avatar 34')).toMatchObject({
@@ -130,7 +136,7 @@ describe('przykładowe portrety', () => {
       cropZoom: 1.9,
     });
     expect(pool.find((row) => row.name === 'Avatar 33')).toMatchObject({ cropX: 0.5, cropZoom: 1 });
-    expect(pool.at(-1)!.name).toBe('Avatar 49');
+    expect(pool.at(-1)!.name).toBe('Avatar 54');
     const first = pool[0]!;
     expect(first.url).toMatch(new RegExp(`^/uploads/campaigns/${campaignId}/portraits/`));
     expect(readFileSync(uploadPathOfUrl(UPLOADS, first.url)!)).toEqual(
@@ -163,7 +169,7 @@ describe('przykładowe portrety', () => {
       where: { campaignId: old.id },
       orderBy: { createdAt: 'desc' },
     });
-    expect(pool).toHaveLength(50);
+    expect(pool).toHaveLength(55);
     expect(pool[0]!.id).toBe(own.id);
     expect(pool[1]!.name).toBe('Avatar 01');
   });
@@ -242,7 +248,10 @@ describe('przykładowe portrety', () => {
     // Kadr migracji to kadr zestawu — nowa kampania dostaje ten sam z manifestu.
     const samples = await loadSamplePortraits(SAMPLES);
     const sql = migrationSql('20261128120000_sample_portrait_scene_crops');
-    for (const sample of samples.filter((s) => s.crop && s.name !== 'Avatar 34')) {
+    // Portrety dopisane po 28.11 (50+, „Kryjówka Maelstromu”) przychodzą do puli
+    // już z kadrem — starych wierszy do poprawienia nie mają.
+    const before = (s: { name: string }) => Number(s.name.replace('Avatar ', '')) <= 49;
+    for (const sample of samples.filter((s) => s.crop && s.name !== 'Avatar 34' && before(s))) {
       expect(sql).toContain(
         `SET "cropX" = ${sample.crop!.x}, "cropY" = ${sample.crop!.y}, "cropZoom" = ${sample.crop!.zoom}
 ` + `WHERE "name" = '${sample.name}' AND "width" = ${sample.width} AND "height" = ${sample.height}`,

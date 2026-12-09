@@ -1166,6 +1166,88 @@ describe('28.11: „Klinika weterynaryjna” — Medyk R8, ranny pacjent na stol
   });
 });
 
+describe('09.12: „Kryjówka Maelstromu” — chrom i cyberdeki NPC-ów ze wzorca, chrom w skrzyni', () => {
+  it('staje na próbce: wszczepy z utratą Człowieczeństwa, podpięte deki z Programami, Sandevistan w skrzyni', async () => {
+    const gm = await connect(gmCookie);
+    const result = data(
+      await emitAck<SceneTemplateCreateResult>(gm, 'scene:from-template', {
+        templateId: 'kryjowka-maelstromu',
+      }),
+      'from-template',
+    );
+    // Próbka z repo nie zna części chromu i dwóch Programów — idą do braków,
+    // zamiast zniknąć po cichu (na E2E i u MG z `data/private` braków nie ma).
+    expect([...result.missing].sort()).toEqual([
+      'cyberware.kerenzikov',
+      'cyberware.koder-dekoder',
+      'cyberware.radiokomunikator',
+      'cyberware.ulepszony-sluch',
+      'cyberware.zestaw-cyberaudio',
+      'cyberware.zlacza-interfejsu',
+      'program.gumka',
+      'program.robak',
+    ]);
+    const sceneId = result.sceneId;
+    const tokens = await built.prisma.token.findMany({
+      where: { sceneId },
+      include: { character: true },
+    });
+    const sheetOf = (name: string) =>
+      JSON.parse(
+        tokens.find((token) => token.name === name)!.character!.data,
+      ) as CpredCharacterData;
+
+    // Mama: Sprzęg i cyberoko z celownikiem w lewym oku; stała utrata 7 + 7 + 2 = 16 z 60.
+    const mama = sheetOf('Mama Rdza');
+    expect(mama).toMatchObject({ roleId: 'solo', roleAbilityRank: 6 });
+    // Zmysł Walki rozdzielony we wzorcu — karta nie czeka na MG z sześcioma punktami.
+    expect(mama.combatAwareness).toEqual({ preciseAttack: 3, fastReflexes: 2, threatSense: 1 });
+    expect(mama.cyberware.map((row) => [row.name, row.bodySlot ?? null])).toEqual([
+      ['Sprzęg neuralny przykładowy', null],
+      ['Cyberoko przykładowe', 'eyeLeft'],
+      ['Wkładka teleoptyczna', 'eyeLeft'],
+    ]);
+    expect(mama.humanityCurrent).toBe(
+      60 - mama.cyberware.reduce((sum, row) => sum + (row.humanityLoss ?? 0), 0),
+    );
+    expect(mama.weapons.slice(0, 3).map((row) => row.compendiumId)).toEqual([
+      'weapon.grzechotnik',
+      'weapon.zgrzyt-9',
+      'weapon.puszka-hukowa',
+    ]);
+
+    // Bolec: cyberręka z ostrzami w prawej ręce.
+    const bolec = sheetOf('Bolec');
+    expect(bolec.cyberware.filter((row) => row.bodySlot === 'armRight')).toHaveLength(2);
+
+    // Szpila: dek podpięty, Programy z próbki w gniazdach, Wyposażenie bez Programów.
+    const szpila = sheetOf('Szpila');
+    expect(szpila).toMatchObject({ roleId: 'netrunner', roleAbilityRank: 5 });
+    expect(szpila.cyberdeck).toMatchObject({ compendiumId: 'gear.dek-przykladowy' });
+    expect(szpila.cyberdeck!.installed.map((slot) => slot.compendiumId)).toEqual([
+      'program.tasak',
+      'program.dziurkacz',
+      'program.iskra',
+      'program.parasol',
+    ]);
+    expect(szpila.gear.some((row) => row.compendiumId?.startsWith('program.'))).toBe(false);
+    expect(sheetOf('Głośnik').cyberdeck!.installed).toHaveLength(3);
+
+    // Skrzynia: wszczep leży w Wyposażeniu (do montażu u Medyka), klucz u Mamy.
+    const box = sheetOf('Skrzynka kurierska Arasaki');
+    expect(box.container).toMatchObject({ lock: 'locked' });
+    expect(box.gear).toEqual([
+      expect.objectContaining({ compendiumId: 'cyberware.oko-przykladowe', qty: 1 }),
+    ]);
+    expect(mama.gear.some((row) => row.name.includes('Skrzynka kurierska Arasaki'))).toBe(true);
+
+    // Sieć kryjówki: dwa gniazda, a drzwi wejściowe zamknięte na zamek.
+    expect(await built.prisma.netAccessPoint.count({ where: { sceneId } })).toBe(2);
+    const walls = await built.prisma.wall.findMany({ where: { sceneId } });
+    expect(walls.filter((wall) => wall.kind === 'door')).toHaveLength(2);
+  });
+});
+
 describe('29.11: „Resetuj scenę” i druga kopia sklepu między sesjami', () => {
   it('druga kopia „Sklepu Piotrówny” stoi bez „między sesjami”, a MG dostaje szyld w `quietShops`', async () => {
     const gm = await connect(gmCookie);

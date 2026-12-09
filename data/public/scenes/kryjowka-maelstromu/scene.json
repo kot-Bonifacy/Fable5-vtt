@@ -1,0 +1,1164 @@
+{
+  "schemaVersion": 1,
+  "name": "Kryjówka Maelstromu",
+  "description": "Baza małoletniej bandy Maelstromu w starym warsztacie ze spiralą na posadzce. Mama Rdza, Solo i szefowa dzieciaków, chce sprzedać skrzynkę kurierską Arasaki z wojskowym Sandevistanem. Dwóch strażników pod drzwiami, w środku Złom i netrunnerka Szpila, Sieć kryjówki z wieżyczką i zamkami drzwi. Każdy z gangu ma chrom i Złącza interfejsu. Negocjacje, które łatwo zamienić w strzelaninę — dla dwóch dobrze uzbrojonych postaci.",
+  "category": "examples",
+  "scene": {
+    "kind": "map",
+    "backgroundUrl": "/public/scenes/kryjowka-maelstromu/map.webp",
+    "backgroundWidth": 1536,
+    "backgroundHeight": 1024,
+    "width": 1536,
+    "height": 1024,
+    "gridSizePx": 64,
+    "gridOffsetX": 0,
+    "gridOffsetY": 0,
+    "gridVisible": true,
+    "gridPlayers": false,
+    "metersPerSquare": 2,
+    "visibility": "dynamic",
+    "dark": true,
+    "darkSightM": 4,
+    "explore": true,
+    "partySight": false,
+    "playerMove": "explore",
+    "ambience": "none",
+    "spawn": {
+      "x": 8.0,
+      "y": 14.8
+    }
+  },
+  "figures": [
+    {
+      "key": "mama",
+      "name": "Mama Rdza",
+      "x": 19.3,
+      "y": 3.3,
+      "facing": 180,
+      "disposition": "neutral",
+      "portrait": "50.webp",
+      "system": {
+        "roleId": "solo",
+        "roleRank": 6,
+        "combatAwareness": {
+          "preciseAttack": 3,
+          "fastReflexes": 2,
+          "threatSense": 1
+        },
+        "stats": {
+          "int": 6,
+          "ref": 8,
+          "dex": 7,
+          "tech": 5,
+          "cool": 8,
+          "will": 7,
+          "luck": 5,
+          "move": 6,
+          "body": 7,
+          "emp": 6
+        },
+        "skills": {
+          "shoulder-arms": 7,
+          "handgun": 6,
+          "autofire": 5,
+          "evasion": 6,
+          "brawling": 5,
+          "melee-weapon": 5,
+          "athletics": 5,
+          "perception": 6,
+          "human-perception": 6,
+          "interrogation": 6,
+          "persuasion": 5,
+          "streetwise": 7,
+          "tactics": 5,
+          "concentration": 4,
+          "resist-torture-drugs": 5,
+          "stealth": 3,
+          "trading": 5,
+          "business": 4,
+          "local-expert": 6,
+          "conceal-reveal-object": 4,
+          "conversation": 4
+        },
+        "weapons": [
+          [
+            "weapon.assault-rifle",
+            "weapon.grzechotnik"
+          ],
+          [
+            "weapon.heavy-pistol",
+            "weapon.zgrzyt-9"
+          ],
+          [
+            "weapon.grenade",
+            "weapon.puszka-hukowa"
+          ]
+        ],
+        "armorBody": [
+          "armor.medium-armorjack",
+          "armor.kurtka-warsztatowa"
+        ],
+        "cyberware": [
+          [
+            "cyberware.sprzeg-neuralny",
+            "cyberware.sprzeg-neuralny-przykladowy"
+          ],
+          [
+            "cyberware.zlacza-interfejsu"
+          ],
+          [
+            "cyberware.kerenzikov"
+          ],
+          {
+            "ids": [
+              "cyberware.cyberoko",
+              "cyberware.oko-przykladowe"
+            ],
+            "bodySlot": "eyeLeft"
+          },
+          {
+            "ids": [
+              "cyberware.celownik-optyczny",
+              "cyberware.wkladka-teleoptyczna"
+            ],
+            "bodySlot": "eyeLeft"
+          }
+        ],
+        "gear": [
+          {
+            "name": "Pilot Sieci kryjówki",
+            "notes": "Kabel wpięty w Złącza: jedno pomyślenie i Szpila budzi wieżyczkę hali (MG: węzeł „Obrona i drzwi”)."
+          },
+          {
+            "name": "Notes z ceną",
+            "notes": "Trzy liczby skreślone, czwarta podkreślona dwa razy: 12 000."
+          }
+        ],
+        "eddies": 1500
+      }
+    },
+    {
+      "key": "bolec",
+      "name": "Bolec",
+      "x": 6.4,
+      "y": 13.3,
+      "facing": 180,
+      "disposition": "neutral",
+      "portrait": "51.webp",
+      "system": {
+        "stats": {
+          "int": 4,
+          "ref": 6,
+          "dex": 6,
+          "tech": 4,
+          "cool": 5,
+          "will": 4,
+          "luck": 3,
+          "move": 6,
+          "body": 6,
+          "emp": 6
+        },
+        "skills": {
+          "handgun": 4,
+          "brawling": 6,
+          "melee-weapon": 5,
+          "evasion": 4,
+          "athletics": 5,
+          "perception": 4,
+          "streetwise": 4,
+          "stealth": 3
+        },
+        "weapons": [
+          [
+            "weapon.submachine-gun",
+            "weapon.zardzewiak"
+          ]
+        ],
+        "armorBody": [
+          "armor.light-armorjack",
+          "armor.kurtka-warsztatowa"
+        ],
+        "cyberware": [
+          [
+            "cyberware.sprzeg-neuralny",
+            "cyberware.sprzeg-neuralny-przykladowy"
+          ],
+          [
+            "cyberware.zlacza-interfejsu"
+          ],
+          {
+            "ids": [
+              "cyberware.cyberreka",
+              "cyberware.reka-przykladowa"
+            ],
+            "bodySlot": "armRight"
+          },
+          {
+            "ids": [
+              "cyberware.rosomaki",
+              "cyberware.ostrza-przykladowe"
+            ],
+            "bodySlot": "armRight"
+          }
+        ],
+        "gear": [
+          {
+            "name": "Kabel do gniazda",
+            "notes": "Wpina się nim w kamerę nad drzwiami i ogląda ulicę „oczami budynku”."
+          }
+        ],
+        "eddies": 60
+      }
+    },
+    {
+      "key": "glosnik",
+      "name": "Głośnik",
+      "x": 9.3,
+      "y": 13.3,
+      "facing": 180,
+      "disposition": "neutral",
+      "portrait": "53.webp",
+      "system": {
+        "roleId": "netrunner",
+        "roleRank": 2,
+        "stats": {
+          "int": 6,
+          "ref": 6,
+          "dex": 5,
+          "tech": 6,
+          "cool": 5,
+          "will": 4,
+          "luck": 3,
+          "move": 5,
+          "body": 5,
+          "emp": 6
+        },
+        "skills": {
+          "electronics-security": 4,
+          "basic-tech": 3,
+          "cybertech": 3,
+          "handgun": 4,
+          "evasion": 4,
+          "perception": 6,
+          "brawling": 4,
+          "stealth": 4,
+          "concentration": 3,
+          "streetwise": 3,
+          "athletics": 3
+        },
+        "weapons": [
+          [
+            "weapon.medium-pistol",
+            "weapon.zgrzyt-9"
+          ]
+        ],
+        "armorBody": [
+          "armor.light-armorjack",
+          "armor.kurtka-warsztatowa"
+        ],
+        "cyberware": [
+          [
+            "cyberware.sprzeg-neuralny",
+            "cyberware.sprzeg-neuralny-przykladowy"
+          ],
+          [
+            "cyberware.zlacza-interfejsu"
+          ],
+          [
+            "cyberware.zestaw-cyberaudio"
+          ],
+          [
+            "cyberware.ulepszony-sluch"
+          ],
+          [
+            "cyberware.radiokomunikator"
+          ]
+        ],
+        "cyberdeck": {
+          "deck": [
+            "gear.cyberdek-niskiej-jakosci",
+            "gear.dek-przykladowy"
+          ],
+          "programs": [
+            [
+              "program.miecz",
+              "program.tasak"
+            ],
+            [
+              "program.mam-cie",
+              "program.iskra"
+            ],
+            [
+              "program.pancerz",
+              "program.parasol"
+            ]
+          ]
+        },
+        "eddies": 40
+      }
+    },
+    {
+      "key": "zlom",
+      "name": "Złom",
+      "x": 10.2,
+      "y": 5.3,
+      "facing": 180,
+      "disposition": "neutral",
+      "portrait": "52.webp",
+      "system": {
+        "stats": {
+          "int": 5,
+          "ref": 7,
+          "dex": 6,
+          "tech": 4,
+          "cool": 6,
+          "will": 5,
+          "luck": 4,
+          "move": 6,
+          "body": 6,
+          "emp": 6
+        },
+        "skills": {
+          "handgun": 6,
+          "shoulder-arms": 4,
+          "brawling": 6,
+          "melee-weapon": 4,
+          "evasion": 5,
+          "athletics": 4,
+          "perception": 5,
+          "human-perception": 4,
+          "persuasion": 3,
+          "streetwise": 5,
+          "conversation": 3,
+          "stealth": 3
+        },
+        "weapons": [
+          [
+            "weapon.shotgun",
+            "weapon.huk-12"
+          ],
+          [
+            "weapon.heavy-pistol",
+            "weapon.zgrzyt-9"
+          ]
+        ],
+        "armorBody": [
+          "armor.light-armorjack",
+          "armor.kurtka-warsztatowa"
+        ],
+        "cyberware": [
+          [
+            "cyberware.sprzeg-neuralny",
+            "cyberware.sprzeg-neuralny-przykladowy"
+          ],
+          [
+            "cyberware.zlacza-interfejsu"
+          ],
+          {
+            "ids": [
+              "cyberware.cyberreka",
+              "cyberware.reka-przykladowa"
+            ],
+            "bodySlot": "armRight"
+          },
+          {
+            "ids": [
+              "cyberware.jebklykcie",
+              "cyberware.dlon-przykladowa"
+            ],
+            "bodySlot": "armRight"
+          },
+          [
+            "cyberware.techfryz",
+            "cyberware.tatuaz-przykladowy"
+          ]
+        ],
+        "gear": [
+          {
+            "name": "Kostki do gry",
+            "notes": "Obciążone. Gra nimi z Bolcem o kolejkę na warcie."
+          }
+        ],
+        "eddies": 120
+      }
+    },
+    {
+      "key": "szpila",
+      "name": "Szpila",
+      "x": 13.9,
+      "y": 4.2,
+      "facing": 0,
+      "disposition": "neutral",
+      "portrait": "54.webp",
+      "system": {
+        "roleId": "netrunner",
+        "roleRank": 5,
+        "stats": {
+          "int": 8,
+          "ref": 6,
+          "dex": 6,
+          "tech": 7,
+          "cool": 6,
+          "will": 5,
+          "luck": 5,
+          "move": 6,
+          "body": 4,
+          "emp": 6
+        },
+        "skills": {
+          "electronics-security": 6,
+          "basic-tech": 5,
+          "cybertech": 5,
+          "cryptography": 4,
+          "library-search": 4,
+          "education": 4,
+          "handgun": 4,
+          "evasion": 5,
+          "perception": 5,
+          "stealth": 5,
+          "concentration": 5,
+          "conceal-reveal-object": 3,
+          "athletics": 3,
+          "streetwise": 3
+        },
+        "weapons": [
+          [
+            "weapon.medium-pistol",
+            "weapon.zgrzyt-9"
+          ]
+        ],
+        "armorBody": [
+          "armor.light-armorjack",
+          "armor.kurtka-warsztatowa"
+        ],
+        "cyberware": [
+          [
+            "cyberware.sprzeg-neuralny",
+            "cyberware.sprzeg-neuralny-przykladowy"
+          ],
+          [
+            "cyberware.zlacza-interfejsu"
+          ],
+          [
+            "cyberware.zestaw-cyberaudio"
+          ],
+          [
+            "cyberware.koder-dekoder"
+          ],
+          [
+            "cyberware.tatuaz-swietlny",
+            "cyberware.tatuaz-przykladowy"
+          ]
+        ],
+        "cyberdeck": {
+          "deck": [
+            "gear.cyberdek-zwyklej-jakosci",
+            "gear.dek-przykladowy"
+          ],
+          "programs": [
+            [
+              "program.miecz",
+              "program.tasak"
+            ],
+            [
+              "program.piekielny-pocisk",
+              "program.dziurkacz"
+            ],
+            [
+              "program.mam-cie",
+              "program.iskra"
+            ],
+            [
+              "program.gumka"
+            ],
+            [
+              "program.pancerz",
+              "program.parasol"
+            ],
+            [
+              "program.robak"
+            ]
+          ]
+        },
+        "gear": [
+          {
+            "name": "Drzazga z nagraniem",
+            "notes": "Kopia z kamery nad drzwiami: kto przyszedł, z czym i ile ich było. Szpila nagrywa każdą wizytę."
+          }
+        ],
+        "eddies": 200
+      }
+    },
+    {
+      "key": "wiez-hala",
+      "name": "Wieżyczka sufitowa — hala",
+      "x": 12.3,
+      "y": 6.9,
+      "glyph": "turret",
+      "facing": 180,
+      "disposition": "neutral",
+      "hidden": false,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 6,
+          "dex": 6,
+          "tech": 3,
+          "cool": 6,
+          "will": 4,
+          "luck": 0,
+          "move": 1,
+          "body": 5,
+          "emp": 1
+        },
+        "hpMax": 25,
+        "statBlock": {
+          "combatValue": 12
+        },
+        "casing": 11,
+        "skills": {
+          "perception": 5
+        },
+        "weapons": [
+          [
+            "weapon.submachine-gun",
+            "weapon.zardzewiak"
+          ]
+        ]
+      }
+    },
+    {
+      "key": "kam-wejscie",
+      "name": "Kamera — wejście",
+      "x": 7.85,
+      "y": 12.15,
+      "glyph": "camera",
+      "facing": 180,
+      "visionRange": 20,
+      "disposition": "neutral",
+      "hidden": false,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 1,
+          "dex": 2,
+          "tech": 1,
+          "cool": 1,
+          "will": 1,
+          "luck": 0,
+          "move": 1,
+          "body": 1,
+          "emp": 1
+        },
+        "hpMax": 5,
+        "skills": {
+          "perception": 6
+        }
+      }
+    },
+    {
+      "key": "kam-hala",
+      "name": "Kamera — hala",
+      "x": 4.75,
+      "y": 2.65,
+      "glyph": "camera",
+      "facing": 135,
+      "visionRange": 30,
+      "disposition": "neutral",
+      "hidden": false,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 1,
+          "dex": 2,
+          "tech": 1,
+          "cool": 1,
+          "will": 1,
+          "luck": 0,
+          "move": 1,
+          "body": 1,
+          "emp": 1
+        },
+        "hpMax": 5,
+        "skills": {
+          "perception": 6
+        }
+      }
+    },
+    {
+      "key": "kam-biuro",
+      "name": "Kamera — biuro Mamy",
+      "x": 20.5,
+      "y": 2.6,
+      "glyph": "camera",
+      "facing": 225,
+      "visionRange": 10,
+      "disposition": "neutral",
+      "hidden": true,
+      "system": {
+        "stats": {
+          "int": 3,
+          "ref": 1,
+          "dex": 2,
+          "tech": 1,
+          "cool": 1,
+          "will": 1,
+          "luck": 0,
+          "move": 1,
+          "body": 1,
+          "emp": 1
+        },
+        "hpMax": 5,
+        "skills": {
+          "perception": 6,
+          "stealth": 8
+        }
+      }
+    }
+  ],
+  "walls": [
+    {
+      "points": [
+        [
+          7.05,
+          11.65
+        ],
+        [
+          4.3,
+          11.65
+        ],
+        [
+          4.3,
+          2.15
+        ],
+        [
+          17.2,
+          2.15
+        ]
+      ]
+    },
+    {
+      "points": [
+        [
+          17.2,
+          2.15
+        ],
+        [
+          20.95,
+          2.15
+        ],
+        [
+          20.95,
+          11.65
+        ],
+        [
+          8.65,
+          11.65
+        ]
+      ]
+    },
+    {
+      "kind": "door",
+      "key": "drzwi-wejscie",
+      "points": [
+        [
+          8.65,
+          11.65
+        ],
+        [
+          7.05,
+          11.65
+        ]
+      ],
+      "open": false,
+      "playerToggle": true,
+      "locked": true,
+      "lockRule": {
+        "dv": 13,
+        "skills": [
+          "pick-lock",
+          "electronics-security"
+        ]
+      },
+      "netControlled": true
+    },
+    {
+      "points": [
+        [
+          17.2,
+          2.15
+        ],
+        [
+          17.25,
+          5.3
+        ],
+        [
+          17.5,
+          5.5
+        ],
+        [
+          18.5,
+          5.5
+        ]
+      ]
+    },
+    {
+      "kind": "door",
+      "key": "drzwi-biuro",
+      "points": [
+        [
+          18.5,
+          5.5
+        ],
+        [
+          19.5,
+          5.5
+        ]
+      ],
+      "open": false,
+      "playerToggle": true,
+      "locked": false,
+      "lockRule": {
+        "dv": 15,
+        "skills": [
+          "pick-lock",
+          "electronics-security"
+        ]
+      },
+      "netControlled": true
+    },
+    {
+      "points": [
+        [
+          19.5,
+          5.5
+        ],
+        [
+          20.95,
+          5.5
+        ]
+      ]
+    }
+  ],
+  "covers": [
+    {
+      "name": "Czerwona kanapa",
+      "x": 9.35,
+      "y": 2.9,
+      "width": 2.2,
+      "height": 0.85,
+      "hp": 20
+    },
+    {
+      "name": "Stolik",
+      "x": 9.6,
+      "y": 3.95,
+      "width": 1.9,
+      "height": 0.75,
+      "hp": 15
+    },
+    {
+      "name": "Biurko Szpili",
+      "x": 12.4,
+      "y": 2.6,
+      "width": 2.5,
+      "height": 1.3,
+      "hp": 20
+    },
+    {
+      "name": "Stos skrzyń",
+      "x": 15.25,
+      "y": 2.7,
+      "width": 0.75,
+      "height": 1.55,
+      "hp": 30
+    },
+    {
+      "name": "Czerwona skrzynia",
+      "x": 15.8,
+      "y": 4.75,
+      "width": 0.75,
+      "height": 0.85,
+      "hp": 30
+    },
+    {
+      "name": "Żółte skrzynie",
+      "x": 5.5,
+      "y": 5.65,
+      "width": 1.8,
+      "height": 0.45,
+      "hp": 30
+    },
+    {
+      "name": "Żółty stół",
+      "x": 6.8,
+      "y": 7.0,
+      "width": 0.8,
+      "height": 1.15,
+      "hp": 20
+    },
+    {
+      "name": "Stół warsztatowy",
+      "x": 13.3,
+      "y": 9.8,
+      "width": 1.15,
+      "height": 1.25,
+      "hp": 15
+    },
+    {
+      "name": "Beczki",
+      "x": 15.1,
+      "y": 9.9,
+      "width": 0.55,
+      "height": 1.2,
+      "hp": 25
+    },
+    {
+      "name": "Stalowa krata",
+      "x": 16.1,
+      "y": 9.4,
+      "width": 1.45,
+      "height": 2.1,
+      "hp": 40
+    },
+    {
+      "name": "Coś pod plandeką",
+      "x": 17.7,
+      "y": 9.25,
+      "width": 1.8,
+      "height": 1.9,
+      "hp": 30
+    },
+    {
+      "name": "Beczki przy biurze",
+      "x": 19.5,
+      "y": 6.0,
+      "width": 0.95,
+      "height": 1.0,
+      "hp": 25
+    },
+    {
+      "name": "Biurko Mamy",
+      "x": 18.75,
+      "y": 3.55,
+      "width": 1.3,
+      "height": 1.15,
+      "hp": 20
+    },
+    {
+      "name": "Kontener na śmieci",
+      "x": 14.4,
+      "y": 12.4,
+      "width": 2.05,
+      "height": 1.1,
+      "hp": 40
+    },
+    {
+      "name": "Stary kontener",
+      "x": 0.1,
+      "y": 8.7,
+      "width": 1.35,
+      "height": 3.0,
+      "hp": 50
+    }
+  ],
+  "lights": [
+    {
+      "x": 10.6,
+      "y": 2.4,
+      "brightM": 3,
+      "dimM": 9,
+      "color": "#ff3c8c"
+    },
+    {
+      "x": 4.5,
+      "y": 7.6,
+      "brightM": 2,
+      "dimM": 7,
+      "color": "#ff2a2a"
+    },
+    {
+      "x": 7.85,
+      "y": 11.4,
+      "brightM": 2,
+      "dimM": 6,
+      "color": "#ff3040"
+    },
+    {
+      "x": 13.9,
+      "y": 2.9,
+      "brightM": 2,
+      "dimM": 5,
+      "color": "#40a0ff"
+    },
+    {
+      "x": 5.2,
+      "y": 3.4,
+      "brightM": 1,
+      "dimM": 4,
+      "color": "#ffb040"
+    },
+    {
+      "x": 19.4,
+      "y": 2.7,
+      "brightM": 3,
+      "dimM": 6,
+      "color": "#ffe0a0"
+    },
+    {
+      "x": 20.7,
+      "y": 7.2,
+      "brightM": 2,
+      "dimM": 6,
+      "color": "#ff3050"
+    },
+    {
+      "x": 11.5,
+      "y": 7.5,
+      "brightM": 3,
+      "dimM": 9,
+      "color": "#ffe8e0",
+      "flicker": true
+    },
+    {
+      "x": 5.6,
+      "y": 12.4,
+      "brightM": 2,
+      "dimM": 6,
+      "color": "#30e0ff"
+    },
+    {
+      "x": 4.0,
+      "y": 5.5,
+      "brightM": 1,
+      "dimM": 4,
+      "color": "#40f0ff"
+    },
+    {
+      "x": 22.9,
+      "y": 2.8,
+      "brightM": 3,
+      "dimM": 8,
+      "color": "#ffb040"
+    },
+    {
+      "x": 22.7,
+      "y": 12.4,
+      "brightM": 4,
+      "dimM": 10,
+      "color": "#ffb040"
+    },
+    {
+      "x": 23.5,
+      "y": 9.0,
+      "brightM": 2,
+      "dimM": 7,
+      "color": "#ff40c0"
+    },
+    {
+      "x": 23.0,
+      "y": 2.2,
+      "brightM": 2,
+      "dimM": 6,
+      "color": "#ff3030"
+    },
+    {
+      "x": 2.8,
+      "y": 3.5,
+      "brightM": 2,
+      "dimM": 7,
+      "color": "#c040ff"
+    },
+    {
+      "x": 1.0,
+      "y": 12.3,
+      "brightM": 1,
+      "dimM": 4,
+      "color": "#ffd040"
+    }
+  ],
+  "zones": [],
+  "containers": [
+    {
+      "key": "skrzynka",
+      "name": "Skrzynka kurierska Arasaki",
+      "x": 17.6,
+      "y": 3.45,
+      "preset": "chest",
+      "hidden": false,
+      "system": {
+        "lock": "locked",
+        "dv": 17,
+        "skills": [
+          "pick-lock",
+          "electronics-security"
+        ],
+        "keyHolder": "mama",
+        "items": [
+          {
+            "ids": [
+              "cyberware.sandevistan",
+              "cyberware.oko-przykladowe"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "skrytka",
+      "name": "Skrytka pod kanapą",
+      "x": 10.5,
+      "y": 3.3,
+      "preset": "stash",
+      "hidden": true,
+      "system": {
+        "lock": "closed",
+        "items": [
+          {
+            "ids": [
+              "weapon.grenade",
+              "weapon.puszka-hukowa"
+            ],
+            "qty": 2
+          }
+        ],
+        "eddies": 900
+      }
+    }
+  ],
+  "accessPoints": [
+    {
+      "name": "Stanowisko Szpili",
+      "x": 13.7,
+      "y": 3.1,
+      "hidden": false,
+      "net": "kryjowka",
+      "notes": "Trzy monitory i klawiatura na biurku Szpili. Szpila siedzi przed nim — wejście do Sieci na jej oczach to koniec negocjacji."
+    },
+    {
+      "name": "Skrzynka przyłączowa",
+      "x": 21.25,
+      "y": 8.0,
+      "hidden": true,
+      "net": "kryjowka",
+      "notes": "Na zewnętrznej ścianie, w zaułku po prawej. Kabel idzie przez mur prosto do stanowiska Szpili. Znaleźć: Percepcja PT 15 albo Skaner netrunnera."
+    }
+  ],
+  "notes": [
+    {
+      "x": 11.0,
+      "y": 14.6,
+      "icon": "📌",
+      "text": "KRYJÓWKA MAELSTROMU — o co chodzi\n\nStary warsztat z czerwoną spiralą na posadzce to baza małoletniej bandy Maelstromu. Rządzi nią Mama Rdza — dorosła, najlepiej uzbrojona i jedyna, której te dzieciaki się boją.\n\nDzieciaki obrobiły kuriera Arasaki. W skrzynce kurierskiej leży wojskowy Sandevistan z numerem seryjnym, który zna każdy fixer w mieście. Mama chce go sprzedać, zanim Arasaka zacznie pukać do drzwi. Drużyna przychodzi go odkupić (albo odebrać) — dla zleceniodawcy, którego dobierz do kampanii.\n\nStart: ulica przed wejściem. Pod drzwiami stoją Bolec i Głośnik. Wpuszczą dwie osoby z bronią na plecach, nie w rękach. W środku czekają Złom i Szpila, a Mama siedzi w biurze w prawym górnym rogu i każe przyprowadzić gości do siebie.\n\nSkrojone na dwóch graczy z karabinami szturmowymi i kamizelkami: piątka gangu jest liczniejsza, ale słabiej opancerzona."
+    },
+    {
+      "x": 18.0,
+      "y": 7.5,
+      "icon": "💬",
+      "text": "NEGOCJACJE\n\nMama zaczyna od 15 000 ed i chce zejść do 12 000 (notes przy niej). Dolna granica: 9000 — poniżej woli zaryzykować z Arasaką.\n• Handel / Perswazja drużyny przeciw jej Handlowi 5 + COOL 8. Każde przebicie o 3 — minus 1000 ed.\n• Ludzka percepcja PT 15: Mama się boi. Arasaka już węszy — to najlepszy argument drużyny.\n• Groźba bez pokrycia albo broń w ręku w biurze: Mama mówi „Szpila”, wieżyczka hali się budzi, Złom staje w drzwiach.\n• Obraza Maelstromu (spirali na podłodze, Mamy) = walka.\n\nMama pokazuje skrzynkę, ale klucz nosi przy sobie. Otwiera dopiero, gdy kasa przejdzie (Wymiana z jej kartą)."
+    },
+    {
+      "x": 21.8,
+      "y": 4.5,
+      "icon": "💀",
+      "text": "MAMA RDZA\n\nSolo, Ranga 6. Karabin szturmowy, ciężki pistolet, granat; średnia kurtka kuloodporna.\nChrom: Sprzęg neuralny, Złącza interfejsu, Kerenzikov, Cyberoko z celownikiem optycznym. Człowieczeństwo „Na granicy” — przy stole widać, że jest o krok od zerwania się ze smyczy.\nDla tych dzieciaków jest matką, szefową i bogiem. Jeśli któreś zginie, Mama nie negocjuje już niczego.\nUcieczka: rampą w dół po lewej (zejście do kanałów, poza mapą) — zabiera skrzynkę, jeśli zdąży."
+    },
+    {
+      "x": 3.0,
+      "y": 14.0,
+      "icon": "💬",
+      "text": "DZIECIAKI\n\n• Bolec — przy drzwiach. Cyberręka z Rosomakami, pistolet maszynowy. Kabel w Złączach, gapi się na ulicę przez kamerę nad drzwiami.\n• Głośnik — przy drzwiach. Netrunner Rangi 2: cyberaudio z ulepszonym słuchem (usłyszy szept na ulicy) i radiem, tani dek. Gada za dużo.\n• Złom — prawa ręka Mamy, przy dywanie. Cyberręka z Jebkłykciami, strzelba. Liczy się tylko dla niego zdanie Mamy.\n• Szpila — przy biurku z monitorami. Netrunner Rangi 5, dek z sześcioma Programami. Pilnuje Sieci kryjówki i nagrywa każdą wizytę.\n\nKażde z nich ma Sprzęg neuralny i Złącza interfejsu — wpinają się w kamery i maszyny kryjówki dla zabawy."
+    },
+    {
+      "x": 13.0,
+      "y": 0.9,
+      "icon": "🔥",
+      "text": "SIEĆ KRYJÓWKI\n\nWejścia: stanowisko Szpili (na widoku) i ukryta skrzynka przyłączowa w prawym zaułku.\nHasło PT 6 → Kamery PT 6 (wejście, hala, ukryta w biurze) → Czarny LOD: Piekielny ogar → Plik z nagraniami PT 8 → Obrona i drzwi PT 8 (wieżyczka hali, drzwi wejściowe, drzwi biura).\nSzpila w realu pilnuje Sieci: gdy postać gracza zacznie run, Szpila to widzi na monitorze — MG decyduje, czy podnosi alarm.\nPrzejęta wieżyczka i zamknięte drzwi biura to najmocniejsza karta drużyny, gdyby rozmowa się posypała."
+    },
+    {
+      "x": 16.3,
+      "y": 2.6,
+      "icon": "🔑",
+      "text": "SKRZYNKA KURIERSKA ARASAKI\n\nW biurze Mamy, przy lewej ścianie. Zamek PT 17 (Otwieranie zamków albo Elektronika i zabezpieczenia), klucz u Mamy.\nW środku: Sandevistan (wojskowy, z numerem seryjnym — każdy Medyk, który go wszczepi, będzie o tym gadał).\nNa próbce danych z repo zamiast Sandevistanu leży przykładowe cyberoko."
+    },
+    {
+      "x": 9.0,
+      "y": 8.8,
+      "icon": "⚠️",
+      "text": "GDY ZACZNIE SIĘ STRZELANINA\n\n• Szpila chowa się za biurkiem i budzi wieżyczkę hali; potem zamyka drzwi wejściowe z Sieci — drużyna w środku jest w pułapce.\n• Bolec i Głośnik wbiegają z ulicy, jeśli drużyna jest w środku (albo strzelają przez drzwi, gdy jest na zewnątrz).\n• Złom rusza wręcz — Jebkłykcie i strzelba z bliska.\n• Mama zamyka się w biurze, w drugiej rundzie wychodzi z karabinem i Kerenzikovem.\n\nTrudniej: włącz od startu obszar straży wieżyczki. Łatwiej: Głośnik ucieka przy pierwszej ranie."
+    },
+    {
+      "x": 5.1,
+      "y": 9.6,
+      "icon": "🚪",
+      "text": "RAMPA W DÓŁ\n\nCzerwone schody po lewej prowadzą do kanałów (poza mapą). Droga ucieczki Mamy i miejsce, w którym dzieciaki trzymają łupy, o których Mama nie wie.\nPod plandeką w prawym dolnym rogu: rozbebeszony motocykl kuriera Arasaki — jeszcze z naklejką firmy. Dowód rzeczowy."
+    }
+  ],
+  "system": {
+    "net": [
+      {
+        "key": "kryjowka",
+        "name": "Sieć kryjówki Maelstromu",
+        "difficulty": "standard",
+        "notes": "Sieć zrobiona przez Szpilę z kradzionych części. Kamery na wierzchu (PT 6), za Piekielnym Ogarem plik z nagraniami i obrona: wieżyczka hali i oba zamki drzwi (PT 8). Wieżyczka startuje WŁĄCZONA, ale bez obszaru straży — strzela, gdy każe MG (Szpila albo Mama przez Złącza).",
+        "floors": [
+          {
+            "kind": "password",
+            "label": "Hasło: spirala",
+            "dv": 6
+          },
+          {
+            "kind": "controlNode",
+            "label": "Kamery",
+            "dv": 6,
+            "devices": [
+              {
+                "figure": "kam-wejscie"
+              },
+              {
+                "figure": "kam-hala"
+              },
+              {
+                "figure": "kam-biuro"
+              }
+            ]
+          },
+          {
+            "kind": "ice",
+            "label": "Czarny LOD",
+            "programs": [
+              [
+                "program.piekielny-ogar",
+                "program.osa"
+              ]
+            ]
+          },
+          {
+            "kind": "file",
+            "label": "Plik: nagrania",
+            "dv": 8,
+            "notes": "Nagrania z kamery nad drzwiami z ostatnich tygodni: kto przychodził do Mamy. Na jednym — kurier Arasaki ze skrzynką, dzień przed zniknięciem konwoju. Dowód, za który ktoś zapłaci."
+          },
+          {
+            "kind": "controlNode",
+            "label": "Obrona i drzwi",
+            "dv": 8,
+            "devices": [
+              {
+                "figure": "wiez-hala"
+              },
+              {
+                "wall": "drzwi-wejscie",
+                "name": "Drzwi wejściowe"
+              },
+              {
+                "wall": "drzwi-biuro",
+                "name": "Drzwi biura Mamy"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

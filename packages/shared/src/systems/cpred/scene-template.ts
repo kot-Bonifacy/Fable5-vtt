@@ -19,16 +19,35 @@ import {
   type CpredVehicleStats,
   type CpredVehicleUpgradeId,
 } from './vehicles.js';
-import type { VehicleEntry } from './compendium.js';
+import type { CompendiumEntry, CyberwareEntry, VehicleEntry } from './compendium.js';
+import {
+  HUMANITY_MIN,
+  cyberwareFitsBodySlot,
+  cyberwareInstallationFrom,
+  humanityMaxWith,
+  isCyberwareBodySlot,
+  type CyberwareBodySlot,
+} from './cyberware.js';
+import {
+  cpredDeckInstallOf,
+  cpredDeckSlotsOf,
+  cpredInstallFromGear,
+  cpredPlugDeck,
+} from './cyberdeck.js';
 import { readCpredAssortmentPatch, type CpredMerchantAssortment } from './assortment.js';
 import { CHECK_CALL_DV_MAX, CHECK_CALL_DV_MIN } from '../../checks.js';
 import { isContainerLock, type ContainerLock } from '../../containers.js';
 import type { SceneTemplate } from '../../scene-templates.js';
 import { createContainerSheet } from './containercard.js';
 import { isCpredLockSkill, readCpredLock, type CpredLock, type CpredLockSkill } from './lock.js';
-import type { PurchasedRow } from './shopping.js';
+import { purchasedSheetRow, type PurchasedRow } from './shopping.js';
 import type { TokenGlyph } from '../../tokens.js';
-import type { CpredCharacterData, CpredCriticalInjuryRow } from './character.js';
+import {
+  CYBERDECK_SLOTS_MAX,
+  type CpredCharacterData,
+  type CpredCriticalInjuryRow,
+  type CpredCyberwareRow,
+} from './character.js';
 import type { CpredNetDeviceState } from './netdevices.js';
 import {
   NET_ARCHITECTURE_NAME_MAX,
@@ -57,12 +76,16 @@ import { ARMOR_SP_MAX } from './locations.js';
 import { CPRED_ITEM_LISTS } from './inventory.js';
 import { merchantRowKey, type MerchantRowOverlays } from '../../merchants.js';
 import {
+  CPRED_COMBAT_AWARENESS_IDS,
   CPRED_FABRICATION_IDS,
   CPRED_MEDICINE_IDS,
+  cpredCombatAwarenessProblem,
   cpredFabricationProblem,
   cpredMedicineProblem,
+  readCpredCombatAwareness,
   readCpredFabrication,
   readCpredMedicine,
+  type CpredCombatAwareness,
   type CpredFabrication,
   type CpredMedicine,
 } from './roleability.js';
@@ -218,6 +241,12 @@ export interface CpredTemplateNpcExtras {
    */
   fabrication: CpredFabrication;
   /**
+   * Zmysł Walki Solo (`system.combatAwareness`, 09.12.2026, „Kryjówka
+   * Maelstromu”) — lustro `fabrication`: okno „Nowa postać” daje Rangę, ale
+   * punktów nie rozdziela. Puste — nic nie rozdzielone.
+   */
+  combatAwareness: CpredCombatAwareness;
+  /**
    * OB pancernej obudowy maszyny (`system.casing`, 26.11.2026, `casing.ts`) —
    * wieżyczka i dron zamiast ludzkiego pancerza. 0 — bez obudowy.
    */
@@ -251,6 +280,58 @@ export interface CpredTemplateNpcExtras {
    * technik przyjmuje zlecenia od startu sceny (`repairshop.ts`).
    */
   repairService: boolean;
+  /**
+   * Chrom w ciele na starcie (`system.cyberware`, 09.12.2026, „Kryjówka
+   * Maelstromu”) — każdy wszczep z alternatywami id kompendium i opcjonalnym
+   * pudełkiem sylwetki. Karta dostaje wiersze jak po montażu, a Człowieczeństwo
+   * spada o stałą utratę z tabeli (wartość sprzed nawiasu, s. 111 — jak przy
+   * tworzeniu postaci), nie o rzut. Składa je {@link cpredTemplateChromeAndDeck}.
+   */
+  cyberware: CpredTemplateChrome[];
+  /**
+   * Podpięty cyberdek z Programami w gniazdach (`system.cyberdeck`, 09.12) —
+   * dek i każdy Program z alternatywami id. `null` — bez deku.
+   */
+  cyberdeck: CpredTemplateDeck | null;
+}
+
+/** Wszczep NPC-a ze wzorca: alternatywy id i pudełko sylwetki (oko, ręka, noga). */
+export interface CpredTemplateChrome {
+  ids: string[];
+  /** `null` — pudełko domyślne rodziny (Sprzęg, Cyberaudio) albo żadne. */
+  bodySlot: CyberwareBodySlot | null;
+}
+
+/** Cyberdek NPC-a ze wzorca — podpięty, Programy w gniazdach w tej kolejności. */
+export interface CpredTemplateDeck {
+  deck: string[];
+  programs: string[][];
+}
+
+/** Najwięcej wszczepów jednego NPC-a we wzorcu — limit 7 na rodzinę razy zapas. */
+export const CPRED_TEMPLATE_CHROME_MAX = 16;
+
+function readTemplateChrome(raw: unknown): CpredTemplateChrome | null {
+  if (isObj(raw)) {
+    const ids = alternatives(raw.ids);
+    if (ids.length === 0) return null;
+    return { ids, bodySlot: isCyberwareBodySlot(raw.bodySlot) ? raw.bodySlot : null };
+  }
+  const ids = alternatives(raw);
+  return ids.length > 0 ? { ids, bodySlot: null } : null;
+}
+
+function readTemplateDeck(raw: unknown): CpredTemplateDeck | null {
+  if (!isObj(raw)) return null;
+  const deck = alternatives(raw.deck);
+  if (deck.length === 0) return null;
+  const programs = Array.isArray(raw.programs)
+    ? raw.programs
+        .slice(0, CYBERDECK_SLOTS_MAX)
+        .map(alternatives)
+        .filter((slot) => slot.length > 0)
+    : [];
+  return { deck, programs };
 }
 
 const GEAR_NAME_MAX = 80;
@@ -286,6 +367,7 @@ export function readCpredTemplateNpcExtras(raw: unknown): CpredTemplateNpcExtras
         ? Math.min(input.eddies, CONTAINER_EDDIES_MAX)
         : 0,
     fabrication: readCpredFabrication(input.fabrication),
+    combatAwareness: readCpredCombatAwareness(input.combatAwareness),
     casing: cpredCasingRow(typeof input.casing === 'number' ? input.casing : 0)?.sp ?? 0,
     medicine: readCpredMedicine(input.medicine),
     hpCurrent:
@@ -302,7 +384,111 @@ export function readCpredTemplateNpcExtras(raw: unknown): CpredTemplateNpcExtras
       : [],
     medicalService: input.medicalService === true,
     repairService: input.repairService === true,
+    cyberware: Array.isArray(input.cyberware)
+      ? input.cyberware
+          .slice(0, CPRED_TEMPLATE_CHROME_MAX)
+          .map(readTemplateChrome)
+          .filter((row): row is CpredTemplateChrome => row !== null)
+      : [],
+    cyberdeck: readTemplateDeck(input.cyberdeck),
   };
+}
+
+/** Id chromu, deku i Programów, o które wzorzec NPC-a pyta kompendium. */
+export function cpredTemplateChromeIds(extras: CpredTemplateNpcExtras): string[] {
+  return [
+    ...extras.cyberware.flatMap((row) => row.ids),
+    ...(extras.cyberdeck ? extras.cyberdeck.deck : []),
+    ...(extras.cyberdeck ? extras.cyberdeck.programs.flat() : []),
+  ];
+}
+
+/**
+ * Chrom i cyberdek NPC-a ze wzorca na gotowej karcie (09.12, „Kryjówka
+ * Maelstromu”). Wszczep to ten sam wiersz co po montażu u Medyka
+ * (`cyberwareInstallationFrom`), z utratą Człowieczeństwa stałą z tabeli
+ * zamiast rzutu; pudełko sylwetki, które do wpisu nie pasuje, wypada (wiersz
+ * staje „nieumieszczony”, jak przed etapem 27c). Dek i Programy idą drogą
+ * gracza: wiersz Wyposażenia → podpięcie → każdy Program z Wyposażenia do
+ * gniazda (`cyberdeck.ts`), więc łup z ciała i odpięcie działają bez wyjątków.
+ * Program, który się nie mieści, zostaje w Wyposażeniu. Pierwsze id slotu bez
+ * żadnej znanej alternatywy idzie do `missing`.
+ */
+export function cpredTemplateChromeAndDeck(
+  sheet: CpredCharacterData,
+  extras: Pick<CpredTemplateNpcExtras, 'cyberware' | 'cyberdeck'>,
+  lookup: (id: string) => CompendiumEntry | undefined,
+  nextRowId: () => string,
+): { sheet: CpredCharacterData; missing: string[] } {
+  const missing: string[] = [];
+  const chrome: CpredCyberwareRow[] = [];
+  for (const slot of extras.cyberware) {
+    const entry = slot.ids
+      .map(lookup)
+      .find((found): found is CyberwareEntry => found?.category === 'cyberware');
+    if (!entry) {
+      missing.push(slot.ids[0]!);
+      continue;
+    }
+    const installation = cyberwareInstallationFrom(entry);
+    const bodySlot =
+      slot.bodySlot !== null && cyberwareFitsBodySlot(installation, slot.bodySlot)
+        ? slot.bodySlot
+        : null;
+    chrome.push({
+      id: nextRowId(),
+      name: entry.name,
+      notes: '',
+      compendiumId: entry.id,
+      ...(entry.install ? { install: entry.install } : {}),
+      ...installation,
+      ...(bodySlot ? { bodySlot } : {}),
+      humanityLoss: entry.humanityLossFixed ?? 0,
+    });
+  }
+  let data = sheet;
+  if (chrome.length > 0) {
+    const cyberware = [...sheet.cyberware, ...chrome];
+    const loss = chrome.reduce((sum, row) => sum + (row.humanityLoss ?? 0), 0);
+    data = {
+      ...sheet,
+      cyberware,
+      humanityCurrent: Math.max(
+        HUMANITY_MIN,
+        Math.min(sheet.humanityCurrent - loss, humanityMaxWith(sheet.stats, cyberware)),
+      ),
+    };
+  }
+
+  const spec = extras.cyberdeck;
+  if (!spec) return { sheet: data, missing };
+  const deckEntry = spec.deck.map(lookup).find((found) => cpredDeckSlotsOf(found) !== null);
+  const deckRow = deckEntry ? purchasedSheetRow(deckEntry, null, nextRowId()) : null;
+  if (deckRow?.list === 'gear') {
+    const plugged = cpredPlugDeck(
+      { ...data, gear: [...data.gear, deckRow.row] },
+      deckRow.row.id,
+      lookup,
+      nextRowId,
+    );
+    if (plugged.ok) data = plugged.data;
+  } else {
+    missing.push(spec.deck[0]!);
+  }
+  for (const slot of spec.programs) {
+    const entry = slot.map(lookup).find((found) => cpredDeckInstallOf(found) !== null);
+    const row = entry ? purchasedSheetRow(entry, null, nextRowId()) : null;
+    if (!row || row.list !== 'gear') {
+      missing.push(slot[0]!);
+      continue;
+    }
+    const withRow = { ...data, gear: [...data.gear, row.row] };
+    const installed = data.cyberdeck
+      ? cpredInstallFromGear(withRow, row.row.id, lookup, nextRowId)
+      : null;
+    data = installed?.ok ? installed.data : withRow;
+  }
+  return { sheet: data, missing };
 }
 
 /** Wszystkie id ran, o które wzorzec NPC-a pyta kompendium — serwer sprawdza je naraz. */
@@ -347,6 +533,9 @@ export function cpredTemplateNpcFinish(
     statBlock,
     ...(extras.eddies > 0 ? { eddies: extras.eddies } : {}),
     ...(Object.keys(extras.fabrication).length > 0 ? { fabrication: extras.fabrication } : {}),
+    ...(Object.keys(extras.combatAwareness).length > 0
+      ? { combatAwareness: extras.combatAwareness }
+      : {}),
     ...(medicine ? { medicine, pharmaPicks: cpredLegacyPharmaPicks(medicine.pharma ?? 0) } : {}),
     ...(injuries.length > 0 ? { criticalInjuries: [...sheet.criticalInjuries, ...injuries] } : {}),
     ...(extras.medicalService ? { medicalService: true } : {}),
@@ -874,6 +1063,24 @@ export function cpredTemplateProblems(template: SceneTemplate): string[] {
         problems.push(`${where}: przydział Twórcy nie mieści się w Randze`);
       }
     }
+    if (raw.combatAwareness !== undefined) {
+      const where = `figura ${figure.key ?? figure.name}`;
+      const known = (CPRED_COMBAT_AWARENESS_IDS as readonly string[]).includes.bind(
+        CPRED_COMBAT_AWARENESS_IDS,
+      );
+      const shape =
+        isObj(raw.combatAwareness) &&
+        Object.entries(raw.combatAwareness).every(
+          ([id, points]) => known(id) && Number.isInteger(points) && (points as number) >= 0,
+        );
+      const rank = raw.roleId === 'solo' && typeof raw.roleRank === 'number' ? raw.roleRank : null;
+      if (!shape) problems.push(`${where}: zły przydział Zmysłu Walki`);
+      else if (
+        cpredCombatAwarenessProblem(readCpredCombatAwareness(raw.combatAwareness), rank) !== null
+      ) {
+        problems.push(`${where}: przydział Zmysłu Walki poza Solo albo ponad Rangę`);
+      }
+    }
     if (raw.medicine !== undefined) {
       const where = `figura ${figure.key ?? figure.name}`;
       const known = (CPRED_MEDICINE_IDS as readonly string[]).includes.bind(CPRED_MEDICINE_IDS);
@@ -933,6 +1140,32 @@ export function cpredTemplateProblems(template: SceneTemplate): string[] {
       const npc = readCpredTemplateNpc(raw);
       if (npc.armorHead.length > 0 || npc.armorBody.length > 0) {
         problems.push(`${where}: obudowa razem z pancerzem na głowie albo korpusie`);
+      }
+    }
+    if (raw.cyberware !== undefined) {
+      const where = `figura ${figure.key ?? figure.name}`;
+      const rows = Array.isArray(raw.cyberware) ? raw.cyberware : null;
+      if (
+        rows === null ||
+        rows.length > CPRED_TEMPLATE_CHROME_MAX ||
+        rows.some((row) => {
+          const read = readTemplateChrome(row);
+          return read === null || (isObj(row) && row.bodySlot !== undefined && !read.bodySlot);
+        })
+      ) {
+        problems.push(`${where}: nieczytelny chrom`);
+      }
+    }
+    if (raw.cyberdeck !== undefined) {
+      const where = `figura ${figure.key ?? figure.name}`;
+      const deck = readTemplateDeck(raw.cyberdeck);
+      const rawPrograms = isObj(raw.cyberdeck) ? raw.cyberdeck.programs : undefined;
+      if (
+        deck === null ||
+        (rawPrograms !== undefined &&
+          (!Array.isArray(rawPrograms) || rawPrograms.length !== deck.programs.length))
+      ) {
+        problems.push(`${where}: nieczytelny cyberdek`);
       }
     }
     if (raw.ownGearHidden !== undefined) {

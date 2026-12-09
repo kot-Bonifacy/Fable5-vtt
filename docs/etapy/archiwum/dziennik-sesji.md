@@ -1,5 +1,31 @@
 # Dziennik sesji — archiwum
 
+### Sesja 09.12 (dwudziesta) — zaległości: EMP po skasowaniu figury, `47-siec`, lista „Walka”
+
+**Zrobione (serwer, klient, E2E, parser; bez migracji, niewdrożone).** Pytania na starcie (trzy):
+zakres — **drobne naprawy, czerwone `47-siec`, lista „Walka” u MG** (bez drobiazgów „Reklamacji”);
+„Droga jedzie” — **poprawić podpowiedź**; kolejka „Przed walką” u kolegi — **zostawić**. Obie
+decyzje i stan listy „Walka” w `decyzje-i-uproszczenia.md` („Zaległości zamknięte jako
+zamierzone”). Siedem pozycji przeniesionych z diagnozą do `archiwum/zamkniete-zaleglosci.md`.
+
+- **EMP:** `token:delete` figury z EMP oddaje chrom karty, gdy inna jej figura EMP nie nosi
+  (`releaseEmpOffOfCharacter` w `realtime/tokens.ts`); test w `ammo-effects.test.ts`.
+- **`net-drone.test.ts`:** Kontrola ze skryptu kości, bez pętli ponowień (3 × 10/10).
+- **Parser:** opis „Czipu Umiejętności” bez urwanego „500 ed (Kosztowny) lub” (`CYBERWARE_ALT_PRICE`
+  w `parse-manual.py`); cena 1000 ed bez zmian. `cyberware.json` przebudowany — i tak jedzie na VPS
+  przy wdrożeniu 79.
+- **`47-siec`:** trzy czerwone pliki to druga figura netrunnera z `bringPartyToScene` (29.11) —
+  `buildNetScene` zdejmuje przeniesione figury. Pełne `47-siec` **43/43**. Pułapka na górze `testy`.
+- **Lista „Walka”:** wiersze nie przeskakują po zmianie postawy (`settledDispositionOrder`
+  w `disposition.ts`, obie listy w `CombatPanel.tsx`). „Wroga” zakładające starcie to walka
+  z zauważenia (etap 56), a „Zakończ walkę” pyta paskiem u góry mapy — oba działają; pomysł
+  potwierdzenia przy przycisku w `POMYSLY.md`. Oglądane w **Firefoksie** (MG, tymczasowy spec
+  na instancji E2E, skasowany).
+- Podpowiedź „Droga jedzie” (`ChaseSetup.tsx`) mówi, że wyłączona droga stoi też w walce.
+- Testy: `shared` **3697**, serwer **2044** (+1), klient **565** (`disposition.test.ts`, 3).
+- **Następne:** bez zmian — etap 79 czeka na wdrożenie i stół MG; kolejny etap albo zaległości
+  wybiera MG (otwarte m.in. drobiazgi „Reklamacji”, migotanie `48-poscig`, `t65-przeszkody`).
+
 ### Sesja 09.12 (dziewiętnasta) — etap 79z: zamknięcie weryfikacji chromu
 
 **Zrobione (dokumenty, E2E, mała poprawka `shared` / serwer / klient; bez migracji).** Pytania na

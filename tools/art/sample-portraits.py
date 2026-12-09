@@ -23,6 +23,12 @@ through the campaign's upload guard.
 Run from the repo root:
 
     uv run --with pillow python tools/art/sample-portraits.py [source-dir] [out-dir]
+
+Portraits added later go to the end of the set without touching the rest (a
+full run renumbers everything after the new file alphabetically, and the
+scene templates name portraits by number):
+
+    uv run --with pillow python tools/art/sample-portraits.py --append <file>...
 """
 
 from __future__ import annotations
@@ -77,7 +83,59 @@ CROPS: dict[str, dict[str, float]] = {
     "strażnik": {"x": 0.5, "y": 0.2, "zoom": 1.7},  # 49 Szpak
 }
 
+# Portraits added after the set was cut (`--append`, never renumbered): the
+# MG's sources sit in subfolders now, and a full run would shift every number
+# the scene templates use. Source stem → crop; `None` — centre.
+APPENDED_CROPS: dict[str, dict[str, float]] = {
+    # „Kryjówka Maelstromu” (09.12.2026): Mama and her four kids.
+    "mealstrom1_mama": {"x": 0.5, "y": 0.42, "zoom": 1.25},  # 50 Mama Rdza
+    "mealstrom_4": {"x": 0.5, "y": 0.21, "zoom": 1.45},  # 51 Bolec
+    "mealstrom_5": {"x": 0.52, "y": 0.25, "zoom": 1.45},  # 52 Złom
+    "mealstrom_6": {"x": 0.5, "y": 0.2, "zoom": 1.4},  # 53 Głośnik
+    "mealstrom_7": {"x": 0.5, "y": 0.25, "zoom": 1.45},  # 54 Szpila
+}
+# Every appended portrait is GM-only: the faces of a scene's NPCs.
+APPENDED_GM_ONLY = True
+
 NUMBERED = re.compile(r"^avatar(\d+)")
+
+
+def write_portrait(path: Path, target: Path) -> tuple[Image.Image, int]:
+    image = Image.open(path)
+    image = image.convert("RGBA" if image.mode in ("RGBA", "LA", "P") else "RGB")
+    image.thumbnail((LONG_SIDE, LONG_SIDE), Image.Resampling.LANCZOS)
+    if image.mode == "RGBA" and image.getextrema()[3][0] == 255:
+        image = image.convert("RGB")  # an opaque alpha channel only costs bytes
+    image.save(target, "WEBP", quality=QUALITY, method=6)
+    return image, target.stat().st_size
+
+
+def append(files: list[Path], out: Path) -> None:
+    """Next numbers for new sources, the rest of the set left as it is."""
+    manifest_path = out / "manifest.json"
+    with open(manifest_path, encoding="utf-8") as handle:
+        manifest = json.load(handle)
+    portraits = manifest["portraits"]
+    for path in files:
+        number = str(len(portraits) + 1).zfill(2)
+        target = out / f"{number}.webp"
+        if target.exists():
+            raise SystemExit(f"{target.name} already exists")
+        image, size = write_portrait(path, target)
+        row = {
+            "file": target.name,
+            "name": f"Avatar {number}",
+            "gmOnly": APPENDED_GM_ONLY,
+            "width": image.width,
+            "height": image.height,
+        }
+        crop = APPENDED_CROPS.get(path.stem)
+        if crop:
+            row["crop"] = crop
+        portraits.append(row)
+        print(f"{path.name} -> {target.name} {image.size} {size // 1024} KB")
+    with open(manifest_path, "w", encoding="utf-8", newline="") as handle:
+        handle.write(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
 
 
 def order_key(path: Path) -> tuple[int, int, str]:
@@ -89,6 +147,12 @@ def order_key(path: Path) -> tuple[int, int, str]:
 
 def main() -> None:
     root = Path(__file__).resolve().parents[2]
+    if len(sys.argv) > 1 and sys.argv[1] == "--append":
+        append(
+            [Path(arg) for arg in sys.argv[2:]],
+            root / "packages/server/assets/sample-portraits",
+        )
+        return
     source = Path(sys.argv[1] if len(sys.argv) > 1 else "C:/AI/materialy/avatary")
     out = Path(
         sys.argv[2] if len(sys.argv) > 2 else root / "packages/server/assets/sample-portraits"
@@ -110,14 +174,8 @@ def main() -> None:
     total = 0
     for index, path in enumerate(files, start=1):
         number = str(index).zfill(digits)
-        image = Image.open(path)
-        image = image.convert("RGBA" if image.mode in ("RGBA", "LA", "P") else "RGB")
-        image.thumbnail((LONG_SIDE, LONG_SIDE), Image.Resampling.LANCZOS)
-        if image.mode == "RGBA" and image.getextrema()[3][0] == 255:
-            image = image.convert("RGB")  # an opaque alpha channel only costs bytes
         target = out / f"{number}.webp"
-        image.save(target, "WEBP", quality=QUALITY, method=6)
-        size = target.stat().st_size
+        image, size = write_portrait(path, target)
         total += size
         gm_only = path.stem in GM_ONLY
         row = {

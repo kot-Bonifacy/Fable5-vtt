@@ -419,6 +419,66 @@
         "y": 0.2,
         "zoom": 1.7
       }
+    },
+    {
+      "file": "50.webp",
+      "name": "Avatar 50",
+      "gmOnly": true,
+      "width": 880,
+      "height": 887,
+      "crop": {
+        "x": 0.5,
+        "y": 0.42,
+        "zoom": 1.25
+      }
+    },
+    {
+      "file": "51.webp",
+      "name": "Avatar 51",
+      "gmOnly": true,
+      "width": 494,
+      "height": 1024,
+      "crop": {
+        "x": 0.5,
+        "y": 0.21,
+        "zoom": 1.45
+      }
+    },
+    {
+      "file": "52.webp",
+      "name": "Avatar 52",
+      "gmOnly": true,
+      "width": 540,
+      "height": 1024,
+      "crop": {
+        "x": 0.52,
+        "y": 0.25,
+        "zoom": 1.45
+      }
+    },
+    {
+      "file": "53.webp",
+      "name": "Avatar 53",
+      "gmOnly": true,
+      "width": 564,
+      "height": 1024,
+      "crop": {
+        "x": 0.5,
+        "y": 0.2,
+        "zoom": 1.4
+      }
+    },
+    {
+      "file": "54.webp",
+      "name": "Avatar 54",
+      "gmOnly": true,
+      "width": 545,
+      "height": 1024,
+      "crop": {
+        "x": 0.5,
+        "y": 0.25,
+        "zoom": 1.45
+      }
     }
   ]
 }

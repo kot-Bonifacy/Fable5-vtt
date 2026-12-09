@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { readSceneTemplate } from './scene-templates.js';
 import { createDefaultCharacterData } from './systems/cpred/character.js';
 import { cpredCasingRow } from './systems/cpred/casing.js';
+import type { CompendiumEntry } from './systems/cpred/compendium.js';
 import {
+  cpredTemplateChromeAndDeck,
+  cpredTemplateChromeIds,
   cpredTemplateContainerSheet,
   cpredTemplateLockRule,
   cpredTemplateMerchantRows,
@@ -529,6 +532,232 @@ describe('format wzorca: Medycyna, PW i Rany na starcie (28.11, „Klinika weter
   });
 });
 
+describe('format wzorca: chrom i cyberdek NPC-a (09.12, „Kryjówka Maelstromu”)', () => {
+  const entries: CompendiumEntry[] = [
+    {
+      id: 'cyberware.sprzeg',
+      name: 'Sprzęg neuralny',
+      category: 'cyberware',
+      cost: 500,
+      type: 'neuralware',
+      install: 'clinic',
+      foundation: true,
+      slots: 5,
+      humanityLoss: '2k6',
+      humanityLossFixed: 7,
+    },
+    {
+      id: 'cyberware.zlacza',
+      name: 'Złącza interfejsu',
+      category: 'cyberware',
+      cost: 500,
+      type: 'neuralware',
+      install: 'clinic',
+      humanityLoss: '2k6',
+      humanityLossFixed: 7,
+    },
+    {
+      id: 'cyberware.reka',
+      name: 'Cyberręka',
+      category: 'cyberware',
+      cost: 500,
+      type: 'cyberlimb',
+      install: 'hospital',
+      foundation: true,
+      slots: 4,
+      limb: 'arm',
+      humanityLoss: '2k6',
+      humanityLossFixed: 7,
+    },
+    {
+      id: 'cyberware.tatuaz',
+      name: 'Tatuaż świetlny',
+      category: 'cyberware',
+      cost: 100,
+      type: 'fashionware',
+      install: 'gallery',
+    },
+    { id: 'gear.dek', name: 'Dek', category: 'gear', cost: 500, deckSlots: 3 },
+    {
+      id: 'program.miecz',
+      name: 'Miecz',
+      category: 'program',
+      cost: 50,
+      programClass: 'attacker',
+      target: 'antiProgram',
+      atk: 1,
+      def: 0,
+      rez: 0,
+    },
+    {
+      id: 'program.kruk',
+      name: 'Kruk',
+      category: 'program',
+      cost: 50,
+      programClass: 'attacker',
+      blackIce: true,
+      atk: 6,
+      def: 2,
+      rez: 15,
+      per: 6,
+      speed: 4,
+    },
+  ];
+  const lookup = (id: string) => entries.find((entry) => entry.id === id);
+  const counter = () => {
+    let n = 0;
+    return () => `r${(n += 1)}`;
+  };
+
+  it('wszczepy jak po montażu, ze stałą utratą Człowieczeństwa i pudełkiem sylwetki', () => {
+    const extras = readCpredTemplateNpcExtras({
+      cyberware: [
+        'cyberware.sprzeg',
+        ['cyberware.nieznany', 'cyberware.zlacza'],
+        { ids: ['cyberware.reka'], bodySlot: 'armLeft' },
+        { ids: ['cyberware.tatuaz'], bodySlot: 'eyeLeft' },
+        'cyberware.brak',
+        [],
+      ],
+    });
+    expect(extras.cyberware).toHaveLength(5);
+    const base = createDefaultCharacterData();
+    const { sheet, missing } = cpredTemplateChromeAndDeck(base, extras, lookup, counter());
+    expect(missing).toEqual(['cyberware.brak']);
+    expect(
+      sheet.cyberware.map((row) => [row.name, row.bodySlot ?? null, row.humanityLoss]),
+    ).toEqual([
+      ['Sprzęg neuralny', null, 7],
+      ['Złącza interfejsu', null, 7],
+      ['Cyberręka', 'armLeft', 7],
+      // Tatuaż nie ma pudełka — oko wypada, wiersz zostaje.
+      ['Tatuaż świetlny', null, 0],
+    ]);
+    expect(sheet.cyberware[0]).toMatchObject({
+      compendiumId: 'cyberware.sprzeg',
+      install: 'clinic',
+      foundation: true,
+      slots: 5,
+      humanityMaxPenalty: 2,
+    });
+    // EMP 5 → 50; −21 stałej utraty, sufit 50 − 3 × 2 = 44.
+    expect(base.humanityCurrent).toBe(50);
+    expect(sheet.humanityCurrent).toBe(29);
+    const bare = cpredTemplateChromeAndDeck(
+      base,
+      readCpredTemplateNpcExtras({}),
+      lookup,
+      counter(),
+    );
+    expect(bare).toEqual({ sheet: base, missing: [] });
+  });
+
+  it('cyberdek podpięty z Programami w gniazdach; co się nie mieści, zostaje w Wyposażeniu', () => {
+    const extras = readCpredTemplateNpcExtras({
+      cyberdeck: {
+        deck: ['gear.nieznany', 'gear.dek'],
+        programs: ['program.miecz', ['program.zly', 'program.kruk'], 'program.miecz', 'program.x'],
+      },
+    });
+    const { sheet, missing } = cpredTemplateChromeAndDeck(
+      createDefaultCharacterData(),
+      extras,
+      lookup,
+      counter(),
+    );
+    expect(missing).toEqual(['program.x']);
+    expect(sheet.cyberdeck).toMatchObject({ compendiumId: 'gear.dek', name: 'Dek', slots: 3 });
+    expect(sheet.cyberdeck!.installed.map((slot) => [slot.name, slot.kind])).toEqual([
+      ['Miecz', 'program'],
+      ['Kruk', 'program'],
+    ]);
+    // Dek zszedł z Wyposażenia do gniazda; Kruk (Czarny LOD) zajął dwa, więc
+    // drugi Miecz nie zmieścił się w trzech gniazdach i został w plecaku.
+    expect(sheet.gear.map((row) => row.name)).toEqual(['Miecz']);
+    const noDeck = cpredTemplateChromeAndDeck(
+      createDefaultCharacterData(),
+      readCpredTemplateNpcExtras({ cyberdeck: { deck: 'gear.brak', programs: ['program.miecz'] } }),
+      lookup,
+      counter(),
+    );
+    expect(noDeck.missing).toEqual(['gear.brak']);
+    expect(noDeck.sheet.cyberdeck).toBeNull();
+    expect(noDeck.sheet.gear.map((row) => row.name)).toEqual(['Miecz']);
+    expect(
+      cpredTemplateChromeIds(
+        readCpredTemplateNpcExtras({
+          cyberware: [['a', 'b']],
+          cyberdeck: { deck: 'd', programs: [['p', 'q']] },
+        }),
+      ),
+    ).toEqual(['a', 'b', 'd', 'p', 'q']);
+  });
+
+  it('Zmysł Walki Solo trafia na kartę; poza Solo, ponad Rangę albo w pół progu to problem', () => {
+    const extras = readCpredTemplateNpcExtras({
+      combatAwareness: { preciseAttack: 3, fastReflexes: 2, threatSense: 1, nonsense: 4 },
+    });
+    expect(extras.combatAwareness).toEqual({ preciseAttack: 3, fastReflexes: 2, threatSense: 1 });
+    const base = createDefaultCharacterData();
+    expect(cpredTemplateNpcFinish(base, extras, () => 'x').combatAwareness).toEqual({
+      preciseAttack: 3,
+      fastReflexes: 2,
+      threatSense: 1,
+    });
+    const withFigure = (system: Record<string, unknown>) => {
+      const raw = mapTemplate();
+      raw.figures = [...raw.figures, { name: 'Szefowa', x: 8.5, y: 2.5, system } as never];
+      return readSceneTemplate(raw, 'hala')!;
+    };
+    const solo = { roleId: 'solo', roleRank: 6 };
+    expect(
+      cpredTemplateProblems(withFigure({ ...solo, combatAwareness: { preciseAttack: 6 } })),
+    ).toEqual([]);
+    for (const bad of [
+      { ...solo, combatAwareness: { preciseAttack: 4 } },
+      { ...solo, combatAwareness: { fastReflexes: 7 } },
+      { roleId: 'tech', roleRank: 6, combatAwareness: { fastReflexes: 1 } },
+    ]) {
+      expect(cpredTemplateProblems(withFigure(bad))).toEqual([
+        'figura Szefowa: przydział Zmysłu Walki poza Solo albo ponad Rangę',
+      ]);
+    }
+    expect(
+      cpredTemplateProblems(withFigure({ ...solo, combatAwareness: { fastReflexes: 0.5 } })),
+    ).toEqual(['figura Szefowa: zły przydział Zmysłu Walki']);
+  });
+
+  it('nieczytelny chrom albo dek to problemy wzorca z repo', () => {
+    const withFigure = (system: Record<string, unknown>) => {
+      const raw = mapTemplate();
+      raw.figures = [...raw.figures, { name: 'Ganger', x: 8.5, y: 2.5, system } as never];
+      return readSceneTemplate(raw, 'hala')!;
+    };
+    expect(
+      cpredTemplateProblems(
+        withFigure({
+          cyberware: ['cyberware.sprzeg', { ids: ['cyberware.reka'], bodySlot: 'armRight' }],
+          cyberdeck: { deck: 'gear.dek', programs: ['program.miecz'] },
+        }),
+      ),
+    ).toEqual([]);
+    expect(cpredTemplateProblems(withFigure({ cyberware: ['cyberware.sprzeg', 7] }))).toEqual([
+      'figura Ganger: nieczytelny chrom',
+    ]);
+    expect(
+      cpredTemplateProblems(
+        withFigure({ cyberware: [{ ids: 'cyberware.reka', bodySlot: 'ogon' }] }),
+      ),
+    ).toEqual(['figura Ganger: nieczytelny chrom']);
+    expect(
+      cpredTemplateProblems(withFigure({ cyberdeck: { programs: ['program.miecz'] } })),
+    ).toEqual(['figura Ganger: nieczytelny cyberdek']);
+    expect(
+      cpredTemplateProblems(withFigure({ cyberdeck: { deck: 'gear.dek', programs: ['p', 3] } })),
+    ).toEqual(['figura Ganger: nieczytelny cyberdek']);
+  });
+});
+
 describe('wzorce map w data/public/scenes (etap 66b)', () => {
   const root = resolve(import.meta.dirname, '../../../data/public/scenes');
   const ids = readdirSync(root, { withFileTypes: true })
@@ -726,6 +955,77 @@ describe('wzorce map w data/public/scenes (etap 66b)', () => {
     // Cztery namalowane auta to tylko osłony, bez pojazdów sceny.
     expect(template.vehicles).toEqual([]);
     expect(template.covers.filter((cover) => cover.y > 13)).toHaveLength(4);
+  });
+});
+
+describe('wzorzec „Kryjówka Maelstromu” (09.12, etap 66i)', () => {
+  const root = resolve(import.meta.dirname, '../../../data/public/scenes');
+
+  it('Mama w biurze w prawym górnym rogu, dwóch pod drzwiami, chrom i Złącza u każdego z gangu', () => {
+    const raw: unknown = JSON.parse(
+      readFileSync(join(root, 'kryjowka-maelstromu', 'scene.json'), 'utf8'),
+    );
+    const template = readSceneTemplate(raw, 'kryjowka-maelstromu')!;
+    expect(template.name).toBe('Kryjówka Maelstromu');
+    expect(cpredTemplateProblems(template)).toEqual([]);
+    // Mapa 24 × 16 kratek po 2 m.
+    expect(template.scene.backgroundWidth! / template.scene.gridSizePx).toBe(24);
+    expect(template.scene.backgroundHeight! / template.scene.gridSizePx).toBe(16);
+
+    const gang = template.figures.filter((figure) => figure.glyph === null);
+    expect(gang.map((figure) => figure.portrait)).toEqual([
+      '50.webp',
+      '51.webp',
+      '53.webp',
+      '52.webp',
+      '54.webp',
+    ]);
+    expect(template.figures.every((figure) => figure.disposition === 'neutral')).toBe(true);
+    for (const figure of gang) {
+      const ids = readCpredTemplateNpcExtras(figure.system).cyberware.flatMap((row) => row.ids);
+      expect(ids, figure.name).toContain('cyberware.sprzeg-neuralny');
+      expect(ids, figure.name).toContain('cyberware.zlacza-interfejsu');
+    }
+
+    // Mama: Solo z karabinem szturmowym, w biurze za drzwiami w prawym górnym rogu.
+    const mama = template.figures.find((figure) => figure.key === 'mama')!;
+    expect(mama.system).toMatchObject({ roleId: 'solo', roleRank: 6 });
+    expect(readCpredTemplateNpcExtras(mama.system).combatAwareness).toEqual({
+      preciseAttack: 3,
+      fastReflexes: 2,
+      threatSense: 1,
+    });
+    expect((mama.system as { weapons: string[][] }).weapons[0]).toContain('weapon.assault-rifle');
+    const office = template.walls.find((wall) => wall.key === 'drzwi-biuro')!;
+    expect(mama.x).toBeGreaterThan(17.2);
+    expect(mama.y).toBeLessThan(office.points[0]!.y);
+
+    // Start przed wejściem: strażnicy i chorągiewka po stronie ulicy.
+    const entrance = template.walls.find((wall) => wall.key === 'drzwi-wejscie')!;
+    const street = entrance.points[0]!.y;
+    const outside = template.figures.filter((figure) => !figure.glyph && figure.y > street);
+    expect(outside.map((figure) => figure.key).sort()).toEqual(['bolec', 'glosnik']);
+    expect(template.scene.spawn!.y).toBeGreaterThan(street);
+
+    // Netrunnerzy z dekami, Sieć kryjówki z wieżyczką i zamkami obu drzwi.
+    const decks = gang.filter((figure) => readCpredTemplateNpcExtras(figure.system).cyberdeck);
+    expect(decks.map((figure) => figure.key)).toEqual(['glosnik', 'szpila']);
+    const [net] = readCpredTemplateNets(template.system);
+    const devices = net!.floors.flatMap((floor) => floor.devices);
+    expect(devices.map((device) => device.figure || device.wall)).toEqual([
+      'kam-wejscie',
+      'kam-hala',
+      'kam-biuro',
+      'wiez-hala',
+      'drzwi-wejscie',
+      'drzwi-biuro',
+    ]);
+    // Skrzynka z chromem w biurze, klucz u Mamy.
+    const box = readCpredTemplateContainer(
+      template.containers.find((container) => container.key === 'skrzynka')!.system,
+    );
+    expect(box.keyHolder).toBe('mama');
+    expect(box.items[0]!.ids[0]).toBe('cyberware.sandevistan');
   });
 });
 
