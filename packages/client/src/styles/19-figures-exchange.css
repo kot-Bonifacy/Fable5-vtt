@@ -246,7 +246,7 @@
   margin: 0 0 0.6rem;
   object-fit: contain;
   border-radius: 3px;
-  background: rgb(0 0 0 / 0.25);
+  background: var(--bg-inset);
 }
 
 .sighting-badge {

@@ -17,7 +17,6 @@ import {
 import {
   clickOnMap,
   clickTool,
-  dragCharacterToMap,
   drawCover,
   dropTool,
   fitCamera,
@@ -110,14 +109,24 @@ test.describe.serial('T8c mapa i sceny: Lombard, rysunki, ping, grupa, obiekty',
 
     await activateScene(mg, 'Lombard', [marek], LOMBARD);
     fromMarek.reveal(mapUrl!);
-    // Figury graczy stawia MG — przeciąga wiersz z „Postaci” (pułapka `testy`, T5a).
-    await page.getByRole('button', { name: 'Postacie', exact: true }).click();
+    // Drużyna idzie za aktywną sceną (29.11, `bringPartyToScene`): figury Kowala i Iskry
+    // stoją już na miejscu startu Lombardu (bez `spawn` — środek mapy), z właścicielem.
+    // MG przestawia je na pola, z których korzysta reszta suity; przeciągnięcie wiersza
+    // z „Postaci” dołożyłoby drugą figurę tej samej karty (zaległość z 10.12).
     for (const [name, column] of [
       ['Kowal', 8],
       ['Iskra', 9],
     ] as const) {
-      await dragCharacterToMap(page, name, at(column, 12));
       await expect.poll(() => figureOn('Lombard', name)?.ownerId ?? null).not.toBeNull();
+      const figure = figureOn('Lombard', name)!;
+      await page.keyboard.press('Escape');
+      await dragWorld(page, tokenCentre(figure, CELL), at(column, 12));
+      await expect
+        .poll(() => {
+          const now = figureOn('Lombard', name)!;
+          return [Math.floor(now.x / CELL), Math.floor(now.y / CELL)];
+        })
+        .toEqual([column, 12]);
     }
     await page.keyboard.press('Escape');
     await expect

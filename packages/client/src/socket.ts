@@ -1682,6 +1682,9 @@ export function connectSocket(userId: string): Socket {
       socket?.emit('state:request');
       return;
     }
+    // The players' copy with the GM's full list behind it (10.12.2026): the
+    // GM keeps the seq and waits for the list that has the hidden covers.
+    if (broadcast.gmCopyFollows && useAuthStore.getState().user?.role === ROLE_GM) return;
     if (viewingScene(broadcast.sceneId)) {
       useCoverStore.getState().setCovers(broadcast.sceneId, broadcast.covers);
     }

@@ -18,11 +18,19 @@ import { noteAck } from '../notices.js';
  */
 export function SceneCardCover({ cover }: { cover: CoverView }) {
   const [busy, setBusy] = useState(false);
+  // Zaznaczenie „Widoczna dla graczy” przestawia się od razu, a nie dopiero
+  // z rozesłaniem `cover:update` — sterowane samym `cover.hidden` pole wracało
+  // po kliknięciu do starego stanu na czas drogi do serwera i z powrotem
+  // (E2E `t8c-mapa`: „Clicking the checkbox did not change its state”).
+  // Odmowa serwera zostawia `cover.hidden` bez zmian, więc pole do niego wraca.
+  const [hiddenDraft, setHiddenDraft] = useState<boolean | null>(null);
+  const hidden = hiddenDraft ?? cover.hidden;
 
   async function patch(next: Parameters<typeof updateCover>[1]) {
     setBusy(true);
     const ack = await updateCover(cover.id, next);
     setBusy(false);
+    setHiddenDraft(null);
     noteAck('scene', ack, coverErrorText);
   }
 
@@ -50,9 +58,12 @@ export function SceneCardCover({ cover }: { cover: CoverView }) {
       >
         <input
           type="checkbox"
-          checked={!cover.hidden}
+          checked={!hidden}
           disabled={busy}
-          onChange={(event) => void patch({ hidden: !event.target.checked })}
+          onChange={(event) => {
+            setHiddenDraft(!event.target.checked);
+            void patch({ hidden: !event.target.checked });
+          }}
         />
         Widoczna dla graczy
       </label>

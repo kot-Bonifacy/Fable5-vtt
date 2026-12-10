@@ -60,9 +60,12 @@ export async function emitCovers(
   // The players' copy goes to the whole audience and the GM's full list right
   // after it to the GM room — the same pair `token:upsert` sends for a hidden
   // figure, so the GM ends on the copy that has the hidden covers in it.
+  const forPlayers = coversForPlayers(covers);
+  const gmCopyFollows = forPlayers.length !== covers.length;
   const publicPayload = {
     sceneId: scene.id,
-    covers: coversForPlayers(covers),
+    covers: forPlayers,
+    ...(gmCopyFollows ? { gmCopyFollows: true as const } : {}),
   } satisfies CoverSyncBroadcast;
   if (!scene.active) {
     deps.io.to(sceneRoom(scene.id)).emit('cover:sync', publicPayload);
@@ -70,7 +73,7 @@ export async function emitCovers(
     const room = campaignRoom(campaignId);
     deps.io.to(room).emit('cover:sync', { ...publicPayload, seq: deps.seqs.next(room) });
   }
-  if (publicPayload.covers.length !== covers.length) {
+  if (gmCopyFollows) {
     deps.io
       .to(gmRoom(campaignId))
       .emit('cover:sync', { sceneId: scene.id, covers } satisfies CoverSyncBroadcast);

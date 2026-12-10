@@ -138,6 +138,14 @@ export interface CoverClearPayload {
 export interface CoverSyncBroadcast {
   sceneId: string;
   covers: CoverView[];
+  /**
+   * The players' copy of a scene that has hidden covers (10.12.2026): the GM
+   * gets it too, in the room, and the full list right after it. The GM's
+   * client counts its seq and skips the list — applied, it emptied the store
+   * of the hidden cover for a moment, and the GM's open object card closed as
+   * if the cover had been deleted.
+   */
+  gmCopyFollows?: true;
 }
 
 /**

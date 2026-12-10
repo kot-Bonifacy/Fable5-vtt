@@ -454,7 +454,11 @@ describe('cover as an object on the scene', () => {
   it('keeps a hidden cover off the player, and still stops the shot with it', async () => {
     const playerSync = waitFor<CoverSyncBroadcast>(player, 'cover:sync');
     await emitAck(gm, 'cover:update', { coverId: carId, patch: { hidden: true } });
-    expect((await playerSync).covers.map((cover) => cover.id)).not.toContain(carId);
+    const playersCopy = await playerSync;
+    expect(playersCopy.covers.map((cover) => cover.id)).not.toContain(carId);
+    // The GM gets this copy as well, and must know the full list is on its way
+    // (10.12.2026: the GM's object card closed on the cover it had just hidden).
+    expect(playersCopy.gmCopyFollows).toBe(true);
     expect((await roundTrip(player)).covers.map((cover) => cover.id)).not.toContain(carId);
     expect((await roundTrip(gm)).covers.find((cover) => cover.id === carId)?.hidden).toBe(true);
 
