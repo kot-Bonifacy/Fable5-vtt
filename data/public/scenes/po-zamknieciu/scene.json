@@ -34,7 +34,7 @@
       "name": "Bogdan „Kucharz” Rataj",
       "portrait": "02.webp",
       "x": 21.5,
-      "y": 6.9,
+      "y": 6.6,
       "facing": 135,
       "disposition": "hostile",
       "system": {
@@ -129,8 +129,8 @@
       "key": "maly",
       "name": "Ochroniarz „Mały”",
       "portrait": "13.webp",
-      "x": 17.8,
-      "y": 7.3,
+      "x": 17.9,
+      "y": 8.7,
       "facing": 135,
       "disposition": "hostile",
       "system": {
@@ -1150,7 +1150,7 @@
       "key": "szafka",
       "name": "Szafka ochrony",
       "x": 20.5,
-      "y": 7.0,
+      "y": 8.5,
       "preset": "stash",
       "system": {
         "lock": "locked",
@@ -1182,10 +1182,10 @@
     },
     {
       "name": "Konsola monitoringu",
-      "x": 18.8,
-      "y": 7.8,
+      "x": 19.2,
+      "y": 6.5,
       "net": "pod-neonem",
-      "notes": "Biurko w biurze ochrony, tuż przy Małym. Trzeba go uciszyć albo przeczekać, ale za to cicho i blisko gabinetu."
+      "notes": "Półka nad biurkiem w biurze ochrony, tuż przy Małym. Trzeba go uciszyć albo przeczekać, ale za to cicho i blisko gabinetu."
     }
   ],
   "notes": [
