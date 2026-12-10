@@ -625,6 +625,13 @@ export interface SightingLookResult {
    * `null`, gdy figura nie ma karty: kółko z paskiem PW nie ma co pokazać.
    */
   sighting: SightingView | null;
+  /**
+   * Pełny portret z karty figury (10.12.2026, zlecenie MG) — ten sam plik, który
+   * MG i właściciel widzą w nagłówku karty; żeton pokazuje z niego tylko kadr.
+   * `null`, gdy figura nie ma karty albo karta portretu. Sama karta dalej nie
+   * jedzie: portret to wygląd, a nie liczby.
+   */
+  portraitUrl: string | null;
 }
 
 /** Jeden przenoszony wiersz — `CpredItemRef` na drucie. */

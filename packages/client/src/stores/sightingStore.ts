@@ -23,6 +23,8 @@ const TTL_MS = 10_000;
 interface Entry {
   name: string;
   sighting: CpredSighting | null;
+  /** Pełny portret z karty figury; `null`, gdy go nie ma. */
+  portraitUrl: string | null;
   at: number;
 }
 
@@ -67,6 +69,7 @@ export const useSightingStore = create<SightingStoreState>((set, get) => ({
           [tokenId]: {
             name: result.name,
             sighting: (result.sighting as CpredSighting | null) ?? null,
+            portraitUrl: result.portraitUrl ?? null,
             at: Date.now(),
           },
         },

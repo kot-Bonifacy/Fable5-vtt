@@ -140,19 +140,20 @@ export const sightingLookEvent = defineEvent<SightingLookPayload, SightingLookRe
     // „Ochroniarz" nazywa się „Snajper Arasaki".
     const isGm = user.role === ROLE_GM;
     const name = isGm ? token.name : (token.publicName ?? token.name);
-    if (!token.characterId) return { tokenId: token.id, name, sighting: null };
+    if (!token.characterId) return { tokenId: token.id, name, sighting: null, portraitUrl: null };
     const character = await deps.ctx.prisma.character.findUnique({
       where: { id: token.characterId },
     });
     // Skrzynia (46b) nie ma chromu, broni w ręku ani ran — rzut oka mówi
     // tylko nazwę, a o zawartości decyduje zamek, nie wzrok.
     if (!character || character.campaignId !== campaignId || sheetIsContainer(character)) {
-      return { tokenId: token.id, name, sighting: null };
+      return { tokenId: token.id, name, sighting: null, portraitUrl: null };
     }
     return {
       tokenId: token.id,
       name,
       sighting: await buildSighting(deps, campaignId, character, false),
+      portraitUrl: character.portraitUrl,
     };
   },
 });

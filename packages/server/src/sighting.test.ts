@@ -382,6 +382,26 @@ describe('oględziny wyposażenia', () => {
     expect(sighting.chrome.map((row) => row.name)).toEqual(['Cyberkończyny']);
   });
 
+  it('pokazuje pełny portret z karty figury, choć samej karty nie wysyła', async () => {
+    const before = data(
+      await emitAck<SightingLookResult>(vex, 'sighting:look', { tokenId: gangerTokenId }),
+      'sighting:look',
+    );
+    expect(before.portraitUrl).toBeNull();
+
+    const portraitUrl = '/uploads/portraits/ganger.webp';
+    await built.prisma.character.update({
+      where: { id: gangerCharacterId },
+      data: { portraitUrl },
+    });
+    const after = data(
+      await emitAck<SightingLookResult>(vex, 'sighting:look', { tokenId: gangerTokenId }),
+      'sighting:look',
+    );
+    expect(after.portraitUrl).toBe(portraitUrl);
+    expect(after).not.toHaveProperty('data');
+  });
+
   it('nie pozwala graczowi przyjrzeć się figurze ukrytej przez MG', async () => {
     const ack = await emitAck(vex, 'sighting:look', { tokenId: hiddenTokenId });
     expect(ack.ok).toBe(false);

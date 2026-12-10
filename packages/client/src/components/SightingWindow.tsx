@@ -118,6 +118,11 @@ export function SightingWindow() {
       </div>
 
       <div className="inventory-window-body">
+        {/* Pełny portret z karty (10.12.2026, zlecenie MG): żeton pokazuje
+            tylko kadr twarzy, a tu widać całą postać. */}
+        {entry?.portraitUrl && (
+          <img className="sighting-portrait" src={entry.portraitUrl} alt={`Portret: ${name}`} />
+        )}
         {!sighting ? (
           <p className="inventory-empty">Nie widać stąd nic, co dałoby się opisać.</p>
         ) : (
