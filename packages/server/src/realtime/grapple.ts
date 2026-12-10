@@ -54,6 +54,8 @@ import {
 } from '../sheets.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { isContainerToken } from './containers.js';
+import { bringAttackIntoFight } from './attack-encounter.js';
+import { refuseActBeforeSightedFight } from './foe-sighting.js';
 import {
   emitReloaded,
   emitReloadedFor,
@@ -241,6 +243,8 @@ export const grappleAttemptEvent = defineEvent<
       }
     }
 
+    await refuseActBeforeSightedFight(deps, scene.id, user);
+
     const attacker = await resolveGrapplerToken(
       deps,
       campaignId,
@@ -393,6 +397,13 @@ export const grappleAttemptEvent = defineEvent<
     const view: ChatMessageView = toChatMessageView(stored);
     await deliverRollMessage(deps, campaignId, user.id, view);
     if (attackerRow) await emitReloaded(deps, campaignId, scene, attackerRow.combatId);
+    // Pochwycenie poza walką zakłada starcie jak każdy atak (etap 82).
+    await bringAttackIntoFight(deps, {
+      campaignId,
+      scene,
+      attackerTokenId: attacker.id,
+      targetTokenIds: [target.id],
+    });
     return { messageId: view.id };
   },
 });

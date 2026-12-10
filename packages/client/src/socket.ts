@@ -2455,6 +2455,9 @@ function attackAckErrorText(code: string): string {
     NET_DEVICE_MESSAGES[code as keyof typeof NET_DEVICE_MESSAGES];
   if (known) return known;
   switch (code) {
+    // Etap 82: starcie „Przed walką” czeka na MG — drużyna stoi, także z bronią.
+    case 'COMBAT_PENDING':
+      return combatErrorText(code);
     case 'TOKEN_NOT_FOUND':
       return 'Nie ma takiego celu na scenie.';
     case 'NOT_A_TARGET':

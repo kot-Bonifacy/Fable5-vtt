@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdtempSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { io as ioClient, type Socket as ClientSocket } from 'socket.io-client';
 import type {
   AttackRollResult,
@@ -24,6 +24,10 @@ import type { ServerConfig } from './config.js';
 import { buildApp, type BuiltApp } from './app.js';
 import { joinUrl } from './test-join.js';
 import { holdFiredWeapon } from './test-hands.js';
+
+// Etap 82: atak poza walką zakłada starcie, a ten zestaw strzela seriami poza
+// walką i nie jest o początku walki — automat sprawdza `attack-encounter.test.ts`.
+vi.mock('./realtime/attack-encounter.js', () => ({ bringAttackIntoFight: async () => undefined }));
 
 /**
  * Smoke tests of special ammunition (stage 16g) on real sockets.

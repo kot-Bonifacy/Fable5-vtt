@@ -269,6 +269,18 @@ export interface CombatSightingView {
    * zostaje puste (LOD i Demon nie mają figur).
    */
   net?: CombatNetSighting;
+  /**
+   * Atak poza walką (etap 82, decyzja MG z 10.12): starcie założył strzał,
+   * cios albo Pochwycenie, a nie czyjeś oczy. Jeden wpis na atak.
+   */
+  attacks?: CombatAttackSighting[];
+}
+
+/** Kto kogo zaatakował poza walką — tylko w widoku MG, jak całe `sighting`. */
+export interface CombatAttackSighting {
+  /** Figura atakującego; `null` — strzał z urządzenia w cudzych rękach. */
+  attackerId: string | null;
+  targetIds: string[];
 }
 
 /** Co w Sieci zaczęło starcie — tylko w widoku MG, jak całe `sighting`. */

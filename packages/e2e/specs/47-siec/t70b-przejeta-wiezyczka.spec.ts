@@ -302,6 +302,14 @@ test.describe.serial('@szybkie T70b przejęta wieżyczka na mapie', () => {
     // Kafel broni jest wygaszony z tym samym powodem.
     await expect(hud(ola).locator('.hud-slot--weapon .hud-slot--refused')).toHaveCount(1);
     expect(deviceTurns()).toHaveLength(1);
+    // Etap 82: cel spoza kolejki dołączył po strzale z inicjatywą od serwera.
+    // MG zdejmuje go ze starcia — dalej spec sprawdza samą turę wieżyczki.
+    const joined = queryOne<{ id: string; initiative: number | null }>(
+      'SELECT id, initiative FROM Combatant WHERE tokenId = ?',
+      tokenRow(TARGET).id,
+    );
+    expect(joined?.initiative).toEqual(expect.any(Number));
+    dataOf(await emitAck(gm, 'combat:remove', { combatantId: joined!.id }), 'combat:remove');
   });
 
   test('6. kolejka: tura przejętej wieżyczki przechodzi sama', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { netSightingText, sightingText } from './foe-sighting.js';
+import { attackSightingText, netSightingText, sightingText } from './foe-sighting.js';
 
 describe('wezwanie MG po zauważeniu wroga (etap 56)', () => {
   it('jeden widzi jednego', () => {
@@ -36,5 +36,28 @@ describe('wezwanie MG po wykryciu w Sieci (decyzja MG z 14.11)', () => {
     expect(netSightingText(['Kolec'], { foes: ['Sowa', 'Mur'], traces: true })).toBe(
       'Kolec — wykrycie w Sieci: Sowa, Mur. Maskowanie też nieudane. Drużyna stoi, dopóki nie zdecydujesz.',
     );
+  });
+});
+
+describe('wezwanie MG po ataku poza walką (etap 82)', () => {
+  it('jeden atak — kto w kogo', () => {
+    expect(attackSightingText([{ attacker: 'Morte', targets: ['Mama Rdza'] }])).toBe(
+      'Morte → Mama Rdza.',
+    );
+  });
+
+  it('kilka ataków, powtórzony liczy się raz, strzał z urządzenia bez imienia', () => {
+    expect(
+      attackSightingText([
+        { attacker: 'Morte', targets: ['Mama Rdza'] },
+        { attacker: 'Morte', targets: ['Mama Rdza'] },
+        { attacker: null, targets: ['Bandzior', 'Zbir'] },
+      ]),
+    ).toBe('Morte → Mama Rdza; ostrzał z urządzenia → Bandzior, Zbir.');
+  });
+
+  it('bez celów nie ma czego mówić', () => {
+    expect(attackSightingText([{ attacker: 'Morte', targets: [] }])).toBeNull();
+    expect(attackSightingText([])).toBeNull();
   });
 });

@@ -9,6 +9,24 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Atak poza walką zakłada starcie (etap 82, 10.12.2026, zlecenie i decyzje MG)
+
+Pytanie MG: czy to zgodne z podręcznikiem, że Śmiertelnie Ranny NPC trafiany poza trybem turowym
+nie umiera. **Tak** — trafienie Śmiertelnie Rannego daje Ranę Krytyczną i +1 do podstawowej
+trudności Testu Przeżywalności, PW stoją na 0, a umiera się wyłącznie przez nieudany Test „na
+początku każdej swojej Tury”. Poza walką Tur nie ma, więc Test nie przychodził. Odpowiedź VTT:
+atak zaczyna walkę (szczegóły kodu — umowa na górze `tura`).
+
+- **Pierwszy atak rozstrzyga się przed Inicjatywą** (uproszczenie: podręcznik zaczyna walkę od
+  Inicjatywy). Dopiero potem starcie „Przed walką” i pasek MG „⚔ Rozpocznij walkę / Odwołaj”.
+- **Do decyzji MG drużyna stoi także z bronią** — kolejny atak i Pochwycenie gracza w rundzie 0
+  z wezwaniem MG dostają odmowę (dotyczy też starcia z zauważenia wroga i z wykrycia w Sieci).
+- **Postawa:** Neutralny NPC trafiony przez drużynę staje się Wrogiem, Neutralny NPC atakujący
+  drużynę też. Atak NPC-a na NPC-a i atak w Przyjaznego postaw nie zmieniają.
+- **Każdy atak na figurę** (gracz, NPC, ręka MG), tylko na aktywnej scenie trwającej sesji.
+  Strzał w martwego, nieprzytomnego, pojemnik albo urządzenie wyłączone w Sieci — bez starcia.
+- **Śmierć bez zmian:** nieudany Test Przeżywalności oznacza figurę jako martwą (od etapu 15).
+
 ## Chrom wycięty w terenie (etap 80, 09.12.2026, decyzje MG)
 
 Zasada domowa — podręcznik nie zna wycinania chromu bez Medyka (79h2: „Maczety” nie było).

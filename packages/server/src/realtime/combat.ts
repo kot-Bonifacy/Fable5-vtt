@@ -10,6 +10,7 @@ import type {
   CombatRerollTiePayload,
   CombatRollAllPayload,
   CombatRollPayload,
+  CombatAttackSighting,
   CombatNetSighting,
   CombatSightingView,
   CombatStartPayload,
@@ -299,10 +300,21 @@ export function readCombatSighting(raw: string | null): CombatSightingView | nul
     const ids = (value: unknown): string[] =>
       Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : [];
     const net = readNetSighting(parsed.net);
+    const attacks = Array.isArray(parsed.attacks)
+      ? parsed.attacks.flatMap((raw: unknown): CombatAttackSighting[] => {
+          if (!raw || typeof raw !== 'object') return [];
+          const entry = raw as Partial<CombatAttackSighting>;
+          const targetIds = ids(entry.targetIds);
+          if (targetIds.length === 0) return [];
+          const attackerId = typeof entry.attackerId === 'string' ? entry.attackerId : null;
+          return [{ attackerId, targetIds }];
+        })
+      : [];
     return {
       spotterIds: ids(parsed.spotterIds),
       foeIds: ids(parsed.foeIds),
       ...(net ? { net } : {}),
+      ...(attacks.length > 0 ? { attacks } : {}),
     };
   } catch {
     return null;

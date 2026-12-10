@@ -50,6 +50,24 @@ export function netSightingText(spotters: readonly string[], net: CombatNetSight
   return `${parts.join(' ')} Drużyna stoi, dopóki nie zdecydujesz.`;
 }
 
+/**
+ * „Morte → Mama Rdza.” (etap 82, pod tytułem „Atak poza walką”) — starcie
+ * założył atak, nie czyjeś oczy. Cel bez imienia (figury już nie ma) wypada.
+ */
+export function attackSightingText(
+  attacks: readonly { attacker: string | null; targets: readonly string[] }[],
+): string | null {
+  const lines = attacks
+    .filter((entry) => entry.targets.length > 0)
+    .map((entry) =>
+      entry.attacker
+        ? `${entry.attacker} → ${entry.targets.join(', ')}`
+        : `ostrzał z urządzenia → ${entry.targets.join(', ')}`,
+    );
+  const unique = [...new Set(lines)];
+  return unique.length > 0 ? `${unique.join('; ')}.` : null;
+}
+
 /** Wezwanie nad mapą, dopóki starcie z zauważenia czeka w rundzie 0. */
 export function useSightingNotice(): PinnedNotice | null {
   const isGm = useAuthStore((s) => s.user?.role === ROLE_GM);
@@ -67,16 +85,27 @@ export function useSightingNotice(): PinnedNotice | null {
     .map(nameOf)
     .filter((name): name is string => Boolean(name));
   const net = combat.sighting.net;
-  const text =
+  const attack = attackSightingText(
+    (combat.sighting.attacks ?? []).map((entry) => ({
+      attacker: entry.attackerId ? (nameOf(entry.attackerId) ?? null) : null,
+      targets: entry.targetIds.map(nameOf).filter((name): name is string => Boolean(name)),
+    })),
+  );
+  const seen =
     foes.length > 0
       ? sightingText(spotters, foes)
       : net
         ? netSightingText(spotters, net)
         : 'Drużyna stoi, dopóki nie zdecydujesz.';
+  const text = attack ? `${attack} ${seen}` : seen;
   return {
     key: 'foe-sighting',
     tone: 'warn',
-    title: foes.length === 0 && net ? 'Wykrycie w Sieci' : 'Wróg w zasięgu wzroku',
+    title: attack
+      ? 'Atak poza walką'
+      : foes.length === 0 && net
+        ? 'Wykrycie w Sieci'
+        : 'Wróg w zasięgu wzroku',
     text,
     actions: [
       {
@@ -96,12 +125,18 @@ export function useSightingNotice(): PinnedNotice | null {
 
 /**
  * Prawy panel MG przeskakuje na „Walka”, gdy serwer założy starcie z
- * zauważenia (raz na starcie — MG może potem wrócić do czatu).
+ * zauważenia (raz na starcie — MG może potem wrócić do czatu). Starcie
+ * założone samym atakiem (etap 82) zostawia czat: na nim czeka karta ataku
+ * z rzutem obrażeń, a wezwanie i tak wisi nad mapą.
  */
 export function useSightingTabSwitch(isGm: boolean, open: () => void): void {
-  const sightedCombatId = useCombatStore((s) =>
-    isGm && s.combat?.round === 0 && s.combat.sighting ? s.combat.id : null,
-  );
+  const sightedCombatId = useCombatStore((s) => {
+    const sighting = s.combat?.round === 0 ? s.combat.sighting : undefined;
+    if (!isGm || !sighting) return null;
+    const onlyAttack =
+      (sighting.attacks?.length ?? 0) > 0 && sighting.foeIds.length === 0 && !sighting.net;
+    return onlyAttack ? null : s.combat!.id;
+  });
   const seen = useRef<string | null>(null);
   useEffect(() => {
     if (!sightedCombatId || seen.current === sightedCombatId) return;

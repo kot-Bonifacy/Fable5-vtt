@@ -153,6 +153,8 @@ import {
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { containerTokenIds, isContainerToken } from './containers.js';
 import { grappleStateForToken, readTokenStatuses } from './combat.js';
+import { bringAttackIntoFight } from './attack-encounter.js';
+import { refuseActBeforeSightedFight } from './foe-sighting.js';
 import { claimRoundOnce } from './round-once.js';
 import { requireTurnSpend } from './combat-actions.js';
 import { requireRollableCharacter, spendCharacterLuck } from './character-rolls.js';
@@ -1162,6 +1164,10 @@ export async function performAttackRoll(
         }
       }
 
+      // Etap 82: starcie „Przed walką” czeka na MG — gracz nie strzela, dopóki
+      // MG nie rozpocznie walki albo jej nie odwoła (ruch stoi od etapu 56).
+      if (!device) await refuseActBeforeSightedFight(deps, scene.id, user);
+
       const attacker = character
         ? await resolveAttackerToken(
             deps,
@@ -1588,6 +1594,19 @@ export async function performAttackRoll(
         }
         // Unik obrońcy po huku — kości lecą, gdy kości ataku już leżą (etap 63b).
         await runAutoEvasions(deps, campaignId, view.id, autoEvasions);
+        // Atak poza walką zakłada starcie (etap 82) — Test Przeżywalności
+        // przychodzi w Turze, a bez starcia Tur nie ma.
+        await bringAttackIntoFight(deps, {
+          campaignId,
+          scene,
+          attackerTokenId: device || operated ? null : attacker.id,
+          targetTokenIds: [
+            ...(target ? [target.id] : []),
+            ...(result.attack.area?.targets ?? []).flatMap((row) =>
+              row.tokenId ? [row.tokenId] : [],
+            ),
+          ],
+        });
         return { messageId: view.id };
       } catch (error) {
         if (!ammoPosted) await postAmmoFailureCards(deps, campaignId, user.id, ammoCards);

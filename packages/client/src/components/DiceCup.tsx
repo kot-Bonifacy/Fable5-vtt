@@ -442,7 +442,21 @@ export function DiceCup() {
   const mode = useMemo<CupMode>(() => {
     // A check loaded from a sheet wins over whatever sits in the chat draft.
     if (pending) return { kind: 'sheet', pending };
-    if (initiative) return { kind: 'initiative', pending: initiative };
+    if (initiative) {
+      // Etap 82: atak poza walką zakłada starcie i ładuje graczowi Inicjatywę
+      // w tej samej chwili, w której atak czeka na jego Unik albo na jego rzut
+      // obrażeń. Najpierw domyka się atak — Inicjatywa zostaje w kubku i wraca
+      // zaraz po nim.
+      const dodgeFirst = openEvasionCallsFor(items, user, characters, tokens).find(
+        (call) => !skippedEvasionCalls.has(evasionCallKey(call)),
+      );
+      if (dodgeFirst) return { kind: 'dodge', call: dodgeFirst };
+      const damageFirst = openDamageCallFor(items, user, characters, tokens, skippedDamageCalls);
+      if (damageFirst) {
+        return { kind: 'damage', messageId: damageFirst.messageId, pending: damageFirst.pending };
+      }
+      return { kind: 'initiative', pending: initiative };
+    }
     if (attack) return { kind: 'attack', pending: attack };
     if (evasion) return { kind: 'evasion', pending: evasion };
     if (grapple) return { kind: 'grapple', pending: grapple };
@@ -564,7 +578,10 @@ export function DiceCup() {
         !facedown &&
         !creation &&
         !net) ||
-      shaking
+      shaking ||
+      // Unik i obrażenia przed Inicjatywą (etap 82): Esc odkłada tylko je.
+      dodgeCallKey !== null ||
+      damageCallId !== null
     )
       return;
     const onKey = (event: KeyboardEvent) => {
@@ -572,7 +589,19 @@ export function DiceCup() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [pending, initiative, attack, evasion, grapple, facedown, creation, net, shaking]);
+  }, [
+    pending,
+    initiative,
+    attack,
+    evasion,
+    grapple,
+    facedown,
+    creation,
+    net,
+    shaking,
+    dodgeCallKey,
+    damageCallId,
+  ]);
 
   // Mapa słucha tego samego ruchu wskaźnika co kubek (Pixi łapie go na całym
   // dokumencie), więc musi wiedzieć, że ręka jest zajęta — inaczej rysuje trasę
@@ -673,7 +702,10 @@ export function DiceCup() {
       if (current.kind === 'sheet' || current.kind === 'damage') {
         const { pending: loaded } = current;
         lastFunNotation = '1d10';
+        // Obrażenia rzucone przed Inicjatywą (etap 82) zostawiają ją w kubku.
+        const waiting = current.kind === 'damage' ? useRollStore.getState().initiative : null;
         useRollStore.getState().clearCup();
+        if (waiting) useRollStore.getState().loadInitiativeCup(waiting);
         void digestSamples(samples).then((entropy) => {
           const gesture: RollGesture = { entropy, strength, toss };
           sendCharacterRoll(

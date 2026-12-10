@@ -106,6 +106,13 @@ test.describe.serial('Celowanie w koło (Firefox)', () => {
     );
     await closeNotices(damian.page);
     await damian.page.addStyleTag({ content: '.dice-cup { animation: none !important; }' });
+    // Etap 82: Koleina widzi Wektora i Kamienia w furgonie — starcie z zauważenia
+    // czeka na MG, a przed jego decyzją gracz nie strzela. Spec jest o kole,
+    // więc MG odwołuje starcie (jak „Odwołaj” na pasku).
+    await expect
+      .poll(() => queryOne('SELECT id FROM Combat WHERE sceneId = ?', sceneId))
+      .toBeTruthy();
+    dataOf(await emitAck(gm, 'combat:end', {}), 'combat:end');
   });
 
   test.afterAll(async ({ cast }) => {

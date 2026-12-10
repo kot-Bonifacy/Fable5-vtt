@@ -22,12 +22,19 @@ w plikach obok — czytaj je **na żądanie, nigdy rutynowo**:
 | stan         | etapy                                                                                          |
 | ------------ | ---------------------------------------------------------------------------------------------- |
 | ⬜ otwarty   | **72** Przebudowa pościgu: prędkość, pasy ruchu i kokpit kierowcy (🟨 projekt 15.11, `etap-72-poscig-kokpit.md`; **72a ✅ 19.11** rdzeń w `shared`, **72b1 ✅ 19.11** serwer nowej jazdy z migracją `20261119200000_chase_speed_lanes`, **72b2 ✅ 20.11** grupa „Pojazd” w belce i bieżnia, **72c ✅ 20.11** Wyścig, **72d1 ✅ 20.11** belka w pełnym kształcie z migracją `20261120200000_chase_swerve_round`, **72d2 ✅ 20.11** mapa kokpitu, **72e ✅ 20.11** autopilot aut NPC-ów z migracją `20261120230000_chase_intent_gap`, **72f1 ✅ 20.11** kreator: pasy, prędkość startowa, goni / ucieka, zamiar, wzorzec i paczki, **72f2 ✅ 21.11** okno „Pościg” z migracją `20261121100000_chase_start_speed`, **72f3 ✅ 21.11** plan rund (bez migracji), **72g1 ✅ 21.11** nowa scena przykładowa pościgu „Reklamacja” (`etap-72g-reklamacja.md`) rozegrana w przeglądarce, **72g2 ✅ 21.11** stały E2E `t72g-reklamacja`, sprzątanie starego kodu jazdy, decyzje MG z rozegrania — **wszystkie podetapy zrobione, wdrożone 21.11, czeka na stół MG**); **73** Parafraza zdań podręcznika w reszcie kodu (⬜ decyzja MG 18.11, ~535 ciągów, plik etapu do napisania); **70** Przebudowa netrunningu: okno jednego piętra i przejęte urządzenia na mapie (🟨 zrobione 12–14.11, `etap-70-siec-przebudowa.md`: **70a** okno jednego piętra, **70b** przejęta wieżyczka i kamera, **70c** dron, oczy, pasek, **70d** obszar straży, Sieć ze sceny wg rodzaju, okienko strefy, **70e** automat LOD-u i Demona z hamulcem, **70f ✅ 14.11** wzorce 66b/66e pod nowe reguły i rozegranie; czeka na wdrożenie (70d z migracją `20261113180000_net_scene_installations`) i stół MG); **69** Lewa belka bez ramek (🟨 zrobione 11.11, czeka na wdrożenie i oględziny MG przy stole); **68** Warsztat: ulepszenia auta za ed i naprawa (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **67** Zakup pojazdu (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **66j** Scena przykładowa „Zakład ripperdoca” (🟨 zrobione 09.12, `etap-66j-zaklad-ripperdoca.md`, czeka na wdrożenie i stół MG); **66i** Scena przykładowa „Kryjówka Maelstromu” (🟨 zrobione 09.12, `etap-66i-kryjowka-maelstromu.md`, czeka na wdrożenie i stół MG); **66h** Scena przykładowa „Klinika weterynaryjna” i plan testów leczenia (🟨 **66h1 ✅ 28.11** scena + plan, **66h2 ✅ 28.11** płatne leczenie u NPC-a, `etap-66h-klinika-weterynaryjna.md`; 66h3 stałe E2E otwarte); **66g** Scena przykładowa „Sklep Piotrówny” (🟨 zrobione 25.11, `etap-66g-sklep-piotrowny.md`, czeka na wdrożenie i stół MG); **66f** Scena przykładowa „Hacienda Malcolma” (🟨 zrobione 24.11, `etap-66f-hacienda-malcolma.md`, czeka na wdrożenie i stół MG); **66e** Scena przykładowa „Po zamknięciu” (🟨 zrobione 07.11, obejrzane w Firefoksie; rozegrana w przeglądarce do końca 07.11 — znaleziska w `zaleglosci.md` (27; pkt 18 i 19 nie, decyzja MG; 13 naprawionych 07.11); czeka na naprawę reszty, stół MG i wdrożenie); **66** Sceny przykładowe (🟨 zrobione 31.10, czeka na oględziny MG przy stole i wdrożenie; **66b** „Fabryka dronów” 🟨 zrobione 31.10, tak samo (netrunner obejrzany w przeglądarce 07.11, poprawki czekają na wdrożenie)); **65** Scena pościgu i walka pojazdów (🟨 65a–65e ✅ 30–31.10, czeka na oględziny MG przy stole); **62** Sieć ze sceny (🟨 zrobione, czeka na oględziny MG na VPS po wdrożeniu); **61** Skradanie się (🟨 zrobione, czeka na słowo MG o rozstrzygnięciach); **28** Wdrożenie na VPS (🟨 działa na `https://vtt.tatanga.eu` z botami od 18.10; zostały off-site, utwardzenie, monitoring); **43b**, **43c** (UI walki); **60** Czytelny czat (zlecenie MG z 24.10; 🟨 60a–60c ✅, czeka na oględziny MG z pierwszego kryterium); T10; refaktoryzacja odłożona (MG 18.10) |
-| ✅ ukończone | 01–11, 13–20b, 23a–27f, 27h–27l, 29a–30d, 31–35, 37–42c, 43a, 44a–44d, 45, 46a1, 46a2, 46c1, 46c2, 46b1, 46b2, 47a, 47b, 48a, 48b, 48c, 49a, 49b, 50a, 50b, 50c, 51, 52, 53, 54, 55, 56, 57 (57a–57c), 58 (58a–58d), 59 (59a–59c), 63 (63a–63b; 63c wycofane 29.10), 64 (64a–64c), 71 (71a–71h2), 74 (74a–74b), 75 (75a–75d), 76 (76a–76d), 77 (77a–77d), 78 (78a–78b), 79 (79a–79z), 80 (80a–80b), 81 (ostatni zamknięty: 81, 2026-12-10, niewdrożony) |
+| ✅ ukończone | 01–11, 13–20b, 23a–27f, 27h–27l, 29a–30d, 31–35, 37–42c, 43a, 44a–44d, 45, 46a1, 46a2, 46c1, 46c2, 46b1, 46b2, 47a, 47b, 48a, 48b, 48c, 49a, 49b, 50a, 50b, 50c, 51, 52, 53, 54, 55, 56, 57 (57a–57c), 58 (58a–58d), 59 (59a–59c), 63 (63a–63b; 63c wycofane 29.10), 64 (64a–64c), 71 (71a–71h2), 74 (74a–74b), 75 (75a–75d), 76 (76a–76d), 77 (77a–77d), 78 (78a–78b), 79 (79a–79z), 80 (80a–80b), 81, 82 (ostatni zamknięty: 82, 2026-12-10, niewdrożony) |
 | ⛔ wycofane  | 12, 21, 22 (głos), 27g (wydajność), 36 (makra), 66c i 66d (wzorce pościgu skasowane 21.11, MG — zastąpiła je „Reklamacja” z 72g1); 27, 29, 30, 38 rozdzielone na etapy literowane |
 
 Pełna tabela z nazwami i datami: `archiwum/tabela-etapow.md`.
 
 ## Od czego zacząć
+
+**Atak poza walką zakłada starcie (etap 82, zlecenie MG z 10.12) — ✅ 10.12, niewdrożony, bez
+migracji.** Pytanie MG: Śmiertelnie Ranna Mama Rdza trafiana poza trybem turowym nie umiera —
+zgodne z RAW (śmierć tylko z Testu Przeżywalności w Turze), ale poza walką Tur nie było. Teraz
+atak na figurę zakłada „Przed walką” (pasek MG „Atak poza walką”), gracz czeka na decyzję MG
+także z bronią, Neutralny trafiony staje się Wrogiem. Umowa na górze `tura`, decyzje na górze
+`decyzje-i-uproszczenia.md`. Czeka na wdrożenie i stół MG.
 
 **Poradnik pod „?” (etap 81, zlecenie MG z 10.12) — ✅ 10.12, niewdrożony, bez migracji.** Okno
 „?” nazywa się „Poradnik” i ma zakładki „Cyborgizacja” (pięć podstaw na sylwetce ze stanem
@@ -247,7 +254,7 @@ a nie do tego pliku.
 | `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety, tablica nowego MG (`introSeenAt`), zgłoszenia (`Report`, zrzut poza `/uploads/`) | 29   | 21      |
 | `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link”, tablica „Jak działa VTT” i okno „Zgłoś”, kolejka „kto na wierzchu” (`windowStackStore`), sprawa panelu decyzji z karty postaci (`characterId`), odsyłacz do Kompendium (`reveal`), Poradnik pod „?” (`HelpWindow.tsx`, `ChromeGuide.tsx`) | 52   | 17      |
 | `kosci`     | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG, wezwanie Wyścigu | 27   | 2       |
-| `tura`      | budżet Akcji i metrów, kolejka, trasa, ruch przez ściany, skok, walka z zauważenia, inicjatywa rzucona we własnej turze, pytanie MG o przekroczenie, Percepcja w drodze (z linią wzroku), ukryte figury, skradanie, kropki ataków, kierowca bez Biegu, Test jazdy w Akcji Ruchu, darmowa ręka MG, napis wiersza Akcji, taran raz na turę, spóźniona inicjatywa rundy 1, krok planera w jednym oku, „Następna tura” z widzianą turą, kierowca: Akcja Ruchu w `vehicle:drive` i hak końca tury, runda bez tury (Wyścig), kierowca bez metrów, pasek „Poza zasadami” (budżet, poza turą, wysiadka z jadącego auta), metry Biegu z Rolek i koszt Skoku z chromu (`runBonusM`, `cpredChromeJumpCost`) | 49   | 9       |
+| `tura`      | budżet Akcji i metrów, kolejka, trasa, ruch przez ściany, skok, walka z zauważenia, inicjatywa rzucona we własnej turze, pytanie MG o przekroczenie, Percepcja w drodze (z linią wzroku), ukryte figury, skradanie, kropki ataków, kierowca bez Biegu, Test jazdy w Akcji Ruchu, darmowa ręka MG, napis wiersza Akcji, taran raz na turę, spóźniona inicjatywa rundy 1, krok planera w jednym oku, „Następna tura” z widzianą turą, kierowca: Akcja Ruchu w `vehicle:drive` i hak końca tury, runda bez tury (Wyścig), kierowca bez metrów, pasek „Poza zasadami” (budżet, poza turą, wysiadka z jadącego auta), metry Biegu z Rolek i koszt Skoku z chromu (`runBonusM`, `cpredChromeJumpCost`) | 50   | 9       |
 | `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy, strzał w koło i sufit prędkości (`cpredVehicleTopSpeed`), szyby motocykla tylko w koszu, stożek śrutu per cel (`judgeCone`), atak w auto bez Celowania (`vehiclePlainShot`), dodatki wbudowane (`builtInAttachmentIds`), ciemność przy celu i noktowizja (`cpredDarknessModifiers`), strzał podgrzewa strzelca (`cpredShotHeatsShooter`), włącznik noktowizora broni (`nightSightOn`, `weapon:night-sight`), cyberbroń jako wiersz broni (`cyberweapons.ts`, `chrome:`, wolna dłoń), broń wbudowana i tarcza z ręki (`cpredMountChromeCarrier`, `chromeshield.ts`), pancerz z chromu i zdzieranie wszystkich źródeł (`chromeplating.ts`, `armorAlso`) | 68   | 9       |
 | `statysta`  | figura z kartą, `statBlock`, Wartość bojowa, `token:stat` (tylko zmienione grupy), wzorce, pełna karta bez sześciu pól, rany każdej karty na żetonie | 20   | 3       |
 | `karta`     | strony i zakładki, panele, `sheet.css`, walidacja list, usuwanie przedmiotu, „Używane” i „Plecak”, czekanie na autozapis (`characterSaved`), strona „Cyborgizacje” bez tabeli i „+” do Kompendium | 14   | 13      |
@@ -265,6 +272,30 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 10.12 (dwudziesta ósma) — etap 82: atak poza walką zakłada starcie (pytanie MG o Mamę Rdzę)
+
+**Zrobione (`shared`, serwer, klient, E2E, dokumenty; bez migracji, niewdrożone).** MG ze zrzutu:
+Śmiertelnie Ranna Mama Rdza zbiera Rany Krytyczne poza trybem turowym i nie umiera. Diagnoza:
+trafienia są RAW, a śmierć przychodzi tylko z Testu Przeżywalności na początku Tury — poza walką
+Tur nie ma. Decyzje MG (pytania na starcie): atak otwiera walkę; atak rozstrzyga się, potem
+starcie z paskiem jak przy zauważeniu; zaatakowany Neutralny staje się Wrogiem; każdy atak na
+figurę; nieudany Test = martwy (już było). Plik `etap-82-atak-zaczyna-walke.md`.
+
+- `realtime/attack-encounter.ts` (`bringAttackIntoFight`) na końcu `performAttackRoll`
+  i `grapple:attempt`; `CombatSightingView.attacks`; pasek „Atak poza walką: X → Y”.
+- **Gracz nie atakuje ani nie chwyta w rundzie 0 z wezwaniem** (`COMBAT_PENDING`) — dotyczy też
+  zauważenia wroga i wykrycia w Sieci (wpis w `decyzje-i-uproszczenia.md`).
+- Wyszło na E2E: starcie z ataku ładowało graczowi Inicjatywę i wypierało z kubka Unik
+  (`auto-unik`) i obrażenia (`kolo`) — teraz atak domyka się pierwszy (umowa `tura`).
+- 12 zestawów serwera strzelających seriami poza walką wyłącza automat `vi.mock`; E2E `t70b`,
+  `t79-k12`, `t79-k17`, `kolo` dostosowane.
+- Oglądane w **Firefoksie** (tymczasowy spec skasowany): pasek MG po cięciu Leny w Rębajłę,
+  panel zostaje na czacie; u gracza odmowa „Wróg w zasięgu wzroku — czekaj…” (zrzut `kolo`).
+- Testy: `shared` 3723, serwer 2058 (w tym `attack-encounter` 7), klient 575; E2E: `t79-k11/
+  k12/k15/k17/h1`, `t46b`, `t46c`, `t70b`, `t70c`, `kolo`, `auto-unik` zielone (bez `@llm`).
+  **Nie puszczone:** `30-rozgrywka` (t4a/t4b/t5b/t6b), `48-poscig` — mogą strzelać w rundzie 0.
+- **Następne:** pełne E2E (zwłaszcza `30-rozgrywka`, `48-poscig`), wdrożenie, stół MG.
 
 ### Sesja 10.12 (dwudziesta siódma) — „wykonaj kilka zaległości”
 
@@ -291,24 +322,3 @@ na starcie cztery pozycje z `zaleglosci.md`; wpisy z diagnozą w `archiwum/zamkn
   `tsc` shared/serwer/klient, ESLint i Prettier zmienionych plików czyste.
 - **Następne:** wdrożenie (scena „Po zamknięciu” zmienia się tylko w nowych kopiach i po
   „Resetuj”).
-
-### Sesja 10.12 (dwudziesta szósta) — obrót przejętej kamery przytrzymaniem „W lewo” / „W prawo” (zlecenie MG)
-
-**Zrobione (`shared`, serwer, klient, E2E, dokumenty; bez migracji, niewdrożone).** Zlecenie MG:
-po zaznaczeniu przejętej kamery zamiast jednego „Obróć” (klik w punkt mapy) dwa przyciski. Pierwsza
-wersja (skok 15° na kliknięcie) po oględzinach MG przerobiona: **kamera obraca się powoli, póki
-przycisk jest wciśnięty** (30°/s, krótki klik = 5°). Grot kręci się lokalnie co klatkę, serwer
-dostaje kroki co 200 ms (`quiet`, bez czatu — stożek widzenia nadąża), puszczenie wysyła krok
-końcowy z jednym zdaniem na czacie. **W walce pierwszy obrót zużywa czynność aktywacji (Akcja
-Sieciowa jak dotąd), dalsze obroty tej aktywacji są darmowe**; „Wyłącz” po obrocie odmawia.
-Drugie zgłoszenie MG ze zrzutem: **figura kamery ucięta czernią** — kamera stoi w wierzchołku
-własnego stożka; przejęte figury gracza rysują się teraz w `operatedLayer` nad zasłoną
-widoczności. Stary tryb „kliknij punkt mapy” usunięty. Umowa na górze `siec`.
-
-- Oglądane: E2E `t70c-dron-oczy` krok 4b — Ola w **Firefoksie**: przytrzymane „W prawo” obraca
-  kamerę z 90° (kroki już w trakcie, czat milczy), po puszczeniu jedno zdanie; klik „W lewo” −5°;
-  zrzuty przed i po — figura kamery cała na czerni, grot na południowy wschód.
-- Testy: `shared` 3723, serwer (`net-cameras` 8/8, krok `quiet` bez czatu), klient 572; E2E
-  `t70c-dron-oczy` 7/7; `tsc` i lint zmienionych plików czyste. W pełnym przebiegu serwera raz
-  mignął `tokens.test.ts` (ping, etap 35) — osobno zielony 3/3, także bez tej zmiany.
-- **Następne:** oko MG przy stole, czy 30°/s to dobre tempo; wdrożenie.

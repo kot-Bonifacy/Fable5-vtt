@@ -251,6 +251,9 @@ test.describe.serial('t79 K17 EMP: wyłączony chrom traci skutek do zejścia st
       'attack:roll granat EMP',
     );
     expect(pendingDice()).toBe('');
+    // Etap 82: granat w Edka założył starcie „Przed walką”; spec jest o EMP,
+    // więc MG je odwołuje (jak „Odwołaj” na pasku) — inaczej Edek stoi.
+    dataOf(await emitAck(gm, 'combat:end', {}), 'combat:end');
 
     const link = rows[linkAt]!;
     const arm = rest[armAt]!;

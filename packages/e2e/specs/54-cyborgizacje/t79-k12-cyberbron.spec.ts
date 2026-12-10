@@ -16,7 +16,7 @@ import {
   type ChromeEntry,
 } from '../../fixtures/chrom.ts';
 import { apiGm, characterId } from '../../fixtures/nocna-zmiana.ts';
-import { seat } from '../../fixtures/regresja.ts';
+import { queryOne, seat } from '../../fixtures/regresja.ts';
 import { dataOf, gmSocket } from '../../fixtures/role.ts';
 import { emitAck } from '../../fixtures/socket.ts';
 import { closeNotices } from '../../fixtures/table.ts';
@@ -131,12 +131,20 @@ test.describe
   }
 
   async function attack(weaponRowId: string) {
-    return emitAck<{ messageId?: number }>(lenaSocket, 'attack:roll', {
+    const ack = await emitAck<{ messageId?: number }>(lenaSocket, 'attack:roll', {
       characterId: characterId(LENA.card),
       attackerTokenId: tokenOn(LENA.card).id,
       targetTokenId: tokenOn(REBAJLO).id,
       request: { weaponRowId, mode: 'single' },
     });
+    // Etap 82: atak poza walką zakłada starcie „Przed walką”; ten spec jest
+    // o cyberbroni, więc MG od razu odwołuje (jak „Odwołaj” na pasku).
+    if (ack.ok) {
+      const scene = queryOne<{ id: string }>('SELECT id FROM Scene WHERE name = ?', CHROME_SCENE)!;
+      dataOf(await emitAck(gm, 'scene:view', { sceneId: scene.id }), 'scene:view');
+      dataOf(await emitAck(gm, 'combat:end', {}), 'combat:end');
+    }
+    return ack;
   }
 
   /** Karty ataku po `since` z rozbiciem rzutu. */

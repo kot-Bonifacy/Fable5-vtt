@@ -502,4 +502,11 @@ export async function refuseMoveBeforeSightedFight(
   if (await sightedFightPending(deps, sceneId)) throw new RealtimeError(COMBAT_PENDING);
 }
 
+/**
+ * Ta sama odmowa dla ataku i Pochwycenia gracza (etap 82): „drużyna stoi,
+ * dopóki MG nie zdecyduje” obejmuje też broń — inaczej strzał za strzałem
+ * przed inicjatywą rozstrzygnąłby walkę, zanim ta się zaczęła.
+ */
+export const refuseActBeforeSightedFight = refuseMoveBeforeSightedFight;
+
 export const COMBAT_PENDING = 'COMBAT_PENDING';
