@@ -6,9 +6,6 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
-**10.12.2026 — E2E `t8c-mapa` pada na kroku „Lombard: … aktywacja przenosi stół”.**
-Na `po-T6` Marek po przeciągnięciu Kowala i Iskry na Lombard ma w magazynie figur po dwie sztuki (`['Iskra', 'Iskra', 'Kowal', 'Kowal']` zamiast `['Iskra', 'Kowal']`). Stan sprzed zmiany osłon (sprawdzone na `git stash` 10.12), więc to nie skutek osłon pod kursorem. Do zbadania: czy dubel to stara figura z punktu `po-T6` (drużyna idzie za aktywną sceną, `bringPartyToScene` z 29.11) plus nowa z przeciągnięcia, czy dwa `token:create`. Reszta suity za tym krokiem przez to nie biegnie.
-
 **04.12.2026 — punkty `po-T6a` i `po-T6` sprzed etapu 77 (decyzja MG z 77d).**
 T6a 6.3 idzie od 77d nową drogą (Cyberoko z Kompendium, montaż z plecaka u Iskry w prawe oko za
 robociznę 5000 ed) i przeszło od `po-T5` 13/13 (6.2 `@llm` pominięte bez bramy AI), ale punkty
@@ -57,13 +54,6 @@ stożkiem 6 m, choć już wąskim i z PT liczonym per cel.
 **24.11.2026 — kurtka z kapturem: oględziny ikony w Firefoksie.** Ikonę `armor-hood` oglądano
 tylko w Chromium (Playwright): Firefox MCP nie wystartował (timeout, Firefox MG otwarty).
 Pkt 1 (stare kopie kampanii) zamknięty 01.12 — `archiwum/zamkniete-zaleglosci.md`.
-
-**24.11.2026 — `48-poscig` w pełnym przebiegu: kubek gracza „Inicjatywa +7” zamiast „Wyścig: …”.**
-Cały `pnpm test:e2e packages/e2e/specs/48-poscig` padł trzy razy z rzędu na jednym teście Wyścigu
-(raz `t72c` „Ola rzuca kubkiem…”, dwa razy `t72g` „runda 1: Wyścig…”): `.dice-cup-label` u gracza
-(Firefox) trzyma kubek Inicjatywy z dołączenia do starcia, wezwanie Wyścigu go nie zastępuje.
-Sam plik zwykle przechodzi (`t72c` 4/4, `t72g` 2 z 3). **Pada też bez zmian z 24.11** (sprawdzone na `233cd326`), więc to
-stan sprzed dnia — podejrzenie: kolejność kubków, gdy przed walką gracz dostał już kubek Inicjatywy.
 
 **21.11.2026 — oględziny: wezwanie do Manewru chowa się u auta bez kontroli (poprawka po 72g2).** Zmiana klienta (`useManeuverCallNotice` w `ChaseVehicleMenu.tsx`, wiersz „MG wzywa” w `HudVehicle.tsx`) nieobejrzana. Najprościej na „Zastawie 2” kampanii MG, gdzie „Kombi drużyny” ma dalej w bazie `lostControl` + `maneuverCall`: gracz za kierownicą (Morte) nie może dostać paska; po „Oddaj kierowcy kontrolę” (menu auta MG) pasek wraca i „Wykonaj Manewr” rzuca. Oglądać gracza w Firefoksie.
 
@@ -116,13 +106,6 @@ tylko w powiadomieniu; karta prośby Rockera nie niesie „O co prosisz”. Spoz
 przełączeniu konta w tym samym profilu przeglądarki zostaje na figurze poprzedniego gracza
 (`vtt.hudFocus`) — przy stole jeden gracz to jedna przeglądarka, więc najpewniej bez znaczenia.
 
-**15.11.2026 — drobiazgi UI z rozegrań Ról (71b), spoza listy bramki.** ~~(1) „Inicjatywa +0”
-na kubku~~ i ~~(3) Ustabilizowanie figury „bez ran”~~ — zamknięte 18.11 (zaległości), czekają
-na wdrożenie. (2) Klik w wiersz listy „Ustabilizuj” potrafi przełączyć belkę gracza na cudzą
-figurę; odmowa mówi wtedy „Ten uczestnik nie ma karty postaci”, choć ma (zła figura, nie brak
-karty) — przyczyny nie ustalono, do złapania w przeglądarce. Oglądane w Firefoksie (gracz)
-i Chromium (MG), instancja E2E z `role-start`.
-
 **14.11.2026 — rozegranie „Fabryki dronów” i „Po zamknięciu” po przebudowie Sieci (70f).**
 Tymczasowe specy oględzin (MG w Chromium, Ola i Marek w Firefoksie), oba wzorce do końca, konsole
 czyste. Dwie rzeczy poprawione od razu (pasek „Oczy i urządzenia” z nazwami w dwóch wierszach,
@@ -149,8 +132,8 @@ ma własny spec `47-siec/t70e`; też niepuszczone.
 `etap-66e-po-zamknieciu.md` („Rozegranie — dokończenie”, pkt 15–29). **Pkt 15, 17 i 21
 zamknięte 07.11 (siódma sesja), 16, 20, 22, 26, 27 i 28 — 07.11 (ósma); czekają na
 wdrożenie** — `archiwum/zamkniete-zaleglosci.md`.
-**Pkt 23 i 24 zamknięte 12.11 etapem 70a, pkt 25 — 14.11 (zaległości)** (`archiwum/zamkniete-zaleglosci.md`). (29) etykiety w biurze i gabinecie nachodzą na siebie, a po śmierci Kucharza licznik rund
-skoczył z 7 na 9. Punkty 18 (okno Sieci zasłania kubek) i 19 (atak poza walką bez trybu
+**Pkt 23 i 24 zamknięte 12.11 etapem 70a, pkt 25 — 14.11 (zaległości)** (`archiwum/zamkniete-zaleglosci.md`). ~~(29) etykiety w biurze i gabinecie nachodzą na siebie, a po śmierci Kucharza licznik rund
+skoczył z 7 na 9~~ — zamknięte 10.12 (zaległości). Punkty 18 (okno Sieci zasłania kubek) i 19 (atak poza walką bez trybu
 turowego) **nie są zaległościami — decyzja MG z 07.11**.
 ~~Balans wzorca~~ — zamknięte 14.11 w 70f (karabin, Wartość bojowa 14, Kucharz w Kevlarze).
 

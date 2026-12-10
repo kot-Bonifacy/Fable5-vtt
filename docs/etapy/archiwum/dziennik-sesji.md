@@ -1,5 +1,29 @@
 # Dziennik sesji — archiwum
 
+### Sesja 10.12 (dwudziesta piąta) — etap 81: Poradnik pod „?” z cyborgizacją (zlecenie MG)
+
+**Zrobione (`shared`, klient, E2E, dokumenty; bez migracji, niewdrożone).** Zlecenie MG: pod „?”
+instrukcja, jak działa cyborgizacja — zwłaszcza które wszczepy są podstawami, czy postać już je
+ma i odsyłacz do Kompendium; ładne grafiki. Pytania na starcie (trzy): **„?” zostaje, okno
+nazywa się „Poradnik”** (skróty to druga zakładka), **stan podstaw z karty postaci**, **grafiki
+z zasobów stołu**. Rozstrzygnięcia bez pytań w `etap-81-poradnik-cyborgizacji.md`.
+
+- `shared/chromeguide.ts` (+ 6 testów): pięć podstaw (Sprzęg, Cyberoko ×2, Cyberaudio,
+  Cyberręka ×2, Cybernoga ×2), wpisy po polach, pudełka z podstawą, czyste i brudne sztuki
+  w Wyposażeniu, opcje każdej podstawy; rodziny bez podstawy z limitem.
+- Klient: `ShortcutsWindow.tsx` → `HelpWindow.tsx` (zakładki, `helpStore.tab` w
+  `localStorage`, „Jak działa VTT” w nagłówku), `ChromeGuide.tsx` (sylwetka z pinezkami w
+  kolorze stanu, karty podstaw z gniazdami, PT i odsyłaczem, rysunek gniazd, droga wszczepu
+  z ikonami i tabelą robocizny, kropki limitu 7, pasek Człowieczeństwa postaci albo przykładu),
+  `BODY_SLOT_POINTS` przeniesione do `body-silhouette.ts`. Tablica „Jak działa VTT” mówi
+  o Poradniku.
+- Oglądane: E2E `t81-poradnik` — Marek i Ola w **Firefoksie**, MG w Chromium; zrzuty: karty,
+  droga, Człowieczeństwo, Cybernoga kupiona z odsyłacza → „W Wyposażeniu”. Poprawka z oględzin:
+  pinezki głowy rozsunięte (`PIN_POINTS`), „Wchodzi w nią” → „Opcje”.
+- Testy: `shared` **3721**, klient **572**; E2E `t81-poradnik` 4/4, `t8c-ui` 6/6, `t74` (tablica)
+  zielone. `tsc` klienta, `shared` i E2E czyste.
+- **Następne:** oko MG na treść Poradnika (czy brakuje rozdziału, np. netrunningu) i wdrożenie.
+
 ### Sesja 10.12 (dwudziesta czwarta) — osłony gracza tylko pod kursorem (zlecenie MG)
 
 **Zrobione (klient, E2E, dokumenty; bez migracji, niewdrożone).** Zlecenie MG ze zrzutem z „Zakładu

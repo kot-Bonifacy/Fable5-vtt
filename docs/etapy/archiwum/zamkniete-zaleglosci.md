@@ -9,6 +9,35 @@ go czytać.
 albo gdy chcesz sprawdzić, czy pozycja, która wygląda na nową, nie jest wracającą starą.
 Treść wpisów jest niezmieniona — łącznie z datami i odsyłaczami do notatek sesji.
 
+## Zamknięte 2026-12-10, sesja zaległości
+
+**10.12.2026 — E2E `t8c-mapa` pada na kroku „Lombard: … aktywacja przenosi stół”.**
+Na `po-T6` Marek po przeciągnięciu Kowala i Iskry na Lombard ma w magazynie figur po dwie sztuki (`['Iskra', 'Iskra', 'Kowal', 'Kowal']` zamiast `['Iskra', 'Kowal']`). Stan sprzed zmiany osłon (sprawdzone na `git stash` 10.12), więc to nie skutek osłon pod kursorem. Do zbadania: czy dubel to stara figura z punktu `po-T6` (drużyna idzie za aktywną sceną, `bringPartyToScene` z 29.11) plus nowa z przeciągnięcia, czy dwa `token:create`. Reszta suity za tym krokiem przez to nie biegnie.
+
+**Zamknięte 10.12.2026 (zaległości).** Diagnoza: dubel to przeniesiona figura plus nowa z przeciągnięcia — od 29.11 `scene:activate` przenosi drużynę na nową aktywną scenę (`bringPartyToScene`), a spec po aktywacji przeciągał Kowala i Iskrę z „Postaci” MG. Spec przeciąga teraz przeniesione figury na pola (8,12) i (9,12). Dalej suita stanęła na dwóch błędach aplikacji, oba naprawione: (1) pole „Widoczna dla graczy” w karcie osłony było sterowane tylko stanem z serwera, więc po kliknięciu wracało na czas drogi do serwera (`hiddenDraft` w `SceneCardCover`); (2) karta obiektu MG zamykała się po ukryciu osłony, bo MG dostawał najpierw kopię dla graczy bez tej osłony — kopia ma teraz `gmCopyFollows`, a klient MG ją pomija (umowa na górze `mapa`). `t8c-mapa` **7/7** (10.12).
+
+**24.11.2026 — `48-poscig` w pełnym przebiegu: kubek gracza „Inicjatywa +7” zamiast „Wyścig: …”.**
+Cały `pnpm test:e2e packages/e2e/specs/48-poscig` padł trzy razy z rzędu na jednym teście Wyścigu
+(raz `t72c` „Ola rzuca kubkiem…”, dwa razy `t72g` „runda 1: Wyścig…”): `.dice-cup-label` u gracza
+(Firefox) trzyma kubek Inicjatywy z dołączenia do starcia, wezwanie Wyścigu go nie zastępuje.
+Sam plik zwykle przechodzi (`t72c` 4/4, `t72g` 2 z 3). **Pada też bez zmian z 24.11** (sprawdzone na `233cd326`), więc to
+stan sprzed dnia — podejrzenie: kolejność kubków, gdy przed walką gracz dostał już kubek Inicjatywy.
+
+**Zamknięte 10.12.2026 (zaległości).** To ten sam błąd co wpis z 27.11 (nieaktualny kubek inicjatywy zasłania wezwanie do Wyścigu), naprawiony wtedy strażnikiem `initiative-cup.ts`; zamknięto wówczas tylko wpis z 27.11. Pełne `48-poscig` 10.12: **46/46** (Firefox + Chromium).
+
+**15.11.2026 — drobiazgi UI z rozegrań Ról (71b), spoza listy bramki.** ~~(1) „Inicjatywa +0”
+na kubku~~ i ~~(3) Ustabilizowanie figury „bez ran”~~ — zamknięte 18.11 (zaległości), czekają
+na wdrożenie. (2) Klik w wiersz listy „Ustabilizuj” potrafi przełączyć belkę gracza na cudzą
+figurę; odmowa mówi wtedy „Ten uczestnik nie ma karty postaci”, choć ma (zła figura, nie brak
+karty) — przyczyny nie ustalono, do złapania w przeglądarce. Oglądane w Firefoksie (gracz)
+i Chromium (MG), instancja E2E z `role-start`.
+
+**Zamknięte 10.12.2026 (zaległości), pkt 2 nieodtworzony.** Tymczasowy spec z `po-T6` (Marek–Kowal w **Firefoksie**, ranny NPC obok): poza walką i w turze Kowala klik w nazwę wiersza, w brzeg wiersza i w „Ustabilizuj” zostawia belkę na Kowalu (`focusTokenId` bez zmian), kubek ładuje „Ustabilizowanie → Ranny”, odmowy brak. Formularz belki zamyka się przy zmianie figury (`CombatHud`, od 16f), więc odmowa „nie ma karty postaci” wymaga, żeby belka przeskoczyła wcześniej — jeśli wróci przy stole, nowy wpis z tym, co kliknięto przed listą.
+
+**07.11.2026 (szósta) — pkt 29 z dokończenia „Po zamknięciu”: etykiety w biurze i gabinecie nachodzą na siebie, a po śmierci Kucharza licznik rund skoczył z 7 na 9.**
+
+**Zamknięte 10.12.2026 (zaległości).** Etykiety: zrzut MG w **Firefoksie** pokazał cały rząd zbitych podpisów (Biurko, Konsola, Mały, Szafka, Kucharz, Stół, strefa straży). Decyzja MG: tylko wzorzec, bez zmian w rendererze. Przestawione wg grafiki (`scene.json`): Mały na dolne krzesło przy biurku (x17,9 / y8,7), Szafka na dolną, ciemną szafę (x20,5 / y8,5), Konsola monitoringu na półkę nad biurkiem (x19,2 / y6,5), Kucharz wyżej za stołem (y6,6). Zostaje „Stół 20/20” pod podpisem strefy straży i podpis Szafki na skraju pierścienia ukrytej kamery gabinetu. Dotyczy nowych kopii sceny — założona wcześniej zostaje, póki MG jej nie zresetuje. Licznik rund: nieodtworzony (decyzja MG — zamknąć); od 13.11 (70e) „Następna tura” MG wysyła widzianą turę, a serwer odmawia kroku z nieaktualnej (`TURN_MOVED_ON`), a przejęta wieżyczka gra dziś z tury netrunnera.
+
 ## Zamknięte 2026-12-09, sesja zaległości
 
 **05.12.2026 — E2E `47-siec`: trzy testy padają także na czystym `main` (sprawdzone w 79h1).**

@@ -221,7 +221,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (10.12, etap 81: `shared` 3721, serwer 2050,
+- Liczby testów — w notatce ostatniej sesji niżej (10.12, zaległości: `shared` 3723, serwer 2051,
   klient 572; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
@@ -242,7 +242,7 @@ a nie do tego pliku.
 
 | obszar      | co obejmuje                                                    | umów | pułapek |
 | ----------- | -------------------------------------------------------------- | ---- | ------- |
-| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), reset sceny ze wzorca (`scene:reset`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu, marsz przerywa tylko druga strona, miara drogi pościgu (`CHASE_MOVE_PER_SQUARE`), zderzenie zrzuca jadących motocyklem, Medycyna, PW i Rany NPC-a we wzorcu, drużyna za aktywną sceną (`bringPartyToScene`), zmysły figury i noktowizja (`FigureSenses`), termowizja (`Token.heat`, `thermal.ts`, `thermal:sync`), gorące ślady i pasek wykrytych (`heat.ts`, `DetectedBar.tsx`), „Stoisz w świetle” (`standingLight`), stożek noktowizji i termowizji (`SENSE_CONE_DEG`), Radar/Sonar (`realtime/radar.ts`, `markRadarMoved`, `radar:ping`) | 127  | 34      |
+| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), reset sceny ze wzorca (`scene:reset`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu, marsz przerywa tylko druga strona, miara drogi pościgu (`CHASE_MOVE_PER_SQUARE`), zderzenie zrzuca jadących motocyklem, Medycyna, PW i Rany NPC-a we wzorcu, drużyna za aktywną sceną (`bringPartyToScene`), zmysły figury i noktowizja (`FigureSenses`), termowizja (`Token.heat`, `thermal.ts`, `thermal:sync`), gorące ślady i pasek wykrytych (`heat.ts`, `DetectedBar.tsx`), „Stoisz w świetle” (`standingLight`), stożek noktowizji i termowizji (`SENSE_CONE_DEG`), Radar/Sonar (`realtime/radar.ts`, `markRadarMoved`, `radar:ping`), kopia osłon dla graczy przy ukrytej (`gmCopyFollows`) | 128  | 34      |
 | `czat`      | rodzaje wierszy, `visibleTo`, filtr, `seq`, `gmrecovery`, „to dotyczy mnie”, grupy kart, kolor gracza, czyszczenie, gęsta karta rzutu, przebieg ataku, `/jako` za NPC-a, karta rzutu bez konta, karta Wyścigu (`chaserace`), karta planu rund tylko dla MG (`chaseplan`) | 19   | 3       |
 | `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety, tablica nowego MG (`introSeenAt`), zgłoszenia (`Report`, zrzut poza `/uploads/`) | 29   | 21      |
 | `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link”, tablica „Jak działa VTT” i okno „Zgłoś”, kolejka „kto na wierzchu” (`windowStackStore`), sprawa panelu decyzji z karty postaci (`characterId`), odsyłacz do Kompendium (`reveal`), Poradnik pod „?” (`HelpWindow.tsx`, `ChromeGuide.tsx`) | 52   | 17      |
@@ -266,6 +266,32 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
+### Sesja 10.12 (dwudziesta siódma) — „wykonaj kilka zaległości”
+
+**Zrobione (`shared`, serwer, klient, wzorzec, E2E, dokumenty; bez migracji, niewdrożone).** MG wybrał
+na starcie cztery pozycje z `zaleglosci.md`; wpisy z diagnozą w `archiwum/zamkniete-zaleglosci.md`.
+
+- **`t8c-mapa` (10.12): dubel figur na Lombardzie** — spec przeciągał z „Postaci” figury, które
+  przeszły już za aktywną sceną; przeciąga teraz przeniesione. Za nim dwa błędy aplikacji:
+  pole „Widoczna dla graczy” w karcie osłony wracało po kliknięciu na czas drogi do serwera
+  (`hiddenDraft`), a **karta obiektu MG zamykała się po ukryciu osłony**, bo MG dostawał najpierw
+  kopię dla graczy — kopia niesie `gmCopyFollows`, klient MG ją pomija (umowa na górze `mapa`).
+- **Kubek „Inicjatywa +7” zamiast Wyścigu (24.11)** — duplikat wpisu naprawionego 27.11;
+  pełne `48-poscig` 46/46.
+- **„Ustabilizuj” przełącza belkę (15.11 pkt 2)** — nieodtworzone w Firefoksie (w walce i poza);
+  zamknięte z opisem próby.
+- **„Po zamknięciu” pkt 29** — decyzja MG: tylko wzorzec. Mały, Szafka, Konsola i Kucharz
+  przestawieni wg grafiki; zostaje „Stół 20/20” pod podpisem strefy straży. Skok licznika rund
+  nieodtworzony, zamknięty (decyzja MG).
+- Przy okazji: `theme.test.ts` padał na `rgb(0 0 0 / 0.25)` z dzisiejszego portretu w oknie
+  oględzin (`1f7427e7`) — tło portretu to teraz `var(--bg-inset)`.
+- Oglądane w **Firefoksie** (Playwright, tymczasowe specy skasowane): MG na „Po zamknięciu”
+  przed i po przestawieniu, Marek przy liście „Ustabilizuj”.
+- Testy: `shared` 3723, klient 572, serwer — 2051; E2E `t8c-mapa` 7/7, `48-poscig` 46/46;
+  `tsc` shared/serwer/klient, ESLint i Prettier zmienionych plików czyste.
+- **Następne:** wdrożenie (scena „Po zamknięciu” zmienia się tylko w nowych kopiach i po
+  „Resetuj”).
+
 ### Sesja 10.12 (dwudziesta szósta) — obrót przejętej kamery przytrzymaniem „W lewo” / „W prawo” (zlecenie MG)
 
 **Zrobione (`shared`, serwer, klient, E2E, dokumenty; bez migracji, niewdrożone).** Zlecenie MG:
@@ -286,27 +312,3 @@ widoczności. Stary tryb „kliknij punkt mapy” usunięty. Umowa na górze `si
   `t70c-dron-oczy` 7/7; `tsc` i lint zmienionych plików czyste. W pełnym przebiegu serwera raz
   mignął `tokens.test.ts` (ping, etap 35) — osobno zielony 3/3, także bez tej zmiany.
 - **Następne:** oko MG przy stole, czy 30°/s to dobre tempo; wdrożenie.
-
-### Sesja 10.12 (dwudziesta piąta) — etap 81: Poradnik pod „?” z cyborgizacją (zlecenie MG)
-
-**Zrobione (`shared`, klient, E2E, dokumenty; bez migracji, niewdrożone).** Zlecenie MG: pod „?”
-instrukcja, jak działa cyborgizacja — zwłaszcza które wszczepy są podstawami, czy postać już je
-ma i odsyłacz do Kompendium; ładne grafiki. Pytania na starcie (trzy): **„?” zostaje, okno
-nazywa się „Poradnik”** (skróty to druga zakładka), **stan podstaw z karty postaci**, **grafiki
-z zasobów stołu**. Rozstrzygnięcia bez pytań w `etap-81-poradnik-cyborgizacji.md`.
-
-- `shared/chromeguide.ts` (+ 6 testów): pięć podstaw (Sprzęg, Cyberoko ×2, Cyberaudio,
-  Cyberręka ×2, Cybernoga ×2), wpisy po polach, pudełka z podstawą, czyste i brudne sztuki
-  w Wyposażeniu, opcje każdej podstawy; rodziny bez podstawy z limitem.
-- Klient: `ShortcutsWindow.tsx` → `HelpWindow.tsx` (zakładki, `helpStore.tab` w
-  `localStorage`, „Jak działa VTT” w nagłówku), `ChromeGuide.tsx` (sylwetka z pinezkami w
-  kolorze stanu, karty podstaw z gniazdami, PT i odsyłaczem, rysunek gniazd, droga wszczepu
-  z ikonami i tabelą robocizny, kropki limitu 7, pasek Człowieczeństwa postaci albo przykładu),
-  `BODY_SLOT_POINTS` przeniesione do `body-silhouette.ts`. Tablica „Jak działa VTT” mówi
-  o Poradniku.
-- Oglądane: E2E `t81-poradnik` — Marek i Ola w **Firefoksie**, MG w Chromium; zrzuty: karty,
-  droga, Człowieczeństwo, Cybernoga kupiona z odsyłacza → „W Wyposażeniu”. Poprawka z oględzin:
-  pinezki głowy rozsunięte (`PIN_POINTS`), „Wchodzi w nią” → „Opcje”.
-- Testy: `shared` **3721**, klient **572**; E2E `t81-poradnik` 4/4, `t8c-ui` 6/6, `t74` (tablica)
-  zielone. `tsc` klienta, `shared` i E2E czyste.
-- **Następne:** oko MG na treść Poradnika (czy brakuje rozdziału, np. netrunningu) i wdrożenie.

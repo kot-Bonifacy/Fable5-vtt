@@ -312,9 +312,9 @@ jak fabryka). Ściany przeliczyć z `dev.db` na kratki skryptem w scratchpadzie 
    maszynowy i 200 ed. Waluta we wzorcu i notatkach to „ed”, nie „eb”.
 7. **Utarg Kucharza (300 ed) to gotówka jego karty**, karta-klucz do auta — wiersz plecaka.
 8. **Położenia z nakładki na grafikę:** Kucharz na krześle w lewym górnym rogu stołu
-   (x21,5 / y6,9), kamera gabinetu w lewym dolnym rogu pokoju (x21,5 / y9,5, patrzy na NE),
-   lampa nad stołem (x22,3 / y8,1), szafka na niebieskiej szafce (x20,5 / y7,0), konsola
-   monitoringu na biurku (x18,8 / y7,8), Mały na krześle przy biurku (x17,8 / y7,3). Stół
+   (x21,5 / y6,9; od 10.12 y6,6), kamera gabinetu w lewym dolnym rogu pokoju (x21,5 / y9,5, patrzy na NE),
+   lampa nad stołem (x22,3 / y8,1), szafka na niebieskiej szafce (x20,5 / y7,0; od 10.12 dolna, ciemna szafa x20,5 / y8,5), konsola
+   monitoringu na biurku (x18,8 / y7,8; od 10.12 półka nad biurkiem x19,2 / y6,5), Mały na krześle przy biurku (x17,8 / y7,3; od 10.12 dolne krzesło x17,9 / y8,7 — podpisy nachodziły na siebie). Stół
    (x21,1–23,7 / y7,5–8,8) leży na linii drzwi–Kucharz, ale nie wieżyczka–Kucharz. Lada baru to
    dwa prostokąty (pion i poziom), razem 6 osłon.
 9. **Źródło geometrii to lokalna `dev.db`** (stan z 07.11 10:33). Odczyt bazy na VPS
@@ -507,6 +507,11 @@ i **12** (marsz z biura w ciemny korytarz kończy się w x20/y9 pod ścianą, be
 28. **✅ (naprawione 07.11, ósma sesja) 🟡 Figury-urządzenia na liście „Postacie” MG z plakietką „EMP 1 · DYSOCJACJA”.**
 29. **ℹ️** Etykiety w biurze i gabinecie nachodzą na siebie („Szafka ochrony”, „Bogdan
     »Kucharz« Rataj”, „Stół”); po śmierci Kucharza licznik rund skoczył z 7 na 9.
+    **✅ (10.12, sesja zaległości)** — przestawione wg grafiki: Mały na dolne krzesło przy
+    biurku (x17,9 / y8,7), szafka na dolną, ciemną szafę (x20,5 / y8,5), konsola monitoringu na
+    półkę nad biurkiem (x19,2 / y6,5), Kucharz wyżej za stołem (x21,5 / y6,6). Zostaje „Stół 20/20”
+    pod podpisem strefy straży (decyzja MG: tylko wzorzec). Skoku licznika rund nie odtworzono —
+    od 70e „Następna tura” MG nie przeskakuje tury, której nie widzi.
 
 ### Balans i przejęcie wieżyczki (ocena)
 
