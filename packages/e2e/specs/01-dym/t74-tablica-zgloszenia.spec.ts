@@ -8,7 +8,7 @@ import { SERVER_URL } from '../../instance/paths.ts';
  * Etap 74 — dym UI: tablica „Jak działa VTT” dla nowego MG (74a) i zgłoszenia
  * z górnego paska (74b). Nowy MG w **Firefoksie** dostaje tablicę sam, po
  * „Zaczynamy” nie wraca ani po odświeżeniu, ani w drugiej przeglądarce; wraca
- * z okna skrótów. Zgłoszenie ze zrzutem z dysku czyta administrator w Chromium.
+ * z Poradnika pod „?”. Zgłoszenie ze zrzutem z dysku czyta administrator w Chromium.
  */
 test.describe.serial('@szybkie dym 74: tablica nowego MG i zgłoszenia', () => {
   const LOGIN = 'mg-74';
@@ -20,7 +20,7 @@ test.describe.serial('@szybkie dym 74: tablica nowego MG i zgłoszenia', () => {
     await cast.closeAll();
   });
 
-  test('nowy MG widzi tablicę raz, a wraca ona z okna skrótów', async ({ cast }) => {
+  test('nowy MG widzi tablicę raz, a wraca ona z Poradnika', async ({ cast }) => {
     const admin = await adminApi();
     expect((await admin.post('/api/admin/settings', { data: { registration: true } })).ok()).toBe(
       true,
@@ -66,7 +66,7 @@ test.describe.serial('@szybkie dym 74: tablica nowego MG i zgłoszenia', () => {
     await expect(other.page.locator('.report-button')).toBeVisible();
     await expect(other.page.getByRole('region', { name: 'Jak działa VTT' })).toHaveCount(0);
 
-    await gm.page.getByRole('button', { name: 'Skróty klawiszowe (?)' }).click();
+    await gm.page.getByRole('button', { name: /^Poradnik/ }).click();
     await gm.page.getByRole('button', { name: 'Jak działa VTT' }).click();
     await expect(intro).toBeVisible();
     await intro.getByRole('button', { name: 'Zamknij tablicę' }).click();

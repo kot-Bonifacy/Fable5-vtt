@@ -13,7 +13,7 @@ import { WindowResizeGrip } from './WindowResizeGrip.js';
  *
  * Otwiera się sama, póki konto niesie `introPending` (`User.introSeenAt`
  * puste). Zamknięcie stawia znacznik na koncie (`/api/auth/intro-seen`),
- * więc nowy laptop jej nie powtórzy. Wraca z okna skrótów („Jak działa VTT”).
+ * więc nowy laptop jej nie powtórzy. Wraca z Poradnika pod „?” („Jak działa VTT”).
  * Gracz jej nie dostaje — wchodzi z linku na gotowy stół.
  */
 export function IntroWindow() {
@@ -113,8 +113,9 @@ export function IntroWindow() {
         </ol>
 
         <p className="intro-note">
-          Prawie każdy przycisk ma podpowiedź po najechaniu myszą, a skróty klawiszowe są pod „?” na
-          górnym pasku. Tam też otworzysz tę tablicę ponownie.
+          Prawie każdy przycisk ma podpowiedź po najechaniu myszą, a pod „?” na górnym pasku stoi
+          Poradnik: jak działa cyborgizacja i skróty klawiszowe. Tam też otworzysz tę tablicę
+          ponownie.
         </p>
 
         <div className="intro-beta-box">
@@ -134,7 +135,7 @@ export function IntroWindow() {
   );
 }
 
-/** Wejście z okna skrótów — tablica dla tych, którzy zamknęli ją za szybko. */
+/** Wejście z Poradnika — tablica dla tych, którzy zamknęli ją za szybko. */
 export function IntroLink() {
   const isGm = useAuthStore((s) => s.user?.role === ROLE_GM);
   const setIntroOpen = useHelpStore((s) => s.setIntroOpen);

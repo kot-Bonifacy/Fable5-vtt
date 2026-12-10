@@ -86,8 +86,9 @@ test.describe.serial('T8c UI: skróty, ustawienia, muzyka, pełny ekran, okna', 
     marek = table.players[0]!;
   });
 
-  test('pomoc: „?” otwiera skróty, szukanie zawęża listę, gracz nie widzi skrótów MG', async () => {
-    const shortcuts = (page: Page) => page.getByRole('region', { name: 'Skróty klawiszowe' });
+  test('pomoc: „?” otwiera Poradnik, szukanie skrótów zawęża listę, gracz nie widzi skrótów MG', async () => {
+    // Etap 81: okno nazywa się „Poradnik”, skróty to jego druga zakładka.
+    const shortcuts = (page: Page) => page.getByRole('region', { name: 'Poradnik' });
     for (const [actor, role, pull] of [
       [marek, 'Gracz', 0],
       [mg, 'Mistrz Gry', 1],
@@ -96,6 +97,7 @@ test.describe.serial('T8c UI: skróty, ustawienia, muzyka, pełny ekran, okna', 
       await page.locator('body').press('?');
       const window = shortcuts(page);
       await expect(window, actor.name).toBeVisible();
+      await window.getByRole('tab', { name: 'Skróty klawiszowe' }).click();
       await expect(window).toContainText(role);
       const search = window.locator('.shortcuts-search input');
       await search.fill('ping');

@@ -3,7 +3,7 @@ import { ClockChip } from './ClockWindow.js';
 import { TurnModeSlot } from './CombatBar.js';
 import { ConnectionStatus } from './ConnectionStatus.js';
 import { SettingsButton } from './SettingsButton.js';
-import { ShortcutsButton } from './ShortcutsWindow.js';
+import { HelpButton } from './HelpWindow.js';
 import { ReportButton } from './ReportWindow.js';
 import { SessionControl } from './SessionControl.js';
 import { useAuthStore } from '../stores/authStore.js';
@@ -47,7 +47,7 @@ export function TopBar() {
         <div className="top-bar-tools">
           {/* Etap 74b: beta — zgłoszenie błędu albo pomysłu, MG i gracz. */}
           <ReportButton />
-          <ShortcutsButton />
+          <HelpButton />
           <SettingsButton />
         </div>
         {/* Konto: MG podpisany loginem (każde konto MG siedzi przy stole jako

@@ -17,6 +17,25 @@
  * ma zmieniać się razem z motywem dzień/noc.
  */
 
+import type { CyberwareBodySlot } from '@vtt/shared';
+
+/**
+ * Punkt na konturze (970 × 2206), do którego dobiega odnośnik okna karty
+ * (etap 76) i pinezka podstawy w Poradniku (etap 81).
+ */
+export const BODY_SLOT_POINTS: Record<CyberwareBodySlot, { x: number; y: number }> = {
+  eyeRight: { x: 420, y: 130 },
+  eyeLeft: { x: 540, y: 130 },
+  // Kark, nie pierś: sylwetka ma krótką szyję, więc punkt siedzi tuż pod brodą.
+  neural: { x: 480, y: 290 },
+  // Ucho leży niżej niż oko i przy samej krawędzi głowy (oględziny 14.08).
+  cyberaudio: { x: 578, y: 222 },
+  armRight: { x: 200, y: 880 },
+  armLeft: { x: 775, y: 880 },
+  legRight: { x: 366, y: 1700 },
+  legLeft: { x: 636, y: 1700 },
+};
+
 /** Układ współrzędnych samego konturu: 970 × 2206, głowa u góry. */
 export const BODY_SILHOUETTE_SIZE = { width: 970, height: 2206 } as const;
 

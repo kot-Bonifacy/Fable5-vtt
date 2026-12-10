@@ -20,7 +20,11 @@ import {
   type CyberwareWindowItem,
 } from '@vtt/shared';
 
-import { BODY_SILHOUETTE_PATH, BODY_SILHOUETTE_SIZE } from './body-silhouette.js';
+import {
+  BODY_SILHOUETTE_PATH,
+  BODY_SILHOUETTE_SIZE,
+  BODY_SLOT_POINTS as SLOT_POINTS,
+} from './body-silhouette.js';
 import { HudIcon } from './HudIcon.js';
 import { useHudTip, type HudTipContent } from './HudTip.js';
 import { useSurgeonNear } from '../chrome-reach.js';
@@ -43,20 +47,6 @@ import { useCompendiumStore } from '../stores/compendiumStore.js';
  * szczegółów pod sylwetką (`CyberwareDetails`). „+" otwiera Kompendium
  * zawężone do tego miejsca (`startCyberwareInstall`).
  */
-
-/** Punkt na konturze (970 × 2206), do którego dobiega odnośnik okna. */
-const SLOT_POINTS: Record<CyberwareBodySlot, { x: number; y: number }> = {
-  eyeRight: { x: 420, y: 130 },
-  eyeLeft: { x: 540, y: 130 },
-  // Kark, nie pierś: sylwetka ma krótką szyję, więc punkt siedzi tuż pod brodą.
-  neural: { x: 480, y: 290 },
-  // Ucho leży niżej niż oko i przy samej krawędzi głowy (oględziny 14.08).
-  cyberaudio: { x: 578, y: 222 },
-  armRight: { x: 200, y: 880 },
-  armLeft: { x: 775, y: 880 },
-  legRight: { x: 366, y: 1700 },
-  legLeft: { x: 636, y: 1700 },
-};
 
 /**
  * Strony są **postaci, nie widza**: widok jest od przodu, więc prawe oko

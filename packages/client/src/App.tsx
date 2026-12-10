@@ -28,7 +28,7 @@ import { SceneConfigWindow } from './components/SceneConfigWindow.js';
 import { SettingsWindow } from './components/SettingsWindow.js';
 import { useSceneAmbience } from './components/SceneAmbience.js';
 import { useMusicPlayer } from './music-player.js';
-import { ShortcutsWindow } from './components/ShortcutsWindow.js';
+import { HelpWindow } from './components/HelpWindow.js';
 import { IntroWindow } from './components/IntroWindow.js';
 import { ReportWindow } from './components/ReportWindow.js';
 import { LoginPage } from './pages/LoginPage.js';
@@ -68,7 +68,7 @@ function useGameContextMenu(): void {
 }
 
 /**
- * `?` otwiera i zamyka listę skrótów (etap 27f).
+ * `?` otwiera i zamyka Poradnik (etap 27f, od etapu 81 także cyborgizacja).
  *
  * Nasłuch siedzi tu, a nie w `MapArea`, bo pytanie „jaki to był klawisz?"
  * pada najczęściej wtedy, gdy kursor jest gdzie indziej niż nad mapą — nad
@@ -152,7 +152,7 @@ function GameView() {
       <ChaseWizard />
       <ChaseWindow />
       <NpcCreateWindow />
-      <ShortcutsWindow />
+      <HelpWindow />
       <IntroWindow />
       <ReportWindow />
       <EvasionPrompt />

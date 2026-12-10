@@ -2,41 +2,28 @@ import { useEffect, useMemo, useState } from 'react';
 import { ROLE_GM } from '@vtt/shared';
 import { shortcutGroupsFor } from '../shortcuts.js';
 import { useAuthStore } from '../stores/authStore.js';
-import { useHelpStore } from '../stores/helpStore.js';
+import { HELP_TABS, HELP_TAB_LABELS, useHelpStore } from '../stores/helpStore.js';
 import { useWindowPlacement } from '../window-placement.js';
+import { ChromeGuide } from './ChromeGuide.js';
 import { WindowResizeGrip } from './WindowResizeGrip.js';
 import { IntroLink } from './IntroWindow.js';
 
 /**
- * Okno skrótów klawiszowych — `?` (etap 27f).
+ * Okno „Poradnik” pod „?” na górnym pasku (etap 27f jako lista skrótów;
+ * od etapu 81, zlecenie MG z 10.12.2026, z zakładką „Cyborgizacja”).
  *
  * Wpis w `POMYSLY.md` z 01.08: „pasek nosi skróty w `title` i w stopce, ale
  * pełnej listy nie ma nigdzie". Okno jest z tej samej rodziny co ustawienia
  * i karta postaci — pływa, przeciąga się i pamięta, gdzie je postawiono.
- *
- * Gracz nie ogląda skrótów MG. To nie jest kwestia bezpieczeństwa (klawisz
- * i tak nic u niego nie zrobi), tylko uczciwości listy: rozdział „Ściany,
- * drzwi i okna" w oknie gracza obiecywałby narzędzie, którego u niego nie ma.
+ * Zakładka zostaje zapamiętana w przeglądarce (`helpStore`).
  */
-export function ShortcutsWindow() {
+export function HelpWindow() {
   const open = useHelpStore((s) => s.open);
   const setOpen = useHelpStore((s) => s.setOpen);
-  const isGm = useAuthStore((s) => s.user?.role === ROLE_GM);
-  const [query, setQuery] = useState('');
-
-  const groups = useMemo(() => shortcutGroupsFor(isGm), [isGm]);
-  const search = query.trim().toLocaleLowerCase('pl');
-  const visibleGroups = groups
-    .map((group) => ({
-      ...group,
-      items: group.items.filter((item) =>
-        `${group.title} ${item.keys} ${item.what}`.toLocaleLowerCase('pl').includes(search),
-      ),
-    }))
-    .filter((group) => group.items.length > 0);
-  const resultCount = visibleGroups.reduce((count, group) => count + group.items.length, 0);
+  const tab = useHelpStore((s) => s.tab);
+  const setTab = useHelpStore((s) => s.setTab);
   const placement = useWindowPlacement('shortcuts', () => ({
-    x: Math.max(12, Math.round(window.innerWidth / 2) - 320),
+    x: Math.max(12, Math.round(window.innerWidth / 2) - 360),
     y: 72,
   }));
 
@@ -54,9 +41,9 @@ export function ShortcutsWindow() {
   return (
     <section
       ref={placement.ref}
-      className="settings-window shortcuts-window"
+      className="settings-window shortcuts-window help-window"
       style={placement.style}
-      aria-label="Skróty klawiszowe"
+      aria-label="Poradnik"
       onKeyDown={(event) => {
         // Nawigacja po pomocy nie może przełączać figur ani narzędzi mapy.
         event.stopPropagation();
@@ -75,21 +62,74 @@ export function ShortcutsWindow() {
       }}
     >
       <div className="settings-window-header" {...placement.dragProps}>
-        <span className="settings-window-title">⌨ Skróty klawiszowe</span>
+        <span className="settings-window-title">Poradnik</span>
+        <IntroLink />
         <button
           type="button"
           className="sheet-close"
           onClick={() => setOpen(false)}
-          title="Zamknij listę skrótów"
-          aria-label="Zamknij listę skrótów"
+          title="Zamknij poradnik"
+          aria-label="Zamknij poradnik"
         >
           ✕
         </button>
       </div>
+      <nav className="sheet-tabs settings-tabs" role="tablist" aria-label="Rozdziały poradnika">
+        {HELP_TABS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            id={`help-tab-${id}`}
+            aria-selected={tab === id}
+            aria-controls={`help-panel-${id}`}
+            className={`sheet-tab${tab === id ? ' sheet-tab--active' : ''}`}
+            onClick={() => setTab(id)}
+          >
+            {HELP_TAB_LABELS[id]}
+          </button>
+        ))}
+      </nav>
+      <div
+        className="help-panel"
+        role="tabpanel"
+        id={`help-panel-${tab}`}
+        aria-labelledby={`help-tab-${tab}`}
+      >
+        {tab === 'chrome' ? <ChromeGuide /> : <ShortcutsTab />}
+      </div>
+      <WindowResizeGrip resizeProps={placement.resizeProps} />
+    </section>
+  );
+}
+
+/**
+ * Zakładka „Skróty klawiszowe”.
+ *
+ * Gracz nie ogląda skrótów MG. To nie jest kwestia bezpieczeństwa (klawisz
+ * i tak nic u niego nie zrobi), tylko uczciwości listy: rozdział „Ściany,
+ * drzwi i okna" w oknie gracza obiecywałby narzędzie, którego u niego nie ma.
+ */
+function ShortcutsTab() {
+  const isGm = useAuthStore((s) => s.user?.role === ROLE_GM);
+  const [query, setQuery] = useState('');
+
+  const groups = useMemo(() => shortcutGroupsFor(isGm), [isGm]);
+  const search = query.trim().toLocaleLowerCase('pl');
+  const visibleGroups = groups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) =>
+        `${group.title} ${item.keys} ${item.what}`.toLocaleLowerCase('pl').includes(search),
+      ),
+    }))
+    .filter((group) => group.items.length > 0);
+  const resultCount = visibleGroups.reduce((count, group) => count + group.items.length, 0);
+  return (
+    <>
       <div className="shortcuts-toolbar">
         <p className="shortcuts-intro">
           Klawiatura i gesty myszy <span>• {isGm ? 'Mistrz Gry' : 'Gracz'}</span>
-          <IntroLink />
         </p>
         <label className="shortcuts-search">
           <span>Szukaj skrótu lub czynności</span>
@@ -144,8 +184,7 @@ export function ShortcutsWindow() {
           </section>
         ))}
       </div>
-      <WindowResizeGrip resizeProps={placement.resizeProps} />
-    </section>
+    </>
   );
 }
 
@@ -154,11 +193,11 @@ export function ShortcutsWindow() {
  * wiedzieć, że istnieje, a to jest dokładnie ta wiedza, której okno pomocy
  * ma dostarczyć.
  */
-export function ShortcutsButton() {
+export function HelpButton() {
   const open = useHelpStore((s) => s.open);
   const toggleOpen = useHelpStore((s) => s.toggleOpen);
 
-  const title = 'Skróty klawiszowe (?)';
+  const title = 'Poradnik: cyborgizacja i skróty klawiszowe (?)';
 
   return (
     <button

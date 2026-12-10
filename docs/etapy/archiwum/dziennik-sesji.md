@@ -1,5 +1,29 @@
 # Dziennik sesji — archiwum
 
+### Sesja 09.12 (dwudziesta trzecia) — etap 66j: scena przykładowa „Zakład ripperdoca”
+
+**Zrobione (wzorzec, portret, testy, E2E, dokumenty; bez migracji, niewdrożone).** Zlecenie MG
+z mapą i portretem: zakład ripperdoca z operacjami doświadczonego ripperdoca i sklepem
+z cybernetyką na poziomie wojskowym. Pytania na starcie (cztery): półka **poziom 3, a u Wróbel ma
+nie być już sprzedaży chromu**; ceny **katalogowe**; obsada — **nikt inny**; charakter — **usługa +
+hak: ripperdoc to zadłużony u Maelstromu hazardzista, informacje z komputera netrunningiem**.
+Rozstrzygnięcia bez pytań w pliku etapu `etap-66j-zaklad-ripperdoca.md`.
+
+- Wzorzec `zaklad-ripperdoca`: Doktor Kostka (Medyk R9, chrom z portretu: prawe oko i ręka,
+  Sprzęg, Złącza), sklep `cyberware: 3` / 100%, Sieć z 6 piętrami (plik z długiem za LOD-em),
+  ukryta wieżyczka, 3 kamery, skrzynia z demobilu, kasetka, 5 drzwi, 10 osłon, 34 światła,
+  8 notatek; ściany sprawdzone nakładką na PNG. Kostka stoi przy ladzie (zasięg 2 m przez ladę).
+- „Klinika weterynaryjna”: Wróbel bez `merchant` i asortymentu, notatka odsyła do Kostki.
+  `openDoctorShelf` w `fixtures/chrom.ts` (z `buildChromeStart` i `t77`) — E2E chromu dalej
+  kupuje z jej półki.
+- Portret 55 (`--append`, tylko MG), kadr obejrzany.
+- Oglądane: tymczasowy spec `99-zaklad` (nie w repo) — MG w Chromium, Iskra (Ola) w **Firefoksie**,
+  3/3, bez braków kompendium; znalezisko — ciemna ulica, dołożone światła. `t77` **9/9**.
+- Poza zakresem naprawione: stary błąd typu `dirty` w `chrome-80.test.ts` (`tsc` `shared` czyste).
+  Lint ma jeden stary błąd (`t66g-sklep-piotrowny.spec.ts:241`, twarda spacja) — nie z tej sesji.
+- Testy: `shared` **3715**, serwer **2050**.
+- **Następne:** stół MG (hak z długiem, ceny i skup Kostki); kolejny etap wybiera MG.
+
 ### Sesja 09.12 (dwudziesta druga) — etap 66i: scena przykładowa „Kryjówka Maelstromu”
 
 **Zrobione (`shared`, serwer, portrety, wzorzec, dokumenty; bez migracji, niewdrożone).** Zlecenie
