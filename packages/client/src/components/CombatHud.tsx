@@ -60,7 +60,7 @@ import { useTargetStore } from '../stores/targetStore.js';
 import { useTokenStore } from '../stores/tokenStore.js';
 import { useGameTimeStore } from '../stores/gameTimeStore.js';
 import { useNetRunStore } from '../stores/netRunStore.js';
-import { activateDeviceVerb } from '../net-operated.js';
+import { activateDeviceVerb, startDeviceTurn, stopDeviceTurn } from '../net-operated.js';
 import { notifyInfo, notifyRefusal } from '../notices.js';
 import { usePortraitFrameStyle } from '../portrait-banner.js';
 import { CombatAwarenessPanel } from './CombatAwarenessPanel.js';
@@ -414,7 +414,7 @@ const DEVICE_VERB_GLYPHS: Partial<Record<string, string>> = { off: '⏻' };
 
 /** Glif przycisku: obrót kamery ma dwa, w lewo i w prawo (10.12). */
 function deviceVerbGlyph(slot: NetDeviceVerbSlot): string {
-  if (slot.verb === 'turn') return (slot.turnBy ?? 0) < 0 ? '↺' : '↻';
+  if (slot.verb === 'turn') return slot.turnDirection === -1 ? '↺' : '↻';
   return DEVICE_VERB_GLYPHS[slot.verb] ?? '⚙';
 }
 
@@ -422,23 +422,71 @@ function deviceVerbGlyph(slot: NetDeviceVerbSlot): string {
  * Czynność przejętego urządzenia poza strzałem (etap 70b): obrót kamery
  * („W lewo” / „W prawo”, 10.12) i „Wyłącz”. Średni kafel jak Bieg i Skok —
  * bierze się je co turę.
+ *
+ * Obrót działa **przytrzymaniem** (zlecenie MG z 10.12): wciśnięcie zaczyna,
+ * puszczenie kończy. Wskaźnik jest przechwytywany, więc zjechanie kursorem
+ * z kafla nie zostawia kamery kręcącej się bez końca; z klawiatury to samo
+ * robi Enter albo spacja trzymane na kaflu.
  */
-function DeviceVerbTile({ slot, onActivate }: { slot: NetDeviceVerbSlot; onActivate: () => void }) {
+function DeviceVerbTile({
+  slot,
+  onActivate,
+  onHold,
+}: {
+  slot: NetDeviceVerbSlot;
+  onActivate: () => void;
+  onHold: (holding: boolean) => void;
+}) {
+  const [holding, setHolding] = useState(false);
+  // Kafel znikający w trakcie przytrzymania (utrata węzła, zmiana zaznaczenia)
+  // też puszcza obrót — inaczej kamera kręciłaby się bez ręki.
+  const release = useRef<(() => void) | null>(null);
+  release.current = holding ? () => onHold(false) : null;
+  useEffect(() => () => release.current?.(), []);
   const cost =
     slot.cost === 'net' ? 'Akcja Sieciowa' : slot.cost === 'action' ? 'czynność' : 'za darmo';
-  const title = slot.verb === 'turn' ? `Obróć ${slot.label.toLocaleLowerCase('pl')}` : slot.label;
+  const turn = slot.verb === 'turn';
+  const title = turn ? `Obróć ${slot.label.toLocaleLowerCase('pl')}` : slot.label;
   const tip = useHudTip({ title, cost, body: slot.hint, refusal: slot.disabled });
+  const hold = (next: boolean) => {
+    if (next === holding) return;
+    setHolding(next);
+    onHold(next);
+  };
+  const holdProps = turn
+    ? {
+        onPointerDown: (event: React.PointerEvent<HTMLButtonElement>) => {
+          if (event.button !== 0) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          hold(true);
+        },
+        onPointerUp: () => hold(false),
+        onPointerCancel: () => hold(false),
+        onLostPointerCapture: () => hold(false),
+        onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => {
+          if ((event.key === 'Enter' || event.key === ' ') && !event.repeat) {
+            event.preventDefault();
+            hold(true);
+          }
+        },
+        onKeyUp: (event: React.KeyboardEvent<HTMLButtonElement>) => {
+          if (event.key === 'Enter' || event.key === ' ') hold(false);
+        },
+        onBlur: (event: React.FocusEvent<HTMLElement>) => {
+          tip.onBlur(event);
+          hold(false);
+        },
+      }
+    : { onClick: onActivate };
   return (
     <button
       type="button"
-      className={`hud-slot hud-slot--medium hud-slot--action${
+      className={`hud-slot hud-slot--medium hud-slot--action${holding ? ' hud-slot--armed' : ''}${
         slot.disabled ? ' hud-slot--refused' : ''
       }`}
-      data-device-verb={
-        slot.verb === 'turn' ? ((slot.turnBy ?? 0) < 0 ? 'turn-left' : 'turn-right') : slot.verb
-      }
-      onClick={onActivate}
+      data-device-verb={turn ? (slot.turnDirection === -1 ? 'turn-left' : 'turn-right') : slot.verb}
       {...tip}
+      {...holdProps}
     >
       <span className="hud-slot-icon hud-device-glyph" aria-hidden>
         {deviceVerbGlyph(slot)}
@@ -1364,6 +1412,14 @@ export function CombatHud() {
                       onActivate={() => {
                         takeFigure(token.id, false);
                         activateDeviceVerb(token.id, slot);
+                      }}
+                      onHold={(holding) => {
+                        if (!holding) {
+                          stopDeviceTurn();
+                          return;
+                        }
+                        takeFigure(token.id, false);
+                        startDeviceTurn(token.id, slot);
                       }}
                     />
                   ))}

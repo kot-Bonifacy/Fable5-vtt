@@ -1308,6 +1308,14 @@ export class MapRenderer {
    * którego figura leżała pod cudzą, nie mógł jej chwycić z mapy.
    */
   private readonly tokenLayer = new Container({ sortableChildren: true });
+  /**
+   * Figury urządzeń przejęte w Sieci przez tego gracza (10.12) — nad zasłoną
+   * widoczności. Kamera stoi w wierzchołku własnego stożka, więc pół jej
+   * figury leżało pod czernią; gracz i tak ma jej dane, więc nic nie wycieka.
+   */
+  private readonly operatedLayer = new Container({ sortableChildren: true });
+  /** Kierunek figury obracanej właśnie z belki (10.12) — wygrywa z serwerowym. */
+  private readonly heldFacings = new Map<string, number>();
   private readonly dragGhost = new Graphics();
   /**
    * Shots, blasts and floating numbers (stage 27i).
@@ -1994,6 +2002,7 @@ export class MapRenderer {
     // szew znikał też po przesunięciu sprite'a, więc to nie treść, tylko rysunek.
     this.visionLayer.isRenderGroup = true;
     viewport.addChild(this.visionLayer);
+    viewport.addChild(this.operatedLayer);
     // Sygnatury termowizji (etap 75b) — nad zasłoną ciemności, jak znaczki
     // drzwi: cały ich sens to plama w czerni.
     viewport.addChild(this.thermal.over);
@@ -2354,6 +2363,10 @@ export class MapRenderer {
         this.tokenLayer.addChild(node);
         this.wireInteraction(node);
       }
+      // Przejęta figura gracza nad zasłoną widoczności (10.12); MG zasłony nie ma.
+      const layer =
+        !ctx.isGm && this.operatedTokens.has(token.id) ? this.operatedLayer : this.tokenLayer;
+      if (node.parent !== layer) layer.addChild(node);
       // Every token stays interactive (double-click opens its sheet); only
       // dragging is restricted to the GM and the token's owner.
       //
@@ -2374,6 +2387,8 @@ export class MapRenderer {
       // A figure in the middle of a march owns its own position, exactly as a
       // dragged one does: the store still holds where the server last saw it.
       node.update(token, ctx, this.drag?.node === node || this.march?.node === node);
+      const held = this.heldFacings.get(token.id);
+      if (held !== undefined) node.showFacing(held);
     }
     for (const [id, node] of this.tokenNodes) {
       if (!seen.has(id)) {
@@ -2392,6 +2407,7 @@ export class MapRenderer {
         this.targetTurned.delete(id);
         this.tokenNodes.delete(id);
         this.movableTokens.delete(id);
+        this.heldFacings.delete(id);
         node.destroy(DESTROY_TREE);
       }
     }
@@ -4496,6 +4512,24 @@ export class MapRenderer {
     this.drawSelectionRing();
   }
 
+  /**
+   * Obrót figury z belki, zanim serwer go potwierdzi (10.12): grot kamery
+   * kręci się co klatkę, a kroki serwera, które przychodzą w trakcie, nie
+   * cofają go do tyłu. Null — figura wraca do kierunku ze sklepu.
+   */
+  holdTokenFacing(tokenId: string, facing: number | null): void {
+    if (this.destroyed) return;
+    const node = this.tokenNodes.get(tokenId);
+    if (facing === null) {
+      this.heldFacings.delete(tokenId);
+      node?.showFacing(node.token.facing ?? null);
+    } else {
+      this.heldFacings.set(tokenId, facing);
+      node?.showFacing(facing);
+    }
+    this.drawSelectionRing();
+  }
+
   private readonly onRotateEnd = (): void => {
     const rotating = this.rotating;
     this.rotating = null;
@@ -4763,7 +4797,9 @@ export class MapRenderer {
         x: node.x,
         y: node.y,
         side: node.side,
-        order: node.zIndex * 1_000_000 + this.tokenLayer.getChildIndex(node),
+        order:
+          (node.parent === this.operatedLayer ? 2 : node.zIndex) * 1_000_000 +
+          (node.parent?.getChildIndex(node) ?? 0),
       }));
     return stackedTargetsAt(clicked.tokenId, figures, world.x, world.y, (id) => {
       const node = this.tokenNodes.get(id);
@@ -8447,6 +8483,8 @@ export class MapRenderer {
     this.tokenNodes.clear();
     this.movableTokens.clear();
     this.tokenLayer.removeChildren();
+    this.operatedLayer.removeChildren();
+    this.heldFacings.clear();
     // Zaznaczenie grupowe i pingi należą do sceny, którą właśnie zdjęto: obwódki
     // wskazywałyby figury, których nie ma, a ping — miejsce na innej mapie.
     this.groupTokenIds = [];

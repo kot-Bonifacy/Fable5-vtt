@@ -266,22 +266,26 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
-### Sesja 10.12 (dwudziesta szósta) — obrót przejętej kamery przyciskami „W lewo” / „W prawo” (zlecenie MG)
+### Sesja 10.12 (dwudziesta szósta) — obrót przejętej kamery przytrzymaniem „W lewo” / „W prawo” (zlecenie MG)
 
 **Zrobione (`shared`, serwer, klient, E2E, dokumenty; bez migracji, niewdrożone).** Zlecenie MG:
-po zaznaczeniu przejętej kamery zamiast jednego „Obróć” (klik w punkt mapy) dwa przyciski, każdy
-obraca o kilka–kilkanaście stopni. Bez pytań: **krok 15°** (`NET_CAMERA_TURN_STEP_DEG`), glify
-↺ / ↻. **W walce pierwszy krok zużywa czynność aktywacji (Akcja Sieciowa jak dotąd), kolejne kroki
-tej samej aktywacji są darmowe** — inaczej drugi klik dostałby odmowę „czynność wykonana”;
-„Wyłącz” po obrocie dalej odmawia. Klient zbiera szybkie kliknięcia w jedno żądanie (250 ms ciszy),
-więc seria to jeden wiersz czatu. Stary tryb „kliknij punkt mapy” (`useDeviceAimStore`,
-`turnDeviceAt`, `lookAt`) usunięty. Umowa na górze `siec`.
+po zaznaczeniu przejętej kamery zamiast jednego „Obróć” (klik w punkt mapy) dwa przyciski. Pierwsza
+wersja (skok 15° na kliknięcie) po oględzinach MG przerobiona: **kamera obraca się powoli, póki
+przycisk jest wciśnięty** (30°/s, krótki klik = 5°). Grot kręci się lokalnie co klatkę, serwer
+dostaje kroki co 200 ms (`quiet`, bez czatu — stożek widzenia nadąża), puszczenie wysyła krok
+końcowy z jednym zdaniem na czacie. **W walce pierwszy obrót zużywa czynność aktywacji (Akcja
+Sieciowa jak dotąd), dalsze obroty tej aktywacji są darmowe**; „Wyłącz” po obrocie odmawia.
+Drugie zgłoszenie MG ze zrzutem: **figura kamery ucięta czernią** — kamera stoi w wierzchołku
+własnego stożka; przejęte figury gracza rysują się teraz w `operatedLayer` nad zasłoną
+widoczności. Stary tryb „kliknij punkt mapy” usunięty. Umowa na górze `siec`.
 
-- Oglądane: E2E `t70c-dron-oczy` nowy krok 4b — Ola w **Firefoksie**: przyciski na belce, dwa
-  kliknięcia „W prawo” 90° → 120° (jeden obrót na czacie), „W lewo” → 105°; zrzut belki.
-- Testy: `shared` 3723, serwer 2050, klient 572; E2E `t70c-dron-oczy` 7/7; `tsc` i lint zmienionych
-  plików czyste.
-- **Następne:** oko MG przy stole, czy 15° to dobry krok; wdrożenie.
+- Oglądane: E2E `t70c-dron-oczy` krok 4b — Ola w **Firefoksie**: przytrzymane „W prawo” obraca
+  kamerę z 90° (kroki już w trakcie, czat milczy), po puszczeniu jedno zdanie; klik „W lewo” −5°;
+  zrzuty przed i po — figura kamery cała na czerni, grot na południowy wschód.
+- Testy: `shared` 3723, serwer (`net-cameras` 8/8, krok `quiet` bez czatu), klient 572; E2E
+  `t70c-dron-oczy` 7/7; `tsc` i lint zmienionych plików czyste. W pełnym przebiegu serwera raz
+  mignął `tokens.test.ts` (ping, etap 35) — osobno zielony 3/3, także bez tej zmiany.
+- **Następne:** oko MG przy stole, czy 30°/s to dobre tempo; wdrożenie.
 
 ### Sesja 10.12 (dwudziesta piąta) — etap 81: Poradnik pod „?” z cyborgizacją (zlecenie MG)
 

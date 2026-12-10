@@ -232,9 +232,11 @@ describe('stan aktywacji na belce', () => {
 
   it('przyciski belki: kamera ma „W lewo”, „W prawo” i „Wyłącz”, wieżyczka tylko „Wyłącz” (strzał to kafel broni)', () => {
     const camera = netDeviceVerbSlots({ tokenId: 't1', verbs: ['turn', 'off'], state: 'ready' });
-    expect(camera.map((slot) => [slot.label, slot.turnBy, slot.cost, slot.disabled])).toEqual([
-      ['W lewo', -15, 'net', null],
-      ['W prawo', 15, 'net', null],
+    expect(
+      camera.map((slot) => [slot.label, slot.turnDirection, slot.cost, slot.disabled]),
+    ).toEqual([
+      ['W lewo', -1, 'net', null],
+      ['W prawo', 1, 'net', null],
       ['Wyłącz', undefined, 'net', null],
     ]);
     expect(camera.map((slot) => slot.id)).toEqual([

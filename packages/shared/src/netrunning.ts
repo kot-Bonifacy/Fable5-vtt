@@ -368,6 +368,11 @@ export interface NetRunDevicePayload {
    */
   turnBy?: number;
   /**
+   * Krok obrotu w trakcie przytrzymania przycisku (10.12): kamera się obraca,
+   * ale wiersz czatu pisze dopiero krok końcowy, po puszczeniu.
+   */
+  quiet?: boolean;
+  /**
    * Only the parts of the shot the window has an opinion about — today that is
    * `ignoreCover`, set by „Strzelaj mimo osłony" after a refusal. The weapon row
    * is never named here: a turret has one barrel and the server picks it.

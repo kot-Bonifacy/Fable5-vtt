@@ -167,11 +167,12 @@ export function netCameraDirectionLabel(facing: number): string {
 }
 
 /**
- * One press of „W lewo” / „W prawo” on the rail of a camera taken in the Net
- * (zlecenie MG z 10.12): a few degrees, so the netrunner nudges the cone onto
- * a doorway instead of clicking a point on a map they may not see well.
+ * How fast a camera taken in the Net turns while „W lewo” / „W prawo” is held
+ * on the rail (zlecenie MG z 10.12): slowly, so the netrunner sweeps the cone
+ * onto a doorway and lets go, instead of clicking a point on a map they may
+ * not see well. Degrees per second.
  */
-export const NET_CAMERA_TURN_STEP_DEG = 15;
+export const NET_CAMERA_TURN_RATE_DEG_S = 30;
 
 /** The most one request may turn a camera by — half a circle either way. */
 const NET_CAMERA_TURN_MAX_DEG = 180;
@@ -308,8 +309,9 @@ export interface CpredNetDeviceTurn {
   /** Jedna czynność na aktywację — strzał, obrót, przełącznik. */
   actionLeft: boolean;
   /**
-   * Czynnością tej aktywacji był obrót kamery (10.12): kolejne kroki „W lewo”
-   * / „W prawo” to wciąż ten sam obrót, nie druga czynność.
+   * Czynnością tej aktywacji był obrót kamery (10.12): kolejne kroki
+   * przytrzymanego „W lewo” / „W prawo” to wciąż ten sam obrót, nie druga
+   * czynność.
    */
   turning?: true;
 }
@@ -390,8 +392,8 @@ const NET_DEVICE_MOVE_SLACK_M = 0.05;
  * Poza walką (`round === null`) nie ma rund, więc nie ma czego liczyć.
  *
  * Obrót kamery (`turn`, 10.12) zużywa czynność jak każda inna, ale następne
- * kroki obrotu w tej samej aktywacji są darmowe — „W lewo” / „W prawo”
- * przesuwa stożek o kilkanaście stopni, a jeden obrót to kilka kliknięć.
+ * kroki obrotu w tej samej aktywacji są darmowe — przytrzymany „W lewo” /
+ * „W prawo” wysyła obrót krokami, a gracz może go jeszcze poprawić.
  *
  * Ruch (70c): aktywacja daje `moveM` metrów; urządzenie, które ich nie dostało,
  * stoi (`NET_DEVICE_STATIONARY`), a ruch ponad resztę budżetu odmawia
@@ -587,10 +589,11 @@ export interface NetDeviceVerbSlot {
   id: string;
   verb: NetDeviceOperation;
   /**
-   * Przyciski obrotu kamery (10.12): o ile stopni obraca jedno kliknięcie,
-   * zgodnie z ruchem wskazówek zegara dodatnio. Brak u innych czynności.
+   * Przyciski obrotu kamery (10.12): kierunek, w którym kamera obraca się,
+   * póki przycisk jest wciśnięty — 1 zgodnie z ruchem wskazówek zegara, −1
+   * przeciwnie. Brak u innych czynności.
    */
-  turnBy?: number;
+  turnDirection?: -1 | 1;
   label: string;
   hint: string;
   /** `net` — ta czynność aktywuje urządzenie; `action` — idzie z aktywacji. */
@@ -622,8 +625,9 @@ export function netOperatedRefusal(state: NetOperatedState): string | null {
 /**
  * Przyciski czynności przejętej figury poza strzałem (ten jest kaflem broni):
  * obrót kamery i „Wyłącz”. Obrót to dwa przyciski, „W lewo” i „W prawo”
- * (10.12), po `NET_CAMERA_TURN_STEP_DEG` na kliknięcie; po pierwszym kroku
- * w tej aktywacji kolejne nic nie kosztują.
+ * (10.12): kamera obraca się, póki przycisk jest wciśnięty
+ * (`NET_CAMERA_TURN_RATE_DEG_S`); po pierwszym obrocie w tej aktywacji
+ * kolejne nic nie kosztują.
  */
 export function netDeviceVerbSlots(
   figure: Pick<NetOperatedFigure, 'tokenId' | 'verbs' | 'state' | 'turning'>,
@@ -649,11 +653,11 @@ export function netDeviceVerbSlots(
       return NET_CAMERA_TURN_BUTTONS.map((button) => ({
         id: `device:${figure.tokenId}:turn-${button.side}`,
         verb,
-        turnBy: button.sign * NET_CAMERA_TURN_STEP_DEG,
+        turnDirection: button.sign,
         label: button.label,
         hint: continuing
-          ? 'Dalszy obrót w tej samej czynności — bez kosztu.'
-          : `Obraca kamerę o ${NET_CAMERA_TURN_STEP_DEG}° ${button.towards}. Kolejne kliknięcia w tej Turze nic nie kosztują.`,
+          ? `Przytrzymaj, a kamera obraca się ${button.towards} — dalszy obrót w tej samej czynności, bez kosztu.`
+          : `Przytrzymaj, a kamera powoli obraca się ${button.towards}; puść, gdy patrzy, gdzie trzeba. Dalsze obroty w tej Turze nic nie kosztują.`,
         cost: continuing ? 'free' : cost,
         disabled: continuing ? null : refusal,
       }));
@@ -661,8 +665,8 @@ export function netDeviceVerbSlots(
 }
 
 const NET_CAMERA_TURN_BUTTONS = [
-  { side: 'left', sign: -1, label: 'W lewo', towards: 'w lewo' },
-  { side: 'right', sign: 1, label: 'W prawo', towards: 'w prawo' },
+  { side: 'left', sign: -1 as const, label: 'W lewo', towards: 'w lewo' },
+  { side: 'right', sign: 1 as const, label: 'W prawo', towards: 'w prawo' },
 ] as const;
 
 // ─────────────────────────── odbieranie węzła ───────────────────────────

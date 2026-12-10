@@ -8,6 +8,7 @@ import type {
   NetRunPayload,
 } from '@vtt/shared';
 import {
+  NET_CAMERA_TURN_RATE_DEG_S,
   NET_DEVICE_MESSAGES,
   ROLE_GM,
   netDeviceFigureProfile,
@@ -16,6 +17,7 @@ import {
   netOperatedMoveLeft,
   netOperatedRefusal,
 } from '@vtt/shared';
+import { create } from 'zustand';
 import { useAuthStore } from './stores/authStore.js';
 import { useNetRunStore } from './stores/netRunStore.js';
 import { useSelectionStore } from './stores/selectionStore.js';
@@ -177,70 +179,172 @@ export function operatedVerbSlots(
   );
 }
 
-/** Jedna czynność przejętej figury wysłana serwerowi, z wynikiem nad mapą. */
+/**
+ * Jedna czynność przejętej figury wysłana serwerowi, z wynikiem nad mapą.
+ * Krok obrotu w trakcie przytrzymania (`quiet`) wyniku nie ogłasza — tylko
+ * odmowę. Zwraca, czy serwer czynność przyjął.
+ */
 async function runVerb(
   entry: OperatedEntry,
   operation: NetDeviceOperation,
-  turnBy?: number,
-): Promise<void> {
+  turn?: { by: number; quiet: boolean },
+): Promise<boolean> {
   const ack = await operateNetDevice({
     runId: entry.run.runId,
     floorId: entry.figure.floorId,
     deviceId: entry.figure.deviceId,
     operation,
-    ...(turnBy !== undefined ? { turnBy } : {}),
+    ...(turn ? { turnBy: turn.by, ...(turn.quiet ? { quiet: true } : {}) } : {}),
   });
   if (!ack.ok) {
     notifyRefusal('net', netErrorText(ack.error));
-    return;
+    return false;
   }
+  if (turn?.quiet) return true;
   if (ack.data?.summary) notifyInfo(ack.data.summary, { title: 'Sieć', topic: 'net' });
   else clearNotices('net');
+  return true;
 }
 
 /**
- * Obrót kamery z belki (10.12): kliknięcia „W lewo” / „W prawo” zbierają się
- * w jedno żądanie, gdy gracz na chwilę przestanie klikać — seria kroków to
- * jeden obrót i jedno zdanie na czacie, nie pięć. Kliknięcia w trakcie
- * żądania czekają na jego koniec, żeby kroki się nie wyprzedzały.
+ * Kierunek, w którym mapa rysuje obracaną właśnie kamerę (10.12) — co klatkę,
+ * zanim serwer potwierdzi krok. `MapArea` przekłada go na
+ * `MapRenderer.holdTokenFacing`; null — mapa wraca do kierunku z serwera.
  */
-const TURN_BATCH_MS = 250;
+interface DeviceTurnPreview {
+  tokenId: string | null;
+  facing: number | null;
+}
 
-interface PendingTurn {
-  by: number;
+export const useDeviceTurnPreview = create<DeviceTurnPreview>(() => ({
+  tokenId: null,
+  facing: null,
+}));
+
+/**
+ * Obrót kamery przytrzymanym „W lewo” / „W prawo” (10.12, zlecenie MG): póki
+ * przycisk jest wciśnięty, kamera obraca się z prędkością
+ * `NET_CAMERA_TURN_RATE_DEG_S`. Grot figury kręci się lokalnie co klatkę,
+ * serwer dostaje krok co `TURN_SEND_MS` (stożek widzenia nadąża za ręką),
+ * a puszczenie wysyła krok końcowy — tylko on pisze zdanie na czacie.
+ * Kroki idą po kolei: następny czeka, aż poprzedni wróci.
+ */
+const TURN_SEND_MS = 200;
+/** Najmniejszy obrót krótkiego kliknięcia — inaczej klik nie robiłby nic widocznego. */
+const TURN_TAP_DEG = 5;
+
+interface HeldTurn {
+  tokenId: string;
+  entry: OperatedEntry;
+  direction: -1 | 1;
+  startFacing: number;
+  startedAt: number;
+  /** Obrót od początku przytrzymania, w stopniach (ze znakiem). */
+  angle: number;
+  /** Ile z niego serwer już dostał (całe stopnie). */
+  sent: number;
+  frame: number | null;
   timer: number | null;
   inFlight: boolean;
+  released: boolean;
 }
 
-const pendingTurns = new Map<string, PendingTurn>();
+let held: HeldTurn | null = null;
 
-function queueTurn(tokenId: string, by: number): void {
-  const pending = pendingTurns.get(tokenId) ?? { by: 0, timer: null, inFlight: false };
-  pending.by += by;
-  if (pending.timer !== null) window.clearTimeout(pending.timer);
-  pending.timer = window.setTimeout(() => flushTurn(tokenId), TURN_BATCH_MS);
-  pendingTurns.set(tokenId, pending);
+function wrapFacing(degrees: number): number {
+  return ((degrees % 360) + 360) % 360;
 }
 
-function flushTurn(tokenId: string): void {
-  const pending = pendingTurns.get(tokenId);
-  if (!pending) return;
-  pending.timer = null;
-  if (pending.inFlight) return;
-  // Pełne obroty nic nie zmieniają; reszta w przedziale (−180, 180].
-  const turnBy = ((((pending.by + 180) % 360) + 360) % 360) - 180;
-  pending.by = 0;
-  const entry = operatedFigureOf(tokenId);
-  if (!entry || turnBy === 0) {
-    pendingTurns.delete(tokenId);
+function previewTurn(turn: HeldTurn): void {
+  useDeviceTurnPreview.setState({
+    tokenId: turn.tokenId,
+    facing: wrapFacing(turn.startFacing + turn.angle),
+  });
+}
+
+function endTurn(turn: HeldTurn): void {
+  if (turn.frame !== null) cancelAnimationFrame(turn.frame);
+  if (turn.timer !== null) window.clearInterval(turn.timer);
+  turn.frame = null;
+  turn.timer = null;
+  if (held !== turn) return;
+  held = null;
+  useDeviceTurnPreview.setState({ tokenId: null, facing: null });
+}
+
+/** Wysyła to, czego serwer jeszcze nie dostał — krok pośredni albo końcowy. */
+function sendTurn(turn: HeldTurn): void {
+  if (turn.inFlight) return;
+  const final = turn.released;
+  const by = Math.round(turn.angle) - turn.sent;
+  if (!final && by === 0) return;
+  turn.sent += by;
+  turn.inFlight = true;
+  void runVerb(turn.entry, 'turn', { by, quiet: !final }).then((ok) => {
+    turn.inFlight = false;
+    if (!ok || final) {
+      endTurn(turn);
+      return;
+    }
+    // Puszczony w trakcie kroku — teraz krok końcowy.
+    if (turn.released) sendTurn(turn);
+  });
+}
+
+/**
+ * Wciśnięcie „W lewo” / „W prawo” na belce przejętej kamery: zaczyna obrót,
+ * który trwa do `stopDeviceTurn`.
+ */
+export function startDeviceTurn(tokenId: string, slot: NetDeviceVerbSlot): void {
+  if (slot.disabled) {
+    notifyRefusal('action', slot.disabled);
     return;
   }
-  pending.inFlight = true;
-  void runVerb(entry, 'turn', turnBy === -180 ? 180 : turnBy).finally(() => {
-    pending.inFlight = false;
-    if (pending.by !== 0 && pending.timer === null) flushTurn(tokenId);
-    else if (pending.by === 0 && pending.timer === null) pendingTurns.delete(tokenId);
-  });
+  if (slot.verb !== 'turn' || !slot.turnDirection) return;
+  // Jeden obrót naraz: poprzedni trwa albo kończy krok końcowy (chwila),
+  // a kroki dwóch obrotów mogłyby się na serwerze minąć.
+  if (held) return;
+  const entry = operatedFigureOf(tokenId);
+  if (!entry) return;
+  const turn: HeldTurn = {
+    tokenId,
+    entry,
+    direction: slot.turnDirection,
+    startFacing: useTokenStore.getState().tokens[tokenId]?.facing ?? 0,
+    startedAt: performance.now(),
+    angle: 0,
+    sent: 0,
+    frame: null,
+    timer: null,
+    inFlight: false,
+    released: false,
+  };
+  held = turn;
+  const tick = () => {
+    if (held !== turn || turn.released) return;
+    const seconds = (performance.now() - turn.startedAt) / 1000;
+    turn.angle = turn.direction * NET_CAMERA_TURN_RATE_DEG_S * seconds;
+    previewTurn(turn);
+    turn.frame = requestAnimationFrame(tick);
+  };
+  turn.frame = requestAnimationFrame(tick);
+  turn.timer = window.setInterval(() => sendTurn(turn), TURN_SEND_MS);
+  previewTurn(turn);
+}
+
+/** Puszczenie przycisku (albo utrata figury): obrót staje, serwer dostaje resztę. */
+export function stopDeviceTurn(): void {
+  const turn = held;
+  if (!turn || turn.released) return;
+  turn.released = true;
+  if (turn.frame !== null) cancelAnimationFrame(turn.frame);
+  if (turn.timer !== null) window.clearInterval(turn.timer);
+  turn.frame = null;
+  turn.timer = null;
+  if (Math.abs(turn.angle) < TURN_TAP_DEG) turn.angle = turn.direction * TURN_TAP_DEG;
+  turn.angle = Math.round(turn.angle);
+  previewTurn(turn);
+  sendTurn(turn);
 }
 
 /** Klik w przycisk czynności na belce przejętej figury. */
@@ -249,10 +353,8 @@ export function activateDeviceVerb(tokenId: string, slot: NetDeviceVerbSlot): vo
     notifyRefusal('action', slot.disabled);
     return;
   }
-  if (slot.verb === 'turn' && slot.turnBy !== undefined) {
-    queueTurn(tokenId, slot.turnBy);
-    return;
-  }
+  // Obrót kamery idzie przytrzymaniem (`startDeviceTurn`), nie kliknięciem.
+  if (slot.verb === 'turn') return;
   const entry = operatedFigureOf(tokenId);
   if (!entry) return;
   void runVerb(entry, slot.verb);
@@ -272,6 +374,9 @@ export function dropLostOperated(
   const selection = useSelectionStore.getState();
   const selected = selection.tokenId ?? selection.focusTokenId;
   if (!selected || !previous.has(selected) || current.has(selected)) return;
+  if (held?.tokenId === selected) {
+    endTurn(held);
+  }
   const runner = runnerTokenIdOf(selected);
   const tokens = useTokenStore.getState().tokens;
   steer(runner && tokens[runner] ? runner : null);

@@ -414,9 +414,29 @@ describe('kamera przejęta w Sieci (20.10)', () => {
       deviceKind: 'camera',
       verbs: ['turn', 'off'],
     });
-    // Z powrotem na południe — testy niżej liczą na ten kierunek.
-    expect((await turn(15)).ok).toBe(true);
+    // Krok przytrzymanego przycisku (`quiet`) obraca, ale czatu nie pisze.
+    const lines = () => built.prisma.chatMessage.count();
+    const before = await lines();
+    expect(
+      (
+        await emitAck<NetRunAbilityResult>(player, 'netrun:device', {
+          runId,
+          floorId: 'f0',
+          deviceId: 'dev-cam',
+          operation: 'turn',
+          turnBy: 15,
+          quiet: true,
+        })
+      ).ok,
+    ).toBe(true);
+    expect((await roundTrip(gm)).tokens.find((token) => token.id === cameraTokenId)?.facing).toBe(
+      150,
+    );
+    expect(await lines()).toBe(before);
+    // Z powrotem na południe — testy niżej liczą na ten kierunek; krok po
+    // puszczeniu pisze zdanie.
     expect((await turn(30)).ok).toBe(true);
+    expect(await lines()).toBeGreaterThan(before);
     expect((await roundTrip(gm)).tokens.find((token) => token.id === cameraTokenId)?.facing).toBe(
       180,
     );

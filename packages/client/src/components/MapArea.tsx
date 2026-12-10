@@ -137,6 +137,7 @@ import {
   operatedFigureOf,
   operatedMoveMetresLeft,
   operatedWalkRefusal,
+  useDeviceTurnPreview,
 } from '../net-operated.js';
 import { useRulerStore } from '../stores/rulerStore.js';
 import { useExplorationStore } from '../stores/explorationStore.js';
@@ -1636,6 +1637,20 @@ export function MapArea() {
     if (!ready || !frameRequest) return;
     rendererRef.current?.frameScene(frameRequest.inset, frameRequest.refit);
   }, [ready, frameRequest]);
+
+  // Obrót przejętej kamery przytrzymanym przyciskiem belki (10.12): grot
+  // kręci się co klatkę, zanim serwer potwierdzi krok.
+  useEffect(() => {
+    if (!ready) return;
+    return useDeviceTurnPreview.subscribe((state, previous) => {
+      const renderer = rendererRef.current;
+      if (!renderer) return;
+      if (previous.tokenId && previous.tokenId !== state.tokenId) {
+        renderer.holdTokenFacing(previous.tokenId, null);
+      }
+      if (state.tokenId) renderer.holdTokenFacing(state.tokenId, state.facing);
+    });
+  }, [ready]);
 
   const chaseBandEdit = useSceneStore((s) => s.chaseBandEdit);
   useEffect(() => {

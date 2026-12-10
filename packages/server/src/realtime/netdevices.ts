@@ -251,7 +251,7 @@ export const netDeviceEvent = defineEvent<NetRunDevicePayload, NetRunAbilityResu
     let publicSummary: string;
     if (turnsFigure) {
       // Kierunek figury to oś stożka, przez który patrzy netrunner. Od 10.12
-      // belka obraca ją o kilkanaście stopni na kliknięcie (`turnBy`).
+      // belka obraca ją, póki przycisk jest wciśnięty — krokami `turnBy`.
       const facing = await turnCamera(
         deps,
         campaignId,
@@ -275,8 +275,20 @@ export const netDeviceEvent = defineEvent<NetRunDevicePayload, NetRunAbilityResu
       publicSummary = netDeviceLine({ ...device, name: shownAs }, operation, after);
     }
 
+    const ledgerChanged =
+      JSON.stringify(state.deviceTurns ?? []) !== JSON.stringify(use.deviceTurns) ||
+      JSON.stringify(state.nodeUse) !== JSON.stringify(use.nodeUse);
     next = { ...next, nodeUse: use.nodeUse, deviceTurns: use.deviceTurns };
     await saveRunState(deps.ctx.prisma, row.id, next);
+
+    // Krok przytrzymanego obrotu (10.12): kamera już patrzy gdzie indziej
+    // (`turnCamera` wysłał figurę i widok), a zdanie na czacie pisze dopiero
+    // krok po puszczeniu przycisku. Widok runu tylko wtedy, gdy krok zmienił
+    // księgę — pierwszy w Turze zużywa czynność i gasi „Wyłącz”.
+    if (turnsFigure && payload?.quiet === true) {
+      if (ledgerChanged || use.charge) await emitRuns(deps, campaignId);
+      return { messageId: 0, total: 0, success: true, summary };
+    }
 
     const nodeName =
       floor.label || netFloorAt(architecture, state.position)?.label || 'Węzeł kontrolny';

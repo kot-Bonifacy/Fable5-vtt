@@ -452,7 +452,7 @@ test.describe.serial('@szybkie T70c dron w ruchu, oczy urządzeń, pasek', () =>
     await expect.poll(() => namesSeenBy(ola)).not.toContain('Kot 70c');
   });
 
-  test('4b. kamera: „W prawo” / „W lewo” obracają stożek krokami, seria kliknięć to jeden obrót (10.12)', async () => {
+  test('4b. kamera: przytrzymane „W prawo” / „W lewo” obraca ją powoli, jeden obrót na czacie (10.12)', async () => {
     const facingAt = async () =>
       Object.values(
         (
@@ -460,7 +460,7 @@ test.describe.serial('@szybkie T70c dron w ruchu, oczy urządzeń, pasek', () =>
             'token',
           )
         ).tokens,
-      ).find((entry) => entry.name === CAMERA)?.facing;
+      ).find((entry) => entry.name === CAMERA)?.facing ?? 0;
     expect(await facingAt()).toBe(90);
     await tile(ola, CAMERA).locator('.net-eye-take').click();
     await expect(device(ola)).toBeVisible();
@@ -470,22 +470,36 @@ test.describe.serial('@szybkie T70c dron w ruchu, oczy urządzeń, pasek', () =>
     await expect(left).toContainText('W lewo');
     // Stary „Obróć” z kliknięciem w mapę zniknął.
     await expect(hud(ola).locator('[data-device-verb="turn"]')).toHaveCount(0);
-    await ola.page.screenshot({ path: test.info().outputPath('kamera-belka.png') });
+    await ola.page.screenshot({ path: test.info().outputPath('kamera-przed.png') });
 
     const lines = async () =>
       ((await mg.store<{ items: unknown[] }>('chat'))?.items ?? []).filter((message) =>
         JSON.stringify(message).includes('obrócona'),
       ).length;
-    // Seria dwóch kliknięć to jeden obrót: tyle wpisów na czacie, co jedno
-    // kliknięcie (MG dostaje wiersz jawny i tajny).
     const before = await lines();
-    await right.click();
-    await right.click();
-    await expect.poll(facingAt).toBe(120);
+    // Przytrzymanie: serwer dostaje kroki już w trakcie (stożek nadąża),
+    // a czat milczy do puszczenia.
+    await right.hover();
+    await ola.page.mouse.down();
+    await expect.poll(facingAt, { timeout: 5_000 }).toBeGreaterThan(95);
+    await expect(right).toHaveClass(/hud-slot--armed/);
+    expect(await lines()).toBe(before);
+    await ola.page.waitForTimeout(800);
+    await ola.page.mouse.up();
+    await expect(right).not.toHaveClass(/hud-slot--armed/);
     await expect.poll(lines).toBeGreaterThan(before);
     const series = (await lines()) - before;
+    const turned = await facingAt();
+    // ~30°/s: około sekundy w ręku to kilkadziesiąt stopni, nie pełny obrót.
+    expect(turned).toBeGreaterThan(105);
+    expect(turned).toBeLessThan(160);
+    await ola.page.waitForTimeout(500);
+    expect(await facingAt()).toBe(turned);
+    await ola.page.screenshot({ path: test.info().outputPath('kamera-po.png') });
+
+    // Krótkie kliknięcie to mały, ale widoczny obrót — i też jedno zdanie.
     await left.click();
-    await expect.poll(facingAt).toBe(105);
+    await expect.poll(facingAt).toBe(turned - 5);
     await expect.poll(lines).toBe(before + 2 * series);
   });
 
