@@ -10,7 +10,6 @@ import type {
   NetRunView,
 } from './systems/cpred/index.js';
 import type { RollGesture } from './protocol.js';
-import type { ScenePoint } from './measure.js';
 
 /**
  * Wire shapes of the Net Architecture library (stage 26a).
@@ -363,10 +362,11 @@ export interface NetRunDevicePayload {
    */
   facing?: number;
   /**
-   * Punkt mapy, na który kamera ma patrzeć (etap 70b) — serwer liczy z niego
-   * kierunek figury. Wygrywa z `facing`.
+   * O ile stopni obrócić kamerę od tego, gdzie patrzy (przyciski „W lewo” /
+   * „W prawo” belki, 10.12) — zgodnie z ruchem wskazówek zegara dodatnio.
+   * Wygrywa z `facing`.
    */
-  lookAt?: ScenePoint;
+  turnBy?: number;
   /**
    * Only the parts of the shot the window has an opinion about — today that is
    * `ignoreCover`, set by „Strzelaj mimo osłony" after a refusal. The weapon row

@@ -210,6 +210,10 @@ describe('widok urządzenia i zdania po polsku', () => {
     expect(netCameraFacingAfterTurn(90, 270)).toBe(270);
     expect(netCameraFacingAfterTurn(315, undefined)).toBe(45);
     expect(netCameraFacingAfterTurn(null, 'w lewo')).toBe(90);
+    // Przyciski belki (10.12): krok o kilkanaście stopni, wygrywa z kierunkiem.
+    expect(netCameraFacingAfterTurn(10, 270, -15)).toBe(355);
+    expect(netCameraFacingAfterTurn(null, undefined, 30)).toBe(30);
+    expect(netCameraFacingAfterTurn(0, undefined, 999)).toBe(180);
   });
 
   it('kamera patrzy, dopóki jest włączona — obrócona też', () => {

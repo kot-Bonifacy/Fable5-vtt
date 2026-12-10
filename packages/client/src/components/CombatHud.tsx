@@ -60,7 +60,7 @@ import { useTargetStore } from '../stores/targetStore.js';
 import { useTokenStore } from '../stores/tokenStore.js';
 import { useGameTimeStore } from '../stores/gameTimeStore.js';
 import { useNetRunStore } from '../stores/netRunStore.js';
-import { activateDeviceVerb, useDeviceAimStore } from '../net-operated.js';
+import { activateDeviceVerb } from '../net-operated.js';
 import { notifyInfo, notifyRefusal } from '../notices.js';
 import { usePortraitFrameStyle } from '../portrait-banner.js';
 import { CombatAwarenessPanel } from './CombatAwarenessPanel.js';
@@ -410,36 +410,38 @@ const DEVICE_STATE_TEXT: Record<NetOperatedState, string> = {
   free: 'poza walką bez kosztu',
 };
 
-const DEVICE_VERB_GLYPHS: Partial<Record<string, string>> = { turn: '⟳', off: '⏻' };
+const DEVICE_VERB_GLYPHS: Partial<Record<string, string>> = { off: '⏻' };
+
+/** Glif przycisku: obrót kamery ma dwa, w lewo i w prawo (10.12). */
+function deviceVerbGlyph(slot: NetDeviceVerbSlot): string {
+  if (slot.verb === 'turn') return (slot.turnBy ?? 0) < 0 ? '↺' : '↻';
+  return DEVICE_VERB_GLYPHS[slot.verb] ?? '⚙';
+}
 
 /**
- * Czynność przejętego urządzenia poza strzałem (etap 70b): „Obróć” kamery
- * i „Wyłącz”. Średni kafel jak Bieg i Skok — bierze się je co turę.
+ * Czynność przejętego urządzenia poza strzałem (etap 70b): obrót kamery
+ * („W lewo” / „W prawo”, 10.12) i „Wyłącz”. Średni kafel jak Bieg i Skok —
+ * bierze się je co turę.
  */
-function DeviceVerbTile({
-  slot,
-  armed,
-  onActivate,
-}: {
-  slot: NetDeviceVerbSlot;
-  armed: boolean;
-  onActivate: () => void;
-}) {
+function DeviceVerbTile({ slot, onActivate }: { slot: NetDeviceVerbSlot; onActivate: () => void }) {
   const cost =
     slot.cost === 'net' ? 'Akcja Sieciowa' : slot.cost === 'action' ? 'czynność' : 'za darmo';
-  const tip = useHudTip({ title: slot.label, cost, body: slot.hint, refusal: slot.disabled });
+  const title = slot.verb === 'turn' ? `Obróć ${slot.label.toLocaleLowerCase('pl')}` : slot.label;
+  const tip = useHudTip({ title, cost, body: slot.hint, refusal: slot.disabled });
   return (
     <button
       type="button"
-      className={`hud-slot hud-slot--medium hud-slot--action${armed ? ' hud-slot--armed' : ''}${
+      className={`hud-slot hud-slot--medium hud-slot--action${
         slot.disabled ? ' hud-slot--refused' : ''
       }`}
-      data-device-verb={slot.verb}
+      data-device-verb={
+        slot.verb === 'turn' ? ((slot.turnBy ?? 0) < 0 ? 'turn-left' : 'turn-right') : slot.verb
+      }
       onClick={onActivate}
       {...tip}
     >
       <span className="hud-slot-icon hud-device-glyph" aria-hidden>
-        {DEVICE_VERB_GLYPHS[slot.verb] ?? '⚙'}
+        {deviceVerbGlyph(slot)}
       </span>
       <span className="hud-slot-body">
         <span className="hud-slot-label">{slot.label}</span>
@@ -918,9 +920,8 @@ function useHudContext(): HudContext {
       useChaseStore.subscribe(refresh),
       // Etap 69: trwały cel figury stoi na kaflu broni w ręku.
       useTargetStore.subscribe(refresh),
-      // Etap 70b: przejęte urządzenia jadą z runem, a „Obróć” czeka na klik.
+      // Etap 70b: przejęte urządzenia jadą z runem.
       useNetRunStore.subscribe(refresh),
-      useDeviceAimStore.subscribe(refresh),
     ];
     return () => {
       for (const unsub of unsubs) unsub();
@@ -1360,7 +1361,6 @@ export function CombatHud() {
                     <DeviceVerbTile
                       key={slot.id}
                       slot={slot}
-                      armed={slot.verb === 'turn' && context.device!.turning}
                       onActivate={() => {
                         takeFigure(token.id, false);
                         activateDeviceVerb(token.id, slot);
@@ -1369,15 +1369,6 @@ export function CombatHud() {
                   ))}
                 </div>
               </section>
-            )}
-            {context.device?.turning && (
-              <p className="hud-armed hud-armed--note">
-                <span className="hud-armed-mark" aria-hidden />
-                <span>
-                  <strong>Obróć</strong> — kliknij punkt mapy, na który kamera ma patrzeć.
-                  <span className="hud-armed-hint"> Esc odkłada obrót.</span>
-                </span>
-              </p>
             )}
 
             {/* 03.11.2026 (MG): schowanej broni pasek nie wymienia wcale — co jest

@@ -4417,7 +4417,7 @@ export class MapRenderer {
     const node = this.selectedTokenId ? this.tokenNodes.get(this.selectedTokenId) : undefined;
     if (!scene || !node || node.destroyed) return null;
     if (this.movableTokens.get(node.tokenId) === false) return null;
-    // Kamerę przejętą w Sieci obraca „Obróć” z belki (Akcja Sieciowa), nie uchwyt.
+    // Kamerę przejętą w Sieci obracają „W lewo” / „W prawo” z belki, nie uchwyt.
     if (this.operatedTokens.has(node.tokenId)) return null;
     const half = (node.token.size * scene.grid.sizePx) / 2;
     const k = this.overlayScale();

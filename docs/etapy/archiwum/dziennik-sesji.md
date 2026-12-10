@@ -1,5 +1,26 @@
 # Dziennik sesji — archiwum
 
+### Sesja 10.12 (dwudziesta czwarta) — osłony gracza tylko pod kursorem (zlecenie MG)
+
+**Zrobione (klient, E2E, dokumenty; bez migracji, niewdrożone).** Zlecenie MG ze zrzutem z „Zakładu
+ripperdoca”: stale widoczne prostokąty osłon psują wygląd sceny i imersję. Pytania na starcie
+(cztery, wszystkie zalecane): osłona widoczna, **póki kursor nad nią stoi**, po zejściu jeszcze
+**5 s**; **MG widzi zawsze**; **bez wyjątków** (ani trafienie, ani celowanie jej same nie pokazują);
+**płynne** rozjaśnienie (0,2 s) i wygaszanie (0,6 s). Logika w `map/cover-reveal.ts` (+ test
+vitest), w `MapRenderer` każda osłona ma własny węzeł z przezroczystością, hover liczony geometrią
+w `pointermove`, `pointerleave` płótna gasi hover. Lista osłon dalej jedzie do gracza — zmiana
+czysto wizualna. Umowa na górze `mapa`.
+
+**Oględziny:** Firefox (gracz Marek) i Chromium (MG) w nowym E2E
+`50-przegladarki/t8c-oslony-pod-kursorem` na `po-T6` — zrzuty: bez kursora brak osłony, pod
+kursorem „Samochód 25/25”, po zejściu i ~5 s znowu brak; u MG cały czas widoczna. Przy pierwszym
+podejściu w dev oględziny złapały wyjątek `app.canvas` przy podwójnym montażu (tryb ścisły) —
+renderer trzyma teraz własną referencję płótna (`leaveCanvas`).
+
+**Testy:** klient vitest 572/572 + 7 nowych, `tsc` klienta i E2E czyste. **`t8c-mapa` pada na
+kroku Lombardu (podwojone figury u Marka) także bez tej zmiany** — zaległość z 10.12 w
+`zaleglosci.md`; dlatego test osłon stoi w osobnym pliku.
+
 ### Sesja 09.12 (dwudziesta trzecia) — etap 66j: scena przykładowa „Zakład ripperdoca”
 
 **Zrobione (wzorzec, portret, testy, E2E, dokumenty; bez migracji, niewdrożone).** Zlecenie MG

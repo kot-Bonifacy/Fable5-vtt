@@ -137,8 +137,6 @@ import {
   operatedFigureOf,
   operatedMoveMetresLeft,
   operatedWalkRefusal,
-  turnDeviceAt,
-  useDeviceAimStore,
 } from '../net-operated.js';
 import { useRulerStore } from '../stores/rulerStore.js';
 import { useExplorationStore } from '../stores/explorationStore.js';
@@ -1091,8 +1089,6 @@ export function MapArea() {
       // Skok w ręku (19.10.2026) bierze klik przed granatem: to on był ostatnim
       // wyborem z paska, a klik obok pól go odkłada, zamiast rzucać.
       if (jumpAtPoint(worldX, worldY)) return true;
-      // „Obróć” przejętej kamery (70b): klik mówi, dokąd ma patrzeć.
-      if (turnDeviceAt(worldX, worldY)) return true;
       // A grenade in hand outranks the car: the charge is aimed at the square,
       // and that square may well be the one the car is standing on (stage 16d).
       if (throwAtPoint(worldX, worldY)) return true;
@@ -2971,11 +2967,6 @@ export function MapArea() {
         }
         if (hud.form) {
           hud.setForm(null);
-          return;
-        }
-        // „Obróć” przejętej kamery (70b) — też wzięte później niż broń.
-        if (useDeviceAimStore.getState().turning) {
-          useDeviceAimStore.getState().arm(null);
           return;
         }
         // Skok w ręku schodzi przed bronią: wzięło się go później.

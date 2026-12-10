@@ -167,11 +167,30 @@ export function netCameraDirectionLabel(facing: number): string {
 }
 
 /**
- * Where „Obróć" leaves a camera that stands on the map: the direction asked
- * for, or a quarter turn clockwise when nobody named one (a Demon, an old
- * client). A camera nobody ever turned counts as looking north.
+ * One press of „W lewo” / „W prawo” on the rail of a camera taken in the Net
+ * (zlecenie MG z 10.12): a few degrees, so the netrunner nudges the cone onto
+ * a doorway instead of clicking a point on a map they may not see well.
  */
-export function netCameraFacingAfterTurn(current: number | null, asked: unknown): number {
+export const NET_CAMERA_TURN_STEP_DEG = 15;
+
+/** The most one request may turn a camera by — half a circle either way. */
+const NET_CAMERA_TURN_MAX_DEG = 180;
+
+/**
+ * Where „Obróć" leaves a camera that stands on the map: turned by `turnBy`
+ * degrees (clockwise positive, the rail's buttons), else the direction asked
+ * for, else a quarter turn clockwise (a Demon, an old client). A camera nobody
+ * ever turned counts as looking north.
+ */
+export function netCameraFacingAfterTurn(
+  current: number | null,
+  asked: unknown,
+  turnBy?: unknown,
+): number {
+  if (typeof turnBy === 'number' && Number.isFinite(turnBy)) {
+    const by = Math.max(-NET_CAMERA_TURN_MAX_DEG, Math.min(NET_CAMERA_TURN_MAX_DEG, turnBy));
+    return normalizeFacing((current ?? 0) + by);
+  }
   if (typeof asked === 'number' && Number.isFinite(asked)) return normalizeFacing(asked);
   return normalizeFacing((current ?? 0) + 90);
 }
@@ -288,6 +307,11 @@ export interface CpredNetDeviceTurn {
   moveLeftM: number;
   /** Jedna czynność na aktywację — strzał, obrót, przełącznik. */
   actionLeft: boolean;
+  /**
+   * Czynnością tej aktywacji był obrót kamery (10.12): kolejne kroki „W lewo”
+   * / „W prawo” to wciąż ten sam obrót, nie druga czynność.
+   */
+  turning?: true;
 }
 
 export function readNetDeviceTurns(raw: unknown): CpredNetDeviceTurn[] {
@@ -309,6 +333,7 @@ export function readNetDeviceTurns(raw: unknown): CpredNetDeviceTurn[] {
           ? Math.max(0, entry.moveLeftM)
           : 0,
       actionLeft: entry.actionLeft !== false,
+      ...(entry.turning === true ? { turning: true as const } : {}),
     }));
 }
 
@@ -364,6 +389,10 @@ const NET_DEVICE_MOVE_SLACK_M = 0.05;
  * rundzie dostaje `NET_NODE_USED` — węzeł, nie urządzenie, jest „raz na Turę”.
  * Poza walką (`round === null`) nie ma rund, więc nie ma czego liczyć.
  *
+ * Obrót kamery (`turn`, 10.12) zużywa czynność jak każda inna, ale następne
+ * kroki obrotu w tej samej aktywacji są darmowe — „W lewo” / „W prawo”
+ * przesuwa stożek o kilkanaście stopni, a jeden obrót to kilka kliknięć.
+ *
  * Ruch (70c): aktywacja daje `moveM` metrów; urządzenie, które ich nie dostało,
  * stoi (`NET_DEVICE_STATIONARY`), a ruch ponad resztę budżetu odmawia
  * `NET_DEVICE_NO_MOVE_LEFT`.
@@ -374,7 +403,8 @@ export function netDeviceUse(
     floorId: string;
     deviceId: string;
     round: number | null;
-    use: 'action' | 'move';
+    /** `turn` — obrót kamery: czynność, którą da się dokręcać w tej aktywacji. */
+    use: 'action' | 'move' | 'turn';
     /** Metry, które daje aktywacja (RUCH figury); 0 u stojących. */
     moveM?: number;
     /** Metry tego ruchu, gdy `use === 'move'`. */
@@ -399,9 +429,11 @@ export function netDeviceUse(
     actionLeft: true,
   };
   let after: CpredNetDeviceTurn;
-  if (input.use === 'action') {
+  if (input.use === 'turn' && before.turning) {
+    after = before;
+  } else if (input.use === 'action' || input.use === 'turn') {
     if (!before.actionLeft) return { ok: false, error: 'NET_DEVICE_SPENT' };
-    after = { ...before, actionLeft: false };
+    after = { ...before, actionLeft: false, ...(input.use === 'turn' ? { turning: true } : {}) };
   } else {
     const spend = Math.max(0, input.spendM ?? 0);
     if (!current && before.moveLeftM <= 0) return { ok: false, error: 'NET_DEVICE_STATIONARY' };
@@ -504,6 +536,11 @@ export interface NetOperatedFigure<Sheet = unknown> {
   moveM?: number;
   /** Metry zostałe z aktywacji w tej Turze — tylko po aktywacji. */
   moveLeftM?: number;
+  /**
+   * Czynnością tej aktywacji był obrót kamery (10.12) — przyciski obrotu
+   * działają dalej, choć stan mówi „czynność wykonana”.
+   */
+  turning?: true;
 }
 
 /** Kafel „Ruch” przejętej figury, która jeździ (70c). */
@@ -549,6 +586,11 @@ export function netDeviceMoveSlot(
 export interface NetDeviceVerbSlot {
   id: string;
   verb: NetDeviceOperation;
+  /**
+   * Przyciski obrotu kamery (10.12): o ile stopni obraca jedno kliknięcie,
+   * zgodnie z ruchem wskazówek zegara dodatnio. Brak u innych czynności.
+   */
+  turnBy?: number;
   label: string;
   hint: string;
   /** `net` — ta czynność aktywuje urządzenie; `action` — idzie z aktywacji. */
@@ -560,7 +602,6 @@ export interface NetDeviceVerbSlot {
 export type NetOperatedCost = 'net' | 'action' | 'free';
 
 const NET_DEVICE_VERB_HINTS: Partial<Record<NetDeviceOperation, string>> = {
-  turn: 'Kliknij punkt mapy, na który kamera ma patrzeć.',
   off: 'Wyłączone urządzenie nie patrzy, nie strzela i wypada spod twojej ręki — włączysz je z okna SIEĆ.',
   fire: 'Kliknij cel na mapie.',
 };
@@ -580,24 +621,49 @@ export function netOperatedRefusal(state: NetOperatedState): string | null {
 
 /**
  * Przyciski czynności przejętej figury poza strzałem (ten jest kaflem broni):
- * „Obróć” kamery i „Wyłącz”.
+ * obrót kamery i „Wyłącz”. Obrót to dwa przyciski, „W lewo” i „W prawo”
+ * (10.12), po `NET_CAMERA_TURN_STEP_DEG` na kliknięcie; po pierwszym kroku
+ * w tej aktywacji kolejne nic nie kosztują.
  */
 export function netDeviceVerbSlots(
-  figure: Pick<NetOperatedFigure, 'tokenId' | 'verbs' | 'state'>,
+  figure: Pick<NetOperatedFigure, 'tokenId' | 'verbs' | 'state' | 'turning'>,
 ): NetDeviceVerbSlot[] {
   const refusal = netOperatedRefusal(figure.state);
   const cost = netOperatedCost(figure.state);
   return figure.verbs
     .filter((verb) => verb !== 'fire')
-    .map((verb) => ({
-      id: `device:${figure.tokenId}:${verb}`,
-      verb,
-      label: NET_DEVICE_OPERATION_LABELS[verb],
-      hint: NET_DEVICE_VERB_HINTS[verb] ?? '',
-      cost,
-      disabled: refusal,
-    }));
+    .flatMap((verb): NetDeviceVerbSlot[] => {
+      if (verb !== 'turn') {
+        return [
+          {
+            id: `device:${figure.tokenId}:${verb}`,
+            verb,
+            label: NET_DEVICE_OPERATION_LABELS[verb],
+            hint: NET_DEVICE_VERB_HINTS[verb] ?? '',
+            cost,
+            disabled: refusal,
+          },
+        ];
+      }
+      const continuing = figure.turning === true && figure.state === 'spent';
+      return NET_CAMERA_TURN_BUTTONS.map((button) => ({
+        id: `device:${figure.tokenId}:turn-${button.side}`,
+        verb,
+        turnBy: button.sign * NET_CAMERA_TURN_STEP_DEG,
+        label: button.label,
+        hint: continuing
+          ? 'Dalszy obrót w tej samej czynności — bez kosztu.'
+          : `Obraca kamerę o ${NET_CAMERA_TURN_STEP_DEG}° ${button.towards}. Kolejne kliknięcia w tej Turze nic nie kosztują.`,
+        cost: continuing ? 'free' : cost,
+        disabled: continuing ? null : refusal,
+      }));
+    });
 }
+
+const NET_CAMERA_TURN_BUTTONS = [
+  { side: 'left', sign: -1, label: 'W lewo', towards: 'w lewo' },
+  { side: 'right', sign: 1, label: 'W prawo', towards: 'w prawo' },
+] as const;
 
 // ─────────────────────────── odbieranie węzła ───────────────────────────
 

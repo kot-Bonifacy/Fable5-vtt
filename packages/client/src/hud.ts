@@ -68,7 +68,6 @@ import {
   operatedRailRefusal,
   operatedTurnRefusal,
   operatedVerbSlots,
-  useDeviceAimStore,
   type OperatedEntry,
 } from './net-operated.js';
 import { useNetRunStore } from './stores/netRunStore.js';
@@ -231,7 +230,7 @@ export interface HudContext {
   /**
    * Figura urządzenia przejęta w Sieci (etap 70b) — belka pokazuje wtedy
    * urządzenie, nie postać: jego PW, węzeł, przez który jest trzymane, stan
-   * aktywacji i czynności poza strzałem („Obróć”, „Wyłącz”). Null przy każdej
+   * aktywacji i czynności poza strzałem (obrót kamery, „Wyłącz”). Null przy każdej
    * innej figurze i zawsze u MG.
    */
   device: HudDevice | null;
@@ -246,8 +245,6 @@ export interface HudDevice {
   verbs: NetDeviceVerbSlot[];
   /** Kafel „Ruch” drona (70c) — metry z aktywacji; null u figury, która stoi. */
   move: NetDeviceMoveSlot | null;
-  /** „Obróć” czeka na klik w mapę. */
-  turning: boolean;
 }
 
 /**
@@ -519,7 +516,6 @@ function operatedHudContext(
           disabled: blocked ?? slot.disabled,
         }))
     : [];
-  const turning = useDeviceAimStore.getState().turning === token.id;
   return {
     token,
     combatant: null,
@@ -546,7 +542,6 @@ function operatedHudContext(
       hp: figure.hp ?? null,
       verbs: operatedVerbSlots(entry, combat),
       move: operatedMoveSlot(entry, combat),
-      turning,
     },
   };
 }
@@ -785,7 +780,6 @@ export function hudSignature(context: HudContext): string {
           context.device.nodeLabel,
           context.device.state,
           context.device.hp,
-          context.device.turning,
           context.device.verbs.map((slot) => [slot.id, slot.cost, slot.disabled]),
           context.device.move
             ? [context.device.move.metres, context.device.move.cost, context.device.move.disabled]

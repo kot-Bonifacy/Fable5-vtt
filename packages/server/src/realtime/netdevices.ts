@@ -20,7 +20,6 @@ import {
   ROLE_GM,
   createDefaultCharacterData,
   cpredSheetWithCombatValue,
-  facingFromDelta,
   isNetDefenseEntry,
   netCameraFacingAfterTurn,
   netDeviceFigureProfile,
@@ -212,13 +211,16 @@ export const netDeviceEvent = defineEvent<NetRunDevicePayload, NetRunAbilityResu
 
     const { scene, token } = await requireCampaignToken(deps.ctx.prisma, campaignId, row.tokenId);
     const round = await roundOfScene(deps, scene.id);
+    // Kamera stojąca na mapie (20.10) obraca się naprawdę, krokami z belki
+    // (10.12) — kolejne kroki tej samej aktywacji to wciąż jeden obrót.
+    const turnsFigure = operation === 'turn' && device.deviceKind === 'camera' && !!device.tokenId;
     // Jedna księga dla okna i dla mapy (70b): przełącznik z listy jest tą samą
     // czynnością, co „Wyłącz” z belki przejętej figury.
     const use = netDeviceUse(state, {
       floorId: floor.id,
       deviceId: device.id,
       round,
-      use: 'action',
+      use: turnsFigure ? 'turn' : 'action',
     });
     if (!use.ok) throw new RealtimeError(use.error);
 
@@ -247,16 +249,15 @@ export const netDeviceEvent = defineEvent<NetRunDevicePayload, NetRunAbilityResu
     const shownAs = await publicDeviceName(deps, device);
     let summary: string;
     let publicSummary: string;
-    if (operation === 'turn' && device.deviceKind === 'camera' && device.tokenId) {
-      // Kamera stojąca na mapie (20.10) obraca się naprawdę: kierunek figury
-      // to oś stożka, przez który patrzy netrunner. Od 70b celem jest punkt
-      // mapy (`lookAt`), nie jedna z ośmiu stron świata.
+    if (turnsFigure) {
+      // Kierunek figury to oś stożka, przez który patrzy netrunner. Od 10.12
+      // belka obraca ją o kilkanaście stopni na kliknięcie (`turnBy`).
       const facing = await turnCamera(
         deps,
         campaignId,
-        device.tokenId,
+        device.tokenId!,
         payload?.facing,
-        payload?.lookAt,
+        payload?.turnBy,
       );
       summary = netDeviceLine(device, operation, before, facing);
       publicSummary = netDeviceLine({ ...device, name: shownAs }, operation, before, facing);
@@ -568,6 +569,10 @@ export async function operatedFiguresOf(
       verbs: [...profile.verbs],
       state: netOperatedState(state, grant.floorId, grant.deviceId, round),
     };
+    // Obrót kamery z belki (10.12): po pierwszym kroku przyciski działają dalej.
+    if (netDeviceTurnOf(state.deviceTurns, grant.floorId, grant.deviceId, round)?.turning) {
+      figure.turning = true;
+    }
     if (profile.moves) {
       // Etap 70c: kafel „Ruch” i zasięg marszu drona — RUCH z aktywacji
       // i to, co z niego zostało w tej Turze.
@@ -811,7 +816,7 @@ async function turnCamera(
   campaignId: string,
   tokenId: string,
   asked: unknown,
-  lookAt?: unknown,
+  turnBy?: unknown,
 ): Promise<number> {
   const token = await deps.ctx.prisma.token.findUnique({
     where: { id: tokenId },
@@ -819,31 +824,12 @@ async function turnCamera(
   });
   if (!token || token.scene.campaignId !== campaignId)
     throw new RealtimeError('NET_DEVICE_NO_TOKEN');
-  const facing = netCameraFacingAfterTurn(
-    token.facing,
-    cameraFacingToward(token, token.scene.gridSizePx, lookAt) ?? asked,
-  );
+  const facing = netCameraFacingAfterTurn(token.facing, asked, turnBy);
   const { scene, ...row } = token;
   const updated = await deps.ctx.prisma.token.update({ where: { id: row.id }, data: { facing } });
   await emitTokenUpsert(deps, campaignId, scene, updated);
   await refreshNetCameraSight(deps, campaignId, { force: true });
   return facing;
-}
-
-/**
- * Kierunek kamery patrzącej na wskazany punkt mapy (70b) — dowolny kąt, liczony
- * ze środka figury. Null, gdy punktu nie podano albo leży w samym środku.
- */
-function cameraFacingToward(
-  token: { x: number; y: number; size: number },
-  gridSizePx: number,
-  lookAt: unknown,
-): number | null {
-  const point = lookAt as { x?: unknown; y?: unknown } | null | undefined;
-  if (typeof point?.x !== 'number' || typeof point.y !== 'number') return null;
-  if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
-  const half = (token.size * gridSizePx) / 2;
-  return facingFromDelta(point.x - (token.x + half), point.y - (token.y + half));
 }
 
 /** Opening a door or window of stage 18d from the other end of the cable. */

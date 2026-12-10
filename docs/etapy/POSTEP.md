@@ -254,7 +254,7 @@ a nie do tego pliku.
 | `postac`    | kreator, PD i awanse, koszyk i cofanie awansów, Role i Zdolności, cyborgizacje, chrom zmieniający liczby, ekonomia, Test montażu gracza, pojazdy i Tabor, Tabor jako stan auta (`fleet.ts`), naprawa i montaż Technikiem (`repair-work.ts`), skutki Ulepszania na wierszu (`itemupgrade.ts`), Praca Twórcy (`fabrication.ts`), kriopompa (`cryo.ts`), Lojalność na zamknięciu sesji (`teamloyalty.ts`), zasoby narracyjne Ról (`role-records.ts`: fani, Pogłoski, publikacje, wezwania), pakiet Krawędziarza (`edgerunnerKits`, `kitPicks`), wybór Farmaceutyków (`pharmaPicks`), zamiana Roli MG (`gmSwap`), testy Ról w `52-role`, okna sylwetki, `limb`, czipy i montaż w miejsce (`cyberwareBodyWindows`, etap 76a), chrom tylko u Medyka przy figurze (`chromeclinic.ts`, `chrome:*`, etap 77a), okno „🦾 Cyborgizacje…” (`ChromeClinicWindow.tsx`, `surgeonNear`, etap 77c), Medyk-NPC z półką chromu we wzorcu i E2E `t77` (etap 77d), czy chrom pasuje przed zakupem (`chromefit.ts`, etap 78a), werdykt i „Kup mimo to” w Kompendium (`ChromeFit.tsx`, `useBuyTarget`, etap 78b), ręka biologiczna, System nasłuchowy, pamięć czipów i rana w pudełku (`bioLimb`, `extraSlots`, `knownChips`, `CYBERWARE_INJURY_BOXES`, etap 79d1), „Przejmij / Oddaj” i Umiejętność czipu przed zapłatą (`heldOwnerId`, `character:gm-hold`, `requireChipSkill`, etap 79d2), broń i dek do wbudowania w oknie Medyka, Cyberdek w ręce (`builtIn`, etap 79e2), pary, dopalacz prędkości i Sandevistan (`pair`, `speedware`, `sandevistan.ts`, etap 79f), chrom wyłączony EMP (`empOff`, `chromeemp.ts`, `cpredWorkingCyberware`, etap 79g2), słuch, gaz, hukbłysk i Złącza z chromu (`chromeair.ts`, `cpredAmmoGuard`, `hearingPerception`, `cpredJackInProblem`, etap 79h1), chrom z ciała (usługa `harvest`, `performHarvest`, etap 79h2), przypomnienie EMP z nazwami chromu (`cpredEmpReminder`, karta tylko gracza, etap 79z), chrom wycięty w terenie i Oczyszczenie (`fieldharvest.ts`, `chrome:cut`, usługa `clean`, etap 80) | 84   | 4       |
 | `ekwipunek` | płatne leczenie u lekarza-NPC-a (`clinic.ts`), wiersze wyposażenia, przekazanie, łup (także ciała graczy), handel, sklepy, asortyment handlarza z kompendium, zasięg, półka chromu Medyka (`cpredAssortmentCyberware`), amunicja bez dna, egzoszkielet, latarka z ekwipunku, narkotyki i fiolki, siatka okna „Wymiana”, zgoda z góry, odświeżanie po naklejkach, znaczek „w użyciu”, zakup auta z modelu, warsztat (ulepszenia i naprawa auta), auto bokiem i „w garażu”, grafika auta to model i skala miniatur, postać na karcie przekazania, zasięg ręki do figury spoza siatki, targ przy ladzie i raty Fixera (`haggling.ts`), obudowa maszyny (`casing.ts`), pancerz w walce za Akcję (`armorwear.ts`), filtry i sortowanie Kompendium i półki (`catalogsort.ts`), chrom z Kompendium do Wyposażenia (`cpredCatalogBoughtRow`), schowek w ciele i czipy z ciała w łupie (`chromestash.ts`, `stash`, `chip:`, etap 79h2), brudny chrom (`dirty`, połowa ceny, etap 80) | 59   | 3       |
 | `czas`      | zegar świata, kalendarz, `statEffects`, leczenie po dobie, dawki i uzależnienia (`chems`), czas pracy z karty rzutu (`roll:clock`), Prowizorka w przemiataniach i czas zabiegu, tydzień w kriośnie, tydzień kalendarza (`gameWeekIndex`) | 23   | 2       |
-| `siec`      | Programy, LOD, demony, piętra architektury, dek jako towar, strefy bronione, kamery (także w ciemności), rozbrajanie, Sieć ze sceny, jedna próba i pamięć sukcesów, strzał z urządzenia, strefa tylko z marszu gracza, widok runu z rundą, strefa rozbrojona w Sieci, okno jednego piętra i ładunek bez szybu, pełny wiersz czatu zamiast skrótu, przejęta figura urządzenia (`operatorOf`, `netDeviceUse`), marsz drona, oczy urządzeń, figury wyciszone (`net-off`), pasek „Oczy i urządzenia”, Sieć ze sceny wg rodzaju, strefy i drzwi w „Instalacjach”, obszar straży od figury, okienko strefy, automat obrony Sieci i hamulec MG, „Włącz / Wyłącz w Sieci” MG i przeszukanie wyłączonego, Maskowanie piętro po piętrze, czerwone ślady bez Maskowania, Programy za wyjściem, rzut Sieci na kubek ze Szczęściem, „Zapomnij” sceny czyści Sieć, wykrycie w Sieci zakłada starcie, podłączenie wymaga Złączy interfejsu (`NET_NO_PLUGS`) | 34   | 12      |
+| `siec`      | Programy, LOD, demony, piętra architektury, dek jako towar, strefy bronione, kamery (także w ciemności), rozbrajanie, Sieć ze sceny, jedna próba i pamięć sukcesów, strzał z urządzenia, strefa tylko z marszu gracza, widok runu z rundą, strefa rozbrojona w Sieci, okno jednego piętra i ładunek bez szybu, pełny wiersz czatu zamiast skrótu, przejęta figura urządzenia (`operatorOf`, `netDeviceUse`), marsz drona, oczy urządzeń, figury wyciszone (`net-off`), pasek „Oczy i urządzenia”, Sieć ze sceny wg rodzaju, strefy i drzwi w „Instalacjach”, obszar straży od figury, okienko strefy, automat obrony Sieci i hamulec MG, „Włącz / Wyłącz w Sieci” MG i przeszukanie wyłączonego, Maskowanie piętro po piętrze, czerwone ślady bez Maskowania, Programy za wyjściem, rzut Sieci na kubek ze Szczęściem, „Zapomnij” sceny czyści Sieć, wykrycie w Sieci zakłada starcie, podłączenie wymaga Złączy interfejsu (`NET_NO_PLUGS`) | 35   | 12      |
 | `boty`      | llama-server, RAG, reindeks, dziennik i baza wiedzy, brama AI  | 10   | 10      |
 | `dane`      | `parse-manual.py`, kompendium poza repo, tabele z podręcznika  | 9    | 12      |
 | `kopie`     | `snapshot`, `archive`, paczki ZIP, wczytanie kampanii, „czeka na gracza”, kopie kampanii i cofnięcie, sklep i bot w paczce, zgłoszenie karty gracza, pojazdy w paczce, auta na scenie pościgu, przeszkody poza paczką, pasy i zamiary aut w paczce, ciepło figury we wzorcu i paczce | 24   | 6       |
@@ -265,6 +265,23 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 10.12 (dwudziesta szósta) — obrót przejętej kamery przyciskami „W lewo” / „W prawo” (zlecenie MG)
+
+**Zrobione (`shared`, serwer, klient, E2E, dokumenty; bez migracji, niewdrożone).** Zlecenie MG:
+po zaznaczeniu przejętej kamery zamiast jednego „Obróć” (klik w punkt mapy) dwa przyciski, każdy
+obraca o kilka–kilkanaście stopni. Bez pytań: **krok 15°** (`NET_CAMERA_TURN_STEP_DEG`), glify
+↺ / ↻. **W walce pierwszy krok zużywa czynność aktywacji (Akcja Sieciowa jak dotąd), kolejne kroki
+tej samej aktywacji są darmowe** — inaczej drugi klik dostałby odmowę „czynność wykonana”;
+„Wyłącz” po obrocie dalej odmawia. Klient zbiera szybkie kliknięcia w jedno żądanie (250 ms ciszy),
+więc seria to jeden wiersz czatu. Stary tryb „kliknij punkt mapy” (`useDeviceAimStore`,
+`turnDeviceAt`, `lookAt`) usunięty. Umowa na górze `siec`.
+
+- Oglądane: E2E `t70c-dron-oczy` nowy krok 4b — Ola w **Firefoksie**: przyciski na belce, dwa
+  kliknięcia „W prawo” 90° → 120° (jeden obrót na czacie), „W lewo” → 105°; zrzut belki.
+- Testy: `shared` 3723, serwer 2050, klient 572; E2E `t70c-dron-oczy` 7/7; `tsc` i lint zmienionych
+  plików czyste.
+- **Następne:** oko MG przy stole, czy 15° to dobry krok; wdrożenie.
 
 ### Sesja 10.12 (dwudziesta piąta) — etap 81: Poradnik pod „?” z cyborgizacją (zlecenie MG)
 
@@ -289,24 +306,3 @@ z zasobów stołu**. Rozstrzygnięcia bez pytań w `etap-81-poradnik-cyborgizacj
 - Testy: `shared` **3721**, klient **572**; E2E `t81-poradnik` 4/4, `t8c-ui` 6/6, `t74` (tablica)
   zielone. `tsc` klienta, `shared` i E2E czyste.
 - **Następne:** oko MG na treść Poradnika (czy brakuje rozdziału, np. netrunningu) i wdrożenie.
-
-### Sesja 10.12 (dwudziesta czwarta) — osłony gracza tylko pod kursorem (zlecenie MG)
-
-**Zrobione (klient, E2E, dokumenty; bez migracji, niewdrożone).** Zlecenie MG ze zrzutem z „Zakładu
-ripperdoca”: stale widoczne prostokąty osłon psują wygląd sceny i imersję. Pytania na starcie
-(cztery, wszystkie zalecane): osłona widoczna, **póki kursor nad nią stoi**, po zejściu jeszcze
-**5 s**; **MG widzi zawsze**; **bez wyjątków** (ani trafienie, ani celowanie jej same nie pokazują);
-**płynne** rozjaśnienie (0,2 s) i wygaszanie (0,6 s). Logika w `map/cover-reveal.ts` (+ test
-vitest), w `MapRenderer` każda osłona ma własny węzeł z przezroczystością, hover liczony geometrią
-w `pointermove`, `pointerleave` płótna gasi hover. Lista osłon dalej jedzie do gracza — zmiana
-czysto wizualna. Umowa na górze `mapa`.
-
-**Oględziny:** Firefox (gracz Marek) i Chromium (MG) w nowym E2E
-`50-przegladarki/t8c-oslony-pod-kursorem` na `po-T6` — zrzuty: bez kursora brak osłony, pod
-kursorem „Samochód 25/25”, po zejściu i ~5 s znowu brak; u MG cały czas widoczna. Przy pierwszym
-podejściu w dev oględziny złapały wyjątek `app.canvas` przy podwójnym montażu (tryb ścisły) —
-renderer trzyma teraz własną referencję płótna (`leaveCanvas`).
-
-**Testy:** klient vitest 572/572 + 7 nowych, `tsc` klienta i E2E czyste. **`t8c-mapa` pada na
-kroku Lombardu (podwojone figury u Marka) także bez tej zmiany** — zaległość z 10.12 w
-`zaleglosci.md`; dlatego test osłon stoi w osobnym pliku.

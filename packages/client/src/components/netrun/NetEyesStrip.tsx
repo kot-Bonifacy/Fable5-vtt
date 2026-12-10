@@ -219,7 +219,7 @@ function EyeTile({
         if (operation === 'fire') return false;
         if (!device.on) return operation === 'on';
         if (operation === 'on') return false;
-        // Urządzenie z figurą: „Obróć” i „Wyłącz” stoją na jej belce.
+        // Urządzenie z figurą: obrót („W lewo” / „W prawo”) i „Wyłącz” stoją na jej belce.
         return !device.tokenId;
       });
   const icon = KIND_ICONS[device.deviceKind];

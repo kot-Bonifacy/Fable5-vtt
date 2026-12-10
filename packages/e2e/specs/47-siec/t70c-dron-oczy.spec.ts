@@ -452,6 +452,43 @@ test.describe.serial('@szybkie T70c dron w ruchu, oczy urządzeń, pasek', () =>
     await expect.poll(() => namesSeenBy(ola)).not.toContain('Kot 70c');
   });
 
+  test('4b. kamera: „W prawo” / „W lewo” obracają stożek krokami, seria kliknięć to jeden obrót (10.12)', async () => {
+    const facingAt = async () =>
+      Object.values(
+        (
+          await mg.store<{ tokens: Record<string, { name: string; facing: number | null }> }>(
+            'token',
+          )
+        ).tokens,
+      ).find((entry) => entry.name === CAMERA)?.facing;
+    expect(await facingAt()).toBe(90);
+    await tile(ola, CAMERA).locator('.net-eye-take').click();
+    await expect(device(ola)).toBeVisible();
+    const right = hud(ola).locator('[data-device-verb="turn-right"]');
+    const left = hud(ola).locator('[data-device-verb="turn-left"]');
+    await expect(right).toContainText('W prawo');
+    await expect(left).toContainText('W lewo');
+    // Stary „Obróć” z kliknięciem w mapę zniknął.
+    await expect(hud(ola).locator('[data-device-verb="turn"]')).toHaveCount(0);
+    await ola.page.screenshot({ path: test.info().outputPath('kamera-belka.png') });
+
+    const lines = async () =>
+      ((await mg.store<{ items: unknown[] }>('chat'))?.items ?? []).filter((message) =>
+        JSON.stringify(message).includes('obrócona'),
+      ).length;
+    // Seria dwóch kliknięć to jeden obrót: tyle wpisów na czacie, co jedno
+    // kliknięcie (MG dostaje wiersz jawny i tajny).
+    const before = await lines();
+    await right.click();
+    await right.click();
+    await expect.poll(facingAt).toBe(120);
+    await expect.poll(lines).toBeGreaterThan(before);
+    const series = (await lines()) - before;
+    await left.click();
+    await expect.poll(facingAt).toBe(105);
+    await expect.poll(lines).toBe(before + 2 * series);
+  });
+
   test('5. F5 Oli w trakcie kontroli: okno, pasek, belka i oczy wracają', async () => {
     await ola.page.reload();
     await expect(runWindow(ola)).toBeVisible({ timeout: 30_000 });

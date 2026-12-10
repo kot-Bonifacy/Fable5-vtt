@@ -33,7 +33,7 @@ const EMPTY: Ledger = { nodeUse: [], deviceTurns: [] };
 function use(
   ledger: Ledger,
   deviceId: string,
-  kind: 'action' | 'move',
+  kind: 'action' | 'move' | 'turn',
   extra: { floorId?: string; round?: number | null; moveM?: number; spendM?: number } = {},
 ) {
   return netDeviceUse(ledger, {
@@ -98,6 +98,23 @@ describe('aktywacja urządzenia: Akcja Sieciowa = ruch i czynność', () => {
   it('druga czynność tego samego urządzenia odmawia', () => {
     const first = must(use(EMPTY, 'turret', 'action'));
     expect(use(first, 'turret', 'action')).toEqual({ ok: false, error: 'NET_DEVICE_SPENT' });
+  });
+
+  it('obrót kamery (10.12): pierwszy krok jest czynnością, kolejne go dokręcają za darmo', () => {
+    const first = must(use(EMPTY, 'camera', 'turn'));
+    expect(first.charge).toBe(true);
+    expect(first.deviceTurns[0]).toMatchObject({ actionLeft: false, turning: true });
+    const second = must(use(first, 'camera', 'turn'));
+    expect(second.charge).toBe(false);
+    expect(second.deviceTurns).toEqual(first.deviceTurns);
+    // Obrót był czynnością — „Wyłącz” po nim już nie przejdzie.
+    expect(use(second, 'camera', 'action')).toEqual({ ok: false, error: 'NET_DEVICE_SPENT' });
+    expect(readNetDeviceTurns(second.deviceTurns)).toEqual(second.deviceTurns);
+  });
+
+  it('po innej czynności (Wyłącz) obrót odmawia', () => {
+    const first = must(use(EMPTY, 'camera', 'action'));
+    expect(use(first, 'camera', 'turn')).toEqual({ ok: false, error: 'NET_DEVICE_SPENT' });
   });
 
   it('inne urządzenie tego samego węzła w tej rundzie odmawia — węzeł raz na Turę', () => {
@@ -213,11 +230,29 @@ describe('stan aktywacji na belce', () => {
     expect(netOperatedRefusal('node-used')).toBe(NET_DEVICE_MESSAGES.NET_NODE_USED);
   });
 
-  it('przyciski belki: kamera ma „Obróć” i „Wyłącz”, wieżyczka tylko „Wyłącz” (strzał to kafel broni)', () => {
+  it('przyciski belki: kamera ma „W lewo”, „W prawo” i „Wyłącz”, wieżyczka tylko „Wyłącz” (strzał to kafel broni)', () => {
     const camera = netDeviceVerbSlots({ tokenId: 't1', verbs: ['turn', 'off'], state: 'ready' });
-    expect(camera.map((slot) => [slot.label, slot.cost, slot.disabled])).toEqual([
-      ['Obróć', 'net', null],
-      ['Wyłącz', 'net', null],
+    expect(camera.map((slot) => [slot.label, slot.turnBy, slot.cost, slot.disabled])).toEqual([
+      ['W lewo', -15, 'net', null],
+      ['W prawo', 15, 'net', null],
+      ['Wyłącz', undefined, 'net', null],
+    ]);
+    expect(camera.map((slot) => slot.id)).toEqual([
+      'device:t1:turn-left',
+      'device:t1:turn-right',
+      'device:t1:off',
+    ]);
+    // Po pierwszym kroku obrotu: obrót dalej za darmo, „Wyłącz” zgaszone.
+    const turning = netDeviceVerbSlots({
+      tokenId: 't1',
+      verbs: ['turn', 'off'],
+      state: 'spent',
+      turning: true,
+    });
+    expect(turning.map((slot) => [slot.label, slot.cost, slot.disabled])).toEqual([
+      ['W lewo', 'free', null],
+      ['W prawo', 'free', null],
+      ['Wyłącz', 'action', NET_DEVICE_MESSAGES.NET_DEVICE_SPENT],
     ]);
     const turret = netDeviceVerbSlots({ tokenId: 't2', verbs: ['fire', 'off'], state: 'spent' });
     expect(turret.map((slot) => slot.verb)).toEqual(['off']);

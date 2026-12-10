@@ -6,7 +6,6 @@ import type {
   NetDeviceVerbSlot,
   NetOperatedFigure,
   NetRunPayload,
-  ScenePoint,
 } from '@vtt/shared';
 import {
   NET_DEVICE_MESSAGES,
@@ -17,7 +16,6 @@ import {
   netOperatedMoveLeft,
   netOperatedRefusal,
 } from '@vtt/shared';
-import { create } from 'zustand';
 import { useAuthStore } from './stores/authStore.js';
 import { useNetRunStore } from './stores/netRunStore.js';
 import { useSelectionStore } from './stores/selectionStore.js';
@@ -88,6 +86,11 @@ export function operatedTurnRefusal(
   entry: OperatedEntry,
   combat: CombatView | null,
 ): string | null {
+  return operatedRunnerRefusal(entry, combat) ?? netOperatedRefusal(entry.figure.state);
+}
+
+/** Tylko odmowa tury netrunnera (cudza tura, walka przed rundą 1) — bez stanu aktywacji. */
+function operatedRunnerRefusal(entry: OperatedEntry, combat: CombatView | null): string | null {
   if (combat) {
     const runner = combat.combatants.find((row) => row.tokenId === entry.run.tokenId);
     if (runner) {
@@ -99,7 +102,7 @@ export function operatedTurnRefusal(
       }
     }
   }
-  return netOperatedRefusal(entry.figure.state);
+  return null;
 }
 
 /**
@@ -159,44 +162,33 @@ export function operatedMoveSlot(
   return refusal ? { ...slot, disabled: refusal } : slot;
 }
 
-/** Przyciski czynności przejętej figury poza strzałem („Obróć”, „Wyłącz”). */
+/**
+ * Przyciski czynności przejętej figury poza strzałem (obrót kamery, „Wyłącz”).
+ * Stan aktywacji rozstrzyga `netDeviceVerbSlots` — dalszy obrót po pierwszym
+ * kroku działa mimo „czynność wykonana” — a tu dochodzi tylko tura netrunnera.
+ */
 export function operatedVerbSlots(
   entry: OperatedEntry,
   combat: CombatView | null,
 ): NetDeviceVerbSlot[] {
-  const refusal = operatedTurnRefusal(entry, combat);
+  const refusal = operatedRunnerRefusal(entry, combat);
   return netDeviceVerbSlots(entry.figure).map((slot) =>
     refusal ? { ...slot, disabled: refusal } : slot,
   );
 }
 
-/**
- * „Obróć” kamery czeka na klik w mapę (wzorem Skoku z 19.10): przycisk belki
- * uzbraja, następny klik w podłoże mówi, dokąd kamera ma patrzeć.
- */
-interface DeviceAimState {
-  /** Figura kamery, która czeka na punkt — albo null. */
-  turning: string | null;
-  arm: (tokenId: string | null) => void;
-}
-
-export const useDeviceAimStore = create<DeviceAimState>((set) => ({
-  turning: null,
-  arm: (turning) => set({ turning }),
-}));
-
 /** Jedna czynność przejętej figury wysłana serwerowi, z wynikiem nad mapą. */
 async function runVerb(
   entry: OperatedEntry,
   operation: NetDeviceOperation,
-  lookAt?: ScenePoint,
+  turnBy?: number,
 ): Promise<void> {
   const ack = await operateNetDevice({
     runId: entry.run.runId,
     floorId: entry.figure.floorId,
     deviceId: entry.figure.deviceId,
     operation,
-    ...(lookAt ? { lookAt } : {}),
+    ...(turnBy !== undefined ? { turnBy } : {}),
   });
   if (!ack.ok) {
     notifyRefusal('net', netErrorText(ack.error));
@@ -206,37 +198,64 @@ async function runVerb(
   else clearNotices('net');
 }
 
+/**
+ * Obrót kamery z belki (10.12): kliknięcia „W lewo” / „W prawo” zbierają się
+ * w jedno żądanie, gdy gracz na chwilę przestanie klikać — seria kroków to
+ * jeden obrót i jedno zdanie na czacie, nie pięć. Kliknięcia w trakcie
+ * żądania czekają na jego koniec, żeby kroki się nie wyprzedzały.
+ */
+const TURN_BATCH_MS = 250;
+
+interface PendingTurn {
+  by: number;
+  timer: number | null;
+  inFlight: boolean;
+}
+
+const pendingTurns = new Map<string, PendingTurn>();
+
+function queueTurn(tokenId: string, by: number): void {
+  const pending = pendingTurns.get(tokenId) ?? { by: 0, timer: null, inFlight: false };
+  pending.by += by;
+  if (pending.timer !== null) window.clearTimeout(pending.timer);
+  pending.timer = window.setTimeout(() => flushTurn(tokenId), TURN_BATCH_MS);
+  pendingTurns.set(tokenId, pending);
+}
+
+function flushTurn(tokenId: string): void {
+  const pending = pendingTurns.get(tokenId);
+  if (!pending) return;
+  pending.timer = null;
+  if (pending.inFlight) return;
+  // Pełne obroty nic nie zmieniają; reszta w przedziale (−180, 180].
+  const turnBy = ((((pending.by + 180) % 360) + 360) % 360) - 180;
+  pending.by = 0;
+  const entry = operatedFigureOf(tokenId);
+  if (!entry || turnBy === 0) {
+    pendingTurns.delete(tokenId);
+    return;
+  }
+  pending.inFlight = true;
+  void runVerb(entry, 'turn', turnBy === -180 ? 180 : turnBy).finally(() => {
+    pending.inFlight = false;
+    if (pending.by !== 0 && pending.timer === null) flushTurn(tokenId);
+    else if (pending.by === 0 && pending.timer === null) pendingTurns.delete(tokenId);
+  });
+}
+
 /** Klik w przycisk czynności na belce przejętej figury. */
 export function activateDeviceVerb(tokenId: string, slot: NetDeviceVerbSlot): void {
   if (slot.disabled) {
     notifyRefusal('action', slot.disabled);
     return;
   }
-  const entry = operatedFigureOf(tokenId);
-  if (!entry) return;
-  const aim = useDeviceAimStore.getState();
-  if (slot.verb === 'turn') {
-    // Drugi klik w ten sam przycisk odkłada obrót, jak przy broni i Skoku.
-    aim.arm(aim.turning === tokenId ? null : tokenId);
+  if (slot.verb === 'turn' && slot.turnBy !== undefined) {
+    queueTurn(tokenId, slot.turnBy);
     return;
   }
-  aim.arm(null);
-  void runVerb(entry, slot.verb);
-}
-
-/**
- * Klik w mapę przy uzbrojonym „Obróć”: kamera patrzy na ten punkt. Zwraca
- * false, gdy nic nie czeka — klik idzie wtedy dalej.
- */
-export function turnDeviceAt(worldX: number, worldY: number): boolean {
-  const aim = useDeviceAimStore.getState();
-  const tokenId = aim.turning;
-  if (!tokenId) return false;
-  aim.arm(null);
   const entry = operatedFigureOf(tokenId);
-  if (!entry || useSelectionStore.getState().tokenId !== tokenId) return false;
-  void runVerb(entry, 'turn', { x: worldX, y: worldY });
-  return true;
+  if (!entry) return;
+  void runVerb(entry, slot.verb);
 }
 
 /**
@@ -253,7 +272,6 @@ export function dropLostOperated(
   const selection = useSelectionStore.getState();
   const selected = selection.tokenId ?? selection.focusTokenId;
   if (!selected || !previous.has(selected) || current.has(selected)) return;
-  useDeviceAimStore.getState().arm(null);
   const runner = runnerTokenIdOf(selected);
   const tokens = useTokenStore.getState().tokens;
   steer(runner && tokens[runner] ? runner : null);
