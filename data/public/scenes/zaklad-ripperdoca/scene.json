@@ -162,7 +162,7 @@
         "gear": [
           {
             "name": "Komunikator",
-            "notes": "Siedem nieodebranych od „Księgowego”. Ostatnia wiadomość: „Piątek. Całość. Albo bierzemy rękę — tę lepszą.”"
+            "notes": "Siedem nieodebranych od „Księgowego”. Ostatnia wiadomość: „Piątek. Całość. Prawą już raz nam oddałeś — pamiętasz, jak długo się goiło? Lewej nie przyszyjesz sobie sam.”"
           },
           {
             "name": "Szczęśliwe kości",
@@ -1036,9 +1036,9 @@
           },
           {
             "kind": "file",
-            "label": "Plik: zakłady i weksle — 46 000 ed długu u bukmachera Maelstromu, termin w piątek",
+            "label": "Plik: zakłady i weksle — 46 000 ed u Księgowego, bukmachera Maelstromu. Termin: piątek. Pod ostatnim wekslem dopisek: „Za poprzedni zapłaciłeś prawą. Ten spłacisz lewą.”",
             "dv": 8,
-            "notes": "Księga zakładów: walki w Combat Zone, wyścigi, pachinko — przez dwa lata prawie same przegrane. Weksle podpisane „Księgowemu” (bukmacher Maelstromu), odsetki 10% tygodniowo. Wiadomości: „Piątek. Całość. Albo bierzemy rękę — tę lepszą.” Na końcu lista towaru ze skrzyni z demobilu wyceniona „dla Księgowego”."
+            "notes": "Księga zakładów: walki w Combat Zone, wyścigi, pachinko — przez dwa lata prawie same przegrane. Weksle podpisane „Księgowemu” (bukmacher Maelstromu), odsetki 10% tygodniowo. Wiadomości: „Piątek. Całość. Prawą już raz nam oddałeś — pamiętasz, jak długo się goiło? Lewej nie przyszyjesz sobie sam.” Na końcu lista towaru ze skrzyni z demobilu wyceniona „dla Księgowego”."
           },
           {
             "kind": "controlNode",
