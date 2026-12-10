@@ -29,6 +29,10 @@ Pełna tabela z nazwami i datami: `archiwum/tabela-etapow.md`.
 
 ## Od czego zacząć
 
+**Osłony gracza tylko pod kursorem (zlecenie MG z 10.12) — zrobione 10.12, niewdrożone, bez
+migracji.** Gracz widzi osłonę, póki kursor nad nią stoi, i 5 s po zejściu; MG zawsze. Umowa na
+górze `mapa`, E2E `50-przegladarki/t8c-oslony-pod-kursorem`. Czeka na wdrożenie i stół MG.
+
 **Scena przykładowa „Zakład ripperdoca” (etap 66j, zlecenie MG z 09.12) — 🟨 zrobione 09.12,
 niewdrożona, bez migracji.** Doktor Kostka (Medyk R9) sam przy ladzie: operacje, leczenie, terapia
 i sklep z chromem do poziomu 3 (Wojskowe) po cenie katalogowej; hak — dług 46 000 ed u bukmachera
@@ -232,7 +236,7 @@ a nie do tego pliku.
 
 | obszar      | co obejmuje                                                    | umów | pułapek |
 | ----------- | -------------------------------------------------------------- | ---- | ------- |
-| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), reset sceny ze wzorca (`scene:reset`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu, marsz przerywa tylko druga strona, miara drogi pościgu (`CHASE_MOVE_PER_SQUARE`), zderzenie zrzuca jadących motocyklem, Medycyna, PW i Rany NPC-a we wzorcu, drużyna za aktywną sceną (`bringPartyToScene`), zmysły figury i noktowizja (`FigureSenses`), termowizja (`Token.heat`, `thermal.ts`, `thermal:sync`), gorące ślady i pasek wykrytych (`heat.ts`, `DetectedBar.tsx`), „Stoisz w świetle” (`standingLight`), stożek noktowizji i termowizji (`SENSE_CONE_DEG`), Radar/Sonar (`realtime/radar.ts`, `markRadarMoved`, `radar:ping`) | 126  | 34      |
+| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), reset sceny ze wzorca (`scene:reset`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu, marsz przerywa tylko druga strona, miara drogi pościgu (`CHASE_MOVE_PER_SQUARE`), zderzenie zrzuca jadących motocyklem, Medycyna, PW i Rany NPC-a we wzorcu, drużyna za aktywną sceną (`bringPartyToScene`), zmysły figury i noktowizja (`FigureSenses`), termowizja (`Token.heat`, `thermal.ts`, `thermal:sync`), gorące ślady i pasek wykrytych (`heat.ts`, `DetectedBar.tsx`), „Stoisz w świetle” (`standingLight`), stożek noktowizji i termowizji (`SENSE_CONE_DEG`), Radar/Sonar (`realtime/radar.ts`, `markRadarMoved`, `radar:ping`) | 127  | 34      |
 | `czat`      | rodzaje wierszy, `visibleTo`, filtr, `seq`, `gmrecovery`, „to dotyczy mnie”, grupy kart, kolor gracza, czyszczenie, gęsta karta rzutu, przebieg ataku, `/jako` za NPC-a, karta rzutu bez konta, karta Wyścigu (`chaserace`), karta planu rund tylko dla MG (`chaseplan`) | 19   | 3       |
 | `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety, tablica nowego MG (`introSeenAt`), zgłoszenia (`Report`, zrzut poza `/uploads/`) | 29   | 21      |
 | `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link”, tablica „Jak działa VTT” i okno „Zgłoś”, kolejka „kto na wierzchu” (`windowStackStore`), sprawa panelu decyzji z karty postaci (`characterId`), odsyłacz do Kompendium (`reveal`) | 51   | 17      |
@@ -255,6 +259,27 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 10.12 (dwudziesta czwarta) — osłony gracza tylko pod kursorem (zlecenie MG)
+
+**Zrobione (klient, E2E, dokumenty; bez migracji, niewdrożone).** Zlecenie MG ze zrzutem z „Zakładu
+ripperdoca”: stale widoczne prostokąty osłon psują wygląd sceny i imersję. Pytania na starcie
+(cztery, wszystkie zalecane): osłona widoczna, **póki kursor nad nią stoi**, po zejściu jeszcze
+**5 s**; **MG widzi zawsze**; **bez wyjątków** (ani trafienie, ani celowanie jej same nie pokazują);
+**płynne** rozjaśnienie (0,2 s) i wygaszanie (0,6 s). Logika w `map/cover-reveal.ts` (+ test
+vitest), w `MapRenderer` każda osłona ma własny węzeł z przezroczystością, hover liczony geometrią
+w `pointermove`, `pointerleave` płótna gasi hover. Lista osłon dalej jedzie do gracza — zmiana
+czysto wizualna. Umowa na górze `mapa`.
+
+**Oględziny:** Firefox (gracz Marek) i Chromium (MG) w nowym E2E
+`50-przegladarki/t8c-oslony-pod-kursorem` na `po-T6` — zrzuty: bez kursora brak osłony, pod
+kursorem „Samochód 25/25”, po zejściu i ~5 s znowu brak; u MG cały czas widoczna. Przy pierwszym
+podejściu w dev oględziny złapały wyjątek `app.canvas` przy podwójnym montażu (tryb ścisły) —
+renderer trzyma teraz własną referencję płótna (`leaveCanvas`).
+
+**Testy:** klient vitest 572/572 + 7 nowych, `tsc` klienta i E2E czyste. **`t8c-mapa` pada na
+kroku Lombardu (podwojone figury u Marka) także bez tej zmiany** — zaległość z 10.12 w
+`zaleglosci.md`; dlatego test osłon stoi w osobnym pliku.
 
 ### Sesja 09.12 (dwudziesta trzecia) — etap 66j: scena przykładowa „Zakład ripperdoca”
 
@@ -279,27 +304,3 @@ Rozstrzygnięcia bez pytań w pliku etapu `etap-66j-zaklad-ripperdoca.md`.
   Lint ma jeden stary błąd (`t66g-sklep-piotrowny.spec.ts:241`, twarda spacja) — nie z tej sesji.
 - Testy: `shared` **3715**, serwer **2050**.
 - **Następne:** stół MG (hak z długiem, ceny i skup Kostki); kolejny etap wybiera MG.
-
-### Sesja 09.12 (dwudziesta druga) — etap 66i: scena przykładowa „Kryjówka Maelstromu”
-
-**Zrobione (`shared`, serwer, portrety, wzorzec, dokumenty; bez migracji, niewdrożone).** Zlecenie
-MG z mapą i pięcioma portretami: szefowa gangu najlepiej uzbrojona w pokoju w prawym górnym rogu,
-start przed bazą, dwóch młodocianych pod wejściem, negocjacje o skrzynkę z cennym chromem, dwóch
-graczy z karabinami i kamizelkami, netrunning i wszczepy u każdego. W trakcie MG: portrety **tylko
-MG**. Bez pytań na starcie — rozstrzygnięcia w pliku etapu `etap-66i-kryjowka-maelstromu.md`.
-
-- `shared`: `system.cyberware` / `system.cyberdeck` / `system.combatAwareness` w
-  `readCpredTemplateNpcExtras`, `cpredTemplateChromeAndDeck` (wiersze jak po montażu, stała utrata
-  Człowieczeństwa, dek drogą gracza), problemy wzorca dla wszystkich trzech.
-- Serwer: chrom i dek w `instantiateSceneTemplate`, zawartość skrzyń przez `cpredCatalogBoughtRow`
-  (wszczep w skrzyni ląduje w Wyposażeniu).
-- Portrety 50–54 (`tools/art/sample-portraits.py --append`), kadry głowy i ramion obejrzane.
-- Wzorzec `kryjowka-maelstromu`: 5 gangerów, wieżyczka, 3 kamery, Sieć z 5 piętrami, 2 pojemniki,
-  15 osłon, 16 świateł, 8 notatek; ściany sprawdzone nakładką na PNG.
-- Oglądane: tymczasowy spec `99-kryjowka` (nie w repo) na instancji E2E z `data/private` — MG
-  w Chromium, Iskra (Ola) w **Firefoksie**, 3/3, bez braków kompendium. Znalezisko: nierozdzielony
-  Zmysł Walki Mamy — stąd `system.combatAwareness`.
-- Testy: `shared` **3714**, serwer **2049**; lint i typy czyste (`chrome-80.test.ts` ma stary błąd
-  typu `dirty` w `tsc` `shared`, nie z tej sesji).
-- **Następne:** stół MG (siła gangu przeciw dwóm postaciom, ceny w negocjacjach); kolejny etap
-  wybiera MG.

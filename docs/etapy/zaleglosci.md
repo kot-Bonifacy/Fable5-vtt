@@ -6,6 +6,9 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**10.12.2026 — E2E `t8c-mapa` pada na kroku „Lombard: … aktywacja przenosi stół”.**
+Na `po-T6` Marek po przeciągnięciu Kowala i Iskry na Lombard ma w magazynie figur po dwie sztuki (`['Iskra', 'Iskra', 'Kowal', 'Kowal']` zamiast `['Iskra', 'Kowal']`). Stan sprzed zmiany osłon (sprawdzone na `git stash` 10.12), więc to nie skutek osłon pod kursorem. Do zbadania: czy dubel to stara figura z punktu `po-T6` (drużyna idzie za aktywną sceną, `bringPartyToScene` z 29.11) plus nowa z przeciągnięcia, czy dwa `token:create`. Reszta suity za tym krokiem przez to nie biegnie.
+
 **04.12.2026 — punkty `po-T6a` i `po-T6` sprzed etapu 77 (decyzja MG z 77d).**
 T6a 6.3 idzie od 77d nową drogą (Cyberoko z Kompendium, montaż z plecaka u Iskry w prawe oko za
 robociznę 5000 ed) i przeszło od `po-T5` 13/13 (6.2 `@llm` pominięte bez bramy AI), ale punkty

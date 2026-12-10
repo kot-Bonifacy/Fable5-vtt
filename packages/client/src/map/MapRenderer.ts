@@ -129,6 +129,13 @@ import {
   nosePolygon,
 } from './token-ring.js';
 import { gridLinePositions, gridShownTo, gridStrokes } from './grid-style.js';
+import {
+  coversAtPoint,
+  newCoverRevealState,
+  setCoverHovered,
+  stepCoverReveal,
+  type CoverRevealState,
+} from './cover-reveal.js';
 import { playStepSound } from '../sfx.js';
 import { PLAYER_MOVE_STOP_NOTE } from './player-move.js';
 import { reportsSelection, type SelectionChange } from './selection-change.js';
@@ -1279,8 +1286,20 @@ export class MapRenderer {
   /** Ikona urządzenia strefy (29.10) — dron; id strefy → sylwetka. */
   private readonly zoneGlyphSprites = new Map<number, { glyph: TokenGlyph; sprite: Sprite }>();
   private zoneGlyphs: ReadonlyMap<number, TokenGlyph> = new Map();
-  /** One label per cover („Samochód 18/25"), kept in step with the rows. */
-  private readonly coverLabels = new Map<number, Text>();
+  /**
+   * One node per cover — rectangle, bar and label („Samochód 18/25") — kept in
+   * step with the rows. Its own node because each cover fades on its own: the
+   * players see one only under the pointer (10.12.2026, `cover-reveal.ts`).
+   */
+  private readonly coverNodes = new Map<
+    number,
+    { node: Container; graphics: Graphics; label: Text; reveal: CoverRevealState }
+  >();
+  private readonly coverNodeLayer = new Container();
+  /** Covers under the pointer on the last move — the ones to keep shown. */
+  private coversHovered = new Set<number>();
+  /** Płótno z nasłuchem `pointerleave` (zdejmowany w `destroy`). */
+  private leaveCanvas: HTMLCanvasElement | null = null;
   private readonly rangeLayer = new Container();
   private readonly rangeGraphics = new Graphics();
   /**
@@ -1925,7 +1944,8 @@ export class MapRenderer {
     viewport.addChild(this.drawLayer);
     // Cover goes above the drawings and below the tokens: it is a thing in the
     // world, and things in the world do not cover the people standing at them.
-    this.coverLayer.addChild(this.coverGraphics);
+    // The covers themselves under the GM's half-drawn rectangle.
+    this.coverLayer.addChild(this.coverNodeLayer, this.coverGraphics);
     viewport.addChild(this.coverLayer);
     // Smoke goes with the covers and just above them: a cloud drifts over the
     // car it was thrown at, and neither of them may hide the people standing
@@ -2068,6 +2088,11 @@ export class MapRenderer {
     this.app.ticker.add(this.tickFx);
     this.app.ticker.add(this.tickPing);
     this.app.ticker.add(this.tickChase);
+    this.app.ticker.add(this.tickCovers);
+    // Kursor poza płótnem nie stoi nad żadną osłoną — bez tego osłona, z której
+    // zjechało się prosto za krawędź mapy, wisiałaby do następnego ruchu nad nią.
+    this.leaveCanvas = this.app.canvas;
+    this.leaveCanvas.addEventListener('pointerleave', this.onCanvasLeave);
     this.fx.shake = this.shakeFigure;
 
     /**
@@ -2897,6 +2922,7 @@ export class MapRenderer {
       // is what „bez wchodzenia w tryb" means in code.
       const hovered = tokenNodeOf(event.target);
       this.hoveredTokenId = hovered && !hovered.destroyed ? hovered.tokenId : null;
+      this.trackCoverHover(point);
       this.updateAim(hovered, event);
 
       // The route follows the cursor before any tool gets a say: it is not a
@@ -3607,6 +3633,8 @@ export class MapRenderer {
         ) / 10,
       assetsCached: cache?.size ?? -1,
       tokenNodes: this.tokenNodes.size,
+      // Osłony widoczne w tej chwili (10.12.2026: gracz widzi je pod kursorem).
+      coversShown: [...this.coverNodes.values()].filter((entry) => entry.node.visible).length,
       thermalRings: this.thermal.ringsDrawn,
       radarArrows: this.radar.arrowsDrawn,
       unlitNightCells: this.unlitNightCells,
@@ -7148,47 +7176,52 @@ export class MapRenderer {
     this.refreshSceneSelectOutline('cover');
   }
 
+  /**
+   * Which covers the pointer stands on (10.12.2026). Geometry rather than Pixi
+   * hit-testing: the layer is not interactive, a figure standing on the cover
+   * still counts as „on it", and a faded cover has nothing to hit.
+   */
+  private trackCoverHover(point: ScenePoint | null): void {
+    const now = performance.now();
+    const under = point ? coversAtPoint(this.lastCovers, point) : new Set<number>();
+    for (const [id, entry] of this.coverNodes) {
+      setCoverHovered(entry.reveal, under.has(id), now);
+    }
+    this.coversHovered = under;
+  }
+
+  private readonly onCanvasLeave = (): void => {
+    if (this.destroyed) return;
+    this.trackCoverHover(null);
+  };
+
+  /** Rozjaśnia i wygasza osłony gracza (10.12.2026); MG ma je zawsze. */
+  private readonly tickCovers = (ticker: { deltaMS: number }): void => {
+    if (this.destroyed) return;
+    const now = performance.now();
+    for (const { node, reveal } of this.coverNodes.values()) {
+      if (!stepCoverReveal(reveal, now, ticker.deltaMS, this.viewerIsGm, this.reducedMotion)) {
+        continue;
+      }
+      node.alpha = reveal.alpha;
+      node.visible = reveal.alpha > 0;
+    }
+  };
+
   private drawCoverLayer(): void {
     if (this.destroyed) return;
     const k = this.overlayScale();
     this.coverGraphics.clear();
     const seen = new Set<number>();
+    const now = performance.now();
 
     for (const cover of this.lastCovers) {
       seen.add(cover.id);
-      const standing = coverStanding(cover);
-      // A cover hidden from the players (21.10.2026) only ever reaches the GM,
-      // and is drawn the way a hidden zone is: dashed and fainter.
-      const hidden = cover.hidden;
-      const edge = {
-        color: standing ? COVER_STROKE_COLOR : COVER_WRECK_COLOR,
-        width: (standing ? 3 : 2) * k,
-        alpha: (standing ? 0.95 : 0.5) * (hidden ? 0.7 : 1),
-      };
-      this.coverGraphics
-        .rect(cover.x, cover.y, cover.width, cover.height)
-        .fill({ color: COVER_FILL_COLOR, alpha: (standing ? 0.32 : 0.1) * (hidden ? 0.5 : 1) });
-      if (hidden) {
-        this.strokeDashedRect(this.coverGraphics, cover, 14 * k, 9 * k, edge);
-      } else {
-        this.coverGraphics.rect(cover.x, cover.y, cover.width, cover.height).stroke(edge);
-      }
-
-      if (standing && cover.hpMax > 0) {
-        // The bar rides on the top edge rather than floating above it: at table
-        // zoom anything detached from the rectangle reads as a separate object.
-        const ratio = Math.max(0, Math.min(1, cover.hpCurrent / cover.hpMax));
-        const height = 4 * k;
-        this.coverGraphics
-          .rect(cover.x, cover.y, cover.width, height)
-          .fill({ color: 0x000000, alpha: 0.45 })
-          .rect(cover.x, cover.y, cover.width * ratio, height)
-          .fill({ color: coverBarColor(ratio), alpha: 0.9 });
-      }
-
-      let label = this.coverLabels.get(cover.id);
-      if (!label) {
-        label = new Text({
+      let entry = this.coverNodes.get(cover.id);
+      if (!entry) {
+        const node = new Container();
+        const graphics = new Graphics();
+        const label = new Text({
           text: '',
           style: {
             fontFamily: 'system-ui, sans-serif',
@@ -7198,9 +7231,49 @@ export class MapRenderer {
           },
         });
         label.anchor.set(0.5, 0.5);
-        this.coverLabels.set(cover.id, label);
-        this.coverLayer.addChild(label);
+        node.addChild(graphics, label);
+        const reveal = newCoverRevealState(this.viewerIsGm);
+        // A cover that appears under a pointer already standing there (a GM
+        // drawing it, a row from the server) is under the pointer.
+        if (this.coversHovered.has(cover.id)) setCoverHovered(reveal, true, now);
+        node.alpha = reveal.alpha;
+        node.visible = reveal.alpha > 0;
+        entry = { node, graphics, label, reveal };
+        this.coverNodes.set(cover.id, entry);
+        this.coverNodeLayer.addChild(node);
       }
+      const { graphics, label } = entry;
+      graphics.clear();
+      const standing = coverStanding(cover);
+      // A cover hidden from the players (21.10.2026) only ever reaches the GM,
+      // and is drawn the way a hidden zone is: dashed and fainter.
+      const hidden = cover.hidden;
+      const edge = {
+        color: standing ? COVER_STROKE_COLOR : COVER_WRECK_COLOR,
+        width: (standing ? 3 : 2) * k,
+        alpha: (standing ? 0.95 : 0.5) * (hidden ? 0.7 : 1),
+      };
+      graphics
+        .rect(cover.x, cover.y, cover.width, cover.height)
+        .fill({ color: COVER_FILL_COLOR, alpha: (standing ? 0.32 : 0.1) * (hidden ? 0.5 : 1) });
+      if (hidden) {
+        this.strokeDashedRect(graphics, cover, 14 * k, 9 * k, edge);
+      } else {
+        graphics.rect(cover.x, cover.y, cover.width, cover.height).stroke(edge);
+      }
+
+      if (standing && cover.hpMax > 0) {
+        // The bar rides on the top edge rather than floating above it: at table
+        // zoom anything detached from the rectangle reads as a separate object.
+        const ratio = Math.max(0, Math.min(1, cover.hpCurrent / cover.hpMax));
+        const height = 4 * k;
+        graphics
+          .rect(cover.x, cover.y, cover.width, height)
+          .fill({ color: 0x000000, alpha: 0.45 })
+          .rect(cover.x, cover.y, cover.width * ratio, height)
+          .fill({ color: coverBarColor(ratio), alpha: 0.9 });
+      }
+
       label.text =
         (standing ? `${cover.name} ${cover.hpCurrent}/${cover.hpMax}` : `${cover.name} (wrak)`) +
         (hidden ? ' (ukryta)' : '');
@@ -7209,10 +7282,10 @@ export class MapRenderer {
       label.position.set(cover.x + cover.width / 2, cover.y + cover.height / 2);
     }
 
-    for (const [id, label] of this.coverLabels) {
+    for (const [id, entry] of this.coverNodes) {
       if (seen.has(id)) continue;
-      this.coverLabels.delete(id);
-      label.destroy();
+      this.coverNodes.delete(id);
+      entry.node.destroy(DESTROY_TREE);
     }
 
     // The rectangle under the pointer, while the GM is dragging one out.
@@ -8865,6 +8938,10 @@ export class MapRenderer {
     // renderer (React w trybie ścisłym montuje mapę dwa razy pod rząd).
     this.hostResize?.disconnect();
     this.hostResize = null;
+    // Własna referencja: getter `app.canvas` rzuca, gdy Pixi jeszcze nie wstało
+    // (tryb ścisły Reacta odmontowuje mapę przed końcem `init`).
+    this.leaveCanvas?.removeEventListener('pointerleave', this.onCanvasLeave);
+    this.leaveCanvas = null;
     const viewport = this.viewport;
     this.viewport = null;
     if (viewport) {

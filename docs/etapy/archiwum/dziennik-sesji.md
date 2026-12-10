@@ -1,5 +1,29 @@
 # Dziennik sesji — archiwum
 
+### Sesja 09.12 (dwudziesta druga) — etap 66i: scena przykładowa „Kryjówka Maelstromu”
+
+**Zrobione (`shared`, serwer, portrety, wzorzec, dokumenty; bez migracji, niewdrożone).** Zlecenie
+MG z mapą i pięcioma portretami: szefowa gangu najlepiej uzbrojona w pokoju w prawym górnym rogu,
+start przed bazą, dwóch młodocianych pod wejściem, negocjacje o skrzynkę z cennym chromem, dwóch
+graczy z karabinami i kamizelkami, netrunning i wszczepy u każdego. W trakcie MG: portrety **tylko
+MG**. Bez pytań na starcie — rozstrzygnięcia w pliku etapu `etap-66i-kryjowka-maelstromu.md`.
+
+- `shared`: `system.cyberware` / `system.cyberdeck` / `system.combatAwareness` w
+  `readCpredTemplateNpcExtras`, `cpredTemplateChromeAndDeck` (wiersze jak po montażu, stała utrata
+  Człowieczeństwa, dek drogą gracza), problemy wzorca dla wszystkich trzech.
+- Serwer: chrom i dek w `instantiateSceneTemplate`, zawartość skrzyń przez `cpredCatalogBoughtRow`
+  (wszczep w skrzyni ląduje w Wyposażeniu).
+- Portrety 50–54 (`tools/art/sample-portraits.py --append`), kadry głowy i ramion obejrzane.
+- Wzorzec `kryjowka-maelstromu`: 5 gangerów, wieżyczka, 3 kamery, Sieć z 5 piętrami, 2 pojemniki,
+  15 osłon, 16 świateł, 8 notatek; ściany sprawdzone nakładką na PNG.
+- Oglądane: tymczasowy spec `99-kryjowka` (nie w repo) na instancji E2E z `data/private` — MG
+  w Chromium, Iskra (Ola) w **Firefoksie**, 3/3, bez braków kompendium. Znalezisko: nierozdzielony
+  Zmysł Walki Mamy — stąd `system.combatAwareness`.
+- Testy: `shared` **3714**, serwer **2049**; lint i typy czyste (`chrome-80.test.ts` ma stary błąd
+  typu `dirty` w `tsc` `shared`, nie z tej sesji).
+- **Następne:** stół MG (siła gangu przeciw dwóm postaciom, ceny w negocjacjach); kolejny etap
+  wybiera MG.
+
 ### Sesja 09.12 (dwudziesta pierwsza) — etap 80: chrom wycięty w terenie
 
 **Zrobione (`shared`, serwer, klient, E2E, dokumenty; bez migracji, niewdrożone).** Zlecenie MG:
