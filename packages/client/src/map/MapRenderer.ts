@@ -7636,19 +7636,19 @@ export class MapRenderer {
         node = new Container();
         const glyph = new Text({
           text: '🚪',
-          style: { fontFamily: 'system-ui, sans-serif', fontSize: 22 },
+          style: { fontFamily: 'system-ui, sans-serif', fontSize: 30 },
         });
         glyph.anchor.set(0.5, 0.5);
         glyph.label = 'glyph';
         node.addChild(glyph);
         const bolt = new Text({
           text: '🔒',
-          style: { fontFamily: 'system-ui, sans-serif', fontSize: 13 },
+          style: { fontFamily: 'system-ui, sans-serif', fontSize: 16 },
         });
         bolt.anchor.set(0.5, 0.5);
         // Off the corner rather than over it: the glyph still has to read as a
         // door or a pane, and the eye is meant to catch the lock second.
-        bolt.position.set(11, -11);
+        bolt.position.set(15, -15);
         bolt.visible = false;
         bolt.label = 'bolt';
         node.addChild(bolt);
