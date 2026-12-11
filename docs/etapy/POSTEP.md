@@ -279,12 +279,30 @@ a nie do tego pliku.
 | `dane`      | `parse-manual.py`, kompendium poza repo, tabele z podręcznika  | 9    | 12      |
 | `kopie`     | `snapshot`, `archive`, paczki ZIP, wczytanie kampanii, „czeka na gracza”, kopie kampanii i cofnięcie, sklep i bot w paczce, zgłoszenie karty gracza, pojazdy w paczce, auta na scenie pościgu, przeszkody poza paczką, pasy i zamiary aut w paczce, ciepło figury we wzorcu i paczce | 24   | 6       |
 | `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 0    | 131     |
-| `testy`     | vitest, migotanie, `tsc --noEmit`, środowisko dev                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | 0    | 175     |
+| `testy`     | vitest, migotanie, `tsc --noEmit`, środowisko dev                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | 0    | 176     |
 
 
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 11.12 (trzydziesta pierwsza) — E2E 46a i 46c po etapie 82
+
+**Zrobione (test E2E, klient; bez migracji, niewdrożone).** Zlecenie MG: „napraw błędy z etapu 82
+w 46a i 46c” (czerwone z pełnego przebiegu 11.12, `zaleglosci.md`).
+
+- **46c.7 `COMBAT_LOCKED`** — przyczyna w 46c.5: chybiony granat odskakuje losowo, a odłamki
+  w figurze od etapu 82 zakładają starcie, więc zakup gracza w 46c.7 odbijał się od blokady walki.
+  Test rzuca dziś ze `scriptDice([10, 5])` (trafienie, bez odskoku) w puste pole i sprawdza, że
+  starcia nie ma. Pułapka na górze `testy`.
+- **46a.15** (limit na „🤝 Wymiana…” w menu Marka) się nie powtórzył w czterech przebiegach;
+  w 46a nikt nie atakuje, więc z 82 nie ma związku — zostaje w `zaleglosci.md` do obserwacji.
+- **46a.11 migał** (1 na 3): okno „Wymiana” odświeżało listę drugiej strony tylko przy fokusie,
+  zapisie karty i naklejkach, więc po ruchu figury dalej mówiło „10 m — Za daleko”. Od dziś ruch
+  mojej figury albo figury z listy odświeża listę (`ExchangeWindow.tsx`, 250 ms po ostatnim kroku).
+- Testy: E2E `46-wymiana/t46a` + `t46c` ×3 — 78 ok, 3 pominięte (`@llm` bez gatewaya); klient 575.
+  Oglądane tylko przez E2E (Chromium + Firefox Oli). Gateway dalej wyłączony.
+- **Następne:** bez zmian — start gatewaya, `30-rozgrywka` od `po-T3a` z `@llm`, bramka MG 83a, 83b.
 
 ### Sesja 11.12 (trzydziesta) — etap 83a: gateway na Basalcie, portrety psów
 
@@ -312,24 +330,3 @@ starcie i decyzje MG: owczarki „tylko MG”, dopisać je **wszystkim** kampani
   silnika. **Gateway jest wyłączony** (boty na VPS niedostępne do ponownego startu).
 - **Następne:** start gatewaya, `30-rozgrywka` od `po-T3a` z `@llm`, bramka MG, skasowanie 27B,
   potem 83b.
-
-### Sesja 11.12 (dwudziesta dziewiąta) — projekt etapu 83 (pies, tryb AI) i pomiar Basalta
-
-**Zrobione (dokumenty, skrypt pomiaru; bez kodu aplikacji, bez migracji).** Zlecenie MG: gracze
-sterują innymi figurami lokalnym modelem — na razie pies (szczeka, warczy, skomli), dwa tryby:
-pełna kontrola i model na Basalt Engine. Pytania na starcie i odpowiedzi MG w tabeli „Decyzje MG”
-pliku `etap-83-pies-towarzysz-ai.md` (cały VTT na Basalt, pomiar od razu, „użyj Blackwell” =
-NVFP4, „stary można skasować” — po przejściu gatewaya; tura psa sama; Test tylko w walce; za
-właścicielem, obcy, węch; gracz kupuje psa).
-
-- **Pomiar** (te same zadania, prawdziwe prompty NPC-ów z `compileBotPrompt`): Basalt 0.7.3 +
-  Qwen4-35B-A3B NVFP4 — 152 tok/s, NPC 0,6–1,4 s, prompt 9 tys. tokenów w 0,87 s, JSON 6/6;
-  llama-server + 27B dziś — 37 tok/s, NPC do 8,5 s, ten sam prompt 44,7 s. Polszczyzna Qwen4
-  słabsza, RAM silnika ~13,6 GB (wolne 3,4 GB z 31) — `--ple-io ram` niewykonalny. Szczegóły
-  i werdykt trzech twierdzeń MG w pliku etapu.
-- **Na dysku PC (poza repo):** Basalt w `C:/AI/llm/basalt/basalt-v0.7.3-windows-x64/` (`.venv`,
-  biblioteki CUDA obok `basalt.exe`), paczka `C:/AI/llm/models/basalt/Qwen4-35B-A3B-NVFP4.basalt`,
-  konfiguracje `C:/AI/llm/basalt/vtt-direct.json` i `vtt-ram.json` (ta druga nieużyta — brak RAM).
-- **W repo:** `ai-gateway/scripts/bench-engine.py` (ruff czysty) i `bench-prompts.ts`.
-- Basalt i llama-server zatrzymane po pomiarze; gateway nieruszany.
-- **Następne:** 83a (gateway na Basalt, bramka MG po polszczyźnie i RAM-ie).

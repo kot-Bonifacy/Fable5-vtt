@@ -26,6 +26,7 @@ kanarki, potem przy #5), a za nim padał start T3b i cały łańcuch (124 „did
 (:3101) żył. To uprząż E2E, nie 83a: zacząć od tego, kto zamyka podgląd po restarcie z punktu
 (`restoreCheckpoint` → `startInstance` w 3.8) i czy restart procesu roboczego Playwrighta po
 porażce nie zabiera dzieci `launch` (`spawn` bez `detached`).
+**Dopisane 11.12 (sesja 31):** 46c.7 naprawiony — chybiony granat z 46c.5 odskakiwał w figurę i zakładał starcie (etap 82), test rzuca dziś z wymuszonym trafieniem w puste pole i sprawdza brak starcia. 46a.15 (limit 2 min na „🤝 Wymiana…” w menu Marka) się nie powtórzył: 4 przebiegi 46a zielone; z etapem 82 nie ma związku (w 46a nikt nie atakuje). Przy powtórkach wyszedł i jest naprawiony migający 46a.11 — okno „Wymiana” nie przeliczało „Za daleko” po ruchu figury (błąd klienta).
 
 **04.12.2026 — punkty `po-T6a` i `po-T6` sprzed etapu 77 (decyzja MG z 77d).**
 T6a 6.3 idzie od 77d nową drogą (Cyberoko z Kompendium, montaż z plecaka u Iskry w prawe oko za

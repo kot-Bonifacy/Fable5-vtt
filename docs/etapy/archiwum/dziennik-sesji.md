@@ -1,5 +1,26 @@
 # Dziennik sesji — archiwum
 
+### Sesja 11.12 (dwudziesta dziewiąta) — projekt etapu 83 (pies, tryb AI) i pomiar Basalta
+
+**Zrobione (dokumenty, skrypt pomiaru; bez kodu aplikacji, bez migracji).** Zlecenie MG: gracze
+sterują innymi figurami lokalnym modelem — na razie pies (szczeka, warczy, skomli), dwa tryby:
+pełna kontrola i model na Basalt Engine. Pytania na starcie i odpowiedzi MG w tabeli „Decyzje MG”
+pliku `etap-83-pies-towarzysz-ai.md` (cały VTT na Basalt, pomiar od razu, „użyj Blackwell” =
+NVFP4, „stary można skasować” — po przejściu gatewaya; tura psa sama; Test tylko w walce; za
+właścicielem, obcy, węch; gracz kupuje psa).
+
+- **Pomiar** (te same zadania, prawdziwe prompty NPC-ów z `compileBotPrompt`): Basalt 0.7.3 +
+  Qwen4-35B-A3B NVFP4 — 152 tok/s, NPC 0,6–1,4 s, prompt 9 tys. tokenów w 0,87 s, JSON 6/6;
+  llama-server + 27B dziś — 37 tok/s, NPC do 8,5 s, ten sam prompt 44,7 s. Polszczyzna Qwen4
+  słabsza, RAM silnika ~13,6 GB (wolne 3,4 GB z 31) — `--ple-io ram` niewykonalny. Szczegóły
+  i werdykt trzech twierdzeń MG w pliku etapu.
+- **Na dysku PC (poza repo):** Basalt w `C:/AI/llm/basalt/basalt-v0.7.3-windows-x64/` (`.venv`,
+  biblioteki CUDA obok `basalt.exe`), paczka `C:/AI/llm/models/basalt/Qwen4-35B-A3B-NVFP4.basalt`,
+  konfiguracje `C:/AI/llm/basalt/vtt-direct.json` i `vtt-ram.json` (ta druga nieużyta — brak RAM).
+- **W repo:** `ai-gateway/scripts/bench-engine.py` (ruff czysty) i `bench-prompts.ts`.
+- Basalt i llama-server zatrzymane po pomiarze; gateway nieruszany.
+- **Następne:** 83a (gateway na Basalt, bramka MG po polszczyźnie i RAM-ie).
+
 ### Sesja 10.12 (dwudziesta ósma) — etap 82: atak poza walką zakłada starcie (pytanie MG o Mamę Rdzę)
 
 **Zrobione (`shared`, serwer, klient, E2E, dokumenty; bez migracji, niewdrożone).** MG ze zrzutu:
