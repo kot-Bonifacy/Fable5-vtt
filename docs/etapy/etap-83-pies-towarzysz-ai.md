@@ -28,6 +28,7 @@ jest w całości zasadą domową.
 | Posłuszeństwo              | **Test tylko w walce**: rozkaz w walce to Test INT + Opieka nad zwierzętami właściciela, porażka = pies robi po swojemu; poza walką słucha. Rozkaz nie kosztuje Akcji       |
 | Poza walką (tryb AI)       | **Chodzi za właścicielem, reaguje na obcych i wyczuwa węchem ukrytych** (nie odsłania ich na mapie)                                                                         |
 | Skąd pies                  | **Gracz kupuje psa** (Kompendium albo handlarz), sam go nazywa i wybiera charakter                                                                                          |
+| Cena psa                   | **10 000 ed** (Superluksusowe) — decyzja MG po projekcie, 11.12                                                                                                             |
 | Uzbrojenie (zlecenie)      | **Tylko własne kły**, żadnego chromu                                                                                                                                        |
 
 ## Pomiar silnika (11.12)
@@ -229,7 +230,7 @@ jego wiersze składa kod ze słownika.
 
 - **Wpis „Pies bojowy”** na nowej półce Kompendium „Zwierzęta” — wpis domowy w kodzie
   (`shared/systems/cpred/animals.ts`, wzór Farmaceutyków `CPRED_PHARMA_COMPENDIUM_FILE`), cena
-  **1000 ed** (Bardzo drogie, propozycja). Kupuje się go jak auto: **`animal:buy`** wzorem
+  **10 000 ed** (Superluksusowe, decyzja MG 11.12). Kupuje się go jak auto: **`animal:buy`** wzorem
   `vehicle:buy` (portfel karty, `refuseInCombat`, `requireCatalogPurchase` albo lada handlarza
   z asortymentem „Zwierzęta”).
 - **Zakup zakłada** kartę psa (właściciel = gracz), profil mózgu i figurę na wolnym polu obok figury
@@ -280,7 +281,7 @@ jego wiersze składa kod ze słownika.
 - [ ] Test rozkazu (PT, jeden na rundę), Percepcja węchem (+2, zasięg), odruch bez AI
       (czysta funkcja: rozkaz + sytuacja → akcja)
 - [ ] reguły blokad (chrom, broń, pancerz, Wyposażenie, Sieć, kierownica)
-- [ ] testy vitest; **bramka MG** na liczbach (statystyki, Kły, cena, PT, zasięg węchu)
+- [ ] testy vitest; **bramka MG** na liczbach (statystyki, Kły, PT, zasięg węchu)
 
 ### 83c — Pies na stole, tryb „Ręcznie”
 
