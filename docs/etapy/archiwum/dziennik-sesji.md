@@ -1,5 +1,31 @@
 # Dziennik sesji — archiwum
 
+### Sesja 10.12 (dwudziesta siódma) — „wykonaj kilka zaległości”
+
+**Zrobione (`shared`, serwer, klient, wzorzec, E2E, dokumenty; bez migracji, niewdrożone).** MG wybrał
+na starcie cztery pozycje z `zaleglosci.md`; wpisy z diagnozą w `archiwum/zamkniete-zaleglosci.md`.
+
+- **`t8c-mapa` (10.12): dubel figur na Lombardzie** — spec przeciągał z „Postaci” figury, które
+  przeszły już za aktywną sceną; przeciąga teraz przeniesione. Za nim dwa błędy aplikacji:
+  pole „Widoczna dla graczy” w karcie osłony wracało po kliknięciu na czas drogi do serwera
+  (`hiddenDraft`), a **karta obiektu MG zamykała się po ukryciu osłony**, bo MG dostawał najpierw
+  kopię dla graczy — kopia niesie `gmCopyFollows`, klient MG ją pomija (umowa na górze `mapa`).
+- **Kubek „Inicjatywa +7” zamiast Wyścigu (24.11)** — duplikat wpisu naprawionego 27.11;
+  pełne `48-poscig` 46/46.
+- **„Ustabilizuj” przełącza belkę (15.11 pkt 2)** — nieodtworzone w Firefoksie (w walce i poza);
+  zamknięte z opisem próby.
+- **„Po zamknięciu” pkt 29** — decyzja MG: tylko wzorzec. Mały, Szafka, Konsola i Kucharz
+  przestawieni wg grafiki; zostaje „Stół 20/20” pod podpisem strefy straży. Skok licznika rund
+  nieodtworzony, zamknięty (decyzja MG).
+- Przy okazji: `theme.test.ts` padał na `rgb(0 0 0 / 0.25)` z dzisiejszego portretu w oknie
+  oględzin (`1f7427e7`) — tło portretu to teraz `var(--bg-inset)`.
+- Oglądane w **Firefoksie** (Playwright, tymczasowe specy skasowane): MG na „Po zamknięciu”
+  przed i po przestawieniu, Marek przy liście „Ustabilizuj”.
+- Testy: `shared` 3723, klient 572, serwer — 2051; E2E `t8c-mapa` 7/7, `48-poscig` 46/46;
+  `tsc` shared/serwer/klient, ESLint i Prettier zmienionych plików czyste.
+- **Następne:** wdrożenie (scena „Po zamknięciu” zmienia się tylko w nowych kopiach i po
+  „Resetuj”).
+
 ### Sesja 10.12 (dwudziesta szósta) — obrót przejętej kamery przytrzymaniem „W lewo” / „W prawo” (zlecenie MG)
 
 **Zrobione (`shared`, serwer, klient, E2E, dokumenty; bez migracji, niewdrożone).** Zlecenie MG:

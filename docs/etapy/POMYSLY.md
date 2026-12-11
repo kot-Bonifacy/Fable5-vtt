@@ -1,5 +1,13 @@
 # Pomysły poza zakresem etapów
 
+**11.12.2026 (projekt etapu 83, pies) — poza zakresem.** (1) **Inne gatunki i inne figury
+sterowane modelem** (dron, najemnik mówiący po polsku) — mechanizm towarzysza z 83 jest ogólny,
+gatunek to słownik dźwięków i karta. (2) **Kamizelka kuloodporna dla psa**, utrzymanie (karma, styl
+życia), tresura za PD, sprzedaż psa. (3) **Pies niosący przedmioty**, aportowanie, przeszukiwanie
+ciał. (4) **NPC-owy pies stróżujący MG w trybie AI** — dziś MG prowadzi go ręką. (5) **Pies
+wyczuwający wrogość** (postawę figury) — odrzucone w projekcie, bo zdradzałoby graczom tajemnicę MG;
+do decyzji MG.
+
 **09.12.2026 (sesja zaległości) — do oceny MG.** **Pytanie „Koniec walki” daleko od przycisku**
 — „Zakończ walkę” na dole zakładki „Walka” pyta paskiem w kolumnie komunikatów u góry mapy
 (`askEndCombat`, zlecenie MG z 21.10), więc kto patrzy na prawy panel, może uznać, że przycisk nie

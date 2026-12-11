@@ -21,13 +21,21 @@ w plikach obok — czytaj je **na żądanie, nigdy rutynowo**:
 
 | stan         | etapy                                                                                          |
 | ------------ | ---------------------------------------------------------------------------------------------- |
-| ⬜ otwarty   | **72** Przebudowa pościgu: prędkość, pasy ruchu i kokpit kierowcy (🟨 projekt 15.11, `etap-72-poscig-kokpit.md`; **72a ✅ 19.11** rdzeń w `shared`, **72b1 ✅ 19.11** serwer nowej jazdy z migracją `20261119200000_chase_speed_lanes`, **72b2 ✅ 20.11** grupa „Pojazd” w belce i bieżnia, **72c ✅ 20.11** Wyścig, **72d1 ✅ 20.11** belka w pełnym kształcie z migracją `20261120200000_chase_swerve_round`, **72d2 ✅ 20.11** mapa kokpitu, **72e ✅ 20.11** autopilot aut NPC-ów z migracją `20261120230000_chase_intent_gap`, **72f1 ✅ 20.11** kreator: pasy, prędkość startowa, goni / ucieka, zamiar, wzorzec i paczki, **72f2 ✅ 21.11** okno „Pościg” z migracją `20261121100000_chase_start_speed`, **72f3 ✅ 21.11** plan rund (bez migracji), **72g1 ✅ 21.11** nowa scena przykładowa pościgu „Reklamacja” (`etap-72g-reklamacja.md`) rozegrana w przeglądarce, **72g2 ✅ 21.11** stały E2E `t72g-reklamacja`, sprzątanie starego kodu jazdy, decyzje MG z rozegrania — **wszystkie podetapy zrobione, wdrożone 21.11, czeka na stół MG**); **73** Parafraza zdań podręcznika w reszcie kodu (⬜ decyzja MG 18.11, ~535 ciągów, plik etapu do napisania); **70** Przebudowa netrunningu: okno jednego piętra i przejęte urządzenia na mapie (🟨 zrobione 12–14.11, `etap-70-siec-przebudowa.md`: **70a** okno jednego piętra, **70b** przejęta wieżyczka i kamera, **70c** dron, oczy, pasek, **70d** obszar straży, Sieć ze sceny wg rodzaju, okienko strefy, **70e** automat LOD-u i Demona z hamulcem, **70f ✅ 14.11** wzorce 66b/66e pod nowe reguły i rozegranie; czeka na wdrożenie (70d z migracją `20261113180000_net_scene_installations`) i stół MG); **69** Lewa belka bez ramek (🟨 zrobione 11.11, czeka na wdrożenie i oględziny MG przy stole); **68** Warsztat: ulepszenia auta za ed i naprawa (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **67** Zakup pojazdu (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **66j** Scena przykładowa „Zakład ripperdoca” (🟨 zrobione 09.12, `etap-66j-zaklad-ripperdoca.md`, czeka na wdrożenie i stół MG); **66i** Scena przykładowa „Kryjówka Maelstromu” (🟨 zrobione 09.12, `etap-66i-kryjowka-maelstromu.md`, czeka na wdrożenie i stół MG); **66h** Scena przykładowa „Klinika weterynaryjna” i plan testów leczenia (🟨 **66h1 ✅ 28.11** scena + plan, **66h2 ✅ 28.11** płatne leczenie u NPC-a, `etap-66h-klinika-weterynaryjna.md`; 66h3 stałe E2E otwarte); **66g** Scena przykładowa „Sklep Piotrówny” (🟨 zrobione 25.11, `etap-66g-sklep-piotrowny.md`, czeka na wdrożenie i stół MG); **66f** Scena przykładowa „Hacienda Malcolma” (🟨 zrobione 24.11, `etap-66f-hacienda-malcolma.md`, czeka na wdrożenie i stół MG); **66e** Scena przykładowa „Po zamknięciu” (🟨 zrobione 07.11, obejrzane w Firefoksie; rozegrana w przeglądarce do końca 07.11 — znaleziska w `zaleglosci.md` (27; pkt 18 i 19 nie, decyzja MG; 13 naprawionych 07.11); czeka na naprawę reszty, stół MG i wdrożenie); **66** Sceny przykładowe (🟨 zrobione 31.10, czeka na oględziny MG przy stole i wdrożenie; **66b** „Fabryka dronów” 🟨 zrobione 31.10, tak samo (netrunner obejrzany w przeglądarce 07.11, poprawki czekają na wdrożenie)); **65** Scena pościgu i walka pojazdów (🟨 65a–65e ✅ 30–31.10, czeka na oględziny MG przy stole); **62** Sieć ze sceny (🟨 zrobione, czeka na oględziny MG na VPS po wdrożeniu); **61** Skradanie się (🟨 zrobione, czeka na słowo MG o rozstrzygnięciach); **28** Wdrożenie na VPS (🟨 działa na `https://vtt.tatanga.eu` z botami od 18.10; zostały off-site, utwardzenie, monitoring); **43b**, **43c** (UI walki); **60** Czytelny czat (zlecenie MG z 24.10; 🟨 60a–60c ✅, czeka na oględziny MG z pierwszego kryterium); T10; refaktoryzacja odłożona (MG 18.10) |
+| ⬜ otwarty   | **83** Pies: towarzysz gracza sterowany ręką albo lokalnym modelem, cały VTT na Basalcie (🟨 projekt i pomiar silnika 11.12, `etap-83-pies-towarzysz-ai.md`; podetapy 83a–83f, następny **83a**); **72** Przebudowa pościgu: prędkość, pasy ruchu i kokpit kierowcy (🟨 projekt 15.11, `etap-72-poscig-kokpit.md`; **72a ✅ 19.11** rdzeń w `shared`, **72b1 ✅ 19.11** serwer nowej jazdy z migracją `20261119200000_chase_speed_lanes`, **72b2 ✅ 20.11** grupa „Pojazd” w belce i bieżnia, **72c ✅ 20.11** Wyścig, **72d1 ✅ 20.11** belka w pełnym kształcie z migracją `20261120200000_chase_swerve_round`, **72d2 ✅ 20.11** mapa kokpitu, **72e ✅ 20.11** autopilot aut NPC-ów z migracją `20261120230000_chase_intent_gap`, **72f1 ✅ 20.11** kreator: pasy, prędkość startowa, goni / ucieka, zamiar, wzorzec i paczki, **72f2 ✅ 21.11** okno „Pościg” z migracją `20261121100000_chase_start_speed`, **72f3 ✅ 21.11** plan rund (bez migracji), **72g1 ✅ 21.11** nowa scena przykładowa pościgu „Reklamacja” (`etap-72g-reklamacja.md`) rozegrana w przeglądarce, **72g2 ✅ 21.11** stały E2E `t72g-reklamacja`, sprzątanie starego kodu jazdy, decyzje MG z rozegrania — **wszystkie podetapy zrobione, wdrożone 21.11, czeka na stół MG**); **73** Parafraza zdań podręcznika w reszcie kodu (⬜ decyzja MG 18.11, ~535 ciągów, plik etapu do napisania); **70** Przebudowa netrunningu: okno jednego piętra i przejęte urządzenia na mapie (🟨 zrobione 12–14.11, `etap-70-siec-przebudowa.md`: **70a** okno jednego piętra, **70b** przejęta wieżyczka i kamera, **70c** dron, oczy, pasek, **70d** obszar straży, Sieć ze sceny wg rodzaju, okienko strefy, **70e** automat LOD-u i Demona z hamulcem, **70f ✅ 14.11** wzorce 66b/66e pod nowe reguły i rozegranie; czeka na wdrożenie (70d z migracją `20261113180000_net_scene_installations`) i stół MG); **69** Lewa belka bez ramek (🟨 zrobione 11.11, czeka na wdrożenie i oględziny MG przy stole); **68** Warsztat: ulepszenia auta za ed i naprawa (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **67** Zakup pojazdu (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **66j** Scena przykładowa „Zakład ripperdoca” (🟨 zrobione 09.12, `etap-66j-zaklad-ripperdoca.md`, czeka na wdrożenie i stół MG); **66i** Scena przykładowa „Kryjówka Maelstromu” (🟨 zrobione 09.12, `etap-66i-kryjowka-maelstromu.md`, czeka na wdrożenie i stół MG); **66h** Scena przykładowa „Klinika weterynaryjna” i plan testów leczenia (🟨 **66h1 ✅ 28.11** scena + plan, **66h2 ✅ 28.11** płatne leczenie u NPC-a, `etap-66h-klinika-weterynaryjna.md`; 66h3 stałe E2E otwarte); **66g** Scena przykładowa „Sklep Piotrówny” (🟨 zrobione 25.11, `etap-66g-sklep-piotrowny.md`, czeka na wdrożenie i stół MG); **66f** Scena przykładowa „Hacienda Malcolma” (🟨 zrobione 24.11, `etap-66f-hacienda-malcolma.md`, czeka na wdrożenie i stół MG); **66e** Scena przykładowa „Po zamknięciu” (🟨 zrobione 07.11, obejrzane w Firefoksie; rozegrana w przeglądarce do końca 07.11 — znaleziska w `zaleglosci.md` (27; pkt 18 i 19 nie, decyzja MG; 13 naprawionych 07.11); czeka na naprawę reszty, stół MG i wdrożenie); **66** Sceny przykładowe (🟨 zrobione 31.10, czeka na oględziny MG przy stole i wdrożenie; **66b** „Fabryka dronów” 🟨 zrobione 31.10, tak samo (netrunner obejrzany w przeglądarce 07.11, poprawki czekają na wdrożenie)); **65** Scena pościgu i walka pojazdów (🟨 65a–65e ✅ 30–31.10, czeka na oględziny MG przy stole); **62** Sieć ze sceny (🟨 zrobione, czeka na oględziny MG na VPS po wdrożeniu); **61** Skradanie się (🟨 zrobione, czeka na słowo MG o rozstrzygnięciach); **28** Wdrożenie na VPS (🟨 działa na `https://vtt.tatanga.eu` z botami od 18.10; zostały off-site, utwardzenie, monitoring); **43b**, **43c** (UI walki); **60** Czytelny czat (zlecenie MG z 24.10; 🟨 60a–60c ✅, czeka na oględziny MG z pierwszego kryterium); T10; refaktoryzacja odłożona (MG 18.10) |
 | ✅ ukończone | 01–11, 13–20b, 23a–27f, 27h–27l, 29a–30d, 31–35, 37–42c, 43a, 44a–44d, 45, 46a1, 46a2, 46c1, 46c2, 46b1, 46b2, 47a, 47b, 48a, 48b, 48c, 49a, 49b, 50a, 50b, 50c, 51, 52, 53, 54, 55, 56, 57 (57a–57c), 58 (58a–58d), 59 (59a–59c), 63 (63a–63b; 63c wycofane 29.10), 64 (64a–64c), 71 (71a–71h2), 74 (74a–74b), 75 (75a–75d), 76 (76a–76d), 77 (77a–77d), 78 (78a–78b), 79 (79a–79z), 80 (80a–80b), 81, 82 (ostatni zamknięty: 82, 2026-12-10, niewdrożony) |
 | ⛔ wycofane  | 12, 21, 22 (głos), 27g (wydajność), 36 (makra), 66c i 66d (wzorce pościgu skasowane 21.11, MG — zastąpiła je „Reklamacja” z 72g1); 27, 29, 30, 38 rozdzielone na etapy literowane |
 
 Pełna tabela z nazwami i datami: `archiwum/tabela-etapow.md`.
 
 ## Od czego zacząć
+
+**Pies — towarzysz gracza, ręką albo modelem; cały VTT na Basalcie (etap 83, zlecenie MG
+z 11.12) — 🟨 projekt i pomiar 11.12, bez kodu aplikacji.** Plik `etap-83-pies-towarzysz-ai.md`:
+decyzje MG, pomiar silnika, podetapy 83a–83f. **Następny: 83a** — gateway na Basalt 0.7.3
+z Qwen4-35B-A3B NVFP4 (już na dysku: `C:/AI/llm/basalt/`, `C:/AI/llm/models/basalt/`, SHA-256
+zgodny). Z pomiaru: 4–5× szybsza generacja i 25–50× szybszy prompt niż 27B, JSON 6/6, ale
+**słabsza polszczyzna** (anglicyzmy, rodzaj) i **~13,6 GB RAM** silnika — 83a ma bramkę MG przed
+skasowaniem starego modelu. Do 83a boty dalej chodzą na llama-server z Qwen3.8-27B.
 
 **Atak poza walką zakłada starcie (etap 82, zlecenie MG z 10.12) — ✅ 10.12, niewdrożony, bez
 migracji.** Pytanie MG: Śmiertelnie Ranna Mama Rdza trafiana poza trybem turowym nie umiera —
@@ -273,6 +281,27 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
+### Sesja 11.12 (dwudziesta dziewiąta) — projekt etapu 83 (pies, tryb AI) i pomiar Basalta
+
+**Zrobione (dokumenty, skrypt pomiaru; bez kodu aplikacji, bez migracji).** Zlecenie MG: gracze
+sterują innymi figurami lokalnym modelem — na razie pies (szczeka, warczy, skomli), dwa tryby:
+pełna kontrola i model na Basalt Engine. Pytania na starcie i odpowiedzi MG w tabeli „Decyzje MG”
+pliku `etap-83-pies-towarzysz-ai.md` (cały VTT na Basalt, pomiar od razu, „użyj Blackwell” =
+NVFP4, „stary można skasować” — po przejściu gatewaya; tura psa sama; Test tylko w walce; za
+właścicielem, obcy, węch; gracz kupuje psa).
+
+- **Pomiar** (te same zadania, prawdziwe prompty NPC-ów z `compileBotPrompt`): Basalt 0.7.3 +
+  Qwen4-35B-A3B NVFP4 — 152 tok/s, NPC 0,6–1,4 s, prompt 9 tys. tokenów w 0,87 s, JSON 6/6;
+  llama-server + 27B dziś — 37 tok/s, NPC do 8,5 s, ten sam prompt 44,7 s. Polszczyzna Qwen4
+  słabsza, RAM silnika ~13,6 GB (wolne 3,4 GB z 31) — `--ple-io ram` niewykonalny. Szczegóły
+  i werdykt trzech twierdzeń MG w pliku etapu.
+- **Na dysku PC (poza repo):** Basalt w `C:/AI/llm/basalt/basalt-v0.7.3-windows-x64/` (`.venv`,
+  biblioteki CUDA obok `basalt.exe`), paczka `C:/AI/llm/models/basalt/Qwen4-35B-A3B-NVFP4.basalt`,
+  konfiguracje `C:/AI/llm/basalt/vtt-direct.json` i `vtt-ram.json` (ta druga nieużyta — brak RAM).
+- **W repo:** `ai-gateway/scripts/bench-engine.py` (ruff czysty) i `bench-prompts.ts`.
+- Basalt i llama-server zatrzymane po pomiarze; gateway nieruszany.
+- **Następne:** 83a (gateway na Basalt, bramka MG po polszczyźnie i RAM-ie).
+
 ### Sesja 10.12 (dwudziesta ósma) — etap 82: atak poza walką zakłada starcie (pytanie MG o Mamę Rdzę)
 
 **Zrobione (`shared`, serwer, klient, E2E, dokumenty; bez migracji, niewdrożone).** MG ze zrzutu:
@@ -296,29 +325,3 @@ figurę; nieudany Test = martwy (już było). Plik `etap-82-atak-zaczyna-walke.m
   k12/k15/k17/h1`, `t46b`, `t46c`, `t70b`, `t70c`, `kolo`, `auto-unik` zielone (bez `@llm`).
   **Nie puszczone:** `30-rozgrywka` (t4a/t4b/t5b/t6b), `48-poscig` — mogą strzelać w rundzie 0.
 - **Następne:** pełne E2E (zwłaszcza `30-rozgrywka`, `48-poscig`), wdrożenie, stół MG.
-
-### Sesja 10.12 (dwudziesta siódma) — „wykonaj kilka zaległości”
-
-**Zrobione (`shared`, serwer, klient, wzorzec, E2E, dokumenty; bez migracji, niewdrożone).** MG wybrał
-na starcie cztery pozycje z `zaleglosci.md`; wpisy z diagnozą w `archiwum/zamkniete-zaleglosci.md`.
-
-- **`t8c-mapa` (10.12): dubel figur na Lombardzie** — spec przeciągał z „Postaci” figury, które
-  przeszły już za aktywną sceną; przeciąga teraz przeniesione. Za nim dwa błędy aplikacji:
-  pole „Widoczna dla graczy” w karcie osłony wracało po kliknięciu na czas drogi do serwera
-  (`hiddenDraft`), a **karta obiektu MG zamykała się po ukryciu osłony**, bo MG dostawał najpierw
-  kopię dla graczy — kopia niesie `gmCopyFollows`, klient MG ją pomija (umowa na górze `mapa`).
-- **Kubek „Inicjatywa +7” zamiast Wyścigu (24.11)** — duplikat wpisu naprawionego 27.11;
-  pełne `48-poscig` 46/46.
-- **„Ustabilizuj” przełącza belkę (15.11 pkt 2)** — nieodtworzone w Firefoksie (w walce i poza);
-  zamknięte z opisem próby.
-- **„Po zamknięciu” pkt 29** — decyzja MG: tylko wzorzec. Mały, Szafka, Konsola i Kucharz
-  przestawieni wg grafiki; zostaje „Stół 20/20” pod podpisem strefy straży. Skok licznika rund
-  nieodtworzony, zamknięty (decyzja MG).
-- Przy okazji: `theme.test.ts` padał na `rgb(0 0 0 / 0.25)` z dzisiejszego portretu w oknie
-  oględzin (`1f7427e7`) — tło portretu to teraz `var(--bg-inset)`.
-- Oglądane w **Firefoksie** (Playwright, tymczasowe specy skasowane): MG na „Po zamknięciu”
-  przed i po przestawieniu, Marek przy liście „Ustabilizuj”.
-- Testy: `shared` 3723, klient 572, serwer — 2051; E2E `t8c-mapa` 7/7, `48-poscig` 46/46;
-  `tsc` shared/serwer/klient, ESLint i Prettier zmienionych plików czyste.
-- **Następne:** wdrożenie (scena „Po zamknięciu” zmienia się tylko w nowych kopiach i po
-  „Resetuj”).
