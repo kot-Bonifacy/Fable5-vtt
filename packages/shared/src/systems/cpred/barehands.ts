@@ -82,9 +82,9 @@ export function cpredIsBareHandsEntry(entryId: string): boolean {
  * `cpredWeaponIcon` (03.11, pytanie MG).
  */
 export function cpredBareHandsIcon(id: string | undefined): CpredWeaponIcon | null {
-  // Etap 83b: Kły mają na razie sylwetkę pięści — własna ikona przyjdzie z belką psa (83c).
   if (id === CPRED_BARE_HANDS_ROW_IDS.brawling || id === CPRED_BRAWLING_ENTRY_ID) return 'fist';
-  if (id === CPRED_FANGS_ROW_ID) return 'fist';
+  // Etap 83c2: Kły psa mają własną sylwetkę (`hud/fangs.svg`).
+  if (id === CPRED_FANGS_ROW_ID) return 'fangs';
   if (id === CPRED_BARE_HANDS_ROW_IDS.martialArts || id === CPRED_MARTIAL_ARTS_ENTRY_ID) {
     return 'martial-arts';
   }

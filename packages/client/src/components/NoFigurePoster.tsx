@@ -16,7 +16,11 @@ export function NoFigurePoster() {
 
   const mine = order
     .map((id) => characters[id])
-    .filter((sheet) => sheet !== undefined && sheet.ownerId === userId && !sheet.template);
+    // Etap 83c2: pies nie jest „twoją postacią” — plakat mówi o człowieku.
+    .filter(
+      (sheet) =>
+        sheet !== undefined && sheet.ownerId === userId && !sheet.template && !sheet.data.creature,
+    );
   const ready = mine.find((sheet) => sheet!.playReady);
   const sheet = ready ?? mine[0];
 

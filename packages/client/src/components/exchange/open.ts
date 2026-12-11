@@ -25,13 +25,16 @@ function isGm(): boolean {
   return useAuthStore.getState().user?.role === ROLE_GM;
 }
 
-/** Karty, które prowadzi ten gracz, w kolejności panelu. */
+/**
+ * Karty, które prowadzi ten gracz, w kolejności panelu. Pies (etap 83c2) ma
+ * tego samego właściciela, ale nie handluje — nie jest stroną wymiany.
+ */
 export function ownCards(): { id: string; name: string }[] {
   const userId = useAuthStore.getState().user?.id;
   const { order, characters } = useCharacterStore.getState();
   return order
     .map((id) => characters[id])
-    .filter((card) => card !== undefined && card.ownerId === userId)
+    .filter((card) => card !== undefined && card.ownerId === userId && !card.data.creature)
     .map((card) => ({ id: card!.id, name: card!.name }));
 }
 

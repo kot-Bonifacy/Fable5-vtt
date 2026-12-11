@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { CpredCharacterData } from '@vtt/shared';
 import {
   CPRED_CREATION_STEP_LABELS,
+  CREATURE_SPECIES_LABELS,
+  CREATURE_TEMPERAMENT_LABELS,
   ADVANCEMENT_AWARD_MAX,
   ADVANCEMENT_LABEL_MAX,
   ROLE_GM,
@@ -303,7 +305,12 @@ export function CharacterPanel() {
               <CyberpsychosisChip data={character.data} />
             </span>
             <span className="character-row-meta">
-              {container ? 'pojemnik' : role || 'bez Roli'}
+              {/* Etap 83c2: pies nie ma Roli — wiersz mówi gatunek i charakter. */}
+              {container
+                ? 'pojemnik'
+                : character.data.creature
+                  ? `${CREATURE_SPECIES_LABELS[character.data.creature.species]} · ${CREATURE_TEMPERAMENT_LABELS[character.data.creature.temperament]}`
+                  : role || 'bez Roli'}
               {/* #58 (T8b): gracz po „Utwórz postać” nie był pewien, czy
                   w ogóle ją oddał — lista nie mówiła, że czeka na MG. */}
               {!character.playReady && (

@@ -1,3 +1,4 @@
+import { animalRefusalText } from '../animal-errors.js';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -67,6 +68,8 @@ import { VehicleRepairButton } from './RepairWork.js';
  */
 
 export function vehicleErrorText(code: string): string {
+  const animal = animalRefusalText(code);
+  if (animal) return animal;
   if (code in CPRED_VEHICLE_UPGRADE_PROBLEMS) {
     return CPRED_VEHICLE_UPGRADE_PROBLEMS[code as keyof typeof CPRED_VEHICLE_UPGRADE_PROBLEMS];
   }

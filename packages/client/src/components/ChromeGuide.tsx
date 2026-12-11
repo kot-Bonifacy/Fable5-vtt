@@ -63,7 +63,8 @@ function useGuideCharacters(): CharacterSheetView[] {
   return useMemo(() => {
     const all = order
       .map((id) => characters[id])
-      .filter((c): c is CharacterSheetView => c !== undefined && !c.template);
+      // Etap 83c2: psa nie da się schromować — Poradnik go nie pokazuje.
+      .filter((c): c is CharacterSheetView => c !== undefined && !c.template && !c.data.creature);
     if (!isGm) return all.filter((c) => c.ownerId === user?.id);
     const players = all.filter((c) => c.ownerId !== null);
     const openNpc = openSheets

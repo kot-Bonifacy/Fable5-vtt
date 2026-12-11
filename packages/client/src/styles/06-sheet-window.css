@@ -902,6 +902,8 @@
 .dialog-backdrop:has(.portrait-crop),
 /* Zasady kreatora (20.10) wychodzą też z powiadomienia, nad otwartą kartą. */
 .dialog-backdrop:has(.creation-rules),
-.dialog-backdrop:has(.portrait-gallery) {
+.dialog-backdrop:has(.portrait-gallery),
+/* Okno „Nowy pies” (83c2) otwiera się z lady hodowcy — okna „Wymiana” 300+. */
+.dialog-backdrop:has(.animal-buy-dialog) {
   z-index: 400;
 }

@@ -118,6 +118,12 @@ czarne tło usunięte jak w reszcie katalogu. Licencja: CC BY 3.0.
 | `hud/shield.svg`         | Riot shield      | Lorc       | pancerz: tarcza                                  |
 | `hud/casing.svg`         | Robot golem      | Lorc       | pancerna obudowa wieżyczki i drona (26.11)       |
 | `hud/swap-bag.svg`       | Swap bag         | Lorc       | kafel okna „Wymiana” bez sylwetki rodzaju (64b)  |
+| `hud/dog.svg`            | Sitting dog      | Delapouite | pies: oferta w Kompendium i u hodowcy (83c2)     |
+| `hud/fangs.svg`          | Fangs            | Skoll      | Kły psa — kafel broni w belce (83c2)             |
+| `hud/voice-bark.svg`     | Sonic shout      | Lorc       | belka psa „Głos”: Szczeknij (83c2)               |
+| `hud/voice-growl.svg`    | Wolf head        | Lorc       | belka psa „Głos”: Warknij (83c2)                 |
+| `hud/voice-whine.svg`    | Tear tracks      | Lorc       | belka psa „Głos”: Zaskomlij (83c2)               |
+| `hud/voice-more.svg`     | Paw              | Lorc       | belka psa „Głos”: reszta dźwięków i gestów (83c2) |
 
 Magazynki (wydłużony, bębnowy) używają `hud/ammo.svg`, pancerz poza tarczą — `hud/armor.svg`,
 a pancerz na głowę i korpus naraz (zasada domowa MG z 24.11.2026) — `hud/armor-hood.svg`, rysunek

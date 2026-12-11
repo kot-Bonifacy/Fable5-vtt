@@ -1,3 +1,4 @@
+import { animalRefusalText } from '../animal-errors.js';
 import { useEffect, useState } from 'react';
 import {
   CHASE_CONTROL_LABELS,
@@ -66,6 +67,8 @@ const WINDOW_SHORT: Record<VehicleWindowSide, string> = {
 
 /** Zdania odmów `vehicle:seat` i reszty zdarzeń auta. */
 export function chaseErrorText(code: string | undefined): string {
+  const animal = animalRefusalText(code);
+  if (animal) return animal;
   switch (code) {
     case 'SEAT_TAKEN':
       return 'Ten fotel jest już zajęty.';

@@ -23,6 +23,8 @@ import {
   cpredSortCatalog,
   cpredIsBareHandsEntry,
   isWeaponEntry,
+  isAnimalEntry,
+  CREATURE_SPECIES_LABELS,
   NET_DEFENSE_KIND_LABELS,
   describeNetDefenseEffects,
   netDefenseActs,
@@ -87,6 +89,7 @@ import {
 } from '../socket.js';
 import { useAuthStore } from '../stores/authStore.js';
 import { VehicleOffer } from './VehicleOffer.js';
+import { AnimalOffer } from './AnimalOffer.js';
 import { VehicleArt, useModelOwners } from './VehicleArt.js';
 import { CompendiumUpgradeBuy } from './VehicleWorkshop.js';
 import { CHIP_IN_COMBAT_HINT, COMBAT_LOCKED_HINT, useCombatLocked } from '../stores/combatStore.js';
@@ -432,8 +435,13 @@ function useBuyTarget(): { id: string; name: string } | null {
   const openSheets = useCharacterStore((s) => s.openSheets);
   const installTarget = useCompendiumStore((s) => s.installTarget);
   const buyTargetId = useCompendiumStore((s) => s.buyTargetId);
+  // Etap 83c2: karta psa na wierzchu nie jest kupującym — pies nie ma portfela.
   const known = (id: string | undefined) =>
-    id !== undefined && id !== '' && order.includes(id) && characters[id] !== undefined;
+    id !== undefined &&
+    id !== '' &&
+    order.includes(id) &&
+    characters[id] !== undefined &&
+    !characters[id].data.creature;
   const id = [
     installTarget?.characterId,
     buyTargetId,
@@ -645,7 +653,10 @@ function EntryCard({
     [entry, weaponTypeById],
   );
 
-  const targets = order.map((id) => characters[id]).filter((c) => c !== undefined);
+  // Etap 83c2: pies nie kupuje (nie ma portfela) — nie stoi na liście „dla kogo”.
+  const targets = order
+    .map((id) => characters[id])
+    .filter((c): c is NonNullable<typeof c> => c !== undefined && !c.data.creature);
   // Etap 76c: montaż z „+" ma postać i miejsce z góry — wybór postaci znika.
   const installTarget = useCompendiumStore((s) => s.installTarget);
   const spotTarget =
@@ -928,6 +939,41 @@ function EntryCard({
             />
           </ul>
         </div>
+      ) : isAnimalEntry(entry) && targets.length > 0 ? (
+        /* Etap 83c2: pies to osobna karta z figurą, nie wiersz — „Kup” otwiera
+           okno „Nowy pies” (imię i charakter), a płaci `animal:buy`. */
+        <div className="compendium-assign compendium-vehicle-buy">
+          <select
+            value={target}
+            aria-label="Dla kogo pies"
+            onChange={(event) => setTargetId(event.target.value)}
+          >
+            {targets.map((character) => (
+              <option key={character.id} value={character.id}>
+                {character.name}
+              </option>
+            ))}
+          </select>
+          <ul className="vehicle-offers">
+            <AnimalOffer
+              characterId={target}
+              entryId={entry.id}
+              name={entry.name}
+              species={entry.species}
+              detail={`${CREATURE_SPECIES_LABELS[entry.species]} · Kły · bez chromu i broni`}
+              listed={price ?? 0}
+              blockedHint={
+                inCombat
+                  ? COMBAT_LOCKED_HINT
+                  : catalogClosed
+                    ? 'MG ustawił „Zakupy z katalogu: tylko u handlarzy” — psa kupisz u hodowcy (handlarz z kategorią „Zwierzęta”).'
+                    : locked && !isGm
+                      ? shopTierRefusalText(tier, shopTier)
+                      : null
+              }
+            />
+          </ul>
+        </div>
       ) : entry.category === 'vehicleUpgrade' && targets.length > 0 ? (
         <CompendiumUpgradeBuy
           entry={entry}
@@ -985,7 +1031,8 @@ function EntryCard({
       entry.category !== 'criticalInjury' &&
       entry.category !== 'netDefense' &&
       entry.category !== 'vehicle' &&
-      entry.category !== 'vehicleUpgrade' ? (
+      entry.category !== 'vehicleUpgrade' &&
+      entry.category !== 'animal' ? (
         <div className="compendium-assign">
           <select
             value={target}

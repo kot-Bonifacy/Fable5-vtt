@@ -338,19 +338,33 @@ w Kompendium przy odblokowanym poziomie 4, u lady decyduje poziom „Zwierzęta�
       „wszystkim”, lista handlu (`characterDataIsCreature`); z drużyną na nową scenę idzie
 - [x] testy dymne serwera (`animals.test.ts` 7, macierz izolacji kampanii), `shared` (+6)
 
-#### 83c2 — klient
+#### 83c2 — klient — ✅ 11.12
 
-- [ ] klient: półka „Zwierzęta” (zdjąć ukrycie z 83b), okno „Nowy pies” przed „Zapłać”
-      (Kompendium i lada — `MerchantView.animals`), wiersz czatu `animal`, dymek nad figurą (Pixi)
-- [ ] klient: wiersze belki „Głos” i „Sterowanie” (przełącznik bez AI jeszcze)
-- [ ] klient: uproszczona karta psa (charakter u MG — `animal:temperament`); oględziny w Firefoksie
-- [ ] klient: zdania po polsku dla kodów `ANIMAL_*` (`CPRED_ANIMAL_REFUSALS`), `NOT_AN_ANIMAL`,
-      `BAD_NAME`, `TOO_FAST`; klient wybierający „moją postać” po `ownerId` (belka, panel postaci,
-      kupujący w Kompendium, plakat „bez figury”) nie może wziąć psa — `characterDataIsCreature`
-      albo `creature` z widoku karty
+**Decyzje MG z 11.12 (pytania na starcie 83c2):** wiersz „Sterowanie” (✋ Ręcznie / 🧠 AI)
+**chowa się do 83d** — dochodzi razem z działającym AI, bez martwego przycisku; imię
+i charakter wybiera się w **oknie „Nowy pies” po „Kup”** (nie polami na karcie oferty).
+
+- [x] klient: półka „Zwierzęta” (zdjęte ukrycie z 83b; gracz widzi ją przy sklepie od poziomu 4
+      — pies ma poziom Czarnego rynku), okno „Nowy pies” przed „Zapłać” (Kompendium i lada
+      hodowcy — `AnimalOffer.tsx`, sekcja „Hodowla — zwierzęta” w `MerchantPane`), wiersz czatu
+      `animal` (`AnimalRow`), dymek nad figurą (`map/CreatureBubbles.ts`, tylko świeży wiersz
+      i tylko u tego, kto ma figurę psa)
+- [x] klient: wiersz belki „Głos” (`HudAnimal.tsx`: Szczeknij, Warknij, Zaskomlij + łapa
+      z resztą dźwięków i mową ciała; ikony game-icons z atrybucją); „Sterowanie” → 83d
+      (decyzja MG wyżej)
+- [x] klient: uproszczona karta psa (`AnimalPage` w `CharacterSheet.tsx` — portret tylko od MG
+      z puli NPC, imię gracz, charakter MG przez `animal:temperament`, PW, Cechy, osiem
+      Umiejętności, Kły); Kły z własną sylwetką `fangs` na kaflu belki; oględziny
+      w **Firefoksie** (gracz) i Chromium (MG) na instancji E2E
+- [x] klient: zdania po polsku dla kodów `ANIMAL_*`, `NOT_AN_ANIMAL`, `BAD_NAME`, `TOO_FAST`
+      (`animalRefusalText` w funkcjach błędów ścieżek z blokadą psa); „moja postać” bez psa
+      (`creature-cards.ts`: domyślna figura belki, kadr sceny, plakat „Poza sceną”, strona
+      wymiany, kupujący w Kompendium, Poradnik chromu); w „Postaciach” pies to „Pies · charakter”
 
 ### 83d — Mózg psa w walce
 
+- [ ] wiersz belki „Sterowanie” (✋ Ręcznie / 🧠 AI) i przełącznik na karcie psa (przeniesione
+      z 83c2, decyzja MG z 11.12)
 - [ ] profil zwierzęcia (`BotProfileData.animal`), `compileAnimalPrompt`, schemat decyzji
 - [ ] rozkazy z czatu (detektor) i z wiersza „Rozkaz” w belce; Test kubkiem w walce
 - [ ] `runAnimalTurn` z `runTurnStart`, „⏸ Wstrzymaj”, koniec tury przez psa; ręka właściciela

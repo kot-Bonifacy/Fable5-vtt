@@ -26,7 +26,8 @@ import {
 } from './animals.js';
 import { cpredAnimalSheet } from './animalsheet.js';
 import { attackDamageNotation } from './attacks.js';
-import { cpredIsBareHandsRow } from './barehands.js';
+import { cpredBareHandsIcon, cpredIsBareHandsRow } from './barehands.js';
+import { cpredWeaponIcon } from './hotbar.js';
 import {
   buildCpredRegistry,
   createDefaultCharacterData,
@@ -199,6 +200,13 @@ describe('Kły', () => {
     });
     // Własny typ — obrażeń nie liczy tabela BC, więc osłabiony pies dalej gryzie 2k6.
     expect(attackDamageNotation(cpredFangsRow(), { body: 2 }, resolved.typeId)).toBe('2k6');
+  });
+
+  it('draw their own picture on the rail, not a fist (83c2)', () => {
+    const resolved = cpredRowWeapon(brawling, cpredFangsRow());
+    expect(cpredWeaponIcon(resolved)).toBe('fangs');
+    expect(cpredBareHandsIcon(cpredFangsRow().id)).toBe('fangs');
+    expect(cpredWeaponIcon(brawling)).toBe('fist');
   });
 
   it('leave every other weapon alone, including a fist', () => {

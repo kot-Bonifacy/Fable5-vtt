@@ -16,6 +16,7 @@ import type {
   TokenView,
   TurnBudgetView,
 } from '@vtt/shared';
+import { peopleFirst } from './creature-cards.js';
 import {
   cpredDrug,
   cpredEffectiveStats,
@@ -718,9 +719,12 @@ function hasAbility(data: CpredCharacterData | null, ability: string): boolean {
 function defaultFocusTokenId(): string | null {
   const user = useAuthStore.getState().user;
   if (!user || user.role === ROLE_GM) return null;
-  const own = Object.values(useTokenStore.getState().tokens)
-    .filter((token) => token.ownerId === user.id)
-    .sort((a, b) => a.name.localeCompare(b.name, 'pl') || a.id.localeCompare(b.id));
+  // Etap 83c2: pies gracza ma tego samego właściciela — belka zaczyna od postaci.
+  const own = peopleFirst(
+    Object.values(useTokenStore.getState().tokens)
+      .filter((token) => token.ownerId === user.id)
+      .sort((a, b) => a.name.localeCompare(b.name, 'pl') || a.id.localeCompare(b.id)),
+  );
   return own[0]?.id ?? null;
 }
 

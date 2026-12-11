@@ -20,6 +20,7 @@ import type { ThermalGhost } from './thermal-ghosts.js';
 import type { ChaseGhost } from '../stores/chaseStore.js';
 import { stackedTargetsAt } from './stacked-targets.js';
 import { DESTROY_TREE, releasePooledGraphicsData } from './pixi-destroy.js';
+import { CreatureBubbles } from './CreatureBubbles.js';
 import {
   MAP_MAX_ZOOM,
   MAP_MIN_ZOOM,
@@ -1819,6 +1820,8 @@ export class MapRenderer {
    * efektach walki z 27i).
    */
   private readonly pingLayer = new Container();
+  /** Dymki psa nad figurą (etap 83c2) — zdarzenia jak ping, nie stan. */
+  private readonly bubbles = new CreatureBubbles();
   private readonly pings: { node: Container; ring: Graphics; x: number; y: number; at: number }[] =
     [];
   /**
@@ -2035,6 +2038,7 @@ export class MapRenderer {
     // staje między kursorem a figurami i psuje trafianie w żetony.
     this.pingLayer.eventMode = 'none';
     this.overlayLayer.addChild(this.pingLayer);
+    this.overlayLayer.addChild(this.bubbles.container);
     // The shaded floor goes under the route and the trail: it is the ground,
     // and everything the walk draws is a thing drawn on it.
     this.overlayLayer.addChild(this.reachGraphics);
@@ -2096,6 +2100,7 @@ export class MapRenderer {
     this.app.ticker.add(this.tickRadar);
     this.app.ticker.add(this.tickFx);
     this.app.ticker.add(this.tickPing);
+    this.app.ticker.add(this.tickBubbles);
     this.app.ticker.add(this.tickChase);
     this.app.ticker.add(this.tickCovers);
     // Kursor poza płótnem nie stoi nad żadną osłoną — bez tego osłona, z której
@@ -2277,6 +2282,7 @@ export class MapRenderer {
       this.fogSprite.visible = false;
       this.fx.setScene(null);
       this.chase.setScene(null);
+      this.bubbles.clear();
       this.clearTokens();
       releasePooledGraphicsData();
       return;
@@ -3832,6 +3838,28 @@ export class MapRenderer {
       if (at) node.position.set(at.x, at.y);
     }
   }
+
+  /**
+   * Dymek nad figurą psa (etap 83c2). Bez figury u siebie — bez dymka: serwer
+   * nie wysyła figur, których ten widz nie widzi, więc szczekanie zza ściany
+   * zostaje samym wierszem czatu.
+   */
+  showCreatureBubble(tokenId: string, line: string): void {
+    if (this.destroyed || !this.scene) return;
+    const node = this.tokenNodes.get(tokenId);
+    if (!node || node.destroyed) return;
+    this.bubbles.show(tokenId, line);
+  }
+
+  private readonly tickBubbles = (): void => {
+    if (this.destroyed || !this.bubbles.busy) return;
+    const scene = this.scene;
+    this.bubbles.tick(this.app.ticker.deltaMS, this.overlayScale(), (tokenId) => {
+      const node = this.tokenNodes.get(tokenId);
+      if (!node || node.destroyed || !scene) return null;
+      return { x: node.x, y: node.y, extent: node.token.size * scene.grid.sizePx };
+    });
+  };
 
   private readonly tickPing = (): void => {
     if (this.pings.length === 0) return;
@@ -9010,6 +9038,8 @@ export class MapRenderer {
       this.app.ticker.remove(this.tickFlicker);
       this.app.ticker.remove(this.tickMarch);
       this.app.ticker.remove(this.tickFx);
+      this.app.ticker.remove(this.tickBubbles);
+      this.bubbles.destroy();
       // The layer owns sprites and text of its own; the viewport teardown above
       // reaches its container, but its item list still holds the references.
       this.fx.destroy();

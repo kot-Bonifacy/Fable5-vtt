@@ -39,11 +39,10 @@ const NO_ENTRIES: CompendiumEntry[] = [];
  */
 export type CompendiumShelf = CompendiumCategory | 'chems';
 
-// Etap 83b: półka „Zwierzęta” (`animal`) czeka na zakup psa z 83c — do tego
-// czasu serwer nie ładuje jej wpisów, a pusta zakładka tylko by myliła.
+// Etap 83c2: półka „Zwierzęta” (`animal`) jest zwykłą półką — pies kupuje się
+// z karty wpisu oknem „Nowy pies” (`AnimalOffer`).
 export const COMPENDIUM_SHELVES: readonly CompendiumShelf[] = COMPENDIUM_CATEGORIES.flatMap(
-  (category): CompendiumShelf[] =>
-    category === 'gear' ? ['gear', 'chems'] : category === 'animal' ? [] : [category],
+  (category): CompendiumShelf[] => (category === 'gear' ? ['gear', 'chems'] : [category]),
 );
 
 export const COMPENDIUM_SHELF_LABELS: Record<CompendiumShelf, string> = {

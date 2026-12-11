@@ -78,6 +78,7 @@ import { HudTipLayer, useHudTip, type HudTipContent } from './HudTip.js';
 import { TurnBudget } from './TurnBudget.js';
 import { HudEndTurn, HudEndTurnCompact } from './HudEndTurn.js';
 import { HudVehicle, useCockpitVehicle } from './HudVehicle.js';
+import { AnimalVoiceBar } from './HudAnimal.js';
 
 /**
  * The combat HUD (stage 16f) — a rail down the left edge of the table.
@@ -1001,6 +1002,12 @@ export function CombatHud() {
   );
 
   const token = context.token;
+  // Etap 83c2: figura psa, którą ten widz prowadzi (właściciel albo MG) — dostaje „Głos”.
+  const voiceOf = useCharacterStore((s) => {
+    const card = token?.characterId ? s.characters[token.characterId] : undefined;
+    if (!card?.data.creature) return null;
+    return isGm || card.ownerId === myId ? card.id : null;
+  });
   // Etap 72b2: kierowca w walce na scenie pościgu dostaje grupę „Pojazd”.
   const cockpit = useCockpitVehicle(token);
   const armed = activeWeaponOf(activeWeapon, token?.id ?? null);
@@ -1226,6 +1233,8 @@ export function CombatHud() {
             {vision && !context.device && (
               <VisionBar slot={vision} onPick={(option) => pickVisionMode(token.id, option.mode)} />
             )}
+            {/* Etap 83c2: pies szczeka z belki — właściciel i MG, w obu trybach. */}
+            {voiceOf && <AnimalVoiceBar key={voiceOf} characterId={voiceOf} />}
 
             <StatusChips statuses={token.statuses} />
             <StatEffectChips effects={context.statEffects} />

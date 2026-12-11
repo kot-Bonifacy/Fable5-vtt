@@ -1,3 +1,4 @@
+import { animalRefusalText } from './animal-errors.js';
 import {
   CPRED_ATTACK_PROBLEM_MESSAGES,
   NET_COMBAT_MESSAGES,
@@ -19,6 +20,8 @@ import {
  * odsyła jako gotowe zdanie.
  */
 export function netErrorText(code: string | undefined): string {
+  const animal = animalRefusalText(code);
+  if (animal) return animal;
   if (!code) return 'Nie udało się — nieznany błąd.';
   const known =
     NET_RUN_PROBLEM_MESSAGES[code as keyof typeof NET_RUN_PROBLEM_MESSAGES] ??

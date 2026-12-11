@@ -170,6 +170,8 @@ export function cpredNaturalWeaponResolved(
     melee: true,
     typeId: CPRED_FANGS_TYPE_ID,
     typeName: 'Kły',
+    // Etap 83c2: własna sylwetka na kaflu belki — bez niej Bijatyka dawała pięść.
+    icon: 'fangs',
   };
 }
 
@@ -197,7 +199,7 @@ export const CPRED_ANIMAL_COMPENDIUM_FILE = {
       description:
         'Wyszkolony pies obronny. Słucha rozkazów właściciela (w walce Test INT + Opieka ' +
         'nad zwierzętami), gryzie Kłami i węchem wyczuwa ukrytych. Kupujesz go jak auto, ' +
-        'poza walką; imię i charakter nadajesz po zakupie. Psa nie da się uzbroić, ' +
+        'poza walką; imię i charakter nadajesz przy zakupie. Psa nie da się uzbroić, ' +
         'opancerzyć ani schromować.',
     },
   ],

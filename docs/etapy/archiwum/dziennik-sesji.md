@@ -1,5 +1,27 @@
 # Dziennik sesji — archiwum
 
+### Sesja 11.12 (trzydziesta druga) — etap 83b: pies w zasadach (`shared`)
+
+**Zrobione (`shared`, drobiazg w kliencie, dokumenty; bez migracji, niewdrożone).** Pytania na
+starcie: portrety z wiadomości MG nie dotarły — MG potwierdził, że to te same psy co Avatar
+56–57 z 83a (nic nowego); bramka liczb 83b przyjęta „tak, jak w projekcie” (statystyki, Kły,
+PT 13 / 15, węch 6 m i +2).
+
+- **Rdzeń `shared/creatures/`:** gatunek, charakter (czujny, agresywny, lękliwy, przylepny),
+  enumy decyzji, stały rozkaz z `obeys`, „cicho” obok rozkazu; słownik psa i `composeCreatureLine`
+  (dwa opisy kursywą zlewają się w jedno zdanie); wąski detektor rozkazów z czatu (imię
+  w mianowniku na początku albo końcu, bez diakrytyków); `creatureReflex` wg projektu.
+- **CP RED `animals.ts` + `animalsheet.ts`:** karta psa, Kły (Bijatyka, ROF 1, połowa pancerza,
+  stałe 2k6 — własny typ `weapon-type.fangs`), normalizacja zdejmuje zwierzęciu resztę ciała,
+  wpis Kompendium `animal` za 10 000 ed (mnożnik 1), Test rozkazu (jeden na rundę — drugi rozkaz
+  bierze wynik pierwszego, **rozstrzygnięcie do słowa MG**), węch, blokady `ANIMAL_*`.
+- **Klient:** półka i opcja edytora `animal` schowane do 83c (inaczej pusta zakładka „Zwierzęta 0”).
+- Testy: `shared` 3782 (+59), serwer 2059/2060 — `repair-work.test.ts` „montaż Technikiem”
+  padł raz w pełnym przebiegu, osobno 3/3 zielony (migotanie pod obciążeniem, bez związku z psem);
+  klient 575; `tsc` trzech pakietów i ESLint czyste. Bez oględzin w przeglądarce — zmiana nie
+  dotyka wyglądu (półka schowana).
+- **Następne:** 83c; gateway dalej wyłączony, bramka 83a otwarta.
+
 ### Sesja 11.12 (trzydziesta pierwsza) — E2E 46a i 46c po etapie 82
 
 **Zrobione (test E2E, klient; bez migracji, niewdrożone).** Zlecenie MG: „napraw błędy z etapu 82

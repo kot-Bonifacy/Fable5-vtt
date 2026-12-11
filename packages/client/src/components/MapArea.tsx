@@ -210,6 +210,8 @@ import { ExchangeDock } from './exchange/ExchangeDock.js';
 import { openExchangeAtToken } from './exchange/open.js';
 import { GmAttention } from './GmAttention.js';
 import { NoFigurePoster } from './NoFigurePoster.js';
+import { peopleFirst } from '../creature-cards.js';
+import { bindCreatureBubbles } from '../creature-voice.js';
 import { TokenGroupBar } from './TokenGroupBar.js';
 import { DetectedBar } from './DetectedBar.js';
 import { DrawingTextEditor } from './DrawingTextEditor.js';
@@ -1594,9 +1596,12 @@ export function MapArea() {
     const user = useAuthStore.getState().user;
     // MG zostaje z `fitScene`: on ogląda całą mapę, bo ma nią zarządzać.
     if (!user || user.role === ROLE_GM) return;
-    const mine = Object.values(useTokenStore.getState().tokens).find(
-      (token) => token.sceneId === displayed.id && token.ownerId === user.id,
-    );
+    // Etap 83c2: kadr staje na postaci, nie na jej psie.
+    const mine = peopleFirst(
+      Object.values(useTokenStore.getState().tokens).filter(
+        (token) => token.sceneId === displayed.id && token.ownerId === user.id,
+      ),
+    )[0];
     const framed = framedRef.current;
     if (framed?.sceneId === displayed.id) {
       // Już kadrowana. Wolno poprawić kadr **raz**: po `scene:activate` figury
@@ -1691,6 +1696,13 @@ export function MapArea() {
     bindMapFx(scene.id, (effects) => rendererRef.current?.playFx(effects));
     return () => bindMapFx(null, null);
   }, [ready, scene]);
+
+  // Dymek psa (etap 83c2) — świeży wiersz `animal` nad figurą, jeśli ją widać.
+  useEffect(() => {
+    if (!ready) return;
+    bindCreatureBubbles((tokenId, line) => rendererRef.current?.showCreatureBubble(tokenId, line));
+    return () => bindCreatureBubbles(null);
+  }, [ready]);
 
   // Pingi (etap 35) tą samą drogą co efekty walki i z tego samego powodu:
   // ping nie jest stanem, tylko czymś, co się stało na tej jednej mapie.

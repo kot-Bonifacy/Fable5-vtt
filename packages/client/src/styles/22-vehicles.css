@@ -710,3 +710,70 @@ input.vehicle-card-name {
   color: var(--map-ink);
   opacity: 0.85;
 }
+
+/* Pies na sprzedaż (etap 83c2) — oferta jak auto, z sylwetką psa zamiast
+   grafiki modelu, i okno „Nowy pies” przed zapłatą. */
+.animal-offer > .animal-offer-art {
+  grid-area: art;
+  width: 3rem;
+  height: 3rem;
+  color: var(--cp-ink);
+}
+
+.dialog.animal-buy-dialog {
+  width: min(28rem, 92vw);
+}
+
+.animal-buy-dialog h3 {
+  margin: 0;
+}
+
+.animal-buy-lead,
+.animal-buy-total {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.animal-buy-total {
+  color: var(--text-dim);
+}
+
+.animal-buy-name {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.8rem;
+}
+
+.animal-buy-temperaments {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.animal-buy-temperaments legend {
+  padding: 0 0.25rem;
+  font-size: 0.8rem;
+}
+
+.animal-buy-temperament {
+  display: flex;
+  gap: 0.45rem;
+  align-items: flex-start;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.animal-buy-temperament > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.animal-buy-hint {
+  color: var(--text-dim);
+  font-size: 0.78rem;
+}

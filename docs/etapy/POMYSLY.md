@@ -1,5 +1,13 @@
 # Pomysły poza zakresem etapów
 
+**11.12.2026 (etap 83c2, pies w kliencie) — drobiazgi do oceny MG.** (1) **Figura psa bez
+portretu** rysuje na mapie literę imienia jak każda figura — sylwetka psa (`hud/dog.svg`) zamiast
+litery odróżniałaby go od ludzi, zanim MG nada portret. (2) **„Dostępność” wpisu psa w Kompendium**
+mówi „4 — Czarny rynek (cena 10 000 ed — brak reguły dla tego rodzaju)”: poziom liczy się z ceny,
+bo kategoria `animal` nie ma reguły w `shopTierVerdict`; własne zdanie dla zwierząt („poziom
+z ceny, decyzja MG 11.12”) byłoby czytelniejsze. (3) **Dźwięk ugryzienia** — Kły grają dziś
+próbkę ciosu pięścią (`fx.ts`), własna próbka CC0 dałaby się dołożyć jak reszta `sfx`.
+
 **11.12.2026 (projekt etapu 83, pies) — poza zakresem.** (1) **Inne gatunki i inne figury
 sterowane modelem** (dron, najemnik mówiący po polsku) — mechanizm towarzysza z 83 jest ogólny,
 gatunek to słownik dźwięków i karta. (2) **Kamizelka kuloodporna dla psa**, utrzymanie (karma, styl

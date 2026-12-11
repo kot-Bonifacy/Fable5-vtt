@@ -46,6 +46,8 @@ const ICON_FX: Readonly<Record<CpredSlotIcon, CpredWeaponFx>> = {
   'two-handed-sword': { style: 'melee', sound: 'swing' },
   fist: { style: 'melee', sound: 'punch' },
   'martial-arts': { style: 'melee', sound: 'punch' },
+  // Etap 83c2: ugryzienie — ten sam dźwięk ciosu, póki nie ma własnej próbki.
+  fangs: { style: 'melee', sound: 'punch' },
   // Never reached from a weapon — the icon table lists actions too, and a
   // `Record` that skipped them would stop compiling the day one is renamed.
   reload: { style: 'bullet', sound: 'reload-pistol' },

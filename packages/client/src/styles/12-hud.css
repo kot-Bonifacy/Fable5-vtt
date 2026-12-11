@@ -2817,3 +2817,33 @@ body:has(.dice-cup--moved) .hud-foot {
   flex: 1 1 10rem;
   min-width: 0;
 }
+
+/* ---- Głos psa (etap 83c2) ---- */
+
+/* Rządek jak „Wzrok”: trzy dźwięki i łapa z rozwijanym menu. Dźwięk to
+   czynność, nie tryb — żaden przycisk nie zostaje zapalony poza otwartą łapą. */
+.hud-voice .hud-sight {
+  justify-content: flex-start;
+}
+
+.hud-voice-sound:disabled {
+  opacity: 0.3;
+  cursor: progress;
+}
+
+.hud-voice .hud-sight-mode--on {
+  cursor: pointer;
+}
+
+.hud-voice-more {
+  margin-left: 0;
+}
+
+.hud-voice-heading {
+  margin-top: 0.3rem;
+  padding: 0 0.45rem;
+  color: var(--text-dim);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}

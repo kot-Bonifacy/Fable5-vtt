@@ -41,6 +41,8 @@ export const CPRED_WEAPON_ICONS = [
   'two-handed-sword',
   'fist',
   'martial-arts',
+  // Etap 83c2: Kły psa (`natural.fangs`) — własna sylwetka zamiast pięści.
+  'fangs',
 ] as const;
 
 export type CpredWeaponIcon = (typeof CPRED_WEAPON_ICONS)[number];
@@ -68,6 +70,7 @@ export const CPRED_WEAPON_ICON_LABELS: Readonly<Record<CpredWeaponIcon, string>>
   'two-handed-sword': 'Bardzo duża broń biała',
   fist: 'Bijatyka',
   'martial-arts': 'Sztuki walki',
+  fangs: 'Kły',
 };
 
 export function isCpredWeaponIcon(value: unknown): value is CpredWeaponIcon {

@@ -8,6 +8,8 @@ import type {
 } from '@vtt/shared';
 import {
   CPRED_MERCHANT_PROBLEM_TEXTS,
+  CREATURE_SPECIES_LABELS,
+  isCreatureSpecies,
   MERCHANT_CLOSED_LABELS,
   cpredAssortmentSummary,
   cpredInventoryView,
@@ -22,6 +24,7 @@ import { shopTierContextOf, useCompendiumStore } from '../../stores/compendiumSt
 import { useExchangeStore } from '../../stores/exchangeStore.js';
 import { InlineNotice } from '../NoticeColumn.js';
 import { VehicleOffer } from '../VehicleOffer.js';
+import { AnimalOffer } from '../AnimalOffer.js';
 import { MerchantWorkshop } from '../VehicleWorkshop.js';
 import { CounterHaggle } from './CounterHaggle.js';
 import { useExchangeDrag } from './drag.js';
@@ -567,6 +570,38 @@ export function MerchantPane({ anchorId, merchantId }: { anchorId: string; merch
                   }
                 />
               ))}
+            </ul>
+          </section>
+        )}
+
+        {/* Etap 83c2: hodowca — zwierzęta z zakresu „Zwierzęta”. Pies to osobna
+          karta z figurą, więc jak auto ma własne „Kup” (`animal:buy`) z oknem
+          „Nowy pies” zamiast koszyka. */}
+        {(view.animals ?? []).length > 0 && (
+          <section className="trade-salon" aria-label="Hodowla — zwierzęta">
+            <p className="trade-column-title">Hodowla — zwierzęta ({view.animals!.length})</p>
+            <ul className="vehicle-offers">
+              {view.animals!.map((offer) =>
+                isCreatureSpecies(offer.species) ? (
+                  <AnimalOffer
+                    key={offer.entryId}
+                    characterId={anchorId}
+                    entryId={offer.entryId}
+                    name={offer.name}
+                    species={offer.species}
+                    detail={`${CREATURE_SPECIES_LABELS[offer.species]} · Kły · bez chromu i broni`}
+                    listed={offer.price}
+                    merchantId={merchantId}
+                    blockedHint={
+                      inCombat
+                        ? COMBAT_LOCKED_HINT
+                        : closed
+                          ? `${MERCHANT_CLOSED_LABELS[closed]} — kupić się nie da.`
+                          : null
+                    }
+                  />
+                ) : null,
+              )}
             </ul>
           </section>
         )}

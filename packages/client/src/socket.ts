@@ -1,4 +1,5 @@
 import { io, type Socket } from 'socket.io-client';
+import { animalRefusalText } from './animal-errors.js';
 import type { AuthEndedPush, MusicCommand, MusicState, TokenJumpOptionsView } from '@vtt/shared';
 import { useMusicStore } from './stores/musicStore.js';
 import { chatNotification, notifyGame, startsOwnTurn } from './game-notifications.js';
@@ -335,6 +336,10 @@ import type {
   VehicleCreatePayload,
   VehicleDeleteBroadcast,
   VehicleBuyPayload,
+  AnimalBuyPayload,
+  AnimalBuyResult,
+  AnimalVoicePayload,
+  AnimalTemperamentPayload,
   VehicleBuyResult,
   VehicleRepairPayload,
   VehicleUpgradeBuyPayload,
@@ -426,6 +431,7 @@ import {
 import { playRollAnimation, toAnimationNotation, cancelDiceAnimations } from './dice3d.js';
 import { rollPresentation } from './roll-presentation.js';
 import { receiveMapFx, releaseMapFx } from './map-fx.js';
+import { receiveCreatureVoice } from './creature-voice.js';
 import { shouldTypeOut, typeOutMessage } from './typewriter.js';
 import { useConnectionStore } from './stores/connectionStore.js';
 import { oldestMessageId, useChatStore } from './stores/chatStore.js';
@@ -515,6 +521,8 @@ export const COMBAT_LOCKED_TEXT =
   'W trakcie walki nie rozwiniesz postaci ani nie zrobisz zakupów — poczekaj na koniec starcia.';
 
 function chatErrorText(code: string): string {
+  const animal = animalRefusalText(code);
+  if (animal) return animal;
   if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
   switch (code) {
     case 'RATE_LIMITED':
@@ -1350,6 +1358,8 @@ export function connectSocket(userId: string): Socket {
       const listener = useAuthStore.getState().user;
       const notification = fresh && listener ? chatNotification(broadcast.message, listener) : null;
       if (notification) notifyGame(notification);
+      // Etap 83c2: świeże szczeknięcie wisi chwilę dymkiem nad figurą psa.
+      if (fresh) receiveCreatureVoice(broadcast.message);
       // Świeża wypowiedź NPC-a dopisuje się słowo po słowie — linia jest już
       // w kanale, odsłania się tylko stopniowo (efekt czysto kliencki).
       if (shouldTypeOut(broadcast.message)) {
@@ -2124,6 +2134,8 @@ export function refreshMerchants(): void {
 
 /** Polskie komunikaty odmowy sklepu; kody wyceny mówią zdaniami z `shared`. */
 export function merchantErrorText(code: string): string {
+  const animal = animalRefusalText(code);
+  if (animal) return animal;
   if (code === 'COMBAT_LOCKED') return COMBAT_LOCKED_TEXT;
   if (code in CPRED_MERCHANT_PROBLEM_TEXTS) {
     return CPRED_MERCHANT_PROBLEM_TEXTS[code as keyof typeof CPRED_MERCHANT_PROBLEM_TEXTS];
@@ -2157,6 +2169,8 @@ export function tradeClosedText(trade: TradeView): string {
 }
 
 export function tradeErrorText(code: string): string {
+  const animal = animalRefusalText(code);
+  if (animal) return animal;
   if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
   switch (code) {
     case 'TRADE_NOT_FOUND':
@@ -2188,6 +2202,8 @@ export function tradeErrorText(code: string): string {
 
 /** Polskie komunikaty odmowy przy przenoszeniu przedmiotów (etap 38b). */
 export function inventoryErrorText(code: string): string {
+  const animal = animalRefusalText(code);
+  if (animal) return animal;
   if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
   switch (code) {
     case 'CHARACTER_NOT_FOUND':
@@ -5003,6 +5019,8 @@ export function combatAwarenessErrorText(code: string): string {
  * be two different sentences.
  */
 export function characterSaveErrorText(code: string): string {
+  const animal = animalRefusalText(code);
+  if (animal) return animal;
   if (code === 'COMBAT_LOCKED') return COMBAT_LOCKED_TEXT;
   if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
   if (code in CPRED_ROLES_PROBLEMS) {
@@ -5305,6 +5323,8 @@ export function loadOlderHistory(): void {
  * „W prawej cyberręce nie ma wolnych gniazd", tak samo jak karta czatu.
  */
 function cyberwareErrorText(code: string | undefined, bodySlot?: CyberwareBodySlot): string {
+  const animal = animalRefusalText(code);
+  if (animal) return animal;
   if (code === 'COMBAT_LOCKED') return COMBAT_LOCKED_TEXT;
   if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
   switch (code) {
@@ -5425,6 +5445,8 @@ export function sendDeckAction(payload: CharacterDeckPayload): Promise<string | 
 
 /** Polskie zdania dla odmów `character:deck`. */
 export function deckErrorText(code: string): string {
+  const animal = animalRefusalText(code);
+  if (animal) return animal;
   if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
   switch (code) {
     case 'OFFLINE':
@@ -5491,6 +5513,8 @@ export const respondSurgery = (payload: CyberwareRespondPayload) =>
 
 /** Polskie zdanie odmowy przy zamówieniu u Medyka — reszta jak w oknie Medyka. */
 export function surgeryErrorText(code: string | undefined, bodySlot?: CyberwareBodySlot): string {
+  const animal = animalRefusalText(code);
+  if (animal) return animal;
   if (code === 'COMBAT_LOCKED') return COMBAT_LOCKED_TEXT;
   switch (code) {
     case 'SURGERY_NOT_FOUND':
@@ -5528,6 +5552,8 @@ function shopTierErrorText(code: string | undefined): string | null {
 }
 
 export function economyErrorText(code: string | undefined): string {
+  const animal = animalRefusalText(code);
+  if (animal) return animal;
   if (code === 'COMBAT_LOCKED') return COMBAT_LOCKED_TEXT;
   if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
   const locked = shopTierErrorText(code);
@@ -5593,6 +5619,64 @@ export function buyCompendiumEntry(
 export function buyVehicle(payload: VehicleBuyPayload): Promise<SocketAck<VehicleBuyResult>> {
   flushCharacterSave(payload.characterId);
   return emitEconomy('vehicle:buy', payload);
+}
+
+/**
+ * Etap 83c2: zakup psa — z Kompendium albo u lady hodowcy (`merchantId`).
+ * Imię i charakter jadą w tym samym żądaniu (okno „Nowy pies” przed zapłatą),
+ * a pies przychodzi osobną kartą z figurą obok kupującego.
+ */
+export function buyAnimal(payload: AnimalBuyPayload): Promise<SocketAck<AnimalBuyResult>> {
+  flushCharacterSave(payload.characterId);
+  return emitEconomy('animal:buy', payload);
+}
+
+/** Odmowy `animal:buy` — jak zakup auta, plus imię i limit psów. */
+export function animalBuyErrorText(code: string | undefined): string {
+  switch (code) {
+    case 'NOT_PURCHASABLE':
+      return 'Tego zwierzęcia się nie kupuje.';
+    case 'NOT_IN_RANGE':
+      return 'Ten handlarz nie sprzedaje tego zwierzęcia.';
+    case 'CATALOG_CLOSED':
+      return 'MG ustawił zakupy tylko u handlarzy — psa kupisz u hodowcy.';
+    case 'QUOTE_CHANGED':
+      return 'Cena zmieniła się, zanim zapłaciłeś — sprawdź nową i kup jeszcze raz.';
+    case 'BAD_REQUEST':
+      return 'Wybierz psu charakter.';
+    default:
+      return vehicleBuyErrorText(code);
+  }
+}
+
+/**
+ * Etap 83c2: głos psa z belki — sam klucz dźwięku i gestu; wiersz czatu
+ * składa serwer ze słownika gatunku.
+ */
+export function animalVoice(payload: AnimalVoicePayload): Promise<SocketAck> {
+  return emitEconomy('animal:voice', payload);
+}
+
+/** Etap 83c2: charakter psa zmienia MG (`animal:temperament`). */
+export function setAnimalTemperament(payload: AnimalTemperamentPayload): Promise<SocketAck> {
+  return emitEconomy('animal:temperament', payload);
+}
+
+/** Odmowy głosu i charakteru psa. */
+export function animalErrorText(code: string | undefined): string {
+  switch (code) {
+    case 'SESSION_NOT_RUNNING':
+      return 'Pies odzywa się tylko przy stole, gdy trwa sesja.';
+    case 'CHARACTER_NOT_FOUND':
+      return 'Nie ma takiego psa w tej kampanii.';
+    case 'FORBIDDEN':
+      return 'Charakter psa zmienia MG.';
+    case 'OFFLINE':
+    case 'NOT_CONNECTED':
+      return 'Brak połączenia z serwerem.';
+    default:
+      return animalRefusalText(code) ?? 'Pies nie posłuchał — spróbuj jeszcze raz.';
+  }
 }
 
 /** Odmowy `vehicle:buy` — lada handlarza po swojemu, reszta jak zakup z Kompendium. */
@@ -5903,6 +5987,8 @@ export function undoAdvancement(
 
 /** Polskie zdania dla odmów, które potrafi zwrócić `character:advance`. */
 export function advanceErrorText(code: string): string {
+  const animal = animalRefusalText(code);
+  if (animal) return animal;
   if (code === 'COMBAT_LOCKED') return COMBAT_LOCKED_TEXT;
   if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
   if (code === 'ENTRY_NOT_FOUND') return 'Tego wpisu nie ma już w rejestrze.';
@@ -5930,6 +6016,8 @@ export function changeCharacterRole(
 
 /** Polskie zdania dla odmów, które potrafi zwrócić `character:role-change`. */
 export function roleChangeErrorText(code: string): string {
+  const animal = animalRefusalText(code);
+  if (animal) return animal;
   if (code === 'COMBAT_LOCKED') return COMBAT_LOCKED_TEXT;
   if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
   if (code in CPRED_ROLE_CHANGE_PROBLEMS) {
@@ -6146,6 +6234,8 @@ export function chromeOperate(payload: ChromeOperatePayload) {
 }
 
 export function chromeErrorText(code: string, bodySlot?: CyberwareBodySlot): string {
+  const animal = animalRefusalText(code);
+  if (animal) return animal;
   if (code === 'COMBAT_LOCKED') return COMBAT_LOCKED_TEXT;
   if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
   if (isCyberwareInstallRefusal(code)) return cyberwareInstallRefusalMessage(code, bodySlot);
@@ -6195,6 +6285,8 @@ export const clinicTreat = (payload: ClinicTreatPayload) =>
   emitSceneAck<ClinicTreatResult>('clinic:treat', payload);
 
 export function clinicErrorText(code: string): string {
+  const animal = animalRefusalText(code);
+  if (animal) return animal;
   if (code === 'COMBAT_LOCKED') return COMBAT_LOCKED_TEXT;
   if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
   switch (code) {

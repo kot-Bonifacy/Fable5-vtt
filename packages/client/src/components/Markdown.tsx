@@ -1,5 +1,10 @@
 import { Fragment, type ReactNode } from 'react';
-import { parseMarkdown, type MarkdownBlock, type MarkdownInline } from '@vtt/shared';
+import {
+  parseMarkdown,
+  parseMarkdownInline,
+  type MarkdownBlock,
+  type MarkdownInline,
+} from '@vtt/shared';
 
 /**
  * Renderer markdowna (etap 24a).
@@ -84,6 +89,14 @@ function renderBlock(block: MarkdownBlock, key: number): ReactNode {
     case 'rule':
       return <hr key={key} className="md-rule" />;
   }
+}
+
+/**
+ * Jedna linia markdowna bez akapitu — kursywa i pogrubienie w wierszu czatu
+ * (etap 83c2: głos psa „Hau! _merda ogonem_”).
+ */
+export function InlineMarkdown({ source }: { source: string }) {
+  return <>{renderInline(parseMarkdownInline(source))}</>;
 }
 
 export function Markdown({ source, className }: { source: string; className?: string }) {

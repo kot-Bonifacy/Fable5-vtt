@@ -3438,3 +3438,36 @@
   width: 0.9rem;
   height: 0.9rem;
 }
+
+/* ===== Karta psa (etap 83c2) ===== */
+
+/* Jedna szpalta Umiejętności zamiast trzech: pies umie osiem rzeczy, a pod
+   nimi stoją Kły. */
+.sheet-skills.sheet-skills--animal {
+  grid-template-columns: minmax(0, 24rem);
+}
+
+.cp-portrait-empty .cp-portrait-dog {
+  display: block;
+  width: 4.5rem;
+  height: 4.5rem;
+  color: var(--cp-ink-dim);
+}
+
+.cp-animal-fangs-line {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.3rem 0.45rem;
+  font-size: 0.82rem;
+}
+
+.cp-animal-fangs-line--dim {
+  color: var(--cp-ink-dim);
+}
+
+.cp-animal-fangs-icon {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+}

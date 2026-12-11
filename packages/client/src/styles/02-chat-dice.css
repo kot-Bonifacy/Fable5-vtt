@@ -1187,3 +1187,13 @@ body:has(.creator-window) .dice-overlay {
   color: var(--text-dim);
   font-size: 0.9rem;
 }
+
+/* Głos psa (etap 83c2): podpis imieniem psa, bez portretu — sylwetka psa. */
+.chat-portrait--empty .chat-animal-glyph {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.chat-animal-text em {
+  color: var(--text-dim);
+}

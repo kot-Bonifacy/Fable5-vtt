@@ -50,6 +50,7 @@ import {
 } from '../socket.js';
 import { AttackRow } from './AttackControls.js';
 import { HudIcon } from './HudIcon.js';
+import { InlineMarkdown } from './Markdown.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
 import { noteAck } from '../notices.js';
 import { IconNewspaper } from './UiIcons.js';
@@ -744,6 +745,34 @@ function MessageRow({
 }
 
 /**
+ * Głos psa (etap 83c2) — „Hau! Hau!”, „_warczy nisko_”. Podpis to imię
+ * i portret psa, tekst złożył serwer ze słownika gatunku (kursywa to opis
+ * dźwięku albo mowa ciała). Konta gracza nie ma nawet w podpowiedzi — przy
+ * stole szczeka pies, nie gracz.
+ */
+function AnimalRow({ message }: { message: ChatMessageView }) {
+  const portraitUrl = message.animal?.portraitUrl ?? null;
+  return (
+    <div className="chat-message chat-message--animal" data-animal-line={message.animal?.sound}>
+      <div className="chat-message-meta">
+        {portraitUrl ? (
+          <img className="chat-portrait" src={portraitUrl} alt="" />
+        ) : (
+          <span className="chat-portrait chat-portrait--empty" aria-hidden>
+            <HudIcon name="dog" className="chat-animal-glyph" />
+          </span>
+        )}
+        <span className="chat-message-author">{message.authorName}</span>
+        <span className="chat-message-time">{formatTime(message.createdAt)}</span>
+      </div>
+      <div className="chat-message-text chat-animal-text">
+        <InlineMarkdown source={message.text} />
+      </div>
+    </div>
+  );
+}
+
+/**
  * Tura bota w locie: stół widzi „NPC pisze…" i miejsce w kolejce, nigdy
  * podglądu samej wypowiedzi — ta pojawia się dopiero jako zwyczajna wiadomość
  * (dopisująca się słowo po słowie), gdy przejdzie przez guardraile.
@@ -882,6 +911,9 @@ function FullMessageRow({
   }
   if ((message.kind === 'action' || message.kind === 'gmaction') && message.action) {
     return <CombatActionRow message={message} entry={message.action} isGm={isGm} />;
+  }
+  if (message.kind === 'animal') {
+    return <AnimalRow message={message} />;
   }
   return <MessageRow message={message} myUserId={myUserId} {...(trace ? { trace } : {})} />;
 }
