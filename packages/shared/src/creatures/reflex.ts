@@ -1,0 +1,109 @@
+/**
+ * Odruch zwierzęcia bez AI (etap 83b): rozkaz + sytuacja → decyzja.
+ *
+ * Gdy gateway padł, brama AI jest zamknięta albo model nie zdążył, pies nie
+ * czeka — gra turę według tej reguły (projekt 83, „Tura psa w walce”):
+ *
+ *  - z rozkazem „bierz go” gryzie cel, gdy stoi obok, a podchodzi, gdy nie,
+ *  - bez rozkazu zostaje i warczy, a gryzie **tylko** tego, kto zaatakował
+ *    jego albo właściciela i stoi obok,
+ *  - rozkaz przegrany w Teście (`obeys: false`) liczy się jak brak rozkazu —
+ *    pies „robi po swojemu”.
+ *
+ * Funkcja jest czysta: odległości, sąsiedztwo i to, kto kogo zaatakował,
+ * liczy wołający (serwer zna planer, mgłę i dziennik walki).
+ */
+
+import {
+  CREATURE_FOLLOW_DISTANCE_M,
+  CREATURE_TARGET_NONE,
+  CREATURE_TARGET_OWNER,
+  type CreatureAction,
+  type CreatureDecision,
+  type CreatureOrder,
+  type CreatureTemperament,
+} from './species.js';
+import { creatureQuietSound, defaultCreatureExpression } from './voice.js';
+
+/** Figura, którą zwierzę widzi albo czuje (bez siebie i właściciela). */
+export interface CreatureSituationFigure {
+  id: string;
+  /** Odległość w metrach — do wyboru najbliższej. */
+  distanceM: number;
+  /** Stoi na sąsiednim polu, czyli w zasięgu kłów. */
+  adjacent: boolean;
+  /** Zaatakowała w tej walce zwierzę albo jego właściciela. */
+  hostile: boolean;
+}
+
+export interface CreatureSituation {
+  temperament: CreatureTemperament;
+  order: CreatureOrder | null;
+  quiet: boolean;
+  /** Właściciel na scenie; `null` — nie ma go tu. */
+  owner: { distanceM: number } | null;
+  figures: readonly CreatureSituationFigure[];
+}
+
+function decide(
+  situation: CreatureSituation,
+  action: CreatureAction,
+  target: string,
+): CreatureDecision {
+  const expression = defaultCreatureExpression(action, situation.temperament);
+  return {
+    action,
+    target,
+    sound: creatureQuietSound(expression.sound, situation.quiet),
+    body: expression.body,
+  };
+}
+
+function nearest<T extends { distanceM: number }>(rows: readonly T[]): T | undefined {
+  return rows.reduce<T | undefined>(
+    (best, row) => (best === undefined || row.distanceM < best.distanceM ? row : best),
+    undefined,
+  );
+}
+
+function ownerFar(situation: CreatureSituation): boolean {
+  return situation.owner !== null && situation.owner.distanceM > CREATURE_FOLLOW_DISTANCE_M;
+}
+
+/** Bez rozkazu: gryzie sąsiada, który zaatakował stado, inaczej stoi i warczy. */
+function onItsOwn(situation: CreatureSituation): CreatureDecision {
+  const attacker = nearest(situation.figures.filter((row) => row.hostile && row.adjacent));
+  if (attacker) return decide(situation, 'bite', attacker.id);
+  const threat = situation.figures.some((row) => row.hostile);
+  if (threat) return decide(situation, 'guard', CREATURE_TARGET_OWNER);
+  return { ...decide(situation, 'stay', CREATURE_TARGET_NONE), sound: 'none' };
+}
+
+export function creatureReflex(situation: CreatureSituation): CreatureDecision {
+  const order = situation.order?.obeys ? situation.order : null;
+  if (!order) return onItsOwn(situation);
+  switch (order.kind) {
+    case 'attack': {
+      const target =
+        (order.targetId !== undefined
+          ? situation.figures.find((row) => row.id === order.targetId)
+          : undefined) ?? nearest(situation.figures.filter((row) => row.hostile));
+      if (!target) return decide(situation, 'guard', CREATURE_TARGET_OWNER);
+      return decide(situation, target.adjacent ? 'bite' : 'approach', target.id);
+    }
+    case 'guard': {
+      const intruder = nearest(situation.figures.filter((row) => row.adjacent && row.hostile));
+      if (intruder) return decide(situation, 'bite', intruder.id);
+      return decide(situation, 'guard', order.targetId ?? CREATURE_TARGET_OWNER);
+    }
+    case 'heel':
+    case 'release':
+      return ownerFar(situation)
+        ? decide(situation, 'follow', CREATURE_TARGET_OWNER)
+        : decide(situation, 'stay', CREATURE_TARGET_NONE);
+    case 'stay':
+      return decide(situation, 'stay', CREATURE_TARGET_NONE);
+    case 'search':
+      return decide(situation, 'sniff', CREATURE_TARGET_NONE);
+  }
+}

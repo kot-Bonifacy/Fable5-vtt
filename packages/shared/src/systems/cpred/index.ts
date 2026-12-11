@@ -101,3 +101,5 @@ export * from './chase-drive.js';
 export * from './chase-autopilot.js';
 export * from './mountrows.js';
 export * from './fleet.js';
+export * from './animals.js';
+export * from './animalsheet.js';

@@ -129,7 +129,8 @@ export function CompendiumEditor() {
               disabled={Boolean(existing)}
               onChange={(event) => patch({ category: event.target.value as CompendiumCategory })}
             >
-              {COMPENDIUM_CATEGORIES.map((id) => (
+              {/* Etap 83b: zwierzę to wpis domowy z kodu, nie z edytora MG (gatunek). */}
+              {COMPENDIUM_CATEGORIES.filter((id) => id !== 'animal').map((id) => (
                 <option key={id} value={id}>
                   {COMPENDIUM_CATEGORY_LABELS[id]}
                 </option>

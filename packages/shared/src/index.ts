@@ -18,6 +18,7 @@ export * from './combat.js';
 export * from './containers.js';
 export * from './characters.js';
 export * from './covers.js';
+export * from './creatures/index.js';
 export * from './dice.js';
 export * from './drawings.js';
 export * from './exchange.js';

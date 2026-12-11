@@ -1,5 +1,32 @@
 # Dziennik sesji — archiwum
 
+### Sesja 11.12 (trzydziesta) — etap 83a: gateway na Basalcie, portrety psów
+
+**Zrobione (gateway, `shared`, serwer, dwie migracje, dokumenty; niewdrożone).** Pytania na
+starcie i decyzje MG: owczarki „tylko MG”, dopisać je **wszystkim** kampaniom, stare boty 0,85 →
+0,6 migracją, **Basalt od razu** w `.env` produkcji (powrót `GATEWAY_ENGINE=llama`).
+
+- **Portrety** Avatar 56–57 (`--append`, kadr łba), fala `wave` w manifeście
+  i `Campaign.samplePortraitsWave` (migracja `20261211100000_campaign_sample_portrait_wave`),
+  uzupełnienie przy starcie serwera po nazwie (`addSamplePortraitWaves`); umowa `serwer`.
+- **Gateway:** `GATEWAY_ENGINE`, konfiguracja Basalta pisana przez gateway, gotowość z `loaded`,
+  `taskkill /T` drzewa, `reasoning_budget_tokens`, próbkowanie NPC-ów (`npc_top_p` 0,8,
+  `npc_presence_penalty` 1,5 — tylko swobodna wypowiedź), `script-filter: auto` (chiński znak
+  w odpowiedzi asystenta), `resident-budget-gib` 8 (bez niego 13,1 GB ekspertów w RAM-ie i pad
+  instancji E2E). Testy nie czytają `.env` (test odpalił prawdziwy silnik). Umowa i pułapki `boty`.
+- **Serwer:** `defaultBotGeneration` 0,6; migracja danych `20261211110000_bot_npc_temperature`
+  (lokalnie 16 botów).
+- **Polszczyzna:** cztery warianty próbkowania × trzy ziarna na rozmowach z pomiaru — tylko kara
+  1,5 bez mówienia za postać gracza; potknięcia („seriousznie”, „robota poszła w air”) zostają
+  → **bramka MG** otwarta, stary model na dysku.
+- Testy: gateway 73 (ruff czysty), serwer 2060 (140 plików), `shared` boty 110; tempo Basalta
+  z limitem RAM bez zmian (NPC 0,6–2 s, decyzja psa 0,3 s).
+- **E2E pełne przerwane** (Claude Code ubił gateway, suitę i próbnik przy braku pamięci):
+  692 ok / 15 x / 139 pominiętych, szczegóły w `zaleglosci.md` — żadne czerwone nie dotyczy
+  silnika. **Gateway jest wyłączony** (boty na VPS niedostępne do ponownego startu).
+- **Następne:** start gatewaya, `30-rozgrywka` od `po-T3a` z `@llm`, bramka MG, skasowanie 27B,
+  potem 83b.
+
 ### Sesja 11.12 (dwudziesta dziewiąta) — projekt etapu 83 (pies, tryb AI) i pomiar Basalta
 
 **Zrobione (dokumenty, skrypt pomiaru; bez kodu aplikacji, bez migracji).** Zlecenie MG: gracze

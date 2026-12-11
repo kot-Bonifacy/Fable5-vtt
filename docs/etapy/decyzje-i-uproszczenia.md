@@ -9,6 +9,33 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Pies w zasadach (etap 83b, 11.12.2026, bramka MG na liczbach)
+
+CP RED nie ma statystyk zwierząt — podręcznik zna tylko Umiejętność „Opieka nad zwierzętami”
+(INT). **Wszystko poniżej jest zasadą domową**, liczby przyjęte przez MG 11.12 („tak, jak
+w projekcie”). Kod: `systems/cpred/animals.ts`, rdzeń `shared/creatures/`.
+
+- **Pies bojowy:** INT 2, REF 6, ZW 7, TECH 0, FAJ 5, WOLA 4, SZ 0, RUCH 8, BC 5, EMP 3;
+  wydrukowane PW 25 (z Cech wyszłoby 35), bez pancerza. Umiejętności: Percepcja, Tropienie,
+  Bijatyka, Unik, Atletyka 6; Skradanie się, Wytrwałość 4; Koncentracja 2. Szczęście 0, więc
+  kubek nie proponuje żetonów; REF 6, więc pies unika tylko ciosów (przed kulami REF 8+).
+- **Kły** — jedyna broń: Bijatyka, 2k6 bez względu na BC, ROF 1, **połowa pancerza jak broń
+  biała** (Bijatyka z podręcznika jej nie ignoruje, s. 177 — tu świadomie inaczej).
+- **Cena 10 000 ed** (Superluksusowe), cena wpisu jest już ceną stołu — cennik domowy (×10) jej
+  nie mnoży.
+- **Test rozkazu tylko w walce:** INT + Opieka nad zwierzętami właściciela, PT 13, PT 15, gdy
+  pies jest Poważnie Ranny (albo gorzej); sukces wyłącznie powyżej PT. **Jeden Test na rundę:**
+  drugi rozkaz w tej samej rundzie nie rzuca drugi raz, tylko bierze wynik pierwszego — pies
+  w tej rundzie słucha albo nie (rozstrzygnięcie 83b, do słowa MG). Porażka: do następnego
+  rozkazu pies „robi po swojemu”. Rozkaz nie kosztuje Akcji. Poza walką pies słucha bez Testu.
+- **Węch:** ukryta figura w zasięgu **6 m drogi** (planer; przez ścianę nie), raz na figurę na
+  scenę Test Percepcji psa **+2** przeciw Skradaniu albo `spotDv`, remis wygrywa ukryty.
+- **„Cicho”** ucisza szczekanie, ujadanie, warczenie i wycie, ale nie skowyt z bólu, skomlenie
+  ani niskie warczenie — pies ich nie powstrzyma, a stół ma je słyszeć.
+- **Rozkazy z czatu** rozpoznaje się tylko z imieniem psa w mianowniku na początku albo na końcu
+  wiersza („Reks, siad”, „Bierz go, Reks!”); wołacz („Reksiu”) nie działa — ścieżką pewną jest
+  wiersz „Rozkaz” w belce.
+
 ## Atak poza walką zakłada starcie (etap 82, 10.12.2026, zlecenie i decyzje MG)
 
 Pytanie MG: czy to zgodne z podręcznikiem, że Śmiertelnie Ranny NPC trafiany poza trybem turowym

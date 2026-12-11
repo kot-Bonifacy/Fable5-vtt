@@ -1,4 +1,5 @@
 import { parseRollNotation } from '../../dice.js';
+import { isCreatureSpecies, type CreatureSpecies } from '../../creatures/index.js';
 import {
   CPRED_AMMO_PATTERNS,
   type CpredAmmoEffect,
@@ -101,6 +102,7 @@ export const COMPENDIUM_CATEGORIES = [
   'criticalInjury',
   'vehicle',
   'vehicleUpgrade',
+  'animal',
 ] as const;
 export type CompendiumCategory = (typeof COMPENDIUM_CATEGORIES)[number];
 
@@ -116,6 +118,7 @@ export const COMPENDIUM_CATEGORY_LABELS: Record<CompendiumCategory, string> = {
   criticalInjury: 'Rany krytyczne',
   vehicle: 'Pojazdy',
   vehicleUpgrade: 'Ulepszenia pojazdów',
+  animal: 'Zwierzęta',
 };
 
 /**
@@ -128,6 +131,7 @@ export const COMPENDIUM_CATEGORY_LABELS: Record<CompendiumCategory, string> = {
  * into a deck slot from there. A vehicle (stage 65a) is a row of its own table,
  * not of the sheet — the GM gives it from the „Pojazdy” panel — and a vehicle
  * upgrade (stage 68) is bolted straight into a car (`vehicle:upgrade-buy`).
+ * An animal (stage 83) is a card and a figure of its own (`animal:buy`).
  */
 export const COMPENDIUM_ITEM_CATEGORIES = COMPENDIUM_CATEGORIES.filter(
   (category) =>
@@ -136,7 +140,8 @@ export const COMPENDIUM_ITEM_CATEGORIES = COMPENDIUM_CATEGORIES.filter(
     category !== 'attachment' &&
     category !== 'netDefense' &&
     category !== 'vehicle' &&
-    category !== 'vehicleUpgrade',
+    category !== 'vehicleUpgrade' &&
+    category !== 'animal',
 );
 
 /** Weapon quality from the rulebook: poor jams on a 1, excellent adds +1. */
@@ -636,7 +641,19 @@ export interface VehicleUpgradeEntry extends CompendiumEntryBase {
   upgradeId: CpredVehicleUpgradeId;
 }
 
+/**
+ * Zwierzę do kupienia (etap 83b, zasada domowa MG z 11.12.2026) — wpis półki
+ * „Zwierzęta”. Nie jest wierszem karty: zakup (`animal:buy`, 83c) zakłada kartę
+ * psa, profil jego mózgu i figurę. Liczby psa daje gatunek (`animals.ts`),
+ * nie wpis — wpis niesie nazwę, opis i cenę.
+ */
+export interface AnimalEntry extends CompendiumEntryBase {
+  category: 'animal';
+  species: CreatureSpecies;
+}
+
 export type CompendiumEntry =
+  | AnimalEntry
   | WeaponEntry
   | AmmoEntry
   | AttachmentEntry
@@ -655,6 +672,10 @@ export function isVehicleEntry(entry: CompendiumEntry): entry is VehicleEntry {
 
 export function isVehicleUpgradeEntry(entry: CompendiumEntry): entry is VehicleUpgradeEntry {
   return entry.category === 'vehicleUpgrade';
+}
+
+export function isAnimalEntry(entry: CompendiumEntry): entry is AnimalEntry {
+  return entry.category === 'animal';
 }
 
 export function isCriticalInjuryEntry(entry: CompendiumEntry): entry is CriticalInjuryEntry {
@@ -915,6 +936,7 @@ export function validateCompendiumEntry(
   else if (category === 'criticalInjury') entry = validateCriticalInjury(input, base, issues);
   else if (category === 'vehicle') entry = validateVehicle(input, base, issues);
   else if (category === 'vehicleUpgrade') entry = validateVehicleUpgrade(input, base, issues);
+  else if (category === 'animal') entry = validateAnimal(input, base, issues);
   else entry = validateGear(input, base, issues);
 
   if (issues.length > 0 || !entry) return { ok: false, issues };
@@ -1086,6 +1108,18 @@ function validateVehicleUpgrade(
     return undefined;
   }
   return { ...base, category: 'vehicleUpgrade', upgradeId: upgrade.id };
+}
+
+function validateAnimal(
+  input: Record<string, unknown>,
+  base: CompendiumEntryBase,
+  issues: CompendiumIssue[],
+): AnimalEntry | undefined {
+  if (!isCreatureSpecies(input.species)) {
+    issues.push({ field: 'species', message: 'Wybierz gatunek zwierzęcia.' });
+    return undefined;
+  }
+  return { ...base, category: 'animal', species: input.species };
 }
 
 function validateFeatures(raw: unknown, issues: CompendiumIssue[]): string[] {

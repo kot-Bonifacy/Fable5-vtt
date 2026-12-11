@@ -31,6 +31,7 @@ import type { CompendiumEntry, CyberwareEntry, ResolvedWeapon } from './compendi
 import { CPRED_WEAPON_SLOTS_CEILING } from './attachments.js';
 import { cpredItemUpgrade, CPRED_ITEM_UPGRADES } from './roleability.js';
 import { cpredChromeWeaponResolved } from './cyberweapons.js';
+import { cpredNaturalWeaponResolved } from './animals.js';
 
 /** Wiersz, który Technik ulepsza, z tym, co trzeba o nim wiedzieć. */
 export type CpredUpgradeSubject =
@@ -199,9 +200,13 @@ export function cpredUpgradedWeapon(
  */
 export function cpredRowWeapon(
   resolved: ResolvedWeapon,
-  row: Pick<CpredWeaponRow, 'upgrade' | 'chromeWeapon'>,
+  row: Pick<CpredWeaponRow, 'upgrade' | 'chromeWeapon'> & { id?: string },
 ): ResolvedWeapon {
-  return cpredUpgradedWeapon(cpredChromeWeaponResolved(resolved, row), row.upgrade);
+  // Etap 83b: Kły psa — Bijatyka z ROF 1, połową pancerza i stałym 2k6.
+  return cpredUpgradedWeapon(
+    cpredNaturalWeaponResolved(cpredChromeWeaponResolved(resolved, row), row),
+    row.upgrade,
+  );
 }
 
 /** Gniazda deku z wiersza Wyposażenia: katalog plus jedno z Ulepszania. */

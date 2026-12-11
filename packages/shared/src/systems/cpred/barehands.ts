@@ -1,6 +1,7 @@
 import { cpredChromeStats, cpredSkillLevel } from './chromestats.js';
 import { cpredWorkingCyberware } from './chromeemp.js';
 import { hasCyberarm } from './cyberware.js';
+import { CPRED_FANGS_ROW_ID, cpredFangsRow } from './animals.js';
 import type { CpredCharacterData, CpredWeaponRow } from './character.js';
 import type { CpredWeaponIcon } from './weaponicons.js';
 
@@ -36,7 +37,14 @@ export const CPRED_BARE_HANDS_ROW_IDS = {
   martialArts: 'bare-hands.martial-arts',
 } as const;
 
-const BARE_HANDS_IDS: ReadonlySet<string> = new Set(Object.values(CPRED_BARE_HANDS_ROW_IDS));
+/**
+ * Etap 83b: Kły psa liczą się tu jak gołe ręce — stały wiersz, nie przedmiot:
+ * łata ich nie niesie, handel, łup i skrzynia ich nie widzą, nie zajmują rąk.
+ */
+const BARE_HANDS_IDS: ReadonlySet<string> = new Set([
+  ...Object.values(CPRED_BARE_HANDS_ROW_IDS),
+  CPRED_FANGS_ROW_ID,
+]);
 const BARE_HANDS_ENTRY_IDS: ReadonlySet<string> = new Set([
   CPRED_BRAWLING_ENTRY_ID,
   CPRED_MARTIAL_ARTS_ENTRY_ID,
@@ -74,7 +82,9 @@ export function cpredIsBareHandsEntry(entryId: string): boolean {
  * `cpredWeaponIcon` (03.11, pytanie MG).
  */
 export function cpredBareHandsIcon(id: string | undefined): CpredWeaponIcon | null {
+  // Etap 83b: Kły mają na razie sylwetkę pięści — własna ikona przyjdzie z belką psa (83c).
   if (id === CPRED_BARE_HANDS_ROW_IDS.brawling || id === CPRED_BRAWLING_ENTRY_ID) return 'fist';
+  if (id === CPRED_FANGS_ROW_ID) return 'fist';
   if (id === CPRED_BARE_HANDS_ROW_IDS.martialArts || id === CPRED_MARTIAL_ARTS_ENTRY_ID) {
     return 'martial-arts';
   }
@@ -100,12 +110,13 @@ function bareHandsRow(id: string, name: string, entryId: string, damage: string)
   };
 }
 
-/** Stałe wiersze, które należą się tej karcie (pojemnik — żadne). */
+/** Stałe wiersze, które należą się tej karcie (pojemnik — żadne, zwierzę — Kły). */
 export function cpredBareHandsRows(
   data: Pick<CpredCharacterData, 'stats' | 'skills' | 'cyberware' | 'container'> &
-    Partial<Pick<CpredCharacterData, 'empOff'>>,
+    Partial<Pick<CpredCharacterData, 'empOff' | 'creature'>>,
 ): CpredWeaponRow[] {
   if (data.container) return [];
+  if (data.creature) return [cpredFangsRow()];
   // Etap 59a: BC z wszczepami — pięść z ramownicą bije 4k6 także na wydruku
   // wiersza (atak i tak liczy z BC „jak teraz”, `attackDamageNotation`).
   const body = cpredChromeStats(data.stats, data).body;
@@ -138,7 +149,8 @@ export function cpredWithBareHands(
   data: Pick<
     CpredCharacterData,
     'stats' | 'skills' | 'cyberware' | 'container' | 'weapons' | 'drawnWeaponRowIds'
-  >,
+  > &
+    Partial<Pick<CpredCharacterData, 'creature'>>,
 ): Pick<CpredCharacterData, 'weapons' | 'drawnWeaponRowIds'> {
   const innate = cpredBareHandsRows(data);
   const innateFor = new Map(innate.map((row) => [row.compendiumId, row.id]));

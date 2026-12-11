@@ -101,6 +101,7 @@ import { cpredSheetHpMax, sanitizeStatBlock, type CpredStatBlock } from './statb
 import { cpredChromeModOf } from './chromestats.js';
 import { cpredGearLightProfile } from './lightgear.js';
 import { readCpredContainer, type CpredContainer } from './container.js';
+import { cpredAnimalBody, readCpredCreature, type CpredCreature } from './animals.js';
 import { isCpredKeyId } from './lock.js';
 import { cpredIsBareHandsRow, cpredWithBareHands } from './barehands.js';
 import {
@@ -1669,6 +1670,14 @@ export interface CpredCharacterData {
    * karty — inaczej autozapis MG zamknąłby zamek, który gracz właśnie otworzył.
    */
   container: CpredContainer | null;
+  /**
+   * Zwierzę (etap 83b) — `null` na każdej karcie postaci. Karta z tym polem
+   * jest psem: gatunek, charakter, stały rozkaz i pamięć Testu rozkazu
+   * (`animals.ts`). Normalizacja daje jej same Kły i zdejmuje pancerz, chrom,
+   * Wyposażenie i dek. Pisze je wyłącznie serwer (zakup, rozkaz, przełącznik
+   * charakteru MG), nigdy łata karty — jak `container`.
+   */
+  creature: CpredCreature | null;
 }
 
 /** Slots a deck may offer — the rulebook's best is 9, plus room for upgrades. */
@@ -1794,6 +1803,7 @@ export function createDefaultCharacterData(): CpredCharacterData {
     statBlock: null,
     cyberdeck: null,
     container: null,
+    creature: null,
   };
 }
 
@@ -2968,6 +2978,13 @@ function collectCharacterDataPatch(
     if (container === undefined) issues.push(issue('container', 'Nieprawidłowy zapis pojemnika.'));
     else patch.container = container;
   }
+  // Etap 83b — zwierzę. Tak samo jak pojemnik: łatę z tym polem odrzuca serwer,
+  // ale zapis z bazy musi się dać przeczytać.
+  if ('creature' in input) {
+    const creature = readCpredCreature(input.creature);
+    if (creature === undefined) issues.push(issue('creature', 'Nieprawidłowy zapis zwierzęcia.'));
+    else patch.creature = creature;
+  }
 
   return { patch, issues };
 }
@@ -3135,7 +3152,10 @@ export function cpredSettledArmorRow(row: CpredArmorRow): CpredArmorRow {
  * Clamps stat-dependent pools after a merge: changing BC/SW/SZ/EMP must never
  * leave current HP, luck or humanity above their recomputed maximums.
  */
-export function normalizeCharacterData(data: CpredCharacterData): CpredCharacterData {
+export function normalizeCharacterData(input: CpredCharacterData): CpredCharacterData {
+  // Etap 83b: zwierzę ma tylko Kły — pancerz, chrom, Wyposażenie i dek znikają
+  // przed resztą normalizacji, a Kły dokłada `cpredWithBareHands` niżej.
+  const data = input.creature ? { ...input, ...cpredAnimalBody() } : input;
   // Etap 38a: sufitem jest maksimum **tej karty**, a nie liczba z BC i SW.
   // Funkcjonariusz Wsparcia z wydrukowanymi PW 35 przy BC 4 tracił tu
   // piętnaście punktów przy pierwszym zapisie.

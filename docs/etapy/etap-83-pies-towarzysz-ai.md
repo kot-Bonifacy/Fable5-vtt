@@ -289,17 +289,27 @@ jego wiersze składa kod ze słownika.
 manifestu ma `wave: 1`, a start serwera dokłada fale, których kampania nie miała
 (`Campaign.samplePortraitsWave`, migracja `20261211100000_campaign_sample_portrait_wave`) — po
 nazwie, więc portret z kosza albo z paczki nie wraca drugi raz. W 83c portret psa gracza
-przypisuje serwer albo MG (gracz puli „tylko MG” nie widzi).
+przypisuje serwer albo MG (gracz puli „tylko MG” nie widzi). Przy 83b MG potwierdził, że to są
+te portrety psów (Avatar 56 na białym tle, 57 na czarnym) — nic nowego nie doszło.
 
-### 83b — Pies w zasadach (`shared`)
+### 83b — Pies w zasadach (`shared`) — ✅ 11.12
 
-- [ ] `creature` na karcie (normalizacja, walidacja), wiersz Kłów, statystyki psa
-- [ ] wpis „Pies bojowy”, półka „Zwierzęta”, cena
-- [ ] słownik dźwięków i mowy ciała psa, skład wiersza (`shared/creatures/dog.ts`), detektor rozkazów
-- [ ] Test rozkazu (PT, jeden na rundę), Percepcja węchem (+2, zasięg), odruch bez AI
-      (czysta funkcja: rozkaz + sytuacja → akcja)
-- [ ] reguły blokad (chrom, broń, pancerz, Wyposażenie, Sieć, kierownica)
-- [ ] testy vitest; **bramka MG** na liczbach (statystyki, Kły, PT, zasięg węchu)
+- [x] `creature` na karcie (normalizacja, walidacja), wiersz Kłów, statystyki psa
+      (`systems/cpred/animals.ts`, karta nowego psa `animalsheet.ts`; normalizacja zdejmuje
+      zwierzęciu pancerz, chrom, Wyposażenie, dek i ręce, Kły `natural.fangs` zamiast pięści)
+- [x] wpis „Pies bojowy”, półka „Zwierzęta”, cena (kategoria Kompendium `animal`,
+      `CPRED_ANIMAL_COMPENDIUM_FILE`, mnożnik cennika 1 → 10 000 ed; serwer dołoży plik i klient
+      pokaże półkę w 83c — do tego czasu klient ją chowa)
+- [x] słownik dźwięków i mowy ciała psa, skład wiersza, detektor rozkazów (rdzeń
+      `shared/creatures/`: `species.ts`, `voice.ts` zamiast `dog.ts` — słownik jest per gatunek,
+      `commands.ts`, `reflex.ts`)
+- [x] Test rozkazu (PT, jeden na rundę), Percepcja węchem (+2, zasięg), odruch bez AI
+      (czysta funkcja: rozkaz + sytuacja → akcja) — drugi rozkaz w tej samej rundzie bierze
+      wynik pierwszego Testu (`cpredCommandGate` → `settled`)
+- [x] reguły blokad (chrom, broń, pancerz, Wyposażenie, Sieć, kierownica; też PD, kreator, mowa)
+      — `cpredAnimalRefusal` i kody `ANIMAL_*`; serwer wpina je w 83c
+- [x] testy vitest (`creatures/creatures.test.ts` 37, `animals.test.ts` 22); **bramka MG** na
+      liczbach — przyjęte 11.12 „tak, jak w projekcie” (statystyki, Kły, PT 13 / 15, węch 6 m i +2)
 
 ### 83c — Pies na stole, tryb „Ręcznie”
 

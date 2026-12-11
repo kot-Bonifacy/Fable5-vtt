@@ -14,6 +14,7 @@
  * rules questions. The UI's job is to draw nine boxes.
  */
 
+import { cpredNaturalWeaponResolved } from './animals.js';
 import { CPRED_EMP_ARM_REFUSAL, CPRED_EMP_OFF_REFUSAL } from './chromeemp.js';
 import {
   ammoFitsWeapon,
@@ -293,7 +294,10 @@ function weaponOptionsOf(
     return sheet.weapons.flatMap((row: CpredWeaponRow) => {
       // Etap 79e1: cyberbroń jest jednoręczna i w swojej jakości — jak w planerze.
       const catalogue = resolve(row.compendiumId);
-      const resolved = catalogue ? cpredChromeWeaponResolved(catalogue, row) : null;
+      // Etap 83b: Kły psa — ten sam wierzch co `cpredRowWeapon`.
+      const resolved = catalogue
+        ? cpredNaturalWeaponResolved(cpredChromeWeaponResolved(catalogue, row), row)
+        : null;
       const inHands = cpredWeaponInHands(sheet, row.id, outside);
       // Etap 79g2 (G2): ta sama odmowa co w planerze — cyberręka wyłączona EMP
       // zajmuje dłoń jak tarcza, a cyberbroń z wyłączonego wszczepu nie działa.

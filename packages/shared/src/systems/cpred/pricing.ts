@@ -41,6 +41,9 @@ export const CPRED_PRICE_SCALE_AMMO = 1;
  */
 export const CPRED_PRICE_SCALE_VEHICLE = 0.3;
 
+/** Zwierzęta (etap 83b) — cena wpisu jest już ceną stołu, decyzja MG z 11.12. */
+export const CPRED_PRICE_SCALE_ANIMAL = 1;
+
 /** Pasma sprzętu ogólnego, które liczą się jak drobiazg. */
 const CONSUMABLE_GEAR_BANDS: ReadonlySet<CostCategory> = new Set(['cheap', 'everyday', 'costly']);
 
@@ -108,6 +111,8 @@ export function cpredCatalogPriceScale(
   if (exception !== undefined) return exception;
   if (entry.category === 'ammo') return CPRED_PRICE_SCALE_AMMO;
   if (entry.category === 'vehicle') return CPRED_PRICE_SCALE_VEHICLE;
+  // Etap 83b: zwierzę jest wpisem domowym z ceną już w walucie stołu (pies 10 000 ed).
+  if (entry.category === 'animal') return CPRED_PRICE_SCALE_ANIMAL;
   if (
     entry.category === 'gear' &&
     entry.costCategory !== undefined &&
