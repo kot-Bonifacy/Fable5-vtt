@@ -6,6 +6,20 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**11.12.2026 — pełne E2E na Basalcie przerwane, 15 czerwonych bez związku z silnikiem (sesja 83a).**
+Przebieg od zera ubił Claude Code przy ~846. teście (brak pamięci w systemie przy bezczynnej
+sesji; Basalt ~10–12 GB): 692 ok, 15 x, 139 pominiętych. Z `@llm` przeszedł tylko asystent
+zasad (`t8c-narracja`). Czerwone: **T3a #5** — `data/public/cpred/compendium/sample.json` ma od
+79d2/79e2/79h1 wpisy `cyberware.cyberdek`, `czip-umiejetnosci`, `wysuwana-bron-biala`,
+`wysuwana-tarcza` o id prawdziwego kompendium; **T3b start** — `ERR_CONNECTION_REFUSED` na :4173
+przy restarcie z `po-T3a`, za nim cały łańcuch `30-rozgrywka` (wszystkie `@llm` T3b–T6b
+nieodpalone); **46a.15 / 46c.7** — po zabiciu Pasera poza walką wisi starcie z etapu 82
+(`COMBAT_LOCKED` zamiast `AMMO_CALIBRE_REQUIRED`); `t9a` konsola (odmowa proxy gniazda),
+`t45` limit 3 min na `.player-move-issues`, `t8a` panel „Kopie” przewija się o 49 px, `t8c-ui`
+pływające okno, `t8c-zdolnosci` Konfrontacja. **Do zrobienia:** pojedyncze powtórki, naprawa
+#5 i 46a/46c pod etap 82, potem `30-rozgrywka` od `po-T3a` z gatewayem — tak bramka 83a dostanie
+`@llm` na Basalcie.
+
 **04.12.2026 — punkty `po-T6a` i `po-T6` sprzed etapu 77 (decyzja MG z 77d).**
 T6a 6.3 idzie od 77d nową drogą (Cyberoko z Kompendium, montaż z plecaka u Iskry w prawe oko za
 robociznę 5000 ed) i przeszło od `po-T5` 13/13 (6.2 `@llm` pominięte bez bramy AI), ale punkty

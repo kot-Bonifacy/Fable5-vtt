@@ -84,7 +84,7 @@ Pełny pomiar porównawczy z 27B i werdykt trzech twierdzeń MG: `docs/etapy/eta
 | ------------------------------------ | -------------------------------------------- | ----------------------------------------------------------------- |
 | wczytanie                            | ~6 s                                         | 33 s na zimno, ~20 s z ciepłym cache dysku (19,6 GiB wag: 11,8 na karcie, 7,8 w RAM) |
 | VRAM                                 | 15,7 / 16,3 GB                               | 15,1–15,2 / 16,3 GB                                               |
-| RAM silnika                          | ~1,1 GB (`--load-mode none`)                 | **~13,6–15,5 GB** (zestaw roboczy procesu silnika)                |
+| RAM silnika                          | ~1,1 GB (`--load-mode none`)                 | **~11,6 GB** z limitem ekspertów 8 GiB (bez limitu 13,6–15,5 GB)  |
 | generacja (600 tokenów prozy)        | 37 tok/s (karta pełna po brzegi)             | **~150 tok/s** (88 przy równoległych testach serwera na CPU)      |
 | wypowiedź NPC-a                      | 1,2–8,5 s                                    | **0,6–1,5 s**                                                     |
 | prompt                               | ~200 tok/s                                   | **5–11 tys. tok/s**                                               |
@@ -270,4 +270,4 @@ Kolejka jest po stronie gatewaya (FIFO, jedna generacja naraz: `--parallel 1` w 
 - **Model zmyśla zasady Cyberpunk RED, gdy pyta się go bez RAG** (np. „Sztuka Klatki (Parkour), DC 15–16” zamiast Atletyki i DV). Dotyczy to wolnego pytania z zakładki „AI”. Zakładka „Zasady” (etap 19a) odpowiada wyłącznie z zaindeksowanych fragmentów i podaje przy każdym twierdzeniu numer cytatu.
 - **Pierwsze uruchomienie RAG pobiera ~2,3 GB wag** modelu embeddingów z HuggingFace, a pierwsze indeksowanie podręcznika trwa ~7 minut na CPU. Panel „Zasady” pokazuje postęp rozdziałami.
 - Silnik (`llama-server` i Basalt) startuje bez własnego klucza API, ale słucha tylko na `127.0.0.1` — z zewnątrz jest nieosiągalny. Nie wystawiaj jego portu.
-- **Basalt bierze ~14–15,5 GB RAM** (eksperci, którzy nie mieszczą się na 16 GB karty) — przy 32 GB PC zostaje ~4–5 GB wolnego. Dokumentacja Basalta mówi wprost, że jakości na Windowsie nie mierzą.
+- **Basalt bierze ~11,6 GB RAM** (eksperci, którzy nie mieszczą się na 16 GB karty, plus bufory). Bez `resident-budget-gib` (`GATEWAY_BASALT_RESIDENT_BUDGET_GIB`, 8) bierze przy starcie cały wolny RAM minus 2 GiB — 11.12 było to 13,1 GB samych ekspertów, a pełna suita E2E zeszła do ~1 GB wolnego i straciła instancję. Dokumentacja Basalta mówi wprost, że jakości na Windowsie nie mierzą.

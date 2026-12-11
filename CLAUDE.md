@@ -27,8 +27,8 @@ Pełna wizja i decyzje: `docs/etapy/00-przeglad.md`. Źródłowa ankieta: `vtt-a
 | Backend VTT       | Node.js (LTS) + TypeScript, Fastify + Socket.IO                                                           |
 | Baza danych       | SQLite + Prisma (migracje w repo)                                                                         |
 | Kod współdzielony | `packages/shared` — typy + silnik zasad CP RED (czysta logika, testy vitest)                              |
-| AI Gateway        | Python 3.12 + FastAPI w `ai-gateway/` — spina llama-server i RAG                                          |
-| LLM               | Qwen3.8-27B GGUF UD-Q3_K_XL przez `llama-server` (llama.cpp build 10735), API zgodne z OpenAI, RTX 5070 Ti na lokalnym PC (od 24.09.2026; wcześniej Qwythos-9B-v2 Q8_0) |
+| AI Gateway        | Python 3.12 + FastAPI w `ai-gateway/` — spina silnik LLM (Basalt albo llama-server, `GATEWAY_ENGINE`) i RAG |
+| LLM               | Qwen4-35B-A3B NVFP4 przez **Basalt 0.7.3** (`C:/AI/llm/basalt/`), API zgodne z OpenAI i llama.cpp, RTX 5070 Ti na lokalnym PC (od 11.12.2026, etap 83a; do bramki MG z polszczyzną powrót na Qwen3.8-27B GGUF przez `llama-server` b10735 to jedna linia `GATEWAY_ENGINE=llama`; wcześniej 27B od 24.09, Qwythos-9B-v2 Q8_0) |
 | Głos              | brak — TTS, STT i WebRTC wycofane 09.08.2026 (patrz akapit nad tabelą)                                    |
 | Deploy            | Docker Compose na VPS (Ubuntu 24.04, home.pl), HTTPS przez Nginx Proxy Manager VPS (od 18.10.2026, wcześniej Caddy), Tailscale VPS↔PC; instrukcja `docs/DEPLOY.md` |
 
@@ -96,6 +96,6 @@ Uwaga: `@vtt/shared` jest konsumowany jako źródła TS (bez kroku build w dev) 
 
 ## Środowisko
 
-- Dev: Windows 11, ten sam komputer hostuje llama-server (RTX 5070 Ti, 16 GB VRAM). Wszystko na localhost.
+- Dev: Windows 11, ten sam komputer hostuje silnik LLM — Basalt (RTX 5070 Ti, 16 GB VRAM, 32 GB RAM). Wszystko na localhost.
 - Prod (etap 28): VPS home.pl (8 GB RAM / 4 vCPU / Ubuntu 24.04), domena `vtt.tatanga.eu` (tymczasowo `http://217.154.210.181:8088`), kanał VPS↔PC przez Tailscale.
-- **Budżet VRAM jest ciasny (od 24.09.2026):** Qwen3.8-27B UD-Q3_K_XL (13,1 GB) z KV cache 32k zajmuje kartę do ~15,5 / 16,3 GB, a embeddingi RAG liczą się na CPU. Na GPU nie dokładamy nic. Przed dołożeniem czegokolwiek na GPU sprawdź bilans w „Ryzyka" w `docs/etapy/00-przeglad.md` i pomiary w `ai-gateway/README.md`.
+- **Budżet VRAM i RAM jest ciasny (od 11.12.2026, Basalt):** Qwen4-35B-A3B NVFP4 z KV int8 32k zajmuje kartę do ~15,2 / 16,3 GB, a eksperci, którzy się na niej nie mieszczą, siedzą w RAM-ie — silnik bierze **~11,6 GB RAM** z 32 GB PC (limit ekspertów w RAM-ie 8 GiB — bez niego zabiera cały wolny RAM) (llama-server z 27B brał ~1,1 GB). Embeddingi RAG liczą się na CPU. Na GPU nie dokładamy nic, a przy E2E pilnuj wolnego RAM-u (pułapki `boty`). Przed dołożeniem czegokolwiek sprawdź bilans w „Ryzyka" w `docs/etapy/00-przeglad.md` i pomiary w `ai-gateway/README.md`.

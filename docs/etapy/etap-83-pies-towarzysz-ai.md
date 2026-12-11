@@ -248,20 +248,30 @@ jego wiersze składa kod ze słownika.
       (`cudart64_13.dll`, `cublas64_13.dll`, `cublasLt64_13.dll`) **obok `basalt.exe`**, `.venv`
       z `requirements.txt` w katalogu wydania, konfiguracja pomiaru `C:/AI/llm/basalt/vtt-direct.json`
       (zrobione 11.12 przy pomiarze)
-- [ ] gateway: `GATEWAY_ENGINE=basalt|llama` na czas przejścia; nadzór procesu
+- [x] gateway: `GATEWAY_ENGINE=basalt|llama` na czas przejścia; nadzór procesu
       `basalt.exe serve --config vtt.json` (kv `int8`, kontekst 32 768, `ple-io direct`,
       `vram-reserve-mib`), gotowość z pola `loaded` w `/health`, restart po padzie
-- [ ] gateway: budżet myślenia `reasoning_budget_tokens` (nazwa Basalta) obok obecnych pól;
+      (11.12: konfigurację pisze gateway do `ai-gateway/.basalt/vtt.json`, drzewo procesów
+      zamyka `taskkill /T`, wczytywanie nie liczy się jako awaria do 180 s; doszedł
+      `script-filter: auto` — Qwen4 wstawił chiński znak w odpowiedź asystenta MG)
+- [x] gateway: budżet myślenia `reasoning_budget_tokens` (nazwa Basalta) obok obecnych pól;
       wyłączenie myślenia bez zmian (Basalt czyta `reasoning_budget: 0`
       i `chat_template_kwargs.enable_thinking`); `/tokenize` i `/props` sprawdzone na kształt
-- [ ] próbkowanie NPC-ów pod Qwen4 (z pomiaru: temp. 0,6, `top_p` 0,8, `top_k` 20,
+- [x] próbkowanie NPC-ów pod Qwen4 (z pomiaru: temp. 0,6, `top_p` 0,8, `top_k` 20,
       `presence_penalty` 1,5 — anglicyzmy prawie znikają); domyślne gatewaya i
       `defaultBotGeneration` przestawione razem, `presence_penalty` przepuszczane przez gateway
-- [ ] **budżet RAM**: Basalt bierze ~13,6 GB, a PC ma 32 GB. Zmierzyć pełne E2E (trzy
+      (11.12: tylko dla wypowiedzi NPC-a, nie dla JSON-a i zasad; porównanie czterech wariantów
+      po trzy ziarna — jedynie kara 1,5 nie mówiła za postać gracza; migracja danych
+      `20261211110000_bot_npc_temperature` przestawiła boty z 0,85 na 0,6 — decyzja MG)
+- [x] **budżet RAM**: Basalt bierze ~13,6 GB, a PC ma 32 GB. Zmierzyć pełne E2E (trzy
       przeglądarki, serwer dev) przy działającym Basalcie. Pułapka `boty`: przy < 1 GB wolnego
       Claude Code ubijał procesy w tle. Dźwignie: `vram-reserve-mib` niżej (więcej ekspertów na
       karcie), mniejszy kontekst, większy plik stronicowania (commit), `--resident-budget-gib`
-- [ ] testy pytest (atrapa silnika: oba kształty `/health`), `uv run ruff check .`
+      (11.12: bez limitu Basalt wziął 13,1 GB na ekspertów, suita zeszła do ~1 GB wolnego
+      i straciła instancję; `resident-budget-gib` 8 — wszystkie eksperci spoza karty, to samo
+      tempo — zestaw roboczy 15,5 → 11,6 GB; wynik pełnej suity w notatce sesji)
+- [x] testy pytest (atrapa silnika: oba kształty `/health`), `uv run ruff check .`
+      (`tests/test_engine.py`, 10 testów; `conftest.py` wyłącza `.env`)
 - [ ] polszczyzna: te same rozmowy NPC-ów co w pomiarze przy stole MG; lekcje botów na potknięcia
 - [ ] pełne E2E z `@llm` na Basalcie
 - [ ] **bramka MG**: MG czyta wypowiedzi NPC-ów z Basalta (pomiar + sesja próbna) i decyduje.
@@ -272,6 +282,14 @@ jego wiersze składa kod ze słownika.
 - [ ] **na koniec, po bramce** (decyzja MG 11.12 „stary można skasować”): skasować
       `C:/AI/llm/models/Qwen3.8-27B-UD-Q3_K_XL.gguf` i `C:/AI/llm/llama-prism/`. Biblioteki CUDA
       są już skopiowane obok `basalt.exe`
+
+**Portrety psów (zlecenie MG z 11.12, przy 83a).** Owczarki niemieckie z
+`C:/AI/materialy/avatary/nowe/` to Avatar 56 i 57 zestawu przykładowego, **tylko MG**, z kadrem
+łba z uszami. Dostaje je pula **każdej** kampanii, także istniejącej (decyzja MG): wiersz
+manifestu ma `wave: 1`, a start serwera dokłada fale, których kampania nie miała
+(`Campaign.samplePortraitsWave`, migracja `20261211100000_campaign_sample_portrait_wave`) — po
+nazwie, więc portret z kosza albo z paczki nie wraca drugi raz. W 83c portret psa gracza
+przypisuje serwer albo MG (gracz puli „tylko MG” nie widzi).
 
 ### 83b — Pies w zasadach (`shared`)
 

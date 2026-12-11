@@ -1,5 +1,29 @@
 # Dziennik sesji — archiwum
 
+### Sesja 10.12 (dwudziesta ósma) — etap 82: atak poza walką zakłada starcie (pytanie MG o Mamę Rdzę)
+
+**Zrobione (`shared`, serwer, klient, E2E, dokumenty; bez migracji, niewdrożone).** MG ze zrzutu:
+Śmiertelnie Ranna Mama Rdza zbiera Rany Krytyczne poza trybem turowym i nie umiera. Diagnoza:
+trafienia są RAW, a śmierć przychodzi tylko z Testu Przeżywalności na początku Tury — poza walką
+Tur nie ma. Decyzje MG (pytania na starcie): atak otwiera walkę; atak rozstrzyga się, potem
+starcie z paskiem jak przy zauważeniu; zaatakowany Neutralny staje się Wrogiem; każdy atak na
+figurę; nieudany Test = martwy (już było). Plik `etap-82-atak-zaczyna-walke.md`.
+
+- `realtime/attack-encounter.ts` (`bringAttackIntoFight`) na końcu `performAttackRoll`
+  i `grapple:attempt`; `CombatSightingView.attacks`; pasek „Atak poza walką: X → Y”.
+- **Gracz nie atakuje ani nie chwyta w rundzie 0 z wezwaniem** (`COMBAT_PENDING`) — dotyczy też
+  zauważenia wroga i wykrycia w Sieci (wpis w `decyzje-i-uproszczenia.md`).
+- Wyszło na E2E: starcie z ataku ładowało graczowi Inicjatywę i wypierało z kubka Unik
+  (`auto-unik`) i obrażenia (`kolo`) — teraz atak domyka się pierwszy (umowa `tura`).
+- 12 zestawów serwera strzelających seriami poza walką wyłącza automat `vi.mock`; E2E `t70b`,
+  `t79-k12`, `t79-k17`, `kolo` dostosowane.
+- Oglądane w **Firefoksie** (tymczasowy spec skasowany): pasek MG po cięciu Leny w Rębajłę,
+  panel zostaje na czacie; u gracza odmowa „Wróg w zasięgu wzroku — czekaj…” (zrzut `kolo`).
+- Testy: `shared` 3723, serwer 2058 (w tym `attack-encounter` 7), klient 575; E2E: `t79-k11/
+  k12/k15/k17/h1`, `t46b`, `t46c`, `t70b`, `t70c`, `kolo`, `auto-unik` zielone (bez `@llm`).
+  **Nie puszczone:** `30-rozgrywka` (t4a/t4b/t5b/t6b), `48-poscig` — mogą strzelać w rundzie 0.
+- **Następne:** pełne E2E (zwłaszcza `30-rozgrywka`, `48-poscig`), wdrożenie, stół MG.
+
 ### Sesja 10.12 (dwudziesta siódma) — „wykonaj kilka zaległości”
 
 **Zrobione (`shared`, serwer, klient, wzorzec, E2E, dokumenty; bez migracji, niewdrożone).** MG wybrał
