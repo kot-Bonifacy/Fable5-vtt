@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdtempSync, unlinkSync } from 'node:fs';
+import { mkdtempSync, readFileSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -353,7 +353,7 @@ describe('test conversation', () => {
     expect(body.messages[0]?.content).toContain('Żelazne zasady');
     // The role anchor must be the LAST thing the model reads.
     expect(body.messages.at(-1)?.content).toContain('[Przypomnienie] Jesteś Vex.');
-    expect(body.temperature).toBe(0.85);
+    expect(body.temperature).toBe(0.6);
     // Stop sequences cut the model off when it writes for the table.
     expect(body.stop).toContain('\nJohnny:');
 
@@ -502,5 +502,48 @@ describe('lessons — the bot learns from GM corrections', () => {
     expect(lastPrompt()).not.toContain('Cyniczna fikserka z Watson.');
 
     gm.socket.disconnect();
+  });
+});
+
+describe('migracja 83a: temperatura botów', () => {
+  it('NPC i towarzysz z dawną domyślną 0,85 dostają 0,6; ręczna wartość i asystent MG zostają', async () => {
+    const p = built.prisma;
+    const campaign = await p.campaign.findFirstOrThrow({ where: { name: 'Kampania botów' } });
+    const bot = (name: string, type: string, temperature: number) =>
+      p.botProfile.create({
+        data: {
+          campaignId: campaign.id,
+          name,
+          data: JSON.stringify({
+            type,
+            persona: { personality: name },
+            generation: { temperature, maxTokens: 200, reasoning: false },
+          }),
+        },
+      });
+    const old = await bot('Stary NPC', 'npc', 0.85);
+    const dog = await bot('Reks', 'companion', 0.85);
+    const tuned = await bot('Strojony', 'npc', 0.9);
+    const assistant = await bot('Asystent', 'gm_assistant', 0.85);
+    const sql = readFileSync(
+      resolve(
+        import.meta.dirname,
+        '../prisma/migrations/20261211110000_bot_npc_temperature/migration.sql',
+      ),
+      'utf8',
+    );
+    await p.$executeRawUnsafe(sql);
+    const temperature = async (id: string) => {
+      const row = await p.botProfile.findUniqueOrThrow({ where: { id } });
+      const data = JSON.parse(row.data) as {
+        generation: { temperature: number; maxTokens: number };
+        persona: { personality: string };
+      };
+      return [data.generation.temperature, data.generation.maxTokens, data.persona.personality];
+    };
+    expect(await temperature(old.id)).toEqual([0.6, 200, 'Stary NPC']);
+    expect(await temperature(dog.id)).toEqual([0.6, 200, 'Reks']);
+    expect(await temperature(tuned.id)).toEqual([0.9, 200, 'Strojony']);
+    expect(await temperature(assistant.id)).toEqual([0.85, 200, 'Asystent']);
   });
 });

@@ -42,9 +42,13 @@ export interface BotValidationIssue {
 
 export function defaultBotGeneration(type: BotType): BotGeneration {
   // NPCs answer in a few sentences; the GM assistant may need room to explain.
+  // 0.6 (stage 83a, was 0.85): Qwen4-35B-A3B on Basalt mixed in English words
+  // and the wrong grammatical gender at 0.85; the gateway adds `top_p` 0.8 and
+  // `presence_penalty` 1.5 for NPC lines. Migration `20261211110000_bot_npc_temperature`
+  // moved the bots saved with the old default.
   return type === 'gm_assistant'
     ? { temperature: 0.6, maxTokens: 600, reasoning: true }
-    : { temperature: 0.85, maxTokens: 200, reasoning: false };
+    : { temperature: 0.6, maxTokens: 200, reasoning: false };
 }
 
 export function createDefaultBotData(type: BotType = 'npc'): BotProfileData {

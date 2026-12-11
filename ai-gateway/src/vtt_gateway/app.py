@@ -84,6 +84,7 @@ def create_app(
             context_size=supervisor.context_size,
             queue_length=queue.length,
             busy=queue.busy,
+            engine=settings.engine,
             managed=settings.manages_llama,
             restarts=supervisor.restarts,
             last_error=supervisor.last_error,
@@ -130,8 +131,9 @@ def create_app(
                 log.warning("błąd generacji (bot=%s): %s", body.bot_id, exc)
                 yield _sse("error", {"message": str(exc)})
             except httpx.HTTPError as exc:
-                log.warning("llama-server nieosiągalny (bot=%s): %s", body.bot_id, exc)
-                yield _sse("error", {"message": f"llama-server nieosiągalny: {exc}"})
+                label = settings.engine_label
+                log.warning("%s nieosiągalny (bot=%s): %s", label, body.bot_id, exc)
+                yield _sse("error", {"message": f"{label} nieosiągalny: {exc}"})
             finally:
                 ticket.release()
 
@@ -277,12 +279,12 @@ def create_app(
 
     @app.post("/admin/restart", dependencies=[Depends(require_api_key)])
     async def restart(request: Request) -> dict[str, str]:
-        """Ręczny restart llama-server (diagnostyka z ekranu testowego MG)."""
+        """Ręczny restart silnika (diagnostyka z ekranu testowego MG)."""
         supervisor: LlamaSupervisor = request.app.state.supervisor
         if not settings.manages_llama:
             raise HTTPException(
                 status_code=400,
-                detail="Gateway nie zarządza procesem llama-server",
+                detail=f"Gateway nie zarządza procesem {settings.engine_label}",
             )
         await supervisor.stop()
         await supervisor.start()

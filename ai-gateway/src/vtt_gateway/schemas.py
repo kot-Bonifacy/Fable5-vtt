@@ -39,6 +39,8 @@ class ChatRequest(BaseModel):
     temperature: float | None = None
     top_p: float | None = None
     top_k: int | None = None
+    # None = domyślna dla purpose (`npc_presence_penalty` przy wypowiedzi NPC-a, inaczej 0).
+    presence_penalty: float | None = None
     stop: list[str] | None = None
     # Ziarno dla powtarzalności w testach; None = losowe.
     seed: int | None = None
@@ -95,7 +97,9 @@ class RagHealthInfo(BaseModel):
 
 class HealthResponse(BaseModel):
     status: Literal["ok", "degraded"]
+    # Stan silnika — nazwa pola z czasów samego llama-server (czyta je serwer VTT).
     llama: LlamaStatus
+    engine: Literal["llama", "basalt"] = "llama"
     model: str | None = None
     context_size: int | None = None
     queue_length: int = 0

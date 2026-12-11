@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -22,11 +23,18 @@ class Settings(BaseSettings):
     api_key: str = ""
     log_level: str = "INFO"
 
+    # --- silnik LLM (etap 83a) ---
+    # `basalt` — Basalt Engine z paczką `.basalt` (od 11.12.2026 cały VTT, decyzja MG);
+    # `llama` — llama-server z GGUF-em (do 11.12). Oba mówią API zgodnym z llama.cpp,
+    # więc reszta gatewaya ich nie rozróżnia — różni się tylko start i gotowość.
+    engine: Literal["llama", "basalt"] = "llama"
+    # Adres silnika, którykolwiek stoi (nazwa zmiennej z czasów samego llama-server).
+    llama_url: str = "http://127.0.0.1:8080"
+
     # --- llama-server ---
     # Pusta ścieżka binarki = gateway nie zarządza procesem, tylko łączy się z llama_url.
     llama_binary: Path | None = None
     llama_model: Path | None = None
-    llama_url: str = "http://127.0.0.1:8080"
     # 32k mieści się w 16 GB VRAM z zapasem — pomiary w README.
     llama_ctx_size: int = 32768
     llama_gpu_layers: int = 999
@@ -40,7 +48,30 @@ class Settings(BaseSettings):
     llama_load_mode: str = "none"
     # Dodatkowe argumenty llama-server, rozdzielone spacją (np. "--cache-type-k q8_0").
     llama_extra_args: str = ""
-    # Ile sekund czekać na wstanie llama-server po starcie/restarcie.
+    # --- Basalt (etap 83a) ---
+    # `basalt.exe` z katalogu wydania (obok niego biblioteki CUDA 13 i `.venv` serwera).
+    # Pusta ścieżka binarki = gateway nie zarządza procesem, tylko łączy się z llama_url.
+    basalt_binary: Path | None = None
+    basalt_model: Path | None = None
+    # Konfigurację silnika gateway pisze sam przed startem (`basalt serve --config`).
+    basalt_config_path: Path = Path(".basalt/vtt.json")
+    basalt_ctx_size: int = 32768
+    # KV int8 i `ple-io direct` — pomiar z 11.12 (etap 83): `ple-io ram` zablokowałby
+    # dodatkowe 10,7 GiB RAM, a na 32 GB nie ma ich skąd wziąć.
+    basalt_kv: str = "int8"
+    basalt_ple_io: str = "direct"
+    # Ile VRAM zostawić wolnego (pulpit, przeglądarki). Mniej = więcej ekspertów
+    # na karcie, mniej w RAM.
+    basalt_vram_reserve_mib: int = 700
+    # Kara za pismo, którego nie ma w prompcie (CJK, cyrylica…): Qwen4 w pierwszym
+    # teście przez gateway (11.12) wtrącił chiński znak w odpowiedź asystenta MG.
+    # `auto` — logit −10 dla pism spoza promptu; `ban-cjk` — twardy zakaz CJK; `off`.
+    basalt_script_filter: str = "auto"
+    # Dodatkowe argumenty `basalt serve`, rozdzielone spacją.
+    basalt_extra_args: str = ""
+
+    # Ile sekund czekać na wstanie silnika po starcie/restarcie (Basalt wczytuje
+    # 19,6 GiB wag ~35 s; dłuższe ładowanie liczy się już jako awaria).
     llama_startup_timeout: float = 180.0
     # Co ile sekund odpytywać llama-server o zdrowie.
     health_interval: float = 5.0
@@ -57,6 +88,12 @@ class Settings(BaseSettings):
     default_temperature: float = 0.6
     default_top_p: float = 0.95
     default_top_k: int = 20
+    # Wypowiedzi NPC-ów (purpose `npc`, bez schematu i myślenia) — próbkowanie spod
+    # pomiaru Qwen4 z 11.12: przy `top_p` 0,8 i `presence_penalty` 1,5 anglicyzmy
+    # prawie znikają, a rodzaj się zgadza. Decyzje JSON, zasady i asystent MG
+    # zostają przy domyślnych (kara za obecność psułaby powtarzalne klucze JSON-a).
+    npc_top_p: float = 0.8
+    npc_presence_penalty: float = 1.5
     # Twardy limit czasu pojedynczej generacji (sekundy).
     generation_timeout: float = 120.0
     # Ile żądań może czekać w kolejce zanim gateway zacznie odrzucać (503).
@@ -102,8 +139,15 @@ class Settings(BaseSettings):
 
     @property
     def manages_llama(self) -> bool:
-        """Czy gateway sam uruchamia llama-server."""
+        """Czy gateway sam uruchamia proces silnika (llama-server albo Basalt)."""
+        if self.engine == "basalt":
+            return self.basalt_binary is not None and self.basalt_model is not None
         return self.llama_binary is not None and self.llama_model is not None
+
+    @property
+    def engine_label(self) -> str:
+        """Nazwa silnika w dzienniku i komunikatach błędów."""
+        return "Basalt" if self.engine == "basalt" else "llama-server"
 
     @property
     def rag_text_sources(self) -> list[tuple[str, str]]:

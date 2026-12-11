@@ -1,4 +1,5 @@
-# Uruchamia AI Gateway (a ten — jeśli w .env są ścieżki — także llama-server).
+# Uruchamia AI Gateway (a ten — jeśli w .env są ścieżki — także silnik LLM:
+# Basalt przy GATEWAY_ENGINE=basalt, od etapu 83a; llama-server przy GATEWAY_ENGINE=llama).
 #
 #   pwsh ai-gateway/scripts/start-gateway.ps1
 #

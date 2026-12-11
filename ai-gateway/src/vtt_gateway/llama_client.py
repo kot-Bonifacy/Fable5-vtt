@@ -1,13 +1,14 @@
-"""Klient llama-server (API zgodne z OpenAI).
+"""Klient silnika LLM — llama-server albo Basalt (API zgodne z OpenAI i llama.cpp).
 
 Streaming zwraca zdarzenia w jednej z trzech postaci:
 - ("think", tekst)  — fragment bloku rozumowania (tylko gdy żądanie o niego prosiło),
 - ("delta", tekst)  — fragment właściwej odpowiedzi,
 - ("usage", dane)   — statystyki na koniec.
 
-Rozdzielenie think/content robi sam llama-server (`--reasoning-format deepseek`
-wystawia rozumowanie w `reasoning_content`), dzięki czemu tekst dla użytkownika
-nigdy nie zawiera bloków `<think>` — nie wycinamy ich regexem po fakcie.
+Rozdzielenie think/content robi sam silnik (llama-server z `--reasoning-format
+deepseek`, Basalt zawsze) i wystawia rozumowanie w `reasoning_content`, dzięki
+czemu tekst dla użytkownika nigdy nie zawiera bloków `<think>` — nie wycinamy
+ich regexem po fakcie.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ from typing import Any
 import httpx
 
 from .config import Settings
-from .schemas import ChatRequest
+from .schemas import ChatRequest, Purpose
 
 log = logging.getLogger(__name__)
 
@@ -49,24 +50,33 @@ async def count_tokens(client: httpx.AsyncClient, settings: Settings, text: str)
     )
     if response.status_code != 200:
         body = response.text[:200]
-        raise LlamaError(f"llama-server /tokenize HTTP {response.status_code}: {body}")
+        raise LlamaError(f"{settings.engine_label} /tokenize HTTP {response.status_code}: {body}")
     tokens = response.json().get("tokens")
     if not isinstance(tokens, list):
-        raise LlamaError("llama-server /tokenize zwrócił nieoczekiwany kształt odpowiedzi")
+        raise LlamaError(
+            f"{settings.engine_label} /tokenize zwrócił nieoczekiwany kształt odpowiedzi"
+        )
     return len(tokens)
 
 
 def build_payload(request: ChatRequest, settings: Settings) -> dict[str, Any]:
     reasoning = request.wants_reasoning()
     default_max_tokens = settings.reasoning_max_tokens if reasoning else settings.default_max_tokens
+    # Wypowiedź NPC-a: swobodny tekst po polsku, bez schematu i myślenia (etap 83a).
+    npc_line = request.purpose is Purpose.NPC and request.json_schema is None and not reasoning
+    default_top_p = settings.npc_top_p if npc_line else settings.default_top_p
+    default_presence = settings.npc_presence_penalty if npc_line else 0.0
     payload: dict[str, Any] = {
         "messages": [message.model_dump() for message in request.messages],
         "max_tokens": request.max_tokens or default_max_tokens,
         "temperature": (
             request.temperature if request.temperature is not None else settings.default_temperature
         ),
-        "top_p": request.top_p if request.top_p is not None else settings.default_top_p,
+        "top_p": request.top_p if request.top_p is not None else default_top_p,
         "top_k": request.top_k if request.top_k is not None else settings.default_top_k,
+        "presence_penalty": (
+            request.presence_penalty if request.presence_penalty is not None else default_presence
+        ),
         "stream": True,
         "stream_options": {"include_usage": True},
         # Bez tego llama-server nie wyliczy `timings` w ostatniej porcji streamu.
@@ -91,14 +101,17 @@ def build_payload(request: ChatRequest, settings: Settings) -> dict[str, Any]:
         # po 30 s, z `thinking_budget_tokens` 300 — pełną odpowiedź po 10 s.
         # Wysyłamy oba; wołający i tak MUSI mieć ścieżkę na pustą odpowiedź
         # (patrz `realtime/rules.ts`), bo starszy build zignoruje oba.
+        # Basalt (83a) czyta budżet z `reasoning_budget_tokens` (wygrywa z dwoma
+        # pozostałymi), a `reasoning_budget` 640 zamienia na wysiłek `low`.
         payload["reasoning_budget"] = settings.reasoning_budget
         payload["thinking_budget_tokens"] = settings.reasoning_budget
+        payload["reasoning_budget_tokens"] = settings.reasoning_budget
     if request.json_schema is not None:
         # Structured output (etap 20a). llama-server kompiluje schemat do gramatyki
         # GBNF i próbkuje wyłącznie tokeny, które ją spełniają — nieistniejąca
         # umiejętność w enumie jest więc niemożliwa, a nie „wyłapywana walidacją".
-        # `strict` jest w kontrakcie OpenAI; llama.cpp go ignoruje, ale zostaje,
-        # żeby ten sam payload działał, gdyby gateway kiedyś wskazał na inny backend.
+        # Basalt wymusza schemat tak samo, domyślnie (`GRAMMAR_DEFAULT`, 0.7.3).
+        # `strict` jest w kontrakcie OpenAI; llama.cpp go ignoruje.
         payload["response_format"] = {
             "type": "json_schema",
             "json_schema": {
@@ -129,7 +142,7 @@ async def stream_chat(
     ) as response:
         if response.status_code != 200:
             body = (await response.aread()).decode("utf-8", errors="replace")
-            raise LlamaError(f"llama-server HTTP {response.status_code}: {body[:500]}")
+            raise LlamaError(f"{settings.engine_label} HTTP {response.status_code}: {body[:500]}")
 
         async for line in response.aiter_lines():
             if not line.startswith("data:"):

@@ -28,6 +28,8 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+# Konfiguracja Basalta pisana przez gateway przy starcie (etap 83a)
+ai-gateway/.basalt/
 
 # Logs & OS junk
 *.log

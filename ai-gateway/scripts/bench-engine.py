@@ -40,6 +40,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--top-p", type=float, default=0.95)
     p.add_argument("--top-k", type=int, default=40)
     p.add_argument("--presence-penalty", type=float, default=0.0)
+    p.add_argument("--seed", type=int, default=7, help="ziarno (kilka przebiegów = większa próbka)")
+    p.add_argument("--only", default="", help="tylko te zadania, np. npc,violence")
     return p.parse_args()
 
 
@@ -64,7 +66,7 @@ def stream(
         "top_p": ARGS.top_p,
         "top_k": ARGS.top_k,
         "presence_penalty": ARGS.presence_penalty,
-        "seed": 7,
+        "seed": ARGS.seed,
         "stream": True,
         "stream_options": {"include_usage": True},
         "timings_per_token": True,
@@ -137,6 +139,8 @@ def enum_ok(schema: dict[str, Any], value: dict[str, Any]) -> bool:
 
 
 def run(task: str, case: str, messages: list[dict[str, str]], **kw: Any) -> None:
+    if ARGS.only and task not in ARGS.only.split(","):
+        return
     try:
         r = stream(messages, **kw)
     except Exception as e:  # noqa: BLE001 — pomiar ma przeżyć pojedynczą porażkę
