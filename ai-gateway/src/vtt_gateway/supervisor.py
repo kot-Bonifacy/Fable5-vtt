@@ -130,6 +130,13 @@ class LlamaSupervisor:
         s = self._settings
         assert s.basalt_model is not None
         host, port = _split_url(s.llama_url)
+        engine: dict[str, object] = {
+            "ple-io": s.basalt_ple_io,
+            "vram-reserve-mib": s.basalt_vram_reserve_mib,
+            "script-filter": s.basalt_script_filter,
+        }
+        if s.basalt_resident_budget_gib > 0:
+            engine["resident-budget-gib"] = s.basalt_resident_budget_gib
         return {
             "version": 2,
             "models": [
@@ -141,11 +148,7 @@ class LlamaSupervisor:
                     "max-context": s.basalt_ctx_size,
                 }
             ],
-            "engine": {
-                "ple-io": s.basalt_ple_io,
-                "vram-reserve-mib": s.basalt_vram_reserve_mib,
-                "script-filter": s.basalt_script_filter,
-            },
+            "engine": engine,
             "server": {"host": host, "port": port, "totals-file": "none"},
         }
 

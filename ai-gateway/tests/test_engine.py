@@ -55,6 +55,8 @@ def test_basalt_command_points_at_a_config_the_gateway_writes(tmp_path: Path) ->
         "vram-reserve-mib": 700,
         # Chiński znak w odpowiedzi asystenta MG z pierwszego testu przez gateway.
         "script-filter": "auto",
+        # Bez limitu Basalt zabrał 13,1 GB RAM i suita E2E straciła instancję.
+        "resident-budget-gib": 8.0,
     }
     assert config["server"] == {"host": "127.0.0.1", "port": 8080, "totals-file": "none"}
 
@@ -73,6 +75,10 @@ def test_basalt_settings_reach_its_config_and_command(tmp_path: Path) -> None:
     assert config["models"][0]["max-context"] == 16384  # type: ignore[index]
     assert config["engine"]["vram-reserve-mib"] == 400  # type: ignore[index]
     assert config["server"]["port"] == 8091  # type: ignore[index]
+    automatic = LlamaSupervisor(
+        _basalt(tmp_path, basalt_resident_budget_gib=0), httpx.AsyncClient()
+    ).basalt_config()
+    assert "resident-budget-gib" not in automatic["engine"]  # type: ignore[operator]
 
 
 def test_engine_choice_decides_what_the_gateway_manages(tmp_path: Path) -> None:

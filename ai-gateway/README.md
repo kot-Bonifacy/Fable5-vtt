@@ -2,7 +2,7 @@
 
 Usługa Python 3.12 + FastAPI spinająca lokalne AI dla VTT:
 
-- **LLM** — Qwen3.8-27B (GGUF UD-Q3_K_XL) przez `llama-server` (build 10735 w `C:/AI/llm/llama-prism/`), API zgodne z OpenAI — **działa od etapu 09**; do 24.09.2026 był to Qwythos-9B-v2 Q8_0 (pomiary niżej zostają dla porównania),
+- **LLM** — od 11.12.2026 (etap 83a) **Qwen4-35B-A3B NVFP4 przez Basalt 0.7.3** (`C:/AI/llm/basalt/`), API zgodne z OpenAI i llama.cpp; silnik wybiera `GATEWAY_ENGINE` (`basalt` \| `llama`). Do 11.12 — Qwen3.8-27B (GGUF UD-Q3_K_XL) przez `llama-server` (build 10735 w `C:/AI/llm/llama-prism/`), a do 24.09.2026 Qwythos-9B-v2 Q8_0 (pomiary niżej zostają dla porównania),
 - **RAG** — pamięć botów i wiedza z kompendium — **działa od etapu 19**.
 
 Głosu tu nie ma: TTS (etap 12) i STT (etap 21) zostały wycofane 09.08.2026 — patrz
@@ -16,11 +16,11 @@ Uruchamiana na PC z GPU (RTX 5070 Ti), nie na VPS. Serwer VTT łączy się z ni�
 # jednorazowo: uv (menedżer środowiska i zależności Pythona)
 winget install astral-sh.uv
 
-cp ai-gateway/.env.example ai-gateway/.env   # i popraw ścieżki do llama-server oraz modelu
+cp ai-gateway/.env.example ai-gateway/.env   # i popraw ścieżki do silnika oraz modelu
 pwsh ai-gateway/scripts/start-gateway.ps1    # ściąga Pythona 3.12, zależności i startuje wszystko
 ```
 
-Skrypt uruchamia gateway, a ten sam startuje i nadzoruje `llama-server` (o ile w `.env` są `GATEWAY_LLAMA_BINARY` i `GATEWAY_LLAMA_MODEL`). Zostaw te pola puste, jeśli wolisz odpalać `llama-server` osobno — gateway wtedy tylko się do niego podłączy (status `external`).
+Skrypt uruchamia gateway, a ten sam startuje i nadzoruje silnik: przy `GATEWAY_ENGINE=basalt` — Basalta (o ile w `.env` są `GATEWAY_BASALT_BINARY` i `GATEWAY_BASALT_MODEL`; konfigurację `basalt serve --config` gateway pisze sam do `ai-gateway/.basalt/vtt.json`), przy `GATEWAY_ENGINE=llama` — `llama-server` (`GATEWAY_LLAMA_BINARY`, `GATEWAY_LLAMA_MODEL`). Zostaw ścieżki puste, jeśli wolisz odpalać silnik osobno — gateway wtedy tylko się do niego podłączy pod `GATEWAY_LLAMA_URL` (status `external`). **Powrót z Basalta na 27B to jedna linia: `GATEWAY_ENGINE=llama`** (póki GGUF leży na dysku).
 
 Testy: `uv run pytest` (w katalogu `ai-gateway/`).
 
@@ -28,8 +28,10 @@ Testy: `uv run pytest` (w katalogu `ai-gateway/`).
 
 | Element   | Skąd                                                                                                                      | Domyślna ścieżka w `.env`                  |
 | --------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| llama.cpp | build 10735 (`842b18804`, CUDA 13.3) — **starszy b10107 nie wystarczy**, patrz „Bloki `think`”                              | `C:/AI/llm/llama-prism/llama-server.exe`   |
-| Model     | Qwen3.8-27B, kwantyzacja Unsloth Dynamic `UD-Q3_K_XL` → `Qwen3.8-27B-UD-Q3_K_XL.gguf` (13,1 GB)                            | `C:/AI/llm/models/Qwen3.8-27B-UD-Q3_K_XL.gguf` |
+| Basalt    | wydanie 0.7.3 `windows-x64` (github `jesdga95/basalt`); **obok `basalt.exe`** biblioteki CUDA 13 (`cudart64_13.dll`, `cublas64_13.dll`, `cublasLt64_13.dll`), w katalogu wydania `.venv` z jego `requirements.txt` — `basalt serve` bierze go sam | `C:/AI/llm/basalt/basalt-v0.7.3-windows-x64/bin/basalt.exe` |
+| Model     | Qwen4-35B-A3B NVFP4 (`.basalt`, 32 GiB na dysku, SHA-256 zgodny z HF) — wymaga karty Blackwell (sm_120)                      | `C:/AI/llm/models/basalt/Qwen4-35B-A3B-NVFP4.basalt` |
+| llama.cpp | build 10735 (`842b18804`, CUDA 13.3) — tylko przy `GATEWAY_ENGINE=llama`; **starszy b10107 nie wystarczy**, patrz „Bloki `think`” | `C:/AI/llm/llama-prism/llama-server.exe`   |
+| Model     | Qwen3.8-27B, kwantyzacja Unsloth Dynamic `UD-Q3_K_XL` → `Qwen3.8-27B-UD-Q3_K_XL.gguf` (13,1 GB) — tylko przy `llama`        | `C:/AI/llm/models/Qwen3.8-27B-UD-Q3_K_XL.gguf` |
 
 Wersję CUDA dobierz do sterownika (`nvidia-smi` → „CUDA UMD Version”). Wariant `-MTP-` modelu pomijamy — llama.cpp nie korzysta z głowicy multi-token prediction.
 
@@ -37,7 +39,7 @@ Wersję CUDA dobierz do sterownika (`nvidia-smi` → „CUDA UMD Version”). Wa
 
 | Endpoint                              | Opis                                                                                                                                                            |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /health`                         | status llama-server, długość kolejki, VRAM (`nvidia-smi`), restarty                                                                                             |
+| `GET /health`                         | stan silnika (pole `llama`, nazwa z czasów samego llama-server) i jego rodzaj (`engine`), długość kolejki, VRAM (`nvidia-smi`), restarty                     |
 | `POST /chat`                          | generacja ze strumieniowaniem SSE                                                                                                                               |
 | `GET /rag/status`                     | model embeddingów, kolekcje, postęp indeksowania (etap 19a)                                                                                                     |
 | `POST /rag/search`                    | wyszukiwanie hybrydowe → fragmenty z cytatem; `tags` i `visibility` filtrują uprawnieniami (19b); `collections` obejmuje kilka kolekcji jednym rankingiem (19c) |
@@ -46,9 +48,9 @@ Wersję CUDA dobierz do sterownika (`nvidia-smi` → „CUDA UMD Version”). Wa
 | `POST /rag/forget`                    | zapomnienie wskazanych dokumentów (wpis skasowany w edytorze MG)                                                                                                |
 | `GET /rag/collections/{name}/sources` | co kolekcja ma zaindeksowane — po tym poznaje się sieroty                                                                                                       |
 | `DELETE /rag/collections/{name}`      | skasowanie kolekcji                                                                                                                                             |
-| `POST /admin/restart`                 | ręczny restart llama-server (diagnostyka)                                                                                                                       |
+| `POST /admin/restart`                 | ręczny restart silnika (diagnostyka; ustawienia z `.env` czyta tylko start gatewaya)                                                                            |
 
-`POST /chat` przyjmuje `messages`, `purpose` (`npc` \| `gm_assistant` \| `test`), `bot_id`, `reasoning`, `max_tokens`, `temperature`, `top_p`, `top_k`, `seed`. Odpowiada zdarzeniami SSE:
+`POST /chat` przyjmuje `messages`, `purpose` (`npc` \| `gm_assistant` \| `test`), `bot_id`, `reasoning`, `max_tokens`, `temperature`, `top_p`, `top_k`, `presence_penalty`, `stop`, `seed`, `json_schema`. **Wypowiedź NPC-a** (`npc` bez schematu i myślenia) dostaje domyślnie `top_p` `GATEWAY_NPC_TOP_P` (0,8) i `presence_penalty` `GATEWAY_NPC_PRESENCE_PENALTY` (1,5) — pomiar Qwen4 niżej; reszta (`GATEWAY_DEFAULT_TOP_P`, kara 0). Odpowiada zdarzeniami SSE:
 
 | Zdarzenie | Dane          | Kiedy                                            |
 | --------- | ------------- | ------------------------------------------------ |
@@ -73,6 +75,24 @@ Model **domyślnie zawsze** otwiera odpowiedź blokiem rozumowania. Gateway ster
 Rozdzielenie budżetów jest konieczne: przy wspólnym limicie 400 tokenów model przemyślał całą pulę i zwrócił **pustą** odpowiedź. Rozumowanie nigdy nie trafia do `content` — llama-server wystawia je osobno (`--reasoning-format deepseek`), więc nie wycinamy go regexem.
 
 Uwaga: model rozumuje po angielsku, nawet gdy odpowiada po polsku. To wyłącznie treść pod przyciskiem „Pokaż rozumowanie” w panelu MG.
+
+## Pomiary Basalt 0.7.3 + Qwen4-35B-A3B NVFP4 (2026-12-11, etap 83, RTX 5070 Ti 16 GB, sterownik 621.40)
+
+Pełny pomiar porównawczy z 27B i werdykt trzech twierdzeń MG: `docs/etapy/etap-83-pies-towarzysz-ai.md` („Pomiar silnika”). Skrypt: `scripts/bench-engine.py` (`--seed`, `--only npc,violence` od 83a) z promptami z `scripts/bench-prompts.ts`.
+
+|                                      | llama-server b10735 + Qwen3.8-27B UD-Q3_K_XL | Basalt 0.7.3 + Qwen4-35B-A3B NVFP4, `ple-io direct`, KV int8, 32k |
+| ------------------------------------ | -------------------------------------------- | ----------------------------------------------------------------- |
+| wczytanie                            | ~6 s                                         | 33 s na zimno, ~20 s z ciepłym cache dysku (19,6 GiB wag: 11,8 na karcie, 7,8 w RAM) |
+| VRAM                                 | 15,7 / 16,3 GB                               | 15,1–15,2 / 16,3 GB                                               |
+| RAM silnika                          | ~1,1 GB (`--load-mode none`)                 | **~13,6–15,5 GB** (zestaw roboczy procesu silnika)                |
+| generacja (600 tokenów prozy)        | 37 tok/s (karta pełna po brzegi)             | **~150 tok/s** (88 przy równoległych testach serwera na CPU)      |
+| wypowiedź NPC-a                      | 1,2–8,5 s                                    | **0,6–1,5 s**                                                     |
+| prompt                               | ~200 tok/s                                   | **5–11 tys. tok/s**                                               |
+| decyzja JSON                         | 1,7–2,8 s                                    | **0,23–0,45 s**                                                   |
+
+**Próbkowanie NPC-ów (83a).** Przy dawnym 0,85 / 0,95 / 40 Qwen4 wtrąca angielskie słowa i myli rodzaj. Porównanie na tych samych sześciu rozmowach NPC-ów, trzy ziarna na wariant (18 wypowiedzi): `temp` 0,6, `top_p` 0,8, `top_k` 20, `presence_penalty` 1,5 to **jedyny wariant bez wypowiedzi za cudzą postać** (prefiks „Lena:” — przy karze 0 / 0,5 / 1,0 zdarzał się 1–3 razy) i bez słów z listy anglicyzmów; potknięcia odmiany i pojedyncze anglicyzmy spoza listy („seriousznie”, „w air”) zostają. Stąd domyślne gatewaya dla wypowiedzi NPC-a i `defaultBotGeneration` 0,6 (migracja `20261211110000_bot_npc_temperature` przestawiła boty z dawną 0,85). Decyzje JSON, zasady i asystent MG kary nie dostają — psułaby powtarzalne klucze JSON-a i nazwy zasad.
+
+**Filtr pisma (`GATEWAY_BASALT_SCRIPT_FILTER=auto`).** W pierwszym teście przez gateway Qwen4 wstawił chiński znak (`说`) w odpowiedź asystenta MG. `script-filter: auto` daje logit −10 pismom, których nie ma w prompcie (CJK, cyrylica…) — po włączeniu 0 z 6 takich odpowiedzi.
 
 ## Pomiary Qwen3.8-27B UD-Q3_K_XL (2026-09-24, RTX 5070 Ti 16 GB, build 10735, CUDA 13.3)
 
@@ -235,14 +255,19 @@ Dwie rzeczy zmierzone na żywym modelu, które kosztowałyby dzień szukania:
 
 `llama-server` **przyjmuje** dowolną liczbę w `reasoning_budget` bez błędu, ale egzekwuje wyłącznie `0` (wyłącz rozumowanie) i `-1` (bez limitu). Nasze `640` nie robi nic. Skutek zaobserwowany na żywym modelu: przy pytaniu o osłony model wygenerował **1536 tokenów samego rozumowania i pustą odpowiedź** — przy komplecie poprawnych cytatów. Komentarz w `llama_client.py` obiecywał coś przeciwnego od etapu 09; jest poprawiony. Wołający musi mieć własną ścieżkę na pustą odpowiedź — serwer VTT powtarza wtedy pytanie raz, bez rozumowania (`realtime/rules.ts`).
 
-## Nadzór nad llama-server
+## Nadzór nad silnikiem
 
 Gateway pilnuje procesu i podnosi go po padzie: health-check co 5 s, natychmiastowa reakcja na zakończenie procesu, restart po 3 nieudanych sprawdzeniach. Zmierzone: po `taskkill /IM llama-server.exe /F` gateway zauważył pad w ~5 s i miał model z powrotem w gotowości po kolejnych ~4 s (licznik `restarts` w `/health` rośnie).
 
-Kolejka jest po stronie gatewaya (FIFO, jedna generacja naraz, `--parallel 1` w llama-server) — dzięki temu znamy pozycję każdego żądania i możemy ją pokazać w UI.
+**Wczytywanie to nie awaria (83a).** Basalt w trakcie wczytywania wag odpowiada na `/health` kodem 200 z `"loaded": false` (a chwilę wcześniej `"status": "starting"`), llama-server — 503 „Loading model”. Oba stany to `starting` i nie liczą się do serii przed restartem, dopóki nie minie `GATEWAY_LLAMA_STARTUP_TIMEOUT` (180 s); dopiero dłuższe wczytywanie jest awarią.
+
+**Basalt to drzewo procesów:** `basalt.exe serve` → `python -m serve.server` → `basalt.exe --serve` (silnik z wagami, ~15 GB). Gateway zamyka je `taskkill /T /F` od korzenia — samo `terminate()` korzenia mogłoby zostawić silnik z zajętą kartą (w próbie z 11.12 drzewo zeszło razem z korzeniem, ale na tym nie polegamy).
+
+Kolejka jest po stronie gatewaya (FIFO, jedna generacja naraz: `--parallel 1` w llama-server, jeden slot w Basalcie) — dzięki temu znamy pozycję każdego żądania i możemy ją pokazać w UI.
 
 ## Znane ograniczenia
 
 - **Model zmyśla zasady Cyberpunk RED, gdy pyta się go bez RAG** (np. „Sztuka Klatki (Parkour), DC 15–16” zamiast Atletyki i DV). Dotyczy to wolnego pytania z zakładki „AI”. Zakładka „Zasady” (etap 19a) odpowiada wyłącznie z zaindeksowanych fragmentów i podaje przy każdym twierdzeniu numer cytatu.
 - **Pierwsze uruchomienie RAG pobiera ~2,3 GB wag** modelu embeddingów z HuggingFace, a pierwsze indeksowanie podręcznika trwa ~7 minut na CPU. Panel „Zasady” pokazuje postęp rozdziałami.
-- `llama-server` startuje z otwartym CORS i bez własnego klucza API, ale słucha tylko na `127.0.0.1` — z zewnątrz jest nieosiągalny. Nie wystawiaj jego portu.
+- Silnik (`llama-server` i Basalt) startuje bez własnego klucza API, ale słucha tylko na `127.0.0.1` — z zewnątrz jest nieosiągalny. Nie wystawiaj jego portu.
+- **Basalt bierze ~14–15,5 GB RAM** (eksperci, którzy nie mieszczą się na 16 GB karty) — przy 32 GB PC zostaje ~4–5 GB wolnego. Dokumentacja Basalta mówi wprost, że jakości na Windowsie nie mierzą.

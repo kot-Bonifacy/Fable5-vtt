@@ -63,6 +63,11 @@ class Settings(BaseSettings):
     # Ile VRAM zostawić wolnego (pulpit, przeglądarki). Mniej = więcej ekspertów
     # na karcie, mniej w RAM.
     basalt_vram_reserve_mib: int = 700
+    # Górny limit ekspertów w RAM-ie (GiB). Bez niego Basalt bierze przy starcie cały
+    # wolny RAM minus 2 GiB rezerwy — 11.12 to było 13,1 GB, a pełna suita E2E zeszła
+    # do ~1 GB wolnego i straciła instancję. Na karcie mieści się ~5,7 z 10,2 tys.
+    # ekspertów (9,7 GiB), reszta to ~7,6 GiB — 8 trzyma je wszystkie. 0 = automat Basalta.
+    basalt_resident_budget_gib: float = 8.0
     # Kara za pismo, którego nie ma w prompcie (CJK, cyrylica…): Qwen4 w pierwszym
     # teście przez gateway (11.12) wtrącił chiński znak w odpowiedź asystenta MG.
     # `auto` — logit −10 dla pism spoza promptu; `ban-cjk` — twardy zakaz CJK; `off`.
