@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { createDefaultCharacterData } from './character.js';
 import {
   cpredChromeExtraRequirements,
   cpredChromeFit,
   cpredChromeFitBody,
+  cpredChromeFitBuiltInSources,
   cpredChromeRequirementText,
   type CpredChromeFitGearRow,
 } from './chromefit.js';
-import type { CompendiumEntry, CyberwareEntry } from './compendium.js';
+import type { CompendiumEntry, CyberwareEntry, ResolvedWeapon } from './compendium.js';
 import { CYBERWARE_POOL_LIMIT, type CyberwareInstallation } from './cyberware.js';
 
 /**
@@ -427,5 +429,238 @@ describe('cpredChromeExtraRequirements', () => {
     expect(notes.join(' ')).toContain('cyberdek');
     expect(notes.join(' ')).toContain('Złącza interfejsu');
     expect(cpredChromeExtraRequirements('cw.arm')).toEqual([]);
+  });
+
+  it('Wysuwana broń biała / dystansowa i własne wpisy rozpoznawane po cechach (etap 84a)', () => {
+    expect(cpredChromeExtraRequirements('cyberware.wysuwana-bron-biala').join(' ')).toContain(
+      'broń białą',
+    );
+    expect(cpredChromeExtraRequirements('cyberware.wysuwana-bron-dystansowa').join(' ')).toContain(
+      'broń dystansową',
+    );
+    expect(
+      cpredChromeExtraRequirements({ id: 'custom.melee', name: 'Wysuwana broń biała' }).join(' '),
+    ).toContain('broń białą');
+    expect(
+      cpredChromeExtraRequirements({ id: 'custom.ranged', name: 'Wysuwana broń dystansowa' }).join(
+        ' ',
+      ),
+    ).toContain('broń dystansową');
+    expect(
+      cpredChromeExtraRequirements({ id: 'custom.deck', name: 'Cyberdek' }).join(' '),
+    ).toContain('Złącza interfejsu');
+  });
+});
+
+describe('etap 84a: brudny chrom, bioLimb i wbudowana rzecz w ChromeFit', () => {
+  const claws = chrome('cw.claws', {
+    name: 'Pazury',
+    type: 'cyberlimb',
+    limb: 'arm',
+    bioLimb: true,
+  });
+  const talonFoot = chrome('cw.talon', {
+    name: 'Stopaszpon',
+    type: 'cyberlimb',
+    limb: 'leg',
+    bioLimb: true,
+  });
+  const popupMelee = chrome('cyberware.wysuwana-bron-biala', {
+    name: 'Wysuwana broń biała',
+    type: 'cyberlimb',
+    limb: 'arm',
+    slotCost: 2,
+  });
+  const popupRanged = chrome('cyberware.wysuwana-bron-dystansowa', {
+    name: 'Wysuwana broń dystansowa',
+    type: 'cyberlimb',
+    limb: 'arm',
+    slotCost: 2,
+  });
+  const customPopupMelee = chrome('gm.wlasna-wysuwana', {
+    name: 'Wysuwana broń biała',
+    type: 'cyberlimb',
+    limb: 'arm',
+    slotCost: 2,
+  });
+
+  it('brudna Cyberręka w plecaku nie daje fitsAfterGear, tylko dirtyFoundation z potwierdzeniem', () => {
+    const dirtyArm: CpredChromeFitGearRow[] = [{ compendiumId: cyberarm.id, qty: 1, dirty: true }];
+    const result = fit(cyberdeck, [], dirtyArm);
+    expect(result).toMatchObject({
+      verdict: 'dirtyFoundation',
+      ok: false,
+      confirm: true,
+      links: [{ entryId: cyberarm.id, name: 'Cyberręka' }],
+    });
+    expect(result!.message).toContain('Podstawa w plecaku jest brudna (Cyberręka)');
+    expect(result!.message).toContain('Oczyszczenie u Medyka');
+  });
+
+  it('gdy obok brudnej leży czysta Cyberręka, czysta wygrywa (fitsAfterGear)', () => {
+    const mixed: CpredChromeFitGearRow[] = [
+      { compendiumId: cyberarm.id, qty: 1, dirty: true },
+      { compendiumId: cyberarm.id, qty: 1 },
+    ];
+    expect(fit(cyberdeck, [], mixed)).toMatchObject({
+      verdict: 'fitsAfterGear',
+      ok: true,
+      viaGear: ['Cyberręka'],
+    });
+  });
+
+  it('brudne Gniazdo czipów przy zamontowanym Sprzęgu daje dirtyFoundation bez potwierdzenia', () => {
+    const dirtySocket: CpredChromeFitGearRow[] = [
+      { compendiumId: chipSocket.id, qty: 1, dirty: true },
+    ];
+    const result = fit(chipware, [installed(neuralLink)], dirtySocket);
+    expect(result).toMatchObject({
+      verdict: 'dirtyFoundation',
+      ok: false,
+      confirm: false,
+      links: [{ entryId: chipSocket.id, name: 'Gniazdo czipów' }],
+    });
+    expect(result!.message).toContain('Gniazdo czipów w plecaku jest brudne');
+  });
+
+  it('bioLimb: „Wymaga” mówi o zwykłej kończynie, a werdykt fits nazywa kończynę biologiczną', () => {
+    expect(cpredChromeRequirementText(claws)).toBe(
+      'Cyberręka (podstawa) · 1 gniazdo — lub jako jedyna opcja w zwykłej ręce',
+    );
+    expect(cpredChromeRequirementText(talonFoot)).toBe(
+      'Cybernoga (podstawa) · 1 gniazdo — lub jako jedyna opcja w zwykłej nodze',
+    );
+    const bioArm = fit(claws);
+    expect(bioArm).toMatchObject({
+      verdict: 'fits',
+      ok: true,
+      message: 'Pasuje do zwykłej (biologicznej) ręki — zajmie jedyne miejsce.',
+    });
+    const bioLeg = fit(talonFoot);
+    expect(bioLeg).toMatchObject({
+      verdict: 'fits',
+      ok: true,
+      message: 'Pasuje do zwykłej (biologicznej) nogi — zajmie jedyne miejsce.',
+    });
+    // Z cyberręką w ciele pasuje jak zwykła opcja.
+    expect(fit(claws, [installed(cyberarm, 'armRight')])?.message).toBe(
+      'Pasuje — jest gdzie to wszczepić.',
+    );
+  });
+
+  it('missingBuiltIn: ostrzega bez potwierdzenia dla Cyberdeku i wysuwanej broni', () => {
+    const arm = [installed(cyberarm, 'armRight')];
+    const noSources = cpredChromeFitBody(arm, [], catalog, {
+      builtIn: { melee: false, ranged: false, deck: false },
+    });
+    expect(cpredChromeFit(noSources, cyberdeck)).toMatchObject({
+      verdict: 'missingBuiltIn',
+      ok: false,
+      confirm: false,
+    });
+    expect(cpredChromeFit(noSources, cyberdeck)!.message).toContain('cyberdeku');
+    expect(cpredChromeFit(noSources, popupMelee)).toMatchObject({
+      verdict: 'missingBuiltIn',
+      ok: false,
+      confirm: false,
+    });
+    expect(cpredChromeFit(noSources, popupMelee)!.message).toContain('jednoręcznej broni białej');
+    expect(cpredChromeFit(noSources, popupRanged)!.message).toContain(
+      'jednoręcznej broni dystansowej',
+    );
+    expect(cpredChromeFit(noSources, customPopupMelee)?.verdict).toBe('missingBuiltIn');
+
+    // Brak podstawy bije brak rzeczy do wbudowania (bo wymaga „Kup mimo to”).
+    const noArmNoDeck = cpredChromeFitBody([], [], catalog, {
+      builtIn: { melee: false, ranged: false, deck: false },
+    });
+    expect(cpredChromeFit(noArmNoDeck, cyberdeck)).toMatchObject({
+      verdict: 'missingFoundation',
+      confirm: true,
+    });
+
+    // Opcja per-wpis `hasBuiltInSource` nadpisuje wynik.
+    const withDeck = cpredChromeFitBody(arm, [], catalog, {
+      builtIn: { melee: true, ranged: true, deck: true },
+    });
+    expect(cpredChromeFit(withDeck, cyberdeck)?.verdict).toBe('fits');
+    expect(cpredChromeFit(withDeck, cyberdeck, { hasBuiltInSource: false })?.verdict).toBe(
+      'missingBuiltIn',
+    );
+  });
+
+  it('cpredChromeFitBuiltInSources wylicza dostępność broni białej, dystansowej i deku z karty', () => {
+    const deckEntry: CompendiumEntry = {
+      id: 'gear.deck',
+      name: 'Cyberdek',
+      category: 'gear',
+      cost: 500,
+      deckSlots: 7,
+    };
+    const knife: ResolvedWeapon = {
+      damage: '1k6',
+      rof: 2,
+      hands: 1,
+      melee: true,
+      concealable: true,
+      skillId: 'melee-weapon',
+      magazine: null,
+      attachmentSlots: 0,
+    };
+    const rifle: ResolvedWeapon = {
+      ...knife,
+      hands: 2,
+      melee: false,
+      skillId: 'shoulder-arms',
+    };
+    const pistol: ResolvedWeapon = {
+      ...rifle,
+      hands: 1,
+      skillId: 'handgun',
+    };
+    const empty = createDefaultCharacterData();
+    const lookup = {
+      entryOf: (id: string) => (id === deckEntry.id ? deckEntry : undefined),
+      resolveWeaponRow: (row: { id: string }) =>
+        row.id === 'k1' ? knife : row.id === 'r1' ? rifle : row.id === 'p1' ? pistol : null,
+    };
+    expect(cpredChromeFitBuiltInSources(empty, lookup)).toEqual({
+      melee: false,
+      ranged: false,
+      deck: false,
+    });
+
+    const equipped = {
+      ...empty,
+      weapons: [
+        {
+          id: 'k1',
+          name: 'Nóż',
+          notes: '',
+          damage: '1k6',
+          ammoCurrent: 0,
+          ammoMax: 0,
+          ammoType: '',
+          rof: '2',
+        },
+        {
+          id: 'r1',
+          name: 'Karabin',
+          notes: '',
+          damage: '5k6',
+          ammoCurrent: 25,
+          ammoMax: 25,
+          ammoType: '',
+          rof: '1',
+        },
+      ],
+      gear: [{ id: 'g1', name: 'Cyberdek', notes: '', compendiumId: deckEntry.id, qty: 1 }],
+    };
+    // Dwuręczny karabin nie liczy się jako jednoręczna broń dystansowa.
+    expect(cpredChromeFitBuiltInSources(equipped, lookup)).toEqual({
+      melee: true,
+      ranged: false,
+      deck: true,
+    });
   });
 });

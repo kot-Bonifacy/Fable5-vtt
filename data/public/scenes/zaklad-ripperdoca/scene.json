@@ -50,6 +50,7 @@
         "roleId": "medtech",
         "roleRank": 9,
         "medicalService": true,
+        "ownGearHidden": true,
         "assortment": {
           "base": 0,
           "categories": {

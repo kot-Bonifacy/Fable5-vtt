@@ -1051,6 +1051,7 @@ describe('wzorzec „Zakład ripperdoca” (09.12, etap 66j)', () => {
       roleId: 'medtech',
       roleRank: 9,
       medicalService: true,
+      ownGearHidden: true,
       medicine: { surgery: 5, pharma: 2, cryo: 2 },
     });
     // Sklep: sam chrom do poziomu 3 (Wojskowe) po cenie katalogowej.

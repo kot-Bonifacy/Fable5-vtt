@@ -161,7 +161,7 @@ function humanityLine(data: CpredCharacterData): string {
 }
 
 /** Writes the sheet, tells everyone who may see it, and hands back the row. */
-async function saveSheet(
+export async function saveSheet(
   deps: RealtimeDeps,
   campaignId: string,
   character: Character,
@@ -514,9 +514,11 @@ async function rollSurgery(
     surgeon: CyberwareSurgeonRoll;
     bill: CyberwareBill;
     gesture: RollGesture | undefined;
+    /** Etap 84a: dopisek rabatu Fixera na kartę nieudanego montażu. */
+    extraNote?: string;
   },
 ): Promise<number | null> {
-  const { entry, surgeon, bill, gesture } = input;
+  const { entry, surgeon, bill, gesture, extraNote } = input;
   const dv = entry.install ? (CYBERWARE_INSTALL_DV[entry.install] ?? 0) : 0;
   const place = entry.install ? CYBERWARE_INSTALL_LABELS[entry.install] : '';
   const roll = rollFormula(
@@ -540,7 +542,8 @@ async function rollSurgery(
       `${roll.total} vs PT ${dv}${place ? ` (${place})` : ''} · ` +
       (success
         ? `pacjent: ${character.name}`
-        : `pacjent: ${character.name} · cyborgizacja przepadła (s. 226)`),
+        : `pacjent: ${character.name} · cyborgizacja przepadła (s. 226)` +
+          (extraNote ? ` · ${extraNote}` : '')),
   };
   if (gesture && gesture.strength > 0) roll.tossStrength = gesture.strength;
   if (gesture?.toss) roll.toss = gesture.toss;
@@ -752,7 +755,7 @@ function chipGearRow(
   entry: CyberwareEntry,
   skillId: string | undefined,
 ): CpredCharacterData['gear'][number] | undefined {
-  const rows = data.gear.filter((row) => row.compendiumId === entry.id && !row.ammo);
+  const rows = data.gear.filter((row) => row.compendiumId === entry.id && !row.ammo && !row.dirty);
   const pool = skillId
     ? [
         ...rows.filter((row) => row.skillId === skillId),
@@ -796,9 +799,18 @@ export async function performInstall(
      * Teście; przy porażce zostają w Wyposażeniu.
      */
     builtIn?: { source: string; lookup: CpredChromeBuiltInLookup };
+    /**
+     * Etap 84a: dodatkowa łata zapisywana z zabiegiem (np. czyszczenie targu
+     * Fixera i `counterHaggle` przy zakupie z półki — także przy porażce Testu).
+     */
+    sheetPatch?: Partial<CpredCharacterData>;
+    /** Etap 84a: dopisek rabatu Fixera na kartę czatu. */
+    extraNote?: string;
   },
 ): Promise<{ messageId: number; failed: boolean }> {
-  const { entry, surgeon, bill, gesture, refusal } = input;
+  const { entry, surgeon, bill, gesture, refusal, extraNote } = input;
+  const hasSheetPatch = input.sheetPatch !== undefined && Object.keys(input.sheetPatch).length > 0;
+  if (hasSheetPatch) data = mergeCharacterData(data, input.sheetPatch!);
   /** Stempel Ulepszania ze znalezionej sztuki (etap 71d1) — czytany przy UC. */
   let upgrade: string | undefined;
   let skillId = input.skillId;
@@ -817,11 +829,14 @@ export async function performInstall(
       surgeon,
       bill,
       gesture,
+      ...(extraNote ? { extraNote } : {}),
     });
     if (failed !== null) {
       // Bez rachunku `rollSurgery` niczego nie zapisuje — a zniszczony wszczep
-      // i tak musi zejść z plecaka.
-      if (input.fromGear && bill.cost <= 0) await saveSheet(deps, campaignId, character, data);
+      // albo zużyty targ i tak muszą zejść z karty.
+      if ((input.fromGear || hasSheetPatch) && bill.cost <= 0) {
+        await saveSheet(deps, campaignId, character, data);
+      }
       return { messageId: failed, failed: true };
     }
   }
@@ -890,6 +905,7 @@ export async function performInstall(
       (reduced ? `Łagodniejsza cyborgizacja: ${entry.humanityLoss} → ${notation} · ` : '') +
       (entry.humanityLossHalved === true ? `${notation} / 2 w górę · ` : '') +
       (bill.cost > 0 ? `${formatEddies(bill.cost)} ed · ` : '') +
+      (extraNote ? `${extraNote} · ` : '') +
       // Odmowa, przez którą MG przeszedł, zostaje na karcie — inaczej jedynym
       // śladem po trzecim cyberoku byłaby pamięć stołu.
       (refusal ? `${cyberwareInstallRefusalMessage(refusal, input.bodySlot)} (montaż MG) · ` : '') +

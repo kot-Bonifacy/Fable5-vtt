@@ -34,21 +34,26 @@ import {
 import { cpredBuildInDeckOptions, cpredIsCyberdeckPiece } from './cyberdeck.js';
 import {
   CYBERWARE_BIO_LIMB_LABELS,
+  CYBERWARE_BIO_LIMB_SLOTS,
   CYBERWARE_BODY_SLOT_LABELS,
+  CYBERWARE_FOUNDATION_TYPES,
   CYBERWARE_INSTALL_COST,
   CYBERWARE_INSTALL_DV,
   CYBERWARE_INSTALL_LABELS,
   HUMANITY_THERAPIES,
   HUMANITY_THERAPY_DEFINITIONS,
   bodySlotsForRow,
+  bodySlotsForType,
   cyberwareAllowsSelfInstall,
   cyberwareCapacity,
   cyberwareChipSockets,
+  cyberwareExtraSlots,
   cyberwareInstallRefusal,
   cyberwareIsBioBox,
   cyberwarePlacedSlot,
   cyberwareSlotFamily,
   cyberwareSlotsTaken,
+  empFromHumanity,
   humanityMaxWith,
   type CyberwareBodySlot,
   type CyberwareInstall,
@@ -58,7 +63,8 @@ import {
 } from './cyberware.js';
 import { cpredOffersMedicalService } from './clinic.js';
 import { cpredIsSkillChip } from './chromestats.js';
-import { cpredMedicineSkillLevel } from './roleability.js';
+import { cpredHaggleDiscountAt } from './haggling.js';
+import { cpredHaggleDeal, cpredHaggledPrice, cpredMedicineSkillLevel } from './roleability.js';
 
 /* ------------------------------------------------------------------ *
  * Kto jest Medykiem-chirurgiem
@@ -307,14 +313,32 @@ export interface CpredChromeSlotChoice {
   refusal: CyberwareInstallRefusal | null;
   /** Etap 79d1 (B3): opcja idzie w rękę albo nogę biologiczną (pudełko bez podstawy). */
   bio?: boolean;
+  /** Etap 84a: zajęte gniazda w tym pudełku (opcje w podstawie, w kończynie biologicznej albo Gniazda czipów). */
+  slotsUsed?: number;
+  /** Etap 84a: pojemność gniazd tego pudełka. Brak przy montażu samej podstawy. */
+  slotsCapacity?: number;
 }
 
-/** „Prawa cyberręka” albo „Prawa ręka (biologiczna)” — pole „Miejsce” okna Medyka. */
+/**
+ * „Prawa cyberręka (2/4 wolne)”, „Prawa ręka (biologiczna, 1 wolne)” albo czysta
+ * nazwa pudełka przy montażu podstawy („Lewe cyberoko”) — pole „Miejsce” okna Medyka.
+ */
 export function cpredChromeSlotLabel(choice: CpredChromeSlotChoice): string {
-  return (
-    (choice.bio ? CYBERWARE_BIO_LIMB_LABELS[choice.slot] : undefined) ??
-    CYBERWARE_BODY_SLOT_LABELS[choice.slot]
-  );
+  const hasSlots = choice.slotsCapacity !== undefined && choice.slotsUsed !== undefined;
+  const free = hasSlots ? Math.max(0, choice.slotsCapacity! - choice.slotsUsed!) : 0;
+  if (choice.bio) {
+    const bioLabel = CYBERWARE_BIO_LIMB_LABELS[choice.slot];
+    if (bioLabel) {
+      if (!hasSlots) return bioLabel;
+      const suffix = free === 1 ? '1 wolne' : `${free} wolnych`;
+      return bioLabel.endsWith(')')
+        ? `${bioLabel.slice(0, -1)}, ${suffix})`
+        : `${bioLabel} (${suffix})`;
+    }
+  }
+  const base = CYBERWARE_BODY_SLOT_LABELS[choice.slot];
+  if (!hasSlots) return base;
+  return `${base} (${free}/${choice.slotsCapacity} wolne)`;
 }
 
 /** Jedna pozycja okna „🦾 Cyborgizacje…”. */
@@ -341,6 +365,8 @@ export interface CpredChromeItem {
   /** Sztuk w plecaku. */
   qty?: number;
   price: number;
+  /** Etap 84a (decyzja MG #2): cena z półki przed rabatem Fixera (tylko `shelf`, gdy rabat obniżył cenę). */
+  listedPrice?: number;
   /**
    * PT Testu z karty Medyka; `null` — bez Testu (wyjęcie, „Bez operacji”).
    * Pozyskanie z ciała ma PT montażu (s. 226).
@@ -348,6 +374,29 @@ export interface CpredChromeItem {
   dv: number | null;
   /** Miejsce montażu („Klinika”) — przy montażu i wyjęciu. */
   place?: string;
+  /** Etap 84a: liczba gniazd, które daje podstawa (np. Cyberręka: 4). */
+  slotsProvided?: number;
+  /** Etap 84a: liczba gniazd, które zajmuje opcja w rodzinie z podstawą. */
+  slotCost?: number;
+  /** Etap 84a: czip — siedzi w Gnieździe czipów, nie w gniazdach Sprzęgu. */
+  chip?: true;
+  /**
+   * Etap 84a (decyzja MG #1): czip „Bez operacji” na półce Medyka — wolno go
+   * kupić do plecaka (`toGear: true`) także bez wolnego Gniazda czipów.
+   */
+  canBuyToGear?: boolean;
+  /**
+   * Etap 84a: opcja parowana (`paired`) przy dokładnie jednej podstawie w tej
+   * parze — okno Medyka pokazuje bursztynową notkę bez blokowania montażu.
+   */
+  pairedWarning?: boolean;
+  /**
+   * Etap 84a: id wpisów podstawy (albo Gniazda czipów przy `NO_CHIP_SOCKET`)
+   * z katalogu — do klikalnego przycisku skoku w oknie Medyka.
+   */
+  missingFoundationIds?: string[];
+  /** Etap 84a: co najmniej jedna z `missingFoundationIds` leży już czysta w Wyposażeniu („Z plecaka”). */
+  foundationInGear?: boolean;
   /** Montaż: pudełka do wyboru; puste — wszczep bez miejsca na sylwetce. */
   slots?: CpredChromeSlotChoice[];
   /** Powód wyszarzenia; brak — można zamawiać. */
@@ -368,6 +417,14 @@ export interface CpredChromeItem {
 
 export interface CpredChromeOffer {
   items: CpredChromeItem[];
+  /** Etap 84a: stan Człowieczeństwa i EMP pacjenta — pasek kontekstu w oknie Medyka. */
+  humanityCurrent: number;
+  humanityMax: number;
+  emp: number;
+  /** Etap 84a (decyzja MG #2): aktywny rabat procentowy Fixera na „Z półki” (10 / 20). */
+  haggleDiscount?: number;
+  /** Nazwa dobitego targu Fixera (np. „10% taniej”), gdy `haggleDiscount > 0`. */
+  haggleDealName?: string;
 }
 
 /** Wszczep na półce Medyka z ceną już policzoną przez serwer (katalog × mnożnik sklepu). */
@@ -412,6 +469,99 @@ function installDv(install: CyberwareInstall | undefined): number | null {
   return install ? CYBERWARE_INSTALL_DV[install] : null;
 }
 
+/** Zajęte i dostępne gniazda w jednym pudełku przy montażu opcji (etap 84a). */
+function slotCapacityFor(
+  patient: CpredCharacterData,
+  entry: CyberwareEntry,
+  slot: CyberwareBodySlot,
+  bio: boolean,
+): Pick<CpredChromeSlotChoice, 'slotsUsed' | 'slotsCapacity'> {
+  if (entry.foundation === true) return {};
+  if (entry.chip === true) {
+    const chips = cyberwareChipSockets(patient.cyberware);
+    return chips.capacity > 0 ? { slotsUsed: chips.used, slotsCapacity: chips.capacity } : {};
+  }
+  const family = cyberwareSlotFamily(entry);
+  if (!family) return {};
+  const here = patient.cyberware.filter(
+    (row) => cyberwareSlotFamily(row) === family && cyberwarePlacedSlot(row) === slot,
+  );
+  const used = here
+    .filter((row) => row.foundation !== true)
+    .reduce((sum, row) => sum + cyberwareSlotsTaken(row), 0);
+  if (bio) return { slotsUsed: used, slotsCapacity: CYBERWARE_BIO_LIMB_SLOTS };
+  const base = here.filter((row) => row.foundation === true);
+  if (base.length === 0) return {};
+  const single = bodySlotsForType(family).length === 1;
+  const extra = single ? cyberwareExtraSlots(patient.cyberware, family) : 0;
+  const capacity = base.reduce((sum, row) => sum + (row.slots ?? 0), 0) + extra;
+  return { slotsUsed: used, slotsCapacity: capacity };
+}
+
+/** Metadane gniazd wpisu dla panelu szczegółów w oknie Medyka (etap 84a). */
+function itemSlotMeta(
+  entry: CyberwareEntry,
+): Pick<CpredChromeItem, 'slotsProvided' | 'slotCost' | 'chip'> {
+  const family = cyberwareSlotFamily(entry);
+  const inFoundationFamily = family !== undefined && CYBERWARE_FOUNDATION_TYPES.includes(family);
+  return {
+    ...(entry.foundation === true ? { slotsProvided: entry.slots ?? 0 } : {}),
+    ...(!entry.foundation && inFoundationFamily ? { slotCost: cyberwareSlotsTaken(entry) } : {}),
+    ...(entry.chip === true ? { chip: true as const } : {}),
+  };
+}
+
+/** Opcja parowana przy dokładnie jednej podstawie w tej parze (etap 84a). */
+function pairedWarningFor(patient: CpredCharacterData, entry: CyberwareEntry): boolean {
+  if (entry.paired !== true || entry.foundation === true) return false;
+  const boxes = bodySlotsForRow(entry);
+  if (boxes.length < 2) return false;
+  const foundations = boxes.filter((slot) =>
+    patient.cyberware.some((row) => row.foundation === true && cyberwarePlacedSlot(row) === slot),
+  ).length;
+  return foundations === 1;
+}
+
+/**
+ * Brakujące podstawy (albo Gniazda czipów) dla zablokowanej pozycji — do
+ * klikalnego skrótu na półce albo w zakładce „Z plecaka” (etap 84a).
+ */
+function missingFoundationFor(
+  patient: CpredCharacterData,
+  entry: CyberwareEntry,
+  blocked: CpredChromeBlock | undefined,
+  chromeCatalog: readonly CyberwareEntry[],
+): Pick<CpredChromeItem, 'missingFoundationIds' | 'foundationInGear'> {
+  if (blocked !== 'MISSING_FOUNDATION' && blocked !== 'NO_CHIP_SOCKET') return {};
+  let matches: CyberwareEntry[];
+  if (blocked === 'NO_CHIP_SOCKET') {
+    matches = chromeCatalog.filter(
+      (candidate) => candidate.foundation !== true && (candidate.chipSockets ?? 0) > 0,
+    );
+  } else {
+    const family = cyberwareSlotFamily(entry);
+    if (!family || !CYBERWARE_FOUNDATION_TYPES.includes(family)) return {};
+    const boxes = bodySlotsForRow(entry);
+    matches = chromeCatalog.filter(
+      (candidate) =>
+        candidate.foundation === true &&
+        candidate.type === family &&
+        (boxes.length === 0 || bodySlotsForRow(candidate).some((slot) => boxes.includes(slot))),
+    );
+  }
+  const ids = [...new Set(matches.map((candidate) => candidate.id))];
+  if (ids.length === 0) return {};
+  const inGear = patient.gear.some(
+    (row) =>
+      !row.dirty &&
+      !row.ammo &&
+      row.qty > 0 &&
+      row.compendiumId !== undefined &&
+      ids.includes(row.compendiumId),
+  );
+  return { missingFoundationIds: ids, ...(inGear ? { foundationInGear: true } : {}) };
+}
+
 /**
  * Montaż jednego wpisu w to ciało: pudełka do wyboru z odmową w każdym i odmowa
  * pozycji — rodzinna, gdy pudełek nie ma, albo pierwsza, gdy żadne nie przyjmie.
@@ -420,19 +570,29 @@ function installChoice(
   patient: CpredCharacterData,
   entry: CyberwareEntry,
   selfInstall: boolean,
-  lookup?: CpredChromeBuiltInLookup,
-): Pick<CpredChromeItem, 'slots' | 'blocked' | 'builtIn'> {
+  lookup: CpredChromeBuiltInLookup | undefined,
+  chromeCatalog: readonly CyberwareEntry[],
+): Pick<
+  CpredChromeItem,
+  'slots' | 'blocked' | 'builtIn' | 'pairedWarning' | 'missingFoundationIds' | 'foundationInGear'
+> {
   if (selfInstall && !cyberwareAllowsSelfInstall(entry.install)) {
     return { slots: [], blocked: 'SELF_INSTALL' };
   }
   const placed = installSlots(patient, entry);
   // Etap 79e2: wszczep z bronią albo dekiem pacjenta stoi, dopóki nie ma czego wbudować.
   const builtIn = lookup ? cpredChromeBuiltInFor(patient, entry, lookup) : null;
-  if (!builtIn) return placed;
-  if (!placed.blocked && builtIn.options.length === 0) {
-    return { ...placed, builtIn, blocked: BUILT_IN_EMPTY[builtIn.kind] };
-  }
-  return { ...placed, builtIn };
+  const blocked =
+    !placed.blocked && builtIn && builtIn.options.length === 0
+      ? BUILT_IN_EMPTY[builtIn.kind]
+      : placed.blocked;
+  return {
+    slots: placed.slots,
+    ...(blocked ? { blocked } : {}),
+    ...(builtIn ? { builtIn } : {}),
+    ...(pairedWarningFor(patient, entry) ? { pairedWarning: true } : {}),
+    ...missingFoundationFor(patient, entry, blocked, chromeCatalog),
+  };
 }
 
 function installSlots(
@@ -440,11 +600,15 @@ function installSlots(
   entry: CyberwareEntry,
 ): Pick<CpredChromeItem, 'slots' | 'blocked'> {
   // Etap 79d1 (G8): Rana Krytyczna zamyka swoje pudełko do wyleczenia.
-  const slots: CpredChromeSlotChoice[] = bodySlotsForRow(entry).map((slot) => ({
-    slot,
-    refusal: cyberwareInstallRefusal(patient.cyberware, entry, slot, patient.criticalInjuries),
-    ...(entry.bioLimb === true && cyberwareIsBioBox(patient.cyberware, slot) ? { bio: true } : {}),
-  }));
+  const slots: CpredChromeSlotChoice[] = bodySlotsForRow(entry).map((slot) => {
+    const bio = entry.bioLimb === true && cyberwareIsBioBox(patient.cyberware, slot);
+    return {
+      slot,
+      refusal: cyberwareInstallRefusal(patient.cyberware, entry, slot, patient.criticalInjuries),
+      ...(bio ? { bio: true } : {}),
+      ...slotCapacityFor(patient, entry, slot, bio),
+    };
+  });
   if (slots.length === 0) {
     const refusal = cyberwareInstallRefusal(patient.cyberware, entry);
     return refusal ? { slots, blocked: refusal } : { slots };
@@ -483,6 +647,10 @@ export function cpredChromeOffer(
     resolveWeaponRow?: (row: CpredWeaponRow) => ResolvedWeapon | null;
     /** Etap 79h2 (G14): ciała z chromem przy Medyku — zakładka „Z ciała”. */
     bodies?: readonly CpredChromeBody[];
+    /** Etap 84a (decyzja MG #2): otwarty sklep Medyka-NPC-a — włącza rabat Fixera na „Z półki”. */
+    merchantId?: string | null;
+    /** Etap 84a: katalog kampanii — do `missingFoundationIds` przy zablokowanych opcjach. */
+    catalog?: readonly CompendiumEntry[];
   } = {},
 ): CpredChromeOffer {
   const selfInstall = options.selfInstall === true;
@@ -490,18 +658,55 @@ export function cpredChromeOffer(
     entryOf,
     resolveWeaponRow: options.resolveWeaponRow ?? (() => null),
   };
+  const chromeCatalog: CyberwareEntry[] = [];
+  if (options.catalog) {
+    for (const entry of options.catalog) {
+      if (entry.category === 'cyberware') chromeCatalog.push(entry);
+    }
+  } else {
+    const seenIds = new Set<string>();
+    for (const { entry } of shelf) {
+      if (!seenIds.has(entry.id)) {
+        seenIds.add(entry.id);
+        chromeCatalog.push(entry);
+      }
+    }
+    for (const row of patient.gear) {
+      if (!row.compendiumId || row.ammo || row.dirty || seenIds.has(row.compendiumId)) continue;
+      const entry = entryOf(row.compendiumId);
+      if (entry && entry.category === 'cyberware') {
+        seenIds.add(entry.id);
+        chromeCatalog.push(entry);
+      }
+    }
+  }
+
+  // Etap 84a (decyzja MG #2): targ Fixera działa wyłącznie na zakładce „Z półki”
+  // u Medyka-NPC-a (zarówno targ przy tej ladzie, jak i ogólny od MG).
+  const merchantId =
+    typeof options.merchantId === 'string' && options.merchantId.length > 0
+      ? options.merchantId
+      : null;
+  const haggleDiscount = merchantId ? cpredHaggleDiscountAt(patient.haggle, merchantId) : 0;
+  const haggleDealName =
+    haggleDiscount > 0 && patient.haggle ? cpredHaggleDeal(patient.haggle.dealId)?.name : undefined;
+
   const items: CpredChromeItem[] = [];
 
-  for (const { entry, price } of shelf) {
+  for (const { entry, price: listed } of shelf) {
+    const price = haggleDiscount > 0 ? cpredHaggledPrice(listed, haggleDiscount) : listed;
     items.push({
       id: `${SHELF}${entry.id}`,
       service: 'shelf',
       label: entry.name,
       entryId: entry.id,
       price,
+      ...(haggleDiscount > 0 && price !== listed ? { listedPrice: listed } : {}),
       dv: installDv(entry.install),
       ...(entry.install ? { place: CYBERWARE_INSTALL_LABELS[entry.install] } : {}),
-      ...installChoice(patient, entry, selfInstall, lookup),
+      ...itemSlotMeta(entry),
+      ...(cyberwarePlayerPlugsIn(entry) ? { canBuyToGear: true } : {}),
+      ...installChoice(patient, entry, selfInstall, lookup, chromeCatalog),
       ...(cpredIsSkillChip(entry) ? { chipSkill: { recorded: [], blank: true } } : {}),
     });
   }
@@ -527,7 +732,8 @@ export function cpredChromeOffer(
       price: cpredChromeLabourPrice(entry.install),
       dv: installDv(entry.install),
       ...(entry.install ? { place: CYBERWARE_INSTALL_LABELS[entry.install] } : {}),
-      ...installChoice(patient, entry, selfInstall, lookup),
+      ...itemSlotMeta(entry),
+      ...installChoice(patient, entry, selfInstall, lookup, chromeCatalog),
     };
     if (cpredIsSkillChip(entry)) {
       item.chipSkill = { recorded: [], blank: false };
@@ -628,7 +834,14 @@ export function cpredChromeOffer(
       });
     }
   }
-  return { items };
+  return {
+    items,
+    humanityCurrent: patient.humanityCurrent,
+    humanityMax: humanityMaxWith(patient.stats, patient.cyberware),
+    emp: empFromHumanity(patient.humanityCurrent),
+    ...(haggleDiscount > 0 ? { haggleDiscount } : {}),
+    ...(haggleDealName ? { haggleDealName } : {}),
+  };
 }
 
 /* ------------------------------------------------------------------ *
@@ -636,12 +849,18 @@ export function cpredChromeOffer(
  * ------------------------------------------------------------------ */
 
 export type CpredChromeProblem =
-  'UNKNOWN_CHROME_ITEM' | 'BODY_SLOT_MISMATCH' | 'BODY_SLOT_REQUIRED' | CpredChromeBlock;
+  | 'UNKNOWN_CHROME_ITEM'
+  | 'BODY_SLOT_MISMATCH'
+  | 'BODY_SLOT_REQUIRED'
+  | 'CANNOT_BUY_TO_GEAR'
+  | CpredChromeBlock;
 
 export interface CpredChromeBill {
   item: CpredChromeItem;
   /** Pudełko montażu — wybrane albo jedyne możliwe. */
   bodySlot?: CyberwareBodySlot;
+  /** Etap 84a (decyzja MG #1): zakup czipu „Bez operacji” z półki do Wyposażenia. */
+  toGear?: boolean;
   price: number;
 }
 
@@ -650,14 +869,26 @@ export interface CpredChromeBill {
  * mogła się zmienić między oknem a zapłatą — klient pyta wtedy od nowa),
  * wyszarzona — odmowa jej powodem. Montaż z kilkoma pudełkami do wyboru
  * wymaga wskazania jednego; z jednym — bierze je sam.
+ *
+ * Tryb `toGear: true` (etap 84a, decyzja MG #1) działa wyłącznie dla czipów
+ * „Bez operacji” na półce (`canBuyToGear === true`) i pomija blokady miejsca
+ * w ciele (`NO_CHIP_SOCKET`, `MISSING_FOUNDATION`).
  */
 export function cpredChromeBill(
-  offer: CpredChromeOffer,
+  offer: Pick<CpredChromeOffer, 'items'>,
   itemId: string,
   bodySlot?: CyberwareBodySlot,
+  options: { toGear?: boolean } = {},
 ): { ok: true; bill: CpredChromeBill } | { ok: false; error: CpredChromeProblem } {
   const item = offer.items.find((entry) => entry.id === itemId);
   if (!item) return { ok: false, error: 'UNKNOWN_CHROME_ITEM' };
+  if (options.toGear === true) {
+    if (item.service !== 'shelf' || item.canBuyToGear !== true) {
+      return { ok: false, error: 'CANNOT_BUY_TO_GEAR' };
+    }
+    if (bodySlot !== undefined) return { ok: false, error: 'BODY_SLOT_MISMATCH' };
+    return { ok: true, bill: { item, toGear: true, price: item.price } };
+  }
   if (item.blocked) return { ok: false, error: item.blocked };
   const installs = item.service === 'shelf' || item.service === 'backpack';
   if (!installs) {
@@ -705,6 +936,17 @@ export interface ChromeOfferResult {
    * zamawiający prowadzi obie karty (MG, własny Medyk).
    */
   approval: boolean;
+  /** Etap 84a: Człowieczeństwo i EMP pacjenta — kontekst decyzji w oknie Medyka. */
+  humanityCurrent: number;
+  humanityMax: number;
+  emp: number;
+  /** Etap 84a: otwarty sklep Medyka-NPC-a (do CounterHaggle i przycisku „Sprzedaj chrom…”). */
+  merchantId?: string;
+  /** Etap 84a: procent skupu otwartego sklepu Medyka-NPC-a (0 = nie skupuje). */
+  buyBackPct?: number;
+  /** Etap 84a (decyzja MG #2): aktywny rabat procentowy Fixera na „Z półki”. */
+  haggleDiscount?: number;
+  haggleDealName?: string;
 }
 
 /** Klient → serwer: „Operuj” / „Poproś Medyka”. */
@@ -722,6 +964,11 @@ export interface ChromeOperatePayload extends ChromeOfferPayload {
    * `builtIn` pozycji. Obowiązkowe, gdy pozycja je ma.
    */
   builtInRowId?: string;
+  /**
+   * Etap 84a (decyzja MG #1): kup czip „Bez operacji” z półki Medyka prosto
+   * do Wyposażenia (bez montażu, bez `bodySlot`, bez `skillId` i bez rzutu na UC).
+   */
+  toGear?: boolean;
   /** Cena, którą pokazało okno — inna po stronie serwera to `QUOTE_CHANGED`. */
   expectPrice: number;
 }

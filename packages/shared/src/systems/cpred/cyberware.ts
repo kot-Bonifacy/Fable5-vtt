@@ -1256,6 +1256,21 @@ export const CYBERWARE_BODY_SLOT_LOCATIVE: Record<CyberwareBodySlot, string> = {
 };
 
 /**
+ * Etap 84a: nazwanie brakującej podstawy wprost, bez tautologii miejscownika
+ * („W Sprzęgu neuralnym nie ma cyborgizacji podstawowej”).
+ */
+const MISSING_FOUNDATION_MESSAGES: Record<CyberwareBodySlot, string> = {
+  neural: 'Brak podstawy: Sprzęg neuralny — najpierw wszczep Sprzęg neuralny (s. 111).',
+  cyberaudio: 'Brak podstawy: Zestaw cyberaudio — najpierw wszczep Zestaw cyberaudio (s. 111).',
+  eyeRight: 'W prawym oku nie ma Cyberoka — najpierw wszczep Cyberoko (s. 111).',
+  eyeLeft: 'W lewym oku nie ma Cyberoka — najpierw wszczep Cyberoko (s. 111).',
+  armRight: 'W prawej ręce nie ma Cyberręki — najpierw wszczep Cyberrękę (s. 111).',
+  armLeft: 'W lewej ręce nie ma Cyberręki — najpierw wszczep Cyberrękę (s. 111).',
+  legRight: 'W prawej nodze nie ma Cybernogi — najpierw wszczep Cybernogę (s. 111).',
+  legLeft: 'W lewej nodze nie ma Cybernogi — najpierw wszczep Cybernogę (s. 111).',
+};
+
+/**
  * Zdanie odmowy — z miejscem, gdy montaż szedł w konkretne pudełko
  * („W prawej cyberręce nie ma wolnych gniazd").
  */
@@ -1264,13 +1279,13 @@ export function cyberwareInstallRefusalMessage(
   bodySlot?: CyberwareBodySlot,
 ): string {
   if (!bodySlot) return CYBERWARE_INSTALL_REFUSAL_MESSAGES[refusal];
+  if (refusal === 'MISSING_FOUNDATION') {
+    return MISSING_FOUNDATION_MESSAGES[bodySlot];
+  }
   const where = CYBERWARE_BODY_SLOT_LOCATIVE[bodySlot];
   const capital = where.charAt(0).toUpperCase() + where.slice(1);
   if (refusal === 'NO_SLOTS_HERE') return `${capital} nie ma wolnych gniazd (s. 111).`;
   if (refusal === 'PLACE_TAKEN') return `${capital} jest już cyborgizacja podstawowa.`;
-  if (refusal === 'MISSING_FOUNDATION') {
-    return `${capital} nie ma cyborgizacji podstawowej, w którą można to wszczepić (s. 111).`;
-  }
   return CYBERWARE_INSTALL_REFUSAL_MESSAGES[refusal];
 }
 

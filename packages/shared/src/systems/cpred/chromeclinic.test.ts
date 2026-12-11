@@ -11,6 +11,7 @@ import {
   cpredChromeBill,
   cpredChromeLabourPrice,
   cpredChromeOffer,
+  cpredChromeSlotLabel,
   cpredSurgeonOffers,
   cpredSurgeonTreatsHumanity,
   cyberwarePlayerPlugsIn,
@@ -237,7 +238,7 @@ describe('oferta okna „🦾 Cyborgizacje…”', () => {
       dv: 15,
     });
     expect(backpack[0]!.slots).toEqual([
-      { slot: 'armRight', refusal: null },
+      { slot: 'armRight', refusal: null, slotsUsed: 0, slotsCapacity: 4 },
       { slot: 'armLeft', refusal: 'MISSING_FOUNDATION' },
     ]);
   });
@@ -388,5 +389,350 @@ describe('półka chromu z asortymentu', () => {
   it('poziom tnie droższy chrom', () => {
     const cheap = cpredAssortmentCyberware(entries, { base: 1, categories: { cyberware: 1 } });
     expect(cheap.every((entry) => (entry.cost ?? 0) <= 500)).toBe(true);
+  });
+});
+
+describe('etap 84a: kontekst oferty, gniazda, czipy do plecaka, para, podstawy i targ Fixera', () => {
+  const neuralLink: CyberwareEntry = {
+    id: 'cw.link',
+    name: 'Sprzęg neuralny',
+    category: 'cyberware',
+    cost: 5000,
+    type: 'neuralware',
+    install: 'clinic',
+    foundation: true,
+    slots: 5,
+    humanityLoss: '2k6',
+  };
+  const chipSocket: CyberwareEntry = {
+    id: 'cw.socket',
+    name: 'Gniazdo czipów',
+    category: 'cyberware',
+    cost: 5000,
+    type: 'neuralware',
+    install: 'clinic',
+    slotCost: 1,
+    chipSockets: 1,
+    humanityLoss: '2k6',
+  };
+  const memChip: CyberwareEntry = {
+    id: 'cw.memchip',
+    name: 'Czip pamięci',
+    category: 'cyberware',
+    cost: 100,
+    type: 'neuralware',
+    install: 'none',
+    chip: true,
+    slotCost: 0,
+  };
+  const cybereye: CyberwareEntry = {
+    id: 'cw.eye',
+    name: 'Cyberoko',
+    category: 'cyberware',
+    cost: 1000,
+    type: 'cyberoptics',
+    install: 'clinic',
+    foundation: true,
+    slots: 3,
+    humanityLoss: '2k6',
+  };
+  const lowlight: CyberwareEntry = {
+    id: 'cw.lowlight',
+    name: 'Widzenie w ciemności',
+    category: 'cyberware',
+    cost: 5000,
+    type: 'cyberoptics',
+    install: 'gallery',
+    slotCost: 2,
+    paired: true,
+    humanityLoss: '1k6',
+  };
+  const fullCatalog: CompendiumEntry[] = [
+    ...entries,
+    neuralLink,
+    chipSocket,
+    memChip,
+    cybereye,
+    lowlight,
+  ];
+  const fullEntryOf = (id: string) => fullCatalog.find((entry) => entry.id === id);
+
+  it('oferta niesie Człowieczeństwo, sufit, EMP oraz metadane gniazd wpisu', () => {
+    const patient = sheet({
+      stats: { ...createDefaultCharacterData().stats, emp: 7 },
+      humanityCurrent: 45,
+      cyberware: [{ ...row(cyberarm, 'armRight'), humanityMaxPenalty: 2 }],
+    });
+    const offer = cpredChromeOffer(
+      patient,
+      surgeon(),
+      [
+        { entry: cyberarm, price: 5000 },
+        { entry: claws, price: 5000 },
+        { entry: memChip, price: 100 },
+        { entry: biomonitor, price: 1000 },
+      ],
+      registry,
+      fullEntryOf,
+      { catalog: fullCatalog },
+    );
+    expect(offer).toMatchObject({ humanityCurrent: 45, humanityMax: 68, emp: 4 });
+    expect(offer.items.find((i) => i.id === 'shelf:cw.arm')).toMatchObject({
+      slotsProvided: 4,
+    });
+    expect(offer.items.find((i) => i.id === 'shelf:cw.arm')?.slotCost).toBeUndefined();
+    expect(offer.items.find((i) => i.id === 'shelf:cw.claws')).toMatchObject({ slotCost: 1 });
+    expect(offer.items.find((i) => i.id === 'shelf:cw.memchip')).toMatchObject({
+      slotCost: 0,
+      chip: true,
+      canBuyToGear: true,
+    });
+    // Rodzina bez podstawy (wewnętrzne) nie ma `slotsProvided` ani `slotCost`.
+    const bio = offer.items.find((i) => i.id === 'shelf:cw.bio')!;
+    expect(bio.slotsProvided).toBeUndefined();
+    expect(bio.slotCost).toBeUndefined();
+    expect(bio.canBuyToGear).toBeUndefined();
+  });
+
+  it('wolne gniazda w CpredChromeSlotChoice i cpredChromeSlotLabel (czysta nazwa dla podstawy)', () => {
+    const patient = sheet({
+      cyberware: [
+        row(cyberarm, 'armRight'),
+        row(claws, 'armRight'),
+        row(claws, 'armRight'),
+        row(neuralLink),
+        { ...row(chipSocket), chipSockets: 1, slotCost: 1 },
+      ],
+    });
+    const offer = cpredChromeOffer(
+      patient,
+      surgeon(),
+      [
+        { entry: cyberarm, price: 5000 },
+        { entry: claws, price: 5000 },
+        { entry: memChip, price: 100 },
+      ],
+      registry,
+      fullEntryOf,
+      { catalog: fullCatalog },
+    );
+    // Podstawa zostaje z czystą nazwą pudełka.
+    const armItem = offer.items.find((i) => i.id === 'shelf:cw.arm')!;
+    expect(armItem.slots!.map(cpredChromeSlotLabel)).toEqual(['Prawa cyberręka', 'Lewa cyberręka']);
+
+    // Opcja pokazuje 2/4 wolne w zajętej cyberręce i czystą nazwę przy braku podstawy.
+    const clawsItem = offer.items.find((i) => i.id === 'shelf:cw.claws')!;
+    expect(clawsItem.slots).toEqual([
+      { slot: 'armRight', refusal: null, slotsUsed: 2, slotsCapacity: 4 },
+      { slot: 'armLeft', refusal: 'MISSING_FOUNDATION' },
+    ]);
+    expect(clawsItem.slots!.map(cpredChromeSlotLabel)).toEqual([
+      'Prawa cyberręka (2/4 wolne)',
+      'Lewa cyberręka',
+    ]);
+
+    // Czip pokazuje pojemność Gniazd czipów (1/1 wolne).
+    const chipItem = offer.items.find((i) => i.id === 'shelf:cw.memchip')!;
+    expect(chipItem.slots).toEqual([
+      { slot: 'neural', refusal: null, slotsUsed: 0, slotsCapacity: 1 },
+    ]);
+    expect(cpredChromeSlotLabel(chipItem.slots![0]!)).toBe('Sprzęg neuralny (1/1 wolne)');
+  });
+
+  it('pairedWarning: ostrzega przy dokładnie jednej podstawie, bez blokowania', () => {
+    const shelf: CpredChromeShelfEntry[] = [{ entry: lowlight, price: 5000 }];
+    // 0 oczu — zablokowane, bez pairedWarning.
+    const none = cpredChromeOffer(sheet(), surgeon(), shelf, registry, fullEntryOf, {
+      catalog: fullCatalog,
+    });
+    expect(none.items[0]!.blocked).toBe('MISSING_FOUNDATION');
+    expect(none.items[0]!.pairedWarning).toBeUndefined();
+
+    // 1 oko — nie zablokowane, ostrzeżenie o parze.
+    const one = cpredChromeOffer(
+      sheet({ cyberware: [row(cybereye, 'eyeRight')] }),
+      surgeon(),
+      shelf,
+      registry,
+      fullEntryOf,
+      { catalog: fullCatalog },
+    );
+    expect(one.items[0]!.blocked).toBeUndefined();
+    expect(one.items[0]!.pairedWarning).toBe(true);
+
+    // 2 oczy — bez ostrzeżenia.
+    const two = cpredChromeOffer(
+      sheet({ cyberware: [row(cybereye, 'eyeRight'), row(cybereye, 'eyeLeft')] }),
+      surgeon(),
+      shelf,
+      registry,
+      fullEntryOf,
+      { catalog: fullCatalog },
+    );
+    expect(two.items[0]!.pairedWarning).toBeUndefined();
+  });
+
+  it('missingFoundationIds i foundationInGear dla brakującej podstawy i Gniazda czipów', () => {
+    // Brak Cyberręki — brak podstawy, w plecaku tylko brudna → foundationInGear brak.
+    const withDirtyArm = sheet({
+      gear: [
+        { id: 'g1', name: 'Cyberręka', notes: '', compendiumId: cyberarm.id, qty: 1, dirty: true },
+      ],
+    });
+    const offerDirty = cpredChromeOffer(
+      withDirtyArm,
+      surgeon(),
+      [{ entry: claws, price: 5000 }],
+      registry,
+      fullEntryOf,
+      { catalog: fullCatalog },
+    );
+    expect(offerDirty.items.find((i) => i.id === 'shelf:cw.claws')).toMatchObject({
+      blocked: 'MISSING_FOUNDATION',
+      missingFoundationIds: [cyberarm.id],
+    });
+    expect(
+      offerDirty.items.find((i) => i.id === 'shelf:cw.claws')?.foundationInGear,
+    ).toBeUndefined();
+
+    // Czysta Cyberręka w plecaku → foundationInGear: true.
+    const withCleanArm = sheet({
+      gear: [{ id: 'g1', name: 'Cyberręka', notes: '', compendiumId: cyberarm.id, qty: 1 }],
+    });
+    const offerClean = cpredChromeOffer(
+      withCleanArm,
+      surgeon(),
+      [{ entry: claws, price: 5000 }],
+      registry,
+      fullEntryOf,
+      { catalog: fullCatalog },
+    );
+    expect(offerClean.items.find((i) => i.id === 'shelf:cw.claws')).toMatchObject({
+      blocked: 'MISSING_FOUNDATION',
+      missingFoundationIds: [cyberarm.id],
+      foundationInGear: true,
+    });
+
+    // Sprzęg bez Gniazda czipów — brak Gniazda, wskazuje Gniazdo czipów.
+    const withLink = sheet({
+      cyberware: [row(neuralLink)],
+      gear: [{ id: 'g2', name: 'Gniazdo czipów', notes: '', compendiumId: chipSocket.id, qty: 1 }],
+    });
+    const offerChip = cpredChromeOffer(
+      withLink,
+      surgeon(),
+      [{ entry: memChip, price: 100 }],
+      registry,
+      fullEntryOf,
+      { catalog: fullCatalog },
+    );
+    expect(offerChip.items.find((i) => i.id === 'shelf:cw.memchip')).toMatchObject({
+      blocked: 'NO_CHIP_SOCKET',
+      missingFoundationIds: [chipSocket.id],
+      foundationInGear: true,
+    });
+  });
+
+  it('cpredChromeBill z toGear: wyłącznie czipy „Bez operacji” na półce, pomija blokady ciała', () => {
+    const patient = sheet({
+      gear: [{ id: 'g1', name: 'Czip pamięci', notes: '', compendiumId: memChip.id, qty: 1 }],
+    });
+    const offer = cpredChromeOffer(
+      patient,
+      surgeon(),
+      [
+        { entry: memChip, price: 100 },
+        { entry: cyberarm, price: 5000 },
+      ],
+      registry,
+      fullEntryOf,
+      { catalog: fullCatalog },
+    );
+    // Bez Sprzęgu: normalny montaż zablokowany, ale `toGear: true` przechodzi.
+    expect(cpredChromeBill(offer, 'shelf:cw.memchip', 'neural')).toEqual({
+      ok: false,
+      error: 'MISSING_FOUNDATION',
+    });
+    expect(cpredChromeBill(offer, 'shelf:cw.memchip', undefined, { toGear: true })).toMatchObject({
+      ok: true,
+      bill: { price: 100, toGear: true },
+    });
+    // Z pudełkiem `toGear` odmawia BODY_SLOT_MISMATCH.
+    expect(cpredChromeBill(offer, 'shelf:cw.memchip', 'neural', { toGear: true })).toEqual({
+      ok: false,
+      error: 'BODY_SLOT_MISMATCH',
+    });
+    // Zwykły wszczep i czip z plecaka nie obsługują `toGear`.
+    expect(cpredChromeBill(offer, 'shelf:cw.arm', undefined, { toGear: true })).toEqual({
+      ok: false,
+      error: 'CANNOT_BUY_TO_GEAR',
+    });
+    expect(cpredChromeBill(offer, 'gear:cw.memchip', undefined, { toGear: true })).toEqual({
+      ok: false,
+      error: 'CANNOT_BUY_TO_GEAR',
+    });
+  });
+
+  it('targ Fixera zniżkuje wyłącznie Z półki u tego Medyka (lub ogólny MG), nigdy robociznę ani terapię', () => {
+    const patient = sheet({
+      gear: [{ id: 'g1', name: 'Pazury', notes: '', compendiumId: claws.id, qty: 1 }],
+      cyberware: [row(cyberarm, 'armRight')],
+      haggle: { dealId: 'percent10', discount: 10, note: '18 vs 12', merchantId: 'shop-kostka' },
+    });
+    const shelf: CpredChromeShelfEntry[] = [
+      { entry: cyberarm, price: 5000 },
+      { entry: memChip, price: 100 },
+    ];
+
+    // U Kostki: Z półki −10%, reszta bez rabatu.
+    const atKostka = cpredChromeOffer(patient, surgeon(), shelf, registry, fullEntryOf, {
+      merchantId: 'shop-kostka',
+      catalog: fullCatalog,
+    });
+    expect(atKostka.haggleDiscount).toBe(10);
+    expect(atKostka.haggleDealName).toBe('Dziesięć procent');
+    expect(atKostka.items.find((i) => i.id === 'shelf:cw.arm')).toMatchObject({
+      price: 4500,
+      listedPrice: 5000,
+    });
+    expect(atKostka.items.find((i) => i.id === 'shelf:cw.memchip')).toMatchObject({
+      price: 90,
+      listedPrice: 100,
+    });
+    expect(atKostka.items.find((i) => i.id === 'gear:cw.claws')).toMatchObject({
+      price: CYBERWARE_INSTALL_COST.clinic,
+    });
+    expect(atKostka.items.find((i) => i.id === 'gear:cw.claws')?.listedPrice).toBeUndefined();
+    expect(atKostka.items.find((i) => i.id === 'therapy:ordinary')?.price).toBe(
+      HUMANITY_THERAPY_DEFINITIONS.ordinary.cost,
+    );
+
+    // U innego sklepu targ z Kostki nie działa.
+    const atOther = cpredChromeOffer(patient, surgeon(), shelf, registry, fullEntryOf, {
+      merchantId: 'shop-other',
+      catalog: fullCatalog,
+    });
+    expect(atOther.haggleDiscount).toBeUndefined();
+    expect(atOther.items.find((i) => i.id === 'shelf:cw.arm')).toMatchObject({ price: 5000 });
+    expect(atOther.items.find((i) => i.id === 'shelf:cw.arm')?.listedPrice).toBeUndefined();
+
+    // Ogólny targ od MG (bez merchantId) działa na półce każdego Medyka-NPC-a.
+    const gmHaggle = sheet({
+      haggle: { dealId: 'percent20', discount: 20, note: '22 vs 11' },
+    });
+    const withGmHaggle = cpredChromeOffer(gmHaggle, surgeon(), shelf, registry, fullEntryOf, {
+      merchantId: 'shop-kostka',
+      catalog: fullCatalog,
+    });
+    expect(withGmHaggle.haggleDiscount).toBe(20);
+    expect(withGmHaggle.items.find((i) => i.id === 'shelf:cw.arm')).toMatchObject({
+      price: 4000,
+      listedPrice: 5000,
+    });
+
+    // Bez otwartego sklepu (np. Medyk gracza) targ się nie nalicza.
+    const noShop = cpredChromeOffer(gmHaggle, surgeon(), shelf, registry, fullEntryOf);
+    expect(noShop.haggleDiscount).toBeUndefined();
+    expect(noShop.items.find((i) => i.id === 'shelf:cw.arm')?.price).toBe(5000);
   });
 });

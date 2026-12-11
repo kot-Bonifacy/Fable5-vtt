@@ -1293,6 +1293,14 @@ describe('09.12: „Zakład ripperdoca” — Kostka z półką wojskowego chrom
     });
     expect(shop).toMatchObject({ sign: 'Kostka — chrom z demobilu', priceMul: 100, open: true });
     expect(JSON.parse(shop.assortment!)).toEqual({ base: 0, categories: { cyberware: 3 } });
+    // Etap 84a: własna broń, pancerz i drobiazgi Kostki są ukryte poza półką „Wymiany”.
+    const hiddenRows = JSON.parse(shop.rows) as Record<string, { hidden?: boolean }>;
+    for (const weapon of kostka.weapons) {
+      expect(hiddenRows[`weapons:${weapon.id}`]).toEqual({ hidden: true });
+    }
+    for (const armor of kostka.armor) {
+      expect(hiddenRows[`armor:${armor.id}`]).toEqual({ hidden: true });
+    }
 
     // Skrzynia z demobilu zamknięta, klucz u Kostki; Sieć z dwoma gniazdami.
     const crate = sheetOf('Skrzynia z demobilu');

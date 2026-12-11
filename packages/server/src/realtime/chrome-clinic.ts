@@ -15,18 +15,22 @@ import type {
 } from '@vtt/shared';
 import {
   CPRED_MELEE_REACH_M,
+  LEDGER_KIND_LABELS,
   ROLE_GM,
   cpredAssortmentCyberware,
+  cpredCatalogBoughtRow,
   cpredChromeBill,
   cpredChromeBuiltInChoice,
   cpredChromeOffer,
   cpredHarvestable,
+  cpredLandInGear,
   cpredShelfPrice,
   cpredSurgeonOffers,
   cyberwareNeedsSurgeon,
   entryPrice,
   formatEddies,
   isCyberwareBodySlot,
+  mergeCharacterData,
   metresForRules,
   parseCharacterData,
   reachMetresBetweenTokens,
@@ -35,7 +39,7 @@ import {
   tokenHiddenFrom,
   tokenTableName,
 } from '@vtt/shared';
-import type { Character, Scene, Token } from '../generated/prisma/client.js';
+import type { Character, Merchant, Scene, Token } from '../generated/prisma/client.js';
 import { refuseAwaitingGm } from './character-io.js';
 import { requireRollableCharacter } from './character-rolls.js';
 import { deliverChatMessageTo, insertChatMessage } from './chat-io.js';
@@ -44,6 +48,7 @@ import { requireCampaignId } from './combat.js';
 import {
   medtechRollFor,
   builtInLookupOf,
+  payBill,
   performInstall,
   requireChipSkill,
   performRemoval,
@@ -51,9 +56,11 @@ import {
   performClean,
   cybertechRollFor,
   performTherapy,
+  saveSheet,
   surgeonRollFor,
   surgeonSkillRoll,
 } from './cyberware.js';
+import { ledgerLine, nextRowId, postEconomyCard } from './economy.js';
 import { searchableBody } from './inventory.js';
 import { findCampaignCharacter } from './inventory.js';
 
@@ -164,21 +171,22 @@ async function requireVisit(
   return { ...at, patient, patientData };
 }
 
+/** Otwarty sklep Medyka-NPC-a (do półki chromu, targu Fixera i przycisku skupu); Medyk gracza — `null`. */
+async function openMerchantOf(deps: RealtimeDeps, visit: ChromeVisit): Promise<Merchant | null> {
+  if (visit.owned) return null;
+  const merchant = await deps.ctx.prisma.merchant.findUnique({
+    where: { characterId: visit.surgeon.id },
+  });
+  return merchant && merchant.open ? merchant : null;
+}
+
 /**
  * Półka chromu Medyka-NPC-a (decyzja 9): jego otwarty sklep z kategorią
  * „Cyborgizacje” w asortymencie; cena — katalog × mnożnik sklepu (MG 03.12).
  * Medyk gracza półki nie ma. Wpis bez ceny na półkę nie trafia.
  */
-async function shelfOf(
-  deps: RealtimeDeps,
-  visit: ChromeVisit,
-  catalog: ShopCatalog,
-): Promise<CpredChromeShelfEntry[]> {
-  if (visit.owned) return [];
-  const merchant = await deps.ctx.prisma.merchant.findUnique({
-    where: { characterId: visit.surgeon.id },
-  });
-  if (!merchant || !merchant.open) return [];
+function shelfOf(merchant: Merchant | null, catalog: ShopCatalog): CpredChromeShelfEntry[] {
+  if (!merchant) return [];
   const entries = cpredAssortmentCyberware(
     catalog.entries,
     readCpredMerchantAssortment(merchant.assortment),
@@ -243,9 +251,15 @@ async function offerFor(
   campaignId: string,
   visit: ChromeVisit,
   user: SessionUser,
-): Promise<{ offer: CpredChromeOffer; catalog: ShopCatalog; bodies: ChromeBodyAt[] }> {
+): Promise<{
+  offer: CpredChromeOffer;
+  catalog: ShopCatalog;
+  bodies: ChromeBodyAt[];
+  merchant: Merchant | null;
+}> {
   const catalog = await shopCatalogFor(deps, campaignId);
-  const shelf = await shelfOf(deps, visit, catalog);
+  const merchant = await openMerchantOf(deps, visit);
+  const shelf = shelfOf(merchant, catalog);
   const bodies = await bodiesAt(deps, visit, user);
   const offer = cpredChromeOffer(
     visit.patientData,
@@ -258,9 +272,11 @@ async function offerFor(
       // Etap 79e2: broń z listy pacjenta, którą Medyk może wbudować w rękę.
       resolveWeaponRow: builtInLookupOf(deps, catalog.entryOf).resolveWeaponRow,
       bodies,
+      merchantId: merchant?.id ?? null,
+      catalog: catalog.entries,
     },
   );
-  return { offer, catalog, bodies };
+  return { offer, catalog, bodies, merchant };
 }
 
 /** Czy zamówienie musi czekać na „Operuję” właściciela karty Medyka. */
@@ -277,13 +293,19 @@ export const chromeOfferEvent = defineEvent<ChromeOfferPayload, ChromeOfferResul
   handler: async ({ deps, socket, user, payload }) => {
     const campaignId = requireCampaignId(socket.data);
     const visit = await requireVisit(deps, campaignId, user, payload);
-    const { offer } = await offerFor(deps, campaignId, visit, user);
+    const { offer, merchant } = await offerFor(deps, campaignId, visit, user);
     return {
       surgeonName: surgeonName(visit),
       patientName: visit.patient.name,
       items: offer.items,
       eddies: visit.patientData.eddies,
       approval: needsApproval(visit, user),
+      humanityCurrent: offer.humanityCurrent,
+      humanityMax: offer.humanityMax,
+      emp: offer.emp,
+      ...(merchant ? { merchantId: merchant.id, buyBackPct: merchant.buyBackPct } : {}),
+      ...(offer.haggleDiscount ? { haggleDiscount: offer.haggleDiscount } : {}),
+      ...(offer.haggleDealName ? { haggleDealName: offer.haggleDealName } : {}),
     };
   },
 });
@@ -314,8 +336,9 @@ function billFor(
   itemId: string,
   bodySlot: CyberwareBodySlot | undefined,
   expectPrice: number,
+  toGear = false,
 ): CpredChromeBill {
-  const billed = cpredChromeBill(offer, itemId, bodySlot);
+  const billed = cpredChromeBill(offer, itemId, bodySlot, toGear ? { toGear: true } : {});
   if (!billed.ok) throw new RealtimeError(billed.error);
   // Okno pokazało inną cenę (MG zmienił mnożnik, wpis zszedł z półki) — pacjent
   // płaci tyle, ile widział, albo wcale.
@@ -336,14 +359,21 @@ export const chromeOperateEvent = defineEvent<ChromeOperatePayload, ChromeOperat
     if (typeof expectPrice !== 'number' || !Number.isInteger(expectPrice)) {
       throw new RealtimeError('BAD_REQUEST');
     }
+    if (payload?.toGear !== undefined && typeof payload.toGear !== 'boolean') {
+      throw new RealtimeError('BAD_REQUEST');
+    }
+    const toGear = payload?.toGear === true;
     const bodySlot = readBodySlot(payload?.bodySlot);
 
     const visit = await requireVisit(deps, campaignId, user, payload);
     return withPatient(visit.patient.id, async () => {
-      const { offer, catalog, bodies } = await offerFor(deps, campaignId, visit, user);
-      const bill = billFor(visit, offer, itemId, bodySlot, expectPrice);
-      const skillId = chipSkillFor(deps, user, visit, bill, catalog, payload?.skillId);
-      const builtInRowId = builtInFor(bill, payload?.builtInRowId);
+      const { offer, catalog, bodies, merchant } = await offerFor(deps, campaignId, visit, user);
+      const bill = billFor(visit, offer, itemId, bodySlot, expectPrice, toGear);
+      // Czip kupowany „do plecaka” nie wchodzi w ciało — nie wymaga Umiejętności ani wbudowywania.
+      const skillId = bill.toGear
+        ? undefined
+        : chipSkillFor(deps, user, visit, bill, catalog, payload?.skillId);
+      const builtInRowId = bill.toGear ? undefined : builtInFor(bill, payload?.builtInRowId);
       if (needsApproval(visit, user)) {
         const messageId = await postRequest(
           deps,
@@ -361,9 +391,11 @@ export const chromeOperateEvent = defineEvent<ChromeOperatePayload, ChromeOperat
         campaignId,
         user,
         visit,
+        offer,
         bill,
         catalog,
         bodies,
+        merchant,
         skillId,
         builtInRowId,
       );
@@ -441,7 +473,7 @@ export async function operateRequest(
   const visit: ChromeVisit = { ...at, patient, patientData };
   return withPatient(patient.id, async () => {
     // Ciała liczone od strony zamawiającego — tak, jak widział je w oknie.
-    const { offer, catalog, bodies } = await offerFor(deps, campaignId, visit, {
+    const { offer, catalog, bodies, merchant } = await offerFor(deps, campaignId, visit, {
       ...user,
       role: ROLE_GM,
     });
@@ -462,9 +494,11 @@ export async function operateRequest(
       campaignId,
       user,
       visit,
+      offer,
       bill,
       catalog,
       bodies,
+      merchant,
       skillId,
       builtInRowId,
     );
@@ -508,16 +542,106 @@ function cyberwareEntryOf(catalog: ShopCatalog, entryId: string | undefined): Cy
   return entry;
 }
 
+/**
+ * Zużycie targu Fixera i rzutu spornego przy ladzie dla zakupu z „Z półki”
+ * (etap 84a, decyzja MG #2). Pozostałe usługi (robocizna, terapia, wyjęcie,
+ * oczyszczenie, pozyskanie z ciała) targu nie ruszają.
+ */
+interface ShelfHaggle {
+  sheetPatch: Partial<CpredCharacterData>;
+  chatLine: string | null;
+}
+
+function shelfHaggleFor(
+  visit: ChromeVisit,
+  offer: CpredChromeOffer,
+  bill: CpredChromeBill,
+  merchant: Merchant | null,
+): ShelfHaggle {
+  if (bill.item.service !== 'shelf') return { sheetPatch: {}, chatLine: null };
+  const discount = offer.haggleDiscount ?? 0;
+  const listed = bill.item.listedPrice;
+  const spendsHaggle = discount > 0 && listed !== undefined;
+  const clearsCounter =
+    merchant !== null && visit.patientData.counterHaggle?.merchantId === merchant.id;
+  const sheetPatch: Partial<CpredCharacterData> = {
+    ...(spendsHaggle ? { haggle: null } : {}),
+    ...(clearsCounter ? { counterHaggle: null } : {}),
+  };
+  const chatLine = spendsHaggle
+    ? `Targ: ${offer.haggleDealName ?? 'Znajomości'} −${discount}% · cena z półki ${formatEddies(listed)} ed`
+    : null;
+  return { sheetPatch, chatLine };
+}
+
+/**
+ * Zakup czipu „Bez operacji” z półki Medyka prosto do Wyposażenia (etap 84a,
+ * decyzja MG #1): bez montażu, bez `bodySlot`, bez `skillId`, bez rzutu na UC.
+ */
+async function performChipToGear(
+  deps: RealtimeDeps,
+  campaignId: string,
+  user: SessionUser,
+  visit: ChromeVisit,
+  bill: CpredChromeBill,
+  entry: CyberwareEntry,
+  haggle: ShelfHaggle,
+): Promise<{ messageId: number; failed: false }> {
+  const purchased = cpredCatalogBoughtRow(entry, null, nextRowId());
+  if (!purchased || purchased.list !== 'gear') throw new RealtimeError('NOT_PURCHASABLE');
+  const base =
+    Object.keys(haggle.sheetPatch).length > 0
+      ? mergeCharacterData(visit.patientData, haggle.sheetPatch)
+      : visit.patientData;
+  const landed = cpredLandInGear(base, [purchased.row], nextRowId);
+  if (!landed) throw new RealtimeError('TOO_MANY_ROWS');
+
+  const name = surgeonName(visit);
+  const label = `${entry.name} — do Wyposażenia (${name})`;
+  let updated = landed;
+  if (bill.price > 0) {
+    updated = await payBill(
+      deps,
+      campaignId,
+      user,
+      visit.patient,
+      landed,
+      { cost: bill.price, label, payee: visit.surgeon },
+      label,
+    );
+  } else {
+    await saveSheet(deps, campaignId, visit.patient, landed);
+  }
+  const messageId = await postEconomyCard(
+    deps,
+    campaignId,
+    user,
+    {
+      title: `${LEDGER_KIND_LABELS.purchase} — ${entry.name}`,
+      lines: [
+        ledgerLine(visit.patient.name, label, -bill.price, updated.eddies),
+        ...(haggle.chatLine ? [haggle.chatLine] : []),
+        'Czip trafił do Wyposażenia — włożysz go w wolne Gniazdo czipów bez operacji.',
+      ],
+    },
+    [visit.patient.ownerId],
+  );
+  return { messageId, failed: false };
+}
+
 /** Zabieg po wszystkich odmowach: jedna pozycja, pieniądze na kartę Medyka. */
 async function performService(
   deps: RealtimeDeps,
   campaignId: string,
   user: SessionUser,
   visit: ChromeVisit,
+  offer: CpredChromeOffer,
   bill: CpredChromeBill,
   catalog: ShopCatalog,
   /** Etap 79h2 (G14): ciała przy Medyku z tej samej oferty. */
   bodies: readonly ChromeBodyAt[],
+  /** Etap 84a: otwarty sklep Medyka-NPC-a (do czyszczenia `counterHaggle`). */
+  merchant: Merchant | null,
   /** Etap 79d2 (B8): Umiejętność Czipu Umiejętności z okna, przed zapłatą. */
   skillId?: string,
   /** Etap 79e2: broń albo dek do wbudowania, wybrane w oknie. */
@@ -531,6 +655,10 @@ async function performService(
     case 'shelf':
     case 'backpack': {
       const entry = cyberwareEntryOf(catalog, item.entryId);
+      const haggle = shelfHaggleFor(visit, offer, bill, merchant);
+      if (bill.toGear) {
+        return performChipToGear(deps, campaignId, user, visit, bill, entry, haggle);
+      }
       // Na karcie rzutu Medyk występuje pod imieniem z figury — alias NPC-a
       // nie zdradza jego karty.
       const surgeon = cyberwareNeedsSurgeon(entry.install)
@@ -552,6 +680,8 @@ async function performService(
         ...(builtInRowId
           ? { builtIn: { source: builtInRowId, lookup: builtInLookupOf(deps, catalog.entryOf) } }
           : {}),
+        ...(Object.keys(haggle.sheetPatch).length > 0 ? { sheetPatch: haggle.sheetPatch } : {}),
+        ...(haggle.chatLine ? { extraNote: haggle.chatLine } : {}),
       });
     }
     case 'remove': {

@@ -19,7 +19,7 @@ import type {
   StateSyncPayload,
   TokenView,
 } from '@vtt/shared';
-import { CYBERWARE_INSTALL_COST, HUMANITY_THERAPY_DEFINITIONS } from '@vtt/shared';
+import { CYBERWARE_INSTALL_COST, HUMANITY_THERAPY_DEFINITIONS, ITEM_ROWS_MAX } from '@vtt/shared';
 import type { ServerConfig } from './config.js';
 import { buildApp, type BuiltApp } from './app.js';
 import { joinUrl } from './test-join.js';
@@ -188,6 +188,8 @@ afterAll(async () => {
 
 const EYE = 'cyberware.oko-przykladowe';
 const LENS = 'cyberware.wkladka-teleoptyczna';
+const CHIP = 'cyberware.czip-umiejetnosci';
+const PAIRED_FILTER = 'cyberware.filtr-kolorow-przykladowy';
 
 describe('chrom u Medyka (77a)', () => {
   let gm: ClientSocket;
@@ -445,7 +447,7 @@ describe('chrom u Medyka (77a)', () => {
     });
     // Wolne jest tylko prawe oko — lewe nie ma podstawy.
     expect(lens?.slots).toEqual([
-      { slot: 'eyeRight', refusal: null },
+      { slot: 'eyeRight', refusal: null, slotsUsed: 0, slotsCapacity: 3 },
       { slot: 'eyeLeft', refusal: 'MISSING_FOUNDATION' },
     ]);
 
@@ -988,6 +990,247 @@ describe('chrom u Medyka (77a)', () => {
         outcome: { success: true },
         clock: { minutes: 60 },
       });
+    });
+  });
+
+  describe('84a: rozszerzona oferta, czipy „do plecaka” i targ Fixera na Z półki', () => {
+    it('chrome:offer zwraca Człowieczeństwo/EMP, sklep (merchantId/buyBackPct), parowanie i podstawy', async () => {
+      const kowal = await sheetOf(kowalId);
+      const result = data(await offer(wrobelTokenId), 'chrome:offer');
+      expect(result.humanityCurrent).toBe(kowal.humanityCurrent);
+      expect(result.humanityMax).toBeGreaterThan(0);
+      expect(result.emp).toBe(Math.max(0, Math.floor(kowal.humanityCurrent / 10)));
+      expect(typeof result.merchantId).toBe('string');
+      expect(result.buyBackPct).toBe(50);
+
+      // Kowal ma dokładnie 1 Cyberoko (prawe) → parowana opcja dostaje `pairedWarning`.
+      const paired = result.items.find((item) => item.id === `shelf:${PAIRED_FILTER}`);
+      expect(paired?.pairedWarning).toBe(true);
+      // Czip na półce ma `canBuyToGear: true`, zwykły wszczep — nie.
+      expect(result.items.find((item) => item.id === `shelf:${CHIP}`)?.canBuyToGear).toBe(true);
+      expect(result.items.find((item) => item.id === `shelf:${EYE}`)?.canBuyToGear).toBeUndefined();
+      // Czip bez Sprzęgu wskazuje brakującą podstawę.
+      expect(
+        result.items.find((item) => item.id === `shelf:${CHIP}`)?.missingFoundationIds,
+      ).toContain('cyberware.sprzeg-neuralny-przykladowy');
+
+      // Medyczka gracza (Iskra) nie zwraca merchantId ani buyBackPct.
+      const iskraOffer = data(await offer(iskraTokenId), 'chrome:offer');
+      expect(iskraOffer.merchantId).toBeUndefined();
+      expect(iskraOffer.buyBackPct).toBeUndefined();
+    });
+
+    it('toGear: czip „Bez operacji” trafia do Wyposażenia bez Sprzęgu i bez rzutu na UC', async () => {
+      await setEddies(kowalId, 100_000);
+      const chipPrice = await priceOf(wrobelTokenId, `shelf:${CHIP}`);
+      const before = await sheetOf(kowalId);
+      const wrobelBefore = (await sheetOf(wrobelId)).eddies;
+
+      // Normalny montaż czipu bez Sprzęgu odmawia; `toGear` na zwykłym wszczepie też odmawia.
+      expect(await operate(wrobelTokenId, `shelf:${CHIP}`, chipPrice, 'neural')).toMatchObject({
+        ok: false,
+        error: 'MISSING_FOUNDATION',
+      });
+      const eyePrice = await priceOf(wrobelTokenId, `shelf:${EYE}`);
+      expect(
+        await emitAck<ChromeOperateResult>(marek, 'chrome:operate', {
+          surgeonTokenId: wrobelTokenId,
+          characterId: kowalId,
+          itemId: `shelf:${EYE}`,
+          toGear: true,
+          expectPrice: eyePrice,
+        }),
+      ).toEqual({ ok: false, error: 'CANNOT_BUY_TO_GEAR' });
+
+      const chat = collectChat(marek);
+      const bought = await emitAck<ChromeOperateResult>(marek, 'chrome:operate', {
+        surgeonTokenId: wrobelTokenId,
+        characterId: kowalId,
+        itemId: `shelf:${CHIP}`,
+        toGear: true,
+        expectPrice: chipPrice,
+      });
+      expect(bought).toMatchObject({ ok: true, data: { pending: false } });
+      await new Promise((done) => setTimeout(done, 300));
+      chat.stop();
+
+      const after = await sheetOf(kowalId);
+      expect(after.humanityCurrent).toBe(before.humanityCurrent);
+      expect(after.eddies).toBe(before.eddies - chipPrice);
+      expect((await sheetOf(wrobelId)).eddies).toBe(wrobelBefore + chipPrice);
+      expect(after.gear.some((row) => row.compendiumId === CHIP)).toBe(true);
+      expect(after.cyberware.some((row) => row.compendiumId === CHIP)).toBe(false);
+      const eco = chat.messages.find((row) => row.kind === 'economy');
+      expect(eco?.economy?.title).toContain('Czip Umiejętności');
+    });
+
+    it('targ Fixera na Z półki: rabat działa przy Kup i wszczep (sukces i porażka) oraz toGear, nie rusza robocizny', async () => {
+      const firstOffer = data(await offer(wrobelTokenId), 'chrome:offer');
+      const merchantId = firstOffer.merchantId!;
+      const listedEye = firstOffer.items.find((item) => item.id === `shelf:${EYE}`)!.price;
+      const listedChip = firstOffer.items.find((item) => item.id === `shelf:${CHIP}`)!.price;
+
+      // Dajemy Kowalowi Fixera (Znajomości 4) i targujemy się przy ladzie Wróbel o −10%.
+      await update(kowalId, {
+        roleId: 'fixer',
+        roleAbilityRank: 4,
+        stats: { ...STATS, cool: 10 },
+      });
+      // Kowal: CHA 10 + Znajomości 4 + 9 = 23 vs Wróbel: CHA 5 + 2 = 7 → wygrana.
+      scriptDice([9, 2]);
+      expect(
+        await emitAck(marek, 'character:haggle', {
+          characterId: kowalId,
+          merchantId,
+          dealId: 'percent10',
+        }),
+      ).toMatchObject({ ok: true, data: { won: true, dealId: 'percent10' } });
+
+      // Oferta: Z półki ma −10% i listedPrice; robocizna i terapia bez zmian.
+      const discounted = data(await offer(wrobelTokenId), 'chrome:offer');
+      expect(discounted.haggleDiscount).toBe(10);
+      expect(discounted.haggleDealName).toBe('Dziesięć procent');
+      const discEye = discounted.items.find((item) => item.id === `shelf:${EYE}`)!;
+      const discChip = discounted.items.find((item) => item.id === `shelf:${CHIP}`)!;
+      expect(discEye.price).toBe(Math.floor((listedEye * 90) / 100));
+      expect(discEye.listedPrice).toBe(listedEye);
+      expect(discChip.price).toBe(Math.floor((listedChip * 90) / 100));
+      expect(discChip.listedPrice).toBe(listedChip);
+      expect(discounted.items.find((item) => item.id === 'therapy:ordinary')?.price).toBe(
+        HUMANITY_THERAPY_DEFINITIONS.ordinary.cost,
+      );
+
+      // Terapia NIE zużywa targu ani counterHaggle.
+      scriptDice([1, 5]); // nieudana terapia — pieniądze schodzą, targ zostaje
+      expect(
+        await operate(
+          wrobelTokenId,
+          'therapy:ordinary',
+          HUMANITY_THERAPY_DEFINITIONS.ordinary.cost,
+        ),
+      ).toMatchObject({ ok: true });
+      const afterTherapy = await sheetOf(kowalId);
+      expect(afterTherapy.haggle).toMatchObject({ dealId: 'percent10', discount: 10, merchantId });
+      expect(afterTherapy.counterHaggle).toMatchObject({ merchantId, won: true });
+
+      // Zakup czipu `toGear` zużywa targ i counterHaggle, dopisuje linię rabatu na karcie ekonomii.
+      const beforeChip = afterTherapy.eddies;
+      const chipChat = collectChat(marek);
+      expect(
+        await emitAck<ChromeOperateResult>(marek, 'chrome:operate', {
+          surgeonTokenId: wrobelTokenId,
+          characterId: kowalId,
+          itemId: `shelf:${CHIP}`,
+          toGear: true,
+          expectPrice: discChip.price,
+        }),
+      ).toMatchObject({ ok: true });
+      await new Promise((done) => setTimeout(done, 300));
+      chipChat.stop();
+      const afterChip = await sheetOf(kowalId);
+      expect(afterChip.eddies).toBe(beforeChip - discChip.price);
+      expect(afterChip.haggle).toBeNull();
+      expect(afterChip.counterHaggle).toBeNull();
+      expect(
+        chipChat.messages.find((row) => row.kind === 'economy')?.economy?.lines.join(' '),
+      ).toContain('Targ: Dziesięć procent −10%');
+
+      // Drugi targ przy tej samej ladzie (counterHaggle zeszło!) i nieudany Test montażu:
+      // mimo zniszczenia wszczepu targ i counterHaggle schodzą, a karta rzutu ma linię rabatu.
+      scriptDice([9, 2]);
+      expect(
+        await emitAck(marek, 'character:haggle', {
+          characterId: kowalId,
+          merchantId,
+          dealId: 'percent10',
+        }),
+      ).toMatchObject({ ok: true, data: { won: true } });
+      const beforeFail = (await sheetOf(kowalId)).eddies;
+      const failChat = collectChat(marek);
+      // Naturalna 1 i −5: 8 + 8 + 1 − 5 = 12 ≤ 15 → nieudany montaż.
+      scriptDice([1, 5]);
+      expect(await operate(wrobelTokenId, `shelf:${EYE}`, discEye.price, 'eyeLeft')).toMatchObject({
+        ok: true,
+      });
+      await new Promise((done) => setTimeout(done, 300));
+      failChat.stop();
+      const afterFail = await sheetOf(kowalId);
+      expect(afterFail.eddies).toBe(beforeFail - discEye.price);
+      expect(afterFail.haggle).toBeNull();
+      expect(afterFail.counterHaggle).toBeNull();
+      expect(failChat.messages.find((row) => row.kind === 'roll')?.roll?.outcome?.detail).toContain(
+        'Targ: Dziesięć procent −10%',
+      );
+
+      // Trzeci targ i udany montaż Z półki: karta UC niesie linię rabatu, targ znika.
+      scriptDice([9, 2]);
+      expect(
+        await emitAck(marek, 'character:haggle', {
+          characterId: kowalId,
+          merchantId,
+          dealId: 'percent10',
+        }),
+      ).toMatchObject({ ok: true, data: { won: true } });
+      const okChat = collectChat(marek);
+      // Test: 5 + 8 + 8 = 21 > 15; UC 2k6: 2 + 2.
+      scriptDice([5, 2, 2]);
+      expect(await operate(wrobelTokenId, `shelf:${EYE}`, discEye.price, 'eyeLeft')).toMatchObject({
+        ok: true,
+      });
+      await new Promise((done) => setTimeout(done, 300));
+      okChat.stop();
+      const afterOk = await sheetOf(kowalId);
+      expect(afterOk.haggle).toBeNull();
+      expect(afterOk.counterHaggle).toBeNull();
+      const ucCard = okChat.messages
+        .filter((row) => row.kind === 'roll')
+        .find((row) => row.roll?.title?.startsWith('Utrata Człowieczeństwa'));
+      expect(ucCard?.roll?.outcome?.detail).toContain('Targ: Dziesięć procent −10%');
+
+      // Przegrany rzut przy ladzie: zakup po pełnej cenie zdejmuje `counterHaggle`.
+      // Kowal: 1 − 5 + 14 = 10 vs Wróbel: 9 + 5 = 14 → przegrana.
+      scriptDice([1, 5, 9]);
+      expect(
+        await emitAck(marek, 'character:haggle', {
+          characterId: kowalId,
+          merchantId,
+          dealId: 'percent10',
+        }),
+      ).toMatchObject({ ok: true, data: { won: false } });
+      expect((await sheetOf(kowalId)).counterHaggle).toMatchObject({ merchantId, won: false });
+      expect(
+        await emitAck<ChromeOperateResult>(marek, 'chrome:operate', {
+          surgeonTokenId: wrobelTokenId,
+          characterId: kowalId,
+          itemId: `shelf:${CHIP}`,
+          toGear: true,
+          expectPrice: listedChip,
+        }),
+      ).toMatchObject({ ok: true });
+      expect((await sheetOf(kowalId)).counterHaggle).toBeNull();
+    });
+
+    it('toGear przy pełnym plecaku (ITEM_ROWS_MAX) odmawia TOO_MANY_ROWS bez pobrania ed', async () => {
+      const chipPrice = await priceOf(wrobelTokenId, `shelf:${CHIP}`);
+      const before = await sheetOf(kowalId);
+      const fullGear: CpredGearRow[] = Array.from({ length: ITEM_ROWS_MAX }, (_, idx) => ({
+        id: `filler-${idx}`,
+        name: `Drobiazg ${idx}`,
+        notes: '',
+        qty: 1,
+      }));
+      await update(kowalId, { gear: fullGear } as Partial<CpredCharacterData>);
+      expect(
+        await emitAck<ChromeOperateResult>(marek, 'chrome:operate', {
+          surgeonTokenId: wrobelTokenId,
+          characterId: kowalId,
+          itemId: `shelf:${CHIP}`,
+          toGear: true,
+          expectPrice: chipPrice,
+        }),
+      ).toEqual({ ok: false, error: 'TOO_MANY_ROWS' });
+      expect((await sheetOf(kowalId)).eddies).toBe(before.eddies);
+      await update(kowalId, { gear: before.gear } as Partial<CpredCharacterData>);
     });
   });
 

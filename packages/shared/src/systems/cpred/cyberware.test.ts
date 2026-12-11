@@ -11,6 +11,7 @@ import {
   cyberwareHumanityMaxPenalty,
   cyberwareInstallationFrom,
   cyberwareInstallRefusal,
+  cyberwareInstallRefusalMessage,
   cyberwareAllowsSelfInstall,
   cyberwareNeedsSurgeon,
   effectiveCpredStats,
@@ -495,5 +496,35 @@ describe('odmowa montażu (s. 111, s. 226)', () => {
     expect(cyberwareNeedsSurgeon('hospital')).toBe(true);
     expect(cyberwareNeedsSurgeon('none')).toBe(false);
     expect(cyberwareNeedsSurgeon(undefined)).toBe(false);
+  });
+
+  it('MISSING_FOUNDATION z miejscem nazywa brakującą podstawę bez tautologii (etap 84a)', () => {
+    expect(cyberwareInstallRefusalMessage('MISSING_FOUNDATION', 'neural')).toBe(
+      'Brak podstawy: Sprzęg neuralny — najpierw wszczep Sprzęg neuralny (s. 111).',
+    );
+    expect(cyberwareInstallRefusalMessage('MISSING_FOUNDATION', 'cyberaudio')).toBe(
+      'Brak podstawy: Zestaw cyberaudio — najpierw wszczep Zestaw cyberaudio (s. 111).',
+    );
+    expect(cyberwareInstallRefusalMessage('MISSING_FOUNDATION', 'eyeRight')).toBe(
+      'W prawym oku nie ma Cyberoka — najpierw wszczep Cyberoko (s. 111).',
+    );
+    expect(cyberwareInstallRefusalMessage('MISSING_FOUNDATION', 'eyeLeft')).toBe(
+      'W lewym oku nie ma Cyberoka — najpierw wszczep Cyberoko (s. 111).',
+    );
+    expect(cyberwareInstallRefusalMessage('MISSING_FOUNDATION', 'armRight')).toBe(
+      'W prawej ręce nie ma Cyberręki — najpierw wszczep Cyberrękę (s. 111).',
+    );
+    expect(cyberwareInstallRefusalMessage('MISSING_FOUNDATION', 'armLeft')).toBe(
+      'W lewej ręce nie ma Cyberręki — najpierw wszczep Cyberrękę (s. 111).',
+    );
+    expect(cyberwareInstallRefusalMessage('MISSING_FOUNDATION', 'legRight')).toBe(
+      'W prawej nodze nie ma Cybernogi — najpierw wszczep Cybernogę (s. 111).',
+    );
+    expect(cyberwareInstallRefusalMessage('MISSING_FOUNDATION', 'legLeft')).toBe(
+      'W lewej nodze nie ma Cybernogi — najpierw wszczep Cybernogę (s. 111).',
+    );
+    expect(cyberwareInstallRefusalMessage('MISSING_FOUNDATION')).toContain(
+      'cyborgizacji podstawowej',
+    );
   });
 });

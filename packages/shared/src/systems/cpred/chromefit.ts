@@ -21,14 +21,17 @@
  * rozstrzyga Medyk. Werdykt jest podpowiedzią dla UI.
  */
 
+import type { CpredCharacterData, CpredWeaponRow } from './character.js';
 import { cpredChromeSpeedwareClash } from './chromestats.js';
-import type { CompendiumEntry, CyberwareEntry } from './compendium.js';
+import type { CompendiumEntry, CyberwareEntry, ResolvedWeapon } from './compendium.js';
+import { cpredBuildInDeckOptions, cpredIsCyberdeckPiece } from './cyberdeck.js';
 import {
   CYBERWARE_FOUNDATION_TYPES,
   CYBERWARE_POOL_LIMIT,
   CYBERWARE_POOL_TYPES,
   bodySlotsForRow,
   cyberwareInstallRefusal,
+  cyberwareIsBioBox,
   cyberwareSlotFamily,
   cyberwareSlotsTaken,
   type CyberwareBodySlot,
@@ -38,6 +41,7 @@ import {
   type CyberwareSlotFields,
   type CyberwareType,
 } from './cyberware.js';
+import { cpredChromeCarrierCandidates, cpredChromeCarrierSpecOf } from './cyberweapons.js';
 
 /* ------------------------------------------------------------------ *
  * Werdykt
@@ -47,12 +51,14 @@ export const CPRED_CHROME_FIT_VERDICTS = [
   'fits',
   'fitsAfterGear',
   'missingFoundation',
+  'dirtyFoundation',
   'noSlots',
   'poolFull',
   'noChipSocket',
   'placeTaken',
   'needsPair',
   'speedwareTaken',
+  'missingBuiltIn',
 ] as const;
 export type CpredChromeFitVerdict = (typeof CPRED_CHROME_FIT_VERDICTS)[number];
 
@@ -76,6 +82,32 @@ export interface CpredChromeFit {
   links: CpredChromeFitLink[];
 }
 
+/** Czy postać ma w ekwipunku rzecz do wbudowania w rękę (etap 84a, 79e2). */
+export interface CpredChromeFitBuiltInSources {
+  melee: boolean;
+  ranged: boolean;
+  deck: boolean;
+}
+
+/**
+ * Liczy raz na postać, czy ma jednoręczną broń białą, dystansową albo cyberdek
+ * do wbudowania — tą samą regułą co okno Medyka (`cpredChromeBuiltInFor`).
+ */
+export function cpredChromeFitBuiltInSources(
+  data: CpredCharacterData,
+  lookup: {
+    entryOf: (id: string) => CompendiumEntry | undefined;
+    resolveWeaponRow: (row: CpredWeaponRow) => ResolvedWeapon | null;
+  },
+): CpredChromeFitBuiltInSources {
+  return {
+    melee: cpredChromeCarrierCandidates(data.weapons, 'melee', lookup.resolveWeaponRow).length > 0,
+    ranged:
+      cpredChromeCarrierCandidates(data.weapons, 'ranged', lookup.resolveWeaponRow).length > 0,
+    deck: cpredBuildInDeckOptions(data, lookup.entryOf).length > 0,
+  };
+}
+
 /**
  * Ciało, w które się patrzy: to, co w nim siedzi, i to, co by w nim siedziało
  * po wszczepieniu podstaw z plecaka. Liczone raz na postać, a nie raz na wpis —
@@ -83,10 +115,17 @@ export interface CpredChromeFit {
  */
 export interface CpredChromeFitBody {
   installed: readonly (CyberwareInstallation & { name?: string; compendiumId?: string })[];
-  /** `installed` plus podstawy i Gniazda czipów z Wyposażenia, każde w swoim pudełku. */
+  /** `installed` plus czyste podstawy i Gniazda czipów z Wyposażenia, każde w swoim pudełku. */
   withGear: readonly (CyberwareInstallation & { gearName?: string })[];
   /** Podstawy i Gniazda czipów z katalogu — do odsyłaczy. */
   catalog: readonly CyberwareEntry[];
+  /** Etap 84a: brudne podstawy i Gniazda czipów z Wyposażenia — wymagają Oczyszczenia u Medyka. */
+  dirtyGear?: readonly CyberwareEntry[];
+  /**
+   * Etap 84a: czy postać ma w ekwipunku broń / dek do wbudowania. Brak pola
+   * pomija sprawdzanie wbudowania (wywołania bez pełnej karty).
+   */
+  builtIn?: CpredChromeFitBuiltInSources;
 }
 
 /** Wiersz Wyposażenia, jak go widzi werdykt (`CpredGearRow` w tym kształcie). */
@@ -94,6 +133,8 @@ export interface CpredChromeFitGearRow {
   compendiumId?: string;
   qty: number;
   ammo?: unknown;
+  /** Etap 80/84a: brudny chrom wycięty w terenie — nie liczy się jako gotowa podstawa. */
+  dirty?: boolean;
 }
 
 /** Sztuk jednego wiersza, które warto rozłożyć po ciele — więcej niż dwie ręce się nie zmieści. */
@@ -153,6 +194,7 @@ export function cpredChromeFitBody(
   installed: readonly (CyberwareInstallation & { name?: string; compendiumId?: string })[],
   gear: readonly CpredChromeFitGearRow[],
   catalog: readonly CompendiumEntry[],
+  options: { builtIn?: CpredChromeFitBuiltInSources } = {},
 ): CpredChromeFitBody {
   const byId = new Map<string, CyberwareEntry>();
   const chromeCatalog: CyberwareEntry[] = [];
@@ -163,11 +205,22 @@ export function cpredChromeFitBody(
   }
 
   const pieces: CyberwareEntry[] = [];
+  const dirtyGear: CyberwareEntry[] = [];
+  const seenDirty = new Set<string>();
   for (const row of gear) {
     if (!row.compendiumId || row.ammo) continue;
+    const qty = Math.min(Math.max(0, Math.floor(row.qty)), GEAR_PIECES_MAX);
+    if (qty <= 0) continue;
     const entry = byId.get(row.compendiumId);
     if (!entry || !(entry.foundation === true || isChipSocketProvider(entry))) continue;
-    const qty = Math.min(Math.max(0, Math.floor(row.qty)), GEAR_PIECES_MAX);
+    // Etap 84a: brudny chrom z terenu nie wszczepi się przed Oczyszczeniem.
+    if (row.dirty === true) {
+      if (!seenDirty.has(entry.id)) {
+        seenDirty.add(entry.id);
+        dirtyGear.push(entry);
+      }
+      continue;
+    }
     for (let i = 0; i < qty; i += 1) pieces.push(entry);
   }
   // Podstawy przed Gniazdami — Gniazdo czipów z plecaka potrzebuje Sprzęgu,
@@ -179,7 +232,13 @@ export function cpredChromeFitBody(
     const placed = placeInto(withGear, entry);
     if (placed) withGear.push({ ...placed, gearName: entry.name });
   }
-  return { installed, withGear, catalog: chromeCatalog };
+  return {
+    installed,
+    withGear,
+    catalog: chromeCatalog,
+    ...(dirtyGear.length > 0 ? { dirtyGear } : {}),
+    ...(options.builtIn ? { builtIn: options.builtIn } : {}),
+  };
 }
 
 /**
@@ -286,6 +345,7 @@ const CHIP_SOCKET_NAME = 'Gniazdo czipów';
 export function cpredChromeFit(
   body: CpredChromeFitBody,
   entry: CompendiumEntry,
+  options: { hasBuiltInSource?: boolean } = {},
 ): CpredChromeFit | null {
   if (!isCyberwareEntry(entry)) return null;
   // Nazwa i wpis jadą z polami — odmowa dopalacza prędkości (79f) patrzy po nich.
@@ -301,6 +361,39 @@ export function cpredChromeFit(
 
   if (later !== null) {
     const verdict = REFUSAL_VERDICTS[later];
+    if (verdict === 'missingFoundation' && isFoundationFamily(family)) {
+      const dirtyFoundations = (body.dirtyGear ?? []).filter(
+        (candidate) =>
+          candidate.foundation === true &&
+          candidate.type === family &&
+          (boxes.length === 0 || sharesBox(candidate, boxes)),
+      );
+      if (dirtyFoundations.length > 0) {
+        const names = unique(dirtyFoundations.map((candidate) => candidate.name)).join(', ');
+        return {
+          verdict: 'dirtyFoundation',
+          ok: false,
+          confirm: true,
+          message: `Podstawa w plecaku jest brudna (${names}) — najpierw Oczyszczenie u Medyka.`,
+          viaGear: [],
+          links: refusalLinks('missingFoundation', fields, body, boxes),
+        };
+      }
+    }
+    if (verdict === 'noChipSocket') {
+      const dirtySockets = (body.dirtyGear ?? []).filter(isChipSocketProvider);
+      if (dirtySockets.length > 0) {
+        const names = unique(dirtySockets.map((candidate) => candidate.name)).join(', ');
+        return {
+          verdict: 'dirtyFoundation',
+          ok: false,
+          confirm: false,
+          message: `Gniazdo czipów w plecaku jest brudne (${names}) — najpierw Oczyszczenie u Medyka.`,
+          viaGear: [],
+          links: chipSocketLinks(body),
+        };
+      }
+    }
     return {
       verdict,
       ok: false,
@@ -342,13 +435,42 @@ export function cpredChromeFit(
     };
   }
 
+  // Etap 84a: wszczep wbudowujący broń lub dek pacjenta bez odpowiedniej rzeczy
+  // w ekwipunku (spójnie z `CPRED_CHROME_BLOCK_MESSAGES` okna Medyka).
+  const builtInKind = builtInKindOf(entry);
+  if (builtInKind !== null) {
+    const hasSource = options.hasBuiltInSource ?? body.builtIn?.[builtInKind];
+    if (hasSource === false) {
+      return {
+        verdict: 'missingBuiltIn',
+        ok: false,
+        confirm: false,
+        message: BUILT_IN_FIT_MESSAGES[builtInKind],
+        viaGear,
+        links: [],
+      };
+    }
+  }
+
+  const fitsOnlyBio =
+    !needsGear &&
+    fields.bioLimb === true &&
+    boxes.length > 0 &&
+    boxes.every(
+      (slot) =>
+        cyberwareInstallRefusal(body.withGear, fields, slot) !== null ||
+        cyberwareIsBioBox(body.withGear, slot),
+    );
+
   return {
     verdict: needsGear ? 'fitsAfterGear' : 'fits',
     ok: true,
     confirm: false,
     message: needsGear
       ? `Pasuje, gdy Medyk wszczepi z plecaka: ${viaGear.join(', ')}.`
-      : 'Pasuje — jest gdzie to wszczepić.',
+      : fitsOnlyBio
+        ? bioLimbFitMessage(limbOf(fields))
+        : 'Pasuje — jest gdzie to wszczepić.',
     viaGear,
     links: [],
   };
@@ -444,6 +566,34 @@ function pairMessage(family: FoundationFamily, limb: CyberwareLimb | undefined):
   return 'Działa dopiero przy dwojgu cyberoczu — dokup drugie Cyberoko.';
 }
 
+function bioLimbFitMessage(limb: CyberwareLimb | undefined): string {
+  const where =
+    limb === 'arm'
+      ? 'zwykłej (biologicznej) ręki'
+      : limb === 'leg'
+        ? 'zwykłej (biologicznej) nogi'
+        : 'zwykłej (biologicznej) kończyny';
+  return `Pasuje do ${where} — zajmie jedyne miejsce.`;
+}
+
+type BuiltInKind = 'melee' | 'ranged' | 'deck';
+
+function builtInKindOf(entry: Pick<CyberwareEntry, 'id' | 'name'>): BuiltInKind | null {
+  const piece = { compendiumId: entry.id, name: entry.name };
+  const carrier = cpredChromeCarrierSpecOf(piece);
+  if (carrier) return carrier.carries;
+  if (cpredIsCyberdeckPiece(piece)) return 'deck';
+  return null;
+}
+
+const BUILT_IN_FIT_MESSAGES: Record<BuiltInKind, string> = {
+  melee:
+    'Na montaż potrzebujesz jeszcze: jednoręcznej broni białej (lekkiej, średniej albo dużej) — Medyk wbuduje ją w rękę.',
+  ranged:
+    'Na montaż potrzebujesz jeszcze: jednoręcznej broni dystansowej — Medyk wbuduje ją w rękę razem z dodatkami.',
+  deck: 'Na montaż potrzebujesz jeszcze: cyberdeku — Medyk wbuduje go w rękę (dek nie jest w cenie).',
+};
+
 /* ------------------------------------------------------------------ *
  * „Wymaga” z pól wpisu
  * ------------------------------------------------------------------ */
@@ -453,6 +603,7 @@ function pairMessage(family: FoundationFamily, limb: CyberwareLimb | undefined):
  * i zajmuje 3 gniazda modyfikacji”):
  *
  *  - opcja — „Cyberręka (podstawa) · 3 gniazda”, „Zestaw cyberaudio (podstawa) · 1 gniazdo”;
+ *  - opcja `bioLimb` — „Cyberręka (podstawa) · 1 gniazdo — lub jako jedyna opcja w zwykłej ręce”;
  *  - para — „Para cyberoczu · 1 gniazdo w każdym”;
  *  - czip — „Gniazdo czipów”.
  *
@@ -473,21 +624,50 @@ export function cpredChromeRequirementText(entry: CyberwareEntry): string | null
     if (family === 'cyberoptics') return `Para cyberoczu · ${slots} w każdym`;
     if (family === 'cyberlimb' && limb === 'leg') return `Para cybernóg · ${slots} w każdej`;
   }
-  return `${foundationName(family, limb)} (podstawa) · ${slots}`;
+  const base = `${foundationName(family, limb)} (podstawa) · ${slots}`;
+  if (fields.bioLimb === true && family === 'cyberlimb') {
+    const bioWhere =
+      limb === 'arm' ? 'zwykłej ręce' : limb === 'leg' ? 'zwykłej nodze' : 'zwykłej kończynie';
+    return `${base} — lub jako jedyna opcja w ${bioWhere}`;
+  }
+  return base;
 }
 
-/**
- * Wymagania spoza gniazd, które VTT tylko pokazuje (decyzja MG 3 z 04.12):
- * montażu nie blokują. Klucz — id wpisu Kompendium.
- */
-export const CPRED_CHROME_EXTRA_REQUIREMENTS: Readonly<Record<string, readonly string[]>> = {
+const BUILT_IN_EXTRA_NOTES: Record<BuiltInKind, readonly string[]> = {
   // Cyberdek (s. 364): wbudowuje się w rękę zwykły dek, a łączy przez Złącza.
-  'cyberware.cyberdek': [
+  deck: [
     'Na montaż przynieś zwykły cyberdek — Medyk wbudowuje go w rękę.',
     'Do działania potrzebne są Złącza interfejsu i Sprzęg neuralny.',
   ],
+  melee: [
+    'Na montaż przynieś jednoręczną broń białą (lekką, średnią albo dużą) — Medyk wbuduje ją w rękę.',
+  ],
+  ranged: [
+    'Na montaż przynieś jednoręczną broń dystansową — Medyk wbuduje ją w rękę razem z dodatkami.',
+  ],
 };
 
-export function cpredChromeExtraRequirements(entryId: string): readonly string[] {
-  return CPRED_CHROME_EXTRA_REQUIREMENTS[entryId] ?? [];
+/**
+ * Wymagania spoza gniazd pokazywane w polu „Do tego” (etap 78a, rozszerzone
+ * w 84a o broń wniesioną): rzecz do wbudowania pilnuje okno Medyka i `ChromeFit`,
+ * a rzeczy narracyjne (np. Złącza interfejsu) — stół.
+ */
+export const CPRED_CHROME_EXTRA_REQUIREMENTS: Readonly<Record<string, readonly string[]>> = {
+  'cyberware.cyberdek': BUILT_IN_EXTRA_NOTES.deck,
+  'cyberware.wysuwana-bron-biala': BUILT_IN_EXTRA_NOTES.melee,
+  'cyberware.wysuwana-bron-dystansowa': BUILT_IN_EXTRA_NOTES.ranged,
+};
+
+/**
+ * Dopiski „Do tego” dla wpisu chromu — rozpoznaje wszczepy wbudowujące rzecz
+ * pacjenta po cechach (`cpredChromeCarrierSpecOf` / `cpredIsCyberdeckPiece`),
+ * więc działa także dla własnych i przykładowych wpisów.
+ */
+export function cpredChromeExtraRequirements(
+  entry: string | Pick<CyberwareEntry, 'id' | 'name'>,
+): readonly string[] {
+  const ref = typeof entry === 'string' ? { id: entry, name: '' } : entry;
+  const kind = builtInKindOf(ref);
+  if (kind) return BUILT_IN_EXTRA_NOTES[kind];
+  return CPRED_CHROME_EXTRA_REQUIREMENTS[ref.id] ?? [];
 }

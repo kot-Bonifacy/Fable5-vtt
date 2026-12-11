@@ -236,8 +236,8 @@ describe('79d1 B3 (#91): opcja jedyna w ręce lub nodze biologicznej', () => {
     const item = offer.items.find((entry) => entry.id === `gear:${claws.id}`)!;
     expect(item.blocked).toBeUndefined();
     expect(item.slots!.map(cpredChromeSlotLabel)).toEqual([
-      'Prawa cyberręka',
-      'Lewa ręka (biologiczna)',
+      'Prawa cyberręka (4/4 wolne)',
+      'Lewa ręka (biologiczna, 1 wolne)',
     ]);
   });
 

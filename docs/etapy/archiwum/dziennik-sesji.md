@@ -1,5 +1,26 @@
 # Dziennik sesji — archiwum
 
+### Sesja 11.12 (trzydziesta trzecia) — etap 83c1: pies na serwerze
+
+**Zrobione (serwer, `shared`, dokumenty; bez migracji, niewdrożone).** Pytania na starcie
+i decyzje MG: portret psa **nadaje MG**; karta psa **uproszczona** (83c2); **imię gracz,
+charakter MG**; w belce **3 ikony + rozwijane**; **83c dzielimy** na 83c1 serwer i 83c2 klient;
+poziom psa **4 z ceny** (Czarny rynek).
+
+- **`realtime/animals.ts`:** `animal:buy` bramkami `vehicle:buy` (eksport `payAtCounter`,
+  `requireCatalogPurchase`, `requireExpectPrice`), karta `cpredAnimalSheet` z nowym
+  `creature.ownerCharacterId`, figura obok kupującego; `animal:voice` → wiersz `animal`
+  (sito 1 s, leżący pies milczy, tylko przy stole); `animal:temperament` MG.
+- **Lada:** kategoria asortymentu `animal` (opt-in), `cpredAssortmentAnimals`,
+  `MerchantView.animals`; plik Kompendium psa ładuje się także obok próbki z repo.
+- **Blokady** `realtime/animal-guard.ts` na portfelu, przekazaniu, łupie, handlu, chromie, Sieci,
+  kierownicy, PD i łacie karty; `/jako` za psa — `ANIMAL_NO_SPEECH`; `characterDataIsCreature`
+  wyjmuje psa z `speakingCharacter`, PD „wszystkim” i listy handlu.
+- Testy: `shared` 3788 (+6), serwer 2067 (+7, `animals.test.ts`, macierz izolacji), klient 575;
+  `tsc` trzech pakietów i ESLint czyste. Bez oględzin w przeglądarce — zmiana nie dotyka wyglądu
+  (wiersz `animal` rysuje się na razie zwykłym wierszem rozmowy, półka dalej schowana).
+- **Następne:** 83c2 (lista w pliku etapu); gateway dalej wyłączony, bramka 83a otwarta.
+
 ### Sesja 11.12 (trzydziesta druga) — etap 83b: pies w zasadach (`shared`)
 
 **Zrobione (`shared`, drobiazg w kliencie, dokumenty; bez migracji, niewdrożone).** Pytania na
