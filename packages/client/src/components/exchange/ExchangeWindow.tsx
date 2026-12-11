@@ -76,7 +76,7 @@ function tradeLabel(trade: TradeView): string {
   return `🤝 ${other.name} — ${state}`;
 }
 
-/** Czy któraś figura obecna w obu podpisach (`id:naklejki;…`) zmieniła naklejki. */
+/** Czy któraś figura obecna w obu podpisach (`id:wartość;…` — naklejki albo pozycja) zmieniła wartość. */
 function changedSticker(before: string, after: string): boolean {
   const parse = (text: string) =>
     new Map(
@@ -181,6 +181,28 @@ function ExchangeWindowBody({ win }: { win: ExchangeWindowState }) {
     if (before === null || !changedSticker(before, stickers)) return;
     void refresh();
   }, [stickers, refresh]);
+
+  // Odległość do drugiej strony („10 m — Za daleko”) liczy serwer przy
+  // odświeżeniu, więc ruch mojej figury albo figury z listy przynosi listę od
+  // nowa — inaczej gracz, który podszedł do lady przy otwartym oknie, dalej
+  // widział handlarza wyszarzonego (do fokusu na liście). Krok po kroku
+  // marszu odświeża raz, gdy figury staną.
+  const positions = useTokenStore((s) =>
+    Object.values(s.tokens)
+      .filter((row) => row.characterId === anchorId || watched.includes(row.id))
+      .map((row) => `${row.id}:${Math.round(row.x)},${Math.round(row.y)},${row.sceneId}`)
+      .sort()
+      .join(';'),
+  );
+  const seenPositions = useRef<string | null>(null);
+  useEffect(() => {
+    const before = seenPositions.current;
+    seenPositions.current = positions;
+    // Jak przy naklejkach: liczy się ruch figury, którą lista już znała.
+    if (before === null || !changedSticker(before, positions)) return;
+    const timer = window.setTimeout(() => void refresh(), 250);
+    return () => window.clearTimeout(timer);
+  }, [positions, refresh]);
 
   const placement = useWindowPlacement('exchange', () => ({ x: 160, y: 96 }));
   // Karta postaci i „Wymiana” dzielą kolejkę „kto na wierzchu” (02.12, MG:

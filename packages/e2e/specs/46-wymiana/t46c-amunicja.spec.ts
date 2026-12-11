@@ -8,10 +8,12 @@ import { LLM_TIMEOUT_MS, requireGateway } from '../../fixtures/llm.ts';
 import { KNAJPA } from '../../fixtures/maps.ts';
 import { MEASUREMENTS_DIR } from '../../fixtures/pomiary.ts';
 import { campaignId, characterId } from '../../fixtures/nocna-zmiana.ts';
+import { query } from '../../fixtures/db.ts';
 import { queryOne, startFromPoT6, viewedScene } from '../../fixtures/regresja.ts';
 import { clickOnMap, fitCamera, tokenCentre } from '../../fixtures/scene.ts';
 import { emitAck, type Ack } from '../../fixtures/socket.ts';
 import { createInvitation } from '../../fixtures/table.ts';
+import { pendingDice, scriptDice } from '../../instance/instance.ts';
 import { cellCentre, closeSheet, openSheet, sheet, token } from '../../fixtures/walka.ts';
 
 /**
@@ -247,6 +249,10 @@ test.describe.serial('T46c zapas amunicji', () => {
     const grenade = weapon('Kowal', 'Granat odłamkowy');
     expect(grenade).toMatchObject({ ammoCurrent: 1, ammoMax: 2 });
     const from = tokenCentre(token('Kowal'), cell);
+    // Rzut trafia (10 z dopiskiem Krytyka), więc granat nie odskakuje i pada
+    // na pustą podłogę. Chybiony odskoczyłby losowo, a odłamki w figurze od
+    // etapu 82 zakładają starcie — i zakupy gracza w 46c.7 dostawały COMBAT_LOCKED.
+    scriptDice([10, 5]);
     okData(
       await emitAck(marekSocket, 'attack:roll', {
         characterId: characterId('Kowal'),
@@ -256,6 +262,9 @@ test.describe.serial('T46c zapas amunicji', () => {
       }),
     );
     await expect.poll(() => weapon('Kowal', 'Granat odłamkowy').ammoCurrent).toBe(0);
+    expect(pendingDice()).toBe('');
+    // Wybuch bez nikogo w zasięgu walki nie zaczyna (etap 82).
+    expect(query('SELECT id FROM Combat')).toEqual([]);
     // #82: do 46c przeładowanie napełniało granat „z niczego”.
     expect(
       await emitAck(marekSocket, 'weapon:reload', {
