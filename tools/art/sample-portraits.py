@@ -95,9 +95,20 @@ APPENDED_CROPS: dict[str, dict[str, float]] = {
     "mealstrom_7": {"x": 0.5, "y": 0.25, "zoom": 1.45},  # 54 Szpila
     # „Zakład ripperdoca” (09.12.2026): Doktor Kostka.
     "ripperdoc": {"x": 0.44, "y": 0.2, "zoom": 1.45},  # 55 Kostka
+    # Owczarki niemieckie — portrety psów (etap 83a, MG 11.12.2026): łeb z uszami.
+    "owczarek_niemiecki1": {"x": 0.5, "y": 0.33, "zoom": 1.15},  # 56
+    "owczarek_niemiecki2": {"x": 0.5, "y": 0.36, "zoom": 1.15},  # 57
 }
 # Every appended portrait is GM-only: the faces of a scene's NPCs.
 APPENDED_GM_ONLY = True
+# Appended portraits every existing campaign gets too, once (`wave` in the
+# manifest, `Campaign.samplePortraitsWave`). Scene faces have no wave: a scene
+# template brings its own face on demand. Source stem → wave number.
+APPENDED_WAVES: dict[str, int] = {
+    # Owczarki — portrety psów, do puli każdej kampanii (etap 83a, MG 11.12.2026).
+    "owczarek_niemiecki1": 1,
+    "owczarek_niemiecki2": 1,
+}
 
 NUMBERED = re.compile(r"^avatar(\d+)")
 
@@ -134,6 +145,9 @@ def append(files: list[Path], out: Path) -> None:
         crop = APPENDED_CROPS.get(path.stem)
         if crop:
             row["crop"] = crop
+        wave = APPENDED_WAVES.get(path.stem)
+        if wave:
+            row["wave"] = wave
         portraits.append(row)
         print(f"{path.name} -> {target.name} {image.size} {size // 1024} KB")
     with open(manifest_path, "w", encoding="utf-8", newline="") as handle:

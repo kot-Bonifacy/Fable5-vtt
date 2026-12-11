@@ -491,6 +491,32 @@
         "y": 0.2,
         "zoom": 1.45
       }
+    },
+    {
+      "file": "56.webp",
+      "name": "Avatar 56",
+      "gmOnly": true,
+      "width": 720,
+      "height": 1024,
+      "crop": {
+        "x": 0.5,
+        "y": 0.33,
+        "zoom": 1.15
+      },
+      "wave": 1
+    },
+    {
+      "file": "57.webp",
+      "name": "Avatar 57",
+      "gmOnly": true,
+      "width": 697,
+      "height": 887,
+      "crop": {
+        "x": 0.5,
+        "y": 0.36,
+        "zoom": 1.15
+      },
+      "wave": 1
     }
   ]
 }

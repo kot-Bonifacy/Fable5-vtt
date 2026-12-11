@@ -68,10 +68,11 @@ afterAll(async () => {
 });
 
 describe('przykładowe portrety', () => {
-  it('zestaw w repo: 55 avatarów z numerami, 16 tylko dla MG, twarze scen przykładowych z kadrem', async () => {
+  it('zestaw w repo: 57 avatarów z numerami, 18 tylko dla MG, twarze scen przykładowych z kadrem', async () => {
     const samples = await loadSamplePortraits(SAMPLES);
-    // 50–54 (09.12, „Kryjówka Maelstromu”) i 55 („Zakład ripperdoca”) dopisane na koniec — bez przenumerowania.
-    expect(samples).toHaveLength(55);
+    // 50–54 (09.12, „Kryjówka Maelstromu”), 55 („Zakład ripperdoca”) i owczarki
+    // 56–57 (11.12, etap 83a) dopisane na koniec — bez przenumerowania.
+    expect(samples).toHaveLength(57);
     expect(samples[0]).toMatchObject({ file: '01.webp', name: 'Avatar 01', gmOnly: true });
     expect(samples.filter((sample) => sample.gmOnly).map((sample) => sample.name)).toEqual([
       'Avatar 01',
@@ -90,6 +91,13 @@ describe('przykładowe portrety', () => {
       'Avatar 53',
       'Avatar 54',
       'Avatar 55',
+      'Avatar 56',
+      'Avatar 57',
+    ]);
+    // Owczarki to jedyna fala dla wszystkich pul (83a), z kadrem łba.
+    expect(samples.filter((sample) => sample.wave > 0).map((sample) => sample.name)).toEqual([
+      'Avatar 56',
+      'Avatar 57',
     ]);
     for (const sample of samples) expect(existsSync(join(SAMPLES, sample.file))).toBe(true);
     // Piotrówna z „Reklamacji” (MG 21.11), a od 28.11 każda twarz figury scen
@@ -104,9 +112,10 @@ describe('przykładowe portrety', () => {
         figure.portrait ? [`Avatar ${figure.portrait.replace('.webp', '')}`] : [],
       );
     });
-    expect(samples.filter((sample) => sample.crop).map((sample) => sample.name)).toEqual(
-      [...new Set(sceneFaces)].sort(),
-    );
+    expect(
+      samples.filter((sample) => sample.crop && sample.wave === 0).map((sample) => sample.name),
+    ).toEqual([...new Set(sceneFaces)].sort());
+    expect(samples.filter((sample) => sample.wave > 0).every((sample) => sample.crop)).toBe(true);
     expect(samples.find((sample) => sample.name === 'Avatar 34')!.crop).toEqual({
       x: 0.465,
       y: 0.19,
@@ -127,7 +136,7 @@ describe('przykładowe portrety', () => {
       where: { campaignId },
       orderBy: { createdAt: 'desc' },
     });
-    expect(pool).toHaveLength(55);
+    expect(pool).toHaveLength(57);
     expect(pool[0]).toMatchObject({ name: 'Avatar 01', gmOnly: true });
     expect(pool[1]).toMatchObject({ name: 'Avatar 02', gmOnly: false });
     expect(pool.find((row) => row.name === 'Avatar 34')).toMatchObject({
@@ -137,7 +146,7 @@ describe('przykładowe portrety', () => {
       cropZoom: 1.9,
     });
     expect(pool.find((row) => row.name === 'Avatar 33')).toMatchObject({ cropX: 0.5, cropZoom: 1 });
-    expect(pool.at(-1)!.name).toBe('Avatar 55');
+    expect(pool.at(-1)!.name).toBe('Avatar 57');
     const first = pool[0]!;
     expect(first.url).toMatch(new RegExp(`^/uploads/campaigns/${campaignId}/portraits/`));
     expect(readFileSync(uploadPathOfUrl(UPLOADS, first.url)!)).toEqual(
@@ -145,6 +154,69 @@ describe('przykładowe portrety', () => {
     );
     const campaign = await built.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId } });
     expect(campaign.samplePortraitsSeeded).toBe(true);
+    // Cały zestaw w puli — fala owczarków (83a) nie przyjdzie drugi raz.
+    expect(campaign.samplePortraitsWave).toBe(1);
+  });
+
+  it('fala 83a: kampania z zestawem dostaje owczarki raz, na górze galerii, bez powtórki z kosza', async () => {
+    const p = built.prisma;
+    const options = {
+      uploadsDir: UPLOADS,
+      samplesDir: SAMPLES,
+      samples: await loadSamplePortraits(SAMPLES),
+    };
+    // Pula sprzed 83a: zestaw jest (flaga), owczarków nie ma.
+    const before = await p.campaign.create({
+      data: { name: 'Przed psami', samplePortraitsSeeded: true },
+    });
+    const own = await p.portraitAsset.create({
+      data: {
+        campaignId: before.id,
+        name: 'Avatar 01',
+        url: `/uploads/campaigns/${before.id}/portraits/a01.webp`,
+        width: 10,
+        height: 10,
+      },
+    });
+    // Druga: Avatar 57 już leży w koszu (np. z paczki) — nie wraca.
+    const trashed = await p.campaign.create({
+      data: { name: 'Pies w koszu', samplePortraitsSeeded: true },
+    });
+    await p.portraitAsset.create({
+      data: {
+        campaignId: trashed.id,
+        name: 'Avatar 57',
+        url: `/uploads/campaigns/${trashed.id}/portraits/a57.webp`,
+        width: 697,
+        height: 887,
+        retired: true,
+      },
+    });
+    await seedPendingSamplePortraits(p, options, built.app.log);
+    await seedPendingSamplePortraits(p, options, built.app.log);
+
+    const pool = await p.portraitAsset.findMany({
+      where: { campaignId: before.id },
+      orderBy: { createdAt: 'desc' },
+    });
+    expect(pool.map((row) => row.name)).toEqual(['Avatar 56', 'Avatar 57', 'Avatar 01']);
+    expect(pool[0]).toMatchObject({ gmOnly: true, cropX: 0.5, cropY: 0.33, cropZoom: 1.15 });
+    expect(pool[2]!.id).toBe(own.id);
+    expect(readFileSync(uploadPathOfUrl(UPLOADS, pool[0]!.url)!)).toEqual(
+      readFileSync(join(SAMPLES, '56.webp')),
+    );
+    const dogs = await p.portraitAsset.findMany({
+      where: { campaignId: trashed.id },
+      orderBy: { name: 'asc' },
+    });
+    expect(dogs.map((row) => [row.name, row.retired])).toEqual([
+      ['Avatar 56', false],
+      ['Avatar 57', true],
+    ]);
+    for (const id of [before.id, trashed.id]) {
+      const row = await p.campaign.findUniqueOrThrow({ where: { id } });
+      expect(row.samplePortraitsWave).toBe(1);
+    }
   });
 
   it('kampania sprzed zestawu dostaje go raz, pod portretami MG', async () => {
@@ -170,7 +242,7 @@ describe('przykładowe portrety', () => {
       where: { campaignId: old.id },
       orderBy: { createdAt: 'desc' },
     });
-    expect(pool).toHaveLength(56);
+    expect(pool).toHaveLength(58);
     expect(pool[0]!.id).toBe(own.id);
     expect(pool[1]!.name).toBe('Avatar 01');
   });

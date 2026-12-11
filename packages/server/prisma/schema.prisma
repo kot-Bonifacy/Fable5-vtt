@@ -199,6 +199,10 @@ model Campaign {
   /// `src/sample-portraits.ts`)? New campaigns get them on creation, older
   /// ones once at server start; deleted samples never come back.
   samplePortraitsSeeded Boolean @default(false)
+  /// The latest wave of portraits appended to the set after it was cut that
+  /// this pool already got (`wave` in `manifest.json`, etap 83a: owczarki
+  /// 56–57 are wave 1). Server start adds the newer waves once, by name.
+  samplePortraitsWave   Int     @default(0)
   /// Zegar świata (etap 37): minuty od epoki uniksowej, liczone w UTC.
   ///
   /// Liczba, nie `DateTime`, i UTC, nie czas lokalny — pora dnia w Night City
