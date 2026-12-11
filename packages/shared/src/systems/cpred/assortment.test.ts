@@ -12,7 +12,10 @@ import {
   readCpredAssortmentPatch,
   readCpredMerchantAssortment,
   type CpredMerchantAssortment,
+  cpredAssortmentAnimals,
+  CPRED_ASSORTMENT_CATEGORY_LABELS,
 } from './assortment.js';
+import { CPRED_ANIMAL_COMPENDIUM_FILE } from './animals.js';
 import { createDefaultCharacterData, type CpredCharacterData } from './character.js';
 import {
   cpredMerchantDeal,
@@ -315,5 +318,20 @@ describe('catalogue shelf in a deal', () => {
     });
     expect(quote.problems).toEqual([{ code: 'NOT_IN_RANGE', side: 'sell', key: 'weapons:w1' }]);
     expect(quote.sell).toBe(Math.floor(entryPrice(knife)! / 2));
+  });
+});
+
+describe('Zwierzęta u lady (etap 83c1)', () => {
+  const dog = CPRED_ANIMAL_COMPENDIUM_FILE.entries[0] as unknown as CompendiumEntry;
+
+  it('„pozostałe” nie obejmują zwierząt — hodowcę ustawia MG kategorią', () => {
+    expect(cpredAssortmentAnimals([dog], { base: 4, categories: {} })).toEqual([]);
+    expect(cpredAssortmentAnimals([dog], null)).toEqual([]);
+  });
+
+  it('kategoria „Zwierzęta” do poziomu 4 wystawia psa (cena 10 000 ed — poziom 4)', () => {
+    expect(cpredAssortmentAnimals([dog], { base: 1, categories: { animal: 4 } })).toEqual([dog]);
+    expect(cpredAssortmentAnimals([dog], { base: 1, categories: { animal: 3 } })).toEqual([]);
+    expect(CPRED_ASSORTMENT_CATEGORY_LABELS.animal).toBe('Zwierzęta');
   });
 });

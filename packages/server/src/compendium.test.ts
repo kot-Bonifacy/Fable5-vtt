@@ -182,8 +182,12 @@ describe('compendium', () => {
     // their file has its own guard in `licensing.test.ts`.
     // Vehicle upgrades (etap 68) are our own summaries from `vehicles.ts` with the
     // table's prices, generated in code — not entries of any data file.
+    // The war dog (etap 83c1) is the GM's house rule from `shared` — invented,
+    // but not sample data, and it stands next to the sample on a fresh clone.
     const models = (e: { category: string; art?: unknown }) =>
-      (e.category === 'vehicle' && typeof e.art === 'string') || e.category === 'vehicleUpgrade';
+      (e.category === 'vehicle' && typeof e.art === 'string') ||
+      e.category === 'vehicleUpgrade' ||
+      e.category === 'animal';
     for (const entry of sync.compendium.entries.filter((e) => !e.custom && !models(e))) {
       expect(entry.source ?? '').toContain('przykładowe');
     }

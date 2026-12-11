@@ -40,6 +40,7 @@ import {
 import type { Character, Token } from '../generated/prisma/client.js';
 import type { PrismaClient } from '../db.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { refuseAnimalCard } from './animal-guard.js';
 import { sheetIsContainer } from '../sheets.js';
 import { requireCampaignId } from './combat.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
@@ -179,6 +180,8 @@ export const tradeInviteEvent = defineEvent<TradeInvitePayload, { trade: TradeVi
     const prisma = deps.ctx.prisma;
     const isGm = isGmUser(user);
     const from = await requireOwnCharacter(prisma, campaignId, user, payload?.fromCharacterId);
+    // Etap 83c1: pies niczego nie nosi, nie handluje i nie wycina chromu.
+    refuseAnimalCard(deps.ctx.cpred, from, 'gear');
     if (from.ownerId !== null && from.ownerId !== user.id) throw new RealtimeError('NOT_YOURS');
 
     let to: Character;

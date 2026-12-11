@@ -242,6 +242,23 @@ const BY_KIND = {
     ola: null,
     gm: 'awaitingMe',
   },
+  // Głos psa (83c1) — wiersz właściciela, który nacisnął „Szczeknij”.
+  animal: {
+    row: message('animal', {
+      authorId: KUBA,
+      animal: {
+        characterId: 'c-reks',
+        tokenId: 'tok-reks',
+        species: 'dog',
+        sound: 'bark',
+        body: 'none',
+        portraitUrl: null,
+      },
+    }),
+    kuba: 'mine',
+    ola: null,
+    gm: null,
+  },
 } satisfies Record<
   ChatKind,
   {

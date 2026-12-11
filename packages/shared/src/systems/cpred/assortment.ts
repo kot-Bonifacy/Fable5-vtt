@@ -33,6 +33,7 @@
 import {
   isShopTier,
   resolveWeapon,
+  type AnimalEntry,
   type CompendiumEntry,
   type CompendiumRegistry,
   type CyberwareEntry,
@@ -57,6 +58,7 @@ export const CPRED_ASSORTMENT_CATEGORIES = [
   'vehicle',
   'vehicleUpgrade',
   'cyberware',
+  'animal',
 ] as const;
 export type CpredAssortmentCategory = (typeof CPRED_ASSORTMENT_CATEGORIES)[number];
 
@@ -70,6 +72,7 @@ export const CPRED_ASSORTMENT_CATEGORY_LABELS: Record<CpredAssortmentCategory, s
   vehicle: 'Pojazdy',
   vehicleUpgrade: 'Ulepszenia pojazdów',
   cyberware: 'Cyborgizacje',
+  animal: 'Zwierzęta',
 };
 
 /**
@@ -81,6 +84,8 @@ export const CPRED_ASSORTMENT_CATEGORY_LABELS: Record<CpredAssortmentCategory, s
 export const CPRED_ASSORTMENT_OPT_IN: readonly CpredAssortmentCategory[] = [
   'vehicle',
   'vehicleUpgrade',
+  // Etap 83c1: psa sprzedaje tylko hodowca, któremu MG ustawi „Zwierzęta”.
+  'animal',
 ];
 
 export function isCpredAssortmentCategory(value: unknown): value is CpredAssortmentCategory {
@@ -261,6 +266,26 @@ export function cpredAssortmentVehicleUpgrades(
   const offers: VehicleUpgradeEntry[] = [];
   for (const entry of entries) {
     if (cpredVehicleUpgradeForSale(entry) && cpredAssortmentCovers(entry, assortment, context)) {
+      offers.push(entry);
+    }
+  }
+  return offers;
+}
+
+/**
+ * Zwierzęta u lady handlarza (etap 83c1): wpisy kategorii `animal` w jego
+ * zakresie „Zwierzęta”, w kolejności katalogu. Jak auta — nie wiersze półki,
+ * bo kupiony pies to osobna karta z figurą (`animal:buy`).
+ */
+export function cpredAssortmentAnimals(
+  entries: Iterable<CompendiumEntry>,
+  assortment: CpredMerchantAssortment | null,
+  context: ShopTierContext = {},
+): AnimalEntry[] {
+  if (!assortment) return [];
+  const offers: AnimalEntry[] = [];
+  for (const entry of entries) {
+    if (entry.category === 'animal' && cpredAssortmentCovers(entry, assortment, context)) {
       offers.push(entry);
     }
   }

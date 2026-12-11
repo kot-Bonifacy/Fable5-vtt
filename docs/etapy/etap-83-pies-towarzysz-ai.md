@@ -313,12 +313,41 @@ te portrety psów (Avatar 56 na białym tle, 57 na czarnym) — nic nowego nie d
 
 ### 83c — Pies na stole, tryb „Ręcznie”
 
-- [ ] serwer: `animal:buy` (Kompendium i lada), karta + profil + figura; okno „Nowy pies”
-- [ ] serwer: blokady z 83b na ścieżkach chromu, ekwipunku, łupu, handlu, Sieci, foteli
-- [ ] serwer: `animal:voice` → wiersz `animal`; `/jako` za psa zablokowane
-- [ ] klient: półka „Zwierzęta”, wiersz czatu `animal`, dymek nad figurą (Pixi)
+**Decyzje MG z 11.12 (pytania na starcie 83c):** portret psa **przypisuje MG** (pies startuje
+z glifem, gracz puli „tylko MG” nie widzi); karta psa **uproszczona** — chowa Cyborgizacje,
+Ekwipunek poza Kłami, Rolę, Sieć i PD; **imię zmienia gracz** (jak u swojej postaci),
+**charakter tylko MG**; wiersz „Głos” w belce — **trzy ikony** (Szczeknij, Warknij, Zaskomlij)
+**i jedno rozwijane menu** z resztą dźwięków i mową ciała. **83c podzielony na dwa podetapy**
+(MG 11.12): 83c1 serwer, 83c2 klient.
+
+**Poziom psa (MG 11.12, przy 83c1):** zostaje **4 (Czarny rynek)** z ceny — gracz kupi psa
+w Kompendium przy odblokowanym poziomie 4, u lady decyduje poziom „Zwierzęta” hodowcy.
+
+#### 83c1 — serwer i `shared` — ✅ 11.12
+
+- [x] serwer: `animal:buy` (Kompendium i lada), karta + figura; imię i charakter w żądaniu
+      (`realtime/animals.ts`; jeden pies na postać — `creature.ownerCharacterId`; figura obok
+      kupującego na aktywnej scenie, bez niej `tokenId: null`; lada — kategoria asortymentu
+      `animal` na życzenie MG, `MerchantView.animals`; plik Kompendium psa także obok próbki)
+- [x] serwer: blokady z 83b na ścieżkach chromu, ekwipunku, łupu, handlu, Sieci, foteli
+      (`realtime/animal-guard.ts`; lista ścieżek — umowa na górze `postac`; łata karty: `creature`
+      `FORBIDDEN` dla wszystkich, broń / pancerz / Wyposażenie / chrom / dek — `ANIMAL_*` także MG)
+- [x] serwer: `animal:voice` → wiersz `animal`; `/jako` za psa zablokowane (sito 1 s
+      `TOO_FAST`, leżący pies milczy `ANIMAL_SILENT`, tylko przy stole); `animal:temperament` MG
+- [x] pies nie jest „postacią gracza”: podpis `say` i relacje botów (`speakingCharacter`), PD
+      „wszystkim”, lista handlu (`characterDataIsCreature`); z drużyną na nową scenę idzie
+- [x] testy dymne serwera (`animals.test.ts` 7, macierz izolacji kampanii), `shared` (+6)
+
+#### 83c2 — klient
+
+- [ ] klient: półka „Zwierzęta” (zdjąć ukrycie z 83b), okno „Nowy pies” przed „Zapłać”
+      (Kompendium i lada — `MerchantView.animals`), wiersz czatu `animal`, dymek nad figurą (Pixi)
 - [ ] klient: wiersze belki „Głos” i „Sterowanie” (przełącznik bez AI jeszcze)
-- [ ] testy dymne serwera
+- [ ] klient: uproszczona karta psa (charakter u MG — `animal:temperament`); oględziny w Firefoksie
+- [ ] klient: zdania po polsku dla kodów `ANIMAL_*` (`CPRED_ANIMAL_REFUSALS`), `NOT_AN_ANIMAL`,
+      `BAD_NAME`, `TOO_FAST`; klient wybierający „moją postać” po `ownerId` (belka, panel postaci,
+      kupujący w Kompendium, plakat „bez figury”) nie może wziąć psa — `characterDataIsCreature`
+      albo `creature` z widoku karty
 
 ### 83d — Mózg psa w walce
 

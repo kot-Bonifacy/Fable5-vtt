@@ -27,6 +27,7 @@ import { createDefaultStatBlock } from './statblock.js';
 export function cpredAnimalSheet(
   species: CreatureSpecies,
   temperament: CreatureTemperament,
+  ownerCharacterId: string | null = null,
 ): CpredCharacterData {
   const stats = { ...CPRED_DOG_STATS };
   const base = createDefaultCharacterData();
@@ -38,6 +39,6 @@ export function cpredAnimalSheet(
     humanityCurrent: humanityMaxWith(stats, []),
     skills: { ...CPRED_DOG_SKILLS },
     statBlock: { ...createDefaultStatBlock(), hpMax: CPRED_DOG_HP },
-    creature: createCreatureState(species, temperament),
+    creature: createCreatureState(species, temperament, ownerCharacterId),
   });
 }

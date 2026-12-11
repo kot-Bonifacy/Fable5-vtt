@@ -1,5 +1,23 @@
 # Dziennik sesji — archiwum
 
+### Sesja 11.12 (trzydziesta pierwsza) — E2E 46a i 46c po etapie 82
+
+**Zrobione (test E2E, klient; bez migracji, niewdrożone).** Zlecenie MG: „napraw błędy z etapu 82
+w 46a i 46c” (czerwone z pełnego przebiegu 11.12, `zaleglosci.md`).
+
+- **46c.7 `COMBAT_LOCKED`** — przyczyna w 46c.5: chybiony granat odskakuje losowo, a odłamki
+  w figurze od etapu 82 zakładają starcie, więc zakup gracza w 46c.7 odbijał się od blokady walki.
+  Test rzuca dziś ze `scriptDice([10, 5])` (trafienie, bez odskoku) w puste pole i sprawdza, że
+  starcia nie ma. Pułapka na górze `testy`.
+- **46a.15** (limit na „🤝 Wymiana…” w menu Marka) się nie powtórzył w czterech przebiegach;
+  w 46a nikt nie atakuje, więc z 82 nie ma związku — zostaje w `zaleglosci.md` do obserwacji.
+- **46a.11 migał** (1 na 3): okno „Wymiana” odświeżało listę drugiej strony tylko przy fokusie,
+  zapisie karty i naklejkach, więc po ruchu figury dalej mówiło „10 m — Za daleko”. Od dziś ruch
+  mojej figury albo figury z listy odświeża listę (`ExchangeWindow.tsx`, 250 ms po ostatnim kroku).
+- Testy: E2E `46-wymiana/t46a` + `t46c` ×3 — 78 ok, 3 pominięte (`@llm` bez gatewaya); klient 575.
+  Oglądane tylko przez E2E (Chromium + Firefox Oli). Gateway dalej wyłączony.
+- **Następne:** bez zmian — start gatewaya, `30-rozgrywka` od `po-T3a` z `@llm`, bramka MG 83a, 83b.
+
 ### Sesja 11.12 (trzydziesta) — etap 83a: gateway na Basalcie, portrety psów
 
 **Zrobione (gateway, `shared`, serwer, dwie migracje, dokumenty; niewdrożone).** Pytania na

@@ -29,6 +29,7 @@ import type { Character, Prisma, Vehicle } from '../generated/prisma/client.js';
 import { createVehicle, toVehicleView, vehicleSeatColumns } from '../vehicles.js';
 import { emitCharacterUpsert, refuseAwaitingGm, toCharacterView } from './character-io.js';
 import { refuseInCombat } from './combat-lock.js';
+import { refuseAnimalCard } from './animal-guard.js';
 import { campaignEntry } from './compendium.js';
 import { applyBalance, postEconomyCard, requireWallet } from './economy.js';
 import { campaignCatalogShopping, requireVehicleCounter, withCampaignLock } from './merchant.js';
@@ -55,10 +56,10 @@ import { emitVehicleUpsert } from './vehicles.js';
  */
 
 type Tx = Prisma.TransactionClient;
-type Counter = Awaited<ReturnType<typeof requireVehicleCounter>>;
+export type Counter = Awaited<ReturnType<typeof requireVehicleCounter>>;
 
 /** Kompendium: te same bramki co `economy:buy`. MG kupuje przez każdy poziom. */
-async function requireCatalogPurchase(
+export async function requireCatalogPurchase(
   deps: RealtimeDeps,
   campaignId: string,
   user: SessionUser,
@@ -73,7 +74,7 @@ async function requireCatalogPurchase(
   requireUnlockedTier(shopTierOf(entry, { overrides }), await campaignShopTier(prisma, campaignId));
 }
 
-function requireExpectPrice(value: unknown): number {
+export function requireExpectPrice(value: unknown): number {
   if (typeof value !== 'number' || !Number.isInteger(value)) throw new RealtimeError('BAD_REQUEST');
   return value;
 }
@@ -84,7 +85,7 @@ function requireExpectPrice(value: unknown): number {
  * `QUOTE_CHANGED`, gdy przycisk pokazał co innego, targ Fixera schodzi w tym
  * samym zapisie, a u lady zapłata trafia do kasy handlarza.
  */
-async function payAtCounter(
+export async function payAtCounter(
   deps: RealtimeDeps,
   tx: Tx,
   campaignId: string,
@@ -198,6 +199,8 @@ export const vehicleBuyEvent = defineEvent<VehicleBuyPayload, VehicleBuyResult>(
     const prisma = deps.ctx.prisma;
     const buyer = await requireWallet(deps, campaign.id, user, payload?.characterId);
     refuseAwaitingGm(buyer, user);
+    // Etap 83c1: pies nie ma portfela ani auta.
+    refuseAnimalCard(deps.ctx.cpred, buyer, 'gear');
     await refuseInCombat(prisma, campaign.id, user);
     const entry = await campaignEntry(
       deps,
@@ -292,6 +295,8 @@ export const vehicleUpgradeBuyEvent = defineEvent<VehicleUpgradeBuyPayload, Vehi
     const prisma = deps.ctx.prisma;
     const buyer = await requireWallet(deps, campaign.id, user, payload?.characterId);
     refuseAwaitingGm(buyer, user);
+    // Etap 83c1: pies nie ma portfela ani auta.
+    refuseAnimalCard(deps.ctx.cpred, buyer, 'gear');
     await refuseInCombat(prisma, campaign.id, user);
     const entry = await campaignEntry(
       deps,
@@ -396,6 +401,8 @@ export const vehicleRepairEvent = defineEvent<VehicleRepairPayload, VehicleBuyRe
     const prisma = deps.ctx.prisma;
     const buyer = await requireWallet(deps, campaign.id, user, payload?.characterId);
     refuseAwaitingGm(buyer, user);
+    // Etap 83c1: pies nie ma portfela ani auta.
+    refuseAnimalCard(deps.ctx.cpred, buyer, 'gear');
     await refuseInCombat(prisma, campaign.id, user);
     const expectPrice = requireExpectPrice(payload?.expectPrice);
     if (typeof payload?.merchantId !== 'string') throw new RealtimeError('BAD_REQUEST');

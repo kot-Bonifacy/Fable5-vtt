@@ -63,6 +63,7 @@ import type {
   Vehicle,
 } from '../generated/prisma/client.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { refuseAnimalCard } from './animal-guard.js';
 import { chaseSettingsOf, requireCampaignScene } from './scenes.js';
 import { campaignRoom, gmRoom } from './state.js';
 import { provideChaseEmitter } from './chase-crew.js';
@@ -1018,6 +1019,17 @@ export const vehicleSeatEvent = defineEvent<VehicleSeatPayload, void>({
     }
     if (seat === 0 && (await isBotFigure(deps.ctx.prisma, campaignId, token))) {
       throw new RealtimeError('BOT_CANNOT_DRIVE');
+    }
+    // Etap 83c1: pies jedzie tylko jako pasażer — także gdy sadza go MG.
+    if (seat === 0 && token.characterId) {
+      refuseAnimalCard(
+        deps.ctx.cpred,
+        await deps.ctx.prisma.character.findUnique({
+          where: { id: token.characterId },
+          select: { data: true },
+        }),
+        'drive',
+      );
     }
     if (seat === 0 && !(await mayTakeWheel(deps.ctx.prisma, placed, token, user))) {
       throw new RealtimeError('DRIVER_SEAT_FORBIDDEN');

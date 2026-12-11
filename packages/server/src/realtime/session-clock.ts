@@ -41,6 +41,8 @@ export const BETWEEN_SESSIONS_EVENTS: ReadonlySet<string> = new Set([
   'economy:transfer',
   // Zakup auta (etap 67) — ta sama lada co `economy:buy` i `merchant:deal`.
   'vehicle:buy',
+  // Zakup psa (etap 83c1) — ta sama lada i to samo Kompendium co auto.
+  'animal:buy',
   // Warsztat (etap 68): ulepszenie do auta i naprawa — ta sama lada.
   'vehicle:upgrade-buy',
   'vehicle:repair',

@@ -17,6 +17,7 @@ import type {
   JournalLogEntry,
   RandomTableRollEntry,
   ChaseRaceLogEntry,
+  AnimalLogEntry,
   ChasePlanLogEntry,
   TimeLogEntry,
   RollGesture,
@@ -173,6 +174,8 @@ export function toChatMessageView(message: StoredMessage): ChatMessageView {
     view.chaseRace = JSON.parse(message.payload) as ChaseRaceLogEntry;
   } else if (message.kind === 'chaseplan' && message.payload) {
     view.chasePlan = JSON.parse(message.payload) as ChasePlanLogEntry;
+  } else if (message.kind === 'animal' && message.payload) {
+    view.animal = JSON.parse(message.payload) as AnimalLogEntry;
   }
   // Etap 60c: ten sam kolor u każdego widza, więc wpisany tu, przed
   // przycięciem per widz — i w historii, i w każdym dostarczeniu.
@@ -372,6 +375,8 @@ export function visibleTo(user: SessionUser) {
               // Plan rund (72f3) jest tylko dla MG — wzorem `gmrolltable`: należy
               // do stołu MG, a graczom (gałąź niżej) nie wchodzi nigdy.
               'chaseplan',
+              // Głos psa (83c1) jest jawny jak `say` — w obu gałęziach.
+              'animal',
             ],
           },
         },
@@ -417,6 +422,8 @@ export function visibleTo(user: SessionUser) {
             'rolltable',
             // Wyścig (72c): zryw i tak widać na mapie, a gracz ma wiedzieć, z kim przegrał.
             'chaserace',
+            // Głos psa (83c1): szczekanie słychać, nawet gdy psa nie widać.
+            'animal',
           ],
         },
       },

@@ -9,6 +9,7 @@ import type {
 import {
   CPRED_MELEE_REACH_M,
   ROLE_GM,
+  characterDataIsCreature,
   compareExchangeCounterparts,
   cpredHasKey,
   cpredBodyChipViews,
@@ -19,6 +20,7 @@ import {
 } from '@vtt/shared';
 import type { Character } from '../generated/prisma/client.js';
 import { defineEvent } from './registry.js';
+import { refuseAnimalCard } from './animal-guard.js';
 import { outsideHandsOf } from './attacks.js';
 import { requireCampaignId } from './combat.js';
 import {
@@ -71,6 +73,8 @@ export const exchangeCounterpartsEvent = defineEvent<
     const atTable = isGm || socket.data.atTable === true;
     const reachScene = reachSceneOf(socket.data);
     const anchor = await requireOwnCharacter(prisma, campaignId, user, payload?.characterId);
+    // Etap 83c1: pies niczego nie nosi, nie handluje i nie wycina chromu.
+    refuseAnimalCard(deps.ctx.cpred, anchor, 'gear');
     // Kto prowadzi kartę: gracz swoją, MG — NPC-a. Z kartą, którą prowadzę
     // sam, nie ma z kim handlować (`SAME_OPERATOR` w `trade:invite`).
     const operates = (card: Character) => (card.ownerId === null ? isGm : card.ownerId === user.id);
@@ -177,6 +181,8 @@ export const exchangeCounterpartsEvent = defineEvent<
         const card = await prisma.character.findUnique({ where: { id: characterId } });
         if (!card || card.campaignId !== campaignId) continue;
         const data = parseCharacterData(card.data, deps.ctx.cpred);
+        // Etap 83c1: pies niczego nie nosi — z nim nie ma handlu ani łupu.
+        if (data.creature) continue;
         const merchant = merchants.get(card.id) ?? null;
         const token = placed.token;
         const container = data.container;
@@ -290,6 +296,7 @@ export const exchangeCounterpartsEvent = defineEvent<
       });
       for (const card of players) {
         if (listedCards.has(card.id) || operates(card)) continue;
+        if (characterDataIsCreature(card.data)) continue;
         // Odległość tylko z oglądanej sceny — a kto na niej stoi, jest już na
         // liście z figur; reszta drużyny to przerwa między scenami, bez metrów.
         const metres = await closestMetres(prisma, anchor.id, card.id, reachScene);

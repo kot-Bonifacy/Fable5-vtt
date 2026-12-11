@@ -6,7 +6,7 @@ import type {
   RelationSyncPayload,
   RelationUpsertBroadcast,
 } from '@vtt/shared';
-import { ROLE_GM, clampRelation, sanitizeRelationNote } from '@vtt/shared';
+import { ROLE_GM, characterDataIsCreature, clampRelation, sanitizeRelationNote } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import { RealtimeError, defineEvent } from './registry.js';
 import { gmRoom } from './state.js';
@@ -93,11 +93,15 @@ export async function speakingCharacter(
   prisma: PrismaClient,
   options: { campaignId: string; userId: string; sceneId: string | null },
 ): Promise<{ id: string; name: string } | null> {
-  const owned = await prisma.character.findMany({
-    where: { campaignId: options.campaignId, ownerId: options.userId },
-    select: { id: true, name: true, updatedAt: true },
-    orderBy: { updatedAt: 'desc' },
-  });
+  // Etap 83c1: pies gracza ma tego samego właściciela, ale nie mówi — wiersz
+  // podpisany psem byłby jego „słowami”, a NPC rozmawiałby z psem.
+  const owned = (
+    await prisma.character.findMany({
+      where: { campaignId: options.campaignId, ownerId: options.userId },
+      select: { id: true, name: true, updatedAt: true, data: true },
+      orderBy: { updatedAt: 'desc' },
+    })
+  ).filter((character) => !characterDataIsCreature(character.data));
   if (owned.length === 0) return null;
   if (owned.length === 1) return { id: owned[0]!.id, name: owned[0]!.name };
 

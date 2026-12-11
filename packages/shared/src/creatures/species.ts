@@ -182,6 +182,12 @@ export interface CreatureState {
   order: CreatureOrder | null;
   /** „Cicho” — pies nie szczeka i nie wyje, póki nie usłyszy „wolny”. */
   quiet: boolean;
+  /**
+   * Karta właściciela (83c1): postać gracza, która psa kupiła — „jeden pies na
+   * postać”, a w 83d–e ta postać jest „ownerem” decyzji (za kim iść, kogo
+   * bronić). `null` — pies bez pana (MG kupił go NPC-owi bez karty).
+   */
+  ownerCharacterId: string | null;
 }
 
 /** Dalej niż tyle od właściciela pies poza walką rusza za nim (83e). */
@@ -226,6 +232,12 @@ export function readCreatureState(raw: unknown): CreatureState | null | undefine
     temperament,
     order: readOrder(input.order) ?? null,
     quiet: input.quiet === true,
+    ownerCharacterId:
+      typeof input.ownerCharacterId === 'string' &&
+      input.ownerCharacterId.length > 0 &&
+      input.ownerCharacterId.length <= TARGET_ID_MAX_LENGTH
+        ? input.ownerCharacterId
+        : null,
   };
 }
 
@@ -233,6 +245,30 @@ export function readCreatureState(raw: unknown): CreatureState | null | undefine
 export function createCreatureState(
   species: CreatureSpecies,
   temperament: CreatureTemperament,
+  ownerCharacterId: string | null = null,
 ): CreatureState {
-  return { kind: 'animal', species, temperament, order: null, quiet: false };
+  return { kind: 'animal', species, temperament, order: null, quiet: false, ownerCharacterId };
+}
+
+/**
+ * Czy surowy JSON karty (kolumna `Character.data`) to zwierzę — klucz
+ * `creature` na górze danych karty jest umową rdzenia, którą system RPG
+ * dziedziczy (CP RED: `CpredCharacterData.creature`). Serwer pyta o to tam,
+ * gdzie szuka „postaci gracza” po `ownerId`: pies gracza ma tego samego
+ * właściciela, ale nie mówi na czacie, nie dostaje PD i nie handluje (83c1).
+ */
+export function characterDataIsCreature(raw: unknown): boolean {
+  let value: unknown = raw;
+  if (typeof raw === 'string') {
+    // Tani odsiew: karta bez słowa „creature” nie jest zwierzęciem.
+    if (!raw.includes('"creature"')) return false;
+    try {
+      value = JSON.parse(raw);
+    } catch {
+      return false;
+    }
+  }
+  if (typeof value !== 'object' || value === null) return false;
+  const state = readCreatureState((value as { creature?: unknown }).creature);
+  return state !== null && state !== undefined;
 }

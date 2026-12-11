@@ -72,6 +72,7 @@ import {
 } from '@vtt/shared';
 import type { Character, Token } from '../generated/prisma/client.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { refuseAnimal } from './animal-guard.js';
 import { spendCharacterLuck } from './character-rolls.js';
 import { netLuckBonus, netLuckOf, requireNetLuck } from './net-luck.js';
 import { rememberDeletion, scalarRow } from './undo-buffer.js';
@@ -1280,6 +1281,8 @@ async function requireNetrunner(deps: RealtimeDeps, token: Token): Promise<Chara
   });
   if (!character) throw new RealtimeError('CHARACTER_NOT_FOUND');
   const data = parseCharacterData(character.data, deps.ctx.cpred);
+  // Etap 83c1: pies nie podłączy się do Sieci — mówi to wprost, a nie „brak Interfejsu”.
+  refuseAnimal(data, 'net');
   if (cpredInterfaceRank(data, deps.ctx.cpred) === null) {
     throw new RealtimeError('NET_NO_INTERFACE');
   }

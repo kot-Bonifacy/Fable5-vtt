@@ -125,7 +125,9 @@ describe('karta psa bojowego (bramka MG 11.12)', () => {
       temperament: 'aggressive',
       order: null,
       quiet: false,
+      ownerCharacterId: null,
     });
+    expect(cpredAnimalSheet('dog', 'alert', 'c-iskra').creature?.ownerCharacterId).toBe('c-iskra');
     expect(cpredIsAnimalSheet(dog)).toBe(true);
     expect(cpredIsAnimalSheet(createDefaultCharacterData())).toBe(false);
   });

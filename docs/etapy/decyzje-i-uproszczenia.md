@@ -9,7 +9,7 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
-## Pies w zasadach (etap 83b, 11.12.2026, bramka MG na liczbach)
+## Pies w zasadach (etapy 83b–83c1, 11.12.2026, bramka MG na liczbach)
 
 CP RED nie ma statystyk zwierząt — podręcznik zna tylko Umiejętność „Opieka nad zwierzętami”
 (INT). **Wszystko poniżej jest zasadą domową**, liczby przyjęte przez MG 11.12 („tak, jak
@@ -35,6 +35,14 @@ w projekcie”). Kod: `systems/cpred/animals.ts`, rdzeń `shared/creatures/`.
 - **Rozkazy z czatu** rozpoznaje się tylko z imieniem psa w mianowniku na początku albo na końcu
   wiersza („Reks, siad”, „Bierz go, Reks!”); wołacz („Reksiu”) nie działa — ścieżką pewną jest
   wiersz „Rozkaz” w belce.
+- **Pies na stole (83c1, decyzje MG z 11.12):** poziom dostępności **4 (Czarny rynek)** wynika
+  z ceny i tak zostaje — gracz kupi psa w Kompendium dopiero przy odblokowanym poziomie 4, u lady
+  decyduje poziom kategorii „Zwierzęta” hodowcy (kategoria na życzenie MG — „pozostałe” jej nie
+  obejmują). **Jeden pies na postać.** Właściciel psa to właściciel karty, która zapłaciła; MG
+  kupujący NPC-owi daje psa bez gracza. **Portret nadaje MG** (pies startuje z glifem), **imię
+  zmienia gracz**, **charakter tylko MG**. Pies niczego nie nosi, nie kupuje, nie handluje, nie
+  dostaje PD (także „wszystkim”), nie siada za kierownicą i nie wchodzi do Sieci — odmowy
+  `ANIMAL_*` także dla MG. Leżący albo martwy pies milczy (`ANIMAL_SILENT`).
 
 ## Atak poza walką zakłada starcie (etap 82, 10.12.2026, zlecenie i decyzje MG)
 

@@ -75,6 +75,7 @@ import { sanitizeGesture } from './chat.js';
 import { createMixedRng } from './dice-rng.js';
 import { applyBalance } from './economy.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { refuseAnimal } from './animal-guard.js';
 import { campaignInCombat, refuseInCombat } from './combat-lock.js';
 import { characterFigure, requireTurnSpend } from './combat-actions.js';
 import { emitTokensOfCharacter } from './tokens.js';
@@ -212,6 +213,8 @@ export const characterCyberwareEvent = defineEvent<
     if (!campaign) throw new RealtimeError('NO_CAMPAIGN');
     const character = await requireRollableCharacter(deps, campaign.id, user, payload?.characterId);
     const data = parseCharacterData(character.data, deps.ctx.cpred);
+    // Etap 83c1: także MG nie wszczepi psu chromu (zlecenie MG z 11.12).
+    refuseAnimal(data, 'chrome');
     const gesture: RollGesture | undefined = sanitizeGesture(payload?.gesture);
 
     // Etap 77 (decyzja MG z 03.12): gracz wszczepia, wyjmuje i leczy

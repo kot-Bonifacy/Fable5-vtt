@@ -49,6 +49,7 @@ import { INCLUDE_CHAT_NAMES, deliverChatMessageTo, toChatMessageView } from './c
 import { markMonthSettled } from './gametime.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { refuseInCombat } from './combat-lock.js';
+import { refuseAnimalCard } from './animal-guard.js';
 import { campaignShopTier, campaignShopTierOverrides, requireUnlockedTier } from './shop.js';
 import { campaignCatalogShopping } from './merchant.js';
 import { requireTeamCard, teamCardsWhere } from './team-cards.js';
@@ -238,6 +239,8 @@ export const economyBuyEvent = defineEvent<EconomyBuyPayload, { balance: number 
     if (!campaign) throw new RealtimeError('NO_CAMPAIGN');
     const character = await requireWallet(deps, campaign.id, user, payload?.characterId);
     refuseAwaitingGm(character, user);
+    // Etap 83c1: pies niczego nie kupuje ani nie nosi.
+    refuseAnimalCard(deps.ctx.cpred, character, 'gear');
     // 21.10.2026 (zlecenie MG): w walce gracz nie robi zakupów.
     await refuseInCombat(deps.ctx.prisma, campaign.id, user);
     const entry: CompendiumEntry | undefined = await campaignEntry(
@@ -422,6 +425,9 @@ export const economyTransferEvent = defineEvent<EconomyTransferPayload, { balanc
     if (toId === from.id) throw new RealtimeError('BAD_REQUEST');
     // NPC-owi spoza drużyny gracz płaci przez okno handlu, nie po id karty (#40).
     const to = await requireTeamCard(deps.ctx.prisma, campaign.id, user, toId);
+    // Etap 83c1: pies nie ma portfela — ani nie płaci, ani nie dostaje.
+    refuseAnimalCard(deps.ctx.cpred, from, 'gear');
+    refuseAnimalCard(deps.ctx.cpred, to, 'gear');
 
     const amount = payload?.amount;
     if (typeof amount !== 'number' || !Number.isInteger(amount) || amount <= 0) {

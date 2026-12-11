@@ -56,10 +56,12 @@ import {
   sanitizeTokenImageUrl,
   validateCharacterDataPatch,
   type VehicleEntry,
+  cpredIsBareHandsRow,
 } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import type { Character, Scene } from '../generated/prisma/client.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { refuseAnimal } from './animal-guard.js';
 import { requireOwnUploadUrl } from '../campaign-uploads.js';
 import { applyBalance, nextRowId } from './economy.js';
 import { campaignEntry } from './compendium.js';
@@ -418,6 +420,10 @@ export const characterUpdateEvent = defineEvent<CharacterUpdatePayload, Characte
       // dla MG: jego autozapis karty skrzyni zamknąłby zamek, który gracz właśnie
       // otworzył, a MG ma na to `container:config`.
       if (sheet.container !== undefined) throw new RealtimeError('FORBIDDEN');
+      // Etap 83c1: stan psa (gatunek, charakter, rozkaz, Test rundy, właściciel)
+      // pisze wyłącznie serwer — zakup, rozkaz, `animal:temperament` MG. Dla
+      // wszystkich, jak `container`: autozapis karty MG nadpisałby rozkaz.
+      if (sheet.creature !== undefined) throw new RealtimeError('FORBIDDEN');
       // Etap 48b (decyzja MG z 10.10): dek i jego gniazda zmienia
       // `character:deck` — dek podpina się z Wyposażenia, Program wkłada się
       // z niego, więc plecak i gniazda muszą się zmienić jednym zapisem. Łata
@@ -428,6 +434,19 @@ export const characterUpdateEvent = defineEvent<CharacterUpdatePayload, Characte
       // gracza z `fleetGift: null` oddałaby mu drugą broń za darmo.
       if (!isGm && sheet.fleetGift !== undefined) throw new RealtimeError('FORBIDDEN');
       const current = parseCharacterData(character.data, deps.ctx.cpred);
+      // Etap 83c1: psu nikt — także MG — nie dopisze broni, pancerza,
+      // Wyposażenia, chromu ani deku. Normalizacja i tak by je zdjęła, ale po
+      // cichu; odmowa mówi, dlaczego wiersz nie został. Puste listy przechodzą
+      // (autozapis karty psa niesie je bez zmian), Kły nie jadą łatą.
+      if (current.creature) {
+        if (sheet.weapons?.some((row) => !cpredIsBareHandsRow(row))) {
+          refuseAnimal(current, 'weapon');
+        }
+        if (sheet.armor && sheet.armor.length > 0) refuseAnimal(current, 'armor');
+        if (sheet.gear && sheet.gear.length > 0) refuseAnimal(current, 'gear');
+        if (sheet.cyberware && sheet.cyberware.length > 0) refuseAnimal(current, 'chrome');
+        if (sheet.cyberdeck) refuseAnimal(current, 'net');
+      }
       // 29.11.2026 (zlecenie MG): pancerz zakłada i zdejmuje wyłącznie
       // `armor:wear` — w walce to Akcja, a łata karty nie ma czym jej zapłacić.
       // Dla wszystkich, także dla MG (jego karta woła to samo zdarzenie). Nowy

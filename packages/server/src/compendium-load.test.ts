@@ -62,13 +62,21 @@ describe('loadCompendium', () => {
 
     warnings.length = 0;
     const registry = await loadCompendium(PUBLIC_DIR, privateDir, silent);
-    // Obok danych grupy stoją jeszcze farmaceutyki z `shared` (24.10) i ulepszenia
-    // pojazdów z kodu (etap 68) — oba to nasze wpisy, nie próbka.
+    // Obok danych grupy stoją jeszcze farmaceutyki z `shared` (24.10), ulepszenia
+    // pojazdów z kodu (etap 68) i pies bojowy (etap 83c1) — nasze wpisy, nie próbka.
     expect(
       registry.entries
-        .filter((e) => !cpredPharmaOfEntryId(e.id) && e.category !== 'vehicleUpgrade')
+        .filter(
+          (e) =>
+            !cpredPharmaOfEntryId(e.id) &&
+            e.category !== 'vehicleUpgrade' &&
+            e.category !== 'animal',
+        )
         .map((e) => e.id),
     ).toEqual(['gear.wlasny-wpis']);
+    expect(registry.entries.filter((e) => e.category === 'animal').map((e) => e.id)).toEqual([
+      'animal.pies-bojowy',
+    ]);
     expect(registry.entries.filter((e) => e.category === 'vehicleUpgrade')).toHaveLength(19);
     expect(registry.entries.filter((e) => cpredPharmaOfEntryId(e.id))).toHaveLength(5);
     expect(onSample()).toEqual([]);

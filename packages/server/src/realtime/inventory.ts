@@ -49,6 +49,7 @@ import { requireCampaignId } from './combat.js';
 import { emitCharacterUpsert, toCharacterView, refuseAwaitingGm } from './character-io.js';
 import { applyBalance } from './economy.js';
 import { emitTokensOfCharacter, requireCampaignToken, toTokenView } from './tokens.js';
+import { refuseAnimalCard } from './animal-guard.js';
 import { toSceneView } from './scenes.js';
 import { requireTeamCard } from './team-cards.js';
 import { sweepEmptyPile } from './containers.js';
@@ -480,6 +481,9 @@ export const inventoryGiveEvent = defineEvent<InventoryGivePayload, InventoryGiv
     // NPC-owi spoza drużyny gracz daje przez okno handlu, nie po id karty (#40).
     const to = await requireTeamCard(prisma, campaignId, user, payload?.toCharacterId);
     if (to.id === from.id) throw new RealtimeError('BAD_REQUEST');
+    // Etap 83c1: pies niczego nie nosi — ani nie daje, ani nie dostaje.
+    refuseAnimalCard(deps.ctx.cpred, from, 'gear');
+    refuseAnimalCard(deps.ctx.cpred, to, 'gear');
 
     const eddies = readEddies(payload?.eddies);
     const refs = readItemRefs(payload?.items, eddies > 0);
@@ -550,6 +554,8 @@ export const inventoryTakeEvent = defineEvent<InventoryTakePayload, { messageId:
     const prisma = deps.ctx.prisma;
     const isGm = user.role === ROLE_GM;
     const to = await requireOwnCharacter(prisma, campaignId, user, payload?.toCharacterId);
+    // Etap 83c1: pies nie przeszukuje ciał ani skrzyń (aportowanie — poza zakresem).
+    refuseAnimalCard(deps.ctx.cpred, to, 'gear');
     const { token, scene } = await requireCampaignToken(prisma, campaignId, payload?.fromTokenId);
     if (!isGm && token.hidden) throw new RealtimeError('TOKEN_NOT_FOUND');
     if (!token.characterId) throw new RealtimeError('NO_SHEET');

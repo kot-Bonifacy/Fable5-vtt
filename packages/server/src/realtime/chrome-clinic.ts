@@ -59,6 +59,7 @@ import { findCampaignCharacter } from './inventory.js';
 
 import { shopCatalogFor, type ShopCatalog } from './merchant.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { refuseAnimal } from './animal-guard.js';
 import { toSceneView } from './scenes.js';
 import { requireCampaignToken, toTokenView } from './tokens.js';
 
@@ -132,6 +133,8 @@ async function requirePatientInReach(
 ): Promise<CpredCharacterData> {
   const patientData = parseCharacterData(patient.data, deps.ctx.cpred);
   if (patientData.container) throw new RealtimeError('BAD_REQUEST');
+  // Etap 83c1: psa żaden Medyk nie schromuje (zlecenie MG z 11.12).
+  refuseAnimal(patientData, 'chrome');
   const patientToken = await deps.ctx.prisma.token.findFirst({
     where: { characterId: patient.id, sceneId: surgeon.surgeonToken.sceneId },
   });

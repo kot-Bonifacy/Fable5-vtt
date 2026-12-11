@@ -29,6 +29,7 @@ import type {
   SessionUser,
   VehicleEntry,
   VehicleUpgradeEntry,
+  AnimalEntry,
   ShopTier,
   TokenCondition,
 } from '@vtt/shared';
@@ -39,6 +40,7 @@ import {
   cpredAssortmentCovers,
   cpredAssortmentOffers,
   cpredAssortmentVehicleUpgrades,
+  cpredAssortmentAnimals,
   cpredAssortmentVehicles,
   cpredMerchantRepairsVehicles,
   cpredVehicleModelDetail,
@@ -77,6 +79,7 @@ import {
 import type { Character, Merchant, Prisma } from '../generated/prisma/client.js';
 import type { PrismaClient } from '../db.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { refuseAnimalCard } from './animal-guard.js';
 import { refuseInCombat } from './combat-lock.js';
 import { sheetIsContainer } from '../sheets.js';
 import { requireCampaignId } from './combat.js';
@@ -188,6 +191,8 @@ interface MerchantPricing {
   vehicles: (VehicleEntry & { art: string })[];
   /** Warsztat (etap 68): ulepszenia z zakresu „Ulepszenia pojazdów”. */
   vehicleUpgrades: VehicleUpgradeEntry[];
+  /** Hodowca (etap 83c1): zwierzęta z zakresu „Zwierzęta”. */
+  animals: AnimalEntry[];
   /** Nazwa klasy modelu do wiersza „Supersamochód · 2 fotele…”. */
   classNameOf: (id: string | undefined) => string | undefined;
 }
@@ -199,12 +204,20 @@ function merchantPricing(
 ): MerchantPricing {
   const classNameOf = (id: string | undefined) => (id ? catalog.entryOf(id)?.name : undefined);
   if (!assortment) {
-    return { ctx: catalog.priceCtx, catalog: [], vehicles: [], vehicleUpgrades: [], classNameOf };
+    return {
+      ctx: catalog.priceCtx,
+      catalog: [],
+      vehicles: [],
+      vehicleUpgrades: [],
+      animals: [],
+      classNameOf,
+    };
   }
   const context = { overrides: catalog.overrides };
   return {
     vehicles: cpredAssortmentVehicles(catalog.entries, assortment, context),
     vehicleUpgrades: cpredAssortmentVehicleUpgrades(catalog.entries, assortment, context),
+    animals: cpredAssortmentAnimals(catalog.entries, assortment, context),
     classNameOf,
     ctx: {
       ...catalog.priceCtx,
@@ -482,6 +495,19 @@ export function merchantViewFor(
     ...(cpredMerchantRepairsVehicles(merchant.assortment)
       ? { repairsVehicles: true as const }
       : {}),
+    animals: pricing.animals.flatMap((entry) => {
+      const quote = cpredVehicleQuote(entry, { priceMul: merchant.settings.priceMul });
+      if (!quote) return [];
+      return [
+        {
+          entryId: entry.id,
+          name: entry.name,
+          species: entry.species,
+          text: entry.description ?? '',
+          price: quote.listed,
+        },
+      ];
+    }),
     ...(isGm ? { characterId: merchant.card.id, settings: merchant.settings } : {}),
   };
 }
@@ -666,6 +692,8 @@ export const merchantDealEvent = defineEvent<MerchantDealPayload, MerchantDealRe
     const prisma = deps.ctx.prisma;
     const viewer = viewerOf(socket as never);
     const buyer = await requireOwnCharacter(prisma, campaignId, user, payload?.characterId);
+    // Etap 83c1: pies niczego nie nosi, nie handluje i nie wycina chromu.
+    refuseAnimalCard(deps.ctx.cpred, buyer, 'gear');
     // 21.10.2026 (zlecenie MG): w walce gracz nie handluje.
     await refuseInCombat(prisma, campaignId, user);
     const buy = readBuyLines(payload?.buy);
@@ -896,7 +924,12 @@ export async function requireVehicleCounter(
   } else {
     const catalog = await shopCatalogFor(deps, campaignId);
     const pricing = merchantPricing(deps, catalog, merchant.assortment);
-    const offers = entry.category === 'vehicleUpgrade' ? pricing.vehicleUpgrades : pricing.vehicles;
+    const offers: readonly { id: string }[] =
+      entry.category === 'vehicleUpgrade'
+        ? pricing.vehicleUpgrades
+        : entry.category === 'animal'
+          ? pricing.animals
+          : pricing.vehicles;
     if (!offers.some((offer) => offer.id === entry.id)) throw new RealtimeError('NOT_IN_RANGE');
   }
   return {

@@ -335,7 +335,8 @@ export type CpredAnimalRefusal =
   | 'ANIMAL_NO_CREATOR'
   | 'ANIMAL_NO_SPEECH'
   | 'ANIMAL_LIMIT'
-  | 'ANIMAL_NOT_OWNER';
+  | 'ANIMAL_NOT_OWNER'
+  | 'ANIMAL_SILENT';
 
 export const CPRED_ANIMAL_REFUSALS: Record<CpredAnimalRefusal, string> = {
   ANIMAL_NO_CHROME: 'Psa nie da się schromować — żaden Medyk nie wszczepi mu cyborgizacji.',
@@ -349,6 +350,7 @@ export const CPRED_ANIMAL_REFUSALS: Record<CpredAnimalRefusal, string> = {
   ANIMAL_NO_SPEECH: 'Pies nie mówi — szczeka, warczy i skomli z belki „Głos”.',
   ANIMAL_LIMIT: 'Ta postać ma już psa.',
   ANIMAL_NOT_OWNER: 'Ten pies słucha tylko swojego właściciela.',
+  ANIMAL_SILENT: 'Pies leży bez ruchu — nie wyda z siebie głosu.',
 };
 
 /** Czynności, których zwierzę nie robi — każda ma swój kod odmowy. */

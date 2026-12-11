@@ -940,6 +940,16 @@ export interface MerchantShelfRowView extends CpredItemViewWire {
   catalog?: true;
 }
 
+/** Zwierzę u lady (etap 83c1) — wpis Kompendium z ceną handlarza. */
+export interface MerchantAnimalOfferView {
+  entryId: string;
+  name: string;
+  species: string;
+  text: string;
+  /** Cena handlarza przed targiem Fixera. */
+  price: number;
+}
+
 /** Sklep tak, jak widzi go jeden patrzący (`merchant:view`, `merchant:update`). */
 export interface MerchantView {
   id: string;
@@ -976,6 +986,11 @@ export interface MerchantView {
   vehicleUpgrades?: MerchantVehicleUpgradeOfferView[];
   /** Warsztat naprawia auta (`vehicle:repair`) — kategoria „Ulepszenia pojazdów” ≥ 1. */
   repairsVehicles?: true;
+  /**
+   * Hodowca (etap 83c1): zwierzęta z zakresu „Zwierzęta”, kupowane
+   * `animal:buy` — pies to osobna karta z figurą, nie wiersz. Pusto bez tej kategorii.
+   */
+  animals?: MerchantAnimalOfferView[];
   /** Tylko u MG: karta handlarza i surowe ustawienia. */
   characterId?: string;
   settings?: MerchantSettings;

@@ -240,6 +240,7 @@ import {
   vehicleUpdateEvent,
 } from './vehicles.js';
 import { vehicleBuyEvent, vehicleRepairEvent, vehicleUpgradeBuyEvent } from './vehicle-shop.js';
+import { animalBuyEvent, animalTemperamentEvent, animalVoiceEvent } from './animals.js';
 import {
   characterFleetGiftEvent,
   vehicleFamilyRepairEvent,
@@ -469,6 +470,9 @@ export const EVENTS: RealtimeEvent<never, unknown>[] = [
   vehicleDeleteEvent,
   vehicleRenameEvent,
   vehicleBuyEvent,
+  animalBuyEvent,
+  animalVoiceEvent,
+  animalTemperamentEvent,
   vehicleUpgradeBuyEvent,
   vehicleRepairEvent,
   vehicleFleetUseEvent,

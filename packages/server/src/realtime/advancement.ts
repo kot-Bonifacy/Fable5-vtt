@@ -21,6 +21,7 @@ import {
   ADVANCEMENT_LABEL_MAX,
   IMPROVEMENT_POINTS_MAX,
   ROLE_GM,
+  characterDataIsCreature,
   advancementRevertOf,
   cpredAdvanceSheetPatch,
   cpredRoleState,
@@ -39,6 +40,7 @@ import {
 } from '@vtt/shared';
 import type { Character } from '../generated/prisma/client.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { refuseAnimal, refuseAnimalCard } from './animal-guard.js';
 import { emitCharacterUpsert, toCharacterView, refuseAwaitingGm } from './character-io.js';
 import { emitRuns } from './netrun-io.js';
 import { refuseInCombat } from './combat-lock.js';
@@ -210,6 +212,8 @@ export const characterAdvanceEvent = defineEvent<CharacterAdvancePayload, Charac
     refuseAwaitingGm(character, user);
     await refuseInCombat(deps.ctx.prisma, campaign.id, user);
     let data = parseCharacterData(character.data, deps.ctx.cpred);
+    // Etap 83c1: pies nie awansuje za PD.
+    refuseAnimal(data, 'advance');
 
     // 24.10.2026: the panel sends the whole basket at „Zatwierdź zmiany"; a
     // payload without `steps` is still the old single click.
@@ -305,6 +309,7 @@ export const characterRoleChangeEvent = defineEvent<CharacterRoleChangePayload, 
     refuseAwaitingGm(character, user);
     await refuseInCombat(deps.ctx.prisma, campaign.id, user);
     const data = parseCharacterData(character.data, deps.ctx.cpred);
+    refuseAnimal(data, 'advance');
 
     // Etap 71g1 (G35): zamiana ręką MG to poprawka karty — bez bramki i PD.
     const gmSwap = payload?.gmSwap === true;
@@ -373,12 +378,17 @@ export const characterXpAwardEvent = defineEvent<CharacterXpAwardPayload, Charac
 
     // „Po każdej sesji gry MG przyznaje wszystkim graczom" — the whole table at
     // once is the ordinary case, so it is one round trip rather than five.
+    // Etap 83c1: pies gracza ma właściciela, ale PD „wszystkim” go omijają,
+    // a przyznanie wprost psu odmawia.
     const characters = payload?.everyone
-      ? await deps.ctx.prisma.character.findMany({
-          where: { campaignId: campaign.id, ownerId: { not: null } },
-          orderBy: { name: 'asc' },
-        })
+      ? (
+          await deps.ctx.prisma.character.findMany({
+            where: { campaignId: campaign.id, ownerId: { not: null } },
+            orderBy: { name: 'asc' },
+          })
+        ).filter((card) => !characterDataIsCreature(card.data))
       : [await requireSheet(deps, campaign.id, user, payload?.characterId)];
+    if (!payload?.everyone) refuseAnimalCard(deps.ctx.cpred, characters[0], 'advance');
 
     for (const character of characters) {
       const data = parseCharacterData(character.data, deps.ctx.cpred);

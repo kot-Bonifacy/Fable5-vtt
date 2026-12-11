@@ -8,6 +8,8 @@ import {
   DOG_VOICE,
   applyCreatureCommand,
   composeCreatureLine,
+  characterDataIsCreature,
+  readCreatureName,
   createCreatureState,
   creatureQuietSound,
   creatureReflex,
@@ -29,6 +31,7 @@ describe('readCreatureState', () => {
         temperament: 'fearful',
         order: { kind: 'attack', targetId: 't1', obeys: false },
         quiet: true,
+        ownerCharacterId: 'c-iskra',
       }),
     ).toEqual({
       kind: 'animal',
@@ -36,7 +39,29 @@ describe('readCreatureState', () => {
       temperament: 'fearful',
       order: { kind: 'attack', targetId: 't1', obeys: false },
       quiet: true,
+      ownerCharacterId: 'c-iskra',
     });
+  });
+
+  it('karta bez właściciela-postaci i zepsute id właściciela — `null` (83c1)', () => {
+    const base = { kind: 'animal', species: 'dog', temperament: 'alert' };
+    expect(readCreatureState(base)?.ownerCharacterId).toBeNull();
+    expect(readCreatureState({ ...base, ownerCharacterId: 42 })?.ownerCharacterId).toBeNull();
+    expect(
+      readCreatureState({ ...base, ownerCharacterId: 'x'.repeat(65) })?.ownerCharacterId,
+    ).toBeNull();
+  });
+
+  it('rozpoznaje kartę zwierzęcia po surowym JSON-ie (83c1)', () => {
+    expect(
+      characterDataIsCreature(JSON.stringify({ creature: createCreatureState('dog', 'alert') })),
+    ).toBe(true);
+    expect(characterDataIsCreature(JSON.stringify({ creature: null, notes: 'creature' }))).toBe(
+      false,
+    );
+    expect(characterDataIsCreature('{"creature":')).toBe(false);
+    expect(characterDataIsCreature('{"name":"Iskra"}')).toBe(false);
+    expect(characterDataIsCreature(null)).toBe(false);
   });
 
   it('null for a sheet that is not an animal, undefined for a broken record', () => {
@@ -272,5 +297,15 @@ describe('creatureReflex', () => {
       figures: [foe],
     });
     expect(decision).toMatchObject({ action: 'bite', sound: 'none', body: 'teeth' });
+  });
+});
+
+describe('readCreatureName (83c1)', () => {
+  it('przycina, zwija spacje i odrzuca puste, za długie i nie-napisy', () => {
+    expect(readCreatureName('  Reks  ')).toBe('Reks');
+    expect(readCreatureName('Pan\u0007  Kieł')).toBe('Pan Kieł');
+    expect(readCreatureName('   ')).toBeNull();
+    expect(readCreatureName('x'.repeat(41))).toBeNull();
+    expect(readCreatureName(7)).toBeNull();
   });
 });

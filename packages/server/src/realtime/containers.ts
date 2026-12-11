@@ -43,6 +43,7 @@ import type { Character, Scene, Token } from '../generated/prisma/client.js';
 import type { PrismaClient } from '../db.js';
 import { sheetIsContainer, toLinkedSheet } from '../sheets.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { refuseAnimalCard } from './animal-guard.js';
 import { requireCampaignId } from './combat.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { createCheckCall, type CheckFrame } from './checks.js';
@@ -361,6 +362,8 @@ export const containerOpenEvent = defineEvent<ContainerOpenPayload, ContainerOpe
     const campaignId = requireCampaignId(socket.data);
     const prisma = deps.ctx.prisma;
     const opener = await requireOwnCharacter(prisma, campaignId, user, payload?.characterId);
+    // Etap 83c1: pies niczego nie nosi, nie handluje i nie wycina chromu.
+    refuseAnimalCard(deps.ctx.cpred, opener, 'gear');
     const at = await requireContainerToken(deps, campaignId, user, payload?.tokenId);
     if (opener.id === at.card.id) throw new RealtimeError('BAD_REQUEST');
     await requireReach(prisma, opener.id, at);
@@ -444,6 +447,8 @@ export const containerPutEvent = defineEvent<ContainerPutPayload, { messageId: n
     const campaignId = requireCampaignId(socket.data);
     const prisma = deps.ctx.prisma;
     const from = await requireOwnCharacter(prisma, campaignId, user, payload?.fromCharacterId);
+    // Etap 83c1: pies niczego nie nosi, nie handluje i nie wycina chromu.
+    refuseAnimalCard(deps.ctx.cpred, from, 'gear');
     const at = await requireContainerToken(deps, campaignId, user, payload?.tokenId);
     if (from.id === at.card.id) throw new RealtimeError('BAD_REQUEST');
     if (at.container.lock !== 'open') throw new RealtimeError('CONTAINER_LOCKED');
@@ -489,6 +494,8 @@ export const inventoryDropEvent = defineEvent<InventoryDropPayload, InventoryDro
     const prisma = deps.ctx.prisma;
     const isGm = user.role === ROLE_GM;
     const from = await requireOwnCharacter(prisma, campaignId, user, payload?.fromCharacterId);
+    // Etap 83c1: pies niczego nie nosi, nie handluje i nie wycina chromu.
+    refuseAnimalCard(deps.ctx.cpred, from, 'gear');
     if (sheetIsContainer(from)) throw new RealtimeError('BAD_REQUEST');
     const scene = await requireCampaignScene(prisma, campaignId, socket.data.viewedSceneId);
     const x = payload?.x;

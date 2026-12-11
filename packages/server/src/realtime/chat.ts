@@ -18,6 +18,7 @@ import {
   ROLE_GM,
   parseChatInput,
   rollFormula,
+  characterDataIsCreature,
   tokenTableName,
 } from '@vtt/shared';
 import { createMixedRng } from './dice-rng.js';
@@ -186,6 +187,8 @@ interface SceneNpcSpeaker {
   name: string;
   /** Imiona, które `/jako` przyjmuje (małymi literami). */
   aliases: string[];
+  /** Pies (83c1) — nie mówi; `/jako` za niego odmawia `ANIMAL_NO_SPEECH`. */
+  creature: boolean;
 }
 
 async function sceneNpcSpeakers(
@@ -194,18 +197,28 @@ async function sceneNpcSpeakers(
 ): Promise<SceneNpcSpeaker[]> {
   if (!sceneId) return [];
   const tokens = await prisma.token.findMany({
-    where: { sceneId, ownerId: null },
-    select: { name: true, publicName: true, character: { select: { ownerId: true } } },
+    where: { sceneId },
+    select: {
+      name: true,
+      publicName: true,
+      ownerId: true,
+      character: { select: { ownerId: true, data: true } },
+    },
   });
-  return tokens
-    .filter((token) => !token.character?.ownerId)
-    .map((token) => {
-      const name = tokenTableName(token, token.name);
-      return {
+  return tokens.flatMap((token) => {
+    // Etap 83c1: pies — także gracza — staje na liście tylko po to, żeby
+    // `/jako Reks` odmówiło zdaniem, a nie „nie ma takiego NPC-a”.
+    const creature = characterDataIsCreature(token.character?.data);
+    if (!creature && (token.ownerId || token.character?.ownerId)) return [];
+    const name = tokenTableName(token, token.name);
+    return [
+      {
         name,
         aliases: [...new Set([name, token.name].map((entry) => entry.toLowerCase()))],
-      };
-    });
+        creature,
+      },
+    ];
+  });
 }
 
 /**
@@ -239,6 +252,7 @@ async function persistAndEmitAsBot(
   }
   const npc = npcs.find((entry) => entry.aliases.includes(wanted));
   if (!npc) throw new RealtimeError('BOT_NOT_FOUND');
+  if (npc.creature) throw new RealtimeError('ANIMAL_NO_SPEECH');
   const message = await insertChatMessage(deps.ctx.prisma, {
     campaignId,
     authorId: user.id,

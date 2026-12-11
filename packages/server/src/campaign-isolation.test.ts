@@ -943,6 +943,16 @@ const CASES: Record<string, Case> = {
     entryId: 'vehicle.ranczer',
     expectPrice: 1,
   })),
+  // pies (etap 83c1): cudza karta kupującego, cudza karta psa
+  'animal:buy': foreign((a) => ({
+    characterId: a.characterId,
+    entryId: 'animal.pies-bojowy',
+    expectPrice: 10_000,
+    name: 'Reks',
+    temperament: 'alert',
+  })),
+  'animal:voice': foreign((a) => ({ characterId: a.characterId, sound: 'bark', body: 'none' })),
+  'animal:temperament': foreign((a) => ({ characterId: a.npcId, temperament: 'clingy' })),
   // warsztat (etap 68): cudza karta, cudze auto albo cudzy handlarz
   'vehicle:upgrade-buy': foreign((a) => ({
     characterId: a.characterId,

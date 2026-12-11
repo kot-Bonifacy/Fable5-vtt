@@ -17,6 +17,7 @@ import {
 import type { Character, Token } from '../generated/prisma/client.js';
 import type { PrismaClient } from '../db.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { refuseAnimalCard } from './animal-guard.js';
 import { requireCampaignId } from './combat.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { createCheckCall, type CheckFrame } from './checks.js';
@@ -145,6 +146,8 @@ export const chromeCutEvent = defineEvent<ChromeCutPayload, ChromeCutResult>({
     const campaignId = requireCampaignId(socket.data);
     const prisma = deps.ctx.prisma;
     const cutter = await requireOwnCharacter(prisma, campaignId, user, payload?.characterId);
+    // Etap 83c1: pies niczego nie nosi, nie handluje i nie wycina chromu.
+    refuseAnimalCard(deps.ctx.cpred, cutter, 'chrome');
     const { token, scene } = await requireCampaignToken(prisma, campaignId, payload?.tokenId);
     if (user.role !== ROLE_GM && token.hidden) throw new RealtimeError('TOKEN_NOT_FOUND');
     if (!token.characterId || token.characterId === cutter.id) {
