@@ -763,6 +763,11 @@ test.describe.serial('T3a: kampania, gracze, zgody i oba kreatory', () => {
  * oczekiwane i zostaje z `test.fail()`, dopóki poprawka nie przejdzie retestu.
  * Czytają stan zostawiony przez opis wyżej, więc idą po nim.
  */
+interface SampleEntry {
+  id: string;
+  description?: string;
+}
+
 test.describe.serial('T3a: znalezione błędy', () => {
   test('#4 karta rzutu Ścieżki Życia pokazuje wynik kości, nie liczbę odpowiedzi', () => {
     const cards = query<{ payload: string }>(
@@ -775,15 +780,24 @@ test.describe.serial('T3a: znalezione błędy', () => {
   test('#5 kompendium z podręcznika nie miesza się z wymyśloną próbką z repo', async ({ cast }) => {
     const sample = JSON.parse(
       readFileSync(join(REPO_DIR, 'data/public/cpred/compendium/sample.json'), 'utf8'),
-    ) as { entries?: { id: string }[] } | { id: string }[];
-    const ids = new Set((Array.isArray(sample) ? sample : (sample.entries ?? [])).map((e) => e.id));
+    ) as { entries?: SampleEntry[] } | SampleEntry[];
+    // Od 79d2–79h1 część wpisów próbki nosi prawdziwe id (kod zna np. `cyberware.cyberdek`),
+    // więc przeciek poznaje się po wymyślonej treści, nie po samym id.
+    const invented = new Map(
+      (Array.isArray(sample) ? sample : (sample.entries ?? [])).map((e) => [e.id, e.description]),
+    );
     const mg = await cast.mg('chromium');
     const socket = await mg.socket();
-    const sync = new Promise<{ compendium: { entries: { id: string }[] } }>((resolve) =>
+    const sync = new Promise<{ compendium: { entries: SampleEntry[] } }>((resolve) =>
       socket.once('state:sync', resolve),
     );
     await emitAck(socket, 'state:request', {});
-    const leaked = (await sync).compendium.entries.filter((e) => ids.has(e.id)).map((e) => e.id);
+    const { entries } = (await sync).compendium;
+    // Bez opisów w synchronizacji porównanie byłoby puste — wspólny wpis musi go mieć.
+    expect(entries.find((e) => e.id === 'cyberware.cyberdek')?.description).toBeTruthy();
+    const leaked = entries
+      .filter((e) => invented.has(e.id) && invented.get(e.id) === e.description)
+      .map((e) => e.id);
     expect(leaked).toEqual([]);
   });
 

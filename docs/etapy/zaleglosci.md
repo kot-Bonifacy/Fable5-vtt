@@ -16,9 +16,16 @@ przy restarcie z `po-T3a`, za nim cały łańcuch `30-rozgrywka` (wszystkie `@ll
 nieodpalone); **46a.15 / 46c.7** — po zabiciu Pasera poza walką wisi starcie z etapu 82
 (`COMBAT_LOCKED` zamiast `AMMO_CALIBRE_REQUIRED`); `t9a` konsola (odmowa proxy gniazda),
 `t45` limit 3 min na `.player-move-issues`, `t8a` panel „Kopie” przewija się o 49 px, `t8c-ui`
-pływające okno, `t8c-zdolnosci` Konfrontacja. **Do zrobienia:** pojedyncze powtórki, naprawa
-#5 i 46a/46c pod etap 82, potem `30-rozgrywka` od `po-T3a` z gatewayem — tak bramka 83a dostanie
-`@llm` na Basalcie.
+pływające okno, `t8c-zdolnosci` Konfrontacja. **Do zrobienia:** pojedyncze powtórki, 46a/46c pod etap 82,
+potem `30-rozgrywka` od `po-T3a` z gatewayem — tak bramka 83a dostanie `@llm` na Basalcie.
+**Dopisane tego samego dnia:** #5 naprawiony w teście (przeciek poznaje się po wymyślonej treści
+`description`, nie po id; plus warunek, że opisy w synchronizacji są) — sam przechodzi. Ale
+`E2E_FROM=po-T3a pnpm test:e2e 30-rozgrywka` dwa razy z rzędu **bez Basalta i bez braku
+pamięci** gubił `vite preview` (:4173) w trakcie T3a (`ERR_CONNECTION_REFUSED` na fontach w 3.8
+kanarki, potem przy #5), a za nim padał start T3b i cały łańcuch (124 „did not run”). Serwer
+(:3101) żył. To uprząż E2E, nie 83a: zacząć od tego, kto zamyka podgląd po restarcie z punktu
+(`restoreCheckpoint` → `startInstance` w 3.8) i czy restart procesu roboczego Playwrighta po
+porażce nie zabiera dzieci `launch` (`spawn` bez `detached`).
 
 **04.12.2026 — punkty `po-T6a` i `po-T6` sprzed etapu 77 (decyzja MG z 77d).**
 T6a 6.3 idzie od 77d nową drogą (Cyberoko z Kompendium, montaż z plecaka u Iskry w prawe oko za
