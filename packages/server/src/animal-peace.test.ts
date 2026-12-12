@@ -756,6 +756,85 @@ describe('„Bierz go!” poza walką', () => {
     expect((await creatureOf()).order).toMatchObject({ kind: 'attack', targetId: gangerToken });
   });
 
+  // Poczekalnia Kliniki weterynaryjnej (zgłoszenie MG z 12.12): cel siedzi na
+  // kanapie, przed nią stolik. Pole najbliższe w linii prostej leży 4 m od celu,
+  // a to, z którego kły sięgają, jest za stolikiem. Za oparciem kanapy też by
+  // sięgnął, i o włos bliżej, ale stałby tam w ścianie.
+  it('obchodzi meble i gryzie tego, kto siedzi na kanapie', async () => {
+    await built.prisma.cover.createMany({
+      data: [
+        { sceneId, name: 'Kanapa', x: 910, y: 1630, width: 360, height: 135 },
+        { sceneId, name: 'Stolik', x: 995, y: 1815, width: 200, height: 105 },
+      ].map((row) => ({ ...row, typeId: 'generic', hpMax: 20, hpCurrent: 20 })),
+    });
+    await built.prisma.wall.create({
+      data: { sceneId, kind: 'wall', x1: 850, y1: 1520, x2: 1530, y2: 1520 },
+    });
+    try {
+      await place(heroToken, 500, 2000);
+      await place(dogToken, 600, 2000);
+      await place(gangerToken, 1100, 1640);
+      dice(9, 4, 4);
+      await ok(player, 'animal:command', {
+        characterId: dogId,
+        command: 'attack',
+        targetTokenId: gangerToken,
+      });
+      const attack = await until('bite', bite);
+      expect(attack.roll!.attack).toMatchObject({ autoDamage: true });
+      expect(await at(dogToken)).toEqual([1200, 1800]);
+    } finally {
+      await built.prisma.cover.deleteMany({});
+      await built.prisma.wall.deleteMany({});
+    }
+  });
+
+  it('cel tuż obok, ale za ścianą: obchodzi ją, zamiast gryźć mur', async () => {
+    await built.prisma.wall.create({
+      data: { sceneId, kind: 'wall', x1: 700, y1: 400, x2: 700, y2: 700 },
+    });
+    try {
+      await place(gangerToken, 700, 500);
+      dice(9, 4, 4);
+      await ok(player, 'animal:command', {
+        characterId: dogId,
+        command: 'attack',
+        targetTokenId: gangerToken,
+      });
+      await until('bite', bite);
+      expect(traces.some((trace) => trace.outcome === 'refused')).toBe(false);
+      expect(await at(dogToken)).not.toEqual([600, 500]);
+    } finally {
+      await built.prisma.wall.deleteMany({});
+    }
+  });
+
+  it('do zamurowanego nie dojdzie: nie gryzie, a powód zna MG', async () => {
+    await built.prisma.wall.createMany({
+      data: [
+        { x1: 1000, y1: 400, x2: 1300, y2: 400 },
+        { x1: 1300, y1: 400, x2: 1300, y2: 700 },
+        { x1: 1300, y1: 700, x2: 1000, y2: 700 },
+        { x1: 1000, y1: 700, x2: 1000, y2: 400 },
+      ].map((row) => ({ sceneId, kind: 'barrier', ...row })),
+    });
+    try {
+      await place(gangerToken, 1100, 500);
+      await ok(player, 'animal:command', {
+        characterId: dogId,
+        command: 'attack',
+        targetTokenId: gangerToken,
+      });
+      const refused = await until('trace', () =>
+        traces.find((trace) => trace.outcome === 'refused'),
+      );
+      expect(refused.refusal).toBe('Nie może do niego dojść.');
+      expect(bite()).toBeUndefined();
+    } finally {
+      await built.prisma.wall.deleteMany({});
+    }
+  });
+
   it('bez wskazania nie tyka Neutralnego', async () => {
     await place(gangerToken, 900, 500);
     await ok(player, 'animal:command', { characterId: dogId, command: 'attack' });

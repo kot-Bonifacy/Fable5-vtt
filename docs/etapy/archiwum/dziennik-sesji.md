@@ -1,5 +1,30 @@
 # Dziennik sesji — archiwum
 
+### Sesja 12.12 (dziewiąta) — zaległości: testy i uprząż, oględziny, Skaner, Prowizorka; koniec etapu 83
+
+**Zrobione (trzy błędy produktu, dwie rzeczy z decyzji MG, odświeżony łańcuch E2E; jedna migracja
+`20261212100000_net_point_scanned`, niewdrożone).** Decyzje MG z pytań: pakiety „Testy i uprząż” oraz
+„Zaległe oględziny”; gniazdo ze Skanera — znacznik w miejscu; Prowizorka na belce, gdy jest co
+łatać; taśmociąg w „Fabryce dronów” zostaje.
+
+- **Błędy:** (1) kradzież Akcji Sieciowej (Mózgoklep) nie ruszała zdolności w Sieci, a okno gracza
+  liczyło próby Maskowania inaczej niż serwer — stąd migotanie `net-encounter.test.ts`; (2) karta
+  śrutu i wybuchu mówiła graczowi „nikogo nie było” po trafieniu; (3) okno puszczone poza oknem
+  przeglądarki jeździło za kursorem i nie dawało się zamknąć.
+- **Nowe:** przygaszony znacznik gniazda znalezionego Skanerem nad zasłoną; slot „Prowizorka:
+  <sztuka>” w Akcjach Technika. Umowy na górze `mapa`, `ui`, `siec`, `czat`.
+- **`30-rozgrywka` T4a → T6b zielone na Basalcie ze wszystkimi `@llm`** (odcinkami, z punktów; T3a i T3b
+  zielone w 83f) — to zamknęło ostatni punkt etapu 83. Świeże punkty `po-T4a`–`po-T5`; `po-T6a`
+  i `po-T6` celowo stare, nietknięte. Zielone też `t45`, `t8c-ui`, `t8c-zdolnosci`, `t9a`, `t8a`, `t65`.
+- **Oglądane:** gracz w **Firefoksie**, MG w Chromium (instancja E2E): śrut na 4, 10 i 20 m ze
+  stożkiem, kurtka z kapturem, wezwanie do Manewru, znacznik Skanera, Prowizorka.
+- Testy: `shared` 3835, serwer 2105, klient 609; `tsc` (4 pakiety), `pnpm lint` z korzenia, `pnpm build` czyste.
+  E2E: także całe `47-siec`, `52-role`, `45-druzyna` i `t66g` (tam drużyna „Poligonu Ról” stała pod
+  drzwiami sklepu — `keepPartyOnScene`). `dev.db` ma już nową migrację.
+- **Następne:** jeden pełny przebieg całej suity E2E na czystym drzewie, potem wdrożenie na VPS
+  (pliki do skopiowania — wpisy „wdrożenie” w `zaleglosci.md`). Wolny pakiet zaległości: czytelność
+  Ról (71h) oraz „Cel za szybą” i smuga strzału z furgonu (72g1).
+
 ### Sesja 12.12 (ósma) — etap 84e: E2E zakupów chromu, dostosowanie `54-cyborgizacje` i zamknięcie etapu 84
 
 **Zrobione (E2E, poprawka CSS z oględzin, dokumenty zamknięcia etapu 84; bez migracji, niewdrożone).**

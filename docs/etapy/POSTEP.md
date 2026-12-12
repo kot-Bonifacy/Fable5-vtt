@@ -286,7 +286,7 @@ a nie do tego pliku.
 | `ekwipunek` | płatne leczenie u lekarza-NPC-a (`clinic.ts`), wiersze wyposażenia, przekazanie, łup (także ciała graczy), handel, sklepy, asortyment handlarza z kompendium, zasięg, półka chromu Medyka (`cpredAssortmentCyberware`), amunicja bez dna, egzoszkielet, latarka z ekwipunku, narkotyki i fiolki, siatka okna „Wymiana”, zgoda z góry, odświeżanie po naklejkach, znaczek „w użyciu”, zakup auta z modelu, warsztat (ulepszenia i naprawa auta), auto bokiem i „w garażu”, grafika auta to model i skala miniatur, postać na karcie przekazania, zasięg ręki do figury spoza siatki, targ przy ladzie i raty Fixera (`haggling.ts`), obudowa maszyny (`casing.ts`), pancerz w walce za Akcję (`armorwear.ts`), filtry i sortowanie Kompendium i półki (`catalogsort.ts`), chrom z Kompendium do Wyposażenia (`cpredCatalogBoughtRow`), schowek w ciele i czipy z ciała w łupie (`chromestash.ts`, `stash`, `chip:`, etap 79h2), brudny chrom (`dirty`, połowa ceny, etap 80), sklep ripperdoca (`ownGearHidden`, `MerchantSection`, `ItemInfoPopover`, etap 84) | 60   | 3       |
 | `czas`      | zegar świata, kalendarz, `statEffects`, leczenie po dobie, dawki i uzależnienia (`chems`), czas pracy z karty rzutu (`roll:clock`), Prowizorka w przemiataniach i czas zabiegu, tydzień w kriośnie, tydzień kalendarza (`gameWeekIndex`) | 23   | 2       |
 | `siec`      | Programy, LOD, demony, piętra architektury, dek jako towar, strefy bronione, kamery (także w ciemności), rozbrajanie, Sieć ze sceny, jedna próba i pamięć sukcesów, strzał z urządzenia, strefa tylko z marszu gracza, widok runu z rundą, strefa rozbrojona w Sieci, okno jednego piętra i ładunek bez szybu, pełny wiersz czatu zamiast skrótu, przejęta figura urządzenia (`operatorOf`, `netDeviceUse`), marsz drona, oczy urządzeń, figury wyciszone (`net-off`), pasek „Oczy i urządzenia”, Sieć ze sceny wg rodzaju, strefy i drzwi w „Instalacjach”, obszar straży od figury, okienko strefy, automat obrony Sieci i hamulec MG, „Włącz / Wyłącz w Sieci” MG i przeszukanie wyłączonego, Maskowanie piętro po piętrze, czerwone ślady bez Maskowania, Programy za wyjściem, rzut Sieci na kubek ze Szczęściem, „Zapomnij” sceny czyści Sieć, wykrycie w Sieci zakłada starcie, podłączenie wymaga Złączy interfejsu (`NET_NO_PLUGS`) | 36   | 13      |
-| `boty`     | silnik (Basalt / llama-server) i próbkowanie NPC-ów, RAG, reindeks, dziennik i baza wiedzy, brama AI, mózg psa: profil, rozkazy i tura „Samodzielnie” (83d), pies poza walką: sprawy, obcy, węch (83e) | 14   | 20      |
+| `boty`     | silnik (Basalt / llama-server) i próbkowanie NPC-ów, RAG, reindeks, dziennik i baza wiedzy, brama AI, mózg psa: profil, rozkazy i tura „Samodzielnie” (83d), pies poza walką: sprawy, obcy, węch (83e) | 15   | 20      |
 | `dane`      | `parse-manual.py`, kompendium poza repo, tabele z podręcznika  | 9    | 12      |
 | `kopie`     | `snapshot`, `archive`, paczki ZIP, wczytanie kampanii, „czeka na gracza”, kopie kampanii i cofnięcie, sklep i bot w paczce, zgłoszenie karty gracza, pojazdy w paczce, auta na scenie pościgu, przeszkody poza paczką, pasy i zamiary aut w paczce, ciepło figury we wzorcu i paczce | 24   | 6       |
 | `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 0    | 133     |
@@ -297,6 +297,25 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
+### Sesja 12.12 (jedenasta) — pies dosięga celu za meblem, większe ikony rozkazów
+
+**Zrobione (serwer i klient, bez migracji, niewdrożone; zgłoszenie MG z dev).** W „Klinice weterynaryjnej”
+Reks na „Bierz go” podbiegł do Tadeusza Grzyba i nie ugryzł. Grzyb siedzi na kanapie, a planer
+oddawał pole najbliższe w linii prostej: 4 m od celu, przed stolikiem (kły sięgają 2 m).
+
+- **Pies idzie tam, skąd dosięgnie** (`planDogRoute` z `prey`), w walce i poza nią, także dłuższą drogą
+  na kilka tur. „Tuż obok” przez ścianę albo siatkę nie liczy się już jako zasięg. Umowa na górze `boty`.
+- **Ikony rozkazów** mają rozmiar małych ikon „Akcji”: dwa rzędy po cztery. „Głos” bez zmian (MG).
+- **Chybiony klik przy „Bierz go”** (mebel, podłoga) nie gryzie mebla i nie rusza psa; celownik czeka.
+- Decyzje MG z pytań: pies **obchodzi** meble, nie skacze po nich; gdy celu nie dosięgnie, powód zna
+  tylko MG, jak dotąd.
+- **Oglądane w Firefoksie** (gracz; MG w Chromium) na kopii `dev.db`, na tej samej scenie: wszystkie
+  osiem rozkazów, atak poza walką i tura w walce. Model był wyłączony, jak w chwili zgłoszenia.
+- Testy: serwer 2109, klient 611, `tsc`, ESLint, E2E `55-towarzysze` `@szybkie` 11/11.
+- **Następne:** bez zmian — jeden pełny przebieg całej suity E2E na czystym drzewie, potem wdrożenie na VPS
+  (pliki do skopiowania — wpisy „wdrożenie” w `zaleglosci.md`). Wolny pakiet zaległości: czytelność
+  Ról (71h) oraz „Cel za szybą” i smuga strzału z furgonu (72g1).
+
 ### Sesja 12.12 (dziesiąta) — kość po krytyku w kolorze pierwszej
 
 **Zrobione (klient, bez migracji, niewdrożone; zlecenie MG).** Dorzut krytyka wjeżdża dalej drugą falą,
@@ -305,29 +324,4 @@ czarny z czerwonymi cyframi. Opis w Ustawieniach poprawiony.
 
 - **Oglądane w Firefoksie** (Playwright, sama animacja bez serwera): Neon i Kwas po krytyku, Neon po fumble'u.
 - Testy: `dice3d.test.ts` z przypadkiem na kolor obu dorzutów, cały klient, `tsc` klienta, ESLint plików kości.
-- **Następne:** bez zmian — patrz notatka niżej.
-
-### Sesja 12.12 (dziewiąta) — zaległości: testy i uprząż, oględziny, Skaner, Prowizorka; koniec etapu 83
-
-**Zrobione (trzy błędy produktu, dwie rzeczy z decyzji MG, odświeżony łańcuch E2E; jedna migracja
-`20261212100000_net_point_scanned`, niewdrożone).** Decyzje MG z pytań: pakiety „Testy i uprząż” oraz
-„Zaległe oględziny”; gniazdo ze Skanera — znacznik w miejscu; Prowizorka na belce, gdy jest co
-łatać; taśmociąg w „Fabryce dronów” zostaje.
-
-- **Błędy:** (1) kradzież Akcji Sieciowej (Mózgoklep) nie ruszała zdolności w Sieci, a okno gracza
-  liczyło próby Maskowania inaczej niż serwer — stąd migotanie `net-encounter.test.ts`; (2) karta
-  śrutu i wybuchu mówiła graczowi „nikogo nie było” po trafieniu; (3) okno puszczone poza oknem
-  przeglądarki jeździło za kursorem i nie dawało się zamknąć.
-- **Nowe:** przygaszony znacznik gniazda znalezionego Skanerem nad zasłoną; slot „Prowizorka:
-  <sztuka>” w Akcjach Technika. Umowy na górze `mapa`, `ui`, `siec`, `czat`.
-- **`30-rozgrywka` T4a → T6b zielone na Basalcie ze wszystkimi `@llm`** (odcinkami, z punktów; T3a i T3b
-  zielone w 83f) — to zamknęło ostatni punkt etapu 83. Świeże punkty `po-T4a`–`po-T5`; `po-T6a`
-  i `po-T6` celowo stare, nietknięte. Zielone też `t45`, `t8c-ui`, `t8c-zdolnosci`, `t9a`, `t8a`, `t65`.
-- **Oglądane:** gracz w **Firefoksie**, MG w Chromium (instancja E2E): śrut na 4, 10 i 20 m ze
-  stożkiem, kurtka z kapturem, wezwanie do Manewru, znacznik Skanera, Prowizorka.
-- Testy: `shared` 3835, serwer 2105, klient 609; `tsc` (4 pakiety), `pnpm lint` z korzenia, `pnpm build` czyste.
-  E2E: także całe `47-siec`, `52-role`, `45-druzyna` i `t66g` (tam drużyna „Poligonu Ról” stała pod
-  drzwiami sklepu — `keepPartyOnScene`). `dev.db` ma już nową migrację.
-- **Następne:** jeden pełny przebieg całej suity E2E na czystym drzewie, potem wdrożenie na VPS
-  (pliki do skopiowania — wpisy „wdrożenie” w `zaleglosci.md`). Wolny pakiet zaległości: czytelność
-  Ról (71h) oraz „Cel za szybą” i smuga strzału z furgonu (72g1).
+- **Następne:** bez zmian — patrz notatka wyżej.

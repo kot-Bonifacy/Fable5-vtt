@@ -165,6 +165,22 @@ test.describe.serial('@szybkie T83 pies samodzielny: rozkazy, Test i tura bez mo
     await expect(rail).not.toContainText(/\bAI\b|model/i);
   });
 
+  test('ikony rozkazów mają rozmiar małych ikon „Akcji” i stoją w dwóch rzędach po cztery', async () => {
+    await takeDog(marek, DOG);
+    const size = async (selector: string) => {
+      const box = (await marek.page.locator(selector).first().boundingBox())!;
+      return { width: Math.round(box.width), height: Math.round(box.height) };
+    };
+    expect(await size('.hud-animal-command')).toEqual(await size('.hud-slot--icon'));
+    expect(await size('.hud-animal-command .hud-sight-icon')).toEqual(
+      await size('.hud-slot--icon .hud-slot-icon'),
+    );
+    const rows = await marek.page
+      .locator('.hud-animal-command')
+      .evaluateAll((buttons) => buttons.map((b) => Math.round(b.getBoundingClientRect().top)));
+    expect(rows.map((top) => rows.indexOf(top))).toEqual([0, 0, 0, 0, 4, 4, 4, 4]);
+  });
+
   test('poza walką: „Zostań” trzyma psa, „Do nogi” prowadzi go za panem', async () => {
     const page = marek.page;
     const left = { ...figure(DOG) };
@@ -237,6 +253,12 @@ test.describe.serial('@szybkie T83 pies samodzielny: rozkazy, Test i tura bez mo
     await takeDog(marek, DOG);
     const since = lastMessageId();
     await order(marek, 'Bierz go').click();
+    // Chybiony klik w podłogę ani nie rusza psa, ani nie odkłada rozkazu.
+    const before = { ...figure(DOG) };
+    await clickOnMap(page, { x: 7.5 * CELL, y: 8.5 * CELL });
+    await page.waitForTimeout(800);
+    expect(figure(DOG)).toMatchObject({ x: before.x, y: before.y });
+    await expect(page.getByText('Kliknij na mapie figurę')).toBeVisible();
     await clickOnMap(page, centreOf(STRANGER));
     // 10 + 8 = 18 przeciw PT 13.
     expect((await rollOrder(marek, since, 8)).outcome?.success).toBe(true);

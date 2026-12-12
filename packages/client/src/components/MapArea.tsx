@@ -1091,6 +1091,9 @@ export function MapArea() {
   const handleMapClick = useCallback(
     (worldX: number, worldY: number): boolean => {
       if (placeToken(worldX, worldY)) return true;
+      // „Bierz go!” czeka na figurę (`fireAtToken`): klik obok niej — w mebel,
+      // w podłogę — nie gryzie kanapy i nie rusza psa marszem (12.12.2026).
+      if (useAnimalTurnStore.getState().picking) return true;
       if (
         obstacleClickAt(
           worldX,

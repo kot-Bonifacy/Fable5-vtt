@@ -670,6 +670,34 @@ describe('tura psa', () => {
     expect(dog.x !== 600 || dog.y !== 500).toBe(true);
   });
 
+  it('mebel przed celem: pies idzie na pole, z którego sięgnie, i gryzie w tej samej turze', async () => {
+    await built.prisma.cover.createMany({
+      data: [
+        { sceneId, name: 'Kanapa', x: 910, y: 430, width: 360, height: 135 },
+        { sceneId, name: 'Stolik', x: 995, y: 615, width: 200, height: 105 },
+      ].map((row) => ({ ...row, typeId: 'generic', hpMax: 20, hpCurrent: 20 })),
+    });
+    await built.prisma.wall.create({
+      data: { sceneId, kind: 'wall', x1: 850, y1: 320, x2: 1530, y2: 320 },
+    });
+    try {
+      await setCreature({ order: { kind: 'attack', targetId: gangerToken, obeys: true } });
+      dice(9, 4, 4);
+      await fight([dogToken, heroToken, gangerToken], {
+        [dogToken]: [800, 700],
+        [gangerToken]: [1100, 440],
+      });
+      await until('next turn', async () => (await activeToken()) === heroToken);
+      expect(traces.map((trace) => trace.decision)).toEqual(['approach', 'bite']);
+      expect(bite()).toBeDefined();
+      const dog = await built.prisma.token.findUniqueOrThrow({ where: { id: dogToken } });
+      expect([dog.x, dog.y]).toEqual([1200, 600]);
+    } finally {
+      await built.prisma.cover.deleteMany({});
+      await built.prisma.wall.deleteMany({});
+    }
+  });
+
   it('zatrzymany przez MG albo bez właściciela przy stole pies nie gra sam', async () => {
     const bot = await built.prisma.botProfile.findFirstOrThrow({ where: { characterId: dogId } });
     await ok(gm, 'bot:update', { botId: bot.id, patch: { active: false } });

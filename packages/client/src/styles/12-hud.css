@@ -2903,23 +2903,26 @@ body:has(.dice-cup--moved) .hud-foot {
   height: 1.05rem;
 }
 
-/* Osiem rozkazów w jednym rzędzie — węższe niż trzy ikony „Wzroku”. */
+/* Osiem rozkazów w dwóch rzędach po cztery, w rozmiarze małych ikon „Akcji”
+   (`.hud-slot--icon`, decyzja MG 12.12.2026): w jednym rzędzie wychodziły
+   mniejsze od wszystkiego, co się w belce klika. */
 .hud-animal-orders {
+  display: grid;
+  grid-template-columns: repeat(4, 2.6rem);
+  justify-content: space-between;
   gap: 0.1rem;
 }
 
 .hud-animal-orders .hud-sight-mode {
-  flex: 1 1 0;
-  min-width: 0;
-  width: auto;
-  height: 1.9rem;
+  width: 2.6rem;
+  height: 2.6rem;
   opacity: 0.75;
   cursor: pointer;
 }
 
 .hud-animal-orders .hud-sight-icon {
-  width: 1.2rem;
-  height: 1.2rem;
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 .hud-animal-orders .hud-sight-mode--on {

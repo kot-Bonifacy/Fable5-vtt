@@ -1,5 +1,10 @@
 # Pomysły poza zakresem etapów
 
+**12.12.2026 (pies za meblem) — do oceny MG.** **Bot w walce podchodzi tak, jak pies przed
+poprawką**: celuje w pole od swojej strony (`bot-combat.ts`), więc wróg z bronią białą może stanąć
+przy siatce albo ścianie zamiast ją obejść. Osłon bot nie omija wcale. Można mu dać ten sam wybór
+pola z zasięgiem, co psu (`planDogRoute` z `prey`).
+
 **12.12.2026 (etap 83f, rozegranie psa) — do oceny MG.** (1) ~~**Kły wobec pancerza**~~ — od
 12.12 2k6 z ominięciem pancerza (decyzja MG). (2) **Pies odwraca się od ofiary** — „Przed walką” oszczekał Głośnika, stojąc plecami do Bolca, na
 którego miał rozkaz. (3) **Imię figur ludzi** — po zmianie na karcie figura zostaje przy starym

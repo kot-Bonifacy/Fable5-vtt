@@ -323,11 +323,19 @@ async function walkLeg(
   errand: Errand,
   { dog, roaming }: Standing,
   aim: ScenePoint,
-  options: { maxM?: number; occupied?: readonly Pick<TokenView, 'x' | 'y' | 'size'>[] } = {},
+  options: {
+    maxM?: number;
+    occupied?: readonly Pick<TokenView, 'x' | 'y' | 'size'>[];
+    /** Figura do ugryzienia — droga kończy się w zasięgu kłów. */
+    prey?: TokenView;
+  } = {},
 ): Promise<boolean> {
   const tokenId = dog.token.id;
   const occupied = options.occupied ?? [];
-  const route = await planDogRoute(deps, roaming.owner, dog, aim, { occupied });
+  const route = await planDogRoute(deps, roaming.owner, dog, aim, {
+    occupied,
+    ...(options.prey ? { prey: options.prey } : {}),
+  });
   if (!route || route.length < 2 || errand.controller.signal.aborted) return false;
 
   const cell = dog.scene.gridSizePx;
@@ -502,6 +510,7 @@ async function attack(deps: RealtimeDeps, errand: Errand): Promise<void> {
     const goal = dog.seen.find((row) => row.id === target.id)!;
     const arrived = await walkLeg(deps, errand, now, besideFigure(dog, goal), {
       maxM: CHASE_LEG_M,
+      prey: goal,
     });
     if (errand.controller.signal.aborted) return;
     if (!arrived) return tell('Nie może do niego dojść.');

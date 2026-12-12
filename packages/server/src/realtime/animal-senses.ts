@@ -16,8 +16,10 @@ import {
   CREATURE_FOLLOW_DISTANCE_M,
   CREATURE_TARGET_OWNER,
   TOKEN_PATH_MAX_POINTS,
+  WALK_RADIUS_CELLS,
   clipWalkToBudget,
   coverMovementSegments,
+  distanceToWall,
   cpredSheetWoundState,
   creatureOrderedAction,
   fogFloorPassable,
@@ -32,6 +34,7 @@ import {
   parseCharacterData,
   planWalk,
   pointInFigure,
+  reachableCells,
   readTokenSightings,
   reachMetresBetweenTokens,
   thinWalk,
@@ -50,7 +53,13 @@ import { fetchFogState } from './fog-io.js';
 import { RealtimeError, type RealtimeDeps } from './registry.js';
 import { toSceneView } from './scenes.js';
 import { fetchSceneTokensFor, performTokenMove, toTokenView } from './tokens.js';
-import { isPointObservable, loadVisionContext, tokenSightFor } from './vision.js';
+import {
+  coverBetween,
+  hasLineOfFire,
+  isPointObservable,
+  loadVisionContext,
+  tokenSightFor,
+} from './vision.js';
 import { fetchSceneWalls } from './walls-io.js';
 import { fetchSceneZones } from './zones-io.js';
 
@@ -76,6 +85,8 @@ export interface DogScene {
   /** Figury, które widzi właściciel — także te poza wzrokiem psa. */
   seen: TokenView[];
   ownerToken: TokenView | null;
+  /** Czy psu stojącemu w tym miejscu (lewy górny róg) kły sięgną figury. */
+  reaches: (from: ScenePoint, target: Pick<TokenView, 'x' | 'y' | 'size'>) => boolean;
   /** Miejsce w kolejce i budżet tury; `null` — poza walką (83e). */
   combatant: CombatantRow | null;
   round: number;
@@ -132,11 +143,27 @@ export async function lookAround(
       .filter((attack) => attack.targetTokenIds.some((id) => herd.has(id)))
       .map((attack) => attack.attackerTokenId),
   );
+  // Te same pytania, które zada `attack:roll`: zasięg, siatka, ściana, osłona.
+  // Sam dystans nie wystarcza — „tuż obok” przez mur kończyło się odmową co turę.
+  const bodyWalls = movementSegments(vision.walls);
+  const reaches: DogScene['reaches'] = (from, target) => {
+    const stand = { ...from, size: token.size };
+    if (metresForRules(reachMetresBetweenTokens(stand, target, sceneView)) > CPRED_MELEE_REACH_M) {
+      return false;
+    }
+    const mouth = tokenCentre(stand, sceneView);
+    const body = tokenCentre(target, sceneView);
+    return (
+      isSegmentClear(mouth, body, bodyWalls) &&
+      hasLineOfFire(vision, mouth, body) &&
+      coverBetween(vision, mouth, body) === null
+    );
+  };
   const figures: CreatureBrainFigure[] = [];
   for (const other of seen) {
     if (herd.has(other.id) || other.container) continue;
     if (sheetTurnForfeit(other.statuses) !== null) continue;
-    const adjacent =
+    const near =
       metresForRules(reachMetresBetweenTokens(view, other, sceneView)) <= CPRED_MELEE_REACH_M;
     const visible = isPointObservable(
       tokenCentre(other, sceneView),
@@ -145,13 +172,13 @@ export async function lookAround(
       vision.overrides,
       sight.figurePolygons,
     );
-    if (!adjacent && !visible && creature.order?.targetId !== other.id) continue;
+    if (!near && !visible && creature.order?.targetId !== other.id) continue;
     const pack = isPackFigure(other);
     figures.push({
       id: other.id,
       label: other.name,
       distanceM: metresForRules(metresBetweenTokens(view, other, sceneView)),
-      adjacent,
+      adjacent: near && reaches(view, other),
       // Stada pies nie gryzie, nawet gdy ktoś z niego trafił psa albo pana.
       hostile: !pack && attackers.has(other.id),
       pack,
@@ -168,6 +195,7 @@ export async function lookAround(
     figures,
     seen,
     ownerToken,
+    reaches,
     combatant: at.fight?.combatant ?? null,
     round: at.fight?.combat.round ?? 0,
     budget: at.fight ? budgetOf(at.fight.combatant, at.fight.combat) : null,
@@ -257,6 +285,11 @@ export function besideFigure(
  * ściany i osłony, obce figury jako przeszkody, zauważone strefy bronione
  * omijane (83e). Stado przepuszcza, ale na nikim pies nie staje. Zwraca łamaną
  * od pola, na którym stoi (lewe górne rogi, pole po polu), albo `null`.
+ *
+ * Z `prey` droga kończy się tam, skąd kły sięgają figury. Planer sam oddaje pole
+ * najbliższe w linii prostej, a to bywa po złej stronie kanapy albo siatki (MG
+ * 12.12.2026) — wtedy szuka się najtańszego dostępnego pola z zasięgiem. Gdy
+ * żadnego nie ma, pies podbiega najbliżej, jak się da.
  */
 export async function planDogRoute(
   deps: RealtimeDeps,
@@ -269,6 +302,8 @@ export async function planDogRoute(
     costFactor?: number;
     /** Dodatkowe zajęte pola: skąd właściciel właśnie wyszedł (baza jeszcze nie wie). */
     occupied?: readonly Pick<TokenView, 'x' | 'y' | 'size'>[];
+    /** Figura do ugryzienia: droga ma skończyć się w zasięgu kłów. */
+    prey?: Pick<TokenView, 'x' | 'y' | 'size'>;
   } = {},
 ): Promise<ScenePoint[] | null> {
   const { scene, token } = dog;
@@ -303,31 +338,57 @@ export async function planDogRoute(
     scene.visibility === 'fog'
       ? fogFloorPassable(fog, () => ({ ...start, extent: half * 2 }))
       : () => true;
-  const plan = planWalk(
+  const floor = (centre: ScenePoint) =>
+    onFloor(centre) && !avoided.some((zone) => isPointInRect(zone, centre));
+  const terrain = {
+    grid: walkGridForScene(
+      sceneView,
+      normalizeOffset(scene.gridOffsetX, cell),
+      normalizeOffset(scene.gridOffsetY, cell),
+    ),
+    canStep: (from: ScenePoint, to: ScenePoint) =>
+      isSegmentClear(from, to, solid) &&
+      !blocking.some((figure) => laneHitsFigure(from, to, figure, cell)),
+    size: token.size,
+    // Do ofiary planuje się całą drogę, choćby na kilka tur: w promieniu jednej
+    // tury pies wchodziłby w ślepy zaułek i tam zostawał.
+    ...(options.metresLeft === undefined || options.prey
+      ? {}
+      : { radiusCells: Math.max(1, Math.ceil(options.metresLeft / (cell * perPixel)) + 1) }),
+  };
+  let plan = planWalk(
     start,
     { x: aim.x - half, y: aim.y - half },
     {
-      grid: walkGridForScene(
-        sceneView,
-        normalizeOffset(scene.gridOffsetX, cell),
-        normalizeOffset(scene.gridOffsetY, cell),
-      ),
+      ...terrain,
       isPassable: (centre) =>
-        onFloor(centre) &&
-        !avoided.some((zone) => isPointInRect(zone, centre)) &&
+        floor(centre) &&
         !(nearGoal(centre) ? taken : blocking).some((row) => pointInFigure(centre, row, cell)),
-      canStep: (from, to) =>
-        isSegmentClear(from, to, solid) &&
-        !blocking.some((figure) => laneHitsFigure(from, to, figure, cell)),
-      size: token.size,
-      ...(options.metresLeft === undefined
-        ? {}
-        : {
-            radiusCells: Math.max(1, Math.ceil(options.metresLeft / (cell * perPixel)) + 1),
-          }),
       smooth: false,
     },
   );
+  const { prey } = options;
+  if (prey && !(plan && dog.reaches(plan.points.at(-1)!, prey))) {
+    const open = {
+      ...terrain,
+      isPassable: (centre: ScenePoint) =>
+        floor(centre) && !blocking.some((row) => pointInFigure(centre, row, cell)),
+    };
+    // Pole, na którym pies wtopiłby się w ścianę, kosztuje dwa kroki więcej:
+    // za oparciem kanapy stanie dopiero wtedy, gdy obok nie ma nic lepszego.
+    const price = (at: { x: number; y: number; cost: number }) =>
+      at.cost +
+      (solid.some((line) => distanceToWall({ x: at.x + half, y: at.y + half }, line) < half * 0.8)
+        ? 2
+        : 0);
+    const spot = reachableCells(start, { ...open, budgetCells: WALK_RADIUS_CELLS * 2 })
+      .filter(
+        (at) =>
+          dog.reaches(at, prey) && !taken.some((row) => overlapsFigure(at, token.size, cell, row)),
+      )
+      .sort((a, b) => price(a) - price(b))[0];
+    if (spot) plan = planWalk(start, spot, { ...open, smooth: false });
+  }
   if (!plan || plan.points.length < 2) return null;
   const route =
     options.metresLeft === undefined
@@ -353,7 +414,8 @@ async function walkDog(
   owner: SessionUser,
   dog: DogScene,
   goal: TokenView,
-  away: boolean,
+  /** `prey` — w zasięg kłów, `beside` — do nogi, `away` — byle dalej. */
+  how: 'prey' | 'beside' | 'away',
 ): Promise<void> {
   const { scene, token, budget, combatant } = dog;
   if (!budget || !combatant) throw new RealtimeError('NO_MOVE_LEFT');
@@ -365,7 +427,7 @@ async function walkDog(
   if (metresLeft <= 0) throw new RealtimeError('NO_MOVE_LEFT');
 
   let aim = besideFigure(dog, goal);
-  if (away) {
+  if (how === 'away') {
     const here = tokenCentre(dog.view, sceneView);
     const there = tokenCentre(goal, sceneView);
     const length = Math.hypot(here.x - there.x, here.y - there.y) || 1;
@@ -378,6 +440,7 @@ async function walkDog(
   const points = await planDogRoute(deps, owner, dog, aim, {
     metresLeft,
     costFactor: budget.costFactor,
+    ...(how === 'prey' ? { prey: goal } : {}),
   });
   if (!points) throw new RealtimeError('NO_ROUTE');
   const last = points.at(-1);
@@ -421,14 +484,14 @@ export async function actAsDog(
     case 'approach':
     case 'retreat':
       if (!target) throw new RealtimeError('TARGET_NOT_FOUND');
-      await walkDog(deps, owner, dog, target, decision.action === 'retreat');
+      await walkDog(deps, owner, dog, target, decision.action === 'retreat' ? 'away' : 'prey');
       return;
     case 'follow':
     case 'guard': {
       const beside = target ?? dog.ownerToken;
       if (!beside) return;
       const away = metresForRules(metresBetweenTokens(dog.view, beside, toSceneView(dog.scene)));
-      if (away > CREATURE_FOLLOW_DISTANCE_M) await walkDog(deps, owner, dog, beside, false);
+      if (away > CREATURE_FOLLOW_DISTANCE_M) await walkDog(deps, owner, dog, beside, 'beside');
       return;
     }
     default:
