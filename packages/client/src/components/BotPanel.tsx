@@ -4,6 +4,9 @@ import {
   BOT_AUTONOMY_LABELS,
   BOT_AUTONOMY_MODES,
   BOT_TYPE_LABELS,
+  CREATURE_MODE_LABELS,
+  CREATURE_SPECIES_LABELS,
+  CREATURE_TEMPERAMENT_LABELS,
   MAX_CHAT_MESSAGE_LENGTH,
 } from '@vtt/shared';
 import {
@@ -206,14 +209,23 @@ export function BotPanel() {
                   <span className="character-row-text">
                     <span className="character-row-name">{bot.name}</span>
                     <span className="character-row-meta">
-                      {BOT_TYPE_LABELS[bot.data.type]}
+                      {bot.data.animal
+                        ? `${CREATURE_SPECIES_LABELS[bot.data.animal.species]} · ${CREATURE_TEMPERAMENT_LABELS[bot.data.animal.temperament]} · ${CREATURE_MODE_LABELS[bot.data.autonomy === 'auto' ? 'auto' : 'manual']}`
+                        : BOT_TYPE_LABELS[bot.data.type]}
                       {lessons > 0 ? ` · wnioski: ${lessons}` : ''}
                       {bot.archived ? ' · archiwum' : ''}
                     </span>
                   </span>
                 </button>
                 <span className="bot-row-actions">
-                  <label className="bot-active" title="Bot bierze udział w bieżącej sesji">
+                  <label
+                    className="bot-active"
+                    title={
+                      bot.data.animal
+                        ? 'Odznacz, żeby zatrzymać psa — jego turę gra wtedy właściciel ręką'
+                        : 'Bot bierze udział w bieżącej sesji'
+                    }
+                  >
                     <input
                       type="checkbox"
                       checked={bot.active}
@@ -221,60 +233,65 @@ export function BotPanel() {
                     />
                     <span>w sesji</span>
                   </label>
-                  <select
-                    className="bot-scene-pin"
-                    value={bot.sceneId ?? ''}
-                    onChange={(e) => void toggle(id, { sceneId: e.target.value || null })}
-                    title="Przypnij do scenki: tam bot podtrzymuje rozmowę bez wołania po imieniu"
-                  >
-                    <option value="">wołany po imieniu</option>
-                    {scenes.map((scene) => (
-                      <option key={scene.id} value={scene.id}>
-                        w scenie: {scene.name}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    className="bot-autonomy-pin"
-                    value={bot.data.autonomy}
-                    disabled={bot.data.type === 'gm_assistant'}
-                    onChange={(e) =>
-                      void toggleData(id, { autonomy: e.target.value as BotAutonomy })
-                    }
-                    title="Ile bot może zrobić sam w mechanice"
-                  >
-                    {BOT_AUTONOMY_MODES.map((mode) => (
-                      <option key={mode} value={mode}>
-                        {BOT_AUTONOMY_LABELS[mode]}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    className="small-button"
-                    onClick={() => void copy(id)}
-                    title="Duplikuj profil"
-                    aria-label="Duplikuj profil"
-                  >
-                    ⧉
-                  </button>
-                  <button
-                    type="button"
-                    className="small-button"
-                    onClick={() => void toggle(id, { archived: !bot.archived })}
-                    title={bot.archived ? 'Przywróć z archiwum' : 'Archiwizuj'}
-                  >
-                    {bot.archived ? '↩' : '▤'}
-                  </button>
-                  <button
-                    type="button"
-                    className="small-button character-delete"
-                    onClick={() => void remove(id, bot.name)}
-                    title="Usuń bota"
-                    aria-label="Usuń bota"
-                  >
-                    ✕
-                  </button>
+                  {/* Pies (83d): przypięcie, autonomia, kopia i usunięcie należą do karty. */}
+                  {!bot.data.animal && (
+                    <>
+                      <select
+                        className="bot-scene-pin"
+                        value={bot.sceneId ?? ''}
+                        onChange={(e) => void toggle(id, { sceneId: e.target.value || null })}
+                        title="Przypnij do scenki: tam bot podtrzymuje rozmowę bez wołania po imieniu"
+                      >
+                        <option value="">wołany po imieniu</option>
+                        {scenes.map((scene) => (
+                          <option key={scene.id} value={scene.id}>
+                            w scenie: {scene.name}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        className="bot-autonomy-pin"
+                        value={bot.data.autonomy}
+                        disabled={bot.data.type === 'gm_assistant'}
+                        onChange={(e) =>
+                          void toggleData(id, { autonomy: e.target.value as BotAutonomy })
+                        }
+                        title="Ile bot może zrobić sam w mechanice"
+                      >
+                        {BOT_AUTONOMY_MODES.map((mode) => (
+                          <option key={mode} value={mode}>
+                            {BOT_AUTONOMY_LABELS[mode]}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        className="small-button"
+                        onClick={() => void copy(id)}
+                        title="Duplikuj profil"
+                        aria-label="Duplikuj profil"
+                      >
+                        ⧉
+                      </button>
+                      <button
+                        type="button"
+                        className="small-button"
+                        onClick={() => void toggle(id, { archived: !bot.archived })}
+                        title={bot.archived ? 'Przywróć z archiwum' : 'Archiwizuj'}
+                      >
+                        {bot.archived ? '↩' : '▤'}
+                      </button>
+                      <button
+                        type="button"
+                        className="small-button character-delete"
+                        onClick={() => void remove(id, bot.name)}
+                        title="Usuń bota"
+                        aria-label="Usuń bota"
+                      >
+                        ✕
+                      </button>
+                    </>
+                  )}
                 </span>
               </li>
             );
@@ -311,7 +328,7 @@ export function BotPanel() {
         <select value={sayBotId} onChange={(e) => setSayBotId(e.target.value)} title="Mów jako">
           <option value="">Mów jako…</option>
           {order
-            .filter((id) => !bots[id]?.archived)
+            .filter((id) => !bots[id]?.archived && !bots[id]?.data.animal)
             .map((id) => (
               <option key={id} value={id}>
                 {bots[id]?.name}
@@ -342,7 +359,12 @@ export function BotPanel() {
         >
           <option value="">Poproś o akcję…</option>
           {order
-            .filter((id) => !bots[id]?.archived && bots[id]?.data.type !== 'gm_assistant')
+            .filter(
+              (id) =>
+                !bots[id]?.archived &&
+                !bots[id]?.data.animal &&
+                bots[id]?.data.type !== 'gm_assistant',
+            )
             .map((id) => (
               <option key={id} value={id}>
                 {bots[id]?.name}

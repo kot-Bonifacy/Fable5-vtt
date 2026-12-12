@@ -49,6 +49,11 @@ export interface ServerConfig {
    */
   botDecisionLogPath?: string;
   /**
+   * Ile pies w trybie „Samodzielnie” czeka na „Wstrzymaj”, zanim ruszy w swojej
+   * turze (etap 83d); brak — 5 s (decyzja MG). Testy i E2E skracają.
+   */
+  animalTurnDelayMs?: number;
+  /**
    * Kopie zapasowe (etap 33). Pole jest **opcjonalne i to jest jego sens**:
    * brak sekcji znaczy „ten proces kopii nie robi". Tak stoją wszystkie testy
    * dymne — żaden nie ma powodu odkładać na dysk migawki swojej bazy
@@ -181,6 +186,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
       env.BOT_DECISION_LOG === ''
         ? ''
         : resolve(env.BOT_DECISION_LOG ?? '../../data/private/bot-decisions.jsonl'),
+    ...(env.ANIMAL_TURN_DELAY_MS
+      ? { animalTurnDelayMs: Math.max(0, Number(env.ANIMAL_TURN_DELAY_MS) || 0) }
+      : {}),
     rateLimits: env.RATE_LIMITS !== '0',
     trustProxy: env.TRUST_PROXY === '1' || env.TRUST_PROXY === 'true',
     registrationOpen: (env.VTT_REGISTRATION ?? 'open').trim().toLowerCase() !== 'closed',

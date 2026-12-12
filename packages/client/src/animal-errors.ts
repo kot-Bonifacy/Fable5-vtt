@@ -19,6 +19,18 @@ export function animalRefusalText(code: string | undefined): string | null {
       return 'Imię psa musi mieć od 1 do 40 znaków.';
     case 'TOO_FAST':
       return 'Pies dopiero co się odezwał — chwilę odczekaj.';
+    case 'ANIMAL_MANUAL':
+      return 'Pies jest prowadzony ręcznie — rozkazów słucha w trybie „Samodzielnie”.';
+    case 'ANIMAL_NO_OWNER':
+      return 'Ten pies nie ma właściciela-gracza — prowadzi go MG.';
+    case 'ANIMAL_BAD_TARGET':
+      return 'Na drużynę psa nie poszczujesz.';
+    case 'ANIMAL_DOWN':
+      return 'Pies leży bez ruchu — nie wykona rozkazu.';
+    case 'ANIMAL_BUSY':
+      return 'Pies już działa — poczekaj, aż skończy.';
+    case 'ANIMAL_BOT_LOCKED':
+      return 'Imię, charakter, tryb i właściciela psa zmienia się na jego karcie — tu tylko wnioski i „w sesji”.';
     default:
       return null;
   }

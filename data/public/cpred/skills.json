@@ -149,6 +149,12 @@
       "group": "technique"
     },
     {
+      "id": "animal-handling",
+      "name": "Opieka nad zwierzętami",
+      "stat": "int",
+      "group": "education"
+    },
+    {
       "id": "perception",
       "name": "Percepcja",
       "stat": "int",

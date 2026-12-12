@@ -21,6 +21,7 @@ import {
   buildBotDecisionPrompt,
   mentionsName,
   parseBotAction,
+  botDataIsAnimal,
   parseBotData,
   parseCharacterData,
   type BotActionParseError,
@@ -571,6 +572,7 @@ export const botActEvent = defineEvent<BotActPayload, { outcome: BotActionOutcom
     if (!socket.data.campaign) throw new RealtimeError('NO_CAMPAIGN');
     const campaignId = socket.data.campaign.id;
     const bot = await requireCampaignBot(deps.ctx.prisma, campaignId, payload?.botId);
+    if (botDataIsAnimal(bot.data)) throw new RealtimeError('ANIMAL_NO_SPEECH');
     const request = typeof payload?.request === 'string' ? payload.request.trim() : '';
     if (request.length === 0) throw new RealtimeError('BOT_EMPTY_MESSAGE');
     if (!campaignAi(deps, campaignId).getStatus().available) {

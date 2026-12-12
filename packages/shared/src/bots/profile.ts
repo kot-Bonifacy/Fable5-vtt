@@ -1,3 +1,4 @@
+import { isCreatureSpecies, isCreatureTemperament } from '../creatures/index.js';
 import { normalizeKnowledgeTags } from '../knowledge.js';
 import {
   BOT_AUTONOMY_MODES,
@@ -381,6 +382,16 @@ export function validateBotDataPatch(
     }
   }
 
+  // Mózg zwierzęcia (83d) zakłada serwer; z drutu pole zdejmuje `bots.ts`.
+  if (input.animal !== undefined && input.animal !== null) {
+    const animal = input.animal as { species?: unknown; temperament?: unknown };
+    if (isCreatureSpecies(animal.species) && isCreatureTemperament(animal.temperament)) {
+      patch.animal = { species: animal.species, temperament: animal.temperament };
+    } else {
+      issues.push(issue('animal', 'Nieprawidłowy profil zwierzęcia.'));
+    }
+  }
+
   if (issues.length > 0) return { ok: false, issues };
   return { ok: true, patch };
 }
@@ -418,6 +429,12 @@ export function parseBotData(raw: unknown): BotProfileData {
   const base = createDefaultBotData(type);
   const result = validateBotDataPatch(source, type);
   return result.ok ? mergeBotData(base, result.patch) : base;
+}
+
+/** Czy surowy profil z bazy to mózg zwierzęcia — taki bot nie rozmawia. */
+export function botDataIsAnimal(raw: string): boolean {
+  // Tani odsiew: profil bez słowa „animal” nie jest zwierzęciem.
+  return raw.includes('"animal"') && parseBotData(raw).animal !== undefined;
 }
 
 /**

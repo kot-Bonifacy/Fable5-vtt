@@ -133,10 +133,14 @@ export function damageRollFor(
   };
 }
 
-/** Trafienie czeka na rzut obrażeń: jest co rzucać, nikt nie czeka z Unikiem, nie rzucono. */
+/**
+ * Trafienie czeka na rzut obrażeń: jest co rzucać, nikt nie czeka z Unikiem, nie
+ * rzucono. `autoDamage` (Kły psa w trybie „Samodzielnie”, 83d) rzuca serwer.
+ */
 export function attackAwaitsDamage(attack: RollAttackMeta): boolean {
   return (
     attack.damageNotation !== undefined &&
+    attack.autoDamage !== true &&
     attack.damageRollId === undefined &&
     (attack.evasionPending ?? []).length === 0
   );

@@ -8,6 +8,8 @@
  * only the bot's chat messages).
  */
 
+import type { CreatureSpecies, CreatureTemperament } from '../creatures/index.js';
+
 export const BOT_SCHEMA_VERSION = 1;
 
 /** `companion` = party NPC with an optional sheet; `gm_assistant` = GM's helper. */
@@ -141,6 +143,16 @@ export const BOT_AUTONOMY_HINTS: Record<BotAutonomy, string> = {
   controlled: 'Bot tylko mówi — mechanikę wykonuje za niego MG albo gracz.',
 };
 
+/**
+ * Mózg zwierzęcia (etap 83d): profil założony przez serwer przy zakupie psa.
+ * Taki „bot” nie mówi na czacie i nie ma persony — decyzje składa
+ * `compileAnimalPrompt`, a tryb prowadzenia trzyma karta psa (`creature.mode`).
+ */
+export interface BotAnimal {
+  species: CreatureSpecies;
+  temperament: CreatureTemperament;
+}
+
 export interface BotProfileData {
   schemaVersion: typeof BOT_SCHEMA_VERSION;
   type: BotType;
@@ -159,6 +171,8 @@ export interface BotProfileData {
    * `null` = decyduje wyłącznie MG.
    */
   controllerUserId: string | null;
+  /** Tylko zwierzę (83d); każdy inny bot tego pola nie ma. */
+  animal?: BotAnimal;
 }
 
 /** A bot profile as delivered to the GM. */

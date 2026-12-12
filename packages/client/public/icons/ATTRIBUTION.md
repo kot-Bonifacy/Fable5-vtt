@@ -124,6 +124,15 @@ czarne tło usunięte jak w reszcie katalogu. Licencja: CC BY 3.0.
 | `hud/voice-growl.svg`    | Wolf head        | Lorc       | belka psa „Głos”: Warknij (83c2)                 |
 | `hud/voice-whine.svg`    | Tear tracks      | Lorc       | belka psa „Głos”: Zaskomlij (83c2)               |
 | `hud/voice-more.svg`     | Paw              | Lorc       | belka psa „Głos”: reszta dźwięków i gestów (83c2) |
+| `hud/mode-manual.svg`    | Open palm        | Skoll      | belka psa „Sterowanie”: Ręcznie (83d)            |
+| `hud/mode-auto.svg`      | Paw print        | Lorc       | belka psa „Sterowanie”: Samodzielnie (83d)       |
+| `hud/order-attack.svg`   | Hound            | Lorc       | belka psa „Rozkaz”: Bierz go (83d)               |
+| `hud/order-heel.svg`     | Whistle          | Delapouite | belka psa „Rozkaz”: Do nogi (83d)                |
+| `hud/order-search.svg`   | Sniffing dog     | Delapouite | belka psa „Rozkaz”: Szukaj (83d)                 |
+| `hud/order-release.svg`  | Halt             | Skoll      | belka psa „Rozkaz”: Puść (83d)                   |
+| `hud/order-quiet.svg`    | Speaker off      | Delapouite | belka psa „Rozkaz”: Cicho (83d)                  |
+| `hud/order-guard.svg`    | Dog house        | Delapouite | belka psa „Rozkaz”: Pilnuj (83d)                 |
+| `hud/order-free.svg`     | Jumping dog      | Delapouite | belka psa „Rozkaz”: Wolny (83d)                  |
 
 Magazynki (wydłużony, bębnowy) używają `hud/ammo.svg`, pancerz poza tarczą — `hud/armor.svg`,
 a pancerz na głowę i korpus naraz (zasada domowa MG z 24.11.2026) — `hud/armor-hood.svg`, rysunek

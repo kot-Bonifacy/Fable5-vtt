@@ -55,6 +55,11 @@ function emitRelease(deps: RealtimeDeps, tokenId: string, live: LiveTarget): voi
   deps.io.to([...live.audience]).emit('token:target', broadcast);
 }
 
+/** W kogo mierzy ta figura; null — w nikogo. Czyta to rozkaz psa z czatu (83d). */
+export function currentTargetOf(tokenId: string): string | null {
+  return liveTargets.get(tokenId)?.targetId ?? null;
+}
+
 /** Zdejmuje cel figury, jeśli go ma — i mówi o tym tym, którzy go znali. */
 function releaseTarget(deps: RealtimeDeps, tokenId: string): void {
   const live = liveTargets.get(tokenId);

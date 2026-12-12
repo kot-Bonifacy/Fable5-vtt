@@ -953,6 +953,10 @@ const CASES: Record<string, Case> = {
   })),
   'animal:voice': foreign((a) => ({ characterId: a.characterId, sound: 'bark', body: 'none' })),
   'animal:temperament': foreign((a) => ({ characterId: a.npcId, temperament: 'clingy' })),
+  // mózg psa (etap 83d): cudza karta psa
+  'animal:mode': foreign((a) => ({ characterId: a.characterId, mode: 'auto' })),
+  'animal:command': foreign((a) => ({ characterId: a.characterId, command: 'heel' })),
+  'animal:turn': foreign((a) => ({ characterId: a.characterId, action: 'hold' })),
   // warsztat (etap 68): cudza karta, cudze auto albo cudzy handlarz
   'vehicle:upgrade-buy': foreign((a) => ({
     characterId: a.characterId,

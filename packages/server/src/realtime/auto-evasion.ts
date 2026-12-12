@@ -1,5 +1,5 @@
 import type { SessionUser } from '@vtt/shared';
-import { cpredAutoDodge, parseCharacterData } from '@vtt/shared';
+import { botDataIsAnimal, cpredAutoDodge, parseCharacterData } from '@vtt/shared';
 import { toSessionUser } from '../auth/sessions.js';
 import { campaignGmUser } from './campaign-gm.js';
 import type { RealtimeDeps } from './registry.js';
@@ -44,9 +44,11 @@ export async function autoEvasionHandsOf(
     if (!character || character.campaignId !== campaignId) continue;
     const bot = await deps.ctx.prisma.botProfile.findFirst({
       where: { campaignId, archived: false, characterId: character.id },
-      select: { id: true },
+      select: { id: true, data: true },
     });
-    if (bot) {
+    // Pies (83d) ma profil bota, ale prowadzi go gracz: jego ręką idzie Unik —
+    // zawsze w trybie „Samodzielnie”, a w ręcznym wg „Unik i Odskok automatycznie”.
+    if (bot && !botDataIsAnimal(bot.data)) {
       // Bot rzuca kontem MG, jak każda jego mechanika (`botActorUser`).
       if (gm === undefined) {
         const row = await campaignGmUser(deps.ctx.prisma, campaignId);
@@ -56,7 +58,8 @@ export async function autoEvasionHandsOf(
       continue;
     }
     if (!character.ownerId) continue;
-    if (!cpredAutoDodge(parseCharacterData(character.data, deps.ctx.cpred))) continue;
+    const sheet = parseCharacterData(character.data, deps.ctx.cpred);
+    if (sheet.creature?.mode !== 'auto' && !cpredAutoDodge(sheet)) continue;
     const owner = await deps.ctx.prisma.user.findUnique({ where: { id: character.ownerId } });
     if (owner) hands.push({ tokenId, characterId: character.id, user: toSessionUser(owner) });
   }

@@ -122,6 +122,7 @@ describe('karta psa bojowego (bramka MG 11.12)', () => {
     expect(dog.luckCurrent).toBe(0);
     expect(dog.creature).toEqual({
       kind: 'animal',
+      mode: 'manual',
       species: 'dog',
       temperament: 'aggressive',
       order: null,
@@ -266,6 +267,12 @@ describe('Test rozkazu', () => {
       dv: CPRED_COMMAND_DV_HURT,
     });
     expect(CPRED_COMMAND_DV_HURT).toBe(15);
+  });
+
+  it('„Cicho” and „Wolny” never ask for a Test (decyzja MG 12.12)', () => {
+    expect(cpredCommandGate(creature, combat, 'healthy', 'quiet')).toEqual({ kind: 'free' });
+    expect(cpredCommandGate(creature, combat, 'healthy', 'free')).toEqual({ kind: 'free' });
+    expect(cpredCommandGate(creature, combat, 'healthy', 'release').kind).toBe('test');
   });
 
   it('only one Test per round — a second command takes the same result', () => {

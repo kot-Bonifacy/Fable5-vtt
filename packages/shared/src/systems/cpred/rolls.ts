@@ -546,6 +546,11 @@ export interface CpredRollRequest {
    * z zapisanego wezwania, nigdy z żądania klienta.
    */
   fieldCut?: { tokenId: string; rowId: string; name: string };
+  /**
+   * Rozkaz dla psa w walce (etap 83d) — wyłącznie z zapisanego wezwania, które
+   * wystawia serwer; wynik Testu właściciela mówi, czy pies posłucha.
+   */
+  animalOrder?: { characterId: string; command: string; targetId?: string };
   /** Server-filled: DV read off the target's wound threshold (10/13/15). */
   stabilizeDv?: number;
   /** Server-filled: whose name the card names. */

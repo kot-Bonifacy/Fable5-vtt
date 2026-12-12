@@ -1,12 +1,14 @@
+import { randomInt } from 'node:crypto';
 import type {
   AnimalBuyPayload,
   AnimalBuyResult,
   AnimalLogEntry,
   AnimalTemperamentPayload,
   AnimalVoicePayload,
-  CpredCharacterData,
+  CreatureBody,
+  CreatureSound,
+  CreatureSpecies,
   CreatureTemperament,
-  SessionUser,
 } from '@vtt/shared';
 import {
   CPRED_ANIMALS_PER_OWNER,
@@ -24,7 +26,6 @@ import {
   isCreatureSound,
   isCreatureTemperament,
   mergeCharacterData,
-  parseCharacterData,
   readCpredCreature,
   readCreatureName,
   tokenCondition,
@@ -34,10 +35,10 @@ import { emitCharacterUpsert, refuseAwaitingGm, toCharacterView } from './charac
 import { broadcastChatMessage, insertChatMessage } from './chat-io.js';
 import { refuseInCombat } from './combat-lock.js';
 import { campaignEntry } from './compendium.js';
-import { createMixedRng } from './dice-rng.js';
 import { postEconomyCard, requireWallet } from './economy.js';
 import { conditionsOf } from './inventory.js';
 import { requireVehicleCounter, withCampaignLock } from './merchant.js';
+import { requireOwnAnimal, syncAnimalBrain } from './animal-brain.js';
 import { refuseAnimalCard } from './animal-guard.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { getActiveScene } from './scenes.js';
@@ -184,6 +185,8 @@ export const animalBuyEvent = defineEvent<AnimalBuyPayload, AnimalBuyResult>({
       await emitTokensOfCharacter(deps, campaign.id, saved);
     }
     await emitCharacterUpsert(deps, campaign.id, toCharacterView(outcome.dog, deps.ctx.cpred));
+    // Etap 83d: mózg psa — profil bota, który widzi i zatrzymuje MG.
+    await syncAnimalBrain(deps, outcome.dog);
     const tokenId = await placeBesideOwner(deps, campaign.id, outcome.card.id, outcome.dog);
 
     const where = outcome.counter ? ` u: ${outcome.counter.name}` : '';
@@ -218,24 +221,44 @@ export const animalBuyEvent = defineEvent<AnimalBuyPayload, AnimalBuyResult>({
 export const ANIMAL_VOICE_COOLDOWN_MS = 1_000;
 const lastVoice = new Map<string, number>();
 
-/** Karta psa z kampanii, którą ten użytkownik prowadzi (właściciel albo MG). */
-async function requireOwnAnimal(
+/**
+ * Wiersz `animal` ze słownika gatunku — z belki właściciela i z decyzji psa
+ * w trybie „Samodzielnie” (83d). Cisza bez gestu nie zostawia wiersza.
+ */
+export async function postAnimalVoice(
   deps: RealtimeDeps,
-  campaignId: string,
-  user: SessionUser,
-  characterId: unknown,
-): Promise<{ card: Character; data: CpredCharacterData }> {
-  if (typeof characterId !== 'string' || characterId.length === 0) {
-    throw new RealtimeError('BAD_REQUEST');
-  }
-  const card = await deps.ctx.prisma.character.findUnique({ where: { id: characterId } });
-  if (!card || card.campaignId !== campaignId) throw new RealtimeError('CHARACTER_NOT_FOUND');
-  const data = parseCharacterData(card.data, deps.ctx.cpred);
-  if (!data.creature) throw new RealtimeError('NOT_AN_ANIMAL');
-  if (user.role !== ROLE_GM && card.ownerId !== user.id) {
-    throw new RealtimeError('ANIMAL_NOT_OWNER');
-  }
-  return { card, data };
+  voice: {
+    card: Character;
+    species: CreatureSpecies;
+    sound: CreatureSound;
+    body: CreatureBody;
+    authorId: string;
+    tokenId: string | null;
+    sceneId: string | null;
+  },
+): Promise<void> {
+  const { card, species, sound, body } = voice;
+  // Wariant wiersza to nie kość — losuje się poza skryptem kości testów.
+  const line = composeCreatureLine(species, { sound, body }, (sides) => randomInt(1, sides + 1));
+  if (!line) return;
+  const entry: AnimalLogEntry = {
+    characterId: card.id,
+    tokenId: voice.tokenId,
+    species,
+    sound,
+    body,
+    portraitUrl: card.portraitUrl,
+  };
+  const message = await insertChatMessage(deps.ctx.prisma, {
+    campaignId: card.campaignId,
+    authorId: voice.authorId,
+    kind: 'animal',
+    text: line,
+    payload: JSON.stringify(entry),
+    sceneId: voice.sceneId,
+    speakerName: card.name,
+  });
+  broadcastChatMessage(deps, card.campaignId, message);
 }
 
 /**
@@ -287,27 +310,16 @@ export const animalVoiceEvent = defineEvent<AnimalVoicePayload>({
       throw new RealtimeError('ANIMAL_SILENT');
     }
 
-    const line = composeCreatureLine(creature.species, { sound, body }, createMixedRng());
-    if (!line) throw new RealtimeError('BAD_REQUEST');
     lastVoice.set(card.id, now);
-    const entry: AnimalLogEntry = {
-      characterId: card.id,
-      tokenId: token?.id ?? null,
+    await postAnimalVoice(deps, {
+      card,
       species: creature.species,
       sound,
       body,
-      portraitUrl: card.portraitUrl,
-    };
-    const message = await insertChatMessage(deps.ctx.prisma, {
-      campaignId: campaign.id,
       authorId: user.id,
-      kind: 'animal',
-      text: line,
-      payload: JSON.stringify(entry),
+      tokenId: token?.id ?? null,
       sceneId: token?.sceneId ?? sceneId,
-      speakerName: card.name,
     });
-    broadcastChatMessage(deps, campaign.id, message);
   },
 });
 
@@ -335,5 +347,6 @@ export const animalTemperamentEvent = defineEvent<AnimalTemperamentPayload>({
       },
     });
     await emitCharacterUpsert(deps, campaign.id, toCharacterView(saved, deps.ctx.cpred));
+    await syncAnimalBrain(deps, saved);
   },
 });

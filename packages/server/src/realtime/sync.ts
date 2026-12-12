@@ -48,6 +48,7 @@ import { campaignShopTier, campaignShopTierOverrides } from './shop.js';
 import { campaignCatalogShopping } from './merchant.js';
 import { campaignGameTime } from './gametime.js';
 import { campaignRoom } from './state.js';
+import { animalTurnsForSync } from './animal-turn.js';
 import { targetsForSync } from './target.js';
 import { fetchVehiclesFor } from './vehicles.js';
 import { fetchSceneVehiclesFor, obstacleViews } from './chase.js';
@@ -274,6 +275,8 @@ export async function buildStateSync(
     targets: viewedScene
       ? targetsForSync(socket.id, viewedScene.id, new Set(tokens.map((token) => token.id)))
       : [],
+    // Etap 83d: odliczanie tury psa po przeładowaniu strony.
+    animalTurns: animalTurnsForSync(campaign.id, user),
     fog,
     drawings,
     notes,

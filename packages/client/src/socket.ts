@@ -340,6 +340,11 @@ import type {
   AnimalBuyResult,
   AnimalVoicePayload,
   AnimalTemperamentPayload,
+  AnimalCommandPayload,
+  AnimalCommandResult,
+  AnimalModePayload,
+  AnimalTurnPayload,
+  AnimalTurnState,
   VehicleBuyResult,
   VehicleRepairPayload,
   VehicleUpgradeBuyPayload,
@@ -432,6 +437,8 @@ import { playRollAnimation, toAnimationNotation, cancelDiceAnimations } from './
 import { rollPresentation } from './roll-presentation.js';
 import { receiveMapFx, releaseMapFx } from './map-fx.js';
 import { receiveCreatureVoice } from './creature-voice.js';
+import { announceReflex } from './animal-notices.js';
+import { useAnimalTurnStore } from './stores/animalTurnStore.js';
 import { shouldTypeOut, typeOutMessage } from './typewriter.js';
 import { useConnectionStore } from './stores/connectionStore.js';
 import { oldestMessageId, useChatStore } from './stores/chatStore.js';
@@ -703,7 +710,7 @@ export function botErrorText(code: string, detail?: string): string {
     case 'FORBIDDEN':
       return 'Boty może edytować tylko MG.';
     default:
-      return aiErrorText(code, detail);
+      return animalRefusalText(code) ?? aiErrorText(code, detail);
   }
 }
 
@@ -876,6 +883,7 @@ export function connectSocket(userId: string): Socket {
     useCoverStore.getState().applySync(payload);
     useSmokeStore.getState().applySync(payload);
     useTargetStore.getState().applySync(payload);
+    useAnimalTurnStore.getState().applySync(payload);
     useZoneStore.getState().applySync(payload);
     useLightStore.getState().applySync(payload);
     useThermalStore.getState().applySync(payload);
@@ -1046,6 +1054,12 @@ export function connectSocket(userId: string): Socket {
   onPresented('bot:notice', (broadcast: BotNoticeBroadcast) =>
     chat().addNote(botNoticeText(broadcast)),
   );
+
+  // Etap 83d: tura psa w trybie „Samodzielnie” — odliczanie, wstrzymanie, odruch.
+  onPresented('animal:turn', (state: AnimalTurnState) => {
+    useAnimalTurnStore.getState().apply(state);
+    if (state.phase === 'done' && state.reflex) announceReflex(state.name, state.detail);
+  });
 
   // AI status/streams are targeted, carry no seq and are never persisted —
   // the gateway is an external service, not game state.
@@ -5662,11 +5676,28 @@ export function setAnimalTemperament(payload: AnimalTemperamentPayload): Promise
   return emitEconomy('animal:temperament', payload);
 }
 
-/** Odmowy głosu i charakteru psa. */
+/** Etap 83d: „Ręcznie / Samodzielnie” — właściciel psa i MG. */
+export function setAnimalMode(payload: AnimalModePayload): Promise<SocketAck> {
+  return emitEconomy('animal:mode', payload);
+}
+
+/** Etap 83d: rozkaz z belki; w walce serwer odpowiada wezwaniem do Testu. */
+export function commandAnimal(
+  payload: AnimalCommandPayload,
+): Promise<SocketAck<AnimalCommandResult>> {
+  return emitEconomy('animal:command', payload);
+}
+
+/** Etap 83d: „⏸ Wstrzymaj” i „▶ Dalej” w turze psa. */
+export function animalTurn(payload: AnimalTurnPayload): Promise<SocketAck> {
+  return emitEconomy('animal:turn', payload);
+}
+
+/** Odmowy głosu, charakteru, trybu i rozkazów psa. */
 export function animalErrorText(code: string | undefined): string {
   switch (code) {
     case 'SESSION_NOT_RUNNING':
-      return 'Pies odzywa się tylko przy stole, gdy trwa sesja.';
+      return 'Pies działa tylko przy stole, gdy trwa sesja.';
     case 'CHARACTER_NOT_FOUND':
       return 'Nie ma takiego psa w tej kampanii.';
     case 'FORBIDDEN':

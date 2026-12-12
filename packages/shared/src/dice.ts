@@ -402,6 +402,11 @@ export interface RollAttackMeta {
    */
   autoEvasion?: string[];
   /**
+   * Obrażenia trafienia rzuca serwer, gdy obrońca odpowie (etap 83d, pies w trybie
+   * „Samodzielnie”) — niczyj kubek o nie nie woła.
+   */
+  autoDamage?: true;
+  /**
    * Chat message id of the damage roll made for this attack (#56) — one hit,
    * one damage roll. Cleared only when every application of that roll was
    * taken back, which is the one way a damage roll may be made again.

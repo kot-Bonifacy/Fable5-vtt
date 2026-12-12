@@ -21,6 +21,7 @@ import {
   characterDataIsCreature,
   tokenTableName,
 } from '@vtt/shared';
+import { hearAnimalCommand } from './animal-orders.js';
 import { createMixedRng } from './dice-rng.js';
 import { findRandomTableByName, rollTableToChat } from './tables.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
@@ -406,6 +407,8 @@ export const chatSendEvent = defineEvent<ChatSendPayload>({
           inLobby,
         );
         if (inLobby) return;
+        // Etap 83d: „Reks, do nogi!” właściciela albo MG to rozkaz dla psa.
+        await hearAnimalCommand(deps, campaignId, user, parsed.text);
         await triggerBotsForLine(deps, {
           campaignId,
           sceneId,

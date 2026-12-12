@@ -108,6 +108,7 @@ import { emitCheckCallUpdate, resolveAnsweredCall } from './checks.js';
 import { settleChaseRaceRoll } from './chase-race.js';
 import { revealSighting } from './sighting.js';
 import { settleLockTest } from './containers.js';
+import { isAnimalOrderAddress, settleAnimalOrder } from './animal-orders.js';
 import { isFieldCutAddress, settleFieldCut } from './field-harvest.js';
 import { settleOpeningLockTest } from './opening-locks.js';
 import { requireSneakStart, settleSneakTest } from './sneak.js';
@@ -1367,6 +1368,11 @@ async function performScopedRoll(
     // Etap 80: wycięcie chromu w terenie — adres tylko z zapisanego wezwania.
     const cutRaw = call ? (call.entry.system as { fieldCut?: unknown }).fieldCut : undefined;
     const fieldCut = isFieldCutAddress(cutRaw) ? cutRaw : undefined;
+    // Etap 83d: rozkaz dla psa — adres tylko z zapisanego wezwania.
+    const orderRaw = call
+      ? (call.entry.system as { animalOrder?: unknown }).animalOrder
+      : undefined;
+    const animalOrder = isAnimalOrderAddress(orderRaw) ? orderRaw : undefined;
     if (call && typeof sneakTokenId === 'string') {
       await requireSneakStart(deps, campaignId, user, sneakTokenId);
     }
@@ -1720,6 +1726,13 @@ async function performScopedRoll(
       }
     }
 
+    if (animalOrder && result.outcome) {
+      result.outcome = {
+        ...result.outcome,
+        label: result.outcome.success ? 'Pies słucha' : 'Pies robi po swojemu',
+      };
+    }
+
     if (options.clock === null) delete result.clock;
     else if (options.clock !== undefined) result.clock = options.clock;
 
@@ -1805,6 +1818,10 @@ async function performScopedRoll(
         call.entry.characterId,
         result.outcome.success,
       );
+    }
+    // Etap 83d: Test rozkazu — czy pies posłucha.
+    if (call && result.outcome && animalOrder) {
+      await settleAnimalOrder(deps, campaignId, animalOrder, result.outcome.success);
     }
     // Etap 58c: Test zamka drzwi, okna albo bramy — adres otworu, jak adres
     // pojemnika, tylko z zapisanego wezwania (wystawia je `opening:pick`).

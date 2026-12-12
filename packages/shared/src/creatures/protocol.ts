@@ -9,10 +9,16 @@
  *  - `animal:voice` — szczeknięcie, warknięcie, skomlenie i mowa ciała.
  *    **Serwer nie przyjmuje tekstu**: składa wiersz ze słownika gatunku.
  *  - `animal:temperament` — charakter zmienia wyłącznie MG (decyzja z 11.12).
+ *  - `animal:mode` — „Ręcznie / Samodzielnie” (83d), właściciel i MG.
+ *  - `animal:command` — rozkaz z belki; ten sam skutek ma wiersz czatu.
+ *  - `animal:turn` — klient: „Wstrzymaj” / „Dalej”; serwer: stan tury psa,
+ *    tylko do właściciela i MG.
  */
 
 import type {
   CreatureBody,
+  CreatureCommandKind,
+  CreatureMode,
   CreatureSound,
   CreatureSpecies,
   CreatureTemperament,
@@ -53,6 +59,46 @@ export interface AnimalVoicePayload {
 export interface AnimalTemperamentPayload {
   characterId: string;
   temperament: CreatureTemperament;
+}
+
+export interface AnimalModePayload {
+  characterId: string;
+  mode: CreatureMode;
+}
+
+export interface AnimalCommandPayload {
+  characterId: string;
+  command: CreatureCommandKind;
+  /** Figura dla „Bierz go” i „Pilnuj”. */
+  targetTokenId?: string;
+}
+
+export interface AnimalCommandResult {
+  /** `done` — rozkaz przyjęty; `test` — czeka na Test właściciela. */
+  outcome: 'done' | 'test';
+}
+
+/** `hold` — „Wstrzymaj” turę psa, `go` — „Dalej” (albo od razu, bez czekania). */
+export interface AnimalTurnPayload {
+  characterId: string;
+  action: 'hold' | 'go';
+}
+
+/**
+ * Tura psa w trybie „Samodzielnie”: `waiting` — odliczanie na „Wstrzymaj”,
+ * `playing` — pies działa, `held` — czeka na rękę właściciela, `done` — po turze.
+ */
+export interface AnimalTurnState {
+  characterId: string;
+  tokenId: string;
+  name: string;
+  phase: 'waiting' | 'playing' | 'held' | 'done';
+  /** Ile zostało z odliczania (`waiting`). */
+  remainingMs?: number;
+  /** Pies zagrał odruchem, bez modelu. */
+  reflex?: boolean;
+  /** Dlaczego odruch — zdanie tylko dla MG. */
+  detail?: string;
 }
 
 /**

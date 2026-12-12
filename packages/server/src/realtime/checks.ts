@@ -249,6 +249,11 @@ export async function createCheckCall(
      * wystawia je tylko `chrome:cut`.
      */
     fieldCut?: { tokenId: string; rowId: string; name: string };
+    /**
+     * Rozkaz dla psa w walce (etap 83d) — tak samo po białej liście: wystawia
+     * je tylko `animal-orders.ts`.
+     */
+    animalOrder?: { characterId: string; command: string; targetId?: string };
     /** Kto „wzywa” na karcie, gdy nie MG — przy zamku to nazwa pojemnika. */
     calledByName?: string;
   },
@@ -276,6 +281,7 @@ export async function createCheckCall(
     ...(input.sneakTokenId ? { sneakTokenId: input.sneakTokenId } : {}),
     ...(input.chaseRace ? { chaseRace: input.chaseRace } : {}),
     ...(input.fieldCut ? { fieldCut: input.fieldCut } : {}),
+    ...(input.animalOrder ? { animalOrder: input.animalOrder } : {}),
   };
   const prompt = typeof input.prompt === 'string' ? input.prompt.trim() : '';
   if (prompt.length > CHECK_CALL_PROMPT_MAX) throw new RealtimeError('BAD_REQUEST');

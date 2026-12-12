@@ -42,6 +42,7 @@ import {
   movementSegments,
   parseBotCombatAction,
   reachMetresBetweenTokens,
+  botDataIsAnimal,
   parseBotData,
   parseCharacterData,
   planWalk,
@@ -59,6 +60,7 @@ import type { AiChatRequest } from '../ai/gateway.js';
 import type { BotProfile, Character, Scene, Token } from '../generated/prisma/client.js';
 import { statusName } from '../statuses.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { playAnimalFigure } from './animal-hooks.js';
 import { containerTokenIds } from './containers.js';
 import { performAttackRoll, performWeaponReload } from './attacks.js';
 import { botActorUser, botFailureText, logBotDecision } from './bot-runtime.js';
@@ -241,7 +243,7 @@ interface TurnBudgetNumbers {
 }
 
 /** Budżet tury w liczbach, wyjęty z widoku trackera (14b/14c). */
-function budgetOf(combatant: CombatantRow, combat: CombatRow): TurnBudgetNumbers {
+export function budgetOf(combatant: CombatantRow, combat: CombatRow): TurnBudgetNumbers {
   const turn = toCombatantView(combatant, combat).turn;
   if (!turn) return { actionSpent: false, moveSpent: false, metresLeft: null, costFactor: 1 };
   const action = turn.resources.find((row) => row.id === 'action');
@@ -807,7 +809,7 @@ function walkCellOf(
 }
 
 /** Przesunięcie siatki sprowadzone do jednej komórki, jak u klienta. */
-function normalizeOffset(offset: number, cell: number): number {
+export function normalizeOffset(offset: number, cell: number): number {
   if (!Number.isFinite(cell) || cell <= 0) return 0;
   const value = offset % cell;
   return value < 0 ? value + cell : value;
@@ -1214,8 +1216,15 @@ export const botPlayTurnEvent = defineEvent<BotPlayTurnPayload, BotPlayTurnResul
   role: ROLE_GM,
   handler: async ({ deps, socket, payload }) => {
     if (!socket.data.campaign) throw new RealtimeError('NO_CAMPAIGN');
+    const campaignId = socket.data.campaign.id;
+    // Etap 83d: psa gra jego własny mózg, ręką właściciela.
+    const { token } = await requireCampaignToken(deps.ctx.prisma, campaignId, payload?.tokenId);
+    const bot = await botForToken(deps, campaignId, token);
+    if (bot && token.characterId && botDataIsAnimal(bot.data)) {
+      return playAnimalFigure(deps, campaignId, { id: token.characterId });
+    }
     return runBotCombatTurn(deps, {
-      campaignId: socket.data.campaign.id,
+      campaignId,
       tokenId: payload?.tokenId,
     });
   },

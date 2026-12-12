@@ -29,6 +29,7 @@ import {
   createLesson,
   detectBotBreak,
   normalizeLesson,
+  botDataIsAnimal,
   parseBotData,
   sanitizeBotReply,
   type BotBreakReason,
@@ -331,6 +332,7 @@ export const botChatEvent = defineEvent<BotChatPayload, { requestId: string }>({
     if (!socket.data.campaign) throw new RealtimeError('NO_CAMPAIGN');
     const campaignId = socket.data.campaign.id;
     const bot = await requireCampaignBot(deps.ctx.prisma, campaignId, payload?.botId);
+    if (botDataIsAnimal(bot.data)) throw new RealtimeError('ANIMAL_NO_SPEECH');
     const message = payload?.message?.trim() ?? '';
     if (!message) throw new RealtimeError('BOT_EMPTY_MESSAGE');
     if (message.length > BOT_TEST_MESSAGE_MAX_LENGTH)

@@ -74,6 +74,7 @@ import { emitTokenUpsert, requireCampaignToken } from './tokens.js';
 import { clearSceneHeatAndEmit } from './heat.js';
 import { clearGrapplesOf } from './grapple-state.js';
 import { advanceTurn, runTurnEnd, runTurnStart } from './turn-effects.js';
+import { withPresentation } from './presentation.js';
 import { emitSceneView, requireCampaignScene } from './scenes.js';
 import { releaseSceneTargets } from './target.js';
 import { calmFoe, calmVisibleFoes } from './foe-sighting.js';
@@ -715,6 +716,31 @@ provideStraightHandOff(async (deps, campaignId, sceneId, user) => {
   await passForfeitedTurns(deps, campaignId, scene, user);
   await emitReloadedFor(deps, campaignId, scene, combat.id, null);
 });
+
+/**
+ * Koniec tury figury bez gniazda (etap 83d): pies w trybie „Samodzielnie”
+ * oddaje kolejkę tak, jak zrobiłby to klik właściciela. `false` — kolejka
+ * poszła już dalej albo figura winna jest Test Przeżywalności.
+ */
+export async function endTurnFor(
+  deps: RealtimeDeps,
+  campaignId: string,
+  sceneId: string,
+  combatantId: string,
+  user: SessionUser,
+): Promise<boolean> {
+  return withPresentation(deps, async (scoped) => {
+    const scene = await scoped.ctx.prisma.scene.findUnique({ where: { id: sceneId } });
+    const combat = scene ? await loadCombat(scoped.ctx.prisma, scene.id) : null;
+    const active = combat?.combatants.find((row) => row.id === combatantId);
+    if (!scene || !combat || !active || combat.activeCombatantId !== combatantId) return false;
+    if (turnOwesDeathSave(active.turnState)) return false;
+    await stepTurn(scoped, campaignId, scene, combat, user);
+    await passForfeitedTurns(scoped, campaignId, scene, user);
+    await emitReloadedFor(scoped, campaignId, scene, combat.id, null);
+    return true;
+  });
+}
 
 /** One step of the queue — what „następna tura" does, minus the permissions. */
 async function stepTurn(

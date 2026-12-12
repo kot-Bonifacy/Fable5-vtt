@@ -79,6 +79,7 @@ import { TurnBudget } from './TurnBudget.js';
 import { HudEndTurn, HudEndTurnCompact } from './HudEndTurn.js';
 import { HudVehicle, useCockpitVehicle } from './HudVehicle.js';
 import { AnimalVoiceBar } from './HudAnimal.js';
+import { AnimalControlBar } from './HudAnimalOrders.js';
 
 /**
  * The combat HUD (stage 16f) — a rail down the left edge of the table.
@@ -1234,7 +1235,17 @@ export function CombatHud() {
               <VisionBar slot={vision} onPick={(option) => pickVisionMode(token.id, option.mode)} />
             )}
             {/* Etap 83c2: pies szczeka z belki — właściciel i MG, w obu trybach. */}
-            {voiceOf && <AnimalVoiceBar key={voiceOf} characterId={voiceOf} />}
+            {voiceOf && (
+              <>
+                {/* Etap 83d: „Sterowanie” i „Rozkaz” stoją nad „Głosem”. */}
+                <AnimalControlBar
+                  key={`control:${voiceOf}`}
+                  characterId={voiceOf}
+                  tokenId={token.id}
+                />
+                <AnimalVoiceBar key={voiceOf} characterId={voiceOf} />
+              </>
+            )}
 
             <StatusChips statuses={token.statuses} />
             <StatEffectChips effects={context.statEffects} />

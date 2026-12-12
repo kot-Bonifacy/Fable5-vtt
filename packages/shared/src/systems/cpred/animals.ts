@@ -228,6 +228,15 @@ export function cpredCommandDv(dogWound: CpredWoundState): number {
   return dogWound === 'serious' || dogWound === 'mortal' ? CPRED_COMMAND_DV_HURT : CPRED_COMMAND_DV;
 }
 
+/**
+ * „Cicho” i „Wolny” niczego psu nie każą — pierwszy ucisza, drugi zdejmuje
+ * rozkaz — więc także w walce idą bez Testu (decyzja MG 12.12.2026).
+ */
+export const CPRED_COMMANDS_WITHOUT_TEST: ReadonlySet<CreatureCommandKind> = new Set([
+  'quiet',
+  'free',
+]);
+
 /** Walka, w której pada rozkaz: id starcia i bieżąca runda. */
 export interface CpredCommandCombat {
   combatKey: string;
@@ -253,8 +262,9 @@ export function cpredCommandGate(
   creature: Pick<CpredCreature, 'orderCheck'>,
   combat: CpredCommandCombat | null,
   dogWound: CpredWoundState,
+  command?: CreatureCommandKind,
 ): CpredCommandGate {
-  if (!combat) return { kind: 'free' };
+  if (!combat || (command && CPRED_COMMANDS_WITHOUT_TEST.has(command))) return { kind: 'free' };
   const check = creature.orderCheck;
   if (check && check.combatKey === combat.combatKey && check.round === combat.round) {
     return { kind: 'settled', obeys: check.obeys };

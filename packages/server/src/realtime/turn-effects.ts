@@ -7,7 +7,9 @@ import type {
   TurnPointer,
 } from '@vtt/shared';
 import { ROLE_GM, tokenTableName } from '@vtt/shared';
-import type { Scene } from '../generated/prisma/client.js';
+import type { Character, Scene } from '../generated/prisma/client.js';
+import { animalPlaysItself } from './animal-guard.js';
+import { animalTurnStarts } from './animal-hooks.js';
 import {
   applyPeriodicDamageToSheet,
   applyPeriodicDamageToTokenHp,
@@ -269,7 +271,9 @@ export async function runTurnStart(
     await logTurnStart(deps, campaignId, user, combatant, applied, reminders);
   }
 
-  await rollOwedDeathSave(deps, campaignId, scene, combatant);
+  await rollOwedDeathSave(deps, campaignId, scene, combatant, sheet);
+  // Etap 83d: pies w trybie „Samodzielnie” zaczyna odliczać do swojego ruchu.
+  if (sheet) await animalTurnStarts(deps, campaignId, scene, combat, combatant);
 }
 
 /**
@@ -286,8 +290,12 @@ async function rollOwedDeathSave(
   campaignId: string,
   scene: Scene,
   combatant: FiguredCombatantRow,
+  sheet: Character | null,
 ): Promise<void> {
-  if (combatantOwnerId(combatant) !== null) return;
+  // Pies w trybie „Samodzielnie” (83d) rzuca jak NPC — serwerem; w trybie
+  // „Ręcznie” kubkiem właściciela, jak każda figura gracza.
+  const animal = sheet !== null && animalPlaysItself(sheet.data);
+  if (combatantOwnerId(combatant) !== null && !animal) return;
   const characterId = combatant.token.character?.id;
   if (!characterId || !turnOwesDeathSave(combatant.turnState)) return;
   const gm = await campaignGmUser(deps.ctx.prisma, campaignId);

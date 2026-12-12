@@ -361,15 +361,35 @@ i charakter wybiera się w **oknie „Nowy pies” po „Kup”** (nie polami na
       (`creature-cards.ts`: domyślna figura belki, kadr sceny, plakat „Poza sceną”, strona
       wymiany, kupujący w Kompendium, Poradnik chromu); w „Postaciach” pies to „Pies · charakter”
 
-### 83d — Mózg psa w walce
+### 83d — Mózg psa w walce — ✅ 12.12
 
-- [ ] wiersz belki „Sterowanie” (✋ Ręcznie / 🧠 AI) i przełącznik na karcie psa (przeniesione
-      z 83c2, decyzja MG z 11.12)
-- [ ] profil zwierzęcia (`BotProfileData.animal`), `compileAnimalPrompt`, schemat decyzji
-- [ ] rozkazy z czatu (detektor) i z wiersza „Rozkaz” w belce; Test kubkiem w walce
-- [ ] `runAnimalTurn` z `runTurnStart`, „⏸ Wstrzymaj”, koniec tury przez psa; ręka właściciela
-- [ ] odruch bez AI z notką; ślad MG z menu figur, rozkazem i wynikiem Testu
-- [ ] testy serwera z wymuszoną złą odpowiedzią modelu (cel spoza enumu, gryzienie bez rozkazu)
+**Decyzje MG z 12.12 (pytania na starcie 83d):** z własnej woli (bez rozkazu albo po niezdanym
+Teście) pies gryzie **tylko tego, kto w tej walce zaatakował jego albo pana**, drużyny nigdy;
+**„Cicho” i „Wolny” bez Testu** także w walce, pozostałe sześć z Testem; świeży i stary pies
+startuje w trybie **„Ręcznie”**; drugi tryb nazywa się **„Samodzielnie”** — skrót „AI” psuje
+imersję, więc gracz nie widzi go nigdzie przy psie; **5 s** na „⏸ Wstrzymaj” przed ruchem psa
+(projekt miał ~1 s); **rozkaz MG w walce też wymaga Testu właściciela**.
+
+- [x] wiersz belki „Sterowanie” (✋ Ręcznie / 🐾 Samodzielnie) i przełącznik na karcie psa
+      (`HudAnimalOrders.tsx`, `animal:mode`)
+- [x] profil zwierzęcia (`BotProfileData.animal`), `compileAnimalPrompt`, schemat decyzji
+      (`shared/creatures/brain.ts`; profil zakłada i synchronizuje serwer — `animal-brain.ts`)
+- [x] rozkazy z czatu (detektor) i z wiersza „Rozkaz” w belce; Test kubkiem w walce
+      (`animal-orders.ts`; „Bierz go” z belki czeka na klik w figurę, z czatu bierze cel pana
+      albo figurę, którą pan ostatnio atakował)
+- [x] `runAnimalTurn` z `runTurnStart`, „⏸ Wstrzymaj”, koniec tury przez psa; ręka właściciela
+      (`animal-turn.ts`, `animal-senses.ts`, szew `animal-hooks.ts`; jest też „▶ Dalej”)
+- [x] odruch bez AI z notką; ślad MG z menu figur, rozkazem i wynikiem Testu (gracz: „Reks działa
+      odruchowo.”, powód zna tylko MG)
+- [x] testy serwera z wymuszoną złą odpowiedzią modelu (`animal-brain.test.ts`, 16), `shared`
+      (`creatures/brain.test.ts`), klient (`animal-orders.test.ts`)
+
+**Odstępstwa od projektu:** (1) tryb trzyma **karta** (`creature.mode`), a `autonomy` profilu jest
+jego kopią — gracz nie dostaje profili botów, więc przełącznik czytany z profilu byłby mu
+niewidoczny; (2) „Wstrzymaj” dostało parę „Dalej”, żeby w te 5 s dało się wydać rozkaz i puścić
+psa; (3) obrażenia Kłów rzuca serwer dopiero po odpowiedzi obrońcy (`attack.autoDamage`).
+**Model na żywo (Basalt, 12.12):** 8 sytuacji × 4 — 32/32 poprawne, ~0,1 s na decyzję: lękliwy
+cofa się i skomli, napastnika gryzie, obcego, który nie atakował, tylko obwarkuje.
 
 ### 83e — Mózg psa poza walką
 

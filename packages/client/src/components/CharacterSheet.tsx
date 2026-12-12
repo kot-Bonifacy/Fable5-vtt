@@ -292,6 +292,7 @@ import {
 import { useWindowPlacement } from '../window-placement.js';
 import { WindowResizeGrip } from './WindowResizeGrip.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
+import { AnimalModeSwitch } from './HudAnimalOrders.js';
 import { HudIcon } from './HudIcon.js';
 import { NumberStepper } from './NumberStepper.js';
 import {
@@ -913,6 +914,16 @@ function AnimalIdentity({
             </span>
           )}
         </div>
+        {character.ownerId && creature.ownerCharacterId ? (
+          <div className="cp-field cp-row">
+            <span className="cp-label">Sterowanie</span>
+            <AnimalModeSwitch
+              characterId={character.id}
+              mode={creature.mode}
+              className="cp-animal-modes"
+            />
+          </div>
+        ) : null}
         <div className="cp-field cp-notes">
           <span className="cp-label">Notatki</span>
           <textarea

@@ -8,6 +8,7 @@ import type {
 } from '@vtt/shared';
 import {
   ROLE_GM,
+  botDataIsAnimal,
   createDefaultBotData,
   mergeBotData,
   parseBotData,
@@ -176,7 +177,8 @@ export const botCreateEvent = defineEvent<BotCreatePayload, BotView>({
     // „New bot from a template" arrives as a full profile body.
     const template = payload?.data ?? {};
     const type = typeof template.type === 'string' ? template.type : 'npc';
-    const result = validateBotDataPatch(template, 'npc');
+    // Mózg zwierzęcia zakłada tylko serwer (83d) — z drutu to zwykły bot.
+    const result = validateBotDataPatch({ ...template, animal: undefined }, 'npc');
     if (!result.ok) throw new RealtimeError('INVALID_DATA');
     const data = mergeBotData(createDefaultBotData(result.patch.type ?? 'npc'), result.patch);
 
@@ -190,6 +192,20 @@ export const botCreateEvent = defineEvent<BotCreatePayload, BotView>({
   },
 });
 
+/**
+ * Profil psa (83d) ma źródło prawdy na karcie: imię, charakter, właściciel
+ * i tryb. MG zmienia tu lekcje i to, czy pies w ogóle działa sam („w sesji”,
+ * archiwum) — resztę odmawia się zdaniem, zamiast po cichu nadpisać przy synchro.
+ */
+function requireAnimalPatch(patch: BotUpdatePayload['patch']): void {
+  const keys = Object.keys(patch);
+  const body = Object.keys(patch.data ?? {});
+  const allowed =
+    keys.every((key) => key === 'active' || key === 'archived' || key === 'data') &&
+    body.every((key) => key === 'lessons');
+  if (!allowed) throw new RealtimeError('ANIMAL_BOT_LOCKED');
+}
+
 export const botUpdateEvent = defineEvent<BotUpdatePayload, BotView>({
   name: 'bot:update',
   role: ROLE_GM,
@@ -199,6 +215,7 @@ export const botUpdateEvent = defineEvent<BotUpdatePayload, BotView>({
     const patch = payload?.patch;
     if (typeof patch !== 'object' || patch === null) throw new RealtimeError('BAD_REQUEST');
 
+    if (botDataIsAnimal(bot.data)) requireAnimalPatch(patch);
     const data: Record<string, unknown> = {};
     if ('name' in patch) {
       const name = sanitizeBotName(patch.name);
@@ -234,7 +251,7 @@ export const botUpdateEvent = defineEvent<BotUpdatePayload, BotView>({
     }
     if ('data' in patch) {
       const current = parseBotData(bot.data);
-      const result = validateBotDataPatch(patch.data, current.type);
+      const result = validateBotDataPatch({ ...patch.data, animal: undefined }, current.type);
       if (!result.ok) throw new RealtimeError('INVALID_DATA');
       // Stage 20a: the shape of `controllerUserId` is checked in `shared`; that
       // it belongs to somebody at THIS table can only be checked here. Handing
@@ -259,6 +276,7 @@ export const botDeleteEvent = defineEvent<BotIdPayload>({
   handler: async ({ deps, socket, payload }) => {
     const campaignId = requireCampaignId(socket.data);
     const bot = await requireCampaignBot(deps.ctx.prisma, campaignId, payload?.botId);
+    if (botDataIsAnimal(bot.data)) throw new RealtimeError('ANIMAL_BOT_LOCKED');
     await deps.ctx.prisma.botProfile.delete({ where: { id: bot.id } });
     emitBotDelete(deps, campaignId, bot.id);
   },
@@ -271,6 +289,7 @@ export const botDuplicateEvent = defineEvent<BotIdPayload, BotView>({
   handler: async ({ deps, socket, payload }) => {
     const campaignId = requireCampaignId(socket.data);
     const source = await requireCampaignBot(deps.ctx.prisma, campaignId, payload?.botId);
+    if (botDataIsAnimal(source.data)) throw new RealtimeError('ANIMAL_BOT_LOCKED');
     const name = await freeCopyName(deps.ctx.prisma, campaignId, source.name);
     const copy = await deps.ctx.prisma.botProfile.create({
       data: {

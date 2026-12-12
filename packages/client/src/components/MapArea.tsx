@@ -158,7 +158,9 @@ import { TargetPickMenu } from './TargetPickMenu.js';
 import { ZoneAskMenu } from './ZoneAskMenu.js';
 import { zonesOnWalk } from '../zone-ask.js';
 import { useZoneAskStore } from '../stores/zoneAskStore.js';
+import { useAnimalTurnStore } from '../stores/animalTurnStore.js';
 import { useTargetPickStore } from '../stores/targetPickStore.js';
+import { giveAnimalCommand } from './HudAnimalOrders.js';
 import { sameSceneObject, useSceneSelectionStore } from '../stores/sceneSelectionStore.js';
 import { useSceneCardStore } from '../stores/sceneCardStore.js';
 import {
@@ -874,9 +876,10 @@ function noteMove(text: string, tone?: 'warn', fades?: boolean): void {
 function mapPinnedNotices(state: {
   placement: string | null;
   targeting: Pick<AttackTargeting, 'characterName' | 'weaponName' | 'mode'> | null;
+  animalOrder: { name: string } | null;
   walkLegendFor: string | null;
 }): PinnedNotice[] {
-  const { placement, targeting, walkLegendFor } = state;
+  const { placement, targeting, animalOrder, walkLegendFor } = state;
   if (placement) {
     return [
       {
@@ -884,6 +887,16 @@ function mapPinnedNotices(state: {
         tone: 'info',
         title: 'Stawianie figury',
         text: `Kliknij na mapie, aby postawić „${placement}” (Esc anuluje).`,
+      },
+    ];
+  }
+  if (animalOrder) {
+    return [
+      {
+        key: 'animal-order',
+        tone: 'danger',
+        title: `${animalOrder.name}: bierz go!`,
+        text: 'Kliknij na mapie figurę, na którą rusza pies (Esc anuluje).',
       },
     ];
   }
@@ -923,6 +936,13 @@ function mapPinnedNotices(state: {
 function fireAtToken(tokenId: string, clientX: number, clientY: number): void {
   // Adres dla okna Celowania (31.08): ładowanie kubka nie wie nic o ekranie,
   // więc pozycję kliknięcia zostawia ten, kto ją zna.
+  // Etap 83d: „Bierz go” z belki psa czeka na tę figurę — to rozkaz, nie strzał.
+  const order = useAnimalTurnStore.getState().picking;
+  if (order) {
+    useAnimalTurnStore.getState().stopPicking();
+    void giveAnimalCommand(order.characterId, 'attack', tokenId);
+    return;
+  }
   useAimMenuStore.getState().placeAt(clientX, clientY);
   if (useAttackStore.getState().targeting) {
     loadAttackAtToken(tokenId);
@@ -972,6 +992,7 @@ export function MapArea() {
   const wallKind = useMapToolStore((s) => s.wallKind);
   const wallSnapGrid = useMapToolStore((s) => s.wallSnapGrid);
   const targeting = useAttackStore((s) => s.targeting);
+  const animalOrder = useAnimalTurnStore((s) => s.picking);
   const hasVision = useWallStore((s) => s.hasVision);
   const seesNothing = useWallStore((s) => s.polygons.length === 0);
   const selfId = useAuthStore((s) => s.user?.id);
@@ -2224,8 +2245,8 @@ export function MapArea() {
 
   useEffect(() => {
     if (!ready) return;
-    rendererRef.current?.setTargeting(targeting !== null);
-  }, [ready, targeting]);
+    rendererRef.current?.setTargeting(targeting !== null || animalOrder !== null);
+  }, [ready, targeting, animalOrder]);
 
   /**
    * Zaznaczenie obiektu należy do warstwy (27k): odłożenie narzędzia albo
@@ -2988,6 +3009,10 @@ export function MapArea() {
         }
         // Etap 52: wskazany, niepotwierdzony cel marszu schodzi pierwszy.
         if (renderer?.cancelWalkTarget()) return;
+        if (useAnimalTurnStore.getState().picking) {
+          useAnimalTurnStore.getState().stopPicking();
+          return;
+        }
         if (useAttackStore.getState().targeting) {
           useAttackStore.getState().disarm();
           return;
@@ -3069,6 +3094,7 @@ export function MapArea() {
   const pinned = mapPinnedNotices({
     placement: placement?.name ?? null,
     targeting,
+    animalOrder,
     walkLegendFor:
       !isGm && !walkLearned && walkPreviewFor ? (walkPreviewName ?? 'twojej figury') : null,
   });

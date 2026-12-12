@@ -172,6 +172,23 @@ export interface CreatureOrder {
 }
 
 /**
+ * Kto prowadzi zwierzę (etap 83d): `manual` — właściciel ręką, jak każdą swoją
+ * figurę; `auto` — zwierzę słucha rozkazów i gra swoje tury samo. Gracz nie
+ * widzi skrótu „AI” (decyzja MG 12.12.2026 — psuje imersję).
+ */
+export const CREATURE_MODES = ['manual', 'auto'] as const;
+export type CreatureMode = (typeof CREATURE_MODES)[number];
+
+export const CREATURE_MODE_LABELS: Record<CreatureMode, string> = {
+  manual: 'Ręcznie',
+  auto: 'Samodzielnie',
+};
+
+export function isCreatureMode(value: unknown): value is CreatureMode {
+  return typeof value === 'string' && (CREATURE_MODES as readonly string[]).includes(value);
+}
+
+/**
  * Stan zwierzęcia, który żyje na jego karcie (`CpredCharacterData.creature`
  * dla CP RED). Imię to imię karty, nie pole stanu.
  */
@@ -179,6 +196,8 @@ export interface CreatureState {
   kind: 'animal';
   species: CreatureSpecies;
   temperament: CreatureTemperament;
+  /** Tryb prowadzenia; karta sprzed 83d — `manual` (decyzja MG 12.12). */
+  mode: CreatureMode;
   order: CreatureOrder | null;
   /** „Cicho” — pies nie szczeka i nie wyje, póki nie usłyszy „wolny”. */
   quiet: boolean;
@@ -230,6 +249,7 @@ export function readCreatureState(raw: unknown): CreatureState | null | undefine
     kind: 'animal',
     species: input.species,
     temperament,
+    mode: input.mode === 'auto' ? 'auto' : 'manual',
     order: readOrder(input.order) ?? null,
     quiet: input.quiet === true,
     ownerCharacterId:
@@ -247,7 +267,15 @@ export function createCreatureState(
   temperament: CreatureTemperament,
   ownerCharacterId: string | null = null,
 ): CreatureState {
-  return { kind: 'animal', species, temperament, order: null, quiet: false, ownerCharacterId };
+  return {
+    kind: 'animal',
+    species,
+    temperament,
+    mode: 'manual',
+    order: null,
+    quiet: false,
+    ownerCharacterId,
+  };
 }
 
 /**

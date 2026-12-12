@@ -9,6 +9,18 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Pies w walce (etap 83d, decyzje MG z 12.12.2026)
+
+- **Z własnej woli** (bez rozkazu albo po niezdanym Teście) pies gryzie **tylko tego, kto w tej
+  walce zaatakował jego albo pana**. Charakter zmienia ton i odwagę, nie listę celów. Drużyny
+  („oczy drużyny” też) nie gryzie nigdy — nawet na rozkaz.
+- **„Cicho” i „Wolny” bez Testu** także w walce; **rozkaz MG wymaga Testu właściciela** tak samo
+  jak rozkaz gracza. Nowy rozkaz przed rzutem zastępuje wezwanie, a nie dokłada drugiego.
+- **5 s na „Wstrzymaj”**, potem pies gra turę sam i sam ją kończy. Właściciel poza stołem — tura
+  czeka na rękę MG.
+- **Atak, obrażenia, Unik i Test Przeżywalności samodzielnego psa rzuca serwer**; prowadzonego
+  ręcznie — kubek właściciela. Pies nie bierze Biegu (uproszczenie: jedna Akcja Ruchu i Akcja).
+
 ## Pies w zasadach (etapy 83b–83c1, 11.12.2026, bramka MG na liczbach)
 
 CP RED nie ma statystyk zwierząt — podręcznik zna tylko Umiejętność „Opieka nad zwierzętami”

@@ -1,5 +1,48 @@
 # Dziennik sesji — archiwum
 
+### Sesja 12.12 (trzecia) — etap 84c: Kompendium — filtry cyborgizacji, skróty na liście, `Mechanika`, robocizna i komunikaty
+
+**Zrobione (`shared`, klient, testy `shared` i klienta, dokumenty; bez migracji, niewdrożone).**
+Decyzje MG z pytań uzupełniających na starcie 84c: filtr 8 rodzin cyborgizacji jako **kompaktowy
+`<select>`** w jednym rzędzie z przełącznikami `Podstawy`, `Pasuje do postaci` i `? Poradnik`;
+wiersz **`Mechanika`** składa pełny opis ze wszystkich modułów VTT (nie tylko `CPRED_CHROME_MODS`),
+a *„opis przy stole — VTT tego nie liczy”* pojawia się wyłącznie przy ~37 naprawdę fabularnych
+wpisach; domyślny kierunek sortowania **`UC` rosnąco (`UC ↑`)**; saldo **`Portfel: X ed`**
+i wyszarzanie płatnych przycisków przy braku gotówki działa **dla obu ról (gracz i MG)**.
+
+- **`shared` (`catalogsort.ts`, `chromeemp.ts`, `chromemechanics.ts`):** `cpredCyberwareUcStat`
+  wspólne dla Kompendium i okna Medyka (`chrome-clinic-ui.ts`), `cpredEntryStat` dla `cyberware`,
+  `cpredDefaultSortDirection('stat', 'cyberware')` = `'asc'`; `cpredEmpIsShielding` w `chromeemp.ts`;
+  nowy moduł `chromemechanics.ts` (`cpredDescribeCyberwareMechanics`) obejmujący `CPRED_CHROME_MODS`
+  (z `together` i `CPRED_INTERFACE_PLUGS`), cyberbroń, broń wbudowaną, Cyberdek, Wysuwaną tarczę,
+  pancerz z chromu, schowki, Edytor bólu, Ulepszone przeciwciała, Uchwyt podskórny, Wzmocnioną
+  osłonę, gniazda czipów, dodatkowe gniazda i podstawy.
+- **Lista Kompendium (`compendiumStore.ts`, `compendium-chrome-ui.ts`, `CatalogFilters.tsx`,
+  `CompendiumPanel.tsx`, `ShelfFilters.tsx`, `07-ai-compendium.css`):** `ChromeCatalogFilterBar`
+  (rodzina `<select>` z licznikami, `Podstawy`, `Pasuje do postaci`, `✕`, `? Poradnik`), sortowanie
+  `UC ↑`/`↓` (`statLabelOf('cyberware') = 'UC'`, kierunki „od najniższej / od najwyższej” w
+  `CatalogSortSelect`), `shortCyberwareStats` w `.compendium-row-meta` (odróżnia m.in. dwa wpisy
+  *Zmiantaktów* bez zmieniania `.compendium-row-name`), osobny pusty stan filtrów cyborgizacji oraz
+  `spotBlockedMinTier` wyjaśniający blokadę poziomu sklepu 1 przy `+` z sylwetki.
+- **Karta wpisu i sprzątanie tekstów (`CompendiumPanel.tsx`, `VehicleWorkshop.tsx`,
+  `CyberwareBody.tsx`, `socket.ts`, `08-readiness.css`):** wiersz `Mechanika` w `CompendiumEntryInfo`
+  (działa też w `ItemInfoPopover`), poprawione dymki `Montaż`, `Utrata człowieczeństwa` i `Do tego`
+  (`cpredChromeExtraRequirements(entry)`), kwota robocizny pod `Kup do Wyposażenia`, `Portfel: X ed`
+  i wyszarzenie płatnych przycisków przy braku ed dla gracza i MG (także w ofertach aut, zwierząt
+  i ulepszeń), `? Poradnik` w nagłówku karty chromu, prawdziwe komunikaty gracza w `InstallTargetBar`
+  (zachowane `aria-label` pod `t76`) i `EntryCard`, `via = 'browse'` w `CyberwareBody.tsx` przy
+  `catalogShopping === 'merchants'`, ogólne `NOT_PURCHASABLE` w `socket.ts`.
+- Testy: `shared` 3808 (+5: `catalogsort.test.ts`, `chromemechanics.test.ts`), serwer 2071
+  (`licensing.test.ts` 10/10), klient 591 (+3: `compendium-chrome-ui.test.ts`; `theme.test.ts`
+  i `a11y.test.ts` zielone); `tsc --noEmit` trzech pakietów, ESLint, Prettier i `pnpm build` czyste.
+  **Oglądane** tymczasową specyfikacją na instancji E2E (`po-T6`): gracz Marek/Kowal w **Firefoksie**,
+  MG w **Chromium** — filtry rodziny/podstaw/dopasowania, `UC ↑`/`↓`, dwa *Zmiantakty*, `Mechanika`
+  (Cyberręka, Rosomaki, Biomonitor), dymki `Montaż`/`UC`/`Do tego`, robocizna, `Portfel` i wyszarzenie
+  u gracza i MG, `? Poradnik` z listy i z karty, blokada poziomu sklepu 1 przy `+` na sylwetce oraz
+  etykieta `+` przy `catalogShopping === 'merchants'` + stałe regresje `t76-sylwetka` (7/7)
+  i `t81-poradnik` (4/4), zero błędów konsoli. Tymczasowa specyfikacja usunięta (stałe E2E to 84e).
+- **Następne:** 84d (karta postaci: czipy i chrom w plecaku + skróty do Poradnika).
+
 ### Sesja 12.12 (druga) — etap 84b: sklep ripperdoca, most „Wymiana” ↔ „🦾 Cyborgizacje…” i odnowione okno Medyka
 
 **Zrobione (klient, testy klienta, dokumenty; bez migracji, niewdrożone).** Decyzje MG z pytań

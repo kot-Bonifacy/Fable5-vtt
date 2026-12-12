@@ -2847,3 +2847,111 @@ body:has(.dice-cup--moved) .hud-foot {
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+
+/* ---- Sterowanie i rozkazy psa (etap 83d) ---- */
+
+/* Dwa rządki stanu nad „Głosem”, bez ramek (`vtt_hud_frameless_direction`):
+   tryb to dwa słowa z ikoną, wybrany ma tusz i tę samą plamę co „Wzrok”. */
+.hud-animal {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.hud-animal-modes,
+.cp-animal-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.hud-animal-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.5rem;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 0.8rem;
+  background: transparent;
+  border: none;
+  border-radius: 0.9rem 0.7rem 0.8rem 0.75rem;
+  cursor: pointer;
+}
+
+.hud-animal-mode:hover {
+  background: var(--hud-hover);
+}
+
+.hud-animal-mode:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.hud-animal-mode--on,
+.hud-animal-mode--on:hover {
+  color: var(--accent-ink);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  cursor: default;
+}
+
+.hud-animal-mode:disabled {
+  cursor: progress;
+}
+
+.hud-animal-mode-icon {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+/* Osiem rozkazów w jednym rzędzie — węższe niż trzy ikony „Wzroku”. */
+.hud-animal-orders {
+  gap: 0.1rem;
+}
+
+.hud-animal-orders .hud-sight-mode {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  height: 1.9rem;
+  opacity: 0.75;
+  cursor: pointer;
+}
+
+.hud-animal-orders .hud-sight-icon {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.hud-animal-orders .hud-sight-mode--on {
+  opacity: 1;
+}
+
+.hud-animal-order {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.hud-animal-order strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.hud-animal-turn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+}
+
+.hud-animal-turn .small-button {
+  margin-left: auto;
+}
+
+.hud-animal-count {
+  min-width: 1.1em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: center;
+}

@@ -26,6 +26,7 @@ import {
   looksLikeActionRequest,
   compileBotPrompt,
   estimatePromptTokens,
+  botDataIsAnimal,
   parseBotData,
   sanitizeBotName,
   selectBotsToAnswer,
@@ -108,11 +109,13 @@ function getQueue(campaignId: string): CampaignQueue {
 
 /** Bots that may appear on chat: everything not archived, oldest first. */
 export async function listChatBots(prisma: PrismaClient, campaignId: string): Promise<ChatBot[]> {
-  return prisma.botProfile.findMany({
+  const rows = await prisma.botProfile.findMany({
     where: { campaignId, archived: false },
-    select: { id: true, name: true, active: true, sceneId: true, portraitUrl: true },
+    select: { id: true, name: true, active: true, sceneId: true, portraitUrl: true, data: true },
     orderBy: { createdAt: 'asc' },
   });
+  // Mózg psa (83d) nie rozmawia: „Reks, do nogi!” to rozkaz, nie pytanie do NPC-a.
+  return rows.filter((row) => !botDataIsAnimal(row.data)).map(({ data: _data, ...bot }) => bot);
 }
 
 /** The account NPC lines are stored under — see `ChatMessage.authorId`. */
@@ -781,6 +784,7 @@ export const botSayEvent = defineEvent<BotSayPayload, { messageId: number }>({
       select: { id: true, name: true, campaignId: true, data: true },
     });
     if (!bot || bot.campaignId !== campaignId) throw new RealtimeError('BOT_NOT_FOUND');
+    if (botDataIsAnimal(bot.data)) throw new RealtimeError('ANIMAL_NO_SPEECH');
 
     let whisperToUserId: string | null = null;
     if (payload?.whisperToUserId) {

@@ -1,3 +1,4 @@
+import type { AnimalTurnState } from './creatures/index.js';
 import type { AiStatus } from './ai.js';
 import type { CampaignSummary, Role } from './auth.js';
 import type { BotView } from './bots/types.js';
@@ -108,6 +109,8 @@ export interface StateSyncPayload {
    * widz widzi **obie** figury, czyli obie stoją w `tokens` wyżej.
    */
   targets: TokenTargetView[];
+  /** Tury psów w toku (etap 83d) — tylko właściciela i MG; brak — żadna. */
+  animalTurns?: AnimalTurnState[];
   /**
    * Fog of the viewed scene (stage 17). The mask itself is public — it is the
    * shape of what players may see — while the tokens it conceals are already

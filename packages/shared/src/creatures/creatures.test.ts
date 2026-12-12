@@ -35,6 +35,7 @@ describe('readCreatureState', () => {
       }),
     ).toEqual({
       kind: 'animal',
+      mode: 'manual',
       species: 'dog',
       temperament: 'fearful',
       order: { kind: 'attack', targetId: 't1', obeys: false },

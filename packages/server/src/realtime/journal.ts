@@ -50,6 +50,7 @@ import {
   transcriptBudget,
   validateJournalEntry,
   aiUnavailableText,
+  botDataIsAnimal,
 } from '@vtt/shared';
 import type { AiChatRequest, RagDocumentInput } from '../ai/gateway.js';
 import type { PrismaClient } from '../db.js';
@@ -921,10 +922,10 @@ async function proposeRelations(
   summary: string,
   signal: AbortSignal,
 ): Promise<RelationProposal[]> {
-  const [bots, characters] = await Promise.all([
+  const [profiles, characters] = await Promise.all([
     deps.ctx.prisma.botProfile.findMany({
       where: { campaignId, archived: false },
-      select: { id: true, name: true },
+      select: { id: true, name: true, data: true },
       orderBy: { createdAt: 'asc' },
     }),
     deps.ctx.prisma.character.findMany({
@@ -933,6 +934,8 @@ async function proposeRelations(
       orderBy: { name: 'asc' },
     }),
   ]);
+  // Pies (83d) nie ma nastawienia do postaci — ma pana.
+  const bots = profiles.filter((bot) => !botDataIsAnimal(bot.data));
   if (bots.length === 0 || characters.length === 0) return [];
 
   const known = new Map<string, Map<string, number>>();

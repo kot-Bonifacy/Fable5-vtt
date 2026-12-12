@@ -57,10 +57,12 @@ import {
   validateCharacterDataPatch,
   type VehicleEntry,
   cpredIsBareHandsRow,
+  characterDataIsCreature,
 } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import type { Character, Scene } from '../generated/prisma/client.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { dropAnimalBrain, syncAnimalBrain } from './animal-brain.js';
 import { refuseAnimal } from './animal-guard.js';
 import { requireOwnUploadUrl } from '../campaign-uploads.js';
 import { applyBalance, nextRowId } from './economy.js';
@@ -635,6 +637,8 @@ export const characterUpdateEvent = defineEvent<CharacterUpdatePayload, Characte
     }
     const view = toCharacterView(updated, deps.ctx.cpred);
     await emitCharacterUpsert(deps, campaignId, view);
+    // Etap 83d: nowe imię psa dochodzi do profilu jego mózgu u MG.
+    if (characterDataIsCreature(updated.data)) await syncAnimalBrain(deps, updated);
     if (fleetPrepared) {
       const synced = await syncFleetVehicles(deps.ctx.prisma, character.id, fleetPrepared.rows);
       const touched = new Set([
@@ -702,6 +706,8 @@ export const characterDeleteEvent = defineEvent<CharacterIdPayload>({
       where: { ownerCharacterId: character.id },
       select: { id: true },
     });
+    // Etap 83d: mózg psa idzie razem z kartą — zanim baza odepnie profil (`SetNull`).
+    if (characterDataIsCreature(character.data)) await dropAnimalBrain(deps, character);
     await deps.ctx.prisma.character.delete({ where: { id: character.id } });
     await emitCharacterDelete(
       deps,
@@ -830,6 +836,7 @@ export const characterGmHoldEvent = defineEvent<CharacterGmHoldPayload, Characte
     await emitCharacterUpsert(deps, campaignId, view);
     await followNewOwner(deps, campaignId, character, saved);
     await emitTokensOfCharacter(deps, campaignId, saved);
+    if (characterDataIsCreature(saved.data)) await syncAnimalBrain(deps, saved);
     return view;
   },
 });

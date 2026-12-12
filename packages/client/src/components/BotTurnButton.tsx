@@ -76,9 +76,11 @@ export function BotTurnButton({
       className={className ?? 'small-button'}
       disabled={busy || controlled}
       title={
-        controlled
-          ? `${bot.name} jest w trybie „${BOT_AUTONOMY_LABELS.controlled}" — mechanikę wykonuje człowiek.`
-          : `${bot.name} rozegra turę tej figury (tryb: ${BOT_AUTONOMY_LABELS[autonomy]}).`
+        controlled && bot.data.animal
+          ? `${bot.name} jest prowadzony ręcznie — turę gra właściciel.`
+          : controlled
+            ? `${bot.name} jest w trybie „${BOT_AUTONOMY_LABELS.controlled}" — mechanikę wykonuje człowiek.`
+            : `${bot.name} rozegra turę tej figury (tryb: ${BOT_AUTONOMY_LABELS[autonomy]}).`
       }
       onClick={() => void play()}
     >

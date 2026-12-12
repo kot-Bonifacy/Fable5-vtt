@@ -80,6 +80,12 @@ const TABS: { id: EditorTab; label: string }[] = [
   { id: 'prompt', label: 'Prompt' },
 ];
 
+/**
+ * Mózg psa (etap 83d) nie ma persony, wiedzy ani rozmowy: imię, charakter i tryb
+ * stoją na karcie psa, a MG uczy go wnioskami — te wchodzą do jego promptu.
+ */
+const ANIMAL_TABS = TABS.filter((entry) => entry.id === 'lessons');
+
 /** Renders every open bot editor as its own floating window (last one on top). */
 export function BotEditors() {
   const openEditors = useBotStore((s) => s.openEditors);
@@ -98,7 +104,9 @@ function BotEditorWindow({ botId, stackIndex }: { botId: string; stackIndex: num
   const closeEditor = useBotStore((s) => s.closeEditor);
   const focusEditor = useBotStore((s) => s.focusEditor);
 
-  const [tab, setTab] = useState<EditorTab>('role');
+  const isAnimal = bot?.data.animal !== undefined;
+  const [pickedTab, setTab] = useState<EditorTab>('role');
+  const tab = isAnimal ? 'lessons' : pickedTab;
   const placement = useWindowPlacement(`bot:${botId}`, () => ({
     x: 120 + (stackIndex % 6) * 28,
     y: 60 + (stackIndex % 6) * 24,
@@ -143,8 +151,9 @@ function BotEditorWindow({ botId, stackIndex }: { botId: string; stackIndex: num
           type="text"
           maxLength={48}
           value={bot.name}
+          readOnly={isAnimal}
           onChange={(e) => saveName(e.target.value)}
-          title="Imię bota"
+          title={isAnimal ? 'Imię psa zmienia się na jego karcie' : 'Imię bota'}
         />
         <span className={`sheet-save sheet-save--${saveState ?? 'idle'}`}>{saveLabel}</span>
         <button
@@ -159,7 +168,7 @@ function BotEditorWindow({ botId, stackIndex }: { botId: string; stackIndex: num
       </div>
 
       <nav className="sheet-tabs">
-        {TABS.map((t) => (
+        {(isAnimal ? ANIMAL_TABS : TABS).map((t) => (
           <button
             key={t.id}
             type="button"
