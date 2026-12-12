@@ -1,5 +1,33 @@
 # Dziennik sesji — archiwum
 
+### Sesja 12.12 (piąta) — etap 83d: mózg psa w walce
+
+**Zrobione (`shared`, serwer, klient, dokumenty; bez migracji, niewdrożone).** Decyzje MG z pytań
+na starcie: wolna wola gryzie tylko napastników psa i pana, „Cicho” i „Wolny” bez Testu, start
+„Ręcznie”, drugi tryb „Samodzielnie” (bez „AI” u gracza), 5 s na „Wstrzymaj”, rozkaz MG z Testem
+właściciela. Lista podetapu i odstępstwa — plik etapu.
+
+- **`shared`:** `creatures/brain.ts` (prompt, schemat z samych enumów `f1…`, parser sprawdzający
+  drugi raz, `creatureOrderedAction`), `creature.mode`, `BotProfileData.animal`, zdarzenia
+  `animal:mode` / `animal:command` / `animal:turn`; wiersz „Opieka nad zwierzętami” w próbce
+  `data/public/cpred/skills.json` (bez niego Test rozkazu odmawiał na świeżym klonie).
+- **Serwer:** `animal-brain.ts` (profil), `animal-orders.ts` (rozkazy i Test), `animal-turn.ts`
+  (odliczanie, model, odruch, koniec tury), `animal-senses.ts` (co widzi, jak chodzi i gryzie),
+  `animal-fight.ts` (kto kogo atakował — z kart czatu), `endTurnFor` w `combat-actions.ts`,
+  `attack.autoDamage` i `settleAutoDamage` w `attacks.ts`.
+- **Klient:** `HudAnimalOrders.tsx`, `animalTurnStore.ts`, wskazywanie figury dla „Bierz go”
+  w `MapArea`, panel „Boty” MG bez pól, których pies nie ma (zostają „w sesji” i wnioski), 9 ikon
+  game-icons.
+- Testy: `shared` 3820, serwer 2087 (+16 `animal-brain.test.ts`), klient 600; `tsc`, ESLint,
+  Prettier i `pnpm build` czyste. **Oglądane** tymczasową specyfikacją na instancji E2E (`po-T6`,
+  „Knajpa”): Marek w **Firefoksie**, MG w Chromium — raz na żywym Basalcie (klik w figurę → Test →
+  odliczanie → podejście i ugryzienie), raz bez modelu (rozkaz z czatu, oblany Test, „nie słucha”,
+  odruch); zero błędów konsoli. Nieobejrzane przy stole: „Wstrzymaj / Dalej” klikane myszą (ma
+  test serwera). Stałe E2E to 83f.
+- **Równolegle w tym samym drzewie pracowała sesja etapu 84** (84d, potem E2E chromu) — commit 83d
+  niesie wyłącznie pliki psa.
+- **Następne:** 83e (pies poza walką).
+
 ### Sesja 12.12 (czwarta) — etap 84d: karta postaci — czipy i chrom w plecaku + skróty do Poradnika
 
 **Zrobione (klient, testy klienta, dokumenty; bez migracji, niewdrożone).** Decyzje MG z pytań

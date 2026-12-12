@@ -6,6 +6,17 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**12.12.2026 — `30-rozgrywka` rozjechała się z listopadowymi zmianami (sesja 83f).** Od zera na
+Basalcie: T3a i T3b całe zielone (pierwszy raz od 11.12; podgląd :4173 nie padł), T4a do 4.4 włącznie
+(4.2 naprawione: półmrok −1 i dłuższa animacja dorzutu). Dalej stare oczekiwania: **T4a #16** — MG
+strzela Zbirem poza jego turą, rzut się nie pojawia (pewnie pasek „Poza zasadami”, niesprawdzone);
+**T5b 5.4** od `po-T5a` — po etapie 70g wykrycie w Sieci samo zakłada walkę (niesprawdzone), więc
+**5.6 i 5.10 `@llm` wciąż nieodpalone na Basalcie**. T6a od `po-T5` 13/13, T6b od `po-T6a` 17/17 (bez
+kroków „punkt kontrolny”, żeby nie ruszyć starych punktów). Punkty `po-T3a` i `po-T3` są nowe z tego
+przebiegu, kopia poprzednich: `.e2e/checkpoints-kopia-83f/`. Dalej czerwone z listy 11.12: `t45` (limit
+3 min) i `t8c-ui` pływające okno. `pnpm lint` z korzenia wchodzi do `.e2e/` (11 tys. błędów zbudowanych
+plików) — brakuje wpisu w `ignores`; w `t66g-sklep-piotrowny` jeden prawdziwy (twarda spacja).
+
 **11.12.2026 — pełne E2E na Basalcie przerwane, 15 czerwonych bez związku z silnikiem (sesja 83a).**
 Przebieg od zera ubił Claude Code przy ~846. teście (brak pamięci w systemie przy bezczynnej
 sesji; Basalt ~10–12 GB): 692 ok, 15 x, 139 pominiętych. Z `@llm` przeszedł tylko asystent

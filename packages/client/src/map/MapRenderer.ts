@@ -1881,6 +1881,8 @@ export class MapRenderer {
     from: { x: number; y: number };
     /** Czy ręka ruszyła się ponad próg kliknięcia `pixi-viewport`. */
     moved: boolean;
+    /** Figura pod grotem — dostaje klik, gdy obrotu nie było (83f). */
+    under: TokenNode | null;
   } | null = null;
   /**
    * Last planned route, keyed by the goal cell. A* would otherwise run on every
@@ -4485,7 +4487,11 @@ export class MapRenderer {
   }
 
   /** Did this click land on the rotation knob? Starts the turn if it did. */
-  private grabFacingKnob(point: ScenePoint, screen: { x: number; y: number }): boolean {
+  private grabFacingKnob(
+    point: ScenePoint,
+    screen: { x: number; y: number },
+    under: TokenNode | null = null,
+  ): boolean {
     const knob = this.facingKnob();
     const node = this.selectedTokenId ? this.tokenNodes.get(this.selectedTokenId) : undefined;
     if (!knob || !node) return false;
@@ -4495,6 +4501,7 @@ export class MapRenderer {
       facing: node.facing ?? 0,
       from: { x: screen.x, y: screen.y },
       moved: false,
+      under,
     };
     this.viewport?.plugins.pause('drag');
     this.app.stage.eventMode = 'static';
@@ -4569,7 +4576,15 @@ export class MapRenderer {
     this.drawWalkPreview();
     // Chwyt bez ruchu nie był obrotem, tylko kliknięciem w pole pod grotem
     // (#36) — `clicked` z `pixi-viewport` ma przejść jak każdy inny klik w mapę.
-    if (!rotating?.moved) return;
+    // Figura pod grotem dostaje ten klik tak samo (83f): pies przy nodze patrzy na
+    // pana, więc jego grot leżał na środku figury pana i klik jej nie brał.
+    if (!rotating?.moved) {
+      const under = rotating?.under;
+      if (under && !under.destroyed && under.tokenId !== rotating.tokenId) {
+        this.clickFigure(under, rotating.from.x, rotating.from.y);
+      }
+      return;
+    }
     // The release of a turn is not an order to walk — the same guard a token
     // drag needs, and for the same reason: `pixi-viewport` still calls a short
     // gesture a click on the map underneath it.
@@ -8617,7 +8632,7 @@ export class MapRenderer {
       // up the neighbour instead of turning the selection.
       if (this.viewport) {
         const world = this.viewport.toWorld(event.global.x, event.global.y);
-        if (this.grabFacingKnob(world, event.global)) {
+        if (this.grabFacingKnob(world, event.global, node)) {
           event.stopPropagation();
           return;
         }
@@ -8900,21 +8915,7 @@ export class MapRenderer {
     // drag already uses is what keeps the two gestures from competing: below it
     // nothing moved, above it nothing was selected.
     if (!drag.moved && !drag.node.destroyed) {
-      // MG w walce (etap 50b): klik w figurę inną niż prowadzona tylko ją
-      // pokazuje — prowadzenie zmienia się świadomie, nie przy okazji.
-      if (
-        this.steerLock &&
-        drag.node.tokenId !== this.selectedTokenId &&
-        !this.isTurnNpc(drag.node)
-      ) {
-        if (this.aimTargetFor(drag.node, false)) {
-          this.emitTokenTarget(drag.node, false, drag.startGlobalX, drag.startGlobalY);
-        } else {
-          this.onTokenPreview?.(drag.node.tokenId);
-        }
-        return;
-      }
-      this.setSelection(drag.node.tokenId);
+      this.clickFigure(drag.node, drag.startGlobalX, drag.startGlobalY);
       return;
     }
     if (!drag.moved || drag.node.destroyed) return;
@@ -8939,6 +8940,25 @@ export class MapRenderer {
       this.moveGroupWith(drag.node, snapScene, true);
       this.groupDrag = null;
     }
+  }
+
+  /**
+   * Klik w figurę — puszczenie bez przeciągnięcia, także gdy chwycił je grot
+   * sąsiada (83f). Cudzą figurę pokazuje, własną bierze do ręki.
+   */
+  private clickFigure(node: TokenNode, globalX: number, globalY: number): void {
+    if (this.movableTokens.get(node.tokenId) === false) {
+      this.onTokenPreview?.(node.tokenId);
+      return;
+    }
+    // MG w walce (etap 50b): klik w figurę inną niż prowadzona tylko ją
+    // pokazuje — prowadzenie zmienia się świadomie, nie przy okazji.
+    if (this.steerLock && node.tokenId !== this.selectedTokenId && !this.isTurnNpc(node)) {
+      if (this.aimTargetFor(node, false)) this.emitTokenTarget(node, false, globalX, globalY);
+      else this.onTokenPreview?.(node.tokenId);
+      return;
+    }
+    this.setSelection(node.tokenId);
   }
 
   /**

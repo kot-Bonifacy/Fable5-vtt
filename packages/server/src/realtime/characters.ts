@@ -635,6 +635,15 @@ export const characterUpdateEvent = defineEvent<CharacterUpdatePayload, Characte
         data: { imageUrl: updated.portraitUrl },
       });
     }
+    // Etap 83f: psa przemianowuje gracz na karcie, a figury nie edytuje — bez tego
+    // mapa, kolejka i rozkazy zostawały przy starym imieniu. Imię, które MG dał
+    // figurze osobno, zostaje.
+    if (updated.name !== character.name && characterDataIsCreature(updated.data)) {
+      await deps.ctx.prisma.token.updateMany({
+        where: { characterId: character.id, name: character.name },
+        data: { name: updated.name },
+      });
+    }
     const view = toCharacterView(updated, deps.ctx.cpred);
     await emitCharacterUpsert(deps, campaignId, view);
     // Etap 83d: nowe imię psa dochodzi do profilu jego mózgu u MG.

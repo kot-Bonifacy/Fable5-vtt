@@ -271,12 +271,14 @@ jego wiersze składa kod ze słownika.
       tempo — zestaw roboczy 15,5 → 11,6 GB; wynik pełnej suity w notatce sesji)
 - [x] testy pytest (atrapa silnika: oba kształty `/health`), `uv run ruff check .`
       (`tests/test_engine.py`, 10 testów; `conftest.py` wyłącza `.env`)
-- [ ] polszczyzna: te same rozmowy NPC-ów co w pomiarze przy stole MG; lekcje botów na potknięcia
-- [ ] pełne E2E z `@llm` na Basalcie
-- [ ] **bramka MG**: MG czyta wypowiedzi NPC-ów z Basalta (pomiar + sesja próbna) i decyduje.
+- [x] polszczyzna: rozmowy NPC-ów na Basalcie — **przyjęta przez MG 12.12** (pytanie na starcie 83f)
+- [ ] pełne E2E z `@llm` na Basalcie — 12.12 (83f) zielone: 3.14, 4.4, 6.2, 6.7b, 6.7d, 6.7e, 46c.9, dwa
+      z `t8c-narracja` i pies (`t83-pies-ai`). **Nieodpalone: 5.6 i 5.10** — `t5b` pada wcześniej, na
+      kroku 5.4, bez związku z silnikiem (`zaleglosci.md`, 12.12)
+- [x] **bramka MG — przyjęta 12.12** („Przyjmuję Basalta”). Projekt: MG czyta wypowiedzi NPC-ów z Basalta (pomiar + sesja próbna) i decyduje.
       Jeśli polszczyzny nie przyjmie, zostaje llama-server z 27B, a pies i tak działa: schemat
       decyzji, odruch i słownik dźwięków nie zależą od silnika
-- [ ] dokumenty: `CLAUDE.md` (wiersz LLM w stosie, budżet VRAM **i RAM**), `00-przeglad.md`
+- [x] dokumenty: `CLAUDE.md` (wiersz LLM w stosie, budżet VRAM **i RAM**), `00-przeglad.md`
       („Ryzyka”), `ai-gateway/README.md` (pomiary z tego pliku), umowy i pułapki `boty`
 - [ ] **na koniec, po bramce** (decyzja MG 11.12 „stary można skasować”): skasować
       `C:/AI/llm/models/Qwen3.8-27B-UD-Q3_K_XL.gguf` i `C:/AI/llm/llama-prism/`. Biblioteki CUDA
@@ -413,13 +415,26 @@ jedyny znak dla gracza, więc nie może wypaść „none”; (5) wynik węchu id
 `gmaction`, jak Percepcja w drodze, nie kartą `gmroll`. **Model na żywo (Basalt, 12.12):** cztery
 charaktery × cztery sytuacje × 4 — 64/64 poprawne, ~0,1 s na decyzję.
 
-### 83f — E2E, rozegranie, dokumenty
+### 83f — E2E, rozegranie, dokumenty — ✅ 12.12
 
-- [ ] E2E `55-towarzysze/t83-pies-reka` (`@szybkie`: zakup, nazwanie, blokady, głos, tura ręczna)
-      i `t83-pies-ai` (`@llm`: rozkaz z czatu, Test w walce, tura sama, odruch na atrapie)
-- [ ] rozegranie w przeglądarce: gracz z psem w **Firefoksie**, MG w Chromium
-- [ ] dokumenty: `decyzje-i-uproszczenia.md` (pies, Kły, cena, Test rozkazu, węch), umowy
-      `boty`, `postac`, `czat`, `ui`, `mapa`; `POMYSLY.md` (rzeczy poza zakresem)
+**Decyzje MG z 12.12 (pytania na starcie 83f):** **Basalt przyjęty** (bramka 83a); w tej sesji psy
+i testy `@llm`, a pełna suita po domknięciu 84e; rozegranie na „Kryjówce Maelstromu”.
+
+- [x] E2E `55-towarzysze/t83-pies-reka` (5, `@szybkie`: półka i „Nowy pies”, karta, blokady, „Głos”
+      z dymkiem, tura ręką) i `t83-pies-ai` (5 `@szybkie` na atrapie: rozkaz z czatu i z belki, cudzy
+      rozkaz, za panem, Test oblany i zdany, „Wstrzymaj / Dalej” myszą, odruch; 1 `@llm` na żywym
+      silniku) — 11/11 dwa razy z rzędu; fixture `pies.ts`, atrapa z `replyTo`
+- [x] rozegranie w przeglądarce: Marek z Reksem w **Firefoksie**, MG w Chromium, „Kryjówka
+      Maelstromu”, żywy Basalt — zakup, za panem, reakcje na obcych, „siad” i „do nogi” z czatu,
+      „Bierz go” na Bolca → ugryzienie → starcie → tura psa sama; decyzje 0,3–0,9 s, bez odruchów
+- [x] dokumenty: umowy `boty`, `postac`, `mapa`, pułapki `testy`, `POMYSLY.md`; decyzje psa stały
+      w `decyzje-i-uproszczenia.md` od 83b–83e
+
+**Znalezione i naprawione przy 83f:** (1) figura psa nie szła za nowym imieniem z karty; (2) klik
+w pana łapał grot psa przy nodze i zamiast wziąć pana prowadził psa — układ domyślny od 83e;
+(3) Basalt stawał na 5–50 s przy ciasnym RAM-ie (przeglądarki + RAG) — domyślna rezerwa VRAM 700 → 1800
+(pomiary: `ai-gateway/README.md`). **Nieoglądane w 83f:** węch w przeglądarce (czujkę zauważył
+wcześniej sam Kowal; oglądany w 83e, testy serwera są).
 
 ## Poza zakresem (do `POMYSLY.md`)
 

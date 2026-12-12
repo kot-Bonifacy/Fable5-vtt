@@ -1,5 +1,13 @@
 # Pomysły poza zakresem etapów
 
+**12.12.2026 (etap 83f, rozegranie psa) — do oceny MG.** (1) **Kły wobec pancerza** — 2k6 (średnio 7)
+przeciw połowie OB: Bolec (6 po podziale) dwa razy nie poczuł ugryzienia (6 i 4 obr.). Pies straszy
+i wiąże, ale opancerzonego prawie nie rani; 3k6 albo Kły ignorujące pancerz to decyzja o liczbach.
+(2) **Pies odwraca się od ofiary** — „Przed walką” oszczekał Głośnika, stojąc plecami do Bolca, na
+którego miał rozkaz. (3) **Imię figur ludzi** — po zmianie na karcie figura zostaje przy starym
+(u psa naprawione); gracz nie ma jak tego poprawić. (4) **Kubek nie zna półmroku** — „Cel w półmroku
+−1” dokłada serwer, więc kubek pokazuje o 1 za dużo.
+
 **12.12.2026 (etap 83e, pies poza walką) — do oceny MG.** (1) **Pies skradający się z panem** —
 MG wybrał „czeka na miejscu”; osobny Test Skradania psa byłby nową zasadą domową. (2) **Pies pod
 zamkniętymi drzwiami** — dochodzi najbliżej, jak umie, i milczy; mógłby zaskomleć. (3) **Pies

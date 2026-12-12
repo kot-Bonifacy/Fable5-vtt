@@ -1,0 +1,360 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { expect, test, type Actor } from '../../fixtures/actors.ts';
+import { FakeGateway } from '../../fixtures/fake-gateway.ts';
+import { GATEWAY_URL, requireGateway } from '../../fixtures/llm.ts';
+import {
+  CELL,
+  ORDER_BASE,
+  OWNER,
+  STRANGER,
+  YARD,
+  activeFigure,
+  addStranger,
+  buildYard,
+  buyDog,
+  cellsBetween,
+  centreOf,
+  dogLines,
+  dogSheet,
+  endFight,
+  figure,
+  fromDictionary,
+  hpOf,
+  orderOf,
+  place,
+  startFight,
+  takeDog,
+  type Yard,
+} from '../../fixtures/pies.ts';
+import { seat } from '../../fixtures/regresja.ts';
+import { dataOf, lastMessageId, messagesAfter, rollAfter } from '../../fixtures/role.ts';
+import { clickOnMap, walkOnMap } from '../../fixtures/scene.ts';
+import { emitAck } from '../../fixtures/socket.ts';
+import { closeNotices, say, shakeCup } from '../../fixtures/table.ts';
+import { clientsSeeTurn, endPlayerTurn, noDodge } from '../../fixtures/walka.ts';
+import { scriptDice } from '../../instance/instance.ts';
+import { BOT_DECISION_LOG } from '../../instance/paths.ts';
+
+/**
+ * Etap 83f, część „Samodzielnie”: pies słucha rozkazów i sam gra swoje tury.
+ *
+ * Pierwszy zestaw idzie na **atrapie gatewaya**, która odpowiada enumami
+ * z `json_schema` pytania — bez modelu, więc wchodzi do `@szybkie`. Jej odpowiedź
+ * celowo niesie też zdanie („Jestem psem”): do czatu nie ma prawa trafić. Drugi
+ * zestaw (`@llm`) gra dwie tury na żywym silniku i czyta dziennik decyzji.
+ */
+
+const DOG = 'Reks';
+const FAKE_PORT = 3109;
+/** Słowo, którego model nie ma jak przemycić do czatu. */
+const SMUGGLED = 'Jestem psem i mówię po ludzku';
+
+interface DecisionRow {
+  kind: string;
+  botName: string;
+  raw: string;
+  reflex: boolean | string;
+  decision: { action: string; target: string; sound: string; body: string };
+}
+
+const decisions = (): DecisionRow[] =>
+  existsSync(BOT_DECISION_LOG)
+    ? readFileSync(BOT_DECISION_LOG, 'utf8')
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => JSON.parse(line) as DecisionRow)
+        .filter((row) => row.kind === 'animal')
+    : [];
+
+/** Odpowiedź atrapy: akcja z menu pytania, warknięcie i zjeżona sierść. */
+function dogAnswer(body: string): string {
+  const schema = (
+    JSON.parse(body) as {
+      json_schema?: { properties?: Record<string, { enum?: string[] }> } | null;
+    }
+  ).json_schema;
+  const of = (key: string, wanted: string[]) => {
+    const menu = schema?.properties?.[key]?.enum ?? [];
+    return wanted.find((value) => menu.includes(value)) ?? menu[0] ?? 'none';
+  };
+  return JSON.stringify({
+    action: of('action', ['guard']),
+    target: of('target', ['none']),
+    sound: of('sound', ['growl']),
+    body: of('body', ['hackles']),
+    powiedz: SMUGGLED,
+  });
+}
+
+/** Pies kupiony, Marek i MG przy stole, belka psa na ekranie Marka. */
+async function dogAtTable(
+  cast: Parameters<typeof seat>[0],
+  players: string[],
+  extraEnv: NodeJS.ProcessEnv,
+): Promise<{ yard: Yard; mg: Actor; players: Actor[] }> {
+  const yard = await buildYard(extraEnv);
+  test.setTimeout(5 * 60_000);
+  const seated = await seat(cast, players, YARD);
+  await buyDog(yard, seated.players[0]!, DOG);
+  return { yard, ...seated };
+}
+
+const sheetOrder = (actor: Actor) => actor.page.getByTestId('hud-animal-order');
+const order = (actor: Actor, label: string) =>
+  actor.page.getByRole('group', { name: 'Rozkaz' }).getByRole('button', { name: label });
+
+/** Wezwanie do Testu rozkazu z czatu właściciela i rzut kubkiem; `face` — kość k10. */
+async function rollOrder(marek: Actor, since: number, face: number) {
+  const page = marek.page;
+  await page.getByRole('button', { name: /^Czat/ }).first().click();
+  await expect
+    .poll(() => messagesAfter(since).filter((row) => row.kind === 'check').length)
+    .toBe(1);
+  const call = page.locator('.chat-message.chat-check').last();
+  await expect(call).toContainText('PT 13');
+  scriptDice([face]);
+  await call.getByRole('button', { name: 'Rzuć' }).click();
+  await expect(page.locator('.dice-cup-label')).toContainText('PT 13');
+  await shakeCup(page);
+  const roll = await rollAfter(since, 'Wezwanie');
+  expect(roll.total, JSON.stringify(roll.breakdown)).toBe(ORDER_BASE + face);
+  return roll;
+}
+
+test.describe.serial('@szybkie T83 pies samodzielny: rozkazy, Test i tura bez modelu', () => {
+  const fake = new FakeGateway(FAKE_PORT);
+  let yard: Yard;
+  let mg: Actor;
+  let marek: Actor;
+  let ola: Actor;
+
+  test.beforeAll(async ({ cast }) => {
+    fake.mode = 'reply';
+    fake.replyTo = dogAnswer;
+    await fake.start();
+    const table = await dogAtTable(cast, ['Marek', 'Ola'], { AI_GATEWAY_URL: fake.url });
+    ({ yard, mg } = table);
+    [marek, ola] = table.players as [Actor, Actor];
+    dataOf(await emitAck(yard.gm, 'ai:refresh', {}), 'ai:refresh');
+  });
+
+  test.afterAll(async ({ cast }) => {
+    yard?.gm.close();
+    await cast.closeAll();
+    await fake.stop();
+  });
+
+  test('„Samodzielnie” z belki; rozkaz z czatu słucha właściciela, cudzego nie', async () => {
+    const rail = await takeDog(marek, DOG);
+    await rail.getByRole('radio', { name: 'Samodzielnie' }).click();
+    await expect.poll(() => dogSheet(DOG).creature.mode).toBe('auto');
+    await expect(sheetOrder(marek)).toHaveText('Rozkaz: bez rozkazu');
+
+    await marek.page.getByRole('button', { name: /^Czat/ }).first().click();
+    await say(marek, `${DOG}, zostań!`);
+    await expect.poll(() => orderOf(DOG)).toEqual({ kind: 'stay', obeys: true });
+    await expect(sheetOrder(marek)).toHaveText('Rozkaz: Zostań');
+
+    const since = lastMessageId();
+    await ola.page.getByRole('button', { name: /^Czat/ }).first().click();
+    await say(ola, `${DOG}, do nogi!`);
+    await expect.poll(() => messagesAfter(since).length).toBeGreaterThan(0);
+    await ola.page.waitForTimeout(500);
+    expect(orderOf(DOG)).toEqual({ kind: 'stay', obeys: true });
+    // Skrótu „AI” gracz przy psie nie czyta nigdzie (decyzja MG 12.12).
+    await expect(rail).not.toContainText(/\bAI\b|model/i);
+  });
+
+  test('poza walką: „Zostań” trzyma psa, „Do nogi” prowadzi go za panem', async () => {
+    const page = marek.page;
+    const left = { ...figure(DOG) };
+    await clickOnMap(page, centreOf(OWNER));
+    await walkOnMap(page, { x: 10.5 * CELL, y: 5.5 * CELL });
+    await expect.poll(() => figure(OWNER).x, { timeout: 20_000 }).toBe(10 * CELL);
+    await page.waitForTimeout(1_000);
+    expect(figure(DOG)).toMatchObject({ x: left.x, y: left.y });
+
+    await takeDog(marek, DOG);
+    await order(marek, 'Do nogi').click();
+    await expect.poll(() => cellsBetween(OWNER, DOG), { timeout: 20_000 }).toBe(1);
+    // Rozkaz stoi, więc pies idzie też za następnym marszem.
+    await clickOnMap(page, centreOf(OWNER));
+    await walkOnMap(page, { x: 5.5 * CELL, y: 5.5 * CELL });
+    await expect.poll(() => figure(OWNER).x, { timeout: 20_000 }).toBe(5 * CELL);
+    await expect.poll(() => cellsBetween(OWNER, DOG), { timeout: 20_000 }).toBe(1);
+  });
+
+  test('walka: oblany Test rozkazu — pies „nie słucha”; „Wstrzymaj” i „Dalej” myszą', async () => {
+    test.setTimeout(3 * 60_000);
+    const page = marek.page;
+    await place(yard.gm, DOG, 6, 5);
+    await addStranger(yard, 8, 5);
+    await startFight(yard, [OWNER, DOG, STRANGER]);
+    await clientsSeeTurn(mg, marek);
+    await closeNotices(page);
+
+    const since = lastMessageId();
+    await page.getByRole('button', { name: /^Czat/ }).first().click();
+    await say(marek, `${DOG}, pilnuj!`);
+    // 10 + 2 = 12 przeciw PT 13.
+    expect((await rollOrder(marek, since, 2)).outcome?.success).toBe(false);
+    await expect.poll(() => orderOf(DOG)).toEqual({ kind: 'guard', obeys: false });
+
+    const before = fake.chats.length;
+    await endPlayerTurn(marek);
+    await expect.poll(activeFigure).toBe(DOG);
+    await takeDog(marek, DOG);
+    await expect(sheetOrder(marek)).toHaveText('Rozkaz: Pilnuj — nie słucha');
+    const row = page.getByTestId('hud-animal-turn');
+    await row.getByRole('button', { name: /Wstrzymaj/ }).click();
+    await expect(row).toContainText('Czeka na ciebie');
+    // Dłużej niż całe odliczanie (5 s) — wstrzymany pies nie rusza.
+    await page.waitForTimeout(6_000);
+    expect(activeFigure()).toBe(DOG);
+    expect(fake.chats.length).toBe(before);
+
+    const spoken = lastMessageId();
+    await row.getByRole('button', { name: /Dalej/ }).click();
+    await expect.poll(activeFigure, { timeout: 20_000 }).toBe(STRANGER);
+    expect(fake.chats.length, 'model pytany').toBeGreaterThan(before);
+    const lines = dogLines(spoken);
+    expect(lines.map((line) => [line.sound, line.body])).toEqual([['growl', 'hackles']]);
+    expect(fromDictionary(lines[0]!), lines[0]!.text).toBe(true);
+    // Bez posłuchu i bez zaczepki pies nikogo nie gryzie.
+    expect(messagesAfter(spoken).some((entry) => entry.text.includes('Kły'))).toBe(false);
+    for (const actor of [mg, marek, ola]) {
+      expect(await actor.sniffer.found([SMUGGLED]), actor.name).toEqual([]);
+    }
+  });
+
+  test('walka: „Bierz go” z belki i klik w figurę, zdany Test — pies gryzie i sam kończy turę', async () => {
+    test.setTimeout(3 * 60_000);
+    const page = marek.page;
+    dataOf(await emitAck(yard.gm, 'combat:next', {}), 'combat:next');
+    await expect.poll(activeFigure).toBe(OWNER);
+    await clientsSeeTurn(mg, marek);
+
+    await takeDog(marek, DOG);
+    const since = lastMessageId();
+    await order(marek, 'Bierz go').click();
+    await clickOnMap(page, centreOf(STRANGER));
+    // 10 + 8 = 18 przeciw PT 13.
+    expect((await rollOrder(marek, since, 8)).outcome?.success).toBe(true);
+    await expect.poll(() => orderOf(DOG)).toEqual({ kind: 'attack', obeys: true });
+    await expect(sheetOrder(marek)).toHaveText(`Rozkaz: Bierz go → ${STRANGER}`);
+
+    const hp = hpOf(STRANGER);
+    const spoken = lastMessageId();
+    // Atak Kłami 9, MG bez Uniku, obrażenia 4 + 5 — wszystko rzuca serwer.
+    scriptDice([9, 4, 5]);
+    await endPlayerTurn(marek);
+    const bite = await rollAfter(spoken, 'Kły', 'roll');
+    expect(bite.attack, JSON.stringify(bite)).toMatchObject({ hit: true });
+    await noDodge(mg, bite.id, 'Kły');
+    await expect.poll(() => hpOf(STRANGER), { timeout: 20_000, message: 'PW Zbira' }).toBe(hp - 9);
+    expect(cellsBetween(DOG, STRANGER)).toBe(1);
+    await expect.poll(activeFigure, { timeout: 20_000 }).toBe(STRANGER);
+  });
+
+  test('bez modelu pies gra odruchem: Marek czyta zdanie ze świata gry, powód zna tylko MG', async () => {
+    test.setTimeout(3 * 60_000);
+    fake.mode = 'llama-down';
+    dataOf(await emitAck(yard.gm, 'ai:refresh', {}), 'ai:refresh');
+    dataOf(await emitAck(yard.gm, 'combat:next', {}), 'combat:next');
+    await expect.poll(activeFigure).toBe(OWNER);
+    await clientsSeeTurn(mg, marek);
+    await closeNotices(marek.page);
+
+    const before = fake.chats.length;
+    const hp = hpOf(STRANGER);
+    const spoken = lastMessageId();
+    scriptDice([9, 3, 4]);
+    await endPlayerTurn(marek);
+    // Zdany rozkaz trwa, więc odruch go wykonuje: gryzie dalej.
+    const bite = await rollAfter(spoken, 'Kły', 'roll');
+    await noDodge(mg, bite.id, 'Kły');
+    await expect.poll(() => hpOf(STRANGER), { timeout: 20_000, message: 'PW Zbira' }).toBe(hp - 7);
+    await expect.poll(activeFigure, { timeout: 20_000 }).toBe(STRANGER);
+    expect(fake.chats.length, 'model niepytany').toBe(before);
+
+    const reflexOf = async (actor: Actor) =>
+      (await actor.store<{ notices: { text: string }[] }>('notice')).notices
+        .map((notice) => notice.text)
+        .find((text) => text.includes('działa odruchowo'));
+    await expect.poll(() => reflexOf(marek)).toBe(`${DOG} działa odruchowo.`);
+    await expect.poll(() => reflexOf(mg)).toContain('Model');
+    await endFight(yard);
+  });
+});
+
+test.describe.serial('@llm T83 pies samodzielny na żywym silniku', () => {
+  let yard: Yard;
+  let mg: Actor;
+  let marek: Actor;
+
+  test.beforeAll(async ({ cast }) => {
+    await requireGateway();
+    const table = await dogAtTable(cast, ['Marek'], { AI_GATEWAY_URL: GATEWAY_URL });
+    ({ yard, mg } = table);
+    marek = table.players[0]!;
+    dataOf(await emitAck(yard.gm, 'ai:refresh', {}), 'ai:refresh');
+  });
+
+  test.afterAll(async ({ cast }) => {
+    yard?.gm.close();
+    await cast.closeAll();
+  });
+
+  test('tura bez rozkazu i tura ze zdanym rozkazem: decyzje z enumów, głos ze słownika', async () => {
+    test.setTimeout(4 * 60_000);
+    await requireGateway();
+    const rail = await takeDog(marek, DOG);
+    await rail.getByRole('radio', { name: 'Samodzielnie' }).click();
+    await expect.poll(() => dogSheet(DOG).creature.mode).toBe('auto');
+    await place(yard.gm, DOG, 6, 5);
+    await addStranger(yard, 8, 5);
+
+    const logged = decisions().length;
+    const since = lastMessageId();
+    await startFight(yard, [DOG, STRANGER, OWNER]);
+    await expect.poll(activeFigure, { timeout: 30_000 }).toBe(STRANGER);
+    const free = decisions().slice(logged);
+    expect(free.length).toBeGreaterThan(0);
+    for (const row of free) {
+      expect(row.reflex, JSON.stringify(row)).toBe(false);
+      // Nikt psa ani pana nie zaatakował, więc gryźć nie ma kogo.
+      expect(row.decision.action).not.toBe('bite');
+    }
+    expect(messagesAfter(since).some((entry) => entry.text.includes('Kły'))).toBe(false);
+
+    dataOf(await emitAck(yard.gm, 'combat:next', {}), 'combat:next');
+    await expect.poll(activeFigure).toBe(OWNER);
+    await clientsSeeTurn(mg, marek);
+    const asked = lastMessageId();
+    await takeDog(marek, DOG);
+    await order(marek, 'Bierz go').click();
+    await clickOnMap(marek.page, centreOf(STRANGER));
+    await rollOrder(marek, asked, 8);
+    const spoken = lastMessageId();
+    const second = decisions().length;
+    await endPlayerTurn(marek);
+    const bite = await rollAfter(spoken, 'Kły', 'roll');
+    await noDodge(mg, bite.id, 'Kły');
+    await expect.poll(activeFigure, { timeout: 30_000 }).toBe(STRANGER);
+    expect(
+      decisions()
+        .slice(second)
+        .some((row) => row.decision.action === 'bite'),
+    ).toBe(true);
+
+    const lines = dogLines(since);
+    for (const line of lines) expect(fromDictionary(line), line.text).toBe(true);
+    test.info().annotations.push({
+      type: 'pies na żywym silniku',
+      description: `${decisions()
+        .slice(logged)
+        .map((row) => `${row.decision.action}/${row.decision.sound}/${row.decision.body}`)
+        .join(', ')} · ${lines.map((line) => line.text).join(' | ')}`,
+    });
+  });
+});

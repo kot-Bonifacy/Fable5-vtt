@@ -11,6 +11,8 @@ import { createServer, type Server, type ServerResponse } from 'node:http';
  *   i milczy `slowMs` (domyślnie 3 min), zanim skończy pustą odpowiedzią;
  * - `reply` — zdrowy i od razu odpowiada `replyText`; RAG bez trafień, `/tokenize`
  *   liczy znaki / 4 (T9b: boty MG-B na AI właściciela, decyzja MG z 04.10).
+ *   `replyTo` składa odpowiedź z treści pytania (T83: decyzja psa to JSON z enumów,
+ *   które przyjechały w `json_schema` tego samego żądania).
  *
  * Każde żądanie poza `/health` ląduje w `requests` z treścią — to „log gatewaya”,
  * z którego T9b liczy, czy żądanie kampanii bez prawa do AI w ogóle dotarło.
@@ -28,6 +30,8 @@ export class FakeGateway {
   mode: FakeGatewayMode = 'llama-down';
   slowMs = 180_000;
   replyText = 'Spadaj stąd, chłopcze. Bez zaproszenia nikt tu nie wchodzi.';
+  /** Odpowiedź liczona z treści żądania `/chat`; bez niej idzie `replyText`. */
+  replyTo: ((body: string) => string) | null = null;
   /** Czas każdego `POST /chat` (ms od epoki) — do sprawdzenia, czy serwer w ogóle pytał. */
   readonly chats: number[] = [];
   /** Każde żądanie poza `/health`, z treścią, w kolejności przyjścia. */
@@ -65,25 +69,28 @@ export class FakeGateway {
       const chunks: Buffer[] = [];
       request.on('data', (chunk: Buffer) => chunks.push(chunk));
       request.on('end', () => {
+        const body = Buffer.concat(chunks).toString('utf8');
         this.requests.push({
           at: Date.now(),
           method: request.method ?? '',
           url: request.url ?? '',
-          body: Buffer.concat(chunks).toString('utf8'),
+          body,
         });
-        this.answer(request.method ?? '', request.url ?? '', response);
+        this.answer(request.method ?? '', request.url ?? '', body, response);
       });
     });
     await new Promise<void>((resolve) => this.server!.listen(this.port, '127.0.0.1', resolve));
   }
 
-  private answer(method: string, url: string, response: ServerResponse): void {
+  private answer(method: string, url: string, body: string, response: ServerResponse): void {
     if (method === 'POST' && url === '/chat') {
       this.chats.push(Date.now());
       if (this.mode === 'reply') {
         response.writeHead(200, { 'content-type': 'text/event-stream' });
         response.write('event: queue\ndata: {"position": 0}\n\n');
-        response.write(`event: delta\ndata: ${JSON.stringify({ text: this.replyText })}\n\n`);
+        response.write(
+          `event: delta\ndata: ${JSON.stringify({ text: this.replyTo?.(body) ?? this.replyText })}\n\n`,
+        );
         response.end('event: done\ndata: {"usage": null}\n\n');
         return;
       }

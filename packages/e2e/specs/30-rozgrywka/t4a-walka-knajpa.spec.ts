@@ -410,15 +410,19 @@ test.describe.serial('T4a: walka pierwsza w „Knajpie” — inicjatywa i pierw
     let before = lastMessageId();
     await aim(marek, firingSpot, tokenCentre(zbir, cell));
     // REF Kowala losuje kreator — kość dobiera się do modyfikatora z kubka, żeby suma
-    // przekroczyła 20 (bez 10, która eksploduje).
+    // przekroczyła 20. Zbir stoi w półmroku (−1, reguła z 29.11): dokłada go serwer ze
+    // świateł sceny, kubek gracza go nie zna. Gdy dziewiątka nie starcza — dziesiątka
+    // z dorzutem, jak przy każdym krytycznym sukcesie.
+    const DIM_LIGHT = 1;
     const cup = await marek.store<{ attack: { modifierTotal: number } | null }>('roll');
-    const face = Math.min(9, Math.max(2, 21 - (cup?.attack?.modifierTotal ?? 0)));
-    scriptDice([face]);
+    const needed = Math.max(2, 21 + DIM_LIGHT - (cup?.attack?.modifierTotal ?? 0));
+    const faces = needed <= 9 ? [needed] : [10, Math.max(2, needed - 10)];
+    scriptDice(faces);
     const attackId = await rollAndWait(marek, before, 'Bardzo ciężki pistolet → Zbir');
     const attack = rollById(attackId);
     test.info().annotations.push({ type: 'karta strzału', description: JSON.stringify(attack) });
     const shotTotal = attack.total;
-    expect(shotTotal).toBe(face + sumOf(attack));
+    expect(shotTotal).toBe(faces.reduce((sum, face) => sum + face, 0) + sumOf(attack));
     expect(shotTotal).toBeGreaterThanOrEqual(21);
     expect(attack.breakdown).toEqual(
       expect.arrayContaining([
@@ -437,7 +441,7 @@ test.describe.serial('T4a: walka pierwsza w „Knajpie” — inicjatywa i pierw
       await expect(
         actor.page.locator('.chat-roll', { hasText: 'Bardzo ciężki pistolet → Zbir' }).last(),
         actor.name,
-      ).toContainText(String(shotTotal));
+      ).toContainText(String(shotTotal), { timeout: 30_000 }); // dorzut to druga animacja kości
     }
 
     await noDodge(mg, attackId, 'Bardzo ciężki pistolet → Zbir');

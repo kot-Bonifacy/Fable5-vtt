@@ -107,11 +107,16 @@ describe('MG w walce prowadzi jedną figurę (etap 50b)', () => {
   });
 
   it('klik bez przeciągnięcia w inną figurę tylko ją pokazuje', () => {
-    const end = blockAfter(SOURCE, 'private endDrag(commit: boolean): void {');
-    const preview = end.indexOf('this.onTokenPreview?.(drag.node.tokenId)');
-    const select = end.indexOf('this.setSelection(drag.node.tokenId)');
+    // Od 83f puszczenie bez przeciągnięcia i klik spod grota idą jedną drogą.
+    const click = blockAfter(
+      SOURCE,
+      'private clickFigure(node: TokenNode, globalX: number, globalY: number): void {',
+    );
+    const locked = click.indexOf('this.steerLock');
+    const preview = click.indexOf('this.onTokenPreview?.(node.tokenId)', locked);
+    const select = click.indexOf('this.setSelection(node.tokenId)');
     expect(preview, 'klik pod blokadą znów zaznacza').toBeGreaterThan(0);
-    expect(end.indexOf('this.steerLock')).toBeLessThan(preview);
+    expect(locked).toBeGreaterThan(0);
     // Podgląd musi wyprzedzić zaznaczenie — inaczej klik zaznacza i dopiero
     // potem (albo wcale) pokazuje.
     expect(select).toBeGreaterThan(preview);
@@ -121,10 +126,25 @@ describe('MG w walce prowadzi jedną figurę (etap 50b)', () => {
     // `pointerdown` celował od razu, więc MG z bronią NPC-a w ręku nie mógł
     // przesunąć figury gracza — cel rozstrzyga się dopiero przy puszczeniu.
     const end = blockAfter(SOURCE, 'private endDrag(commit: boolean): void {');
+    expect(end).toContain('this.clickFigure(drag.node, drag.startGlobalX, drag.startGlobalY)');
     // Od 03.11 cel idzie przez `emitTokenTarget` — pojedynczy albo wybór ze stosu.
-    expect(end).toContain('this.emitTokenTarget(');
+    expect(
+      blockAfter(
+        SOURCE,
+        'private clickFigure(node: TokenNode, globalX: number, globalY: number): void {',
+      ),
+    ).toContain('this.emitTokenTarget(');
     expect(SOURCE).toMatch(
       /this\.aimTargetFor\(node, event\.altKey === true\) &&\s*!this\.aimsOnRelease\(/,
     );
+  });
+
+  it('klik bez ruchu w grot sąsiada oddaje figurę pod nim (83f)', () => {
+    // Pies przy nodze patrzy na pana: grot psa leży na środku figury pana.
+    expect(SOURCE).toContain('this.grabFacingKnob(world, event.global, node)');
+    const release = blockAfter(SOURCE, 'private readonly onRotateEnd = (): void => {');
+    const click = release.indexOf('this.clickFigure(under,');
+    expect(click).toBeGreaterThan(release.indexOf('if (!rotating?.moved)'));
+    expect(click).toBeLessThan(release.indexOf('this.onTokenFacing?.('));
   });
 });

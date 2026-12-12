@@ -6,6 +6,45 @@ wyłącznie wtedy, gdy ktoś wraca do świeżo zamkniętego etapu. **To, co z ni
 w kodzie, mieszka w sekcjach obszarów `umowy-kodu.md` i `pulapki-dev.md`** — tu leży kontekst:
 po co to powstało, co było przed, czego świadomie nie zrobiono.
 
+## Etap 83 (wyprowadzone 12.12.2026 przy zamknięciu 83f)
+
+**Pies — towarzysz gracza, ręką albo modelem; cały VTT na Basalcie (etap 83, zlecenie MG
+z 11.12) — 🟨 83a zrobione 11.12, czeka na bramkę MG.** Plik `etap-83-pies-towarzysz-ai.md`.
+**Gateway stoi na Basalcie** (`GATEWAY_ENGINE=basalt` w `ai-gateway/.env`, decyzja MG „od razu”;
+powrót na 27B — `GATEWAY_ENGINE=llama`): konfigurację silnika pisze gateway, limit ekspertów
+w RAM-ie 8 GiB (bez niego suita E2E traciła instancję), filtr pisma, próbkowanie NPC-ów
+0,6 / 0,8 / 1,5 z migracją danych botów (umowa na górze `boty`, pułapki tamże). **Bramka MG:**
+polszczyzna Qwen4 dalej z potknięciami (pojedyncze anglicyzmy, odmiana) — MG czyta wypowiedzi
+przy stole; dopiero po jego „tak” kasujemy `C:/AI/llm/models/Qwen3.8-27B-UD-Q3_K_XL.gguf`
+i `C:/AI/llm/llama-prism/`. Przy 83a doszły **portrety psów** Avatar 56–57 (tylko MG) do puli
+każdej kampanii — fala `wave` w zestawie, migracja `20261211100000_campaign_sample_portrait_wave`;
+**przy wdrożeniu** jadą z obrazem serwera. **83b ✅ 11.12 (bez migracji):** pies w zasadach —
+rdzeń `shared/creatures/` (charakter, rozkazy z czatu, słownik głosu, odruch) i
+`systems/cpred/animals.ts` (karta z polem `creature`, Kły `natural.fangs`, wpis „Pies bojowy”
+w kategorii `animal` za 10 000 ed, Test rozkazu, węch, blokady `ANIMAL_*`); liczby przyjęte na
+bramce MG, zasady domowe na górze `decyzje-i-uproszczenia.md`, umowy na górze `postac` i `atak`.
+**83c1 ✅ 11.12 (bez migracji):** pies na serwerze — `animal:buy` (Kompendium i lada
+z kategorią „Zwierzęta”, imię i charakter w żądaniu, jeden na postać, figura obok kupującego),
+`animal:voice` (wiersz czatu `animal`, tekst tylko ze słownika), `animal:temperament` (MG),
+blokady `ANIMAL_*` na ~20 ścieżkach, pies pominięty jako „postać gracza” (umowy na górze
+`postac` i `czat`). Decyzje MG: portret nadaje MG, karta psa uproszczona, imię gracz /
+charakter MG, w belce 3 ikony + rozwijane, poziom 4 z ceny.
+**83c2 ✅ 11.12 (bez migracji):** pies w kliencie — półka „Zwierzęta” (gracz ją widzi przy sklepie
+od poziomu 4) i lada hodowcy z ofertą `AnimalOffer` i oknem „Nowy pies” (imię, charakter, zapłata),
+wiersz czatu `animal` i dymek nad figurą (`CreatureBubbles`), rządek „Głos” w belce
+(`HudAnimal.tsx`), uproszczona karta psa (`AnimalPage`), Kły z własną sylwetką, zdania odmów
+`animalRefusalText`, „moja postać” bez psa (`creature-cards.ts`). Umowy na górze `ui`, `czat`,
+`postac`. **83d ✅ 12.12 (bez migracji):** mózg psa w walce — tryb „Ręcznie / Samodzielnie” na karcie
+(`creature.mode`, gracz nie czyta nigdzie „AI”), rozkazy z belki i z czatu, w walce Test
+właściciela (także za rozkaz MG; „Cicho” i „Wolny” bez Testu), tura psa rusza sama po 5 s na
+„⏸ Wstrzymaj”, gryzie ręką właściciela i oddaje kolejkę, bez modelu działa odruchem. Z własnej
+woli gryzie tylko napastnika psa albo pana. Umowy na górze `boty` i `ui`. **83e ✅ 12.12 (bez
+migracji):** pies poza walką — samodzielny biegnie za panem już w trakcie jego marszu, rozkazy
+wykonuje od razu („Bierz go” gryzie i zakłada starcie, „Szukaj” obchodzi okolicę), nowego obcego
+ocenia raz (Neutralnego model, Wroga i Przyjaznego odruch), a węchem — w obu trybach i w walce —
+ostrzega przed ukrytymi, nikogo nie odsłaniając. Umowa na górze `boty`, decyzje na górze
+`decyzje-i-uproszczenia.md`. **Następny: 83f** (stałe E2E `55-towarzysze`, rozegranie, dokumenty).
+
 ## Etap 79 (wyprowadzone 09.12.2026 przy zamknięciu 79z)
 
 **Weryfikacja chromu (etap 79, zlecenie MG z 04.12) — 🟨 79a–79h2 i bramka MG ✅, następne 79z.**

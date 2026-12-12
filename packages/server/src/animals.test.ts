@@ -424,6 +424,10 @@ describe('etap 83c1: pies na stole', () => {
         })
       ).ok,
     ).toBe(true);
+    // Figura idzie za kartą (83f) — gracz jej nie edytuje, więc sama by nie poszła.
+    const figures = await built.prisma.token.findMany({ where: { characterId: dogId } });
+    expect(figures.length).toBeGreaterThan(0);
+    expect(figures.map((row) => row.name)).toEqual(figures.map(() => 'Reksio'));
   });
 
   it('blokady: broń, pancerz, Wyposażenie, zakupy, przekazanie i PD', async () => {
