@@ -239,8 +239,9 @@ test.describe
     const withdraw = mg.page.getByRole('button', { name: 'Wycofaj się' }).last();
     await expect(withdraw).toBeVisible({ timeout: 20_000 });
     await withdraw.click();
+    // Karta zmienia się dopiero za kośćmi, a jedynka toczy jeszcze dorzut Pecha.
     await expect(mg.page.getByRole('button', { name: 'Wycofaj się' })).toHaveCount(0, {
-      timeout: 10_000,
+      timeout: 30_000,
     });
     test.info().annotations.push({
       type: 'Konfrontacja na czacie',

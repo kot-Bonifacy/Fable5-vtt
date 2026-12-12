@@ -727,7 +727,10 @@ test.describe.serial('T4a: walka pierwsza w „Knajpie” — inicjatywa i pierw
     await aim(mg, tokenCentre(token('Zbir'), cell), tokenCentre(token('Kowal'), cell), true);
     // Kowal kuca za przewróconym stołem — wybór przy celowniku ładuje kubek dopiero po decyzji.
     await mg.page.getByRole('button', { name: 'Strzelaj mimo osłony' }).last().click();
-    const id = await rollAndWait(mg, before, 'Ciężki pistolet → Kowal');
+    // Od 21.11 strzał poza turą pyta MG paskiem „Poza zasadami”, zanim polecą kości.
+    const rolled = rollAndWait(mg, before, 'Ciężki pistolet → Kowal');
+    await mg.page.getByRole('button', { name: 'Wykonaj mimo to' }).click();
+    const id = await rolled;
     const roll = rollById(id);
     test.info().annotations.push({
       type: 'rozbicie strzału Zbira',

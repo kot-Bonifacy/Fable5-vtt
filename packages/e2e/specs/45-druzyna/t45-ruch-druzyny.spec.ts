@@ -5,6 +5,7 @@ import { characterId } from '../../fixtures/nocna-zmiana.ts';
 import {
   activateScene,
   noticeWith,
+  query,
   queryOne,
   sceneByName,
   seat,
@@ -132,7 +133,19 @@ test.describe.serial('T45 ruch i widzenie drużyny', () => {
       'aria-checked',
       'true',
     );
-    // Karty graczy nie mają tu figur — diagnoza to mówi.
+    // Od 29.11 drużyna idzie za aktywną sceną, więc znaczka diagnozy nie ma…
+    const carried = () =>
+      query<{ id: string; characterId: string }>(
+        'SELECT id, characterId FROM Token WHERE sceneId = ? AND characterId IS NOT NULL',
+        sceneId,
+      ).filter((row) => [characterId('Kowal'), characterId('Iskra')].includes(row.characterId));
+    await expect.poll(() => carried().length).toBe(2);
+    await expect(page.locator('.player-move-issues')).toHaveCount(0);
+    // …a gdy MG zdejmie figury z mapy, diagnoza mówi, kogo brakuje.
+    gmSocket = await mg.socket();
+    for (const { id } of carried()) {
+      expect((await emitAck(gmSocket, 'token:delete', { tokenId: id })).ok).toBe(true);
+    }
     await page.locator('.player-move-issues').click();
     const popover = page.locator('.player-move-popover');
     await expect(popover).toContainText('„Kowal” nie ma figury na tej scenie.');
@@ -141,7 +154,6 @@ test.describe.serial('T45 ruch i widzenie drużyny', () => {
   });
 
   test('figury kart graczy biorą właściciela karty; Stop odmawia graczowi, MG nie', async () => {
-    gmSocket = await mg.socket();
     expect((await emitAck(gmSocket, 'scene:party-sight', { sceneId, partySight: true })).ok).toBe(
       true,
     );

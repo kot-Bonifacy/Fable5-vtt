@@ -1116,7 +1116,9 @@ test.describe.serial('T6b: czas, kronika, eksport, kopie', () => {
 
   test('#44 zdanie po imporcie sceny odmienia liczbę figur po polsku', async () => {
     const count = Number(/(\d+) figur/.exec(sceneImportNote)?.[1]);
-    expect(count).toBe(4);
-    expect(sceneImportNote).toContain('4 figury straciły powiązanie');
+    // Od 29.11 drużyna wychodzi z „Bramy” za aktywną sceną: zostają Strażnik i Wieżyczka
+    // (2), a w punkcie sprzed tej zmiany jeszcze Kowal i Iskra (4) — odmiana ta sama.
+    expect([2, 4]).toContain(count);
+    expect(sceneImportNote).toContain(`${count} figury straciły powiązanie`);
   });
 });

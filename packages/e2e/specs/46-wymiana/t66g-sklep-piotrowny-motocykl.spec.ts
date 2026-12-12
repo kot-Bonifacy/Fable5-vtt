@@ -3,7 +3,14 @@ import { expect, test, type Actor } from '../../fixtures/actors.ts';
 import { query } from '../../fixtures/db.ts';
 import { campaignId, characterId } from '../../fixtures/nocna-zmiana.ts';
 import { MG_ENGINE, PLAYER_ENGINE } from '../../fixtures/regresja.ts';
-import { ROLES, dataOf, gmSocket, startFromRoleStart, userIdOf } from '../../fixtures/role.ts';
+import {
+  ROLES,
+  dataOf,
+  gmSocket,
+  keepPartyOnScene,
+  startFromRoleStart,
+  userIdOf,
+} from '../../fixtures/role.ts';
 import { setPlayerMove } from '../../fixtures/scene.ts';
 import {
   SHOP_START,
@@ -141,6 +148,8 @@ test.describe.serial('@szybkie T66g „Sklep Piotrówny”: motocykl w warsztaci
       'token:create',
     ).id;
     dataOf(await emitAck(gm, 'scene:activate', { sceneId }), 'scene:activate');
+    // Za aktywną sceną idzie cała drużyna „Poligonu Ról” i staje pod drzwiami sklepu.
+    await keepPartyOnScene(gm, sceneId, [NOMAD.card]);
     await setPlayerMove(mg.page, 'Eksploracja');
     await mg.page.keyboard.press('Escape');
 

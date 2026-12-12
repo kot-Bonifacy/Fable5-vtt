@@ -8,6 +8,7 @@ import {
   cardData,
   dataOf,
   gmSocket,
+  keepPartyOnScene,
   startFromRoleStart,
   userIdOf,
 } from '../../fixtures/role.ts';
@@ -160,6 +161,8 @@ test.describe.serial('@szybkie T66g „Sklep Piotrówny”: lada, salon i warszt
       'token:create',
     ).id;
     dataOf(await emitAck(gm, 'scene:activate', { sceneId }), 'scene:activate');
+    // Za aktywną sceną idzie cała drużyna „Poligonu Ról” i staje pod drzwiami sklepu.
+    await keepPartyOnScene(gm, sceneId, [NOMAD.card]);
     await expect(page.locator('.scene-row-name', { hasText: SCENE }).first()).toBeVisible();
     await setPlayerMove(page, 'Eksploracja');
     await page.keyboard.press('Escape');
@@ -238,7 +241,7 @@ test.describe.serial('@szybkie T66g „Sklep Piotrówny”: lada, salon i warszt
     await tileIn(window.locator('.trade-inventory'), 'Ciężki pistolet').dblclick();
     await tileIn(shelfOf(damian), shelfPick).dblclick();
     const total = await window.getByTestId('exchange-total').innerText();
-    const sold = Number(/dostajesz ([\d\s ]+) ed/.exec(total)![1]!.replace(/\D/g, ''));
+    const sold = Number(/dostajesz ([\d\s]+) ed/.exec(total)![1]!.replace(/\D/g, ''));
     // Skup 50% ceny katalogowej; ten sam katalog wycenia pistolet na półce.
     const listedPistol = named.find(([name]) => name === 'Ciężki pistolet');
     if (listedPistol) expect(sold).toBe(mul(edOf(listedPistol[1]), 50));

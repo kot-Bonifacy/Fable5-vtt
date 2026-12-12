@@ -13,6 +13,8 @@ export default tseslint.config(
       '**/src/generated/**',
       '**/.venv/**',
       '.playwright-mcp/**',
+      // Instancja E2E: zbudowany klient, raporty i kopie, nie źródła.
+      '.e2e/**',
     ],
   },
   js.configs.recommended,

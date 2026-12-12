@@ -216,9 +216,22 @@ test.describe.serial('T6a: po walkach — handel, sklep, Paser, PD, Medyk, cybor
         .toBe('Knajpa');
       await fitCamera(actor.page, KNAJPA.width, KNAJPA.height).catch(() => undefined);
     }
-    // Figury stoją tam, gdzie zostawił je koniec T4b: Kowal nad ciałem Zbira, Iskra obok.
-    expect(at('Kowal')).toEqual([8, 8]);
-    expect(at('Iskra')).toEqual([8, 9]);
+    // Od 29.11 drużyna wraca na start „Knajpy” (`bringPartyToScene`); scenariusz liczy
+    // od pól z końca T4b — Kowal nad ciałem Zbira, Iskra obok — więc MG je tam stawia.
+    const gm = await mg.socket();
+    for (const [name, row] of [
+      ['Kowal', 8],
+      ['Iskra', 9],
+    ] as const) {
+      const moved = await emitAck(gm, 'token:move', {
+        tokenId: token(name).id,
+        x: 8 * cell,
+        y: row * cell,
+        final: true,
+      });
+      expect(moved.ok, name).toBe(true);
+      expect(at(name)).toEqual([8, row]);
+    }
   });
 
   test('wypłata za „Knajpę”: MG dopisuje Kowalowi 1000 ed korektą na karcie (47b)', async () => {

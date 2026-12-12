@@ -21,12 +21,11 @@ import {
 } from '../../fixtures/brama.ts';
 import { compendiumEntry } from '../../fixtures/kompendium.ts';
 import { BRAMA } from '../../fixtures/maps.ts';
-import { canariesInDatabase, ONLY_FROM } from '../../fixtures/nocna-zmiana.ts';
+import { characterId, canariesInDatabase, ONLY_FROM } from '../../fixtures/nocna-zmiana.ts';
 import { noticeWith } from '../../fixtures/regresja.ts';
 import {
   centreCamera,
   clickOnMap,
-  dragCharacterToMap,
   fitCamera,
   setPlayerMove,
   tokenCentre,
@@ -91,11 +90,15 @@ test.describe.serial('T5a: „Brama” — przygotowanie, wejście przez bramę,
   /** Odcisk „Knajpy” sprzed aktywacji „Bramy” (5.1: stan zachowany w bazie). */
   let knajpaBefore = '';
 
+  /** „Knajpa” bez drużyny — ta od 29.11 przechodzi na nowo aktywowaną scenę. */
   const knajpaState = () =>
     JSON.stringify([
       query(
-        'SELECT id, name, x, y, hidden, statuses FROM Token WHERE sceneId = ? ORDER BY id',
+        `SELECT id, name, x, y, hidden, statuses FROM Token WHERE sceneId = ?
+           AND (characterId IS NULL OR characterId NOT IN (?, ?)) ORDER BY id`,
         knajpaId,
+        characterId('Kowal'),
+        characterId('Iskra'),
       ),
       query('SELECT id, open, locked FROM Wall WHERE sceneId = ? ORDER BY id', knajpaId),
       query('SELECT id, x, y FROM Cover WHERE sceneId = ? ORDER BY id', knajpaId),
@@ -523,12 +526,12 @@ test.describe.serial('T5a: „Brama” — przygotowanie, wejście przez bramę,
         )
         .toBe(bramaId);
     }
-    // Kowal i Iskra mają figury w „Knajpie”, więc na „Bramie” żadnej nie dostają
-    // same (#9 spłaca tylko postać bez figury) — MG stawia je niżej, po mgle.
-    expect([figureOf(bramaId, 'Kowal'), figureOf(bramaId, 'Iskra')]).toEqual([
-      undefined,
-      undefined,
-    ]);
+    // Od 29.11 drużyna idzie za aktywną sceną (`bringPartyToScene`): figury stają
+    // przy starcie „Bramy”, a w „Knajpie” już ich nie ma.
+    for (const name of ['Kowal', 'Iskra']) {
+      await expect.poll(() => figureOf(bramaId, name)?.id, { message: name }).toBeDefined();
+      expect(figureOf(knajpaId, name), name).toBeUndefined();
+    }
     // „Knajpa” w bazie tak, jak ją zostawiła walka — figury, drzwi, osłony.
     expect(knajpaState()).toBe(knajpaBefore);
     expect(sceneByName('Knajpa').active).toBe(0);
@@ -547,16 +550,23 @@ test.describe.serial('T5a: „Brama” — przygotowanie, wejście przez bramę,
             .length,
       )
       .toBeGreaterThan(0);
-    // Figury graczy przy miejscu startu: wiersz z listy postaci przeciągnięty na mapę.
-    await page.getByRole('button', { name: 'Postacie', exact: true }).click();
+    // MG przestawia figury na pola, od których liczy reszta scenariusza.
     for (const [name, column] of [
       ['Kowal', 19],
       ['Iskra', 21],
     ] as const) {
-      await dragCharacterToMap(page, name, point(column, 27));
+      await dragWorld(page, tokenCentre(figureOf(bramaId, name)!, cell), point(column, 27));
       await expect
-        .poll(() => figureOf(bramaId, name)?.ownerId ?? null, { message: name })
-        .not.toBeNull();
+        .poll(
+          () => {
+            const at = tokenCentre(figureOf(bramaId, name)!, cell);
+            const goal = point(column, 27);
+            return Math.hypot(at.x - goal.x, at.y - goal.y);
+          },
+          { message: name },
+        )
+        .toBeLessThan(cell / 2);
+      expect(figureOf(bramaId, name)!.ownerId, name).not.toBeNull();
       const centre = tokenCentre(figureOf(bramaId, name)!, cell);
       expect(Math.hypot(centre.x - BRAMA.spawn.x, centre.y - BRAMA.spawn.y), name).toBeLessThan(
         3 * cell,

@@ -4,7 +4,13 @@ import { query, queryOne, stateFingerprint } from '../../fixtures/db.ts';
 import { architecture, revealFog, runOf, visibleTokenIds, zonesOn } from '../../fixtures/brama.ts';
 import { BRAMA } from '../../fixtures/maps.ts';
 import { canariesInDatabase, ONLY_FROM } from '../../fixtures/nocna-zmiana.ts';
-import { clickOnMap, fitCamera, tokenCentre, walkOnMap } from '../../fixtures/scene.ts';
+import {
+  centreCamera,
+  clickOnMap,
+  fitCamera,
+  tokenCentre,
+  walkOnMap,
+} from '../../fixtures/scene.ts';
 import { Canaries } from '../../fixtures/sniffer.ts';
 import { closeNotices, createInvitation, say } from '../../fixtures/table.ts';
 import { emitAck } from '../../fixtures/socket.ts';
@@ -243,6 +249,13 @@ test.describe.serial('T5b: „Brama” — walka druga, Sieć, wieżyczka, pad A
       // Środek pola — także tego, na który zachodzi grot zaznaczonej figury:
       // klik bez przeciągnięcia to marsz, nie obrót (#36, poprawione 29.09).
       await walkOnMap(page, point(column, row));
+      // Od 70d marsz na strefę, którą gracz widzi, pyta okienkiem — gracz wchodzi.
+      const enter = page.getByRole('button', { name: 'Wejdź mimo to' });
+      const asked = await enter.waitFor({ timeout: 800 }).then(
+        () => true,
+        () => false,
+      );
+      if (asked) await enter.click();
       // Marsz rusza po chwili (planer, animacja) — dopiero potem czekamy, aż stanie.
       await page.waitForTimeout(1_500);
       let last = '';
@@ -380,6 +393,13 @@ test.describe.serial('T5b: „Brama” — walka druga, Sieć, wieżyczka, pad A
     test.setTimeout(3 * 60_000);
     const since = lastMessageId();
     const kowalHp = hp('Kowal');
+    // 11 po strzale w kaptur z T4b, 12 w punkcie sprzed 12.12 — liczy się brak ablacji.
+    const jacketSp = () =>
+      sheet<{ armor: { name: string; spCurrent: number }[] }>('Kowal').armor.find(
+        (a) => a.name === 'Średnia kurtka kuloodporna',
+      )?.spCurrent;
+    const jacketBefore = jacketSp();
+    expect(jacketBefore).toBeGreaterThan(4);
     // Wartość bojowa 14 + 7 = 21 > PT 20 (13 m) — trafia.
     scriptDice([7]);
     await walk(marek, 'Kowal', 25, 11);
@@ -410,7 +430,7 @@ test.describe.serial('T5b: „Brama” — walka druga, Sieć, wieżyczka, pad A
     await rollAndWait(mg, before, damageTitle);
     // Obrażenia rozliczają się same na „Kowal” (decyzja MG z 03.10), bez „Zastosuj”.
     await freshCard(mg.page, damageTitle, seen);
-    // 4 obrażeń na kurtkę OB 12: nic nie przechodzi, pancerz bez ablacji.
+    // 4 obrażenia na kurtkę OB 11–12: nic nie przechodzi, pancerz bez ablacji.
     await expect
       .poll(
         () =>
@@ -421,10 +441,7 @@ test.describe.serial('T5b: „Brama” — walka druga, Sieć, wieżyczka, pad A
       )
       .toBeGreaterThan(0);
     expect(hp('Kowal')).toBe(kowalHp);
-    const jacket = sheet<{ armor: { name: string; spCurrent: number; equipped?: boolean }[] }>(
-      'Kowal',
-    ).armor.find((a) => a.name === 'Średnia kurtka kuloodporna');
-    expect(jacket?.spCurrent).toBe(12);
+    expect(jacketSp()).toBe(jacketBefore);
   });
 
   test('#39 strzał wieżyczki ze strefy nie idzie na konto gracza, który w nią wszedł', async () => {
@@ -441,11 +458,29 @@ test.describe.serial('T5b: „Brama” — walka druga, Sieć, wieżyczka, pad A
   test('5.4 tryb turowy: Kowal, Iskra i Strażnik; Demon wykrywa intruza i staje na czele kolejki', async () => {
     test.setTimeout(3 * 60_000);
     const page = mg.page;
+    // Od etapu 82 strzał wieżyczki ze strefy sam zakłada starcie. Ten scenariusz
+    // ma własny skład (bez Wieżyczki), więc MG tamto odwołuje.
+    const bar = page.locator('.notice--pinned', { hasText: 'Atak poza walką' });
+    await bar.getByRole('button', { name: 'Odwołaj' }).click();
+    await expect.poll(() => combatants().length).toBe(0);
     await page.getByRole('button', { name: 'Walka', exact: true }).first().click();
     await fightPick(page, 'Strażnik').check();
     await expect(fightPick(page, 'Wieżyczka')).not.toBeChecked();
     await page.getByRole('button', { name: /Załóż starcie/ }).click();
     await expect.poll(() => combatants().length).toBe(3);
+    // Gracze mają widzieć nowe starcie: kubek z odwołanego rzuca w uczestnika,
+    // którego już nie ma (`COMBATANT_NOT_FOUND`).
+    for (const player of [marek, ola]) {
+      await expect
+        .poll(
+          async () =>
+            (
+              await player.store<{ combat: { combatants: { id: string }[] } | null }>('combat')
+            )?.combat?.combatants.map((row) => row.id) ?? [],
+          { message: player.name, timeout: 30_000 },
+        )
+        .toContain(combatantOf('Kowal').id);
+    }
 
     async function rollInitiative(actor: Actor, face: number): Promise<RollJson> {
       scriptDice([face]);
@@ -930,13 +965,23 @@ test.describe.serial('T5b: „Brama” — walka druga, Sieć, wieżyczka, pad A
 
   test('5.5 runda 2, tura Oli: strzał przejętą wieżyczką w Strażnika (z mapy, Wartość bojowa)', async () => {
     test.setTimeout(3 * 60_000);
-    // Etap 70b: wieżyczkę prowadzi się z mapy — zaznaczenie figury, klik w cel,
+    // Etap 70b: wieżyczkę prowadzi się jak figurę — zaznaczenie, klik w cel,
     // kubek. Rzuca Wartość bojowa urządzenia (14), nie Umiejętności Oli.
     const cell = sceneRow().gridSizePx;
-    await clickOnMap(ola.page, tokenCentre(token('Wieżyczka'), cell));
+    // F5 z 5.8 zostawia kamerę przy Iskrze, a wieżyczkę poza kadrem: Ola oddala
+    // mapę i bierze figurę z paska „Oczy i urządzenia”, który przewozi kadr.
+    await fitCamera(ola.page, BRAMA.width, BRAMA.height).catch(() => undefined);
+    await runWindow(ola)
+      .getByTestId('net-eyes')
+      .locator('.net-eye')
+      .filter({ hasText: 'Wieżyczka' })
+      .locator('.net-eye-take')
+      .click();
     await expect(ola.page.getByTestId('hud-device')).toBeVisible();
     const beforeShot = lastMessageId();
     scriptDice([10, 9]);
+    // Strażnik stoi na lewo od wieżyczki, czyli pod oknem Sieci — Ola przesuwa mapę.
+    await centreCamera(ola.page, tokenCentre(token('Strażnik'), cell));
     await clickOnMap(ola.page, tokenCentre(token('Strażnik'), cell));
     await ola.page.waitForTimeout(400);
     const title = 'Bardzo ciężki pistolet → Strażnik';

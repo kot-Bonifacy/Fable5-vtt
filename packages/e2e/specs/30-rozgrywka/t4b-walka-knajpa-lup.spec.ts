@@ -85,6 +85,9 @@ const swingDoorOpen = () =>
     sceneRow().id,
   )?.open;
 
+/** PW, które zabiera Kowalowi strzał Cienia w głowę (4.7). */
+const HEAD_LOSS = 29;
+
 test.describe.serial('T4b: walka pierwsza w „Knajpie” — rany, granat, zwarcie, łup', () => {
   let mg: Actor;
   let marek: Actor;
@@ -178,7 +181,8 @@ test.describe.serial('T4b: walka pierwsza w „Knajpie” — rany, granat, zwar
       await expect(
         actor.page.locator('.chat-roll', { hasText: title }).last(),
         actor.name,
-      ).toContainText(String(total));
+        // Karta wychodzi za kośćmi, a Krytyk toczy jeszcze dorzut.
+      ).toContainText(String(total), { timeout: 30_000 });
     }
   }
 
@@ -236,9 +240,10 @@ test.describe.serial('T4b: walka pierwsza w „Knajpie” — rany, granat, zwar
       .poll(() => [Math.round(token('Rzeźnik').x / cell), Math.round(token('Rzeźnik').y / cell)])
       .toEqual([5, 18]);
     expect(sheet<Sheet>('Iskra').hpCurrent).toBe(40);
-    // Strzał Cienia zabiera 33 PW — Kowal ma przeżyć jako Poważnie ranny.
+    // Strzał Cienia zabiera HEAD_LOSS — Kowal ma przeżyć jako Poważnie ranny.
     kowalHp = sheet<Sheet>('Kowal').hpCurrent;
-    expect(kowalHp).toBeGreaterThan(33);
+    expect(kowalHp).toBeGreaterThan(HEAD_LOSS);
+    expect(kowalHp - HEAD_LOSS).toBeLessThan(kowalHp / 2);
     expect(sheet<Sheet>('Zbir').hpCurrent).toBe(22);
     expect(swingDoorOpen()).toBe(0);
   });
@@ -268,46 +273,47 @@ test.describe.serial('T4b: walka pierwsza w „Knajpie” — rany, granat, zwar
       description: `kolumna ${token('Cień').x / cell}, ${cienTurn.metresUsed} m`,
     });
 
-    // Strzał w głowę (Kowal nie ma hełmu): 9 + REF 8 + Broń krótka 7 − 8 = 16 > PT 15.
-    scriptDice([9]);
+    // Strzał w głowę (Kowal nie ma hełmu). Kowal stoi w ciemności (−4, reguła z 29.11),
+    // więc potrzeba Krytyka: 10 + 4 + REF 8 + Broń krótka 7 − 4 − 8 = 17 > PT 15.
+    scriptDice([10, 4]);
     let before = lastMessageId();
     await aim(mg, tokenCentre(token('Cień'), cell), tokenCentre(token('Kowal'), cell), true);
     await page.getByRole('button', { name: 'Głowa', exact: true }).click();
     const shotId = await rollAndWait(mg, before, 'Bardzo ciężki pistolet → Kowal');
     const shot = rollById(shotId);
     test.info().annotations.push({ type: 'strzał Cienia', description: JSON.stringify(shot) });
-    expect(shot.total).toBe(9 + sumOf(shot));
+    expect(shot.total).toBe(14 + sumOf(shot));
     expect(shot.breakdown).toEqual(
       expect.arrayContaining([expect.objectContaining({ label: 'Celowanie (głowa)', value: -8 })]),
     );
     expect(shot.attack?.hit).toBe(true);
     await sameCardEverywhere('Bardzo ciężki pistolet → Kowal', shot.total);
 
-    // Obrażenia 6 + 6 + 1 + 1 = 14: dwie szóstki = rana krytyczna (2k6 = 3 + 4 = 7,
-    // tabela głowy), bez pancerza × 2 = 28, + 5 za ranę = 33 (Kowal 40 → 7).
+    // Obrażenia 4 × 6 = 24: szóstki = rana krytyczna (2k6 = 3 + 4 = 7, tabela głowy).
+    // Od 24.11 kurtka ma kaptur i chroni głowę: (24 − OB 12) × 2 + 5 za ranę = 29.
     await noDodge(mg, shotId, 'Bardzo ciężki pistolet → Kowal');
-    scriptDice([6, 6, 1, 1, 3, 4]);
+    scriptDice([6, 6, 6, 6, 3, 4]);
     before = lastMessageId();
     const seenHead = await chatCards(page, 'obrażenia (Głowa)').count();
     await damageToCup(page, 'Bardzo ciężki pistolet → Kowal');
     cienDamageId = await rollAndWait(mg, before, 'obrażenia (Głowa)');
     // Rozliczenie samo, bez „Zastosuj” (decyzja MG z 03.10).
     await freshCard(page, 'obrażenia (Głowa)', seenHead);
-    await expect.poll(() => sheet<Sheet>('Kowal').hpCurrent).toBe(kowalHp - 33);
+    await expect.poll(() => sheet<Sheet>('Kowal').hpCurrent).toBe(kowalHp - HEAD_LOSS);
     await settledWithoutApply(mg, 'obrażenia (Głowa)');
     expect(pendingDice()).toBe('');
     const kowal = sheet<Sheet>('Kowal');
     expect(kowal.criticalInjuries.map((i) => i.name)).toEqual(['Ciało obce']);
-    // Głowa bez pancerza — kurtka na tułowiu bez ablacji.
-    expect(kowal.armor.find((a) => a.location === 'body')?.spCurrent).toBe(12);
+    // Kaptur to ta sama sztuka co kurtka — przebicie ściera jej OB.
+    expect(kowal.armor.find((a) => a.location === 'body')?.spCurrent).toBe(11);
 
     // Kara za rany u Marka na panelu; PW Kowala zna on, Ola — tylko odsetek.
     await expect(
       marek.page.getByRole('complementary', { name: 'Panel aktywnej postaci' }),
     ).toContainText('Poważnie ranny');
-    await expect.poll(() => lastDamageCardOf(marek, 'Kowal')).toEqual([33, true]);
-    await expect.poll(() => lastDamageCardOf(ola, 'Kowal')).toEqual([33, false]);
-    fromOla.track(`"hp":{"before":${kowalHp},"after":${kowalHp - 33}`);
+    await expect.poll(() => lastDamageCardOf(marek, 'Kowal')).toEqual([HEAD_LOSS, true]);
+    await expect.poll(() => lastDamageCardOf(ola, 'Kowal')).toEqual([HEAD_LOSS, false]);
+    fromOla.track(`"hp":{"before":${kowalHp},"after":${kowalHp - HEAD_LOSS}`);
 
     // Cień wraca za próg i zatrzaskuje drzwi wahadłowe.
     await page.keyboard.press('Escape');
@@ -478,13 +484,14 @@ test.describe.serial('T4b: walka pierwsza w „Knajpie” — rany, granat, zwar
     // (ZW 5 + Unik 5 + 2 = 12 < 16). Bez niej Unik był losowy i raz na kilka
     // przebiegów „unik udany” — to była przyczyna pudła z 31.10, nie ukryta
     // Percepcja (karta z 06.11: „Unik Rzeźnik: 18 vs 16”).
-    scriptDice([8, 2]);
+    // Rzeźnik stoi w półmroku (−1, reguła z 29.11): 9 + ZW 6 + Bijatyka 2 − 1 = 16 > 15.
+    scriptDice([9, 2]);
     const before = lastMessageId();
     await clickOnMap(page, tokenCentre(token('Rzeźnik'), cell));
     const punchId = await rollAndWait(ola, before, 'Bijatyka → Rzeźnik');
     const punch = rollById(punchId);
     test.info().annotations.push({ type: 'pięść Iskry', description: JSON.stringify(punch) });
-    expect(punch.total).toBe(8 + sumOf(punch));
+    expect(punch.total).toBe(9 + sumOf(punch));
     expect(punch.attack?.hit).toBe(true);
     await sameCardEverywhere('Bijatyka → Rzeźnik', punch.total);
 

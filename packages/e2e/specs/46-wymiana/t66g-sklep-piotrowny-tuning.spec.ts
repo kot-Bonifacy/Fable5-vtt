@@ -8,6 +8,7 @@ import {
   cardData,
   dataOf,
   gmSocket,
+  keepPartyOnScene,
   startFromRoleStart,
   userIdOf,
 } from '../../fixtures/role.ts';
@@ -279,6 +280,8 @@ test.describe
       'token:create',
     ).id;
     dataOf(await emitAck(gm, 'scene:activate', { sceneId }), 'scene:activate');
+    // Za aktywną sceną idzie cała drużyna „Poligonu Ról” i staje pod drzwiami sklepu.
+    await keepPartyOnScene(gm, sceneId, [NOMAD.card]);
     await setPlayerMove(mg.page, 'Eksploracja');
     await mg.page.keyboard.press('Escape');
   });
