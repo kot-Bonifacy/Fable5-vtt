@@ -837,7 +837,18 @@ describe('run netrunnera na żywych gniazdach', () => {
       'netrun:scan',
     );
     expect(scan.total).toBeGreaterThan(0);
-    expect((await roundTrip(player)).accessPoints.map((entry) => entry.id)).toContain(near.id);
+    const seenBy = async (socket: ClientSocket) =>
+      (await roundTrip(socket)).accessPoints.find((entry) => entry.id === near.id);
+    // Znalezione Skanerem świeci u gracza także poza wzrokiem (12.12).
+    expect(await seenBy(player)).toMatchObject({ scanned: true });
+
+    // Ukryte przez MG z powrotem i odsłonięte ręką — już bez śladu Skanera.
+    await emitAck(gm, 'netpoint:update', { id: near.id, hidden: true });
+    expect(await seenBy(player)).toBeUndefined();
+    expect(await seenBy(gm)).not.toHaveProperty('scanned');
+    await emitAck(gm, 'netpoint:update', { id: near.id, hidden: false });
+    expect(await seenBy(player)).toBeDefined();
+    expect(await seenBy(player)).not.toHaveProperty('scanned');
   });
 
   it('takes Luck from the cup into the Scanner: checked before the Action, spent with the dice', async () => {

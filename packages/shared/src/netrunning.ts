@@ -100,6 +100,8 @@ export interface NetAccessPointView {
   y: number;
   /** GM-only flag; a hidden point is simply absent from a player's payload. */
   hidden: boolean;
+  /** Found by a Scanner — its marker shows over the dark, outside anyone's sight. */
+  scanned?: true;
   /** Library row it leads to; null = a dead socket the GM has not wired yet. */
   architectureId: string | null;
   /** GM only. */

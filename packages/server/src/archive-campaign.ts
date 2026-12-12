@@ -479,6 +479,7 @@ export async function importCampaign(
               x: num(row.x),
               y: num(row.y),
               hidden: bool(row.hidden),
+              scanned: bool(row.scanned),
               notes: str(row.notes),
             })),
           });

@@ -109,7 +109,13 @@ import {
   toAccessPointView,
 } from './netrun-io.js';
 import { dropRunFromQueue, emergencyJackOut, type FullRunState } from './netice.js';
-import { postExchange, rollExchange, roundOfScene, spawnIceOnFloors } from './netcombat.js';
+import {
+  postExchange,
+  rollExchange,
+  roundOfScene,
+  spawnIceOnFloors,
+  spendNetAction,
+} from './netcombat.js';
 import { netrunnerControlDv, releaseDemonHold, spawnDemons } from './netdemons.js';
 import { answerNetDefense } from './net-defense.js';
 import { raiseTracesAlarm } from './net-encounter.js';
@@ -219,7 +225,10 @@ export const netPointUpdateEvent = defineEvent<NetAccessPointUpdatePayload, NetA
           ? { name: text(payload.name, ACCESS_POINT_NAME_MAX) || 'Punkt dostępu' }
           : {}),
         ...(architectureId !== undefined ? { architectureId } : {}),
-        ...(payload?.hidden !== undefined ? { hidden: payload.hidden === true } : {}),
+        // Ukryte z powrotem — drużyna musi je znaleźć od nowa.
+        ...(payload?.hidden !== undefined
+          ? { hidden: payload.hidden === true, ...(payload.hidden ? { scanned: false } : {}) }
+          : {}),
         ...(payload?.notes !== undefined
           ? { notes: text(payload.notes, ACCESS_POINT_NOTES_MAX) }
           : {}),
@@ -449,17 +458,15 @@ export const netRunLeaveEvent = defineEvent<NetRunIdPayload, void>({
       throw new RealtimeError('NET_GLUED');
     }
 
-    const { actions } = await netActionsForRun(deps.ctx.prisma, deps.ctx.cpred, row.characterId);
-    await requireTurnSpend(
-      deps,
+    await spendNetAction(deps, {
       campaignId,
       scene,
-      token.id,
-      { kind: 'net', label: 'Odłączenie', max: Math.max(1, actions) },
+      tokenId: token.id,
       user,
-      CPRED_ACTION_NET,
-      { silent: true },
-    );
+      label: 'Odłączenie',
+      characterId: row.characterId,
+      state,
+    });
 
     await deps.ctx.prisma.netRun.delete({ where: { id: row.id } });
     // „Odłączenie resetuje obronę Architektury" — a Black ICE that was chasing
@@ -577,7 +584,9 @@ export const netRunAbilityEvent = defineEvent<NetRunAbilityPayload, NetRunAbilit
     if (ability.combat) throw new RealtimeError('NET_ABILITY_LATER');
     if (ability.id === 'scanner') throw new RealtimeError('BAD_REQUEST');
 
-    const { row, architecture, state } = await requireRun(deps, campaignId, user, payload?.runId);
+    const run = await requireRun(deps, campaignId, user, payload?.runId);
+    const { row, architecture } = run;
+    let { state } = run;
     const { scene, token } = await requireCampaignToken(deps.ctx.prisma, campaignId, row.tokenId);
     const character = await deps.ctx.prisma.character.findUnique({
       where: { id: row.characterId },
@@ -628,7 +637,12 @@ export const netRunAbilityEvent = defineEvent<NetRunAbilityPayload, NetRunAbilit
     const rank = readInterfaceRank(deps, character);
     const luck = netLuckOf(payload?.luckSpent);
     await requireNetLuck(deps, character.id, luck);
-    const { actions } = await netActionsForRun(deps.ctx.prisma, deps.ctx.cpred, row.characterId);
+    const { actions } = await netActionsForRun(
+      deps.ctx.prisma,
+      deps.ctx.cpred,
+      row.characterId,
+      state.netActionDebt,
+    );
     // Zasada domowa MG z 14.11: Maskowanie piętro po piętrze, próby w jednej
     // Turze. Odmowa przed Akcją Sieciową, jak przy zużytej próbie.
     const round = await roundOfScene(deps, scene.id);
@@ -643,16 +657,21 @@ export const netRunAbilityEvent = defineEvent<NetRunAbilityPayload, NetRunAbilit
       if (status === 'masked') throw new RealtimeError('NET_CLOAK_DONE');
       if (status === 'failed') throw new RealtimeError('NET_CLOAK_FAILED');
     }
-    await requireTurnSpend(
-      deps,
+    // Ta sama kasa co walka w Sieci (12.12): paczka otwarta zdolnością też jest
+    // krótsza o to, co ukradł Mózgoklep, i też spłaca dług.
+    const paid = await spendNetAction(deps, {
       campaignId,
       scene,
-      token.id,
-      { kind: 'net', label: ability.name, max: Math.max(1, actions) },
+      tokenId: token.id,
       user,
-      CPRED_ACTION_NET,
-      { silent: true },
-    );
+      label: ability.name,
+      characterId: row.characterId,
+      state,
+    });
+    if (paid !== state) {
+      state = paid;
+      await saveRunState(deps.ctx.prisma, row.id, state);
+    }
 
     // The Virus is written across several Turns: every Net Action but the last
     // buys a step, and only the final one is rolled (s. 200).
@@ -846,7 +865,8 @@ export const netScanEvent = defineEvent<NetScanPayload, NetRunAbilityResult>({
     if (found.length > 0) {
       await deps.ctx.prisma.netAccessPoint.updateMany({
         where: { id: { in: found.map((point) => point.id) } },
-        data: { hidden: false },
+        // Skaner podaje położenie (s. 199): znacznik świeci też zza ściany.
+        data: { hidden: false, scanned: true },
       });
       await emitAccessPoints(deps, campaignId, scene.id);
     }
@@ -1157,7 +1177,7 @@ async function cloakFloor(
       entry.characterId === input.hacker.characterId &&
       entry.sceneId === input.hacker.sceneId,
   );
-  const left = Math.max(1, input.maxTries) - (record?.attempts ?? 0);
+  const left = Math.max(1, record?.maxTries ?? input.maxTries) - (record?.attempts ?? 0);
   const summary = success
     ? 'Ślady na tym piętrze zatarte.'
     : record?.outcome === 'failed'

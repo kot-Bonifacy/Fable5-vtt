@@ -801,7 +801,15 @@ describe('Maskowanie piętro po piętrze, próby w jednej Turze (zasada domowa M
     runtime = tryOnce(runtime, 'f1', 4, true, 15);
     expect(netCloakState(runtime, kolec, 'f1', 4, 3)).toBe('masked');
     expect(netCloaksOf(runtime, kolec)).toEqual([
-      { ...kolec, floorId: 'f1', attempts: 2, round: 4, outcome: 'masked', total: 15 },
+      {
+        ...kolec,
+        floorId: 'f1',
+        attempts: 2,
+        round: 4,
+        maxTries: 3,
+        outcome: 'masked',
+        total: 15,
+      },
     ]);
     // Every floor on its own: the next one is untouched.
     expect(netCloakState(runtime, kolec, 'f2', 4, 3)).toBe('open');
@@ -814,6 +822,28 @@ describe('Maskowanie piętro po piętrze, próby w jednej Turze (zasada domowa M
     runtime = tryOnce(runtime, 'f1', 2, false);
     expect(netCloakState(runtime, kolec, 'f1', 2, 3)).toBe('failed');
     expect(netCloaksOf(runtime, kolec)[0]?.outcome).toBe('failed');
+  });
+
+  it('holds a floor to the Net Actions its Turn opened with (12.12)', () => {
+    // Mózgoklep ukradł Akcję: Tura otwiera się z 2, a dług znika po pierwszej
+    // próbie — limit wraca do 3, ale nie na tym piętrze.
+    const attempt = (runtime: ReturnType<typeof empty>, maxTries: number) =>
+      netRecordCloak(runtime, kolec, {
+        floorId: 'f1',
+        round: 2,
+        maxTries,
+        success: false,
+        total: 5,
+      });
+    let runtime = attempt(empty(), 2);
+    expect(netCloakState(runtime, kolec, 'f1', 2, 3)).toBe('trying');
+    runtime = attempt(runtime, 3);
+    expect(netCloaksOf(runtime, kolec)[0]).toMatchObject({ outcome: 'failed', maxTries: 2 });
+    // Kradzież w trakcie prób jest z kolejnej Tury — tej nie skraca.
+    expect(netCloakState(attempt(empty(), 3), kolec, 'f1', 2, 1)).toBe('trying');
+    // Zapis przeżywa odczyt z bazy.
+    const again = readNetRuntime(JSON.stringify(runtime));
+    expect(netCloaksOf(again, kolec)).toEqual(netCloaksOf(runtime, kolec));
   });
 
   it('fails a half-tried floor when the Round moves on — no later Turn reopens it', () => {

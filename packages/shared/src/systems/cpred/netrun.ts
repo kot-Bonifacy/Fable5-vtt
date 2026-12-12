@@ -943,6 +943,12 @@ export interface CpredNetCloak {
   attempts: number;
   /** Round of that Turn; null when it was spent outside a fight. */
   round: number | null;
+  /**
+   * Net Actions that Turn opened with. Written down on the first try, because
+   * the number can change under a floor half-tried: a Mózgoklep steals from the
+   * *next* Turn, and the debt is cleared the moment a bundle opens (12.12).
+   */
+  maxTries?: number;
   /** Set once the floor is closed. */
   outcome?: 'masked' | 'failed';
   /** The winning total — what a rival's Zwiad would have to beat. */
@@ -986,8 +992,13 @@ export function netCloakStatusOf(
 ): NetCloakStatus {
   if (!cloak) return 'open';
   if (cloak.outcome) return cloak.outcome;
-  if (cloak.attempts >= Math.max(1, maxTries) || cloak.round !== round) return 'failed';
+  if (cloak.attempts >= netCloakLimit(cloak, maxTries) || cloak.round !== round) return 'failed';
   return 'trying';
+}
+
+/** Tries this floor's Turn gives: the number it opened with, else the one now. */
+function netCloakLimit(cloak: CpredNetCloak | undefined, maxTries: number): number {
+  return Math.max(1, cloak?.maxTries ?? maxTries);
 }
 
 export function netCloakState(
@@ -1014,15 +1025,17 @@ export function netRecordCloak(
 ): CpredNetRuntime {
   const before = cloakOf(runtime, who, input.floorId);
   const attempts = (before?.attempts ?? 0) + 1;
+  const limit = netCloakLimit(before, input.maxTries);
   const next: CpredNetCloak = {
     characterId: who.characterId,
     sceneId: who.sceneId,
     floorId: input.floorId,
     attempts,
     round: before ? before.round : input.round,
+    maxTries: limit,
     ...(input.success
       ? { outcome: 'masked' as const, total: input.total }
-      : attempts >= Math.max(1, input.maxTries)
+      : attempts >= limit
         ? { outcome: 'failed' as const }
         : {}),
   };
@@ -1098,6 +1111,7 @@ function readCloaks(raw: unknown): CpredNetCloak[] {
       floorId: entry.floorId as string,
       attempts: entry.attempts as number,
       round: Number.isInteger(entry.round) ? (entry.round as number) : null,
+      ...(Number.isInteger(entry.maxTries) ? { maxTries: entry.maxTries as number } : {}),
       ...(entry.outcome === 'masked' || entry.outcome === 'failed'
         ? { outcome: entry.outcome }
         : {}),
@@ -1537,7 +1551,7 @@ export function netRunView(
       cloak: status,
       ...(status === 'masked' && entry.total !== undefined ? { cloakTotal: entry.total } : {}),
       ...(status === 'trying'
-        ? { cloakTriesLeft: Math.max(1, options.netActionsMax) - entry.attempts }
+        ? { cloakTriesLeft: netCloakLimit(entry, options.netActionsMax) - entry.attempts }
         : {}),
     };
   };

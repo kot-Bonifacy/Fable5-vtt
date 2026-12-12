@@ -1286,7 +1286,15 @@ export async function exportCampaign(
     const [accessPoints, defenseZones] = await Promise.all([
       prisma.netAccessPoint.findMany({
         where: { sceneId: row.id },
-        select: { architectureId: true, name: true, x: true, y: true, hidden: true, notes: true },
+        select: {
+          architectureId: true,
+          name: true,
+          x: true,
+          y: true,
+          hidden: true,
+          scanned: true,
+          notes: true,
+        },
       }),
       prisma.defenseZone.findMany({
         where: { sceneId: row.id },

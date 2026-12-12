@@ -2833,6 +2833,7 @@ export function MapArea() {
               y: point.y,
               name: point.name,
               hidden: point.hidden,
+              scanned: point.scanned === true,
             }))
         : [],
     );

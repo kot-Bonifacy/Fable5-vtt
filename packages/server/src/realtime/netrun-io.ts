@@ -152,6 +152,7 @@ export function toAccessPointView(
     x: row.x,
     y: row.y,
     hidden: row.hidden,
+    ...(row.scanned && !row.hidden ? { scanned: true as const } : {}),
     architectureId: row.architectureId,
     ...(gm && row.architecture ? { architectureName: row.architecture.name } : {}),
     ...(gm && row.notes ? { notes: row.notes } : {}),

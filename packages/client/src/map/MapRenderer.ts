@@ -139,6 +139,7 @@ import {
 } from './cover-reveal.js';
 import { playStepSound } from '../sfx.js';
 import { PLAYER_MOVE_STOP_NOTE } from './player-move.js';
+import { isPointCovered } from './point-in-sight.js';
 import { reportsSelection, type SelectionChange } from './selection-change.js';
 import {
   WALK_CONFIRM_NOTE,
@@ -285,6 +286,8 @@ export interface AccessPointMarker {
   name: string;
   /** GM only: still hidden from the players, so it is drawn ghosted. */
   hidden: boolean;
+  /** Found by a Scanner — the player sees it over the cover too, dimmed. */
+  scanned?: boolean;
 }
 
 export interface AccessPointSettings {
@@ -414,6 +417,49 @@ const EXPLORED_ERASE_ALPHA = 1 - DIM_COVER_ALPHA;
 const NET_POINT_GLYPH_URL = '/icons/jack-plug.svg';
 /** Bok ikony w pikselach sceny przy zoomie 1:1 — tyle, ile miało emoji. */
 const NET_POINT_GLYPH_PX = 22;
+/** Znacznik gniazda znalezionego Skanerem, gdy gracz go nie widzi. */
+const SCANNED_POINT_ALPHA = 0.55;
+
+/**
+ * Sylwetka jacka zamiast emoji (etap 27e): 🔌 ma na Windowsie domyślną
+ * prezentację tekstową, więc Pixi rysowało czarny, płaski znak, który na
+ * ciemnej mapie znikał. Sprite ładuje się asynchronicznie — do czasu wczytania
+ * stoi pusty, dokładnie jak naklejki statusów na żetonach.
+ */
+function netPointGlyph(): Sprite {
+  const glyph = new Sprite();
+  glyph.anchor.set(0.5, 0.5);
+  glyph.setSize(NET_POINT_GLYPH_PX, NET_POINT_GLYPH_PX);
+  glyph.tint = 0xd6f5ff;
+  Assets.load<Texture>(NET_POINT_GLYPH_URL)
+    .then((texture) => {
+      if (glyph.destroyed) return;
+      // Rozmiar zapisuje się w skali liczonej od tekstury — stąd drugi raz.
+      const size = glyph.width || NET_POINT_GLYPH_PX;
+      glyph.texture = texture;
+      glyph.setSize(size, size);
+    })
+    .catch(() => {
+      // Brak pliku nie może zabrać gniazda z mapy — zostaje sam pierścień
+      // i podpis, które i tak niosą „tu jest punkt dostępu".
+    });
+  return glyph;
+}
+
+function netPointLabel(name: string): Text {
+  const label = new Text({
+    text: name,
+    style: {
+      fontFamily: 'system-ui, sans-serif',
+      fontSize: 13,
+      fill: 0xd6f5ff,
+      stroke: { color: 0x02121a, width: 4 },
+    },
+  });
+  label.anchor.set(0.5, 0);
+  label.position.set(0, 14);
+  return label;
+}
 const OVERRIDE_GM_HIDE_ALPHA = 0.5;
 const OVERRIDE_GM_REVEAL_ALPHA = 0.22;
 const OVERRIDE_GM_REVEAL_COLOR = 0x38bdf8;
@@ -1410,6 +1456,9 @@ export class MapRenderer {
   private readonly netPointLayer = new Container();
   private readonly netPointNodes = new Map<number, Container>();
   private lastAccessPoints: AccessPointMarker[] = [];
+  /** Gniazda znalezione Skanerem, póki leżą pod zasłoną gracza (12.12). */
+  private readonly scannedLayer = new Container({ eventMode: 'none' });
+  private readonly scannedNodes = new Map<number, Container>();
   private readonly lightNodes = new Map<number, Container>();
   private readonly noteLayer = new Container();
   private readonly noteNodes = new Map<string, Container>();
@@ -2007,6 +2056,7 @@ export class MapRenderer {
     // szew znikał też po przesunięciu sprite'a, więc to nie treść, tylko rysunek.
     this.visionLayer.isRenderGroup = true;
     viewport.addChild(this.visionLayer);
+    viewport.addChild(this.scannedLayer);
     viewport.addChild(this.operatedLayer);
     // Sygnatury termowizji (etap 75b) — nad zasłoną ciemności, jak znaczki
     // drzwi: cały ich sens to plama w czerni.
@@ -6707,6 +6757,7 @@ export class MapRenderer {
     this.lastFog = fog;
     this.lastFogPending = pending;
     this.fogIsGm = isGm;
+    this.refreshScannedPoints();
     const scene = this.scene;
 
     if (!scene || !fog) {
@@ -7750,6 +7801,7 @@ export class MapRenderer {
     this.visionActive = active;
     if (mask !== undefined) this.lastLightMask = mask;
     this.redrawVision();
+    this.refreshScannedPoints();
   }
 
   /** Map remains readable; the server uses these exact polygons for figures. */
@@ -7821,6 +7873,7 @@ export class MapRenderer {
     if (this.destroyed) return;
     this.visionOverrides = overrides;
     this.redrawVision();
+    this.refreshScannedPoints();
   }
 
   /** Composites the cover a player sees: walls, light, memory, GM overrides. */
@@ -8293,37 +8346,8 @@ export class MapRenderer {
         node = new Container();
         ring = new Graphics();
         node.addChild(ring);
-        // Sylwetka jacka zamiast emoji (etap 27e): 🔌 ma na Windowsie domyślną
-        // prezentację tekstową, więc Pixi rysowało czarny, płaski znak, który na
-        // ciemnej mapie znikał. Sprite ładuje się asynchronicznie — do czasu
-        // wczytania stoi pusty, dokładnie jak naklejki statusów na żetonach.
-        const glyph = new Sprite();
-        glyph.anchor.set(0.5, 0.5);
-        glyph.setSize(NET_POINT_GLYPH_PX, NET_POINT_GLYPH_PX);
-        glyph.tint = 0xd6f5ff;
-        node.addChild(glyph);
-        Assets.load<Texture>(NET_POINT_GLYPH_URL)
-          .then((texture) => {
-            if (glyph.destroyed) return;
-            glyph.texture = texture;
-            glyph.setSize(NET_POINT_GLYPH_PX, NET_POINT_GLYPH_PX);
-          })
-          .catch(() => {
-            // Brak pliku nie może zabrać gniazda z mapy — zostaje sam pierścień
-            // i podpis, które i tak niosą „tu jest punkt dostępu".
-          });
-        const label = new Text({
-          text: point.name,
-          style: {
-            fontFamily: 'system-ui, sans-serif',
-            fontSize: 13,
-            fill: 0xd6f5ff,
-            stroke: { color: 0x02121a, width: 4 },
-          },
-        });
-        label.anchor.set(0.5, 0);
-        label.position.set(0, 14);
-        node.addChild(label);
+        node.addChild(netPointGlyph());
+        node.addChild(netPointLabel(point.name));
         node.eventMode = 'static';
         node.cursor = 'pointer';
         node.on('pointerdown', (event: FederatedPointerEvent) => {
@@ -8371,7 +8395,60 @@ export class MapRenderer {
       this.netPointNodes.delete(id);
       node.destroy(DESTROY_TREE);
     }
+    this.drawScannedPoints(points, k);
     this.refreshSceneSelectOutline('netpoint');
+  }
+
+  /**
+   * Przygaszony znacznik nad zasłoną dla gniazda, które znalazł Skaner (12.12,
+   * decyzja MG). Skaner podaje położenie (s. 199), więc gracz widzi gdzie, ale
+   * nie co je otacza. Klik przechodzi do zwykłego węzła pod zasłoną. Gdy gracz
+   * widzi miejsce na własne oczy, zostaje sam zwykły znacznik.
+   */
+  private drawScannedPoints(points: readonly AccessPointMarker[], k: number): void {
+    const seen = new Set<number>();
+    for (const point of points) {
+      if (!point.scanned || point.hidden) continue;
+      seen.add(point.id);
+      let node = this.scannedNodes.get(point.id);
+      if (!node) {
+        node = new Container();
+        node.alpha = SCANNED_POINT_ALPHA;
+        node.addChild(netPointGlyph(), netPointLabel(point.name));
+        this.scannedNodes.set(point.id, node);
+        this.scannedLayer.addChild(node);
+      }
+      node.position.set(point.x, point.y);
+      const glyph = node.children[0] as Sprite;
+      glyph.setSize(NET_POINT_GLYPH_PX * k, NET_POINT_GLYPH_PX * k);
+      const label = node.children[1] as Text;
+      label.text = point.name;
+      label.scale.set(k);
+      label.position.set(0, 14 * k);
+    }
+    for (const [id, node] of this.scannedNodes) {
+      if (seen.has(id)) continue;
+      this.scannedNodes.delete(id);
+      node.destroy(DESTROY_TREE);
+    }
+    this.refreshScannedPoints();
+  }
+
+  /** Znacznik Skanera świeci tylko tam, gdzie gracz ma teraz zasłonę. */
+  private refreshScannedPoints(): void {
+    for (const node of this.scannedNodes.values()) {
+      node.visible =
+        !this.viewerIsGm &&
+        isPointCovered(node.position, {
+          fog: this.lastFog,
+          vision: {
+            active: this.visionActive,
+            polygons: this.lastVisionPolygons,
+            mask: this.lastLightMask,
+            overrides: this.visionOverrides,
+          },
+        });
+    }
   }
 
   /** Draws the GM's note pins. Players never receive notes, so this stays empty. */

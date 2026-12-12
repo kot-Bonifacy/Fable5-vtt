@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdtempSync, unlinkSync } from 'node:fs';
+import { mkdtempSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -31,10 +31,17 @@ import { joinUrl } from './test-join.js';
  * o Sieci (`sighting.net`), drużyna stoi — także w Sieci. „Rozpocznij walkę”
  * stawia LOD-a na czele kolejki (s. 205), a hamulec MG wstrzymuje alarm.
  *
- * Rozstrzygnięcia wymuszają liczby wpisów: „Strażnik” ma PRĘ 0 (netrunner
- * zawsze ucieka przed darmowym atakiem) i PER 30 (Maskowanie pod jego okiem
- * nigdy się nie udaje), ATK 0 i tylko kradnie Akcję Sieciową.
+ * Rozstrzygnięcia wymuszają liczby wpisów: „Strażnik” ma PER 30 (Maskowanie
+ * pod jego okiem nigdy się nie udaje), ATK 0 i tylko kradnie Akcję Sieciową.
+ * Kości są ze skryptu (12.12): Pech Kolca przy wykryciu oddaje Strażnikowi
+ * darmowy atak mimo PRĘ 0 — z losu raz na ~20 przebiegów i stąd migotanie.
  */
+
+/** Plik kolejki kości (`VTT_DICE_SCRIPT`). */
+const DICE = join(mkdtempSync(join(tmpdir(), 'vtt-net-dice-')), 'dice.txt');
+const dice = (...faces: number[]) => writeFileSync(DICE, faces.join(' '));
+/** Zwykłe piątki: ani Krytyka, ani Pecha po żadnej stronie. */
+const plainDice = () => dice(...Array<number>(80).fill(5));
 
 const TEST_DB = `./.test-${randomBytes(6).toString('hex')}.db`;
 const GM_PASSWORD = 'test-haslo';
@@ -137,6 +144,8 @@ async function roundTrip(socket: ClientSocket): Promise<StateSyncPayload> {
 }
 
 beforeAll(async () => {
+  process.env.VTT_DICE_SCRIPT = DICE;
+  plainDice();
   execSync('npx prisma migrate deploy', {
     env: { ...process.env, DATABASE_URL: config.databaseUrl },
     stdio: 'pipe',
@@ -171,6 +180,7 @@ beforeAll(async () => {
 }, 60_000);
 
 afterAll(async () => {
+  delete process.env.VTT_DICE_SCRIPT;
   for (const socket of openSockets) socket.disconnect();
   await built.app.close();
   try {
@@ -207,10 +217,11 @@ describe('wykrycie w Sieci zaczyna walkę (decyzja MG z 14.11)', () => {
     emitAck<NetRunAbilityResult>(player, 'netrun:ability', { runId, ability: 'cloak' });
 
   /** Próby Maskowania do ostatecznej porażki; zwraca walkę sprzed ostatniej. */
-  async function cloakUntilFailed(): Promise<CombatView | null> {
+  async function cloakUntilFailed(tries = { count: 0 }): Promise<CombatView | null> {
     let before: CombatView | null = null;
     for (let attempt = 0; attempt < 10; attempt += 1) {
       before = await combatOf();
+      tries.count += 1;
       const result = data(await cloak(), 'netrun:ability (cloak)');
       expect(result.success).toBe(false);
       if ((await runOf(player)).run.here?.cloak === 'failed') return before;
@@ -323,6 +334,8 @@ describe('wykrycie w Sieci zaczyna walkę (decyzja MG z 14.11)', () => {
   });
 
   it('LOD, który wykrył netrunnera, zakłada starcie „Przed walką” z paskiem MG o Sieci', async () => {
+    // Ucieczka przed darmowym atakiem: Pech Kolca 1 − 10 przeciw 5 Strażnika.
+    dice(1, 10, ...Array<number>(80).fill(5));
     data(
       await emitAck<NetRunPayload>(player, 'netrun:move', {
         runId,
@@ -332,6 +345,8 @@ describe('wykrycie w Sieci zaczyna walkę (decyzja MG z 14.11)', () => {
     );
     const guard = (await runOf(gm)).run.combat.ice.find((entry) => entry.id === GUARD);
     expect(guard).toMatchObject({ mode: 'hunting', detected: true });
+    // Darmowy atak ukradł Akcję Sieciową z kolejnej Tury.
+    expect((await runOf(player)).run.combat.netActionDebt).toBe(1);
 
     const combat = await combatOf();
     expect(combat?.round).toBe(0);
@@ -375,7 +390,16 @@ describe('wykrycie w Sieci zaczyna walkę (decyzja MG z 14.11)', () => {
     expect((await emitAck(gm, 'combat:end', { sceneId })).ok).toBe(true);
     expect(await combatOf()).toBeNull();
 
-    const beforeLast = await cloakUntilFailed();
+    // Skradziona Akcja skraca Turę także zdolnościom (12.12): o jedną próbę
+    // mniej, dług spłaca pierwsza, a ostatnia dalej zakłada starcie.
+    const full = (await runOf(player)).run.netActionsMax + 1;
+    const tries = { count: 0 };
+    const beforeLast = await cloakUntilFailed(tries);
+    expect(tries.count).toBe(full - 1);
+    expect((await runOf(player)).run).toMatchObject({
+      netActionsMax: full,
+      combat: { netActionDebt: 0 },
+    });
     // Pierwsze pechowe próby niczego nie zakładają.
     expect(beforeLast).toBeNull();
     const combat = await combatOf();
