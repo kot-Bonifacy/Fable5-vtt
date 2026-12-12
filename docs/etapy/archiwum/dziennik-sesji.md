@@ -1,5 +1,24 @@
 # Dziennik sesji — archiwum
 
+### Sesja 12.12 (jedenasta) — pies dosięga celu za meblem, większe ikony rozkazów
+
+**Zrobione (serwer i klient, bez migracji, niewdrożone; zgłoszenie MG z dev).** W „Klinice weterynaryjnej”
+Reks na „Bierz go” podbiegł do Tadeusza Grzyba i nie ugryzł. Grzyb siedzi na kanapie, a planer
+oddawał pole najbliższe w linii prostej: 4 m od celu, przed stolikiem (kły sięgają 2 m).
+
+- **Pies idzie tam, skąd dosięgnie** (`planDogRoute` z `prey`), w walce i poza nią, także dłuższą drogą
+  na kilka tur. „Tuż obok” przez ścianę albo siatkę nie liczy się już jako zasięg. Umowa na górze `boty`.
+- **Ikony rozkazów** mają rozmiar małych ikon „Akcji”: dwa rzędy po cztery. „Głos” bez zmian (MG).
+- **Chybiony klik przy „Bierz go”** (mebel, podłoga) nie gryzie mebla i nie rusza psa; celownik czeka.
+- Decyzje MG z pytań: pies **obchodzi** meble, nie skacze po nich; gdy celu nie dosięgnie, powód zna
+  tylko MG, jak dotąd.
+- **Oglądane w Firefoksie** (gracz; MG w Chromium) na kopii `dev.db`, na tej samej scenie: wszystkie
+  osiem rozkazów, atak poza walką i tura w walce. Model był wyłączony, jak w chwili zgłoszenia.
+- Testy: serwer 2109, klient 611, `tsc`, ESLint, E2E `55-towarzysze` `@szybkie` 11/11.
+- **Następne:** bez zmian — jeden pełny przebieg całej suity E2E na czystym drzewie, potem wdrożenie na VPS
+  (pliki do skopiowania — wpisy „wdrożenie” w `zaleglosci.md`). Wolny pakiet zaległości: czytelność
+  Ról (71h) oraz „Cel za szybą” i smuga strzału z furgonu (72g1).
+
 ### Sesja 12.12 (dziesiąta) — kość po krytyku w kolorze pierwszej
 
 **Zrobione (klient, bez migracji, niewdrożone; zlecenie MG).** Dorzut krytyka wjeżdża dalej drugą falą,

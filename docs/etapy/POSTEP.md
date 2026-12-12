@@ -297,6 +297,22 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
+### Sesja 12.12 (trzynasta) — pełny przebieg suity E2E
+
+**Zrobione (sam przebieg na `bf789c65`, bez zmian w kodzie; zlecenie MG).** Żadna czerwień nie wskazuje błędu
+aplikacji. Suita z `@llm` od pustej bazy: **828 ok, 9 czerwonych, 88 nieuruchomionych** (1,5 h); po powtórkach
+zostały dwa czerwone, oba ze starych `99-*`.
+
+- **Powtórki zielone, bez zmian w testach:** `t9a-izolacja` + `t46a` 31/31, łańcuch T4b–T6b od `po-T4a` 102/102
+  (z modelem). Cztery z dziewięciu czerwonych to T5a–T6b, które nie miały z czego wystartować po T4b.
+- **Przyczyny** (4 wady testów, nienaprawione) — wpis z 12.12 na górze `zaleglosci.md`.
+- `40-odpornosc` nie szło (poza domyślnym przebiegiem).
+- `po-T6a` i `po-T6` przywrócone stare; świeże z tego przebiegu leżą jako `po-T6a-swiezy-1212`
+  i `po-T6-swiezy-1212`. Raport: `.e2e/report-pelny-1212`, dowody: `.e2e/wyniki-pelny-1212`.
+- **Następne:** naprawa czterech testów z `zaleglosci.md`, potem wdrożenie na VPS (pliki do skopiowania —
+  wpisy „wdrożenie” tamże). Wolny pakiet zaległości: czytelność Ról (71h) oraz „Cel za szybą” i smuga
+  strzału z furgonu (72g1).
+
 ### Sesja 12.12 (dwunasta) — głosy psa i dźwięk ugryzienia
 
 **Zrobione (klient i jeden dźwięk w `shared`, bez migracji, niewdrożone; zlecenie MG).** Pies, dotąd niemy,
@@ -309,22 +325,3 @@ szczeka, warczy, skomli, skowyczy i wyje przy każdym swoim wierszu na czacie; K
   **Poziomy głośności w grze (`CREATURE_SFX`) ustawione bez odsłuchu** — do oceny przy stole.
 - Testy: klient 612, shared 3835, `tsc`, ESLint, E2E `t83-pies-reka` 5/5.
 - **Następne:** bez zmian — patrz notatka niżej.
-
-### Sesja 12.12 (jedenasta) — pies dosięga celu za meblem, większe ikony rozkazów
-
-**Zrobione (serwer i klient, bez migracji, niewdrożone; zgłoszenie MG z dev).** W „Klinice weterynaryjnej”
-Reks na „Bierz go” podbiegł do Tadeusza Grzyba i nie ugryzł. Grzyb siedzi na kanapie, a planer
-oddawał pole najbliższe w linii prostej: 4 m od celu, przed stolikiem (kły sięgają 2 m).
-
-- **Pies idzie tam, skąd dosięgnie** (`planDogRoute` z `prey`), w walce i poza nią, także dłuższą drogą
-  na kilka tur. „Tuż obok” przez ścianę albo siatkę nie liczy się już jako zasięg. Umowa na górze `boty`.
-- **Ikony rozkazów** mają rozmiar małych ikon „Akcji”: dwa rzędy po cztery. „Głos” bez zmian (MG).
-- **Chybiony klik przy „Bierz go”** (mebel, podłoga) nie gryzie mebla i nie rusza psa; celownik czeka.
-- Decyzje MG z pytań: pies **obchodzi** meble, nie skacze po nich; gdy celu nie dosięgnie, powód zna
-  tylko MG, jak dotąd.
-- **Oglądane w Firefoksie** (gracz; MG w Chromium) na kopii `dev.db`, na tej samej scenie: wszystkie
-  osiem rozkazów, atak poza walką i tura w walce. Model był wyłączony, jak w chwili zgłoszenia.
-- Testy: serwer 2109, klient 611, `tsc`, ESLint, E2E `55-towarzysze` `@szybkie` 11/11.
-- **Następne:** bez zmian — jeden pełny przebieg całej suity E2E na czystym drzewie, potem wdrożenie na VPS
-  (pliki do skopiowania — wpisy „wdrożenie” w `zaleglosci.md`). Wolny pakiet zaległości: czytelność
-  Ról (71h) oraz „Cel za szybą” i smuga strzału z furgonu (72g1).
