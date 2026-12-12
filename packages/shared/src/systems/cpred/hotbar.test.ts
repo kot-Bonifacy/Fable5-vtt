@@ -23,6 +23,7 @@ import { CPRED_SHIELD_TWO_HANDED_REFUSAL, type CpredWeaponRow } from './characte
 import { STATIST_WEAPON_ROW_ID } from './statist.js';
 import {
   CPRED_ACTION_COMBAT_AWARENESS,
+  CPRED_ACTION_FIELD_REPAIR,
   CPRED_ACTION_HOLD,
   CPRED_ACTION_JUMP,
   CPRED_ACTION_MOVE,
@@ -749,6 +750,57 @@ describe('hotbarSlotsFor — Zmysł Walki (30a)', () => {
     expect(
       slots.find((slot) => slot.kind === 'action' && slot.actionId === CPRED_ACTION_SCANNER),
     ).toBeDefined();
+  });
+});
+
+describe('hotbarSlotsFor — Prowizorka Technika (12.12)', () => {
+  const jacket = {
+    id: 'a1',
+    name: 'Kurtka',
+    notes: '',
+    sp: 11,
+    spCurrent: 7,
+    location: 'body' as const,
+  };
+  const slotsOf = (
+    armor: NonNullable<Parameters<typeof input>[0]>['fieldRepair'],
+    turn: { actionSpent: boolean; moveSpent: boolean } | null = null,
+    isGm = false,
+  ) =>
+    hotbarSlotsFor(input({ fieldRepair: armor, turn, isGm })).filter(
+      (slot) => slot.kind === 'action' && slot.actionId === CPRED_ACTION_FIELD_REPAIR,
+    );
+
+  it('stoi tylko przy noszonej, startej sztuce, którą wolno załatać', () => {
+    expect(slotsOf({ armor: [jacket], repair: 3 })).toMatchObject([
+      {
+        id: 'action:field-repair:a1',
+        label: 'Prowizorka: Kurtka',
+        armorRowId: 'a1',
+        cost: 'action',
+        disabled: null,
+      },
+    ]);
+    const none: (typeof jacket & Record<string, unknown>)[] = [
+      { ...jacket, spCurrent: 11 },
+      { ...jacket, equipped: false },
+      { ...jacket, fieldRepairSpent: true },
+      { ...jacket, fieldRepair: { restoredFrom: 7, minutes: 30 } },
+    ];
+    for (const row of none) expect(slotsOf({ armor: [row], repair: 3 })).toEqual([]);
+    expect(slotsOf({ armor: [jacket], repair: 0 })).toEqual([]);
+    expect(slotsOf(null)).toEqual([]);
+  });
+
+  it('daje osobny slot kurtce i hełmowi, a po wydanej Akcji gaśnie — MG nie', () => {
+    const armor = [jacket, { ...jacket, id: 'a2', name: 'Hełm', location: 'head' as const }];
+    const spent = { actionSpent: true, moveSpent: false };
+    expect(slotsOf({ armor, repair: 1 }).map((slot) => slot.label)).toEqual([
+      'Prowizorka: Kurtka',
+      'Prowizorka: Hełm',
+    ]);
+    expect(slotsOf({ armor, repair: 1 }, spent).every((slot) => slot.disabled)).toBe(true);
+    expect(slotsOf({ armor, repair: 1 }, spent, true).every((slot) => !slot.disabled)).toBe(true);
   });
 });
 

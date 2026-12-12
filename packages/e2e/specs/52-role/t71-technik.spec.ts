@@ -3,8 +3,11 @@ import type { Socket } from 'socket.io-client';
 import { expect, test, type Actor } from '../../fixtures/actors.ts';
 import { queryOne } from '../../fixtures/db.ts';
 import { characterId } from '../../fixtures/nocna-zmiana.ts';
+import { sceneByName } from '../../fixtures/regresja.ts';
 import {
   ROLES,
+  ROLE_SCENE,
+  TARGET,
   breakdownRow,
   calledTest,
   cardData,
@@ -14,6 +17,8 @@ import {
   rollAfter,
   seatRole,
   startFromRoleStart,
+  tokenIdOf,
+  turnStateOf,
 } from '../../fixtures/role.ts';
 import { emitAck } from '../../fixtures/socket.ts';
 import { shakeCup } from '../../fixtures/table.ts';
@@ -116,6 +121,51 @@ test.describe.serial('@szybkie T71 Technik — Twórca', () => {
     // TECH 8 + Podstawy techniki 6 + Naprawa 4 + kość 4.
     expect(roll.total).toBe(22);
     expect(pendingDice()).toBe('');
+  });
+
+  test('TEC-04 w walce Prowizorka stoi na belce: klik ładuje kubek, nieudana bierze Akcję', async () => {
+    test.setTimeout(3 * 60_000);
+    const { page } = bartek;
+    await closeSheet(page);
+    const tile = page
+      .getByRole('complementary', { name: 'Panel aktywnej postaci' })
+      .locator('.hud-slot', { hasText: 'Prowizorka: ' });
+    // Kurtka jest starta (7/11), więc kafel jest — jeden, bo sztuka jest jedna.
+    await expect(tile).toHaveCount(1);
+    const started = dataOf<{ combatants: { id: string; tokenId: string | null }[] }>(
+      await emitAck(gm, 'combat:start', {
+        sceneId: sceneByName(ROLE_SCENE).id,
+        tokenIds: [tokenIdOf(TECH.card), tokenIdOf(TARGET)],
+      }),
+      'combat:start',
+    );
+    for (const row of started.combatants) {
+      const initiative = row.tokenId === tokenIdOf(TECH.card) ? 20 : 1;
+      dataOf(
+        await emitAck(gm, 'combat:set-initiative', { combatantId: row.id, initiative }),
+        'inicjatywa',
+      );
+    }
+    dataOf(await emitAck(gm, 'combat:next', {}), 'combat:next');
+    await expect.poll(() => turnStateOf(TECH.card) !== null, { timeout: 20_000 }).toBe(true);
+    // Bartek widzi swoją turę dopiero za kośćmi z poprzedniego Testu.
+    await expect(page.getByRole('button', { name: /Kończę turę/ })).toBeVisible({
+      timeout: 30_000,
+    });
+    const since = lastMessageId();
+    // Pech: 8 + 6 + 4 + 1 − 10 = 9 przeciw PT 17.
+    scriptDice([1, 10]);
+    await page.screenshot({ path: test.info().outputPath('bartek-belka.png') });
+    await tile.click();
+    await shakeCup(page);
+    const roll = await rollAfter(since, 'Prowizorka', 'roll');
+    expect(roll.outcome?.success, JSON.stringify(roll.outcome)).toBe(false);
+    expect(pendingDice()).toBe('');
+    await expect.poll(() => turnStateOf(TECH.card)?.action ?? null).not.toBeNull();
+    expect(armor().spCurrent).toBe(7);
+    // Akcja wydana — kafel zostaje, ale zgaszony (po kościach i dorzucie Pecha).
+    await expect(tile).toHaveClass(/hud-slot--refused/, { timeout: 30_000 });
+    expect((await emitAck(gm, 'combat:end', {})).ok).toBe(true);
   });
 
   test('#85 TEC-04 Prowizorka to Test przez kubek: PT naprawy kurtki (Premium 17), Naprawa w rozbiciu', async () => {

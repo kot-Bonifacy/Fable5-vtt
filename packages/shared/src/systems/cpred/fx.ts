@@ -65,6 +65,7 @@ const ICON_FX: Readonly<Record<CpredSlotIcon, CpredWeaponFx>> = {
   'plain-sight': { style: 'melee', sound: null },
   'thermal-vision': { style: 'melee', sound: null },
   'cw-reflex': { style: 'melee', sound: null },
+  'field-repair': { style: 'melee', sound: null },
 };
 
 /**

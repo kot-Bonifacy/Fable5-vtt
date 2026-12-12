@@ -63,6 +63,7 @@ Obowiązuje na nie ta sama licencja co na kod repozytorium, a nie CC BY 3.0; w t
 | `hud/crossbow.svg`          | Crossbow             | Carl Olsen    | slot broni: kusza                             |
 | `hud/combat-awareness.svg`  | Awareness            | Lorc          | akcja „Zmysł Walki” (30a)                     |
 | `hud/emp.svg`               | Brain                | Lorc          | chip EMP w panelu postaci                     |
+| `hud/field-repair.svg`      | Tinker               | Lorc          | akcja „Prowizorka” Technika (12.12)           |
 | `hud/first-aid.svg`         | First aid kit        | Delapouite    | akcja „Ustabilizowanie”                       |
 | `hud/fist.svg`              | Fist                 | Skoll         | slot broni: bijatyka                          |
 | `hud/flamethrower.svg`      | Flamethrower         | Delapouite    | slot broni: miotacz ognia                     |

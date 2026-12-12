@@ -97,6 +97,7 @@ import {
   CPRED_ACTION_SNEAK,
   CPRED_ACTION_STABILIZE,
   CPRED_ACTION_STAND_UP,
+  CPRED_ACTION_FIELD_REPAIR,
   CPRED_ACTION_SANDEVISTAN,
   cpredAction,
   type CpredActionCost,
@@ -106,6 +107,8 @@ import {
   CPRED_SANDEVISTAN_PROBLEM_MESSAGES,
   type CpredSandevistanStatus,
 } from './sandevistan.js';
+import { cpredFieldRepairProblem } from './repair.js';
+import { cpredFieldRepairMinutes } from './roleability.js';
 
 /** One thing a token can attack with, whatever the numbers come from. */
 export interface CpredWeaponOption {
@@ -422,7 +425,9 @@ export type CpredSlotIcon =
   | 'plain-sight'
   | 'thermal-vision'
   // Etap 79f (G5): Sandevistan — plik ikony dopalaczy z sylwetki chromu.
-  | 'cw-reflex';
+  | 'cw-reflex'
+  // Prowizorka Technika (12.12).
+  | 'field-repair';
 
 /**
  * Weapon type id (last segment) → picture.
@@ -759,6 +764,8 @@ export interface CpredHotbarActionSlot {
   cost: CpredSlotCost;
   /** Metry ruchu, które zabiera slot z `cost: 'move'` (Skok); inaczej null. */
   moveCostM: number | null;
+  /** Prowizorka: wiersz pancerza karty, który ten slot łata. */
+  armorRowId?: string;
 }
 
 export type CpredHotbarSlot =
@@ -865,6 +872,12 @@ export interface CpredHotbarInput {
   } | null;
   /** Etap 79f (G6): metry Skoku tej karty (Dopalacz skoku w parze). Brak = `JUMP_COST_M`. */
   jumpCostM?: number;
+  /**
+   * Prowizorka na pasku (12.12.2026, decyzja MG: „gdy jest co łatać”) — pancerz
+   * karty i poziom Naprawy Technika. Slot dostaje każda **noszona** sztuka,
+   * którą wolno teraz załatać; bez takiej paska nie zmienia nic.
+   */
+  fieldRepair?: { armor: readonly CpredArmorRow[]; repair: number } | null;
 }
 
 /** Etap 46c: granat ręczny bez sztuk w ekwipunku. */
@@ -1223,8 +1236,36 @@ export function hotbarSlotsFor(input: CpredHotbarInput): CpredHotbarSlot[] {
   }
 
   if (input.sandevistan) slots.push(sandevistanSlot(input.sandevistan, actionRefusal, input.isGm));
+  if (input.fieldRepair) slots.push(...fieldRepairSlots(input.fieldRepair, actionRefusal));
 
   return slots;
+}
+
+/**
+ * Prowizorka (s. 147) jako slot w Akcjach — jeden na uszkodzoną sztukę, bo
+ * w walce nie ma czasu na wybór z listy. Czy wolno łatać, mówi ta sama funkcja
+ * co guzikowi na karcie; sztuki z plecaka zostają tam.
+ */
+function fieldRepairSlots(
+  state: NonNullable<CpredHotbarInput['fieldRepair']>,
+  actionRefusal: string | null,
+): CpredHotbarActionSlot[] {
+  const { armor, repair } = state;
+  return armor
+    .filter((row) => row.equipped !== false && cpredFieldRepairProblem(row, repair) === null)
+    .map((row) => ({
+      kind: 'action' as const,
+      icon: 'field-repair' as const,
+      id: `action:${CPRED_ACTION_FIELD_REPAIR}:${row.id}`,
+      label: `Prowizorka: ${row.name || 'pancerz'}`,
+      hint: `Test TECH + Podstawowe naprawy + Naprawa. Udany: OB ${row.spCurrent} → ${row.sp} na ${cpredFieldRepairMinutes(repair)} min.`,
+      actionId: CPRED_ACTION_FIELD_REPAIR,
+      armorRowId: row.id,
+      needsForm: false,
+      disabled: actionRefusal,
+      cost: 'action' as const,
+      moveCostM: null,
+    }));
 }
 
 /**

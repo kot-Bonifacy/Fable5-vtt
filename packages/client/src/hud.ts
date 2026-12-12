@@ -32,10 +32,12 @@ import {
   CPRED_ACTION_SNEAK,
   CPRED_ACTION_STABILIZE,
   CPRED_ACTION_COMBAT_AWARENESS,
+  CPRED_ACTION_FIELD_REPAIR,
   CPRED_ACTION_SANDEVISTAN,
   ROLE_GM,
   cpredChromeJumpCost,
   cpredSandevistanStatus,
+  cpredSheetFabrication,
   attachmentProfilesOf,
   coverStanding,
   cpredHotbarGroups,
@@ -104,6 +106,7 @@ import { useSelectionStore } from './stores/selectionStore.js';
 import { useTokenStore } from './stores/tokenStore.js';
 import { armJump, disarmJump } from './jump.js';
 import { useSceneStore } from './stores/sceneStore.js';
+import { loadFieldRepairCup } from './stores/rollStore.js';
 import { mountAutofireOnly, mountReloadTarget, withTokenMounts } from './chase-mounts.js';
 import { chaseErrorText } from './components/ChaseVehicleMenu.js';
 
@@ -430,6 +433,14 @@ export function hudContextFor(tokenId: string | null): HudContext {
     // Etap 79f (G5, G6): Sandevistan na kaflu w Akcjach i Skok z Dopalaczem.
     sandevistan: character ? sandevistanOf(character.data, combatant, combat) : null,
     ...(character ? { jumpCostM: cpredChromeJumpCost(character.data) } : {}),
+    // 12.12 (MG): Prowizorka Technika, gdy noszony pancerz jest starty.
+    fieldRepair: character
+      ? {
+          armor: character.data.armor,
+          repair: cpredSheetFabrication(character.data, useCharacterStore.getState().registry)
+            .repair,
+        }
+      : null,
   });
 
   // Wyjście ze skradania jest darmowe zawsze (etap 61) — także w cudzej turze.
@@ -1108,6 +1119,22 @@ export function activateSlot(slot: CpredHotbarSlot, tokenId: string): void {
   if (slot.actionId === CPRED_ACTION_SANDEVISTAN) {
     const characterId = useTokenStore.getState().tokens[tokenId]?.characterId;
     if (characterId) void sendSandevistan({ characterId });
+    return;
+  }
+
+  // Prowizorka (12.12) to Test — ładuje kubek, a Akcję bierze serwer przy rzucie.
+  if (slot.actionId === CPRED_ACTION_FIELD_REPAIR) {
+    const characterId = useTokenStore.getState().tokens[tokenId]?.characterId;
+    const { characters, registry } = useCharacterStore.getState();
+    const character = characterId ? characters[characterId] : undefined;
+    if (character && slot.armorRowId) {
+      loadFieldRepairCup(
+        { characterId: character.id, characterName: character.name },
+        slot.armorRowId,
+        character.data,
+        registry,
+      );
+    }
     return;
   }
 
