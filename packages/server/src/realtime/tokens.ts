@@ -137,6 +137,7 @@ import {
   showHiddenSpots,
   type HiddenSpot,
 } from './hidden-notice.js';
+import { animalHandMoved, animalOwnerMoved } from './animal-hooks.js';
 import { releaseTokenTargets } from './target.js';
 import { forgetPace } from './pace.js';
 import { enforceNetRunRange } from './netice.js';
@@ -2286,6 +2287,7 @@ export const tokenWalkEvent = defineEvent<TokenWalkPayload, { tokenId: string }>
       route: [from, ...legs],
       ...(payload.extra === true ? { extra: true } : {}),
     });
+    animalHandMoved(token.id);
     return { tokenId: token.id };
   },
 });
@@ -2295,6 +2297,7 @@ export const tokenMoveEvent = defineEvent<TokenMovePayload, { x: number; y: numb
   handler: async ({ deps, socket, user, payload }) => {
     const campaignId = requireCampaignId(socket.data);
     const landed = await performTokenMove(deps, { campaignId, user, payload, hand: true });
+    if (payload?.final === true) animalHandMoved(payload.tokenId);
     // Etap 65b: MG upuścił figurę na scenie pościgu — na fotel siada, na jezdnię
     // wysiada. Po zapisanym lądowaniu, żeby fotel liczył się z pola, na którym stanęła.
     if (user.role === ROLE_GM && payload?.final === true) {
@@ -2739,6 +2742,8 @@ export async function performTokenMove(
     );
     const stopped = halted.get(token.id);
     if (stopped) return stopped;
+    // Etap 83e: samodzielny pies rusza za panem, jeszcze zanim ten dojdzie.
+    await animalOwnerMoved(deps, campaignId, scene, token, final);
     // Klatka gracza, która przeszła bramkę, zanim równoległa klatka zauważenia
     // założyła starcie, rozesłała pozycję za polem zatrzymania — stół dostaje
     // z powrotem pole z bazy, a gracz odmowę.

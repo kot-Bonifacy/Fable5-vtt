@@ -23,15 +23,27 @@ const MODE_ICONS: Record<CreatureMode, string> = { manual: 'mode-manual', auto: 
 
 const MODE_TIPS: Record<CreatureMode, string> = {
   manual: 'Prowadzisz psa jak własną figurę: ruch, Kły i tura należą do ciebie.',
-  auto: 'Pies słucha rozkazów i sam gra swoje tury. W walce rozkaz wymaga Testu INT + Opieka nad zwierzętami.',
+  auto: 'Pies chodzi za tobą, słucha rozkazów i sam gra swoje tury. W walce rozkaz wymaga Testu INT + Opieka nad zwierzętami.',
 };
 
 const COMMANDS: readonly { kind: CreatureCommandKind; icon: string; tip: string }[] = [
-  { kind: 'attack', icon: 'order-attack', tip: 'Kliknij potem figurę na mapie.' },
-  { kind: 'guard', icon: 'order-guard', tip: 'Stoi przy tobie i gryzie, kto cię zaatakował.' },
+  {
+    kind: 'attack',
+    icon: 'order-attack',
+    tip: 'Kliknij potem figurę na mapie. Poza walką ugryzienie zaczyna starcie.',
+  },
+  {
+    kind: 'guard',
+    icon: 'order-guard',
+    tip: 'Poza walką zostaje i ostrzega przed obcymi. W walce trzyma się ciebie i gryzie, kto cię zaatakował.',
+  },
   { kind: 'heel', icon: 'order-heel', tip: 'Wraca do ciebie i trzyma się przy nodze.' },
   { kind: 'stay', icon: 'dog', tip: 'Nie rusza się z miejsca.' },
-  { kind: 'search', icon: 'order-search', tip: 'Węszy.' },
+  {
+    kind: 'search',
+    icon: 'order-search',
+    tip: 'Obchodzi okolicę i węszy. Warknie, gdy wyczuje ukrytego.',
+  },
   { kind: 'release', icon: 'order-release', tip: 'Przestaje gryźć i wraca do ciebie.' },
   { kind: 'quiet', icon: 'order-quiet', tip: 'Nie szczeka i nie wyje. Bez Testu.' },
   { kind: 'free', icon: 'order-free', tip: 'Zdejmuje rozkaz i ciszę. Bez Testu.' },

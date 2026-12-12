@@ -9,6 +9,22 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Pies poza walką (etap 83e, decyzje MG z 12.12.2026)
+
+- **„Bierz go” poza walką:** pies dobiega i gryzie od razu; ugryzienie jest zwykłym atakiem, więc
+  zakłada starcie „Przed walką” (etap 82). Bez wskazanej figury rzuca się tylko na Wroga.
+- **Pan się skrada — pies czeka na miejscu** i milczy wobec obcych; dobiega, gdy tryb się skończy.
+  Pies stojący na widoku dalej może zostać zauważony i założyć walkę (nie ma trybu skradania).
+- **Pies nie odsłania ukrytych.** Zwykłej Percepcji w drodze przeciw ukrytym figurom nie rzuca
+  w żadnym trybie; ma węch (6 m drogi, +2), który tylko ostrzega: obrót i niskie warczenie. Wynik zna
+  MG. Raz na kryjówkę — figura, która zmieni miejsce, daje nowy rzut. **„Szukaj”** to krótki obchód
+  z jedną dodatkową próbą na tę samą kryjówkę. Maszyny (glif drona, wieżyczki, kamery) nie pachną.
+  Strefy bronione (pułapki) pies dalej zauważa zwykłą Percepcją i może na nie wejść.
+- **Pies zna postawy figur** — ich kolor widzi cały stół. Na Wroga warczy zawsze, do Przyjaznego
+  najwyżej merda, Neutralnego ocenia model według charakteru.
+- **„Pilnuj” poza walką pilnuje miejsca**, w walce — pana. Do obcego pies podchodzi najwyżej 8 m od
+  pana i biegnie 4,5 m/s (figura gracza idzie 3 m/s); metrów i puli Eksploracji poza walką nie płaci.
+
 ## Pies w walce (etap 83d, decyzje MG z 12.12.2026)
 
 - **Z własnej woli** (bez rozkazu albo po niezdanym Teście) pies gryzie **tylko tego, kto w tej
@@ -40,8 +56,8 @@ w projekcie”). Kod: `systems/cpred/animals.ts`, rdzeń `shared/creatures/`.
   drugi rozkaz w tej samej rundzie nie rzuca drugi raz, tylko bierze wynik pierwszego — pies
   w tej rundzie słucha albo nie (rozstrzygnięcie 83b, do słowa MG). Porażka: do następnego
   rozkazu pies „robi po swojemu”. Rozkaz nie kosztuje Akcji. Poza walką pies słucha bez Testu.
-- **Węch:** ukryta figura w zasięgu **6 m drogi** (planer; przez ścianę nie), raz na figurę na
-  scenę Test Percepcji psa **+2** przeciw Skradaniu albo `spotDv`, remis wygrywa ukryty.
+- **Węch:** ukryta figura w zasięgu **6 m drogi** (planer; przez ścianę nie), raz na kryjówkę
+  (83e, wyżej) Test Percepcji psa **+2** przeciw Skradaniu albo `spotDv`, remis wygrywa ukryty.
 - **„Cicho”** ucisza szczekanie, ujadanie, warczenie i wycie, ale nie skowyt z bólu, skomlenie
   ani niskie warczenie — pies ich nie powstrzyma, a stół ma je słyszeć.
 - **Rozkazy z czatu** rozpoznaje się tylko z imieniem psa w mianowniku na początku albo na końcu

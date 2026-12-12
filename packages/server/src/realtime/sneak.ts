@@ -24,6 +24,7 @@ import {
 import type { Scene, Token } from '../generated/prisma/client.js';
 import { toSessionUser } from '../auth/sessions.js';
 import { sheetActionBlock, sheetTurnForfeit } from '../sheets.js';
+import { animalOwnerMoved } from './animal-hooks.js';
 import { campaignGmUser } from './campaign-gm.js';
 import { refuseAwaitingGm } from './character-io.js';
 import { rollSecretPerception } from './character-rolls.js';
@@ -262,6 +263,8 @@ export async function endSneak(
   }
   // Oczy figury liczą się od teraz w walce z zauważenia jak oczy każdego.
   if (options.recheck !== false) await checkSighting(deps, campaignId, scene);
+  // Etap 83e: pies czekał, aż pan skończy się skradać — teraz go dogania.
+  await animalOwnerMoved(deps, campaignId, scene, updated, true);
 }
 
 /**

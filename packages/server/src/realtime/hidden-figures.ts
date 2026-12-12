@@ -1,6 +1,7 @@
 import type { ScenePoint, SessionUser } from '@vtt/shared';
 import {
   ZONE_SPOT_RANGE_M,
+  characterDataIsCreature,
   cpredCheckBase,
   cpredHidingDv,
   cpredHidingDvText,
@@ -42,15 +43,27 @@ import { logGmZoneLine } from './zones.js';
  * ruch figury zeruje listę (`performTokenMove`), bo to nowa kryjówka.
  *
  * Rzucają tylko figury graczy, i tylko przeciw figurom MG: strażnik wie, gdzie
- * stoją jego koledzy, a pojemnik nie skrada się wcale.
+ * stoją jego koledzy, a pojemnik nie skrada się wcale. **Pies nie rzuca** (83e,
+ * decyzja MG z 12.12.2026, w obu trybach): ukrytych wyczuwa nosem i ostrzega
+ * (`animal-alert.ts`), a odsłonić musi ich człowiek.
  */
+
+/** Zwierzę gracza — jego droga to węch, nie Percepcja w drodze. */
+async function spotterIsAnimal(deps: RealtimeDeps, spotter: Token): Promise<boolean> {
+  if (!spotter.characterId) return false;
+  const card = await deps.ctx.prisma.character.findUnique({
+    where: { id: spotter.characterId },
+    select: { data: true },
+  });
+  return characterDataIsCreature(card?.data);
+}
 
 /**
  * Ukryte figury sceny, które da się zauważyć Testem: prowadzone przez MG, nie
  * pojemniki, z kartą albo z PT od MG. Jedno zapytanie, gdy nikt się nie kryje
  * — pytanie pada przy każdej klatce marszu gracza.
  */
-async function hidersOnScene(
+export async function hidersOnScene(
   deps: RealtimeDeps,
   sceneId: string,
   spotter: Token,
@@ -70,7 +83,7 @@ async function hidersOnScene(
 }
 
 /** Podstawa Skradania z karty figury (ZW + Skradanie); `null` — bez karty. */
-async function stealthOf(
+export async function stealthOf(
   deps: RealtimeDeps,
   token: Token,
 ): Promise<{ total: number; label: string } | null> {
@@ -133,7 +146,7 @@ export async function hiddenFiguresNoticeDue(
   // Mirrors `spotHiddenFigures`: nobody spots a camera through a wall (66e pkt 2).
   const blockers = await fetchSightBlockers(deps.ctx.prisma, scene.id);
   const near = reach.filter((hider) => rectSeenFrom(centre, figureRect(hider, scene), blockers));
-  if (near.length === 0) return false;
+  if (near.length === 0 || (await spotterIsAnimal(deps, token))) return false;
   const ownerId = await controllerOf(deps, token);
   if (!ownerId) return false;
   const key = token.characterId ?? token.id;
@@ -181,7 +194,7 @@ export async function spotHiddenFigures(
 ): Promise<HiddenSpot[]> {
   const { campaignId, user, scene, token } = input;
   const hiders = await hidersOnScene(deps, scene.id, token);
-  if (hiders.length === 0) return [];
+  if (hiders.length === 0 || (await spotterIsAnimal(deps, token))) return [];
   const rangePx = spotRangePx(scene);
   const blockers = await fetchSightBlockers(deps.ctx.prisma, scene.id);
   const spots: HiddenSpot[] = [];

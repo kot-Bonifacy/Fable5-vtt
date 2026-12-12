@@ -21,6 +21,7 @@ import {
   cpredSheetWoundState,
   creatureOrderedAction,
   fogFloorPassable,
+  isPointInRect,
   isSegmentClear,
   laneHitsFigure,
   metresBetweenTokens,
@@ -31,13 +32,14 @@ import {
   parseCharacterData,
   planWalk,
   pointInFigure,
+  readTokenSightings,
   reachMetresBetweenTokens,
   thinWalk,
   tokenCentre,
   walkGridForScene,
 } from '@vtt/shared';
 import type { Character, Scene, Token } from '../generated/prisma/client.js';
-import { sheetTurnForfeit } from '../sheets.js';
+import { sheetActionBlock, sheetTurnForfeit } from '../sheets.js';
 import { statusName } from '../statuses.js';
 import { fightAttacks } from './animal-fight.js';
 import { performAttackRoll } from './attacks.js';
@@ -50,10 +52,12 @@ import { toSceneView } from './scenes.js';
 import { fetchSceneTokensFor, performTokenMove, toTokenView } from './tokens.js';
 import { isPointObservable, loadVisionContext, tokenSightFor } from './vision.js';
 import { fetchSceneWalls } from './walls-io.js';
+import { fetchSceneZones } from './zones-io.js';
 
 /**
- * Zmysły i łapy psa w walce (etap 83d): co pies widzi i jak wykonuje decyzję.
- * Kiedy i kto decyduje — `animal-turn.ts`.
+ * Zmysły i łapy psa (etap 83d, poza walką 83e): co pies widzi, którędy idzie
+ * i jak wykonuje decyzję. Kiedy i kto decyduje — `animal-turn.ts` w walce,
+ * `animal-roam.ts` poza nią.
  *
  * Pies działa ręką **właściciela**, nie MG: bot z 20b chodzi kontem MG, które
  * `movement.ts` zwalnia z blokad, a pies idzie kontem gracza, więc ściany, mgła,
@@ -61,7 +65,7 @@ import { fetchSceneWalls } from './walls-io.js';
  * przeszkody, żeby odmowa była wyjątkiem, a nie drogą.
  */
 
-/** Wszystko, co jeden krok wie o polu walki. */
+/** Wszystko, co jeden krok wie o polu walki — albo, bez walki, o okolicy. */
 export interface DogScene {
   scene: Scene;
   token: Token;
@@ -72,9 +76,10 @@ export interface DogScene {
   /** Figury, które widzi właściciel — także te poza wzrokiem psa. */
   seen: TokenView[];
   ownerToken: TokenView | null;
-  combatant: CombatantRow;
+  /** Miejsce w kolejce i budżet tury; `null` — poza walką (83e). */
+  combatant: CombatantRow | null;
   round: number;
-  budget: ReturnType<typeof budgetOf>;
+  budget: ReturnType<typeof budgetOf> | null;
 }
 
 /**
@@ -90,16 +95,19 @@ export async function lookAround(
     campaignId: string;
     sceneId: string;
     tokenId: string;
-    combat: CombatRow;
-    combatant: CombatantRow;
+    fight: { combat: CombatRow; combatant: CombatantRow } | null;
+    /** Pozycja psa z klatki marszu, której baza jeszcze nie zna. */
+    live?: ScenePoint;
   },
 ): Promise<DogScene | null> {
   const prisma = deps.ctx.prisma;
-  const [scene, token] = await Promise.all([
+  const [scene, stored] = await Promise.all([
     prisma.scene.findUnique({ where: { id: at.sceneId } }),
     prisma.token.findUnique({ where: { id: at.tokenId } }),
   ]);
-  if (!scene || !token?.characterId) return null;
+  if (!scene || !stored?.characterId) return null;
+  const token = at.live ? { ...stored, x: at.live.x, y: at.live.y } : stored;
+  if (!token.characterId) return null;
   const card = await prisma.character.findUnique({ where: { id: token.characterId } });
   if (!card) return null;
   const sheet = parseCharacterData(card.data, deps.ctx.cpred);
@@ -111,7 +119,7 @@ export async function lookAround(
   const [vision, seen, attacks] = await Promise.all([
     loadVisionContext(prisma, scene),
     fetchSceneTokensFor(prisma, deps.ctx.cpred, scene, owner),
-    fightAttacks(prisma, at.campaignId, at.combat),
+    at.fight ? fightAttacks(prisma, at.campaignId, at.fight.combat) : [],
   ]);
   const sight = tokenSightFor(scene, token, vision);
   const ownerToken =
@@ -160,9 +168,9 @@ export async function lookAround(
     figures,
     seen,
     ownerToken,
-    combatant: at.combatant,
-    round: at.combat.round,
-    budget: budgetOf(at.combatant, at.combat),
+    combatant: at.fight?.combatant ?? null,
+    round: at.fight?.combat.round ?? 0,
+    budget: at.fight ? budgetOf(at.fight.combatant, at.fight.combat) : null,
   };
 }
 
@@ -216,61 +224,85 @@ export function brainStateOf(
     figures: dog.figures,
     round: dog.round,
     step,
-    canMove: !dog.budget.moveSpent && (dog.budget.metresLeft ?? 1) > 0,
-    canAct: !dog.budget.actionSpent,
+    canMove: dog.budget !== null && !dog.budget.moveSpent && (dog.budget.metresLeft ?? 1) > 0,
+    canAct: dog.budget !== null && !dog.budget.actionSpent,
     lessons: brain.lessons.filter((lesson) => lesson.enabled).map((lesson) => lesson.text),
     forced: creatureOrderedAction(situation),
     pickTarget: order?.kind === 'attack' && order.obeys && order.targetId === undefined,
   };
 }
 
-/**
- * Marsz psa: A-gwiazdka po terenie, który zna **gracz** — odsłonięta podłoga,
- * ściany i osłony, figury jako przeszkody — przycięta do metrów tury. Trasa nie
- * kończy się na zajętym polu: cofa się do ostatniego wolnego.
- */
-async function walkDog(
-  deps: RealtimeDeps,
-  owner: SessionUser,
-  dog: DogScene,
-  goal: TokenView,
-  away: boolean,
-): Promise<void> {
-  const { scene, token } = dog;
-  const sceneView = toSceneView(scene);
-  const cell = scene.gridSizePx;
-  const perPixel = metresPerPixel(sceneView);
-  if (cell <= 0 || perPixel <= 0) throw new RealtimeError('SCENE_HAS_NO_SCALE');
-  const allowance = await moveBudgetForCombatant(deps, dog.combatant);
-  const metresLeft =
-    dog.budget.metresLeft ?? (dog.budget.moveSpent ? 0 : (allowance?.metresPerMove ?? 0));
-  if (metresLeft <= 0) throw new RealtimeError('NO_MOVE_LEFT');
+/** Figura zagradza drogę — ta sama lista co `refuseWalkThroughFigures`. */
+function standsInTheWay(view: TokenView): boolean {
+  return !isPackFigure(view) && sheetActionBlock(view.statuses) === null;
+}
 
-  const [walls, covers, fog] = await Promise.all([
-    fetchSceneWalls(deps.ctx.prisma, scene.id),
-    fetchSceneCovers(deps.ctx.prisma, scene.id),
-    fetchFogState(deps.ctx.prisma, scene),
-  ]);
-  const solid = [...movementSegments(walls), ...coverMovementSegments(covers)];
-  const start = { x: token.x, y: token.y };
-  const extent = token.size * cell;
-  const figures = dog.seen.filter(
-    (row) => row.id !== token.id && !row.container && !overlapsFigure(start, token.size, cell, row),
-  );
-  const onFloor =
-    scene.visibility === 'fog' ? fogFloorPassable(fog, () => ({ ...start, extent })) : () => true;
-
+/** Punkt (środek), przy którym pies staje obok figury — od swojej strony. */
+export function besideFigure(
+  dog: Pick<DogScene, 'scene' | 'view'>,
+  goal: Pick<TokenView, 'x' | 'y' | 'size'>,
+): ScenePoint {
+  const sceneView = toSceneView(dog.scene);
   const here = tokenCentre(dog.view, sceneView);
   const there = tokenCentre(goal, sceneView);
   const dx = here.x - there.x;
   const dy = here.y - there.y;
   const length = Math.hypot(dx, dy) || 1;
-  const reachPx = metresLeft / perPixel;
-  const gap = extent / 2 + (goal.size * cell) / 2;
-  const aim: ScenePoint = away
-    ? { x: here.x + (dx / length) * reachPx, y: here.y + (dy / length) * reachPx }
-    : { x: there.x + (dx / length) * gap, y: there.y + (dy / length) * gap };
-  const half = extent / 2;
+  const gap = ((dog.view.size + goal.size) * dog.scene.gridSizePx) / 2;
+  return { x: there.x + (dx / length) * gap, y: there.y + (dy / length) * gap };
+}
+
+/**
+ * Droga psa: A-gwiazdka po terenie, który zna **gracz** — odsłonięta podłoga,
+ * ściany i osłony, obce figury jako przeszkody, zauważone strefy bronione
+ * omijane (83e). Stado przepuszcza, ale na nikim pies nie staje. Zwraca łamaną
+ * od pola, na którym stoi (lewe górne rogi, pole po polu), albo `null`.
+ */
+export async function planDogRoute(
+  deps: RealtimeDeps,
+  owner: SessionUser,
+  dog: DogScene,
+  /** Dokąd — środek figury psa u celu. */
+  aim: ScenePoint,
+  options: {
+    metresLeft?: number;
+    costFactor?: number;
+    /** Dodatkowe zajęte pola: skąd właściciel właśnie wyszedł (baza jeszcze nie wie). */
+    occupied?: readonly Pick<TokenView, 'x' | 'y' | 'size'>[];
+  } = {},
+): Promise<ScenePoint[] | null> {
+  const { scene, token } = dog;
+  const sceneView = toSceneView(scene);
+  const cell = scene.gridSizePx;
+  const perPixel = metresPerPixel(sceneView);
+  if (cell <= 0 || perPixel <= 0) throw new RealtimeError('SCENE_HAS_NO_SCALE');
+  const [walls, covers, fog, zones] = await Promise.all([
+    fetchSceneWalls(deps.ctx.prisma, scene.id),
+    fetchSceneCovers(deps.ctx.prisma, scene.id),
+    fetchFogState(deps.ctx.prisma, scene),
+    fetchSceneZones(deps.ctx.prisma, scene.id),
+  ]);
+  const solid = [...movementSegments(walls), ...coverMovementSegments(covers)];
+  const start = { x: token.x, y: token.y };
+  const half = (token.size * cell) / 2;
+  const others = dog.seen.filter(
+    (row) => row.id !== token.id && !row.container && !overlapsFigure(start, token.size, cell, row),
+  );
+  const blocking = others.filter(standsInTheWay);
+  const taken = [...others, ...(options.occupied ?? [])];
+  // Przy celu zajęte pole liczy się jak ściana — planer sam znajdzie wolne obok.
+  const nearGoal = (centre: ScenePoint) =>
+    Math.hypot(centre.x - aim.x, centre.y - aim.y) <= cell * 1.5;
+  const avoided = zones.filter(
+    (zone) =>
+      zone.armed &&
+      (!zone.hidden || readTokenSightings(zone.sightings).users.includes(owner.id)) &&
+      !isPointInRect(zone, { x: start.x + half, y: start.y + half }),
+  );
+  const onFloor =
+    scene.visibility === 'fog'
+      ? fogFloorPassable(fog, () => ({ ...start, extent: half * 2 }))
+      : () => true;
   const plan = planWalk(
     start,
     { x: aim.x - half, y: aim.y - half },
@@ -281,28 +313,73 @@ async function walkDog(
         normalizeOffset(scene.gridOffsetY, cell),
       ),
       isPassable: (centre) =>
-        onFloor(centre) && !figures.some((figure) => pointInFigure(centre, figure, cell)),
+        onFloor(centre) &&
+        !avoided.some((zone) => isPointInRect(zone, centre)) &&
+        !(nearGoal(centre) ? taken : blocking).some((row) => pointInFigure(centre, row, cell)),
       canStep: (from, to) =>
         isSegmentClear(from, to, solid) &&
-        !figures.some((figure) => laneHitsFigure(from, to, figure, cell)),
+        !blocking.some((figure) => laneHitsFigure(from, to, figure, cell)),
       size: token.size,
-      radiusCells: Math.max(1, Math.ceil(metresLeft / (cell * perPixel)) + 1),
+      ...(options.metresLeft === undefined
+        ? {}
+        : {
+            radiusCells: Math.max(1, Math.ceil(options.metresLeft / (cell * perPixel)) + 1),
+          }),
       smooth: false,
     },
   );
-  if (!plan || plan.points.length < 2) throw new RealtimeError('NO_ROUTE');
-  const clipped = clipWalkToBudget(plan.points, sceneView, {
-    metresLeft,
-    costFactor: dog.budget.costFactor,
-  });
-  const route = [...clipped.points];
+  if (!plan || plan.points.length < 2) return null;
+  const route =
+    options.metresLeft === undefined
+      ? [...plan.points]
+      : [
+          ...clipWalkToBudget(plan.points, sceneView, {
+            metresLeft: options.metresLeft,
+            costFactor: options.costFactor ?? 1,
+          }).points,
+        ];
   while (
     route.length > 1 &&
-    figures.some((figure) => overlapsFigure(route.at(-1)!, token.size, cell, figure))
+    taken.some((figure) => overlapsFigure(route.at(-1)!, token.size, cell, figure))
   ) {
     route.pop();
   }
-  const points = thinWalk(route, TOKEN_PATH_MAX_POINTS);
+  return thinWalk(route, TOKEN_PATH_MAX_POINTS);
+}
+
+/** Marsz psa w jego turze — przycięty do metrów, które mu zostały. */
+async function walkDog(
+  deps: RealtimeDeps,
+  owner: SessionUser,
+  dog: DogScene,
+  goal: TokenView,
+  away: boolean,
+): Promise<void> {
+  const { scene, token, budget, combatant } = dog;
+  if (!budget || !combatant) throw new RealtimeError('NO_MOVE_LEFT');
+  const sceneView = toSceneView(scene);
+  const perPixel = metresPerPixel(sceneView);
+  if (scene.gridSizePx <= 0 || perPixel <= 0) throw new RealtimeError('SCENE_HAS_NO_SCALE');
+  const allowance = await moveBudgetForCombatant(deps, combatant);
+  const metresLeft = budget.metresLeft ?? (budget.moveSpent ? 0 : (allowance?.metresPerMove ?? 0));
+  if (metresLeft <= 0) throw new RealtimeError('NO_MOVE_LEFT');
+
+  let aim = besideFigure(dog, goal);
+  if (away) {
+    const here = tokenCentre(dog.view, sceneView);
+    const there = tokenCentre(goal, sceneView);
+    const length = Math.hypot(here.x - there.x, here.y - there.y) || 1;
+    const reachPx = metresLeft / perPixel;
+    aim = {
+      x: here.x + ((here.x - there.x) / length) * reachPx,
+      y: here.y + ((here.y - there.y) / length) * reachPx,
+    };
+  }
+  const points = await planDogRoute(deps, owner, dog, aim, {
+    metresLeft,
+    costFactor: budget.costFactor,
+  });
+  if (!points) throw new RealtimeError('NO_ROUTE');
   const last = points.at(-1);
   if (!last || points.length < 2) throw new RealtimeError('NO_ROUTE_BUDGET');
   await performTokenMove(deps, {

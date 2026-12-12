@@ -183,8 +183,7 @@ jego wiersze składa kod ze słownika.
   figura z 18a) → raz na figurę i scenę, nie częściej niż co 30 s na psa: decyzja z `action`
   ∈ {`stay`, `approach`, `retreat` (za właściciela), `follow`} plus dźwięk i mowa ciała. Pies wie
   tylko to, co widać: dystans, czy figura idzie do właściciela, czy kogoś zaatakowała. **Postawy
-  (Wrogi / Neutralny) nie zna** — warczenie na „wrogiego” zdradzałoby graczom tajemnicę MG (do
-  słowa MG).
+  zna** (decyzja MG 12.12; pierwotnie nie znał — tajemnica MG, ale kolor postawy stół widzi od 26.11).
 - **Węch.** Ukryta figura (`Token.hidden` z kartą albo `spotDv`, skradający się NPC) w zasięgu
   6 m drogi (planer; przez ścianę nie) → raz na figurę na scenę Test Percepcji psa (+2 za węch,
   zasada domowa) przeciw Skradaniu albo `spotDv`, rzut ukryty (`gmroll`). Sukces: pies obraca się
@@ -391,12 +390,28 @@ psa; (3) obrażenia Kłów rzuca serwer dopiero po odpowiedzi obrońcy (`attack.
 **Model na żywo (Basalt, 12.12):** 8 sytuacji × 4 — 32/32 poprawne, ~0,1 s na decyzję: lękliwy
 cofa się i skomli, napastnika gryzie, obcego, który nie atakował, tylko obwarkuje.
 
-### 83e — Mózg psa poza walką
+### 83e — Mózg psa poza walką — ✅ 12.12
 
-- [ ] za właścicielem (po marszu, „zostań” i „pilnuj” wyłączają)
-- [ ] obcy w polu widzenia psa (raz na figurę i scenę, przerwa 30 s)
-- [ ] węch: Test ukryty, obrót i warknięcie bez odsłonięcia
-- [ ] testy serwera
+**Decyzje MG z 12.12 (pytania na starcie 83e):** „Bierz go” poza walką — **dobiega i gryzie od
+razu** (ugryzienie zakłada starcie, etap 82); gdy pan **się skrada**, pies **czeka na miejscu**
+i milczy wobec obcych; pies **tylko węszy** — zwykłej Percepcji w drodze przeciw ukrytym figurom nie
+rzuca w żadnym trybie; pies **zna postawy** figur (gracze widzą ich kolor od 26.11); **rusza
+w trakcie marszu** pana; „Pilnuj” poza walką **pilnuje miejsca**; „Szukaj” daje **jedną dodatkową
+próbę** węchu na kryjówkę; gracz widzi **tylko zachowanie psa**, bez paska.
+
+- [x] za właścicielem (w trakcie marszu, „zostań” i „pilnuj” wyłączają; `animal-roam.ts`)
+- [x] obcy w polu widzenia psa (raz na figurę i scenę, przerwa 30 s; `animal-alert.ts`,
+      `shared/creatures/peace.ts`)
+- [x] węch: Test ukryty, obrót i warknięcie bez odsłonięcia (w obu trybach, także w walce)
+- [x] rozkazy poza walką wykonywane od razu („Bierz go”, „Szukaj”, „Do nogi”, „Zostań”…)
+- [x] testy serwera (`animal-peace.test.ts`, 18), `shared` (`creatures/peace.test.ts`, 10)
+
+**Odstępstwa od projektu:** (1) pies rusza w trakcie marszu pana, nie po lądowaniu; (2) zna postawy,
+więc o reakcji na Wroga i Przyjaznego decyduje odruch, a model ocenia tylko Neutralnego; (3) nie
+liczy, „czy figura idzie do właściciela”; (4) głos przy zapachu wybiera kod, nie model — warknięcie to
+jedyny znak dla gracza, więc nie może wypaść „none”; (5) wynik węchu idzie do MG wierszem
+`gmaction`, jak Percepcja w drodze, nie kartą `gmroll`. **Model na żywo (Basalt, 12.12):** cztery
+charaktery × cztery sytuacje × 4 — 64/64 poprawne, ~0,1 s na decyzję.
 
 ### 83f — E2E, rozegranie, dokumenty
 

@@ -321,6 +321,15 @@ export function cpredScentInRange(pathMetres: number | null): boolean {
   return pathMetres !== null && pathMetres <= CPRED_SCENT_RANGE_M;
 }
 
+/**
+ * Klucz próby węchu na liście `tried` ukrytej figury — osobny od Percepcji
+ * wzrokowej. `search` to jedna dodatkowa próba z rozkazu „Szukaj” (83e);
+ * figura, która zmieni kryjówkę, zeruje całą listę.
+ */
+export function cpredScentKey(dogCharacterId: string, search: boolean): string {
+  return `${search ? 'scent-search' : 'scent'}:${dogCharacterId}`;
+}
+
 /** Test węchu: Percepcja psa z premią, rzut ukryty (rzuca serwer). */
 export function cpredScentRequest(): CpredRollRequest {
   return { kind: 'skill', skillId: CPRED_SCENT_SKILL_ID, modifier: CPRED_SCENT_BONUS };

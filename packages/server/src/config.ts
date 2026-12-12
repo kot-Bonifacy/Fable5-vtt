@@ -53,6 +53,8 @@ export interface ServerConfig {
    * turze (etap 83d); brak — 5 s (decyzja MG). Testy i E2E skracają.
    */
   animalTurnDelayMs?: number;
+  /** Co ile idzie klatka marszu samodzielnego psa (83e); brak — 50 ms. Testy skracają. */
+  animalFrameMs?: number;
   /**
    * Kopie zapasowe (etap 33). Pole jest **opcjonalne i to jest jego sens**:
    * brak sekcji znaczy „ten proces kopii nie robi". Tak stoją wszystkie testy

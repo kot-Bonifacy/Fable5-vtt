@@ -6,6 +6,7 @@ import type {
   SessionUser,
   TokenHaltBroadcast,
 } from '@vtt/shared';
+import { animalAlert } from './animal-hooks.js';
 import { checkRadar } from './radar.js';
 import {
   readTokenSightings,
@@ -83,6 +84,14 @@ const queue = new Map<string, Promise<unknown>>();
  */
 const inside = new AsyncLocalStorage<string>();
 
+/**
+ * Praca zaczęta z wnętrza sprawdzenia, ale od niego dłuższa (pies, 83e): jej
+ * własne ruchy mają być sprawdzane od nowa, a nie uznane za to samo wywołanie.
+ */
+export function outsideSighting<T>(run: () => T): T {
+  return inside.exit(run);
+}
+
 /** Pozycja figury w ruchu, której baza jeszcze nie zna (klatka marszu). */
 export interface LivePosition {
   tokenId: string;
@@ -117,6 +126,8 @@ export async function checkSighting(
       await checkRadar(deps, campaignId, scene, live).catch((error: unknown) => {
         deps.log.warn({ err: error, sceneId: scene.id }, 'radar: check failed');
       });
+      // Etap 83e: pies węszy i ogląda obcych po tym samym ruchu.
+      await animalAlert(deps, campaignId, scene, live);
       return halted;
     }),
   );

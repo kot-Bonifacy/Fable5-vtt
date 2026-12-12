@@ -26,6 +26,7 @@ import type { Character, Scene, Token } from '../generated/prisma/client.js';
 import { sheetTurnForfeit } from '../sheets.js';
 import { requireOwnAnimal, syncAnimalBrain, updateCreature } from './animal-brain.js';
 import { fightAttacks } from './animal-fight.js';
+import { animalOrdered, animalRoamingMode } from './animal-roam.js';
 import { isPackFigure } from './animal-senses.js';
 import { animalModeChanged } from './animal-turn.js';
 import { createCheckCall, emitCheckCallUpdate } from './checks.js';
@@ -182,6 +183,8 @@ async function giveCommand(
     ...current,
     ...applyCreatureCommand(current, command, { obeys, ...(targetId ? { targetId } : {}) }),
   }));
+  // Poza walką pies rusza od razu (83e); w walce rozkaz czeka na jego turę.
+  await animalOrdered(deps, campaignId, card.id, command);
   return { outcome: 'done' };
 }
 
@@ -210,6 +213,7 @@ export async function settleAnimalOrder(
       ? cpredWithCommandCheck(next, { combatKey: combat.id, round: combat.round }, success)
       : next;
   });
+  await animalOrdered(deps, campaignId, address.characterId, address.command);
 }
 
 /** `animal:command` — wiersz „Rozkaz” w belce, droga pewna. */
@@ -318,5 +322,6 @@ export const animalModeEvent = defineEvent<AnimalModePayload>({
     if (!saved) return;
     await syncAnimalBrain(deps, saved);
     await animalModeChanged(deps, campaign.id, card.id, mode === 'auto');
+    await animalRoamingMode(deps, campaign.id, card.id, mode === 'auto');
   },
 });

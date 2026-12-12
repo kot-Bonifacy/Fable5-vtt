@@ -147,3 +147,9 @@ export async function seatedAtTable(
   const sockets = await deps.io.in(campaignRoom(campaignId)).fetchSockets();
   return sockets.some((socket) => (socket.data as { user: SessionUser }).user.id === userId);
 }
+
+/** Praca psa żyje dłużej niż zdarzenie, które ją zaczęło — bez jego kolejki widoków. */
+export function detached(deps: RealtimeDeps): RealtimeDeps {
+  const { presentation: _handler, ...own } = deps;
+  return own;
+}

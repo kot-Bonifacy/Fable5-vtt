@@ -10,10 +10,6 @@ import type {
   SessionUser,
 } from '@vtt/shared';
 import {
-  CREATURE_BRAIN_ERROR_LABELS,
-  CREATURE_BRAIN_MAX_TOKENS,
-  CREATURE_BRAIN_TEMPERATURE,
-  CREATURE_BRAIN_TIMEOUT_MS,
   CREATURE_COMMAND_LABELS,
   CREATURE_TARGET_OWNER,
   CREATURE_TURN_STEPS_MAX,
@@ -25,18 +21,18 @@ import {
   parseCharacterData,
   parseCreatureDecision,
 } from '@vtt/shared';
-import type { AiChatRequest } from '../ai/gateway.js';
 import type { Character } from '../generated/prisma/client.js';
 import { sheetTurnForfeit, turnOwesDeathSave } from '../sheets.js';
-import { campaignAi } from './ai.js';
 import {
   animalOwnerUser,
+  detached,
   requireOwnAnimal,
   seatedAtTable,
   syncAnimalBrain,
   updateCreature,
 } from './animal-brain.js';
 import { provideAnimalPlay, provideAnimalTurnStart } from './animal-hooks.js';
+import { askAnimal } from './animal-mind.js';
 import {
   actAsDog,
   brainStateOf,
@@ -46,7 +42,7 @@ import {
   type DogScene,
 } from './animal-senses.js';
 import { postAnimalVoice } from './animals.js';
-import { botFailureText, logBotDecision } from './bot-runtime.js';
+import { logBotDecision } from './bot-runtime.js';
 import { endTurnFor } from './combat-actions.js';
 import {
   loadCombat,
@@ -183,12 +179,6 @@ async function openTurn(
   return turn;
 }
 
-/** Tura psa żyje dłużej niż zdarzenie, które ją zaczęło — bez jego kolejki widoków. */
-function detached(deps: RealtimeDeps): RealtimeDeps {
-  const { presentation: _handler, ...own } = deps;
-  return own;
-}
-
 function startCountdown(deps: RealtimeDeps, turn: AnimalTurn): void {
   const own = detached(deps);
   turn.timer = setTimeout(
@@ -237,8 +227,7 @@ interface DogDecision {
 }
 
 /**
- * Pytanie do modelu z jedną poprawką. Każda porażka — brama zamknięta, gateway
- * padł, limit czasu, druga zła odpowiedź — kończy się odruchem, nie wyjątkiem.
+ * Decyzja tury: model (`animal-mind.ts`), a po każdej jego porażce — odruch.
  */
 async function decide(
   deps: RealtimeDeps,
@@ -247,88 +236,17 @@ async function decide(
   state: CreatureBrainState,
   botId: string,
 ): Promise<DogDecision> {
-  const started = Date.now();
-  const prompt = compileAnimalPrompt(state);
-  const ask = async (extra: string): Promise<{ raw: string; failure?: string }> => {
-    const request: AiChatRequest = {
-      messages: [
-        { role: 'system', content: prompt.system },
-        { role: 'user', content: extra ? `${prompt.user}\n\n${extra}` : prompt.user },
-      ],
-      purpose: 'npc',
-      botId,
-      reasoning: false,
-      maxTokens: CREATURE_BRAIN_MAX_TOKENS,
-      temperature: CREATURE_BRAIN_TEMPERATURE,
-      jsonSchema: buildCreatureSchema(state),
-    };
-    const limit = AbortSignal.timeout(CREATURE_BRAIN_TIMEOUT_MS);
-    const signal = AbortSignal.any([turn.controller.signal, limit]);
-    let raw = '';
-    try {
-      for await (const event of campaignAi(deps, turn.campaignId).streamChat(request, signal)) {
-        if (event.type === 'delta') raw += event.text;
-        if (event.type === 'error') {
-          return { raw, failure: botFailureText(event.code, event.detail) };
-        }
-      }
-    } catch (error) {
-      if (turn.controller.signal.aborted) return { raw, failure: 'Turę psa wstrzymano.' };
-      if (limit.aborted) {
-        return { raw, failure: `Model nie odpowiedział w ${CREATURE_BRAIN_TIMEOUT_MS / 1000} s.` };
-      }
-      deps.log.warn({ err: error, botId }, 'animal decision failed');
-      return { raw, failure: 'Model nie odpowiedział.' };
-    }
-    return { raw };
-  };
-  const reflex = (
-    raw: string,
-    retried: boolean,
-    detail: string,
-    error: CreatureBrainError | null = null,
-  ): DogDecision => ({
-    decision: creatureReflex(situationOf(dog)),
-    reflex: true,
-    detail,
-    error,
-    raw,
-    retried,
-    tookMs: Date.now() - started,
+  const asked = await askAnimal(deps, {
+    campaignId: turn.campaignId,
+    botId,
+    prompt: compileAnimalPrompt(state),
+    schema: buildCreatureSchema(state),
+    parse: (raw) => parseCreatureDecision(raw, state),
+    signal: turn.controller.signal,
   });
-
-  if (!campaignAi(deps, turn.campaignId).getStatus().available) {
-    return reflex('', false, 'Model jest niedostępny.');
-  }
-  const first = await ask('');
-  if (first.failure) return reflex(first.raw, false, first.failure);
-  const parsed = parseCreatureDecision(first.raw, state);
-  if (parsed.ok) {
-    return {
-      decision: parsed.decision,
-      reflex: false,
-      error: null,
-      raw: first.raw,
-      retried: false,
-      tookMs: Date.now() - started,
-    };
-  }
-  const second = await ask(
-    `Poprzednia odpowiedź została odrzucona: ${CREATURE_BRAIN_ERROR_LABELS[parsed.error]}` +
-      ' Odpowiedz jeszcze raz, wyłącznie obiektem JSON zgodnym ze schematem.',
-  );
-  const raw = `${first.raw}\n---\n${second.raw}`;
-  if (second.failure) return reflex(raw, true, second.failure, parsed.error);
-  const again = parseCreatureDecision(second.raw, state);
-  if (!again.ok) return reflex(raw, true, CREATURE_BRAIN_ERROR_LABELS[again.error], again.error);
-  return {
-    decision: again.decision,
-    reflex: false,
-    error: parsed.error,
-    raw,
-    retried: true,
-    tookMs: Date.now() - started,
-  };
+  return asked.decision
+    ? { ...asked, decision: asked.decision, reflex: false }
+    : { ...asked, decision: creatureReflex(situationOf(dog)), reflex: true };
 }
 
 /** Co pies zrobił w całej turze. */
@@ -355,7 +273,7 @@ async function playSteps(
           campaignId: turn.campaignId,
           sceneId: turn.sceneId,
           tokenId: turn.tokenId,
-          ...seat,
+          fight: seat,
         })
       : null;
     if (!dog || sheetTurnForfeit(dog.view.statuses) !== null) break;

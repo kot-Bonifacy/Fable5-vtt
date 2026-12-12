@@ -1,6 +1,7 @@
 import type { BotPlayTurnResult } from '@vtt/shared';
-import type { Scene } from '../generated/prisma/client.js';
+import type { Scene, Token } from '../generated/prisma/client.js';
 import type { CombatRow, FiguredCombatantRow } from './combat.js';
+import type { LivePosition } from './foe-sighting.js';
 import { RealtimeError, type RealtimeDeps } from './registry.js';
 
 /**
@@ -46,4 +47,67 @@ export async function playAnimalFigure(
 ): Promise<BotPlayTurnResult> {
   if (!play) throw new RealtimeError('INTERNAL');
   return play(...args);
+}
+
+/**
+ * Krok właściciela psa poza walką (etap 83e): `tokens.ts` i `sneak.ts` mówią
+ * „ta figura się ruszyła / przestała się skradać”, a `animal-roam.ts` decyduje,
+ * czy jakiś pies za nią rusza. Błąd psa nigdy nie psuje ruchu człowieka.
+ */
+type AnimalOwnerMoved = (
+  deps: RealtimeDeps,
+  campaignId: string,
+  scene: Scene,
+  token: Token,
+  final: boolean,
+) => Promise<void>;
+
+let ownerMoved: AnimalOwnerMoved | null = null;
+
+export function provideAnimalOwnerMoved(next: AnimalOwnerMoved): void {
+  ownerMoved = next;
+}
+
+export async function animalOwnerMoved(...args: Parameters<AnimalOwnerMoved>): Promise<void> {
+  try {
+    await ownerMoved?.(...args);
+  } catch (error) {
+    args[0].log.warn({ err: error, tokenId: args[3].id }, 'animal follow failed');
+  }
+}
+
+/**
+ * Figurę ruszyła ręka przy stole (`token:walk`, `token:move` z gniazda) — pies
+ * rzuca to, co robił sam (83e). Synchronicznie, zaraz po przyjęciu trasy.
+ */
+let handMoved: ((tokenId: string) => void) | null = null;
+
+export function provideAnimalHandMoved(next: (tokenId: string) => void): void {
+  handMoved = next;
+}
+
+export function animalHandMoved(tokenId: string): void {
+  handMoved?.(tokenId);
+}
+
+/** Nos i oczy psa (83e) — z kolejki `checkSighting`, po zauważeniu i radarze. */
+type AnimalAlert = (
+  deps: RealtimeDeps,
+  campaignId: string,
+  scene: Scene,
+  live: LivePosition | undefined,
+) => Promise<void>;
+
+let alert: AnimalAlert | null = null;
+
+export function provideAnimalAlert(next: AnimalAlert): void {
+  alert = next;
+}
+
+export async function animalAlert(...args: Parameters<AnimalAlert>): Promise<void> {
+  try {
+    await alert?.(...args);
+  } catch (error) {
+    args[0].log.warn({ err: error, sceneId: args[2].id }, 'animal alert failed');
+  }
 }

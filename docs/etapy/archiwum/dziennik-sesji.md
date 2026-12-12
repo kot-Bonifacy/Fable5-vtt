@@ -1,5 +1,46 @@
 # Dziennik sesji — archiwum
 
+### Sesja 12.12 (czwarta) — etap 84d: karta postaci — czipy i chrom w plecaku + skróty do Poradnika
+
+**Zrobione (klient, testy klienta, dokumenty; bez migracji, niewdrożone).** Decyzje MG z pytań
+uzupełniających na starcie 84d: pełne akcje z plecaka dla **obu ról (gracz i MG)**, a u MG przy
+braku Medyka obok dodatkowo **`W Kompendium →`** (z ustawieniem tej postaci jako celu); pełna
+symetria dla brudnego chromu — **`Oczyść u Medyka…`** także w tabeli Plecaka (`GearTab`); przycisk
+**`Włóż do Gniazda`** wyszarzony u gracza z krótkim powodem obok przy braku Sprzęgu/wolnego Gniazda
+czipów, a **aktywny u MG**; pasek **`W plecaku (czeka na montaż)`** na zakładce „Cyborgizacje” stoi
+**nad sylwetką** (ukryty, gdy w plecaku brak chromu).
+
+- **Fokus okna Medyka (`chromeClinicStore.ts`, `chrome-clinic-ui.ts`, `ChromeClinicWindow.tsx`):**
+  pole `focus.itemId` + pomocniki `chromeBackpackItemId` (`gear:<entryId>`), `chromeCleanItemId`
+  (`clean:<rowId>`) i `chromeClinicFocusItemId` (z zachowaniem zgodności z `focus.rowId` dla
+  `remove:`); reset `chipSkillPick`/`builtInPick` na nowym `nonce`; strażnik `loadingOffer` oraz
+  czyszczenie `offer` przy zmianie Medyka/pacjenta, żeby dynamiczna zakładka `Oczyszczenie` nie
+  zerowała się przed odpowiedzią `chrome:offer`.
+- **Chrom i czipy z plecaka (`chrome-backpack-ui.ts`, `BackpackChrome.tsx`, `CharacterSheet.tsx`,
+  `sheet.css`):** wspólna klasyfikacja wierszy Wyposażenia (`chip` / `implant` / `dirty`,
+  `skillChip`, `recordedSkillId`, `chipRefusal`, `chipBlockShort`, `labourPrice`, `icon`) karmi:
+  - `BackpackChromeRowControls` w `below` tabeli Plecaka (`GearTab`): `Włóż do Gniazda`
+    (+ `ChipSkillPicker` dla pustego Czipu Umiejętności, etykieta `Nagrana:` dla nagranego),
+    `Wszczep — czeka na montaż u Medyka` + `Wszczep u Medyka…`, brudny chrom z `Oczyść u Medyka…`,
+    a u MG bez Medyka `W Kompendium →`;
+  - `ChromeBackpackBar` (`W plecaku (czeka na montaż)`, `data-testid="chrome-backpack"`) nad
+    sylwetką w `ChromePage` oraz `.cp-chrome-head` z przyciskiem **`? Poradnik`** przy pulach
+    Człowieczeństwa (`helpStore.openTab('chrome')`).
+- Testy: `shared` 3808, serwer 2071, klient **596** (+5: 3 w `chrome-backpack-ui.test.ts`, +2 w
+  `chrome-clinic-ui.test.ts`; `theme.test.ts` 30/30 i `a11y.test.ts` 1/1 zielone); `tsc --noEmit`
+  trzech pakietów, ESLint (`packages/client/src`), Prettier i `pnpm build` czyste. **Oglądane**
+  tymczasową specyfikacją na instancji E2E (`po-T6`, scena „Zakład ripperdoca”): gracze Marek/Kowal
+  i Ola/Iskra w **Firefoksie**, MG w **Chromium** (3/3 zielone + zrzuty ekranu, zero błędów konsoli)
+  — `GearTab` i `ChromeBackpackBar` nad sylwetką, pre-selekcja `Z plecaka` i `Oczyszczenie` w oknie
+  Kostki, `? Poradnik` po zamknięciu na „Skrótach klawiszowych”, wkładanie Czipu pamięci, pustego
+  i nagranego Czipu Umiejętności wprost z karty, wyszarzenie bez Sprzęgu u gracza vs aktywny u MG,
+  `W Kompendium →` u MG bez Medyka i znikanie paska po opróżnieniu plecaka; stałe regresje
+  `t76-sylwetka` (7/7) i `t81-poradnik` (4/4) zielone (`t80-wyciecie` 3/4 — końcowa asercja
+  `toBeDisabled` na ukrytej od 84b zakładce `Oczyszczenie` czeka na dostosowanie w 84e). Tymczasowa
+  specyfikacja usunięta.
+- **Następne:** 84e (stałe E2E `54-cyborgizacje/t84-chrom-zakupy`, dostosowanie `54-cyborgizacje`
+  i domknięcie etapu 84).
+
 ### Sesja 12.12 (trzecia) — etap 84c: Kompendium — filtry cyborgizacji, skróty na liście, `Mechanika`, robocizna i komunikaty
 
 **Zrobione (`shared`, klient, testy `shared` i klienta, dokumenty; bez migracji, niewdrożone).**

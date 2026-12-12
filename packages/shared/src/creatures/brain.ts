@@ -233,7 +233,8 @@ export function compileAnimalPrompt(state: CreatureBrainState): { system: string
   return { system, user };
 }
 
-function extractObject(raw: string): Record<string, unknown> | null {
+/** Pierwszy obiekt JSON z odpowiedzi modelu; `null` — nie ma żadnego. */
+export function readCreatureJson(raw: string): Record<string, unknown> | null {
   const start = raw.indexOf('{');
   const end = raw.lastIndexOf('}');
   if (start < 0 || end <= start) return null;
@@ -253,7 +254,7 @@ function extractObject(raw: string): Record<string, unknown> | null {
  * wchodzi domyślny dla akcji i charakteru.
  */
 export function parseCreatureDecision(raw: string, state: CreatureBrainState): CreatureBrainResult {
-  const json = extractObject(raw);
+  const json = readCreatureJson(raw);
   if (!json) return { ok: false, error: 'CREATURE_UNPARSABLE' };
   const figures = menu(state);
   const wanted = typeof json.target === 'string' ? json.target : '';
