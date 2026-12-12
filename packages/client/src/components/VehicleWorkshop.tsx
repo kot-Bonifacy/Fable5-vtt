@@ -376,6 +376,7 @@ export function CompendiumUpgradeBuy({
     ? picked
     : defaultWorkshopVehicle(vehicles);
   const vehicle = vehicles.find((row) => row.id === vehicleId) ?? null;
+  const { card: buyer, wallet } = useWallet(target, null);
   return (
     <div className="compendium-assign compendium-vehicle-buy">
       <select
@@ -389,6 +390,11 @@ export function CompendiumUpgradeBuy({
           </option>
         ))}
       </select>
+      {buyer ? (
+        <span className="compendium-wallet" title={`Gotówka na karcie: ${buyer.name}`}>
+          Portfel: <strong>{formatEd(wallet)}</strong>
+        </span>
+      ) : null}
       {vehicles.length > 0 ? (
         <VehicleChoice vehicles={vehicles} value={vehicleId} onChange={setPicked} />
       ) : null}

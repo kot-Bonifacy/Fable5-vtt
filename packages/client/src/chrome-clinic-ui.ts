@@ -1,7 +1,7 @@
 import {
   CPRED_CHROME_SERVICES,
   CYBERWARE_TYPES,
-  cpredDiceAverage,
+  cpredCyberwareUcStat,
   cyberwareSpotLabel,
   isCyberwareBodySlot,
   type CompendiumEntry,
@@ -71,13 +71,7 @@ export function chromeClinicSpotLabel(spot: CyberwareInstallSpot): string {
 
 /** Średnia Utrata Człowieczeństwa wpisu do sortowania po UC (`null` bez wpisu). */
 export function chromeEntryUcValue(entry: CyberwareEntry | undefined): number | null {
-  if (!entry) return null;
-  if (entry.humanityLoss) {
-    const avg = cpredDiceAverage(entry.humanityLoss);
-    if (avg !== null) return entry.humanityLossHalved ? avg / 2 : avg;
-  }
-  if (entry.humanityLossFixed !== undefined) return entry.humanityLossFixed;
-  return 0;
+  return entry ? cpredCyberwareUcStat(entry) : null;
 }
 
 /** Które zakładki widać w oknie Medyka (decyzja MG #3: 4 stałe + niepuste dynamiczne). */

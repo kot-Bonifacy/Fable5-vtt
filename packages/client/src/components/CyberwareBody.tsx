@@ -167,9 +167,10 @@ export function CyberwareBody({ characterId, data, selectedId, onSelect }: BodyP
   const zones = windows.filter((window) => window.kind === 'zone');
 
   const isGm = useAuthStore((s) => s.user?.role === ROLE_GM);
+  const catalogClosed = useCompendiumStore((s) => s.catalogShopping === 'merchants');
   // Etap 77c: gracz przy Medyku z Chirurgią — „+” otwiera jego okno z tym
-  // miejscem; daleko od Medyka — Kompendium z „Kup do Wyposażenia”. MG montuje
-  // jak dotąd, z Kompendium.
+  // miejscem; daleko od Medyka — Kompendium z „Kup do Wyposażenia” (albo tylko
+  // podgląd, gdy MG zamknął zakupy z katalogu — etap 84c). MG montuje jak dotąd.
   const surgeon = useSurgeonNear(characterId);
   const surgeonTokenId = !isGm ? (surgeon?.id ?? null) : null;
 
@@ -182,7 +183,7 @@ export function CyberwareBody({ characterId, data, selectedId, onSelect }: BodyP
       surgeonTokenId && spot.kind !== 'chip'
         ? useChromeClinicStore.getState().open(surgeonTokenId, { characterId, spot })
         : startInstall(characterId, spot),
-    via: isGm ? 'gm' : surgeonTokenId ? 'medtech' : 'shop',
+    via: isGm ? 'gm' : surgeonTokenId ? 'medtech' : catalogClosed ? 'browse' : 'shop',
     empOff,
   };
 
@@ -322,12 +323,16 @@ interface WindowContext {
  * MG montuje z Kompendium; gracz przy Medyku z Chirurgią wszczepia u niego,
  * a daleko od Medyka kupuje do Wyposażenia (etap 77c).
  */
-type InstallVia = 'gm' | 'medtech' | 'shop';
+type InstallVia = 'gm' | 'medtech' | 'shop' | 'browse';
 
 const VIA_WORDS: Record<InstallVia, { piece: string; socket: string }> = {
   gm: { piece: 'zamontuj z Kompendium', socket: 'zamontuj Gniazdo z Kompendium' },
   medtech: { piece: 'wszczep u Medyka', socket: 'wszczep Gniazdo u Medyka' },
   shop: { piece: 'kup w Kompendium', socket: 'kup Gniazdo w Kompendium' },
+  browse: {
+    piece: 'zobacz w Kompendium (zakup u Medyka)',
+    socket: 'zobacz Gniazdo w Kompendium (zakup u Medyka)',
+  },
 };
 
 function BodyWindow({ window, ctx }: { window: Window; ctx: WindowContext }) {

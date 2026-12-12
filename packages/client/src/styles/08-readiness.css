@@ -295,6 +295,18 @@
   color: var(--text-dim);
 }
 
+/* Etap 84c: saldo gotówki wybranej postaci obok rzędu zakupu w Kompendium. */
+.compendium-wallet {
+  font-size: 0.74rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.compendium-wallet strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
 /* Etap 46c: liczba paczek amunicji obok wyboru kalibru — jak poziom ripperdoca. */
 .compendium-ammo-packs {
   flex: 0 0 3rem;

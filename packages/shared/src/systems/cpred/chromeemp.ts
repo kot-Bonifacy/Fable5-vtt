@@ -111,7 +111,8 @@ export function cpredEmpIsPlating(row: CpredEmpRow): boolean {
   );
 }
 
-function isShielding(row: CpredEmpRow): boolean {
+/** Wzmocniona osłona — kończyna i jej opcje odporne na EMP. */
+export function cpredEmpIsShielding(row: Pick<CpredEmpRow, 'compendiumId' | 'name'>): boolean {
   return (
     row.compendiumId === SHIELDING_ID || row.name.trim().toLocaleLowerCase('pl') === SHIELDING_NAME
   );
@@ -121,7 +122,7 @@ function isShielding(row: CpredEmpRow): boolean {
 function shieldedPlaces(rows: readonly CpredEmpRow[]): Set<string> {
   const places = new Set<string>();
   for (const row of rows) {
-    if (!isShielding(row)) continue;
+    if (!cpredEmpIsShielding(row)) continue;
     const place = cpredEmpPlace(row);
     if (place) places.add(place);
   }

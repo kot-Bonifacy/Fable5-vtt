@@ -4,7 +4,7 @@
 76 (sylwetka cyborgizacji), 77 (chrom u Medyka), 78 (dopasowanie przed zakupem), 79 (weryfikacja
 chromu, `bioLimb`, `builtIn`, `paired`), 80 (brudny chrom), 81 (Poradnik pod „?”), 66j („Zakład
 ripperdoca”), 71e (targ przy ladzie handlarza) — wszystkie ukończone / gotowe · **Migracje bazy:**
-brak (wyłącznie `shared`, serwer, klient, wzorzec sceny, testy) · **Stan:** 🟨 w toku (`84a` ✅ 12.12.2026, `84b` ✅ 12.12.2026; następny: `84c`).
+brak (wyłącznie `shared`, serwer, klient, wzorzec sceny, testy) · **Stan:** 🟨 w toku (`84a` ✅ 12.12.2026, `84b` ✅ 12.12.2026, `84c` ✅ 12.12.2026; następny: `84d`).
 
 ## Cel etapu i diagnoza stanu na dziś (11.12.2026)
 
@@ -71,6 +71,10 @@ Medyka („🦾 Cyborgizacje…”)** oraz w obsłudze plecaka:
 | 7 | **Dwuklik na ripperdocu po odkupie rzeczy (84b, 12.12)** | **Zawsze otwieraj `🦾 Cyborgizacje…`**, jeśli asortyment sklepu to wyłącznie `cyberware` (nawet gdy gracz wcześniej sprzedał mu przedmiot i ten leży na półce „Wymiany”). |
 | 8 | **Przycisk `🤝 Sprzedaj chrom…` w oknie Medyka (84b, 12.12)** | **W nagłówku okna** (obok `?` i `✕`), bez tłoku w stopce przy `Kup i wszczep` / `Kup do plecaka`. |
 | 9 | **Zablokowane przy sortowaniu półki Medyka (84b, 12.12)** | **Dostępne na górze, zablokowane na dole** — oba bloki posortowane wybranym kluczem (`Nazwa` / `Cena` / `UC`). |
+| 10 | **Układ filtra rodzin cyborgizacji w Kompendium (84c, 12.12)** | **Kompaktowy `<select>` rodzin w jednym rzędzie z przełącznikami `Podstawy`, `Pasuje do postaci` i `? Poradnik`** — oszczędza wysokość listy w wąskim panelu bocznym. |
+| 11 | **Zakres wiersza `Mechanika` na karcie cyborgizacji (84c, 12.12)** | **Pełny opis ze wszystkich modułów VTT** (`CPRED_CHROME_MODS` + cyberbroń, broń wbudowana, Cyberdek, Wysuwana tarcza, pancerz z chromu, schowki, Edytor bólu, Przeciwciała, Złącza, Uchwyt podskórny, Wzmocniona osłona, gniazda i podstawy) — *„opis przy stole — VTT tego nie liczy”* wyłącznie dla wpisów czysto fabularnych. |
+| 12 | **Domyślny kierunek sortowania po `UC` w Kompendium (84c, 12.12)** | **Rosnąco (`UC ↑`, od najniższej utraty Człowieczeństwa)** — jak `Cena` i okno Medyka; drugi klik odwraca na `UC ↓`. |
+| 13 | **Saldo `Portfel` i wyszarzanie przy braku ed dla MG (84c, 12.12)** | **Dla obu ról (gracz i MG)**, spójnie z serwerem oraz ofertami aut/psów — MG zawsze ma obok aktywne `Dodaj za darmo` i `Do Wyposażenia`. |
 
 ---
 
@@ -355,17 +359,22 @@ Medyka („🦾 Cyborgizacje…”)** oraz w obsłudze plecaka:
 
 ### 84c — Kompendium: filtry cyborgizacji, skróty na liście, `Mechanika`, robocizna i komunikaty
 
-- [ ] `CompendiumPanel.tsx`, `CatalogFilters.tsx`, `07-ai-compendium.css`: filtr rodziny,
-      przełączniki `Podstawy` i `Pasuje do postaci`, sortowanie po `UC`, bogatsze `shortStats`
-      (rodzina, podstawa, gniazda, UC, cena — w `.compendium-row-meta`).
-- [ ] `CompendiumEntryInfo`: wiersz `Mechanika` (`describeCpredChromeMod` / „opis przy stole”),
-      poprawione dymki `Montaż` (robocizna z Wyposażenia vs operacja w cenie z półki Medyka),
-      `Utrata człowieczeństwa` (bez mylącego obiecywania chromu w Kreatorze Postaci) i `Do tego`.
-- [ ] `EntryCard`: widoczna kwota robocizny montażu pod `Kup do Wyposażenia` (z uwagą o półce
-      Medyka), saldo gotówki postaci i wyszarzenie przycisku przy braku ed, przycisk `? Poradnik`.
-- [ ] Czytelny komunikat pustej listy po `+` na poziomie sklepu 1 (wymagany poziom 2) oraz
-      sprzątanie przeterminowanych tekstów (`CompendiumPanel.tsx`, `CyberwareBody.tsx`,
-      `socket.ts`).
+- [x] `CompendiumPanel.tsx`, `CatalogFilters.tsx`, `compendiumStore.ts`, `compendium-chrome-ui.ts`,
+      `07-ai-compendium.css`: kompaktowy `<select>` rodzin, przełączniki `Podstawy` i `Pasuje do
+      postaci`, `? Poradnik`, sortowanie po `UC` (`cpredCyberwareUcStat` w `catalogsort.ts`, domyślnie
+      rosnąco `UC ↑`), bogatsze `shortStats` (`shortCyberwareStats` — podstawa, rodzina, gniazda/czip,
+      UC, cena w `.compendium-row-meta`).
+- [x] `CompendiumEntryInfo`: wiersz `Mechanika` (`cpredDescribeCyberwareMechanics` w
+      `shared/systems/cpred/chromemechanics.ts` obejmujący wszystkie moduły VTT / „opis przy stole —
+      VTT tego nie liczy” wyłącznie dla wpisów czysto fabularnych), poprawione dymki `Montaż`
+      (robocizna z Wyposażenia vs operacja w cenie z półki Medyka), `Utrata człowieczeństwa` (bez
+      mylącego obiecywania chromu w Kreatorze Postaci) i `Do tego` (`cpredChromeExtraRequirements(entry)`).
+- [x] `EntryCard`: widoczna kwota robocizny montażu pod `Kup do Wyposażenia` (z uwagą o półce
+      Medyka), saldo `Portfel: X ed` i wyszarzenie płatnych przycisków przy braku ed dla obu ról
+      (także w ofertach aut, zwierząt i ulepszeń), przycisk `? Poradnik` w nagłówku karty chromu.
+- [x] Czytelny komunikat pustej listy po `+` na poziomie sklepu 1 (`spotBlockedMinTier` → wymagany
+      poziom 2), osobny pusty stan dla filtrów cyborgizacji oraz sprzątanie przeterminowanych tekstów
+      (`CompendiumPanel.tsx`, `CyberwareBody.tsx`, `socket.ts`).
 
 ### 84d — Karta postaci: czipy i chrom w plecaku + skróty do Poradnika
 

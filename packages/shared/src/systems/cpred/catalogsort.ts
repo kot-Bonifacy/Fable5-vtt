@@ -13,6 +13,7 @@ import {
   resolveWeapon,
   type CompendiumEntry,
   type CompendiumRegistry,
+  type CyberwareEntry,
   type ShopTier,
   type WeaponEntry,
 } from './compendium.js';
@@ -88,9 +89,14 @@ export const CPRED_CATALOG_SORT_LABELS: Record<CpredCatalogSort, string> = {
 
 /**
  * Kierunek po wybraniu klucza: OBR. i OB od najmocniejszego (tego się szuka),
- * reszta rosnąco. Drugi klik w ten sam klucz odwraca.
+ * UC cyborgizacji i reszta rosnąco (od najniższego kosztu, etap 84c). Drugi
+ * klik w ten sam klucz odwraca.
  */
-export function cpredDefaultSortDirection(sort: CpredCatalogSort): CpredSortDirection {
+export function cpredDefaultSortDirection(
+  sort: CpredCatalogSort,
+  category?: string | null,
+): CpredSortDirection {
+  if (sort === 'stat' && category === 'cyberware') return 'asc';
   return sort === 'stat' ? 'desc' : 'asc';
 }
 
@@ -109,8 +115,24 @@ export function cpredDiceAverage(notation: string): number | null {
 }
 
 /**
- * Liczba do sortowania „OBR. / OB”: średnie obrażenia broni, OB pancerza.
- * Inne kategorie nie mają jednej głównej liczby — `null`.
+ * Średnia Utrata Człowieczeństwa wpisu cyborgizacji do sortowania po UC
+ * (etap 84c, wspólne z oknem Medyka). Wszczep bez UC ma 0, nie `null`, żeby
+ * przy sortowaniu rosnącym stał na górze, a nie spadał zawsze na dół.
+ */
+export function cpredCyberwareUcStat(
+  entry: Pick<CyberwareEntry, 'humanityLoss' | 'humanityLossFixed' | 'humanityLossHalved'>,
+): number {
+  if (entry.humanityLoss) {
+    const avg = cpredDiceAverage(entry.humanityLoss);
+    if (avg !== null) return entry.humanityLossHalved ? avg / 2 : avg;
+  }
+  if (entry.humanityLossFixed !== undefined) return entry.humanityLossFixed;
+  return 0;
+}
+
+/**
+ * Liczba do sortowania „OBR. / OB / UC”: średnie obrażenia broni, OB pancerza,
+ * średnia/stała Utrata Człowieczeństwa cyborgizacji. Inne kategorie — `null`.
  */
 export function cpredEntryStat(
   entry: CompendiumEntry,
@@ -118,6 +140,7 @@ export function cpredEntryStat(
 ): number | null {
   if (entry.category === 'weapon') return cpredDiceAverage(resolveWeapon(entry, registry).damage);
   if (entry.category === 'armor') return entry.sp;
+  if (entry.category === 'cyberware') return cpredCyberwareUcStat(entry);
   return null;
 }
 

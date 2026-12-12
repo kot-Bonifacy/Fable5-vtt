@@ -6,21 +6,33 @@
 
 import { useMemo } from 'react';
 import type {
+  CompendiumEntry,
   CpredCatalogSort,
+  CpredChromeFit,
   CpredSortDirection,
   CpredWeaponTraitFilter,
   CpredWeaponTraits,
+  CyberwareEntry,
+  CyberwareType,
   WeaponEntry,
 } from '@vtt/shared';
 import {
   CPRED_CATALOG_SORTS,
   CPRED_CATALOG_SORT_LABELS,
   CPRED_NO_WEAPON_TRAITS,
+  CYBERWARE_TYPES,
+  CYBERWARE_TYPE_LABELS,
   cpredDefaultSortDirection,
   cpredMatchesWeaponTraits,
   cpredWeaponTraits,
   cpredWeaponTraitsActive,
 } from '@vtt/shared';
+import {
+  NO_CHROME_FILTERS,
+  chromeFiltersActive,
+  matchesChromeCatalogFilter,
+  type ChromeCatalogFilter,
+} from '../compendium-chrome-ui.js';
 import { useTypeRegistry } from './ItemIcons.js';
 
 /** Cechy broni z typami z magazynu kompendium. */
@@ -147,20 +159,147 @@ export function WeaponTraitFilter({
 }
 
 /**
+ * Kompaktowy pasek filtrów cyborgizacji (etap 84c, decyzja MG z 12.12.2026):
+ * `<select>` rodzin w jednym rzędzie z przełącznikami „Podstawy”, „Pasuje do
+ * postaci” oraz „? Poradnik” — oszczędza wysokość listy w wąskim panelu bocznym.
+ */
+export function ChromeCatalogFilterBar({
+  entries,
+  value,
+  fitTargetName,
+  fitOf,
+  onChange,
+  onOpenGuide,
+}: {
+  entries: readonly CyberwareEntry[];
+  value: ChromeCatalogFilter;
+  /** Imię postaci, dla której liczone jest dopasowanie (`null` — brak postaci). */
+  fitTargetName: string | null;
+  fitOf: (entry: CompendiumEntry) => CpredChromeFit | null;
+  onChange: (filter: ChromeCatalogFilter) => void;
+  onOpenGuide: () => void;
+}) {
+  const familyCounts = useMemo(() => {
+    const baseFilter: ChromeCatalogFilter = { ...value, family: null };
+    const matched = entries.filter((entry) => matchesChromeCatalogFilter(entry, baseFilter, fitOf));
+    const counts = new Map<CyberwareType, number>();
+    for (const entry of matched) {
+      if (entry.type) counts.set(entry.type, (counts.get(entry.type) ?? 0) + 1);
+    }
+    return { total: matched.length, counts };
+  }, [entries, value, fitOf]);
+
+  const families = useMemo(
+    () =>
+      CYBERWARE_TYPES.filter(
+        (type) => (familyCounts.counts.get(type) ?? 0) > 0 || value.family === type,
+      ),
+    [familyCounts, value.family],
+  );
+
+  const foundationsCount = useMemo(() => {
+    const next: ChromeCatalogFilter = { ...value, foundationsOnly: true };
+    return entries.filter((entry) => matchesChromeCatalogFilter(entry, next, fitOf)).length;
+  }, [entries, value, fitOf]);
+
+  const fitsCount = useMemo(() => {
+    if (!fitTargetName) return 0;
+    const next: ChromeCatalogFilter = { ...value, fitsOnly: true };
+    return entries.filter((entry) => matchesChromeCatalogFilter(entry, next, fitOf)).length;
+  }, [entries, value, fitTargetName, fitOf]);
+
+  return (
+    <div
+      className="weapon-type-filter chrome-catalog-filters"
+      role="group"
+      aria-label="Filtry cyborgizacji"
+    >
+      <select
+        className="chrome-family-select"
+        value={value.family ?? ''}
+        aria-label="Rodzina cyborgizacji"
+        onChange={(event) =>
+          onChange({
+            ...value,
+            family: (event.target.value || null) as CyberwareType | null,
+          })
+        }
+      >
+        <option value="">Wszystkie rodziny ({familyCounts.total})</option>
+        {families.map((type) => (
+          <option key={type} value={type}>
+            {CYBERWARE_TYPE_LABELS[type]} ({familyCounts.counts.get(type) ?? 0})
+          </option>
+        ))}
+      </select>
+      <button
+        type="button"
+        className={`weapon-type-chip ${value.foundationsOnly ? 'weapon-type-chip--active' : ''}`}
+        aria-pressed={value.foundationsOnly}
+        data-chrome-filter="foundations"
+        title="Pokaż wyłącznie cyborgizacje podstawowe (dające gniazda pod opcje)"
+        disabled={!value.foundationsOnly && foundationsCount === 0}
+        onClick={() => onChange({ ...value, foundationsOnly: !value.foundationsOnly })}
+      >
+        Podstawy
+        <span className="weapon-type-chip-count">{foundationsCount}</span>
+      </button>
+      <button
+        type="button"
+        className={`weapon-type-chip ${value.fitsOnly ? 'weapon-type-chip--active' : ''}`}
+        aria-pressed={value.fitsOnly}
+        data-chrome-filter="fits"
+        title={
+          fitTargetName
+            ? `Pokaż wyłącznie cyborgizacje pasujące do: ${fitTargetName}`
+            : 'Brak wybranej postaci — nie da się sprawdzić dopasowania'
+        }
+        disabled={!value.fitsOnly && (!fitTargetName || fitsCount === 0)}
+        onClick={() => onChange({ ...value, fitsOnly: !value.fitsOnly })}
+      >
+        Pasuje do postaci
+        {fitTargetName ? <span className="weapon-type-chip-count">{fitsCount}</span> : null}
+      </button>
+      {chromeFiltersActive(value) ? (
+        <button
+          type="button"
+          className="weapon-type-chip catalog-chip-clear"
+          title="Zdejmij filtry cyborgizacji"
+          aria-label="Zdejmij filtry cyborgizacji"
+          onClick={() => onChange(NO_CHROME_FILTERS)}
+        >
+          ✕
+        </button>
+      ) : null}
+      <button
+        type="button"
+        className="weapon-type-chip compendium-guide-btn"
+        title="Otwórz Poradnik: Cyborgizacja"
+        onClick={onOpenGuide}
+      >
+        ? Poradnik
+      </button>
+    </div>
+  );
+}
+
+/**
  * Pasek „Sortuj”: klik wybiera klucz, drugi klik w ten sam odwraca kierunek.
- * „OBR. / OB” jest tylko tam, gdzie lista ma jedną główną liczbę
+ * „OBR. / OB / UC” jest tylko tam, gdzie lista ma jedną główną liczbę
  * (`statLabel`), a „Domyślnie” — bez kierunku.
  */
 export function CatalogSortBar({
   sort,
   direction,
   statLabel,
+  category,
   onChange,
 }: {
   sort: CpredCatalogSort;
   direction: CpredSortDirection;
-  /** Podpis przycisku statystyki („OBR.”, „OB”); `null` — bez niego. */
+  /** Podpis przycisku statystyki („OBR.”, „OB”, „UC”); `null` — bez niego. */
   statLabel: string | null;
+  category?: string | null;
   onChange: (sort: CpredCatalogSort, direction: CpredSortDirection) => void;
 }) {
   const keys = CPRED_CATALOG_SORTS.filter((key) => key !== 'stat' || statLabel !== null);
@@ -186,7 +325,11 @@ export function CatalogSortBar({
             onClick={() =>
               onChange(
                 key,
-                active ? (direction === 'asc' ? 'desc' : 'asc') : cpredDefaultSortDirection(key),
+                active
+                  ? direction === 'asc'
+                    ? 'desc'
+                    : 'asc'
+                  : cpredDefaultSortDirection(key, category),
               )
             }
           >
@@ -203,6 +346,7 @@ export function CatalogSortBar({
 export function statLabelOf(category: string | null): string | null {
   if (category === 'weapon') return 'OBR.';
   if (category === 'armor') return 'OB';
+  if (category === 'cyberware') return 'UC';
   return null;
 }
 
@@ -215,19 +359,24 @@ export function CatalogSortSelect({
   sort,
   direction,
   statLabel,
+  category,
   onChange,
 }: {
   sort: CpredCatalogSort;
   direction: CpredSortDirection;
   statLabel: string | null;
+  category?: string | null;
   onChange: (sort: CpredCatalogSort, direction: CpredSortDirection) => void;
 }) {
   const options: { value: string; label: string }[] = [{ value: 'default', label: 'Domyślnie' }];
   for (const key of CPRED_CATALOG_SORTS) {
     if (key === 'default' || (key === 'stat' && statLabel === null)) continue;
     const label = key === 'stat' ? (statLabel ?? '') : CPRED_CATALOG_SORT_LABELS[key];
-    const [up, down] = SORT_DIRECTION_WORDS[key];
-    const first = cpredDefaultSortDirection(key);
+    const [up, down] =
+      key === 'stat' && (category === 'cyberware' || statLabel === 'UC')
+        ? UC_DIRECTION_WORDS
+        : SORT_DIRECTION_WORDS[key];
+    const first = cpredDefaultSortDirection(key, category);
     const second: CpredSortDirection = first === 'asc' ? 'desc' : 'asc';
     for (const dir of [first, second]) {
       options.push({ value: `${key}:${dir}`, label: `${label} ${dir === 'asc' ? up : down}` });
@@ -265,3 +414,5 @@ const SORT_DIRECTION_WORDS: Record<CpredCatalogSort, [string, string]> = {
   tier: ['od ulicy', 'od czarnego rynku'],
   stat: ['od najsłabszych', 'od najmocniejszych'],
 };
+
+const UC_DIRECTION_WORDS: [string, string] = ['od najniższej', 'od najwyższej'];

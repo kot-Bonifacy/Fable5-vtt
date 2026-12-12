@@ -216,6 +216,7 @@ export function useShelfFilters(shelf: readonly MerchantShelfRowView[]): ShelfFi
             sort={effectiveSort}
             direction={direction}
             statLabel={statLabel}
+            category={category}
             onChange={(nextSort, nextDirection) => {
               setSort(nextSort);
               setDirection(nextDirection);

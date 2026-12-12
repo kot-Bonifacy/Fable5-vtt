@@ -1,5 +1,38 @@
 # Dziennik sesji — archiwum
 
+### Sesja 12.12 (pierwsza) — etap 84a: `shared`, serwer i wzorzec Kostki
+
+**Zrobione (`shared`, serwer, wzorzec sceny, dokumenty; bez migracji, niewdrożone).**
+
+- **`chromefit.ts` i `cyberware.ts`:** `cpredChromeFitBody` pomija `row.dirty` i zbiera brudne podstawy
+  / Gniazda do `dirtyGear` → `dirtyFoundation` (`confirm: true` dla podstawy, `false` dla brudnego
+  Gniazda); `cpredChromeRequirementText` i `fits` nazywają kończynę biologiczną dla `bioLimb`;
+  `cpredChromeFitBuiltInSources` + `missingBuiltIn` (`ok: false`, `confirm: false`) i rozszerzone
+  `cpredChromeExtraRequirements` po cechach dla Cyberdeku i Wysuwanej broni białej/dystansowej;
+  `cyberwareInstallRefusalMessage('MISSING_FOUNDATION', bodySlot)` bez tautologii miejscownika.
+- **`chromeclinic.ts` i `realtime/chrome-clinic.ts`:** oferta niesie `humanityCurrent`/`humanityMax`
+  /`emp`, `merchantId`/`buyBackPct`, `haggleDiscount`/`haggleDealName`, wolne gniazda w
+  `CpredChromeSlotChoice` (`cpredChromeSlotLabel` z `(X/Y wolne)` / `(biologiczna, 1 wolne)`,
+  podstawy z czystą nazwą), `slotsProvided`/`slotCost`/`chip`, `listedPrice`, `canBuyToGear`,
+  `pairedWarning`, `missingFoundationIds`, `foundationInGear`. `cpredChromeBill(..., { toGear })`
+  i `ChromeOperatePayload.toGear` pozwalają kupić czip „Bez operacji” z półki do Wyposażenia bez
+  blokad ciała i bez UC (`performChipToGear` + karta ekonomii). Targ Fixera zniżkuje wyłącznie
+  `Z półki` u Medyka-NPC-a i schodzi z `haggle` + pasującego `counterHaggle` w tym samym zapisie
+  (także po nieudanym Teście montażu i po przegranym rzucie przy zakupie z półki), dopisując
+  `Targ: …` na kartę czatu; pozostałe usługi nie ruszają targu. Przy okazji: `chipGearRow` w
+  `realtime/cyberware.ts` pomija `row.dirty`.
+- **Wzorzec Kostki:** `"ownGearHidden": true` w `data/public/scenes/zaklad-ripperdoca/scene.json`
+  (własna broń i pancerz Kostki ukryte poza półką „Wymiany”).
+- **Odstępstwa od szkicu:** pole gniazd podstawy na `CpredChromeItem` nazwane `slotsProvided`
+  (bo `slots` już trzyma tablicę `CpredChromeSlotChoice[]`), a typy protokołu mieszkają
+  w `chromeclinic.ts` (nie ma osobnego `events.ts`).
+- Testy: `shared` 3803 (+14), serwer 2071 (+4 w `chrome-clinic.test.ts`; w pełnym przebiegu
+  zatrzymały się wyłącznie 2 testy dowiązań twardych `campaign-copies` / `snapshots` w `TEMP` oraz
+  raz pod obciążeniem `net-encounter.test.ts` — osobno 6/6 zielony), klient 579; `tsc --noEmit`
+  trzech pakietów, ESLint, Prettier i `pnpm build` czyste. Bez oględzin w przeglądarce — zmiana nie
+  dotyka wyglądu UI (to etap 84b–84d).
+- **Następne:** 84b (sklep ripperdoca, most „Wymiana” ↔ „🦾 Cyborgizacje…” i odnowione okno Medyka).
+
 ### Sesja 11.12 (trzydziesta czwarta) — etap 83c2: pies w kliencie
 
 **Zrobione (klient, drobiazgi w `shared`, dokumenty; bez migracji, niewdrożone).** Pytania na

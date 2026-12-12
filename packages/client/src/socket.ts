@@ -5564,7 +5564,7 @@ export function economyErrorText(code: string | undefined): string {
     case 'NO_PRICE':
       return 'Ten wpis nie ma ceny — uzupełnij ją w kompendium albo podaj własną.';
     case 'NOT_PURCHASABLE':
-      return 'Tego się tu nie kupuje: cyborgizacje instaluje się z karty wpisu.';
+      return 'Tego wpisu nie kupuje się w ten sposób.';
     case 'AMMO_CALIBRE_REQUIRED':
       return 'Wybierz kaliber — amunicję kupuje się do konkretnej broni.';
     case 'AMMO_MISMATCH':

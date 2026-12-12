@@ -11,6 +11,8 @@ import type {
 import {
   CPRED_CHROME_BLOCK_MESSAGES,
   cpredChromeBuiltInFor,
+  cpredChromeLabourPrice,
+  cpredDescribeCyberwareMechanics,
   cpredRowWeapon,
   cpredIsSkillChip,
   cyberwarePlayerPlugsIn,
@@ -88,6 +90,7 @@ import {
   setShopTier,
 } from '../socket.js';
 import { useAuthStore } from '../stores/authStore.js';
+import { useHelpStore } from '../stores/helpStore.js';
 import { VehicleOffer } from './VehicleOffer.js';
 import { AnimalOffer } from './AnimalOffer.js';
 import { VehicleArt, useModelOwners } from './VehicleArt.js';
@@ -126,7 +129,15 @@ import {
   useTypeRegistry,
 } from './ItemIcons.js';
 import {
+  NO_CHROME_FILTERS,
+  chromeFiltersActive,
+  matchesChromeCatalogFilter,
+  shortCyberwareStats,
+  spotBlockedMinTier,
+} from '../compendium-chrome-ui.js';
+import {
   CatalogSortBar,
+  ChromeCatalogFilterBar,
   WeaponTraitFilter,
   statLabelOf,
   useWeaponTraitMatch,
@@ -185,22 +196,32 @@ export function CompendiumPanel() {
   const [weaponType, setWeaponType] = useState<string | null>(null);
   const weaponTraits = useCompendiumStore((s) => s.weaponTraits);
   const setWeaponTraits = useCompendiumStore((s) => s.setWeaponTraits);
+  const chromeFilter = useCompendiumStore((s) => s.chromeFilter);
+  const setChromeFilter = useCompendiumStore((s) => s.setChromeFilter);
   const sort = useCompendiumStore((s) => s.sort);
   const sortDirection = useCompendiumStore((s) => s.sortDirection);
   const setSort = useCompendiumStore((s) => s.setSort);
   const matchesTraits = useWeaponTraitMatch();
   const typeRegistry = useTypeRegistry();
+  // Etap 78b: znaczek i filtr dopasowania chromu mówią o tej samej postaci co karta wpisu.
+  const fitTarget = useBuyTarget();
+  const chromeFit = useChromeFit(fitTarget?.id ?? '');
   const foundWeapons = useMemo(() => found.filter(isWeaponEntry), [found]);
+  const foundCyberware = useMemo(
+    () => found.filter((entry): entry is CyberwareEntry => entry.category === 'cyberware'),
+    [found],
+  );
   const traitWeapons = useMemo(
     () => foundWeapons.filter((weapon) => matchesTraits(weapon, weaponTraits)),
     [foundWeapons, matchesTraits, weaponTraits],
   );
   const statLabel = statLabelOf(category);
-  // „OBR. / OB” po przejściu do kategorii bez tej liczby wraca do domyślnej.
+  // „OBR. / OB / UC” po przejściu do kategorii bez tej liczby wraca do domyślnej.
   const effectiveSort = sort === 'stat' && statLabel === null ? 'default' : sort;
   // Etap 76c: „+" w oknie sylwetki — tylko wpisy, które pasują do miejsca.
   const installTarget = useCompendiumStore((s) => s.installTarget);
   const clearInstall = useCompendiumStore((s) => s.clearCyberwareInstall);
+  const searching = query.trim().length > 0;
   const entries = useMemo(() => {
     const listed: CompendiumEntry[] =
       category === 'weapon'
@@ -210,7 +231,11 @@ export function CompendiumPanel() {
               (entry) =>
                 entry.category === 'cyberware' && cyberwareFitsSpot(entry, installTarget.spot),
             )
-          : found;
+          : category === 'cyberware'
+            ? foundCyberware.filter((entry) =>
+                matchesChromeCatalogFilter(entry, chromeFilter, fitTarget ? chromeFit : undefined),
+              )
+            : found;
     return cpredSortCatalog(listed, effectiveSort, sortDirection, (entry) => ({
       name: entry.name,
       price: entry.category === 'criticalInjury' ? null : entryPrice(entry),
@@ -220,6 +245,10 @@ export function CompendiumPanel() {
   }, [
     category,
     found,
+    foundCyberware,
+    chromeFilter,
+    fitTarget,
+    chromeFit,
     installTarget,
     traitWeapons,
     weaponType,
@@ -228,12 +257,18 @@ export function CompendiumPanel() {
     tierContext,
     typeRegistry,
   ]);
+  const spotMinTier = useMemo(
+    () =>
+      !isGm && installTarget && !searching && entries.length === 0
+        ? spotBlockedMinTier(entriesById, order, installTarget.spot, tierContext, shopTier)
+        : null,
+    [isGm, installTarget, searching, entries.length, entriesById, order, tierContext, shopTier],
+  );
   const entryIcon = useEntryIcon();
   const counts = useMemo(
     () => countByCategory(entriesById, shelf, query),
     [entriesById, shelf, query],
   );
-  const searching = query.trim().length > 0;
   // Wyszukiwanie działa w otwartej zakładce; pusty wynik wskazuje zakładki,
   // w których fraza jednak coś znalazła (31.10 — latarka szukana w „Broni”).
   const elsewhere = COMPENDIUM_SHELVES.filter((id) => id !== category && counts[id] > 0).sort(
@@ -241,9 +276,6 @@ export function CompendiumPanel() {
   );
 
   const selected = selectedId ? (entriesById[selectedId] ?? null) : null;
-  // Etap 78b: znaczek dopasowania chromu mówi o tej samej postaci co karta wpisu.
-  const fitTarget = useBuyTarget();
-  const chromeFit = useChromeFit(fitTarget?.id ?? '');
 
   return (
     <section className="compendium-panel">
@@ -292,11 +324,22 @@ export function CompendiumPanel() {
           <WeaponTypeFilter weapons={traitWeapons} value={weaponType} onChange={setWeaponType} />
         </>
       ) : null}
+      {category === 'cyberware' && !selected && !installTarget ? (
+        <ChromeCatalogFilterBar
+          entries={foundCyberware}
+          value={chromeFilter}
+          fitTargetName={fitTarget?.name ?? null}
+          fitOf={chromeFit}
+          onChange={setChromeFilter}
+          onOpenGuide={() => useHelpStore.getState().openTab('chrome')}
+        />
+      ) : null}
       {!selected && order.length > 0 ? (
         <CatalogSortBar
           sort={effectiveSort}
           direction={sortDirection}
           statLabel={statLabel}
+          category={category}
           onChange={setSort}
         />
       ) : null}
@@ -312,10 +355,25 @@ export function CompendiumPanel() {
                   szukania na skasowanie frazy — nie na zakładanie niczego. */}
               {order.length === 0 ? (
                 <EmptyState text="Kompendium jest puste — MG wczytuje je z rozdziałów podręcznika (skrypt importu w narzędziach)." />
+              ) : installTarget && spotMinTier !== null ? (
+                <EmptyState
+                  text={`Cyborgizacje w miejsce „${cyberwareSpotLabel(installTarget.spot)}” wymagają poziomu sklepu ${spotMinTier} (${SHOP_TIER_LABELS[spotMinTier]}) — kampania ma odblokowany ${shopTier} (${SHOP_TIER_LABELS[shopTier]}).`}
+                  action={{ label: 'Pokaż wszystkie cyborgizacje', onClick: clearInstall }}
+                />
               ) : installTarget && found.length > 0 ? (
                 <EmptyState
                   text={`Nic w Kompendium nie pasuje do miejsca „${cyberwareSpotLabel(installTarget.spot)}”.`}
                   action={{ label: 'Pokaż wszystkie cyborgizacje', onClick: clearInstall }}
+                />
+              ) : category === 'cyberware' &&
+                chromeFiltersActive(chromeFilter) &&
+                found.length > 0 ? (
+                <EmptyState
+                  text="Żadna cyborgizacja nie pasuje do zaznaczonych filtrów."
+                  action={{
+                    label: 'Zdejmij filtry cyborgizacji',
+                    onClick: () => setChromeFilter(NO_CHROME_FILTERS),
+                  }}
                 />
               ) : found.length > 0 ? (
                 // Coś jest, tylko cechy albo typ broni to odsiały (01.12).
@@ -476,7 +534,11 @@ function InstallTargetBar({
         type="button"
         className="small-button"
         onClick={onClose}
-        title="Zwykłe Kompendium — wszczep wejdzie bez wskazanego miejsca"
+        title={
+          isGm
+            ? 'Zwykłe Kompendium — wszczep wejdzie bez wskazanego miejsca'
+            : 'Zwykłe Kompendium — zdejmij filtr miejsca'
+        }
         aria-label="Zakończ montaż w to miejsce"
       >
         ✕
@@ -587,6 +649,8 @@ function shortStats(
       )}`;
     case 'armor':
       return `OB ${entry.sp} · ${formatCost(entry)}`;
+    case 'cyberware':
+      return shortCyberwareStats(entry);
     case 'criticalInjury':
       return `2k6 = ${entry.roll} · ${CRITICAL_INJURY_TABLE_LABELS[entry.table]}`;
     case 'vehicle':
@@ -795,6 +859,12 @@ function EntryCard({
   const ammoChoice = calibre ? { weaponTypeId: calibre.weaponTypeId, packs } : undefined;
   const packSize = calibre ? CPRED_AMMO_PACK_SIZE[calibre.pattern] : 1;
   const ammoPayable = payable === null ? null : payable * (isAmmoEntry(entry) ? packs : 1);
+  // Etap 84c (decyzja MG): saldo wybranej postaci i wyszarzenie płatnych przycisków
+  // przy braku ed dla obu ról (serwer i tak odmawia `NOT_ENOUGH_EDDIES`, a MG ma „Dodaj za darmo”).
+  const targetEddies = characters[target]?.data.eddies ?? null;
+  const tooExpensive = ammoPayable !== null && targetEddies !== null && ammoPayable > targetEddies;
+  const installTooExpensive = price !== null && targetEddies !== null && price > targetEddies;
+  const fittingTooExpensive = targetEddies !== null && fitting > targetEddies;
 
   async function addToSheet() {
     if (!target) return;
@@ -859,44 +929,61 @@ function EntryCard({
         <button type="button" className="small-button" onClick={onBack}>
           ← Lista
         </button>
-        {isGm && entry.custom ? (
-          <span className="compendium-card-actions">
-            <button type="button" className="small-button" onClick={() => edit(entry.id)}>
-              Edytuj
+        <span className="compendium-card-actions">
+          {entry.category === 'cyberware' ? (
+            <button
+              type="button"
+              className="small-button"
+              title="Otwórz Poradnik: Cyborgizacja"
+              onClick={() => useHelpStore.getState().openTab('chrome')}
+            >
+              ? Poradnik
             </button>
-            {confirming ? (
-              <>
-                <span className="knowledge-flag">Usunąć?</span>
+          ) : null}
+          {isGm && entry.custom ? (
+            <>
+              <button type="button" className="small-button" onClick={() => edit(entry.id)}>
+                Edytuj
+              </button>
+              {confirming ? (
+                <>
+                  <span className="knowledge-flag">Usunąć?</span>
+                  <button
+                    type="button"
+                    className="small-button small-button--danger"
+                    onClick={() => void deleteCompendiumEntry(entry.id)}
+                  >
+                    Tak, usuń
+                  </button>
+                  <button
+                    type="button"
+                    className="small-button"
+                    onClick={() => setConfirming(false)}
+                  >
+                    Anuluj
+                  </button>
+                </>
+              ) : (
                 <button
                   type="button"
                   className="small-button small-button--danger"
-                  onClick={() => void deleteCompendiumEntry(entry.id)}
+                  onClick={() => setConfirming(true)}
                 >
-                  Tak, usuń
+                  Usuń
                 </button>
-                <button type="button" className="small-button" onClick={() => setConfirming(false)}>
-                  Anuluj
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                className="small-button small-button--danger"
-                onClick={() => setConfirming(true)}
-              >
-                Usuń
-              </button>
-            )}
-          </span>
-        ) : null}
+              )}
+            </>
+          ) : null}
+        </span>
       </div>
 
       <CompendiumEntryInfo entry={entry} isGm={isGm} />
 
       {spotTarget ? null : installTarget && entry.category === 'cyberware' ? (
         <p className="compendium-note">
-          Ten wpis nie pasuje do miejsca „{cyberwareSpotLabel(installTarget.spot)}” — wejdzie bez
-          wskazanego miejsca.
+          {isGm
+            ? `Ten wpis nie pasuje do miejsca „${cyberwareSpotLabel(installTarget.spot)}” — wejdzie bez wskazanego miejsca.`
+            : `Ten wpis nie pasuje do miejsca „${cyberwareSpotLabel(installTarget.spot)}” — kupisz go do Wyposażenia.`}
         </p>
       ) : null}
 
@@ -916,6 +1003,11 @@ function EntryCard({
               </option>
             ))}
           </select>
+          {targetEddies !== null ? (
+            <span className="compendium-wallet" title={`Gotówka na karcie: ${targetName}`}>
+              Portfel: <strong>{formatEd(targetEddies)}</strong>
+            </span>
+          ) : null}
           <ul className="vehicle-offers">
             <VehicleOffer
               characterId={target}
@@ -954,6 +1046,11 @@ function EntryCard({
               </option>
             ))}
           </select>
+          {targetEddies !== null ? (
+            <span className="compendium-wallet" title={`Gotówka na karcie: ${targetName}`}>
+              Portfel: <strong>{formatEd(targetEddies)}</strong>
+            </span>
+          ) : null}
           <ul className="vehicle-offers">
             <AnimalOffer
               characterId={target}
@@ -1046,6 +1143,11 @@ function EntryCard({
               </option>
             ))}
           </select>
+          {targetEddies !== null ? (
+            <span className="compendium-wallet" title={`Gotówka na karcie: ${targetName}`}>
+              Portfel: <strong>{formatEd(targetEddies)}</strong>
+            </span>
+          ) : null}
           {isGm && entry.category === 'cyberware' ? (
             <>
               {/* Test montażu (s. 226). Ripperdoc MG jest osobną pozycją, a nie
@@ -1117,9 +1219,11 @@ function EntryCard({
                       ? 'Ten wpis nie ma ceny — uzupełnij ją w kompendium.'
                       : surgeonMissing
                         ? surgeonMissingHint
-                        : `Wszczep ${formatEd(price)} — koszt operacji jest wliczony w cenę (s. 111).`
+                        : installTooExpensive
+                          ? `Za mało eurodolców (masz ${formatEd(targetEddies!)})`
+                          : `Wszczep ${formatEd(price)} — koszt operacji jest wliczony w cenę (s. 111).`
                 }
-                disabled={price === null || inCombat || surgeonMissing}
+                disabled={price === null || inCombat || surgeonMissing || installTooExpensive}
                 onClick={() => void install('full')}
               >
                 Zainstaluj{price === null ? '' : ` — ${formatEd(price)}`}
@@ -1135,11 +1239,13 @@ function EntryCard({
                     ? COMBAT_LOCKED_HINT
                     : foundInGear && surgeonMissing
                       ? surgeonMissingHint
-                      : foundInGear
-                        ? 'Wszczep leży w Wyposażeniu — płacisz tylko za montaż (s. 375), a wiersz schodzi z plecaka.'
-                        : 'Znaleziony wszczep musi leżeć w Wyposażeniu postaci (łup, wymiana albo od MG).'
+                      : foundInGear && fittingTooExpensive
+                        ? `Za mało eurodolców (masz ${formatEd(targetEddies!)})`
+                        : foundInGear
+                          ? 'Wszczep leży w Wyposażeniu — płacisz tylko za montaż (s. 375), a wiersz schodzi z plecaka.'
+                          : 'Znaleziony wszczep musi leżeć w Wyposażeniu postaci (łup, wymiana albo od MG).'
                 }
-                disabled={!foundInGear || inCombat || surgeonMissing}
+                disabled={!foundInGear || inCombat || surgeonMissing || fittingTooExpensive}
                 onClick={() => void install('installOnly')}
               >
                 Znaleziony — montaż {formatEd(fitting)}
@@ -1200,19 +1306,21 @@ function EntryCard({
                   ? COMBAT_LOCKED_HINT
                   : price === null
                     ? 'Ten wpis nie ma ceny — uzupełnij ją w kompendium.'
-                    : locked
+                    : locked && !isGm
                       ? shopTierRefusalText(tier, shopTier)
-                      : armed
-                        ? `Drugie kliknięcie kupuje mimo braku podstawy — ${fit?.message ?? ''}`
-                        : `${confirmBuy ? 'Pierwsze kliknięcie pyta o potwierdzenie — nie ma w co tego wszczepić. ' : ''}${
-                            discount > 0
-                              ? `Cena schodzi z konta postaci: ${priceLabel} − ${discount}% z dobitego targu`
-                              : `Cena schodzi z konta postaci: ${priceLabel}`
-                          }${entry.category === 'cyberware' ? chromeBuyHint(entry) : ''}`
+                      : tooExpensive
+                        ? `Za mało eurodolców (masz ${formatEd(targetEddies!)})`
+                        : armed
+                          ? `Drugie kliknięcie kupuje mimo braku podstawy — ${fit?.message ?? ''}`
+                          : `${confirmBuy ? 'Pierwsze kliknięcie pyta o potwierdzenie — nie ma w co tego wszczepić. ' : ''}${
+                              discount > 0
+                                ? `Cena schodzi z konta postaci: ${priceLabel} − ${discount}% z dobitego targu`
+                                : `Cena schodzi z konta postaci: ${priceLabel}`
+                            }${entry.category === 'cyberware' ? chromeBuyHint(entry) : ''}`
               }
               // The GM buys through every tier — the dial paces the *table*,
               // and the server exempts the GM for the same reason.
-              disabled={price === null || (locked && !isGm) || inCombat}
+              disabled={price === null || (locked && !isGm) || inCombat || tooExpensive}
               onClick={() => void buy()}
             >
               {armed
@@ -1299,7 +1407,14 @@ function EntryCard({
         </div>
       ) : null}
       {!isGm && entry.category === 'cyberware' && !playerChip && targets.length > 0 ? (
-        <p className="compendium-note">Wszczepia Medyk z Chirurgią — podejdź do jego figury.</p>
+        <p className="compendium-note">
+          Wszczepia Medyk z Chirurgią — podejdź do jego figury.
+          {entry.install && cpredChromeLabourPrice(entry.install) > 0
+            ? ` Montaż z Wyposażenia kosztuje dodatkowo ${formatEd(cpredChromeLabourPrice(entry.install))} robocizny${
+                installDv !== null ? ` (PT ${installDv})` : ''
+              }; z półki Medyka operacja jest w cenie.`
+            : ''}
+        </p>
       ) : null}
     </div>
   );
@@ -1337,7 +1452,13 @@ export function CompendiumEntryInfo({
   const weaponTypeById = useCompendiumStore((s) => s.weaponTypeById);
   const entriesById = useCompendiumStore((s) => s.entries);
   const statusRegistry = useTokenStore((s) => s.statuses);
+  const skills = useCharacterStore((s) => s.registry.skills);
   const cardIcon = useEntryIcon()(entry);
+  const chromeMechanics = useMemo(() => {
+    if (entry.category !== 'cyberware') return null;
+    const skillName = (id: string) => skills.find((skill) => skill.id === id)?.name ?? id;
+    return cpredDescribeCyberwareMechanics(entry, skillName);
+  }, [entry, skills]);
   const resolved = useMemo(
     () =>
       entry.category === 'weapon'
@@ -1664,9 +1785,9 @@ export function CompendiumEntryInfo({
                 value={CYBERWARE_INSTALL_LABELS[entry.install]}
                 hint={
                   CYBERWARE_INSTALL_DV[entry.install] === null
-                    ? 'Bez operacji — wystarczy gniazdo.'
-                    : `PT montażu ${CYBERWARE_INSTALL_DV[entry.install]}, ` +
-                      `operacja wliczona w cenę; znaleziony wszczep — ${formatEd(CYBERWARE_INSTALL_COST[entry.install])} (s. 375).`
+                    ? 'Bez operacji — wystarczy wolne Gniazdo czipów.'
+                    : `PT montażu ${CYBERWARE_INSTALL_DV[entry.install]}. ` +
+                      `Z półki Medyka operacja w cenie; montaż chromu z Wyposażenia kosztuje dodatkowo robociznę ${formatEd(cpredChromeLabourPrice(entry.install))} (s. 375).`
                 }
               />
             ) : null}
@@ -1674,13 +1795,13 @@ export function CompendiumEntryInfo({
               <Stat
                 label="Utrata człowieczeństwa"
                 value={
-                  // „7 (2k6)" — stała przy tworzeniu Postaci, kości w trakcie gry.
+                  // „7 (2k6)" — stała podręcznikowa, kości w trakcie gry.
                   `−${entry.humanityLossFixed ?? entry.humanityLoss}` +
                   (entry.humanityLoss && entry.humanityLossFixed
                     ? ` (${entry.humanityLoss}${entry.humanityLossHalved ? ' / 2 w górę' : ''})`
                     : '')
                 }
-                hint="Stała wartość przy tworzeniu Postaci, rzut kośćmi w trakcie gry (s. 111)."
+                hint="Podczas gry przy wszczepianiu rzucasz kośćmi (wartość w nawiasie); pierwsza liczba to stała podręcznikowa z tworzenia postaci (s. 111) — w VTT chrom kupuje się już w grze."
               />
             ) : (
               <Stat
@@ -1703,6 +1824,16 @@ export function CompendiumEntryInfo({
               />
             ) : null}
             <ChromeRequirementStats entry={entry} />
+            <Stat
+              label="Mechanika"
+              value={chromeMechanics ?? 'opis przy stole — VTT tego nie liczy'}
+              hint={
+                chromeMechanics
+                  ? 'To, co VTT liczy sam po wszczepieniu — opis poniżej jest pełnym opisem wpisu.'
+                  : 'Wszczep siedzi na karcie z opisem i liczy się do gniazd oraz Człowieczeństwa; skutek rozstrzyga MG przy stole.'
+              }
+              wide
+            />
           </>
         ) : null}
         {entry.category === 'gear' ? <ChemStats entry={entry} /> : null}
@@ -1929,7 +2060,7 @@ function chemSpanLabel(seconds: number): string {
  */
 function ChromeRequirementStats({ entry }: { entry: CyberwareEntry }) {
   const requires = cpredChromeRequirementText(entry);
-  const extra = cpredChromeExtraRequirements(entry.id);
+  const extra = cpredChromeExtraRequirements(entry);
   return (
     <>
       {requires ? (
@@ -1950,7 +2081,7 @@ function ChromeRequirementStats({ entry }: { entry: CyberwareEntry }) {
               ))}
             </ul>
           }
-          hint="VTT tego nie sprawdza — pilnuje MG przy stole."
+          hint="Rzecz do wbudowania (broń lub cyberdek) sprawdzają okno Medyka i ostrzeżenie w Kompendium; pozostałe wymagania (np. Złącza interfejsu) pilnuje Sieć i MG przy stole."
           wide
         />
       ) : null}

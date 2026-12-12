@@ -88,6 +88,7 @@ export * from './chromeclinic.js';
 export * from './fieldharvest.js';
 export * from './chromefit.js';
 export * from './chromeguide.js';
+export * from './chromemechanics.js';
 export * from './repairshop.js';
 export * from './recovery.js';
 export * from './advancement.js';

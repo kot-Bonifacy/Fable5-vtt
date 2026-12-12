@@ -18,9 +18,11 @@ import {
   COMPENDIUM_CATEGORY_LABELS,
   CPRED_NO_WEAPON_TRAITS,
   SHOP_TIER_MIN,
+  cpredDefaultSortDirection,
   cpredIsChemEntry,
   searchCompendium,
 } from '@vtt/shared';
+import { NO_CHROME_FILTERS, type ChromeCatalogFilter } from '../compendium-chrome-ui.js';
 
 /**
  * The item catalogue (stage 13). Unlike characters or bots this is shared,
@@ -95,6 +97,8 @@ interface CompendiumStoreState {
   query: string;
   /** Cechy broni zaznaczone nad listą (01.12.2026). */
   weaponTraits: CpredWeaponTraitFilter;
+  /** Filtry cyborgizacji nad listą (etap 84c). */
+  chromeFilter: ChromeCatalogFilter;
   /** Kolejność listy (01.12.2026); `default` — typami broni, reszta jak z serwera. */
   sort: CpredCatalogSort;
   sortDirection: CpredSortDirection;
@@ -130,6 +134,7 @@ interface CompendiumStoreState {
   setCategory: (category: CompendiumShelf | null) => void;
   setQuery: (query: string) => void;
   setWeaponTraits: (filter: CpredWeaponTraitFilter) => void;
+  setChromeFilter: (filter: ChromeCatalogFilter) => void;
   setSort: (sort: CpredCatalogSort, direction: CpredSortDirection) => void;
   select: (id: string | null) => void;
   edit: (id: string | null) => void;
@@ -162,6 +167,7 @@ export const useCompendiumStore = create<CompendiumStoreState>((set) => ({
   category: 'weapon',
   query: '',
   weaponTraits: CPRED_NO_WEAPON_TRAITS,
+  chromeFilter: NO_CHROME_FILTERS,
   sort: 'default',
   sortDirection: 'asc',
   selectedId: null,
@@ -222,17 +228,23 @@ export const useCompendiumStore = create<CompendiumStoreState>((set) => ({
       category,
       selectedId: null,
       installTarget: category === 'cyberware' ? state.installTarget : null,
+      sortDirection:
+        state.sort === 'stat' && category !== state.category
+          ? cpredDefaultSortDirection('stat', category)
+          : state.sortDirection,
     })),
   setQuery: (query) => set({ query }),
   setWeaponTraits: (weaponTraits) => set({ weaponTraits }),
+  setChromeFilter: (chromeFilter) => set({ chromeFilter }),
   setSort: (sort, sortDirection) => set({ sort, sortDirection }),
   select: (selectedId) => set({ selectedId }),
   edit: (editing) => set({ editing }),
-  // Fraza z wcześniejszego szukania schowałaby pasujące wpisy bez słowa.
+  // Fraza i filtry z wcześniejszego przeglądania schowałyby pasujące wpisy.
   startCyberwareInstall: (characterId, spot) =>
     set((state) => ({
       category: 'cyberware',
       query: '',
+      chromeFilter: NO_CHROME_FILTERS,
       selectedId: null,
       installTarget: { characterId, spot, nonce: (state.installTarget?.nonce ?? 0) + 1 },
     })),

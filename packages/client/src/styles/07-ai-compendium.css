@@ -1093,6 +1093,26 @@
   font-size: 0.75rem;
 }
 
+/* Etap 84c: kompaktowy pasek filtrów cyborgizacji (rodzina, podstawy, dopasowanie, Poradnik). */
+.chrome-catalog-filters {
+  align-items: center;
+}
+
+.chrome-family-select {
+  min-width: 0;
+  max-width: 12.5rem;
+  padding: 0.14rem 0.35rem;
+  font-size: 0.72rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text);
+}
+
+.compendium-guide-btn {
+  margin-left: auto;
+}
+
 .compendium-card-name .item-icon {
   width: 1.6rem;
   height: 1.6rem;

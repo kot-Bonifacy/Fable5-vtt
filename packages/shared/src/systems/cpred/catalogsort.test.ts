@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildCompendium, type CompendiumEntry, type WeaponEntry } from './compendium.js';
 import {
   CPRED_NO_WEAPON_TRAITS,
+  cpredCyberwareUcStat,
   cpredDefaultSortDirection,
   cpredDiceAverage,
   cpredEntryStat,
@@ -148,6 +149,44 @@ describe('OBR. / OB do sortowania', () => {
     const gear: CompendiumEntry = { id: 'l', name: 'Latarka', category: 'gear', cost: 20 };
     expect(cpredEntryStat(gear, registry)).toBeNull();
   });
+
+  it('cyborgizacja — średnia/stała UC z połowieniem i 0 przy braku UC (etap 84c)', () => {
+    const dice: CompendiumEntry = {
+      id: 'cyberware.oko',
+      name: 'Cyberoko',
+      category: 'cyberware',
+      humanityLoss: '2k6',
+      humanityLossFixed: 7,
+      cost: 100,
+    };
+    const halved: CompendiumEntry = {
+      id: 'cyberware.pol',
+      name: 'Wszczep połowiony',
+      category: 'cyberware',
+      humanityLoss: '1k6',
+      humanityLossHalved: true,
+      humanityLossFixed: 2,
+      cost: 100,
+    };
+    const fixedOnly: CompendiumEntry = {
+      id: 'cyberware.stala',
+      name: 'Wszczep stały',
+      category: 'cyberware',
+      humanityLossFixed: 4,
+      cost: 100,
+    };
+    const fashion: CompendiumEntry = {
+      id: 'cyberware.moda',
+      name: 'Biomonitor',
+      category: 'cyberware',
+      cost: 100,
+    };
+    expect(cpredEntryStat(dice, registry)).toBe(7);
+    expect(cpredEntryStat(halved, registry)).toBe(1.75);
+    expect(cpredEntryStat(fixedOnly, registry)).toBe(4);
+    expect(cpredEntryStat(fashion, registry)).toBe(0);
+    expect(cpredCyberwareUcStat(fashion)).toBe(0);
+  });
 });
 
 describe('kolejność listy', () => {
@@ -178,8 +217,11 @@ describe('kolejność listy', () => {
     expect(ids(cpredSortCatalog(rows, 'stat', 'desc', (r) => r))).toEqual(['c', 'a', 'd', 'b']);
   });
 
-  it('OBR. / OB domyślnie malejąco, reszta rosnąco', () => {
+  it('OBR. / OB domyślnie malejąco, UC cyborgizacji i reszta rosnąco', () => {
     expect(cpredDefaultSortDirection('stat')).toBe('desc');
+    expect(cpredDefaultSortDirection('stat', 'weapon')).toBe('desc');
+    expect(cpredDefaultSortDirection('stat', 'armor')).toBe('desc');
+    expect(cpredDefaultSortDirection('stat', 'cyberware')).toBe('asc');
     expect(cpredDefaultSortDirection('price')).toBe('asc');
     expect(cpredDefaultSortDirection('name')).toBe('asc');
   });
