@@ -168,6 +168,14 @@ describe('planCpredAttack — połowa pancerza (s. 176–178)', () => {
     const result = plan({}, { resolved: blade, data: meleeSheet, metres: 1 });
     expect(result.ok && result.plan.attack.halvesArmor).toBeUndefined();
   });
+
+  it('ominięcie pancerza (Kły psa) też jedzie kartą, a zwykłe ostrze go nie ma', () => {
+    const fangs: ResolvedWeapon = { ...halving, ignoresArmor: true };
+    const bite = plan({}, { resolved: fangs, data: meleeSheet, metres: 1 });
+    expect(bite.ok && bite.plan.attack.ignoresArmor).toBe(true);
+    const cut = plan({}, { resolved: halving, data: meleeSheet, metres: 1 });
+    expect(cut.ok && cut.plan.attack.ignoresArmor).toBeUndefined();
+  });
 });
 
 describe('rangeBandFor — band boundaries', () => {

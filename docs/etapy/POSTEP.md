@@ -67,7 +67,7 @@ z 11.12) — 🟨 83b–83f ✅ 12.12, niewdrożone; z 83a została jedna rzecz.
 `etap-83-pies-towarzysz-ai.md`. Pies działa w całości: zakup z imieniem i charakterem, tryb „Ręcznie”,
 tryb „Samodzielnie” w walce i poza nią, głos tylko ze słownika, stałe E2E `55-towarzysze` (11).
 **MG przyjął Basalta 12.12** (bramka 83a), stary model i llama-prism skasowane tego dnia, więc
-`GATEWAY_ENGINE=llama` nie ma czego uruchomić. Kły biją od 12.12 **3k6** (MG). **Zostało:** 5.6 i 5.10 `@llm` na Basalcie — `t5b` pada wcześniej (`zaleglosci.md`, 12.12). Domyślna rezerwa VRAM
+`GATEWAY_ENGINE=llama` nie ma czego uruchomić. Kły biją od 12.12 **2k6 z ominięciem pancerza** (MG). **Zostało:** 5.6 i 5.10 `@llm` na Basalcie — `t5b` pada wcześniej (`zaleglosci.md`, 12.12). Domyślna rezerwa VRAM
 silnika to od 12.12 **1800 MiB** (zacięcia przy ciasnym RAM-ie, pułapka na górze `boty`). **Przy
 wdrożeniu** migracje `20261211100000_campaign_sample_portrait_wave` i `20261211110000_bot_npc_temperature`,
 portrety psów 56–57 z obrazem serwera.
@@ -333,8 +333,9 @@ na starcie: Basalt przyjęty, w tej sesji psy i `@llm`, rozegranie na „Kryjów
 - Testy: `shared` 3830, serwer 2105, klient 601, gateway 73; `tsc`, `pnpm build`, ESLint zmienionych
   plików czyste. Czerwone E2E spoza tej zmiany: `t45`, `t8c-ui` (lista z 11.12), T4a #16, T5b 5.4.
 - **W drzewie dalej leżą niezacommitowane zmiany 84e** (`54-cyborgizacje`, `fixtures/chrom.ts`).
-- **Po rozegraniu (MG):** Kły 2k6 → **3k6**, stary model i llama-prism skasowane. Przy okazji naprawione:
-  obrażenia Kłów liczyła tabela BC pięści (pułapka na górze `atak`).
+- **Po rozegraniu (MG):** Kły 2k6 → 3k6, tego samego dnia → **2k6 z ominięciem pancerza** (`ignoresArmor`,
+  umowa „Kły psa” w `umowy-kodu.md`; karta na czacie mówi „pancerz ominięty”). Stary model i llama-prism
+  skasowane. Przy okazji naprawione: obrażenia Kłów liczyła tabela BC pięści (pułapka na górze `atak`).
 - **Następne:** 84e; po nim pełna suita na czystym drzewie.
 
 ### Sesja 12.12 (szósta) — etap 83e: mózg psa poza walką

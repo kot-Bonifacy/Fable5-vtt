@@ -1,7 +1,7 @@
 # Pomysły poza zakresem etapów
 
-**12.12.2026 (etap 83f, rozegranie psa) — do oceny MG.** (1) ~~**Kły wobec pancerza**~~ — 3k6 od
-12.12 (decyzja MG). (2) **Pies odwraca się od ofiary** — „Przed walką” oszczekał Głośnika, stojąc plecami do Bolca, na
+**12.12.2026 (etap 83f, rozegranie psa) — do oceny MG.** (1) ~~**Kły wobec pancerza**~~ — od
+12.12 2k6 z ominięciem pancerza (decyzja MG). (2) **Pies odwraca się od ofiary** — „Przed walką” oszczekał Głośnika, stojąc plecami do Bolca, na
 którego miał rozkaz. (3) **Imię figur ludzi** — po zmianie na karcie figura zostaje przy starym
 (u psa naprawione); gracz nie ma jak tego poprawić. (4) **Kubek nie zna półmroku** — „Cel w półmroku
 −1” dokłada serwer, więc kubek pokazuje o 1 za dużo.

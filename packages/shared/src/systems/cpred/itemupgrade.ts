@@ -202,7 +202,7 @@ export function cpredRowWeapon(
   resolved: ResolvedWeapon,
   row: Pick<CpredWeaponRow, 'upgrade' | 'chromeWeapon'> & { id?: string },
 ): ResolvedWeapon {
-  // Etap 83b: Kły psa — Bijatyka z ROF 1, połową pancerza i stałym 3k6.
+  // Etap 83b: Kły psa — Bijatyka z ROF 1, stałym 2k6 i pominięciem pancerza.
   return cpredUpgradedWeapon(
     cpredNaturalWeaponResolved(cpredChromeWeaponResolved(resolved, row), row),
     row.upgrade,

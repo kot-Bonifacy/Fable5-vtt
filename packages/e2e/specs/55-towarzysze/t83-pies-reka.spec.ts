@@ -250,10 +250,10 @@ test.describe.serial('@szybkie T83 pies prowadzony ręką', () => {
       timeout: 20_000,
     });
     const hp = hpOf(STRANGER);
-    scriptDice([4, 5, 2]);
+    scriptDice([4, 5]);
     await shakeCup(page);
-    // 3k6 = 11 w statystę bez pancerza.
-    await expect.poll(() => hpOf(STRANGER), { timeout: 20_000, message: 'PW Zbira' }).toBe(hp - 11);
+    // 2k6 = 9 w statystę bez pancerza.
+    await expect.poll(() => hpOf(STRANGER), { timeout: 20_000, message: 'PW Zbira' }).toBe(hp - 9);
 
     await page.getByRole('button', { name: 'Kończę turę' }).click();
     await expect.poll(activeFigure).toBe(STRANGER);

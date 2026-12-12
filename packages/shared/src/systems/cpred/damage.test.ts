@@ -309,8 +309,14 @@ describe('resolveCpredDamage', () => {
     const outcome = resolveCpredDamage({ ...base, damage: 9, armorSp: 11, ignoreArmor: true });
     expect(outcome.damageThrough).toBe(9);
     expect(outcome.armorSp).toBe(0);
+    expect(outcome.armorIgnored).toBe(true);
     expect(outcome.spAfter).toBe(11);
     expect(outcome.ablated).toBe(false);
+  });
+
+  it('does not claim to have passed armour nobody wore', () => {
+    const outcome = resolveCpredDamage({ ...base, damage: 9, armorSp: 0, ignoreArmor: true });
+    expect(outcome.armorIgnored).toBe(false);
   });
 
   it('floors HP at zero and reports the wound transition', () => {

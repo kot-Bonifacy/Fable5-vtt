@@ -2314,6 +2314,11 @@ export interface ResolvedWeapon {
   explosive?: boolean;
   /** Only half the defender's armour counts, rounded up (s. 176 / s. 178). */
   halvesArmor?: boolean;
+  /**
+   * A figure's armour does not count at all — the dog's Fangs (zasada domowa,
+   * 12.12.2026). Wins over `halvesArmor`, which still decides against a vehicle.
+   */
+  ignoresArmor?: boolean;
   /** Hard range ceiling in metres, on top of the DV table (stage 16d). */
   maxRangeM?: number;
   /** Cartridge the type takes; empty when the weapon counts no rounds. */

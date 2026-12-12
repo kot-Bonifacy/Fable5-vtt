@@ -515,6 +515,8 @@ export interface CpredAttackMeta {
    * takim ataku rozpatruje się pełną OB pancerza" (s. 177).
    */
   halvesArmor?: boolean;
+  /** The target's own armour does not count (Kły psa) — same rail as `halvesArmor`. */
+  ignoresArmor?: boolean;
   /**
    * SP of the barriers this shot passed through on its way to the target (stage
    * 42b) — taken off the damage before the target's armour.
@@ -872,6 +874,7 @@ export function planCpredAttack(
   // „Rzucone bronie białe … rozpatruje się pełną OB pancerza, a nie połowę"
   // (s. 177): letting go of a machete costs it the half it would have ignored.
   const halvesArmor = !thrown && resolved?.halvesArmor === true;
+  const ignoresArmor = !thrown && resolved?.ignoresArmor === true;
   // The round in the magazine (stage 16g) and the one thing it can change about
   // the shape of the attack: a shell sprays a cone instead of hitting one person.
   //
@@ -1337,6 +1340,7 @@ export function planCpredAttack(
           : {}),
         ...(thrown ? { thrown: true as const } : {}),
         ...(halvesArmor ? { halvesArmor: true as const } : {}),
+        ...(ignoresArmor ? { ignoresArmor: true as const } : {}),
         ...(barrierSp > 0 ? { barrierSp } : {}),
         ...(awareness.ignoresFumble ? { ignoresFumble: true as const } : {}),
         ...(awareness.weakSpot > 0 ? { weakSpot: awareness.weakSpot } : {}),

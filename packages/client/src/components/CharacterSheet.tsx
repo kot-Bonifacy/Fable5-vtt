@@ -1073,8 +1073,8 @@ function AnimalSkills({
         <div className="cp-field cp-animal-fangs-line">
           <HudIcon name="fangs" className="cp-animal-fangs-icon" />
           <span>
-            Bijatyka · {CPRED_FANGS_DAMAGE} · SS {CPRED_FANGS_ROF} · połowa pancerza celu. Atakuje
-            się z belki po lewej, jak bronią w ręku.
+            Bijatyka · {CPRED_FANGS_DAMAGE} · SS {CPRED_FANGS_ROF} · omija pancerz celu (gryzie w
+            nieosłoniętą część ciała). Atakuje się z belki po lewej, jak bronią w ręku.
           </span>
         </div>
         <div className="cp-field cp-animal-fangs-line cp-animal-fangs-line--dim">

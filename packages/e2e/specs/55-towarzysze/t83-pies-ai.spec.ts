@@ -245,13 +245,13 @@ test.describe.serial('@szybkie T83 pies samodzielny: rozkazy, Test i tura bez mo
 
     const hp = hpOf(STRANGER);
     const spoken = lastMessageId();
-    // Atak Kłami 9, MG bez Uniku, obrażenia 4 + 5 + 2 — wszystko rzuca serwer.
-    scriptDice([9, 4, 5, 2]);
+    // Atak Kłami 9, MG bez Uniku, obrażenia 4 + 5 — wszystko rzuca serwer.
+    scriptDice([9, 4, 5]);
     await endPlayerTurn(marek);
     const bite = await rollAfter(spoken, 'Kły', 'roll');
     expect(bite.attack, JSON.stringify(bite)).toMatchObject({ hit: true });
     await noDodge(mg, bite.id, 'Kły');
-    await expect.poll(() => hpOf(STRANGER), { timeout: 20_000, message: 'PW Zbira' }).toBe(hp - 11);
+    await expect.poll(() => hpOf(STRANGER), { timeout: 20_000, message: 'PW Zbira' }).toBe(hp - 9);
     expect(cellsBetween(DOG, STRANGER)).toBe(1);
     await expect.poll(activeFigure, { timeout: 20_000 }).toBe(STRANGER);
   });
@@ -268,12 +268,12 @@ test.describe.serial('@szybkie T83 pies samodzielny: rozkazy, Test i tura bez mo
     const before = fake.chats.length;
     const hp = hpOf(STRANGER);
     const spoken = lastMessageId();
-    scriptDice([9, 3, 4, 1]);
+    scriptDice([9, 3, 4]);
     await endPlayerTurn(marek);
     // Zdany rozkaz trwa, więc odruch go wykonuje: gryzie dalej.
     const bite = await rollAfter(spoken, 'Kły', 'roll');
     await noDodge(mg, bite.id, 'Kły');
-    await expect.poll(() => hpOf(STRANGER), { timeout: 20_000, message: 'PW Zbira' }).toBe(hp - 8);
+    await expect.poll(() => hpOf(STRANGER), { timeout: 20_000, message: 'PW Zbira' }).toBe(hp - 7);
     await expect.poll(activeFigure, { timeout: 20_000 }).toBe(STRANGER);
     expect(fake.chats.length, 'model niepytany').toBe(before);
 

@@ -279,7 +279,9 @@ export function DamageRow({
               ? ` − OB ${entry.armorSp}${entry.armorHalved ? ' (połowa pancerza)' : ''}`
               : entry.armorHalved
                 ? ' · pancerz przepołowiony do zera'
-                : ' · bez pancerza'}
+                : entry.armorIgnored
+                  ? ' · pancerz ominięty'
+                  : ' · bez pancerza'}
             {/* Redukcja obrażeń Solo (etap 30a, s. 146). Nazwana z tego samego
               powodu, co połowa pancerza wyżej: bez tego zdania różnica między
               tym, co przeszło przez OB, a tym, co zeszło z PW, nie ma

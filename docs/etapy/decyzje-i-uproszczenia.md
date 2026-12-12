@@ -47,9 +47,11 @@ w projekcie”). Kod: `systems/cpred/animals.ts`, rdzeń `shared/creatures/`.
   wydrukowane PW 25 (z Cech wyszłoby 35), bez pancerza. Umiejętności: Percepcja, Tropienie,
   Bijatyka, Unik, Atletyka 6; Skradanie się, Wytrwałość 4; Koncentracja 2. Szczęście 0, więc
   kubek nie proponuje żetonów; REF 6, więc pies unika tylko ciosów (przed kulami REF 8+).
-- **Kły** — jedyna broń: Bijatyka, **3k6** bez względu na BC (do 12.12.2026 2k6 — MG podniósł po rozegraniu 83f, bo
-  ugryzienie grzęzło w pancerzu), ROF 1, **połowa pancerza jak broń
-  biała** (Bijatyka z podręcznika jej nie ignoruje, s. 177 — tu świadomie inaczej).
+- **Kły** — jedyna broń: Bijatyka, **2k6** bez względu na BC, ROF 1, **omijają pancerz celu**
+  w całości: pies umie ugryźć w nieosłoniętą część ciała (decyzja MG 12.12.2026, po rozegraniu 83f;
+  wcześniej połowa pancerza, w której ugryzienie grzęzło, i przez chwilę 3k6). Pancerz się przy tym
+  nie ściera. Ugryziony **pojazd** nieosłoniętego ciała nie ma, więc liczy się połowa jego OB, jak
+  przy broni białej.
 - **Cena 10 000 ed** (Superluksusowe), cena wpisu jest już ceną stołu — cennik domowy (×10) jej
   nie mnoży.
 - **Test rozkazu tylko w walce:** INT + Opieka nad zwierzętami właściciela, PT 13, PT 15, gdy

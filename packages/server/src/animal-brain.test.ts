@@ -532,6 +532,12 @@ describe('tura psa', () => {
     await setCreature({ order: { kind: 'attack', targetId: gangerToken, obeys: true } });
     // Model uparcie wybiera co innego — o akcji i tak decyduje kod.
     gateway.answers = [answer({ action: 'guard', target: 'owner', sound: 'growl', body: 'teeth' })];
+    const vest = { id: 'a1', name: 'Kurtka', notes: '', sp: 11, spCurrent: 11, penalty: 0 };
+    const ganger = await built.prisma.token.findUniqueOrThrow({ where: { id: gangerToken } });
+    await ok(gm, 'character:update', {
+      characterId: ganger.characterId,
+      patch: { data: { armor: [{ ...vest, location: 'body' }] } },
+    });
     dice(9); // atak: 9 + ZW 7 + Bijatyka 6
     await fight([dogToken, heroToken, gangerToken], { [gangerToken]: [1100, 500] });
 
@@ -551,11 +557,22 @@ describe('tura psa', () => {
     // Trafiony Ganger może unikać, więc obrażenia czekają na MG — bez kubka gracza.
     expect(attack.roll!.attack).toMatchObject({ hit: true, autoDamage: true });
     expect(attack.roll!.attack!.damageRollId).toBeUndefined();
+    dice(4, 5);
     await ok(gm, 'attack:no-evade', { messageId: attack.id });
     await until('damage roll', () => bite()?.roll?.attack?.damageRollId !== undefined);
     const bitten = messages.find((row) => row.roll?.damage?.weaponName === 'Kły')!;
     // Kły mają własne kości — nie tabelę BC pięści, na której wpisie stoją.
-    expect(bitten.roll!.notation).toBe('3d6');
+    expect(bitten.roll!.notation).toBe('2d6');
+    // Kurtka OB 11 nie zatrzymuje nic i się nie ściera — pies gryzie obok niej.
+    const landed = await until('damage entry', () => messages.find((row) => row.damage)?.damage);
+    expect(landed).toMatchObject({
+      targetName: 'Ganger',
+      damageRolled: 9,
+      armorSp: 0,
+      armorIgnored: true,
+      damageThrough: 9,
+    });
+    expect(landed.armor).toBeUndefined();
   });
 
   it('bez rozkazu nie gryzie: zła odpowiedź dwa razy z rzędu kończy się odruchem', async () => {

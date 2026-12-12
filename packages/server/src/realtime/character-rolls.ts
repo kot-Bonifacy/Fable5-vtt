@@ -517,6 +517,7 @@ async function resolveRollRequest(
   delete request.targetWindow;
   delete request.areaTargets;
   delete request.ammo;
+  delete request.ignoresArmor;
   delete request.stabilizeDv;
   delete request.stabilizeTargetName;
   delete request.treatDv;
@@ -569,6 +570,7 @@ async function resolveRollRequest(
     ammo?: CpredAmmoProfile;
     aimedAt?: unknown;
     halvesArmor?: unknown;
+    ignoresArmor?: unknown;
     weakSpot?: unknown;
     barrierSp?: unknown;
     attackerTokenId?: unknown;
@@ -597,6 +599,7 @@ async function resolveRollRequest(
     // (s. 176) — decided by the attack, carried by its card, applied when the
     // damage lands. A client saying so itself would be halving armour at will.
     ...(system.halvesArmor === true ? { halvesArmor: true as const } : {}),
+    ...(system.ignoresArmor === true ? { ignoresArmor: true as const } : {}),
     // „Wykrycie słabości" was earned when the Attack landed, not now: the
     // server booked it against the Round back then and wrote the number onto
     // the card. Here it is only read (stage 30a).

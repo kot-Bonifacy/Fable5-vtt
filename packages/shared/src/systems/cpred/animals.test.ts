@@ -136,7 +136,7 @@ describe('karta psa bojowego (bramka MG 11.12)', () => {
 
   it('has Fangs and nothing else to fight with — no fist rows', () => {
     expect(dog.weapons).toEqual([cpredFangsRow()]);
-    expect(dog.weapons[0]).toMatchObject({ name: 'Kły', damage: '3k6', rof: '1' });
+    expect(dog.weapons[0]).toMatchObject({ name: 'Kły', damage: '2k6', rof: '1' });
     expect(cpredIsBareHandsRow(CPRED_FANGS_ROW_ID)).toBe(true);
   });
 
@@ -189,18 +189,19 @@ describe('karta psa bojowego (bramka MG 11.12)', () => {
 });
 
 describe('Kły', () => {
-  it('fight as Brawling with ROF 1, half armour and a fixed 3k6', () => {
+  it('fight as Brawling with ROF 1, past the armour and a fixed 2k6', () => {
     const resolved = cpredRowWeapon(brawling, cpredFangsRow());
     expect(resolved).toMatchObject({
       skillId: 'brawling',
       rof: 1,
       halvesArmor: true,
+      ignoresArmor: true,
       melee: true,
-      damage: '3k6',
+      damage: '2k6',
       typeId: CPRED_FANGS_TYPE_ID,
     });
-    // Własny typ — obrażeń nie liczy tabela BC, więc osłabiony pies dalej gryzie 3k6.
-    expect(attackDamageNotation(cpredFangsRow(), { body: 2 }, resolved.typeId)).toBe('3k6');
+    // Własny typ — obrażeń nie liczy tabela BC, więc osłabiony pies dalej gryzie 2k6.
+    expect(attackDamageNotation(cpredFangsRow(), { body: 2 }, resolved.typeId)).toBe('2k6');
   });
 
   it('draw their own picture on the rail, not a fist (83c2)', () => {

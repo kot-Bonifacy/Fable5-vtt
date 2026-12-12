@@ -279,6 +279,8 @@ export interface DamageLogEntry {
    * subtracted, or the arithmetic reads as a bug.
    */
   armorHalved?: boolean;
+  /** The target wore armour and the hit went past all of it (Kły psa, gaz). */
+  armorIgnored?: boolean;
   /**
    * HP a Solo's „Redukcja obrażeń" kept off this hit (stage 30a, s. 146) —
    * absent when none was. On the card for the same reason `armorHalved` is:

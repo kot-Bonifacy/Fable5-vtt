@@ -425,6 +425,8 @@ export interface CpredRollRequest {
    * would be a client deciding how much its target's vest is worth.
    */
   halvesArmor?: boolean;
+  /** Server-filled: the bite went past the armour (Kły psa), read like `halvesArmor`. */
+  ignoresArmor?: boolean;
   /**
    * Server-filled: damage „Wykrycie słabości" adds before armour (stage 30a),
    * read off the stored attack the same way `halvesArmor` is. The server has
@@ -651,7 +653,7 @@ export interface CpredDamagePlan {
   location: CpredHitLocation;
   /** Weapon the damage came from, for the card's title. */
   weaponName: string;
-  /** Damage armor cannot stop (injury effects, falls) — stage 15 leaves it false. */
+  /** Damage armor cannot stop (injury effects, falls, Kły psa). */
   ignoreArmor?: boolean;
   /** Autofire's factor on the rolled total; absent means ×1 (stage 16). */
   multiplier?: number;
@@ -1651,6 +1653,7 @@ function planDamageRoll(
         ...(request.ammo ? { ammo: request.ammo } : {}),
         ...(request.aimedAt ? { aimedAt: request.aimedAt } : {}),
         ...(request.halvesArmor ? { halvesArmor: true as const } : {}),
+        ...(request.ignoresArmor ? { ignoreArmor: true as const } : {}),
         ...(request.barrierSp !== undefined && request.barrierSp > 0
           ? { barrierSp: request.barrierSp }
           : {}),

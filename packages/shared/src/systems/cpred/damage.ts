@@ -204,6 +204,8 @@ export interface CpredDamageOutcome {
   armorSp: number;
   /** True when only half the armour counted — the melee rule of s. 176. */
   armorHalved: boolean;
+  /** True when the target wore armour and the hit went past all of it. */
+  armorIgnored: boolean;
   /** Damage left after armor, the head multiplier and any Damage Reduction. */
   damageThrough: number;
   /** HP that Redukcja obrażeń kept off the target (0 when none applied). */
@@ -304,6 +306,7 @@ export function resolveCpredDamage(input: CpredDamageInput): CpredDamageOutcome 
     barrierSp,
     armorSp,
     armorHalved,
+    armorIgnored: ignoreArmor && spBefore > 0,
     damageThrough,
     damageReduced,
     doubled,

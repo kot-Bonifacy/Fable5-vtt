@@ -213,8 +213,8 @@ jego wiersze składa kod ze słownika.
   PW wydrukowane w `statBlock` (25), bez pancerza. Umiejętności (id z `skills.json`): Percepcja 6
   (`perception`), Tropienie 6 (`tracking`), Bijatyka 6 (`brawling`), Unik 6 (`evasion`), Atletyka 6
   (`athletics`), Skradanie się 4 (`stealth`), Wytrwałość 4 (`endurance`), Koncentracja 2
-  (`concentration`). **Kły** — wiersz broni natywnej na Bijatyce, 2k6 (od 12.12 **3k6**, decyzja MG), ROF 1, połowa pancerza jak
-  broń biała. Szczęście 0, więc kubek nie proponuje żetonów. Unik przed kulami dalej wymaga
+  (`concentration`). **Kły** — wiersz broni natywnej na Bijatyce, 2k6, ROF 1, połowa pancerza jak
+  broń biała (od 12.12 **pancerz ominięty w całości**, decyzja MG). Szczęście 0, więc kubek nie proponuje żetonów. Unik przed kulami dalej wymaga
   REF 8+ (rozdział 10, „Przeprowadzanie ataków w walce dystansowej”) — pies z REF 6 unika tylko
   ciosów.
 
