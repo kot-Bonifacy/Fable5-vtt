@@ -1,5 +1,26 @@
 # Dziennik sesji — archiwum
 
+### Sesja 12.12 (siódma) — etap 83f: E2E psa, rozegranie, Basalt przyjęty
+
+**Zrobione (E2E, dwie poprawki psa, rezerwa VRAM, dokumenty; bez migracji, niewdrożone).** Decyzje MG
+na starcie: Basalt przyjęty, w tej sesji psy i `@llm`, rozegranie na „Kryjówce Maelstromu”.
+
+- **E2E:** `55-towarzysze/t83-pies-reka` i `t83-pies-ai`, `fixtures/pies.ts`, `FakeGateway.replyTo` — 11/11
+  dwa razy z rzędu.
+- **Naprawione:** imię figury psa idzie za kartą (`characters.ts`); klik w figurę pod grotem sąsiada
+  (`clickFigure` w `MapRenderer.ts`); T4a 4.2 (półmrok −1).
+- **Basalt stawał na 5–50 s** przy wczytanym RAG-u i przeglądarkach obok (wolny RAM < ~2 GB) — domyślna
+  rezerwa VRAM 700 → 1800: z RAG-iem 3 z 4 przebiegów z zacięciem wobec 0 z 2. Mała próba.
+- **`@llm` na Basalcie:** 10 zielonych, 5.6 i 5.10 nieodpalone. **Rozegranie:** Marek w **Firefoksie**, MG
+  w Chromium, żywy silnik, bez odruchów; węchu tym razem nie widziano.
+- Testy: `shared` 3830, serwer 2105, klient 601, gateway 73; `tsc`, `pnpm build`, ESLint zmienionych
+  plików czyste. Czerwone E2E spoza tej zmiany: `t45`, `t8c-ui` (lista z 11.12), T4a #16, T5b 5.4.
+- **W drzewie dalej leżą niezacommitowane zmiany 84e** (`54-cyborgizacje`, `fixtures/chrom.ts`).
+- **Po rozegraniu (MG):** Kły 2k6 → 3k6, tego samego dnia → **2k6 z ominięciem pancerza** (`ignoresArmor`,
+  umowa „Kły psa” w `umowy-kodu.md`; karta na czacie mówi „pancerz ominięty”). Stary model i llama-prism
+  skasowane. Przy okazji naprawione: obrażenia Kłów liczyła tabela BC pięści (pułapka na górze `atak`).
+- **Następne:** 84e; po nim pełna suita na czystym drzewie.
+
 ### Sesja 12.12 (szósta) — etap 83e: mózg psa poza walką
 
 **Zrobione (`shared`, serwer, podpowiedzi w belce, dokumenty; bez migracji, niewdrożone).** Osiem

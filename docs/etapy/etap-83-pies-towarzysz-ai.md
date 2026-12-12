@@ -272,9 +272,9 @@ jego wiersze składa kod ze słownika.
 - [x] testy pytest (atrapa silnika: oba kształty `/health`), `uv run ruff check .`
       (`tests/test_engine.py`, 10 testów; `conftest.py` wyłącza `.env`)
 - [x] polszczyzna: rozmowy NPC-ów na Basalcie — **przyjęta przez MG 12.12** (pytanie na starcie 83f)
-- [ ] pełne E2E z `@llm` na Basalcie — 12.12 (83f) zielone: 3.14, 4.4, 6.2, 6.7b, 6.7d, 6.7e, 46c.9, dwa
-      z `t8c-narracja` i pies (`t83-pies-ai`). **Nieodpalone: 5.6 i 5.10** — `t5b` pada wcześniej, na
-      kroku 5.4, bez związku z silnikiem (`zaleglosci.md`, 12.12)
+- [x] E2E `@llm` na Basalcie — wszystkie zielone 12.12: 3.14, 4.4, 6.2, 6.7b, 6.7d, 6.7e, 46c.9, dwa
+      z `t8c-narracja`, pies (`t83-pies-ai`), a w sesji zaległości **5.6 i 5.10** (`t5b` 27/27). Łańcuch
+      szedł odcinkami z punktów kontrolnych, nie jednym przebiegiem całej suity
 - [x] **bramka MG — przyjęta 12.12** („Przyjmuję Basalta”). Projekt: MG czyta wypowiedzi NPC-ów z Basalta (pomiar + sesja próbna) i decyduje.
       Jeśli polszczyzny nie przyjmie, zostaje llama-server z 27B, a pies i tak działa: schemat
       decyzji, odruch i słownik dźwięków nie zależą od silnika

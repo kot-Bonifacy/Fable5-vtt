@@ -9,6 +9,14 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Zaległości (decyzje MG z 12.12.2026)
+
+- **Gniazdo znalezione Skanerem świeci na mapie przez ściany i mgłę**, przygaszone, z nazwą; teren
+  wokół zostaje zakryty. Gniazdo odsłonięte ręką MG widać dopiero na własne oczy.
+- **Prowizorka stoi na belce tylko, gdy Technik nosi starty pancerz**, który wolno załatać. Sztuki
+  z plecaka łata się z karty.
+- **„Fabryka dronów”: taśmociąg przecina górny korytarz celowo** — do lądowiska Sowy idzie się dołem.
+
 ## Pies poza walką (etap 83e, decyzje MG z 12.12.2026)
 
 - **„Bierz go” poza walką:** pies dobiega i gryzie od razu; ugryzienie jest zwykłym atakiem, więc

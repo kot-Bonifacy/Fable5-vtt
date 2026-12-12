@@ -6,47 +6,10 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
-**12.12.2026 — migotanie `net-encounter.test.ts` (serwer).** „nieudane Maskowanie pod okiem Strażnika”
-padło 2 razy na 10 uruchomień w izolacji; `cloakUntilFailed` rzuca losowymi kośćmi, bez skryptu. Dać
-`VTT_DICE_SCRIPT` jak w `animal-brain.test.ts`.
-
-**12.12.2026 — `30-rozgrywka` rozjechała się z listopadowymi zmianami (sesja 83f).** Od zera na
-Basalcie: T3a i T3b całe zielone (pierwszy raz od 11.12; podgląd :4173 nie padł), T4a do 4.4 włącznie
-(4.2 naprawione: półmrok −1 i dłuższa animacja dorzutu). Dalej stare oczekiwania: **T4a #16** — MG
-strzela Zbirem poza jego turą, rzut się nie pojawia (pewnie pasek „Poza zasadami”, niesprawdzone);
-**T5b 5.4** od `po-T5a` — po etapie 70g wykrycie w Sieci samo zakłada walkę (niesprawdzone), więc
-**5.6 i 5.10 `@llm` wciąż nieodpalone na Basalcie**. T6a od `po-T5` 13/13, T6b od `po-T6a` 17/17 (bez
-kroków „punkt kontrolny”, żeby nie ruszyć starych punktów). Punkty `po-T3a` i `po-T3` są nowe z tego
-przebiegu, kopia poprzednich: `.e2e/checkpoints-kopia-83f/`. Dalej czerwone z listy 11.12: `t45` (limit
-3 min) i `t8c-ui` pływające okno. `pnpm lint` z korzenia wchodzi do `.e2e/` (11 tys. błędów zbudowanych
-plików) — brakuje wpisu w `ignores`; w `t66g-sklep-piotrowny` jeden prawdziwy (twarda spacja).
-
-**11.12.2026 — pełne E2E na Basalcie przerwane, 15 czerwonych bez związku z silnikiem (sesja 83a).**
-Przebieg od zera ubił Claude Code przy ~846. teście (brak pamięci w systemie przy bezczynnej
-sesji; Basalt ~10–12 GB): 692 ok, 15 x, 139 pominiętych. Z `@llm` przeszedł tylko asystent
-zasad (`t8c-narracja`). Czerwone: **T3a #5** — `data/public/cpred/compendium/sample.json` ma od
-79d2/79e2/79h1 wpisy `cyberware.cyberdek`, `czip-umiejetnosci`, `wysuwana-bron-biala`,
-`wysuwana-tarcza` o id prawdziwego kompendium; **T3b start** — `ERR_CONNECTION_REFUSED` na :4173
-przy restarcie z `po-T3a`, za nim cały łańcuch `30-rozgrywka` (wszystkie `@llm` T3b–T6b
-nieodpalone); **46a.15 / 46c.7** — po zabiciu Pasera poza walką wisi starcie z etapu 82
-(`COMBAT_LOCKED` zamiast `AMMO_CALIBRE_REQUIRED`); `t9a` konsola (odmowa proxy gniazda),
-`t45` limit 3 min na `.player-move-issues`, `t8a` panel „Kopie” przewija się o 49 px, `t8c-ui`
-pływające okno, `t8c-zdolnosci` Konfrontacja. **Do zrobienia:** pojedyncze powtórki, 46a/46c pod etap 82,
-potem `30-rozgrywka` od `po-T3a` z gatewayem — tak bramka 83a dostanie `@llm` na Basalcie.
-**Dopisane tego samego dnia:** #5 naprawiony w teście (przeciek poznaje się po wymyślonej treści
-`description`, nie po id; plus warunek, że opisy w synchronizacji są) — sam przechodzi. Ale
-`E2E_FROM=po-T3a pnpm test:e2e 30-rozgrywka` dwa razy z rzędu **bez Basalta i bez braku
-pamięci** gubił `vite preview` (:4173) w trakcie T3a (`ERR_CONNECTION_REFUSED` na fontach w 3.8
-kanarki, potem przy #5), a za nim padał start T3b i cały łańcuch (124 „did not run”). Serwer
-(:3101) żył. To uprząż E2E, nie 83a: zacząć od tego, kto zamyka podgląd po restarcie z punktu
-(`restoreCheckpoint` → `startInstance` w 3.8) i czy restart procesu roboczego Playwrighta po
-porażce nie zabiera dzieci `launch` (`spawn` bez `detached`).
-**Dopisane 11.12 (sesja 31):** 46c.7 naprawiony — chybiony granat z 46c.5 odskakiwał w figurę i zakładał starcie (etap 82), test rzuca dziś z wymuszonym trafieniem w puste pole i sprawdza brak starcia. 46a.15 (limit 2 min na „🤝 Wymiana…” w menu Marka) się nie powtórzył: 4 przebiegi 46a zielone; z etapem 82 nie ma związku (w 46a nikt nie atakuje). Przy powtórkach wyszedł i jest naprawiony migający 46a.11 — okno „Wymiana” nie przeliczało „Za daleko” po ruchu figury (błąd klienta).
-
 **04.12.2026 — punkty `po-T6a` i `po-T6` sprzed etapu 77 (decyzja MG z 77d).**
 T6a 6.3 idzie od 77d nową drogą (Cyberoko z Kompendium, montaż z plecaka u Iskry w prawe oko za
 robociznę 5000 ed) i przeszło od `po-T5` 13/13 (6.2 `@llm` pominięte bez bramy AI), ale punkty
-zostały stare: Kowal ma w nich Cyberoko **bez miejsca** z dawnej prośby #41. Przy odświeżaniu
+zostały stare: Kowal ma w nich Cyberoko **bez miejsca** z dawnej prośby #41. 12.12 T6a i T6b przeszły 30/30 od świeżego `po-T5`, bez zapisu punktów. Przy odświeżaniu
 łańcucha (pełny T6a z bramą AI → T6b → `po-T6`) przepiąć `t76-sylwetka` krok „Cyberoko z paska
 „Bez miejsca”” — po nowym T6a pasek będzie pusty, a Cyberoko już w prawym oku; sprawdzić też
 testy na `po-T6`, które liczą ed albo Człowieczeństwo Kowala (robocizna 5000 ed, dopłata MG).
@@ -66,9 +29,7 @@ wiersze kart uzupełnia serwer przy starcie z tego pliku (`cyberware-backfill.ts
 Gniazda czipów zostaną za 0 gniazd.
 
 **29.11.2026 — rozegranie 75d: drobne uwagi do „Fabryki dronów” i paska wykrytych.**
-(1) Górny korytarz hali przecina taśmociąg (bariera, „Coś stoi na drodze”), więc z lewej połowy
-hali do lądowiska Sowy idzie się z powrotem pod dolną bramę i prawą stroną — czy tak miało być,
-czy przy górnej bramie ma być przejście? (2) Pod lądowiskiem Kowal z cyberokiem ma w pasku
+~~(1) taśmociąg w górnym korytarzu~~ — decyzja MG z 12.12: zostaje. (2) Pod lądowiskiem Kowal z cyberokiem ma w pasku
 wykrytych 9 kwadratów (2 widziane wrogie, 7 sygnatur) — do oceny przy stole, czy to nie za gęsto
 (plik etapu: przełącznik dopiero, gdyby obraz okazał się za gęsty). (3) Uśpione Szerszenie
 widziane noktowizją z 16 m nie zakładają starcia, patrolowy i „Sowa” zakładają — zgodnie
@@ -81,18 +42,11 @@ DLC i powiększony `magazine` przy wbudowanych magazynkach — przy wdrożeniu s
 `ammoMax`; poprawia go dopiero ręka MG albo ponowny zakup.
 
 **28.11.2026 — śrut po zasadzie domowej: oględziny w przeglądarce i kompendium na VPS.**
-(1) Karty ataku śrutem (wiersz „PT N · chybiony”, werdykt stożka, „Unik” zamiast „Odskok”)
-i węższego stożka na mapie (30°, 25 m) nie oglądano w przeglądarce — tylko testy jednostkowe
-i serwerowe. Obejrzeć w Firefoksie (Playwright) strzał strzelbą ze śrutem w grupę na 4, 10 i 20 m.
+~~(1) oględziny kart i stożka~~ — zamknięte 12.12 (zaległości): Firefox, strzał na 4, 10 i 20 m;
+wyszedł i jest naprawiony błąd karty gracza („W stożku nikogo nie było” po trafieniu).
 (2) `data/private/cpred/compendium/ammo.json` (śrut i zapalający śrut: `coneRangeM` 25) trzeba
 przy wdrożeniu skopiować na VPS do `vtt-data/private/cpred/compendium/`. Bez tego VPS strzela
 stożkiem 6 m, choć już wąskim i z PT liczonym per cel.
-
-**24.11.2026 — kurtka z kapturem: oględziny ikony w Firefoksie.** Ikonę `armor-hood` oglądano
-tylko w Chromium (Playwright): Firefox MCP nie wystartował (timeout, Firefox MG otwarty).
-Pkt 1 (stare kopie kampanii) zamknięty 01.12 — `archiwum/zamkniete-zaleglosci.md`.
-
-**21.11.2026 — oględziny: wezwanie do Manewru chowa się u auta bez kontroli (poprawka po 72g2).** Zmiana klienta (`useManeuverCallNotice` w `ChaseVehicleMenu.tsx`, wiersz „MG wzywa” w `HudVehicle.tsx`) nieobejrzana. Najprościej na „Zastawie 2” kampanii MG, gdzie „Kombi drużyny” ma dalej w bazie `lostControl` + `maneuverCall`: gracz za kierownicą (Morte) nie może dostać paska; po „Oddaj kierowcy kontrolę” (menu auta MG) pasek wraca i „Wykonaj Manewr” rzuca. Oglądać gracza w Firefoksie.
 
 **21.11.2026 — drobiazgi z rozegrania „Reklamacji” (72g1).** (1) Smuga strzału Kamienia
 z furgonu do kombi (R1, MG w Chromium) poleciała w górę mapy, a nie w cel — trafienie policzone
@@ -103,13 +57,6 @@ turze gracza. ~~(3) „Po ruchu” mierzy do najbliższego wrogiego auta, także
 zostaje najbliższe, inny cel gracz ustawia trwałym celem `T`. (4) Gracz po wejściu do gry ma kadr
 tak przybliżony, że furgon 8 m przed kombi jest poza ekranem — trzeba oddalić kółkiem (kadr bez
 zmian od decyzji MG z 06.11, tylko do oceny przy stole).
-
-**20.11.2026 — `48-poscig/t65-przeszkody` migocze: pusta mapa MG w pierwszym teście (72e).**
-W przebiegu `--grep "T72e|T72b|T72c|T72d|T65e"` zaraz po buildzie test „MG wypuszcza barykadę
-z palety…” padł na `clickWorld`: „E2E: the map is not on screen (no __vttE2E camera)” — u MG
-sama siatka bez tła „Wiaduktu”, choć scena aktywna i widziana. `T65e` osobno zaraz potem 4/4.
-Przy następnym czerwonym przebiegu obejrzeć `MG-ramki.txt` (czy `scene:view` przyszło przed
-`scene:activate`) i dodać czekanie na kamerę w `beforeAll`, jeśli to wyścig wczytania tła.
 
 **19.11.2026 — po 72a: Firefox i sceny na usuniętych drogach na VPS.** (1) Kreator pościgu
 z jedną wbudowaną drogą obejrzany tylko w czystym Chromium — Firefox z Playwright MCP nie
@@ -134,7 +81,7 @@ w `roleability.ts` stoją jeszcze w komentarzach `rolls.ts`, `initiative.ts`, `d
 — „Rozegrania 71h” w `role-macierz.md`. **#88 (B2, decyzja MG 18.11: naprawa w podetapie 71h2):** gracz-Medyk nie uruchomi
 Chirurgii ani Leczenia na Ranie Krytycznej postaci innego gracza — tylko MG
 (`testy-rejestr.md`). Drobiazgi (żaden nie zmienia liczb): druga karta obrażeń w Rundzie nie
-mówi, że Redukcja Solo już poszła; w walce Prowizorki nie ma na belce (karta → Ekwipunek);
+mówi, że Redukcja Solo już poszła; ~~w walce Prowizorki nie ma na belce~~ (zamknięte 12.12, zaległości);
 „Roboty drużyny” podsuwają do Ulepszania przedmiot fabularny bez ceny; partia farmaceutyków
 i targ przy ladzie rzucają bez kubka (bez Szczęścia), choć prace Technika idą kubkiem; ~~„Komu:”
 przy dawce ma „sobie” i własną postać~~ (zamknięte 18.11, zaległości); „HR szuka…” ok. 10 s; kwaterunek Korpo nie przestawia
@@ -153,18 +100,6 @@ karta wykrycia nazywa się „Wykrycie — Kruk: ucieczka przed darmowym atakiem
 przy stole: balans wieżyczki z Kucharzem (karabin, Kevlar — notatka „Skalowanie”), alarm
 „Fabryki” z „⏻ Włącz w Sieci”, przeszukiwanie wyłączonych urządzeń (także wieżyczki z bronią).
 
-**12.11.2026 — T5b po przebudowie okna Sieci (70a) niepuszczony do końca.** Spec przepięty na
-kartę piętra i wyjścia (`.net-floor-card`, `.net-exit--down`), ale pierwszy krok wymaga
-żywego AI Gatewaya — bez niego przeszły tylko asercje startowe (okno Oli na Pliku, położenie
-okien). Do sprawdzenia z gatewayem: `E2E_FROM=po-T5a pnpm test:e2e 30-rozgrywka/t5b` — zjazd
-do Kruka i na węzeł wyjściem „Niżej”, F5 w Sieci, strzał i „Wyłącz” wieżyczki z listy,
-`tuckRunWindow(mg)` przy oknie MG z planem (680 px zwijane uchwytem do 280). `po-T5a` zapisany
-na nowo 12.11 przez zielone T5a. **13.11 (70c):** krok 5.5 przepięty z listy urządzeń na pasek
-„Oczy i urządzenia” (miniatura wieżyczki → „Wyłącz” na belce, kropka `[data-eye-state="off"]`)
-— też niepuszczony, z tego samego powodu. **13.11 (70e):** w 5.4 MG zaznacza „Wstrzymaj obronę”
-w oknie runu, zanim kliknie „Demon wykrywa intruza” — T5b gra obroną Sieci ręką MG, a automat
-ma własny spec `47-siec/t70e`; też niepuszczone.
-
 **07.11.2026 (szósta) — dokończenie rozegrania „Po zamknięciu”: nowe błędy.** Opis i diagnozy:
 `etap-66e-po-zamknieciu.md` („Rozegranie — dokończenie”, pkt 15–29). **Pkt 15, 17 i 21
 zamknięte 07.11 (siódma sesja), 16, 20, 22, 26, 27 i 28 — 07.11 (ósma); czekają na
@@ -178,7 +113,7 @@ turowego) **nie są zaległościami — decyzja MG z 07.11**.
 do wznowienia).** Pełny opis i stan: `etap-66e-po-zamknieciu.md` („Rozegranie w przeglądarce”).
 **Pkt 1, 2 i 4 zamknięte 07.11 (siódma sesja), 5 — 07.11 (ósma); czekają na wdrożenie** —
 `archiwum/zamkniete-zaleglosci.md`. ~~(3) 🔴 klik gracza w zauważoną strefę to marsz na nią bez
-pytania~~ — zamknięte 13.11 w 70d (okienko strefy), czeka na wdrożenie; (6) 🟠 gniazdo znalezione Skanerem poza wzrokiem nie ma znacznika u gracza; ~~(7) tekst
+pytania~~ — zamknięte 13.11 w 70d (okienko strefy), czeka na wdrożenie; ~~(6) gniazdo znalezione Skanerem poza wzrokiem nie ma znacznika u gracza~~ — zamknięte 12.12 (zaległości), czeka na wdrożenie; ~~(7) tekst
 przycisków karty w kolorze tła~~ i ~~(8) „Dodaj za darmo” w pierwszą postać~~ — zamknięte 14.11
 (zaległości), czekają na wdrożenie;
 ~~(9) brak zamiany Roli głównej z poprzednią na karcie~~ — zamknięte 17.11 w 71g1 („Zrób główną”, u MG bez PD), czeka na wdrożenie; (10) kubek zasłania ostatnie akcje
@@ -264,7 +199,7 @@ przy stole: dwóch graczy, prezent kilku rzeczy (Ctrl+klik, przeciągnięcie, �
 „Przyjmij” w doku), sklep z koszykiem, łup z ciała. Punkt `po-T6a` przepisał 30.10 przebieg T6a
 **bez kroków `@llm`** (gateway wyłączony).
 
-**30.10.2026 — „Gracze dzielą się widokiem”: T3b i T5b nieuruchomione, oględziny przy stole.**
+**30.10.2026 — „Gracze dzielą się widokiem”: oględziny przy stole.** (T3b i T5b zielone 12.12.)
 T3b włącza przełącznik w `createScene`, a T5b (5.4) — gniazdem MG; obie specyfikacje wymagają
 gatewaya i nie były puszczone. Punkty kontrolne `po-T3`…`po-T6` sprzed 30.10 mają na „Knajpie”
 i „Bramie” `partySight = 0` — przebudują się pełnym przebiegiem. Przy stole: dwóch graczy
