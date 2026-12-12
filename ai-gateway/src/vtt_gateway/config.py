@@ -62,7 +62,10 @@ class Settings(BaseSettings):
     basalt_ple_io: str = "direct"
     # Ile VRAM zostawić wolnego (pulpit, przeglądarki). Mniej = więcej ekspertów
     # na karcie, mniej w RAM.
-    basalt_vram_reserve_mib: int = 700
+    # 12.12 (83f): z 700 silnik stawał na 5–50 s, gdy obok rysowały przeglądarki,
+    # a RAG trzymał bge-m3 w RAM-ie — 3 z 4 przebiegów. Z 1800: 0 z 2, te same
+    # ~160 tok/s (README, „Zacięcia przy ciasnym RAM-ie”).
+    basalt_vram_reserve_mib: int = 1800
     # Górny limit ekspertów w RAM-ie (GiB). Bez niego Basalt bierze przy starcie cały
     # wolny RAM minus 2 GiB rezerwy — 11.12 to było 13,1 GB, a pełna suita E2E zeszła
     # do ~1 GB wolnego i straciła instancję. Na karcie mieści się ~5,7 z 10,2 tys.

@@ -90,6 +90,17 @@ Pełny pomiar porównawczy z 27B i werdykt trzech twierdzeń MG: `docs/etapy/eta
 | prompt                               | ~200 tok/s                                   | **5–11 tys. tok/s**                                               |
 | decyzja JSON                         | 1,7–2,8 s                                    | **0,23–0,45 s**                                                   |
 
+**Zacięcia przy ciasnym RAM-ie (12.12.2026, etap 83f).** Silnik, który obok siebie miał trzy przeglądarki E2E rysujące mapę i kości, potrafił nie oddać ani tokena przez 5–50 s — także na pytanie spoza VTT, przy karcie zajętej w ~10%. Warunkiem był wczytany do RAM-u `bge-m3` (pierwsze użycie RAG-u, ~2 GB procesu Pythona) i wolny RAM schodzący pod ~2 GB (minimum 585 MB). Pomiar: ten sam zestaw E2E na atrapie gatewaya, obok pytanie kontrolne wprost do :8080 co ~0,7 s.
+
+| rezerwa VRAM | RAG w RAM-ie | przebiegi z zacięciem | najdłuższe | tok/s   |
+| ------------ | ------------ | --------------------- | ---------- | ------- |
+| 700          | nie          | 0 z 1                 | —          | 154–169 |
+| 700          | tak          | **3 z 4**             | > 30 s     | 153–166 |
+| 1800         | nie          | 0 z 1                 | —          | 147–163 |
+| 1800         | tak          | **0 z 2**             | —          | 156–161 |
+
+Stąd domyślne `GATEWAY_BASALT_VRAM_RESERVE_MIB` 1800 (do 12.12 — 700). Próba jest mała, a mechanizm nie jest wyjaśniony do końca: gdyby zacięcia wróciły, następną dźwignią jest mniejszy kontekst albo zamknięcie czegoś, co trzyma RAM. VTT to znosi — pies gra wtedy odruchem po 8 s, a NPC odpowiada później.
+
 **Próbkowanie NPC-ów (83a).** Przy dawnym 0,85 / 0,95 / 40 Qwen4 wtrąca angielskie słowa i myli rodzaj. Porównanie na tych samych sześciu rozmowach NPC-ów, trzy ziarna na wariant (18 wypowiedzi): `temp` 0,6, `top_p` 0,8, `top_k` 20, `presence_penalty` 1,5 to **jedyny wariant bez wypowiedzi za cudzą postać** (prefiks „Lena:” — przy karze 0 / 0,5 / 1,0 zdarzał się 1–3 razy) i bez słów z listy anglicyzmów; potknięcia odmiany i pojedyncze anglicyzmy spoza listy („seriousznie”, „w air”) zostają. Stąd domyślne gatewaya dla wypowiedzi NPC-a i `defaultBotGeneration` 0,6 (migracja `20261211110000_bot_npc_temperature` przestawiła boty z dawną 0,85). Decyzje JSON, zasady i asystent MG kary nie dostają — psułaby powtarzalne klucze JSON-a i nazwy zasad.
 
 **Filtr pisma (`GATEWAY_BASALT_SCRIPT_FILTER=auto`).** W pierwszym teście przez gateway Qwen4 wstawił chiński znak (`说`) w odpowiedź asystenta MG. `script-filter: auto` daje logit −10 pismom, których nie ma w prompcie (CJK, cyrylica…) — po włączeniu 0 z 6 takich odpowiedzi.

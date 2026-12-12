@@ -52,7 +52,7 @@ def test_basalt_command_points_at_a_config_the_gateway_writes(tmp_path: Path) ->
     ]
     assert config["engine"] == {
         "ple-io": "direct",
-        "vram-reserve-mib": 700,
+        "vram-reserve-mib": 1800,
         # Chiński znak w odpowiedzi asystenta MG z pierwszego testu przez gateway.
         "script-filter": "auto",
         # Bez limitu Basalt zabrał 13,1 GB RAM i suita E2E straciła instancję.
