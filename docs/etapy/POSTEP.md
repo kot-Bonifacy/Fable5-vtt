@@ -290,28 +290,27 @@ a nie do tego pliku.
 | `dane`      | `parse-manual.py`, kompendium poza repo, tabele z podręcznika  | 9    | 12      |
 | `kopie`     | `snapshot`, `archive`, paczki ZIP, wczytanie kampanii, „czeka na gracza”, kopie kampanii i cofnięcie, sklep i bot w paczce, zgłoszenie karty gracza, pojazdy w paczce, auta na scenie pościgu, przeszkody poza paczką, pasy i zamiary aut w paczce, ciepło figury we wzorcu i paczce | 24   | 6       |
 | `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 0    | 133     |
-| `testy`     | vitest, migotanie, `tsc --noEmit`, środowisko dev                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | 0    | 183     |
+| `testy`     | vitest, migotanie, `tsc --noEmit`, środowisko dev                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | 0    | 185     |
 
 
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
-### Sesja 12.12 (trzynasta) — pełny przebieg suity E2E
+### Sesja 12.12 (trzynasta) — pełny przebieg suity E2E i naprawa czterech testów
 
-**Zrobione (sam przebieg na `bf789c65`, bez zmian w kodzie; zlecenie MG).** Żadna czerwień nie wskazuje błędu
-aplikacji. Suita z `@llm` od pustej bazy: **828 ok, 9 czerwonych, 88 nieuruchomionych** (1,5 h); po powtórkach
-zostały dwa czerwone, oba ze starych `99-*`.
+**Zrobione (tylko testy E2E i dokumenty; zlecenie MG).** Suita z `@llm` od pustej bazy na `bf789c65`:
+**828 ok, 9 czerwonych, 88 nieuruchomionych** (1,5 h). Żadna czerwień nie była błędem aplikacji: pięć
+miało cztery przyczyny w testach, a cztery (T5a–T6b) nie wystartowały po T4b.
 
-- **Powtórki zielone, bez zmian w testach:** `t9a-izolacja` + `t46a` 31/31, łańcuch T4b–T6b od `po-T4a` 102/102
-  (z modelem). Cztery z dziewięciu czerwonych to T5a–T6b, które nie miały z czego wystartować po T4b.
-- **Przyczyny** (4 wady testów, nienaprawione) — wpis z 12.12 na górze `zaleglosci.md`.
+- **Naprawione** — diagnoza i lek w `archiwum/zamkniete-zaleglosci.md`, dwie pułapki na górze `testy`.
+- **Po naprawie zielone:** `t2d` + `t9a-izolacja` + `t46a` + `99-*` z poprawkami, łańcuch T4b–T6b od `po-T4a`
+  102/102 (z modelem), T4b drugi raz 20/20. Całej suity jednym ciągiem po naprawie nie puszczano.
 - `40-odpornosc` nie szło (poza domyślnym przebiegiem).
-- `po-T6a` i `po-T6` przywrócone stare; świeże z tego przebiegu leżą jako `po-T6a-swiezy-1212`
-  i `po-T6-swiezy-1212`. Raport: `.e2e/report-pelny-1212`, dowody: `.e2e/wyniki-pelny-1212`.
-- **Następne:** naprawa czterech testów z `zaleglosci.md`, potem wdrożenie na VPS (pliki do skopiowania —
-  wpisy „wdrożenie” tamże). Wolny pakiet zaległości: czytelność Ról (71h) oraz „Cel za szybą” i smuga
-  strzału z furgonu (72g1).
+- `po-T6a` i `po-T6` przywrócone stare; świeże leżą jako `po-T6a-swiezy-1212` i `po-T6-swiezy-1212`.
+  Raport głównego przebiegu: `.e2e/report-pelny-1212`, dowody: `.e2e/wyniki-pelny-1212`.
+- **Następne:** wdrożenie na VPS (pliki do skopiowania — wpisy „wdrożenie” w `zaleglosci.md`). Wolny pakiet
+  zaległości: czytelność Ról (71h) oraz „Cel za szybą” i smuga strzału z furgonu (72g1).
 
 ### Sesja 12.12 (dwunasta) — głosy psa i dźwięk ugryzienia
 

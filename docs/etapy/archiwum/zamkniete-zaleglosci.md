@@ -9,6 +9,25 @@ go czytać.
 albo gdy chcesz sprawdzić, czy pozycja, która wygląda na nową, nie jest wracającą starą.
 Treść wpisów jest niezmieniona — łącznie z datami i odsyłaczami do notatek sesji.
 
+## Zamknięte 2026-12-12, po pełnym przebiegu E2E
+
+**12.12.2026 — cztery wady testów z pełnego przebiegu E2E (nie błędy aplikacji).**
+(1) `t4b` 4.9 i `t46a` 46a.11 zależą od losu: Rzeźnik „uciekł”, ale tylko ukryty — stoi dalej na „Knajpie”,
+więc Iskra obok niego rzuca Percepcję kością spoza skryptu. Zauważony zakłada starcie (`COMBAT_PENDING`,
+drużyna stoi), a sama kość 3D wstrzymuje karcie odpowiedzi serwera do 10 s (`MAX_ROLL_MS`), czyli tyle, ile
+czeka `expect`. Lek: po ucieczce odstawić figury daleko albo je skasować. Czerwone T4b zabiera ze sobą T5a–T6b.
+(2) `t2d-konta-mg` nie woła `cast.closeAll()` w `afterAll`, więc jego Admin przeżywa do `t9a-izolacja` i łapie
+w konsoli `ERR_CONNECTION_REFUSED` przy restarcie instancji; osobno `t9a` jest zielony.
+(3) `99-kubek/szczescie-ataku` (10.11) liczy sumę z kubka; rzut jest o 1 niższy, najpewniej przez karę −1 za
+półmrok z 29.11, której podgląd kubka z założenia nie zna (wiersza kary nie widziano, ramki są ucięte).
+(4) `99-zapomnij` czeka na wyszarzone „Zapomnij” przy wyłączonej pamięci, a od 14.11 przycisk czyści też Sieć
+i zostaje aktywny. Poza tym `99-klinika`, `99-naprawa` i `99-pancerz` zostawiają zrzuty PNG w `packages/e2e`.
+
+**Naprawa (12.12):** (1) `t4b` po końcu walki odstawia Rzeźnika i Cienia pod wschodnią krawędź (pętla
+„przystanęła” usunięta), `t46a` odstawia Rzeźnika po 46a.5; (2) `t2d` woła `cast.closeAll()`; (3) test kubka
+zapala światło i po każdym strzale odwołuje starcie (etap 82) — suma z kubka zgadza się z rzutem, więc −1
+było karą za półmrok; (4) `99-zapomnij` oczekuje aktywnego przycisku, zrzuty idą do `.e2e/pomiary/ogledziny`.
+
 ## Zamknięte 2026-12-12, sesja zaległości
 
 **12.12.2026 — migotanie `net-encounter.test.ts` (serwer).** „nieudane Maskowanie pod okiem Strażnika”

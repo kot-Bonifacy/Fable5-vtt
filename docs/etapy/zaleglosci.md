@@ -6,18 +6,6 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
-**12.12.2026 — cztery wady testów z pełnego przebiegu E2E (nie błędy aplikacji).**
-(1) `t4b` 4.9 i `t46a` 46a.11 zależą od losu: Rzeźnik „uciekł”, ale tylko ukryty — stoi dalej na „Knajpie”,
-więc Iskra obok niego rzuca Percepcję kością spoza skryptu. Zauważony zakłada starcie (`COMBAT_PENDING`,
-drużyna stoi), a sama kość 3D wstrzymuje karcie odpowiedzi serwera do 10 s (`MAX_ROLL_MS`), czyli tyle, ile
-czeka `expect`. Lek: po ucieczce odstawić figury daleko albo je skasować. Czerwone T4b zabiera ze sobą T5a–T6b.
-(2) `t2d-konta-mg` nie woła `cast.closeAll()` w `afterAll`, więc jego Admin przeżywa do `t9a-izolacja` i łapie
-w konsoli `ERR_CONNECTION_REFUSED` przy restarcie instancji; osobno `t9a` jest zielony.
-(3) `99-kubek/szczescie-ataku` (10.11) liczy sumę z kubka; rzut jest o 1 niższy, najpewniej przez karę −1 za
-półmrok z 29.11, której podgląd kubka z założenia nie zna (wiersza kary nie widziano, ramki są ucięte).
-(4) `99-zapomnij` czeka na wyszarzone „Zapomnij” przy wyłączonej pamięci, a od 14.11 przycisk czyści też Sieć
-i zostaje aktywny. Poza tym `99-klinika`, `99-naprawa` i `99-pancerz` zostawiają zrzuty PNG w `packages/e2e`.
-
 **04.12.2026 — punkty `po-T6a` i `po-T6` sprzed etapu 77 (decyzja MG z 77d).**
 T6a 6.3 idzie od 77d nową drogą (Cyberoko z Kompendium, montaż z plecaka u Iskry w prawe oko za
 robociznę 5000 ed) i przeszło od `po-T5` 13/13 (6.2 `@llm` pominięte bez bramy AI), ale punkty
