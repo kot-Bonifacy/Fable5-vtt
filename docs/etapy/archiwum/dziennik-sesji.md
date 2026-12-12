@@ -1,5 +1,43 @@
 # Dziennik sesji — archiwum
 
+### Sesja 12.12 (druga) — etap 84b: sklep ripperdoca, most „Wymiana” ↔ „🦾 Cyborgizacje…” i odnowione okno Medyka
+
+**Zrobione (klient, testy klienta, dokumenty; bez migracji, niewdrożone).** Decyzje MG z pytań
+uzupełniających na starcie 84b: most zostawia **oba okna otwarte** (`windowStackStore`); dwuklik na
+ripperdocu **zawsze** otwiera `🦾 Cyborgizacje…`, gdy asortyment sklepu to wyłącznie `cyberware`
+(nawet po odkupieniu pojedynczych sztuk); `🤝 Sprzedaj chrom…` stoi **w nagłówku** okna Medyka;
+przy sortowaniu półki **dostępne stoją na górze, zablokowane na dole** (oba bloki posortowane).
+
+- **Sklep ripperdoca i most:** `isChromeOnlyMerchant` (`chrome-clinic-ui.ts`) i `openExchangeAtToken`
+  / `openMerchantAtToken` (`exchange/open.ts`) kierują dwuklik na Kostce od razu do
+  `ChromeClinicWindow`; `MerchantPane` dostaje `merchantTokenId` z `ExchangeWindow` i pokazuje baner
+  `🦾 Otwórz Cyborgizacje`, a nagłówek `ChromeClinicWindow` — `🤝 Sprzedaj chrom…` (przy
+  `buyBackPct > 0`) i `?` (`helpStore.openTab('chrome')`).
+- **Dymek i panel MG:** `ItemInfoPopover` pokazuje `InlineNotice` dla `tile.dirty`, `ChromeFitLine`
+  (z `onLink = reveal`, a `useChromeFit` w `ChromeFit.tsx` przekazuje teraz `cpredChromeFitBuiltInSources`)
+  oraz koszt robocizny montażu z Wyposażenia. `MerchantSection` (MG) liczy półkę chromu osobnym
+  licznikiem (`cpredAssortmentCyberware`) i ostrzega przy `zdalny` / `Między sesjami`.
+- **Odnowione `ChromeClinicWindow` i `CounterHaggle`:** okno ~35 rem z `WindowResizeGrip`, 4 stałe
+  zakładki + dynamiczne `Oczyszczenie`/`Z ciała` (`visibleChromeClinicTabs`), `CounterHaggle`
+  z `onlyBuyDiscount` (rabaty procentowe) i przekreślona `listedPrice` na `Z półki`, przycisk
+  `Kup do plecaka` dla czipów `canBuyToGear` (+ opis odmowy `CANNOT_BUY_TO_GEAR` w `socket.ts`),
+  `Ukryj zablokowane`, sortowanie (`Domyślnie` / `Nazwa` / `Cena` / `UC`), pasek
+  Człowieczeństwa/EMP, UC + kara do sufitu + gniazda + rozwijane `Więcej`, ostrzeżenie o zniszczeniu
+  obok `.chrome-clinic-test`, bursztynowa notka `pairedWarning`, klikalny skrót do brakującej
+  podstawy (na półce albo w `Z plecaka`) poza `.chrome-clinic-problem` oraz automatyczne przejście
+  `spot` z `foundation` na `option` (`chromeClinicStore.setSpot`) po udanym montażu podstawy.
+- Testy: `shared` 3803, serwer 2071, klient 588 (+9 w `chrome-clinic-ui.test.ts`; `theme.test.ts`
+  i `a11y.test.ts` zielone); `tsc --noEmit` trzech pakietów, ESLint (`packages/client/src`),
+  Prettier i `pnpm build` czyste. **Oglądane** tymczasową specyfikacją na instancji E2E (`po-T6`,
+  scena „Zakład ripperdoca”): gracz Marek/Kowal w **Firefoksie**, MG w **Chromium** — baner w
+  „Wymianie” bez prywatnego sprzętu Kostki, dwuklik przed i po odkupie, 4 zakładki + dynamiczne
+  `Oczyszczenie`, `?` do Poradnika, skrót do podstawy, `Kup do plecaka` czipu, targ Fixera z
+  przekreśloną ceną, przejście `podstawa → opcje` z wolnymi gniazdami, `pairedWarning`, `ItemInfoPopover`
+  brudnego chromu i `MerchantSection` MG + stały `t77b-zaklad-ripperdoca` (6/6 zielone, zero błędów
+  konsoli; po drodze wyłapano i naprawiono hook `useMemo` po wczesnym `return null`). Tymczasowa
+  specyfikacja usunięta (stałe E2E to 84e).
+- **Następne:** 84c (Kompendium: filtry cyborgizacji, skróty na liście, `Mechanika`, robocizna i komunikaty).
+
 ### Sesja 12.12 (pierwsza) — etap 84a: `shared`, serwer i wzorzec Kostki
 
 **Zrobione (`shared`, serwer, wzorzec sceny, dokumenty; bez migracji, niewdrożone).**

@@ -7,12 +7,16 @@ import type {
   MerchantView,
 } from '@vtt/shared';
 import {
+  chromeBackpackItemId,
+  chromeCleanItemId,
+  chromeClinicFocusItemId,
   chromeClinicSpotLabel,
   chromeEntryUcValue,
   isChromeOnlyMerchant,
   sortChromeShelfItems,
   visibleChromeClinicTabs,
 } from './chrome-clinic-ui.js';
+import { useChromeClinicStore } from './stores/chromeClinicStore.js';
 import { useHelpStore } from './stores/helpStore.js';
 
 function merchant(partial: Partial<MerchantView> = {}): MerchantView {
@@ -226,6 +230,45 @@ describe('chrome-clinic-ui (etap 84b)', () => {
       useHelpStore.getState().openTab('chrome');
       expect(useHelpStore.getState().open).toBe(true);
       expect(useHelpStore.getState().tab).toBe('chrome');
+    });
+  });
+
+  describe('chromeClinicFocusItemId i chromeClinicStore (etap 84d)', () => {
+    it('buduje itemId dla plecaka, oczyszczenia i zachowuje zgodność z rowId dla wyjęcia', () => {
+      expect(chromeBackpackItemId('cyberware.cyberreka')).toBe('gear:cyberware.cyberreka');
+      expect(chromeCleanItemId('r42')).toBe('clean:r42');
+      expect(chromeClinicFocusItemId({ itemId: 'gear:cyberware.cyberreka' })).toBe(
+        'gear:cyberware.cyberreka',
+      );
+      expect(chromeClinicFocusItemId({ itemId: 'clean:r42', rowId: 'r99' })).toBe('clean:r42');
+      expect(chromeClinicFocusItemId({ rowId: 'cw7' })).toBe('remove:cw7');
+      expect(chromeClinicFocusItemId({})).toBeNull();
+    });
+
+    it('zapisuje focus z tab i itemId oraz podbija nonce przy ponownym otwarciu', () => {
+      useChromeClinicStore.getState().close();
+      useChromeClinicStore.getState().open('tok-doc', {
+        characterId: 'char-1',
+        tab: 'backpack',
+        itemId: 'gear:cyberware.cyberreka',
+      });
+      const first = useChromeClinicStore.getState();
+      expect(first.surgeonTokenId).toBe('tok-doc');
+      expect(first.focus).toEqual({
+        characterId: 'char-1',
+        tab: 'backpack',
+        itemId: 'gear:cyberware.cyberreka',
+      });
+      useChromeClinicStore.getState().open('tok-doc', {
+        characterId: 'char-1',
+        tab: 'clean',
+        itemId: 'clean:r42',
+      });
+      const second = useChromeClinicStore.getState();
+      expect(second.nonce).toBe(first.nonce + 1);
+      expect(second.focus.tab).toBe('clean');
+      expect(second.focus.itemId).toBe('clean:r42');
+      useChromeClinicStore.getState().close();
     });
   });
 });

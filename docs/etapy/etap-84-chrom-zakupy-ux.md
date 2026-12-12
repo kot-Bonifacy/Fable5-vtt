@@ -4,7 +4,7 @@
 76 (sylwetka cyborgizacji), 77 (chrom u Medyka), 78 (dopasowanie przed zakupem), 79 (weryfikacja
 chromu, `bioLimb`, `builtIn`, `paired`), 80 (brudny chrom), 81 (Poradnik pod „?”), 66j („Zakład
 ripperdoca”), 71e (targ przy ladzie handlarza) — wszystkie ukończone / gotowe · **Migracje bazy:**
-brak (wyłącznie `shared`, serwer, klient, wzorzec sceny, testy) · **Stan:** 🟨 w toku (`84a` ✅ 12.12.2026, `84b` ✅ 12.12.2026, `84c` ✅ 12.12.2026; następny: `84d`).
+brak (wyłącznie `shared`, serwer, klient, wzorzec sceny, testy) · **Stan:** 🟨 w toku (`84a` ✅ 12.12.2026, `84b` ✅ 12.12.2026, `84c` ✅ 12.12.2026, `84d` ✅ 12.12.2026; następny: `84e`).
 
 ## Cel etapu i diagnoza stanu na dziś (11.12.2026)
 
@@ -75,6 +75,10 @@ Medyka („🦾 Cyborgizacje…”)** oraz w obsłudze plecaka:
 | 11 | **Zakres wiersza `Mechanika` na karcie cyborgizacji (84c, 12.12)** | **Pełny opis ze wszystkich modułów VTT** (`CPRED_CHROME_MODS` + cyberbroń, broń wbudowana, Cyberdek, Wysuwana tarcza, pancerz z chromu, schowki, Edytor bólu, Przeciwciała, Złącza, Uchwyt podskórny, Wzmocniona osłona, gniazda i podstawy) — *„opis przy stole — VTT tego nie liczy”* wyłącznie dla wpisów czysto fabularnych. |
 | 12 | **Domyślny kierunek sortowania po `UC` w Kompendium (84c, 12.12)** | **Rosnąco (`UC ↑`, od najniższej utraty Człowieczeństwa)** — jak `Cena` i okno Medyka; drugi klik odwraca na `UC ↓`. |
 | 13 | **Saldo `Portfel` i wyszarzanie przy braku ed dla MG (84c, 12.12)** | **Dla obu ról (gracz i MG)**, spójnie z serwerem oraz ofertami aut/psów — MG zawsze ma obok aktywne `Dodaj za darmo` i `Do Wyposażenia`. |
+| 14 | **Akcje chromu i czipów z plecaka na karcie dla MG (84d, 12.12)** | **Pełne akcje dla obu ról** (`Włóż do Gniazda` dla czipów, `Wszczep u Medyka…` / `Oczyść u Medyka…` gdy Medyk obok), a u MG przy braku Medyka dodatkowo skrót `W Kompendium →` (ustawiający od razu postać jako cel). |
+| 15 | **Brudny chrom w tabeli Plecaka (`Ekwipunek`, 84d, 12.12)** | **Pełna symetria z zakładką „Cyborgizacje”** — przycisk `Oczyść u Medyka…` pojawia się również w tabeli Plecaka tuż obok komunikatu z nożem, gdy Medyk stoi obok (a u MG bez Medyka `W Kompendium →`). |
+| 16 | **Przycisk `Włóż do Gniazda` przy braku wolnego Gniazda czipów (84d, 12.12)** | **Wyszarzony u gracza z krótkim powodem obok** (*„Brak Sprzęgu neuralnego”* / *„Brak wolnego Gniazda czipów”* / *„Rana krytyczna blokuje miejsce”*), natomiast **u MG aktywny** (serwer pozwala MG pominąć limit gniazd). |
+| 17 | **Położenie sekcji „W plecaku (czeka na montaż)” na zakładce „Cyborgizacje” (84d, 12.12)** | **Nad sylwetką** (pod pulami Człowieczeństwa / terapią MG, jak pasek EMP i „Bez miejsca”) — od razu widoczna bez przewijania, ukryta gdy w plecaku brak chromu. |
 
 ---
 
@@ -379,14 +383,19 @@ Medyka („🦾 Cyborgizacje…”)** oraz w obsłudze plecaka:
 ### 84d — Karta postaci: czipy i chrom w plecaku + skróty do Poradnika
 
 - [x] `stores/helpStore.ts`: `openTab('chrome')` (zrobione przy 84b dla przycisku `?` w oknie Medyka).
-- [ ] `CharacterSheet.tsx` (`GearTab` — Plecak): `Włóż do Gniazda` (+ `ChipSkillPicker`) wprost
-      przy czipach „Bez operacji” oraz plakietka `Wszczep` + `Wszczep u Medyka…` przy czystych
-      wszczepach (gdy Medyk obok).
-- [ ] `CharacterSheet.tsx` (`ChromePage`) / `CyberwareBody.tsx`: pasek `W plecaku (czeka na montaż)`
-      (czyste, brudne, czipy z akcjami w jednym miejscu) oraz przycisk `? Poradnik` przy pulach
-      Człowieczeństwa.
-- [ ] `chromeClinicStore.ts`: obsługa focusu `tab: 'backpack' | 'clean'` z pre-selekcją wybranego
-      wiersza (`itemId`) przy otwieraniu z karty postaci.
+- [x] `CharacterSheet.tsx` (`GearTab` — Plecak) + `BackpackChrome.tsx` / `chrome-backpack-ui.ts`:
+      `Włóż do Gniazda` (+ `ChipSkillPicker` dla pustego Czipu Umiejętności, etykieta `Nagrana:` dla
+      nagranego; wyszarzenie z powodem u gracza przy braku Sprzęgu/Gniazda, aktywne u MG), plakietka
+      `Wszczep — czeka na montaż u Medyka` + `Wszczep u Medyka…` przy czystych wszczepach,
+      `Oczyść u Medyka…` przy brudnych (symetrycznie, decyzja MG #15) oraz `W Kompendium →` dla MG
+      przy braku Medyka obok (decyzja MG #14).
+- [x] `CharacterSheet.tsx` (`ChromePage`) + `BackpackChrome.tsx` + `sheet.css`: pasek
+      `W plecaku (czeka na montaż)` nad sylwetką (decyzja MG #17: czyste, brudne, czipy z akcjami
+      w jednym miejscu) oraz przycisk `? Poradnik` przy pulach Człowieczeństwa.
+- [x] `chromeClinicStore.ts` + `chrome-clinic-ui.ts` + `ChromeClinicWindow.tsx`: obsługa focusu
+      `tab: 'backpack' | 'clean'` z pre-selekcją wybranego wiersza (`itemId` → `gear:<entryId>` /
+      `clean:<rowId>`) oraz strażnik `loadingOffer` chroniący przed wyzerowaniem zakładki przez starą
+      ofertę.
 
 ### 84e — E2E (`54-cyborgizacje/t84-chrom-zakupy.spec.ts`), przepięcie istniejących speców i oględziny
 

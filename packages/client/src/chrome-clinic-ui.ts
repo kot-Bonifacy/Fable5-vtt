@@ -83,6 +83,23 @@ export function visibleChromeClinicTabs(
   );
 }
 
+/** Id pozycji na zakładce „Z plecaka” (`cpredChromeOffer`, etap 84d). */
+export function chromeBackpackItemId(entryId: string): string {
+  return `gear:${entryId}`;
+}
+
+/** Id pozycji na zakładce „Oczyszczenie” (`cpredChromeOffer`, etap 84d). */
+export function chromeCleanItemId(rowId: string): string {
+  return `clean:${rowId}`;
+}
+
+/** Id pozycji do zaznaczenia przy otwarciu okna Medyka z karty postaci (etap 77c + 84d). */
+export function chromeClinicFocusItemId(focus: { itemId?: string; rowId?: string }): string | null {
+  if (focus.itemId) return focus.itemId;
+  if (focus.rowId) return `remove:${focus.rowId}`;
+  return null;
+}
+
 /**
  * Kolejność pozycji półki Medyka (etap 84b, decyzja MG): dostępne zawsze na
  * górze, zablokowane na dole; przy „Domyślnie” grupowanie rodzinami katalogu,

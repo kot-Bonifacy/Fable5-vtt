@@ -2701,10 +2701,108 @@
   gap: 0.4rem;
 }
 
+.cp-chrome-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: var(--cp-gutter);
+}
+
+.cp-chrome-head .cp-chrome-pools {
+  flex: 1 1 24rem;
+}
+
+.cp-chrome-guide-btn {
+  flex: none;
+  align-self: center;
+  white-space: nowrap;
+}
+
 .cp-chrome-pools {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
   gap: var(--cp-gutter);
+}
+
+/* Etap 84d: pasek „W plecaku (czeka na montaż)” nad sylwetką (decyzja MG #17). */
+.cp-chrome-pack-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.cp-chrome-pack-row {
+  background: var(--cp-paper);
+  color: var(--cp-ink);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+  padding: 0.2rem 0.4rem;
+  font-size: 0.8rem;
+}
+
+.cp-chrome-pack-row--dirty {
+  border-left: 3px solid var(--warn-bright);
+}
+
+.cp-chrome-pack-info {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.cp-chrome-pack-icon {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  color: var(--cp-red);
+}
+
+.cp-chrome-pack-row--dirty .cp-chrome-pack-icon {
+  color: var(--warn-bright);
+}
+
+.cp-chrome-pack-name {
+  font-weight: 600;
+}
+
+.cp-chrome-pack-qty {
+  font-variant-numeric: tabular-nums;
+  color: var(--cp-ink-dim);
+}
+
+.cp-chrome-pack-badge {
+  font-size: 0.7rem;
+  padding: 0.04rem 0.28rem;
+  background: var(--cp-back);
+  border: 1px solid var(--cp-line);
+  color: var(--cp-ink-dim);
+}
+
+.cp-chrome-pack-badge--dirty {
+  border-color: var(--warn-bright);
+  color: var(--warn-bright);
+}
+
+.cp-chrome-pack-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.35rem;
+}
+
+.cp-chrome-pack-hint {
+  font-size: 0.74rem;
+  color: var(--cp-ink-dim);
+  font-style: italic;
 }
 
 .cp-psychosis .cp-pool-value {
@@ -3428,9 +3526,9 @@
   color: var(--cp-red);
 }
 
-/* Etap 80: brudny chrom (wycięty w terenie) — linijka pod wierszem Wyposażenia. */
+/* Etap 80 + 84d: brudny chrom, czyste wszczepy i czipy pod wierszem Wyposażenia. */
 .cp-gear-dirty {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 0.3rem;
   margin: 0.15rem 0 0;
@@ -3441,6 +3539,66 @@
 .cp-gear-dirty .hud-icon {
   width: 0.9rem;
   height: 0.9rem;
+  flex: none;
+}
+
+.cp-gear-chrome-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.45rem;
+  margin: 0.2rem 0 0;
+}
+
+.cp-gear-chrome-row--dirty .cp-gear-dirty {
+  margin: 0;
+}
+
+.cp-gear-chrome-tag {
+  font-size: 0.74rem;
+  color: var(--cp-ink-dim);
+}
+
+.cp-chrome-chip-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.35rem;
+}
+
+.cp-chrome-recorded-skill {
+  font-size: 0.74rem;
+  color: var(--cp-ink-dim);
+}
+
+.cp-chrome-block-note {
+  font-size: 0.72rem;
+  color: var(--warn-bright);
+}
+
+/* Specyficzność > `.sheet-gear .cp-table select`, żeby wybór Umiejętności czipu
+   w tabeli Plecaka miał ramkę i nie rozciągał się na całą szerokość kolumny. */
+.sheet-window .cp-chrome-chip-actions .chip-skill-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.72rem;
+  color: var(--cp-ink-dim);
+}
+
+.sheet-window .cp-chrome-chip-actions .chip-skill-picker select {
+  width: auto;
+  max-width: 11rem;
+  font-size: 0.74rem;
+  padding: 0.1rem 0.25rem;
+  background: var(--cp-back);
+  border: 1px solid var(--cp-line);
+  color: var(--cp-ink);
+}
+
+.sheet-window .cp-chrome-chip-actions .chip-skill-picker select:hover:not(:disabled) {
+  border-color: var(--cp-red);
+  color: var(--cp-red);
 }
 
 /* ===== Karta psa (etap 83c2) ===== */

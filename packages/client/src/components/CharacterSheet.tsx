@@ -223,6 +223,9 @@ import { CredibilityPanel } from './CredibilityPanel.js';
 import { TreatInjury } from './TreatInjury.js';
 import { CyberwareBody, CyberwarePools } from './CyberwareBody.js';
 import { CyberwareDetails } from './CyberwareDetails.js';
+import { BackpackChromeRowControls, ChromeBackpackBar } from './BackpackChrome.js';
+import { useSurgeonNear } from '../chrome-reach.js';
+import { useHelpStore } from '../stores/helpStore.js';
 import { HudTipLayer } from './HudTip.js';
 import { FacedownFromSheet } from './FacedownLauncher.js';
 import {
@@ -4549,6 +4552,7 @@ function GearTab({ character, data, saveData }: TabProps & { character: Characte
   const { startRoll } = useStartRoll(character, data);
   const rowIcon = useRowIcon();
   const compendiumEntries = useCompendiumStore((s) => s.entries);
+  const surgeon = useSurgeonNear(character.id);
   return (
     <div className="sheet-gear">
       {/* Bez osobnej belki tytułowej — na wydruku tytułem tego bloku jest sam
@@ -4700,12 +4704,13 @@ function GearTab({ character, data, saveData }: TabProps & { character: Characte
           }}
           below={(row) => (
             <>
-              {/* Etap 80: chrom wycięty z ciała w terenie. */}
-              {row.dirty && (
-                <p className="cp-gear-dirty" data-testid="gear-dirty">
-                  <HudIcon name="knife" /> Brudny chrom — Medyk wszczepi go dopiero po Oczyszczeniu.
-                </p>
-              )}
+              {/* Etap 80 + 84d: brudny chrom, czyste wszczepy i czipy „Bez operacji” w plecaku. */}
+              <BackpackChromeRowControls
+                characterId={character.id}
+                row={row}
+                data={data}
+                surgeon={surgeon}
+              />
               <GearLightHands
                 row={row}
                 data={data}
@@ -5684,8 +5689,19 @@ function ChromePage({
   return (
     <HudTipLayer>
       <div className="sheet-chrome cp-chrome">
-        <CyberwarePools data={data} />
+        <div className="cp-chrome-head">
+          <CyberwarePools data={data} />
+          <button
+            type="button"
+            className="small-button cp-chrome-guide-btn"
+            title="Poradnik: cyborgizacja — podstawy, gniazda, Człowieczeństwo i droga wszczepu"
+            onClick={() => useHelpStore.getState().openTab('chrome')}
+          >
+            ? Poradnik
+          </button>
+        </div>
         <CyberwareTherapy characterId={characterId} />
+        <ChromeBackpackBar characterId={characterId} data={data} />
         <CyberwareBody
           characterId={characterId}
           data={data}

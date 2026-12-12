@@ -25,6 +25,7 @@ import {
   type CyberwareType,
 } from '@vtt/shared';
 import {
+  chromeClinicFocusItemId,
   chromeClinicSpotLabel,
   sortChromeShelfItems,
   visibleChromeClinicTabs,
@@ -193,6 +194,7 @@ export function ChromeClinicWindow() {
   );
 
   const [offer, setOffer] = useState<ChromeOfferResult | null>(null);
+  const [loadingOffer, setLoadingOffer] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [tab, setTab] = useState<CpredChromeService | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -221,8 +223,10 @@ export function ChromeClinicWindow() {
   useEffect(() => {
     setPatientId(focus.characterId ?? null);
     setTab(focus.tab ?? null);
-    setSelectedId(focus.rowId ? `remove:${focus.rowId}` : null);
+    setSelectedId(chromeClinicFocusItemId(focus));
     setSlotChoice(null);
+    setChipSkillPick(null);
+    setBuiltInPick(null);
     setQuery('');
     setFamily('');
     setHideBlocked(false);
@@ -232,14 +236,25 @@ export function ChromeClinicWindow() {
     setAwaitingFoundationIn(null);
   }, [nonce]);
 
+  // Zmiana Medyka albo pacjenta zrzuca starą ofertę, żeby nie wyzerować zakładki
+  // `focus.tab` (np. dynamicznego „Oczyszczenia”) zanim przyjdzie świeża odpowiedź.
+  useEffect(() => {
+    setOffer(null);
+    setPending(null);
+    setAwaitingFoundationIn(null);
+  }, [surgeonTokenId, characterId]);
+
   useEffect(() => {
     if (!surgeonTokenId || !characterId) {
       setOffer(null);
+      setLoadingOffer(false);
       return;
     }
     let alive = true;
+    setLoadingOffer(true);
     void chromeOffer({ surgeonTokenId, characterId }).then((ack) => {
       if (!alive) return;
+      setLoadingOffer(false);
       if (ack.ok && ack.data) {
         setOffer(ack.data);
         setRefusal(null);
@@ -251,13 +266,7 @@ export function ChromeClinicWindow() {
     return () => {
       alive = false;
     };
-  }, [surgeonTokenId, characterId, sheetStamp, surgeon?.chromeClinic, refresh]);
-
-  // Nowy pacjent — nowe zaznaczenie.
-  useEffect(() => {
-    setPending(null);
-    setAwaitingFoundationIn(null);
-  }, [characterId]);
+  }, [surgeonTokenId, characterId, sheetStamp, surgeon?.chromeClinic, refresh, nonce]);
 
   const spot = focus.spot;
   const spotSlot = spot ? cyberwareSpotBodySlot(spot) : undefined;
@@ -299,13 +308,13 @@ export function ChromeClinicWindow() {
 
   // Jeśli aktywna zakładka dynamiczna (`Oczyszczenie` / `Z ciała`) właśnie opustoszała,
   // wracamy na pierwszą dostępną zakładkę (dopiero po wczytaniu oferty, żeby nie
-  // kasować `focus.tab` przed pierwszą odpowiedzią serwera).
+  // kasować `focus.tab` przed odpowiedzią serwera).
   useEffect(() => {
-    if (offer !== null && tab !== null && !visibleTabs.includes(tab)) {
+    if (offer !== null && !loadingOffer && tab !== null && !visibleTabs.includes(tab)) {
       setTab(null);
       setSelectedId(null);
     }
-  }, [offer, tab, visibleTabs]);
+  }, [offer, loadingOffer, tab, visibleTabs]);
 
   // Zakładka bez wyboru z wejścia: przy „+” plecak, gdy coś w nim pasuje,
   // inaczej pierwsza niepusta spośród widocznych.

@@ -8,13 +8,18 @@ import { CHROME_CLINIC_WINDOW_KEY, useWindowStackStore } from './windowStackStor
  * Bliźniak `clinicStore`. `null` — zamknięte.
  */
 export interface ChromeClinicFocus {
-  /** Pacjent — karta, z której przyszło „+” albo „Wyjmij u Medyka…”. */
+  /** Pacjent — karta, z której przyszło „+”, „Wyjmij u Medyka…” albo wiersz z plecaka. */
   characterId?: string;
   tab?: CpredChromeService;
   /** „+” z sylwetki: półka i plecak zawężone do tego miejsca. */
   spot?: CyberwareInstallSpot;
   /** „Wyjmij u Medyka…”: wiersz cyborgizacji zaznaczony na zakładce Wyjęcie. */
   rowId?: string;
+  /**
+   * Etap 84d: dokładne `CpredChromeItem.id` do zaznaczenia po otwarciu z karty
+   * postaci (`gear:<entryId>` na `backpack` albo `clean:<rowId>` na `clean`).
+   */
+  itemId?: string;
 }
 
 interface ChromeClinicStoreState {
