@@ -1,5 +1,5 @@
 import { expect, test, type Actor } from '../../fixtures/actors.ts';
-import { queryOne } from '../../fixtures/db.ts';
+import { query, queryOne } from '../../fixtures/db.ts';
 import { startFromPoT6, seat } from '../../fixtures/regresja.ts';
 import { tokenCentre } from '../../fixtures/scene.ts';
 import { DEAD_GATEWAY } from '../../fixtures/security.ts';
@@ -36,6 +36,14 @@ test.describe.serial('Szczęście z menu kubka przed atakiem (Firefox, tymczasow
     )!;
     cell = scene.gridSizePx;
     const kowal = token('Kowal');
+    // Ciemna „Knajpa” daje −1 za półmrok przy celu (29.11), a podgląd kubka tej kary
+    // nie zna — tu suma z kubka ma się zgadzać z rzutem, więc MG zapala światło.
+    const lit = await emitAck(await mg.socket(), 'scene:lighting', {
+      sceneId: scene.id,
+      dark: false,
+      darkSightM: 4,
+    });
+    expect(lit.ok, JSON.stringify(lit)).toBe(true);
     const placed = await emitAck(await mg.socket(), 'token:create', {
       sceneId: scene.id,
       name: 'Manekin',
@@ -82,6 +90,23 @@ test.describe.serial('Szczęście z menu kubka przed atakiem (Firefox, tymczasow
     test
       .info()
       .annotations.push({ type: `strzał (kość ${face})`, description: JSON.stringify(roll) });
+    // Od etapu 82 strzał poza walką zakłada starcie, a gracz czeka na decyzję MG
+    // (`COMBAT_PENDING`) — MG odwołuje je, zanim Marek wyceluje jeszcze raz.
+    await expect.poll(() => query('SELECT id FROM Combat')).toHaveLength(1);
+    expect(await emitAck(await mg.socket(), 'combat:end', {})).toMatchObject({ ok: true });
+    // Karta gracza trzyma wszystko do końca kości: najpierw wiersz rzutu, po nim starcie
+    // i jego koniec — sama pusta kolejka byłaby prawdą także przed wejściem rzutu.
+    const dealt = () =>
+      Promise.all([
+        marek.store<{ items: { message?: { id: number } }[] }>('chat'),
+        marek.store<{ combat: unknown }>('combat'),
+      ]).then(([chat, combat]) => ({
+        card: chat?.items.some((item) => item.message?.id === id) ?? false,
+        combat: combat?.combat ?? null,
+      }));
+    await expect
+      .poll(dealt, { timeout: 20_000, message: 'Marek: wiersz rzutu i brak starcia' })
+      .toEqual({ card: true, combat: null });
     return roll;
   };
 

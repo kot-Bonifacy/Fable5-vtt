@@ -61,6 +61,12 @@ test.describe.serial('@szybkie T2d konta MG (44a)', () => {
     await startFromPoT3();
   });
 
+  // Aktorzy żyją w pracowniku: niezamknięty Admin łapał w konsoli restart
+  // instancji następnego pliku i wywracał `t9a-izolacja` (12.12).
+  test.afterAll(async ({ cast }) => {
+    await cast.closeAll();
+  });
+
   test('po migracji właściciel wchodzi loginem z GM_NAME i ma swoją kampanię', async ({ cast }) => {
     mg = await cast.mg('firefox');
     const auth = await mg.store<AuthStore>('auth');

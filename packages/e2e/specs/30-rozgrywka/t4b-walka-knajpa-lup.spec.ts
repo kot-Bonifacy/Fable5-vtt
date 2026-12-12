@@ -7,7 +7,7 @@ import { canariesInDatabase, ONLY_FROM } from '../../fixtures/nocna-zmiana.ts';
 import { clickOnMap, fitCamera, tokenCentre, walkOnMap } from '../../fixtures/scene.ts';
 import { Canaries } from '../../fixtures/sniffer.ts';
 import { emitAck, emitAckOverBudget } from '../../fixtures/socket.ts';
-import { closeNotices, createInvitation, shakeCup } from '../../fixtures/table.ts';
+import { createInvitation, shakeCup } from '../../fixtures/table.ts';
 import {
   activeName,
   aim,
@@ -824,6 +824,24 @@ test.describe.serial('T4b: walka pierwsza w „Knajpie” — rany, granat, zwar
       ).toHaveCount(0);
     }
     expect(combatants()).toEqual([]);
+
+    // Ukrycie to za mało na ucieczkę: figura dalej stoi na mapie, więc kto przejdzie
+    // do 4 m od niej, rzuca Percepcję kością spoza skryptu, a zauważony wróg zakłada
+    // starcie i zatrzymuje drużynę (czerwone 4.9 z 12.12). MG odstawia obu pod wschodnią
+    // krawędź, z dala od dróg Iskry i Kowala — tu i w T5–T6.
+    for (const [name, row] of [
+      ['Rzeźnik', 1],
+      ['Cień', 22],
+    ] as const) {
+      const moved = await emitAck(await mg.socket(), 'token:move', {
+        tokenId: token(name).id,
+        x: 31 * cell,
+        y: row * cell,
+        final: true,
+      });
+      expect(moved, JSON.stringify(moved)).toMatchObject({ ok: true });
+      await waitAt(name, 31, row);
+    }
   });
 
   test('4.9 łup: Kowal przeszukuje martwego Zbira i oddaje jego pistolet Iskrze', async () => {
@@ -871,38 +889,7 @@ test.describe.serial('T4b: walka pierwsza w „Knajpie” — rany, granat, zwar
     // zaprasza do handlu, a „Wyślij bez czekania” wysyła pole jako propozycję
     // z „Przyjmij” (46a, decyzja MG 6) — Ola przyjmuje z czatu.
     await fitCamera(ola.page, KNAJPA.width, KNAJPA.height).catch(() => undefined);
-    // Od 24.10 droga obok ukrytej rzeczy rzuca Percepcję w ukryciu: zdany Test
-    // zatrzymuje Iskrę przed nią (kość nieskryptowana — raz tak, raz nie), a karta
-    // rzutu do Oli powstaje dopiero po zatrzymaniu. Na tej drodze leżą co najmniej
-    // dwie takie rzeczy; każdy kolejny marsz rzuca tylko o te, których Iskra
-    // jeszcze nie sprawdzała.
-    const there = () =>
-      Math.round(token('Iskra').x / cell) === 8 && Math.round(token('Iskra').y / cell) === 9;
-    for (let attempt = 0; attempt < 4 && !there(); attempt += 1) {
-      const beforeWalk = lastMessageId();
-      const spotted = () =>
-        queryOne<{ id: number }>(
-          `SELECT id FROM ChatMessage WHERE id > ? AND kind = 'gmroll' AND recipientId IS NOT NULL
-             AND text LIKE '%Percepcja%'`,
-          beforeWalk,
-        );
-      if (attempt > 0) {
-        await closeNotices(ola.page);
-        await fitCamera(ola.page, KNAJPA.width, KNAJPA.height).catch(() => undefined);
-      }
-      await walk(ola, 'Iskra', floorOf(8, 9));
-      await expect
-        .poll(() => (there() ? 'na miejscu' : spotted() ? 'przystanęła' : 'w drodze'), {
-          timeout: 30_000,
-        })
-        .not.toBe('w drodze');
-      if (!there()) {
-        test.info().annotations.push({
-          type: 'Iskra przystanęła',
-          description: `ukryta rzecz po drodze, figura w ${Math.round(token('Iskra').x / cell)},${Math.round(token('Iskra').y / cell)}`,
-        });
-      }
-    }
+    await walk(ola, 'Iskra', floorOf(8, 9));
     await waitAt('Iskra', 8, 9);
     await pick('🤝 Iskra');
     await expect(exchange).toHaveAttribute('data-exchange-mode', 'trade');

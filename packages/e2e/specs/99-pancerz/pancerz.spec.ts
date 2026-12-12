@@ -1,5 +1,7 @@
+import { join } from 'node:path';
 import type { Socket } from 'socket.io-client';
 import { expect, test, type Actor } from '../../fixtures/actors.ts';
+import { MEASUREMENTS_DIR } from '../../fixtures/pomiary.ts';
 import { apiGm, characterId, cookieHeader, userId } from '../../fixtures/nocna-zmiana.ts';
 import { queryOne, seat, startFromPoT6 } from '../../fixtures/regresja.ts';
 import { DEAD_GATEWAY, rawSocket } from '../../fixtures/security.ts';
@@ -16,7 +18,7 @@ import { openSheet } from '../../fixtures/walka.ts';
 
 const SCENE = 'Sklep Piotrówny';
 const G = 64;
-const SHOTS = process.env.PANCERZ_SHOTS ?? 'pancerz-';
+const SHOTS = process.env.PANCERZ_SHOTS ?? join(MEASUREMENTS_DIR, 'ogledziny', 'pancerz-');
 
 type Ack<T> = { ok: true; data: T } | { ok: false; error: string };
 function dataOf<T>(ack: unknown, what: string): T {

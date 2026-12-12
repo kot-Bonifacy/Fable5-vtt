@@ -1,5 +1,7 @@
+import { join } from 'node:path';
 import type { Socket } from 'socket.io-client';
 import { expect, test, type Actor } from '../../fixtures/actors.ts';
+import { MEASUREMENTS_DIR } from '../../fixtures/pomiary.ts';
 import { apiGm, characterId, cookieHeader, userId } from '../../fixtures/nocna-zmiana.ts';
 import { query, queryOne, seat, startFromPoT6 } from '../../fixtures/regresja.ts';
 import { centreCamera, clickOnMap } from '../../fixtures/scene.ts';
@@ -23,7 +25,7 @@ import { pendingDice, scriptDice } from '../../instance/instance.ts';
 
 const SCENE = 'Klinika weterynaryjna';
 const G = 64;
-const SHOTS = process.env.KLINIKA_SHOTS ?? 'klinika-';
+const SHOTS = process.env.KLINIKA_SHOTS ?? join(MEASUREMENTS_DIR, 'ogledziny', 'klinika-');
 const cell = (x: number, y: number) => ({ x: x * G, y: y * G });
 const corner = (x: number, y: number) => ({ x: (x - 0.5) * G, y: (y - 0.5) * G });
 

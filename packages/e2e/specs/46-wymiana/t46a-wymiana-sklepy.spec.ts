@@ -389,6 +389,9 @@ test.describe.serial('T46a jedno okno „Wymiana” i handlarze', () => {
     await expect(mg.page.locator('.notice', { hasText: 'Przekazane: Rzeźnik.' })).toBeVisible();
     await expect.poll(() => gear('Rzeźnik', 'Lina (60 m)')).toBe(1);
     await window.getByRole('button', { name: 'Zamknij okno wymiany' }).click();
+    // Rzeźnik jest ukryty: Iskra postawiona obok (46a.10) rzuciłaby Percepcję, a kość 3D
+    // wstrzymuje jej karcie odpowiedzi serwera do 10 s — „Spod lady” zostaje „Za daleko”.
+    await place('Rzeźnik', 31, 1);
   });
 
   test('46a.6 MG robi z Pasera handlarza: „Spod lady”, 120%, „∞” i ukryty towar', async () => {

@@ -222,11 +222,14 @@ test.describe.serial('oględziny „Zapomnij” (tymczasowe)', () => {
     log.push(`WSPÓLNY PO: ${JSON.stringify(after)}`);
     expect(after.dbParty).toBe(0);
 
-    // Wyłączona pamięć — guzik nieaktywny.
+    // Wyłączona pamięć mapy — guzik dalej działa, bo od 14.11 czyści też Sieć sceny.
     await emitAck(gm, 'scene:explore', { sceneId, explore: false });
     await expect(
+      mg.page.locator('.scene-editor').getByRole('checkbox', { name: 'Pamięć eksploracji' }),
+    ).not.toBeChecked();
+    await expect(
       mg.page.locator('.scene-editor').getByRole('button', { name: 'Zapomnij' }),
-    ).toBeDisabled();
+    ).toBeEnabled();
     await emitAck(gm, 'scene:explore', { sceneId, explore: true });
     log.push(
       `błędy konsoli: MG ${JSON.stringify(mg.unexpectedErrors())}, Marek ${JSON.stringify(marek.unexpectedErrors())}`,
