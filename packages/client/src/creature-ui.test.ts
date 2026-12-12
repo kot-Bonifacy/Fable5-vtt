@@ -1,9 +1,12 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CPRED_ANIMAL_REFUSALS } from '@vtt/shared';
 import { animalRefusalText } from './animal-errors.js';
 import { peopleFirst } from './creature-cards.js';
 import { bubbleTextOf, bindCreatureBubbles, receiveCreatureVoice } from './creature-voice.js';
+import { playCreatureSound } from './sfx.js';
 import { useCharacterStore, type CharacterSheetView } from './stores/characterStore.js';
+
+vi.mock('./sfx.js', () => ({ playCreatureSound: vi.fn() }));
 
 describe('pies w kliencie (etap 83c2)', () => {
   it('dymek gubi podkreślniki kursywy, a sam opis zostaje kursywą', () => {
@@ -55,6 +58,11 @@ describe('pies w kliencie (etap 83c2)', () => {
     });
     bindCreatureBubbles(null);
     expect(heard).toEqual([['t-dog', 'Hau!']]);
+    // Dźwięk gra też bez figury na mapie — psa za ścianą słychać.
+    expect(vi.mocked(playCreatureSound).mock.calls).toEqual([
+      ['dog', 'bark'],
+      ['dog', 'bark'],
+    ]);
   });
 
   describe('„moja postać” bez psa', () => {

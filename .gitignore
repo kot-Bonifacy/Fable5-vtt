@@ -64,3 +64,8 @@ tools/art/.cache/
 # Instancja testów E2E (packages/e2e, testy.md 4.1): baza, uploady z materiałów MG,
 # kopie, punkty kontrolne i raporty. Materiały MG nigdy nie trafiają do repo.
 .e2e/
+
+# Głosy psa (tools/audio/dog-voices) — pobrane nagrania i strona z próbkami;
+# odtwarza je build.py. W repo zostaje generator i wybrane próbki.
+tools/audio/dog-voices/.cache/
+tools/audio/dog-voices/glosy-psa.html

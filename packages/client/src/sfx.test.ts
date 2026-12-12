@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { MAP_FX_SOUNDS } from '@vtt/shared';
+import { CREATURE_SOUNDS, MAP_FX_SOUNDS } from '@vtt/shared';
+import { CREATURE_SFX } from './sfx.js';
 
 /**
  * Strażnik warstwy dźwięku mapy (etap 27i, dołożony 28.08).
@@ -40,5 +41,18 @@ describe('próbki dźwiękowe mapy', () => {
       (name) => name.endsWith('.wav') || name.endsWith('.ogg'),
     );
     expect(onDisk.sort()).toEqual([...filesInSfxModule().values()].sort());
+  });
+
+  it('głosy zwierząt: każdy dźwięk słownika ma tyle plików, ile ujęć w kodzie', () => {
+    for (const [species, voices] of Object.entries(CREATURE_SFX)) {
+      expect(Object.keys(voices).sort()).toEqual(
+        CREATURE_SOUNDS.filter((sound) => sound !== 'none').sort(),
+      );
+      const expected = Object.entries(voices).flatMap(([sound, { takes }]) =>
+        Array.from({ length: takes }, (_, index) => `${sound}-${index + 1}.ogg`),
+      );
+      const onDisk = readdirSync(join(SRC, '..', 'public', 'sfx', species));
+      expect(onDisk.sort()).toEqual(expected.sort());
+    }
   });
 });

@@ -1,5 +1,15 @@
 # Dziennik sesji — archiwum
 
+### Sesja 12.12 (dziesiąta) — kość po krytyku w kolorze pierwszej
+
+**Zrobione (klient, bez migracji, niewdrożone; zlecenie MG).** Dorzut krytyka wjeżdża dalej drugą falą,
+ale w skórce rzucającego, nie złotą (`dice3d.ts`; `CRIT_COLORSET` usunięty). Dorzut fumble'a został
+czarny z czerwonymi cyframi. Opis w Ustawieniach poprawiony.
+
+- **Oglądane w Firefoksie** (Playwright, sama animacja bez serwera): Neon i Kwas po krytyku, Neon po fumble'u.
+- Testy: `dice3d.test.ts` z przypadkiem na kolor obu dorzutów, cały klient, `tsc` klienta, ESLint plików kości.
+- **Następne:** bez zmian — patrz notatka wyżej.
+
 ### Sesja 12.12 (dziewiąta) — zaległości: testy i uprząż, oględziny, Skaner, Prowizorka; koniec etapu 83
 
 **Zrobione (trzy błędy produktu, dwie rzeczy z decyzji MG, odświeżony łańcuch E2E; jedna migracja

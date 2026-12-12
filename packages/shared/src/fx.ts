@@ -25,6 +25,8 @@ export type MapFxSound =
   | 'swing'
   /** Bare hands — Bijatyka i Sztuki walki mają własny odgłos, nie świst ostrza. */
   | 'punch'
+  /** Kły psa; gra też przy chybieniu, a ranę po trafieniu dokłada osobno `wound`. */
+  | 'bite'
   /** Miotacz ognia: buchnięcie, nie huk strzelby. */
   | 'flame'
   /** Granatnik i wyrzutnia rakiet: odpalenie, nie wystrzał z karabinu. */
@@ -54,6 +56,7 @@ export const MAP_FX_SOUNDS: readonly MapFxSound[] = [
   'bowstring',
   'swing',
   'punch',
+  'bite',
   'flame',
   'launch',
   'impact',

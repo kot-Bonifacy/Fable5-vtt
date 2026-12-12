@@ -21,8 +21,8 @@ portretu** rysuje na mapie literę imienia jak każda figura — sylwetka psa (`
 litery odróżniałaby go od ludzi, zanim MG nada portret. (2) **„Dostępność” wpisu psa w Kompendium**
 mówi „4 — Czarny rynek (cena 10 000 ed — brak reguły dla tego rodzaju)”: poziom liczy się z ceny,
 bo kategoria `animal` nie ma reguły w `shopTierVerdict`; własne zdanie dla zwierząt („poziom
-z ceny, decyzja MG 11.12”) byłoby czytelniejsze. (3) **Dźwięk ugryzienia** — Kły grają dziś
-próbkę ciosu pięścią (`fx.ts`), własna próbka CC0 dałaby się dołożyć jak reszta `sfx`.
+z ceny, decyzja MG 11.12”) byłoby czytelniejsze. (3) ~~**Dźwięk ugryzienia**~~ — zrobione
+12.12 (`bite`), razem z głosami psa.
 
 **11.12.2026 (projekt etapu 83, pies) — poza zakresem.** (1) **Inne gatunki i inne figury
 sterowane modelem** (dron, najemnik mówiący po polsku) — mechanizm towarzysza z 83 jest ogólny,

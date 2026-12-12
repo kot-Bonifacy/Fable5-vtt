@@ -159,3 +159,21 @@ całość) gra `impact`, a **`wound` i `crit`** (poszły Punkty Wytrzymałości)
 Oryginał to stereo 32-bit float 48 kHz, którego moduł `wave` nie czyta. Został zsumowany do mono,
 przycięty do 0,46 s (cisza poniżej −40 dB względem szczytu), wygaszony na ostatnich 60 ms
 i znormalizowany do −0,7 dBFS jako 16-bit PCM.
+
+## Głosy psa i ugryzienie (12.12.2026)
+
+Nagrania z [Freesound](https://freesound.org), pliki w `dog/` oraz `bite.ogg`. Wycinki, licencje
+i odrzucone zamienniki spisuje `tools/audio/dog-voices/candidates.json`, a obróbkę robi `build.py`
+obok: mono 32 kHz, odcięcie poniżej 55 Hz, wyrównana głośność, bez zmiany wysokości.
+
+| Plik                    | Nagranie                                                                                            | Autor           | Licencja  |
+| ----------------------- | --------------------------------------------------------------------------------------------------- | --------------- | --------- |
+| `bark-*`, `growl_low-*` | [Growling and Barking Dog](https://freesound.org/people/AdmNaismith/sounds/204773/)                 | AdmNaismith     | CC0       |
+| `growl-*`               | [dog growls](https://freesound.org/people/klangfabrik/sounds/434049/)                               | klangfabrik     | CC0       |
+| `bark_loud-*`           | [Large Dog Aggressive Bark](https://freesound.org/people/mrrap4food/sounds/619045/)                 | mrrap4food      | CC0       |
+| `whine-*`               | [Dog Whine 5](https://freesound.org/people/esperri/sounds/118970/)                                  | esperri         | CC0       |
+| `yelp-1`                | [DogYelp](https://freesound.org/people/TobiasKosmos/sounds/163280/) (przycięte, wyrównana głośność) | TobiasKosmos    | CC BY 4.0 |
+| `howl-*`                | [Beagle Howling](https://freesound.org/people/frontiersoundfx/sounds/456750/)                       | frontiersoundfx | CC0       |
+| `bite.ogg`              | [monster bite](https://freesound.org/people/LucasDuff/sounds/467701/)                               | LucasDuff       | CC0       |
+
+Wszystkie głosy wybrał MG po odsłuchu 12.12 (strona z próbkami: `build.py` → `glosy-psa.html`).

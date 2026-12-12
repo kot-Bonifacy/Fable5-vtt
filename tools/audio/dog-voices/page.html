@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Głosy psa</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #ece7dc;
+      --soft: #a59f92;
+      --line: #35322c;
+      --red: #e0483e;
+      --ground: #171614;
+      --lift: #211f1c;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: var(--ground);
+      color: var(--ink);
+      font:
+        16px/1.5 'Segoe UI',
+        system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 40px 20px 130px;
+    }
+    h1 {
+      font-size: 30px;
+      margin: 0 0 8px;
+    }
+    h2 {
+      font-size: 20px;
+      margin: 52px 0 4px;
+    }
+    h3 {
+      font-size: 18px;
+      margin: 32px 0 6px;
+    }
+    h3 span {
+      color: var(--soft);
+      font-weight: 400;
+      font-style: italic;
+      margin-left: 8px;
+    }
+    p {
+      margin: 0 0 8px;
+      max-width: 66ch;
+      color: var(--soft);
+    }
+    fieldset {
+      border: 0;
+      padding: 0;
+      margin: 0;
+      min-width: 0;
+    }
+    .option {
+      display: grid;
+      grid-template-columns: 62px 150px 1fr;
+      gap: 14px;
+      align-items: center;
+      padding: 9px 10px;
+      border-top: 1px solid var(--line);
+    }
+    .option:has(input:checked) {
+      background: var(--lift);
+      box-shadow: inset 3px 0 var(--red);
+    }
+    .pick {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 40px;
+    }
+    .pick input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--red);
+      margin: 0;
+    }
+    .takes {
+      display: flex;
+      gap: 6px;
+    }
+    button {
+      font: inherit;
+      color: inherit;
+      background: #2d2a26;
+      border: 0;
+      border-radius: 4px;
+      min-width: 44px;
+      height: 40px;
+      padding: 0 12px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #3b3732;
+    }
+    button.on {
+      background: var(--red);
+      color: #fff;
+    }
+    :focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+    .about {
+      font-size: 15px;
+    }
+    .about a {
+      color: var(--soft);
+      font-size: 13px;
+      display: block;
+    }
+    details {
+      border-top: 1px solid var(--line);
+    }
+    summary {
+      cursor: pointer;
+      padding: 10px;
+      color: var(--soft);
+    }
+    footer {
+      position: fixed;
+      inset: auto 0 0;
+      background: var(--lift);
+      border-top: 1px solid var(--line);
+    }
+    footer div {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+    #choice {
+      flex: 1;
+      font-size: 14px;
+      user-select: all;
+    }
+    #copy {
+      background: var(--red);
+      color: #fff;
+      white-space: nowrap;
+    }
+    @media (max-width: 600px) {
+      .option {
+        grid-template-columns: 56px 1fr;
+      }
+      .about {
+        grid-column: 1 / -1;
+      }
+    }
+  </style>
+  <main>
+    <h1>Głosy psa</h1>
+    <p>
+      Numery ▶ to różne ujęcia tego samego psa; gra losuje między nimi, żeby się nie powtarzał.
+      Zaznacz po jednej opcji, skopiuj wybór na dole i wklej w rozmowie.
+    </p>
+    <section id="open"><h2>Do Twojego wyboru</h2></section>
+    <section id="sure">
+      <h2>Dobrane</h2>
+      <p>Tu nagrania pasują opisem i czystością. Jeśli któreś Ci nie leży, rozwiń zamienniki.</p>
+    </section>
+  </main>
+  <footer>
+    <div><span id="choice"></span><button id="copy" type="button">Kopiuj wybór</button></div>
+  </footer>
+  <script>
+    const DATA = /*DATA*/ null;
+    let playing = null;
+    function stop() {
+      if (!playing) return;
+      playing.audio.pause();
+      playing.button.classList.remove('on');
+      clearTimeout(playing.timer);
+      playing = null;
+    }
+    function play(button, url, then) {
+      stop();
+      const audio = new Audio(url);
+      audio.volume = 0.7;
+      const mine = { audio, button };
+      playing = mine;
+      button.classList.add('on');
+      audio.onended = () => {
+        if (playing === mine && !then) stop();
+      };
+      if (then) mine.timer = setTimeout(() => play(button, then), 320);
+      audio.play().catch(() => stop());
+    }
+    function el(tag, props, ...children) {
+      const node = Object.assign(document.createElement(tag), props);
+      node.append(...children);
+      return node;
+    }
+    function row(voice, option) {
+      const input = el('input', {
+        type: 'radio',
+        name: voice.key,
+        value: option.id,
+        checked: option.id === voice.pick,
+        onchange: summary,
+      });
+      const takes = el('div', { className: 'takes' });
+      option.audio.forEach((url, i) => {
+        const button = el('button', {
+          type: 'button',
+          textContent: option.audio.length > 1 ? `▶${i + 1}` : '▶',
+        });
+        button.setAttribute('aria-label', `${voice.name} ${option.id}, ujęcie ${i + 1}`);
+        button.onclick = () => play(button, url);
+        takes.append(button);
+      });
+      if (voice.key === 'bite') {
+        const button = el('button', {
+          type: 'button',
+          textContent: '▶ + rana',
+          title: 'Z dźwiękiem rany, który gra po trafieniu',
+        });
+        button.onclick = () => play(button, option.audio[0], DATA.wound);
+        takes.append(button);
+      }
+      const about = el('div', { className: 'about' }, option.credits[0].about);
+      if (option.credits.length > 1)
+        about.append(
+          ' + ' +
+            option.credits
+              .slice(1)
+              .map((c) => c.about)
+              .join(' + '),
+        );
+      for (const c of option.credits)
+        about.append(
+          el('a', {
+            href: c.url,
+            target: '_blank',
+            rel: 'noreferrer',
+            textContent: `${c.title}, ${c.user}, ${c.license}`,
+          }),
+        );
+      return el(
+        'div',
+        { className: 'option' },
+        el('label', { className: 'pick' }, input, option.id),
+        takes,
+        about,
+      );
+    }
+    function summary() {
+      document.getElementById('choice').textContent = DATA.voices
+        .map((v) => `${v.name}: ${document.querySelector(`input[name="${v.key}"]:checked`).value}`)
+        .join(', ');
+    }
+    for (const voice of DATA.voices) {
+      const group = el(
+        'fieldset',
+        {},
+        el('h3', {}, voice.name, el('span', { textContent: voice.line })),
+      );
+      group.setAttribute('aria-label', voice.name);
+      const rows = voice.options.map((option) => row(voice, option));
+      if (voice.sure)
+        group.append(
+          rows[0],
+          el('details', {}, el('summary', { textContent: 'Zamienniki' }), ...rows.slice(1)),
+        );
+      else group.append(...rows);
+      document.getElementById(voice.sure ? 'sure' : 'open').append(group);
+    }
+    summary();
+    document.getElementById('copy').onclick = async (event) => {
+      const text = document.getElementById('choice').textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(document.getElementById('choice'));
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        document.execCommand('copy');
+      }
+      event.target.textContent = 'Skopiowano';
+      setTimeout(() => (event.target.textContent = 'Kopiuj wybór'), 1500);
+    };
+  </script>
+</html>

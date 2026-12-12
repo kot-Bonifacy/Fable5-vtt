@@ -1,4 +1,9 @@
-import { MAP_FX_SOUNDS, type MapFxSound } from '@vtt/shared';
+import {
+  MAP_FX_SOUNDS,
+  type CreatureSound,
+  type CreatureSpecies,
+  type MapFxSound,
+} from '@vtt/shared';
 import { useSettingsStore } from './stores/settingsStore.js';
 
 /**
@@ -26,6 +31,7 @@ const SFX_FILES: Readonly<Record<MapFxSound, string>> = {
   bowstring: '/sfx/bowstring.wav',
   swing: '/sfx/swing.wav',
   punch: '/sfx/punch.ogg',
+  bite: '/sfx/bite.ogg',
   flame: '/sfx/flame.ogg',
   launch: '/sfx/launch.wav',
   impact: '/sfx/impact.wav',
@@ -55,6 +61,7 @@ const SFX_GAIN: Readonly<Record<MapFxSound, number>> = {
   bowstring: 0.7,
   swing: 0.7,
   punch: 0.75,
+  bite: 0.7,
   flame: 0.7,
   launch: 0.7,
   impact: 0.7,
@@ -82,20 +89,20 @@ const SFX_GAIN: Readonly<Record<MapFxSound, number>> = {
  */
 const VOICES_PER_SOUND = 4;
 
-const pools = new Map<MapFxSound, { elements: HTMLAudioElement[]; next: number }>();
+const pools = new Map<string, { elements: HTMLAudioElement[]; next: number }>();
 
-function poolFor(sound: MapFxSound): { elements: HTMLAudioElement[]; next: number } {
-  let pool = pools.get(sound);
+function poolFor(file: string): { elements: HTMLAudioElement[]; next: number } {
+  let pool = pools.get(file);
   if (!pool) {
     pool = {
       elements: Array.from({ length: VOICES_PER_SOUND }, () => {
-        const audio = new Audio(SFX_FILES[sound]);
+        const audio = new Audio(file);
         audio.preload = 'auto';
         return audio;
       }),
       next: 0,
     };
-    pools.set(sound, pool);
+    pools.set(file, pool);
   }
   return pool;
 }
@@ -114,13 +121,17 @@ function sfxEnabled(): boolean {
  * across the map).
  */
 export function playFxSound(sound: MapFxSound, options?: { pitch?: number; gain?: number }): void {
+  playFile(SFX_FILES[sound], SFX_GAIN[sound] * (options?.gain ?? 1), options?.pitch ?? 1);
+}
+
+function playFile(file: string, gain: number, pitch: number): void {
   if (!sfxEnabled()) return;
   const volume = useSettingsStore.getState().soundVolume / 100;
-  const pool = poolFor(sound);
+  const pool = poolFor(file);
   const audio = pool.elements[pool.next % pool.elements.length]!;
   pool.next += 1;
-  audio.volume = Math.max(0, Math.min(1, volume * SFX_GAIN[sound] * (options?.gain ?? 1)));
-  audio.playbackRate = options?.pitch ?? 1;
+  audio.volume = Math.max(0, Math.min(1, volume * gain));
+  audio.playbackRate = pitch;
   try {
     audio.currentTime = 0;
   } catch {
@@ -145,6 +156,49 @@ export function playStepSound(): void {
 }
 
 /**
+ * Głos zwierzęcia: ile ujęć ma dźwięk i jak głośno gra. Pliki to
+ * `/sfx/<gatunek>/<dźwięk>-<n>.ogg`, robi je `tools/audio/dog-voices/build.py`
+ * z opcji wybranych przez MG. Próbki są wyrównane, więc liczby mówią, jak głośny
+ * jest pies: ujadanie ponad warczenie, warczenie nisko pod wszystkim.
+ */
+export const CREATURE_SFX: Readonly<
+  Record<
+    CreatureSpecies,
+    Readonly<Record<Exclude<CreatureSound, 'none'>, { takes: number; gain: number }>>
+  >
+> = {
+  dog: {
+    bark: { takes: 3, gain: 0.6 },
+    bark_loud: { takes: 3, gain: 0.75 },
+    growl: { takes: 3, gain: 0.55 },
+    growl_low: { takes: 3, gain: 0.45 },
+    whine: { takes: 2, gain: 0.45 },
+    yelp: { takes: 1, gain: 0.65 },
+    howl: { takes: 2, gain: 0.6 },
+  },
+};
+
+const creatureFile = (species: CreatureSpecies, sound: CreatureSound, take: number): string =>
+  `/sfx/${species}/${sound}-${take}.ogg`;
+
+const lastTake = new Map<string, number>();
+
+/** Jedno ujęcie głosu, nigdy dwa razy z rzędu to samo, gdy jest z czego wybierać. */
+export function playCreatureSound(species: CreatureSpecies, sound: CreatureSound): void {
+  if (sound === 'none') return;
+  const { takes, gain } = CREATURE_SFX[species][sound];
+  const key = `${species}/${sound}`;
+  const last = lastTake.get(key);
+  const step =
+    last === undefined
+      ? Math.floor(Math.random() * takes)
+      : last + Math.floor(Math.random() * Math.max(1, takes - 1));
+  const take = (step % takes) + 1;
+  lastTake.set(key, take);
+  playFile(creatureFile(species, sound, take), gain, 1);
+}
+
+/**
  * Pulls every sample into the browser cache.
  *
  * Called once when a scene opens rather than at module load: the first shot of
@@ -152,5 +206,5 @@ export function playStepSound(): void {
  * the map is still drawing costs nobody anything.
  */
 export function preloadFxSounds(): void {
-  for (const sound of MAP_FX_SOUNDS) poolFor(sound);
+  for (const sound of MAP_FX_SOUNDS) poolFor(SFX_FILES[sound]);
 }

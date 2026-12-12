@@ -274,7 +274,7 @@ a nie do tego pliku.
 | obszar      | co obejmuje                                                    | umów | pułapek |
 | ----------- | -------------------------------------------------------------- | ---- | ------- |
 | `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), reset sceny ze wzorca (`scene:reset`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu, marsz przerywa tylko druga strona, miara drogi pościgu (`CHASE_MOVE_PER_SQUARE`), zderzenie zrzuca jadących motocyklem, Medycyna, PW i Rany NPC-a we wzorcu, drużyna za aktywną sceną (`bringPartyToScene`), zmysły figury i noktowizja (`FigureSenses`), termowizja (`Token.heat`, `thermal.ts`, `thermal:sync`), gorące ślady i pasek wykrytych (`heat.ts`, `DetectedBar.tsx`), „Stoisz w świetle” (`standingLight`), stożek noktowizji i termowizji (`SENSE_CONE_DEG`), Radar/Sonar (`realtime/radar.ts`, `markRadarMoved`, `radar:ping`), kopia osłon dla graczy przy ukrytej (`gmCopyFollows`) | 130  | 34      |
-| `czat`      | rodzaje wierszy, `visibleTo`, filtr, `seq`, `gmrecovery`, „to dotyczy mnie”, grupy kart, kolor gracza, czyszczenie, gęsta karta rzutu, przebieg ataku, `/jako` za NPC-a, karta rzutu bez konta, karta Wyścigu (`chaserace`), karta planu rund tylko dla MG (`chaseplan`) | 22   | 3       |
+| `czat`      | rodzaje wierszy, `visibleTo`, filtr, `seq`, `gmrecovery`, „to dotyczy mnie”, grupy kart, kolor gracza, czyszczenie, gęsta karta rzutu, przebieg ataku, `/jako` za NPC-a, karta rzutu bez konta, karta Wyścigu (`chaserace`), karta planu rund tylko dla MG (`chaseplan`) | 23   | 3       |
 | `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety, tablica nowego MG (`introSeenAt`), zgłoszenia (`Report`, zrzut poza `/uploads/`) | 29   | 21      |
 | `ui`       | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link”, tablica „Jak działa VTT” i okno „Zgłoś”, kolejka „kto na wierzchu” (`windowStackStore`), sprawa panelu decyzji z karty postaci (`characterId`), odsyłacz do Kompendium (`reveal`), Poradnik pod „?” (`HelpWindow.tsx`, `ChromeGuide.tsx`), most „Wymiana” ↔ „🦾 Cyborgizacje…” i odnowione okno Medyka (84b), „Sterowanie” i „Rozkaz” psa w belce (`HudAnimalOrders.tsx`, 83d) | 56   | 18      |
 | `kosci`     | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG, wezwanie Wyścigu | 27   | 2       |
@@ -297,6 +297,19 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
+### Sesja 12.12 (dwunasta) — głosy psa i dźwięk ugryzienia
+
+**Zrobione (klient i jeden dźwięk w `shared`, bez migracji, niewdrożone; zlecenie MG).** Pies, dotąd niemy,
+szczeka, warczy, skomli, skowyczy i wyje przy każdym swoim wierszu na czacie; Kły mają własny dźwięk zamiast ciosu pięścią.
+
+- **Próbki wybrał MG** ze strony z 75 wycinkami (Freesound, CC0; skowyt CC BY 4.0, autor w `ATTRIBUTION.md`). Stronę
+  i pliki robi `tools/audio/dog-voices/build.py`; wymiana głosu — umowa na górze `czat`.
+- **Ugryzienie (opcja E) ma w sobie mlaśnięcie i gra też przy chybieniu** — MG wybrał, wiedząc o tym.
+- Strona sprawdzona w Firefoksie i Chromium; w grze E2E potwierdza, że próbka dochodzi do drugiego gracza.
+  **Poziomy głośności w grze (`CREATURE_SFX`) ustawione bez odsłuchu** — do oceny przy stole.
+- Testy: klient 612, shared 3835, `tsc`, ESLint, E2E `t83-pies-reka` 5/5.
+- **Następne:** bez zmian — patrz notatka niżej.
+
 ### Sesja 12.12 (jedenasta) — pies dosięga celu za meblem, większe ikony rozkazów
 
 **Zrobione (serwer i klient, bez migracji, niewdrożone; zgłoszenie MG z dev).** W „Klinice weterynaryjnej”
@@ -315,13 +328,3 @@ oddawał pole najbliższe w linii prostej: 4 m od celu, przed stolikiem (kły si
 - **Następne:** bez zmian — jeden pełny przebieg całej suity E2E na czystym drzewie, potem wdrożenie na VPS
   (pliki do skopiowania — wpisy „wdrożenie” w `zaleglosci.md`). Wolny pakiet zaległości: czytelność
   Ról (71h) oraz „Cel za szybą” i smuga strzału z furgonu (72g1).
-
-### Sesja 12.12 (dziesiąta) — kość po krytyku w kolorze pierwszej
-
-**Zrobione (klient, bez migracji, niewdrożone; zlecenie MG).** Dorzut krytyka wjeżdża dalej drugą falą,
-ale w skórce rzucającego, nie złotą (`dice3d.ts`; `CRIT_COLORSET` usunięty). Dorzut fumble'a został
-czarny z czerwonymi cyframi. Opis w Ustawieniach poprawiony.
-
-- **Oglądane w Firefoksie** (Playwright, sama animacja bez serwera): Neon i Kwas po krytyku, Neon po fumble'u.
-- Testy: `dice3d.test.ts` z przypadkiem na kolor obu dorzutów, cały klient, `tsc` klienta, ESLint plików kości.
-- **Następne:** bez zmian — patrz notatka wyżej.

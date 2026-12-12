@@ -1,4 +1,5 @@
 import type { ChatMessageView } from '@vtt/shared';
+import { playCreatureSound } from './sfx.js';
 
 /**
  * Głos psa ze świeżego wiersza czatu `animal` do dymka na mapie (etap 83c2).
@@ -7,6 +8,9 @@ import type { ChatMessageView } from '@vtt/shared';
  * pingi i efekty walki (`map-fx.ts`): to zdarzenie, które ma się odegrać raz,
  * więc idzie słuchaczem, a nie przez magazyn stanu. Historia i ponowne
  * zsynchronizowanie czatu dymków nie wywołują.
+ *
+ * Dźwięk gra razem z wierszem, także bez dymka: psa za ścianą słychać, choć
+ * go nie widać.
  */
 type BubbleListener = (tokenId: string, line: string) => void;
 
@@ -18,6 +22,7 @@ export function bindCreatureBubbles(next: BubbleListener | null): void {
 
 export function receiveCreatureVoice(message: ChatMessageView): void {
   if (message.kind !== 'animal') return;
+  if (message.animal) playCreatureSound(message.animal.species, message.animal.sound);
   const tokenId = message.animal?.tokenId;
   if (!tokenId || !listener) return;
   listener(tokenId, message.text);

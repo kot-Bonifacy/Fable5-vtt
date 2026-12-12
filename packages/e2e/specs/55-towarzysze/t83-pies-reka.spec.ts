@@ -181,7 +181,10 @@ test.describe.serial('@szybkie T83 pies prowadzony ręką', () => {
     const texts = async (actor: Actor) =>
       actor.page.evaluate(() => window.__vttE2E?.counts().pixi?.texts ?? 0);
     const quiet = await texts(ola);
+    // Szczeknięcie słychać też u Oli: jej przeglądarka bierze próbkę głosu.
+    const heard = ola.page.waitForResponse(/\/sfx\/dog\/bark-\d\.ogg$/);
     await rail.getByRole('button', { name: 'Szczeknij' }).click();
+    expect((await heard).ok()).toBe(true);
     await expect.poll(() => dogLines(since).length).toBe(1);
     const bark = dogLines(since)[0]!;
     expect(bark.sound).toBe('bark');
