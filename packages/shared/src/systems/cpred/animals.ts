@@ -8,7 +8,7 @@
  * charakter, rozkazy i głos; ten moduł daje im liczby:
  *
  *  - kartę psa bojowego (Cechy, Umiejętności, wydrukowane PW 25, bez pancerza),
- *  - **Kły** — stały wiersz broni na Bijatyce, 2k6, ROF 1, połowa pancerza
+ *  - **Kły** — stały wiersz broni na Bijatyce, 3k6, ROF 1, połowa pancerza
  *    jak broń biała; jedyna broń psa,
  *  - wpis Kompendium „Pies bojowy” na półce „Zwierzęta” za 10 000 ed,
  *  - Test rozkazu w walce (INT + Opieka nad zwierzętami właściciela, PT 13,
@@ -121,7 +121,8 @@ export const CPRED_FANGS_ROW_ID = 'natural.fangs';
 export const CPRED_FANGS_ENTRY_ID = 'weapon.brawling';
 /** Typ broni Kłów — własny, żeby obrażeń nie liczyła tabela BC pięści. */
 export const CPRED_FANGS_TYPE_ID = 'weapon-type.fangs';
-export const CPRED_FANGS_DAMAGE = '2k6';
+/** Od 12.12.2026 3k6 (MG po rozegraniu 83f): 2k6 grzęzło w połowie pancerza. */
+export const CPRED_FANGS_DAMAGE = '3k6';
 export const CPRED_FANGS_ROF = 1;
 
 /** Czy to wiersz Kłów (po id — wiersz nigdzie nie wędruje). */
@@ -150,7 +151,7 @@ export function cpredFangsRow(): CpredWeaponRow {
 
 /**
  * Kły tak, jak widzi je stół: wpis Bijatyki (Umiejętność i zasięg), a na nim
- * zasada domowa — ROF 1, połowa pancerza jak broń biała (s. 176), stałe 2k6
+ * zasada domowa — ROF 1, połowa pancerza jak broń biała (s. 176), stałe 3k6
  * (własny typ, więc `attackDamageNotation` czyta obrażenia z wiersza, a nie
  * z tabeli BC). Każdą inną broń zwraca bez zmian.
  */

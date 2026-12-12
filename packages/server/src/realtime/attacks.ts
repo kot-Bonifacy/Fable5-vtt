@@ -329,7 +329,9 @@ async function resolveWeaponRow(
   return {
     row,
     resolved,
-    typeId: entry.weaponTypeId,
+    // Typ po `cpredRowWeapon`, nie z wpisu: Kły stoją na wpisie Bijatyki, a z jej
+    // typem obrażenia psa liczyła tabela BC pięści (83b → 12.12.2026).
+    typeId: resolved.typeId ?? entry.weaponTypeId,
     // Stage 16g: what is actually in the magazine. Read here rather than in the
     // planner for the same reason the weapon is — the catalogue is the server's,
     // and the planner is handed facts, never a place to look them up.

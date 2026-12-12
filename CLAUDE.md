@@ -28,7 +28,7 @@ Pełna wizja i decyzje: `docs/etapy/00-przeglad.md`. Źródłowa ankieta: `vtt-a
 | Baza danych       | SQLite + Prisma (migracje w repo)                                                                         |
 | Kod współdzielony | `packages/shared` — typy + silnik zasad CP RED (czysta logika, testy vitest)                              |
 | AI Gateway        | Python 3.12 + FastAPI w `ai-gateway/` — spina silnik LLM (Basalt albo llama-server, `GATEWAY_ENGINE`) i RAG |
-| LLM               | Qwen4-35B-A3B NVFP4 przez **Basalt 0.7.3** (`C:/AI/llm/basalt/`), API zgodne z OpenAI i llama.cpp, RTX 5070 Ti na lokalnym PC (od 11.12.2026, etap 83a; polszczyzna przyjęta przez MG 12.12; wcześniej Qwen3.8-27B GGUF przez `llama-server` b10735 od 24.09, Qwythos-9B-v2 Q8_0) |
+| LLM               | Qwen4-35B-A3B NVFP4 przez **Basalt 0.7.3** (`C:/AI/llm/basalt/`), API zgodne z OpenAI i llama.cpp, RTX 5070 Ti na lokalnym PC (od 11.12.2026, etap 83a; polszczyzna przyjęta przez MG 12.12; wcześniej Qwen3.8-27B GGUF przez `llama-server` b10735 od 24.09 — skasowany 12.12, powrót wymaga ponownego pobrania; Qwythos-9B-v2 Q8_0) |
 | Głos              | brak — TTS, STT i WebRTC wycofane 09.08.2026 (patrz akapit nad tabelą)                                    |
 | Deploy            | Docker Compose na VPS (Ubuntu 24.04, home.pl), HTTPS przez Nginx Proxy Manager VPS (od 18.10.2026, wcześniej Caddy), Tailscale VPS↔PC; instrukcja `docs/DEPLOY.md` |
 
@@ -62,7 +62,7 @@ Repozytorium GitHub jest **publiczne**, a treści podręcznika Cyberpunk RED są
 AI Gateway (osobny proces na PC z GPU, wymaga `uv`):
 
 ```
-pwsh ai-gateway/scripts/start-gateway.ps1   # gateway (:8100) + llama-server (:8080)
+pwsh ai-gateway/scripts/start-gateway.ps1   # gateway (:8100) + silnik Basalt (:8080)
 cd ai-gateway && uv run pytest              # testy gatewaya
 cd ai-gateway && uv run ruff check .        # lint Pythona
 ```

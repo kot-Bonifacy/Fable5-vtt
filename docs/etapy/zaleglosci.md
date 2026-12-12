@@ -6,6 +6,10 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**12.12.2026 — migotanie `net-encounter.test.ts` (serwer).** „nieudane Maskowanie pod okiem Strażnika”
+padło 2 razy na 10 uruchomień w izolacji; `cloakUntilFailed` rzuca losowymi kośćmi, bez skryptu. Dać
+`VTT_DICE_SCRIPT` jak w `animal-brain.test.ts`.
+
 **12.12.2026 — `30-rozgrywka` rozjechała się z listopadowymi zmianami (sesja 83f).** Od zera na
 Basalcie: T3a i T3b całe zielone (pierwszy raz od 11.12; podgląd :4173 nie padł), T4a do 4.4 włącznie
 (4.2 naprawione: półmrok −1 i dłuższa animacja dorzutu). Dalej stare oczekiwania: **T4a #16** — MG

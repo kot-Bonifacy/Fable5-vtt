@@ -553,7 +553,9 @@ describe('tura psa', () => {
     expect(attack.roll!.attack!.damageRollId).toBeUndefined();
     await ok(gm, 'attack:no-evade', { messageId: attack.id });
     await until('damage roll', () => bite()?.roll?.attack?.damageRollId !== undefined);
-    expect(messages.some((row) => row.roll?.damage?.weaponName === 'Kły')).toBe(true);
+    const bitten = messages.find((row) => row.roll?.damage?.weaponName === 'Kły')!;
+    // Kły mają własne kości — nie tabelę BC pięści, na której wpisie stoją.
+    expect(bitten.roll!.notation).toBe('3d6');
   });
 
   it('bez rozkazu nie gryzie: zła odpowiedź dwa razy z rzędu kończy się odruchem', async () => {

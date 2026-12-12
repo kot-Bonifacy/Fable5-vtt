@@ -213,7 +213,7 @@ jego wiersze składa kod ze słownika.
   PW wydrukowane w `statBlock` (25), bez pancerza. Umiejętności (id z `skills.json`): Percepcja 6
   (`perception`), Tropienie 6 (`tracking`), Bijatyka 6 (`brawling`), Unik 6 (`evasion`), Atletyka 6
   (`athletics`), Skradanie się 4 (`stealth`), Wytrwałość 4 (`endurance`), Koncentracja 2
-  (`concentration`). **Kły** — wiersz broni natywnej na Bijatyce, 2k6, ROF 1, połowa pancerza jak
+  (`concentration`). **Kły** — wiersz broni natywnej na Bijatyce, 2k6 (od 12.12 **3k6**, decyzja MG), ROF 1, połowa pancerza jak
   broń biała. Szczęście 0, więc kubek nie proponuje żetonów. Unik przed kulami dalej wymaga
   REF 8+ (rozdział 10, „Przeprowadzanie ataków w walce dystansowej”) — pies z REF 6 unika tylko
   ciosów.
@@ -280,7 +280,7 @@ jego wiersze składa kod ze słownika.
       decyzji, odruch i słownik dźwięków nie zależą od silnika
 - [x] dokumenty: `CLAUDE.md` (wiersz LLM w stosie, budżet VRAM **i RAM**), `00-przeglad.md`
       („Ryzyka”), `ai-gateway/README.md` (pomiary z tego pliku), umowy i pułapki `boty`
-- [ ] **na koniec, po bramce** (decyzja MG 11.12 „stary można skasować”): skasować
+- [x] **na koniec, po bramce** (decyzja MG 11.12 „stary można skasować”, potwierdzona i wykonana 12.12):
       `C:/AI/llm/models/Qwen3.8-27B-UD-Q3_K_XL.gguf` i `C:/AI/llm/llama-prism/`. Biblioteki CUDA
       są już skopiowane obok `basalt.exe`
 

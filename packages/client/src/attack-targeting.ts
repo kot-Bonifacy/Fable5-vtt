@@ -292,7 +292,8 @@ export function planAttackPreview(
       row,
       resolved,
       outsideHands,
-      typeId: entry && isWeaponEntry(entry) ? entry.weaponTypeId : null,
+      // Jak na serwerze: Kły mają własny typ na wpisie Bijatyki.
+      typeId: resolved?.typeId ?? null,
       ammo,
       attachments,
       secondary: secondaryWeapon,

@@ -33,6 +33,8 @@ Testy: `uv run pytest` (w katalogu `ai-gateway/`).
 | llama.cpp | build 10735 (`842b18804`, CUDA 13.3) — tylko przy `GATEWAY_ENGINE=llama`; **starszy b10107 nie wystarczy**, patrz „Bloki `think`” | `C:/AI/llm/llama-prism/llama-server.exe`   |
 | Model     | Qwen3.8-27B, kwantyzacja Unsloth Dynamic `UD-Q3_K_XL` → `Qwen3.8-27B-UD-Q3_K_XL.gguf` (13,1 GB) — tylko przy `llama`        | `C:/AI/llm/models/Qwen3.8-27B-UD-Q3_K_XL.gguf` |
 
+**Wiersze `llama` z tabeli skasowano z dysku 12.12.2026** (decyzja MG po przyjęciu Basalta). `GATEWAY_ENGINE=llama` zadziała dopiero po ponownym pobraniu obu.
+
 Wersję CUDA dobierz do sterownika (`nvidia-smi` → „CUDA UMD Version”). Wariant `-MTP-` modelu pomijamy — llama.cpp nie korzysta z głowicy multi-token prediction.
 
 ## API

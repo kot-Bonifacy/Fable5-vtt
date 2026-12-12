@@ -573,6 +573,7 @@ jest **nieaktualny** — kolizje są od 27j.
 
 ## atak — Broń, atak, obrażenia, rany
 
+- **Typ broni do obrażeń bierz z `resolved.typeId`, nie z `entry.weaponTypeId` (12.12.2026)** — Kły psa stoją na wpisie Bijatyki, ale mają własny typ; serwer i podgląd brały typ z wpisu, więc obrażenia liczyła tabela BC pięści. Przy BC 5 wychodziło 2k6, tyle samo co w zasadzie domowej, i przez dwa dni nikt tego nie widział (osłabiony pies gryzłby 1k6). Wyszło dopiero po zmianie na 3k6 — test `shared` podawał typ ręcznie. Liczbę, która „przypadkiem się zgadza”, sprawdzaj na kartach z prawdziwego rzutu.
 - **Ręce karty ustawia wyłącznie `weapon:draw`** (05.12, 79e1) — łata `character:update` z `drawnWeaponRowIds`, nawet od MG, kończy się `FORBIDDEN`. Test, który chce broni w rękach, dokłada wiersz łatą MG, a dobywa gniazdem właściciela (`weapon:draw`, `mode: 'draw'` — przy pustych rękach bez Akcji); wzór: `holdWeapon` w `t79-k12-cyberbron`.
 - **To samo zdanie odmowy bywa w dwóch tabelach** — `attack:evade` idzie przez `attackAckErrorText`, nie przez ogólne `ackErrorText`; kod bez wpisu w tej właściwej wraca do czatu jako `Błąd ataku: KOD`.
 - **Mechanika bywa gotowa i nieosiągalna z UI** — Celowanie miało cały silnik i żadnej kontrolki, która by je włączyła; prześledź regułę od kontrolki, nie od silnika.
