@@ -23,6 +23,7 @@ interface ChromeClinicStoreState {
   /** Rośnie z każdym otwarciem — okno ustawia się na nowo nawet przy tej samej figurze. */
   nonce: number;
   open: (surgeonTokenId: string, focus?: ChromeClinicFocus) => void;
+  setSpot: (spot: CyberwareInstallSpot) => void;
   clearSpot: () => void;
   close: () => void;
 }
@@ -35,6 +36,10 @@ export const useChromeClinicStore = create<ChromeClinicStoreState>((set) => ({
     useWindowStackStore.getState().raise(CHROME_CLINIC_WINDOW_KEY);
     set((state) => ({ surgeonTokenId, focus, nonce: state.nonce + 1 }));
   },
+  setSpot: (spot) =>
+    set((state) => ({
+      focus: { ...state.focus, spot },
+    })),
   clearSpot: () =>
     set((state) => {
       const { spot: _spot, ...rest } = state.focus;

@@ -21,7 +21,7 @@ w plikach obok — czytaj je **na żądanie, nigdy rutynowo**:
 
 | stan         | etapy                                                                                          |
 | ------------ | ---------------------------------------------------------------------------------------------- |
-| ⬜ otwarty   | **84** Cyborgizacja: intuicyjne zakupy w Kompendium, sklepie i u Medyka (🟨 projekt 11.12, `etap-84-chrom-zakupy-ux.md`; **84a ✅ 12.12** `shared`, serwer i wzorzec Kostki; następny **84b** sklep ripperdoca, most „Wymiana” ↔ „🦾 Cyborgizacje…” i odnowione okno Medyka); **83** Pies: towarzysz gracza sterowany ręką albo lokalnym modelem, cały VTT na Basalcie (🟨 projekt i pomiar silnika 11.12, `etap-83-pies-towarzysz-ai.md`; **83a 🟨 11.12** gateway na Basalcie, czeka na bramkę MG z polszczyzną i skasowanie starego modelu; **83b ✅ 11.12** pies w `shared`; **83c podzielony (MG): 83c1 ✅ 11.12** pies na serwerze, **83c2 ✅ 11.12** pies w kliencie; następny **83d** mózg psa w walce); **72** Przebudowa pościgu: prędkość, pasy ruchu i kokpit kierowcy (🟨 projekt 15.11, `etap-72-poscig-kokpit.md`; **72a ✅ 19.11** rdzeń w `shared`, **72b1 ✅ 19.11** serwer nowej jazdy z migracją `20261119200000_chase_speed_lanes`, **72b2 ✅ 20.11** grupa „Pojazd” w belce i bieżnia, **72c ✅ 20.11** Wyścig, **72d1 ✅ 20.11** belka w pełnym kształcie z migracją `20261120200000_chase_swerve_round`, **72d2 ✅ 20.11** mapa kokpitu, **72e ✅ 20.11** autopilot aut NPC-ów z migracją `20261120230000_chase_intent_gap`, **72f1 ✅ 20.11** kreator: pasy, prędkość startowa, goni / ucieka, zamiar, wzorzec i paczki, **72f2 ✅ 21.11** okno „Pościg” z migracją `20261121100000_chase_start_speed`, **72f3 ✅ 21.11** plan rund (bez migracji), **72g1 ✅ 21.11** nowa scena przykładowa pościgu „Reklamacja” (`etap-72g-reklamacja.md`) rozegrana w przeglądarce, **72g2 ✅ 21.11** stały E2E `t72g-reklamacja`, sprzątanie starego kodu jazdy, decyzje MG z rozegrania — **wszystkie podetapy zrobione, wdrożone 21.11, czeka na stół MG**); **73** Parafraza zdań podręcznika w reszcie kodu (⬜ decyzja MG 18.11, ~535 ciągów, plik etapu do napisania); **70** Przebudowa netrunningu: okno jednego piętra i przejęte urządzenia na mapie (🟨 zrobione 12–14.11, `etap-70-siec-przebudowa.md`: **70a** okno jednego piętra, **70b** przejęta wieżyczka i kamera, **70c** dron, oczy, pasek, **70d** obszar straży, Sieć ze sceny wg rodzaju, okienko strefy, **70e** automat LOD-u i Demona z hamulcem, **70f ✅ 14.11** wzorce 66b/66e pod nowe reguły i rozegranie; czeka na wdrożenie (70d z migracją `20261113180000_net_scene_installations`) i stół MG); **69** Lewa belka bez ramek (🟨 zrobione 11.11, czeka na wdrożenie i oględziny MG przy stole); **68** Warsztat: ulepszenia auta za ed i naprawa (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **67** Zakup pojazdu (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **66j** Scena przykładowa „Zakład ripperdoca” (🟨 zrobione 09.12, `etap-66j-zaklad-ripperdoca.md`, czeka na wdrożenie i stół MG); **66i** Scena przykładowa „Kryjówka Maelstromu” (🟨 zrobione 09.12, `etap-66i-kryjowka-maelstromu.md`, czeka na wdrożenie i stół MG); **66h** Scena przykładowa „Klinika weterynaryjna” i plan testów leczenia (🟨 **66h1 ✅ 28.11** scena + plan, **66h2 ✅ 28.11** płatne leczenie u NPC-a, `etap-66h-klinika-weterynaryjna.md`; 66h3 stałe E2E otwarte); **66g** Scena przykładowa „Sklep Piotrówny” (🟨 zrobione 25.11, `etap-66g-sklep-piotrowny.md`, czeka na wdrożenie i stół MG); **66f** Scena przykładowa „Hacienda Malcolma” (🟨 zrobione 24.11, `etap-66f-hacienda-malcolma.md`, czeka na wdrożenie i stół MG); **66e** Scena przykładowa „Po zamknięciu” (🟨 zrobione 07.11, obejrzane w Firefoksie; rozegrana w przeglądarce do końca 07.11 — znaleziska w `zaleglosci.md` (27; pkt 18 i 19 nie, decyzja MG; 13 naprawionych 07.11); czeka na naprawę reszty, stół MG i wdrożenie); **66** Sceny przykładowe (🟨 zrobione 31.10, czeka na oględziny MG przy stole i wdrożenie; **66b** „Fabryka dronów” 🟨 zrobione 31.10, tak samo (netrunner obejrzany w przeglądarce 07.11, poprawki czekają na wdrożenie)); **65** Scena pościgu i walka pojazdów (🟨 65a–65e ✅ 30–31.10, czeka na oględziny MG przy stole); **62** Sieć ze sceny (🟨 zrobione, czeka na oględziny MG na VPS po wdrożeniu); **61** Skradanie się (🟨 zrobione, czeka na słowo MG o rozstrzygnięciach); **28** Wdrożenie na VPS (🟨 działa na `https://vtt.tatanga.eu` z botami od 18.10; zostały off-site, utwardzenie, monitoring); **43b**, **43c** (UI walki); **60** Czytelny czat (zlecenie MG z 24.10; 🟨 60a–60c ✅, czeka na oględziny MG z pierwszego kryterium); T10; refaktoryzacja odłożona (MG 18.10) |
+| ⬜ otwarty   | **84** Cyborgizacja: intuicyjne zakupy w Kompendium, sklepie i u Medyka (🟨 projekt 11.12, `etap-84-chrom-zakupy-ux.md`; **84a ✅ 12.12** `shared`, serwer i wzorzec Kostki; **84b ✅ 12.12** sklep ripperdoca, most „Wymiana” ↔ „🦾 Cyborgizacje…” i odnowione okno Medyka; następny **84c** Kompendium); **83** Pies: towarzysz gracza sterowany ręką albo lokalnym modelem, cały VTT na Basalcie (🟨 projekt i pomiar silnika 11.12, `etap-83-pies-towarzysz-ai.md`; **83a 🟨 11.12** gateway na Basalcie, czeka na bramkę MG z polszczyzną i skasowanie starego modelu; **83b ✅ 11.12** pies w `shared`; **83c podzielony (MG): 83c1 ✅ 11.12** pies na serwerze, **83c2 ✅ 11.12** pies w kliencie; następny **83d** mózg psa w walce); **72** Przebudowa pościgu: prędkość, pasy ruchu i kokpit kierowcy (🟨 projekt 15.11, `etap-72-poscig-kokpit.md`; **72a ✅ 19.11** rdzeń w `shared`, **72b1 ✅ 19.11** serwer nowej jazdy z migracją `20261119200000_chase_speed_lanes`, **72b2 ✅ 20.11** grupa „Pojazd” w belce i bieżnia, **72c ✅ 20.11** Wyścig, **72d1 ✅ 20.11** belka w pełnym kształcie z migracją `20261120200000_chase_swerve_round`, **72d2 ✅ 20.11** mapa kokpitu, **72e ✅ 20.11** autopilot aut NPC-ów z migracją `20261120230000_chase_intent_gap`, **72f1 ✅ 20.11** kreator: pasy, prędkość startowa, goni / ucieka, zamiar, wzorzec i paczki, **72f2 ✅ 21.11** okno „Pościg” z migracją `20261121100000_chase_start_speed`, **72f3 ✅ 21.11** plan rund (bez migracji), **72g1 ✅ 21.11** nowa scena przykładowa pościgu „Reklamacja” (`etap-72g-reklamacja.md`) rozegrana w przeglądarce, **72g2 ✅ 21.11** stały E2E `t72g-reklamacja`, sprzątanie starego kodu jazdy, decyzje MG z rozegrania — **wszystkie podetapy zrobione, wdrożone 21.11, czeka na stół MG**); **73** Parafraza zdań podręcznika w reszcie kodu (⬜ decyzja MG 18.11, ~535 ciągów, plik etapu do napisania); **70** Przebudowa netrunningu: okno jednego piętra i przejęte urządzenia na mapie (🟨 zrobione 12–14.11, `etap-70-siec-przebudowa.md`: **70a** okno jednego piętra, **70b** przejęta wieżyczka i kamera, **70c** dron, oczy, pasek, **70d** obszar straży, Sieć ze sceny wg rodzaju, okienko strefy, **70e** automat LOD-u i Demona z hamulcem, **70f ✅ 14.11** wzorce 66b/66e pod nowe reguły i rozegranie; czeka na wdrożenie (70d z migracją `20261113180000_net_scene_installations`) i stół MG); **69** Lewa belka bez ramek (🟨 zrobione 11.11, czeka na wdrożenie i oględziny MG przy stole); **68** Warsztat: ulepszenia auta za ed i naprawa (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **67** Zakup pojazdu (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **66j** Scena przykładowa „Zakład ripperdoca” (🟨 zrobione 09.12, `etap-66j-zaklad-ripperdoca.md`, czeka na wdrożenie i stół MG); **66i** Scena przykładowa „Kryjówka Maelstromu” (🟨 zrobione 09.12, `etap-66i-kryjowka-maelstromu.md`, czeka na wdrożenie i stół MG); **66h** Scena przykładowa „Klinika weterynaryjna” i plan testów leczenia (🟨 **66h1 ✅ 28.11** scena + plan, **66h2 ✅ 28.11** płatne leczenie u NPC-a, `etap-66h-klinika-weterynaryjna.md`; 66h3 stałe E2E otwarte); **66g** Scena przykładowa „Sklep Piotrówny” (🟨 zrobione 25.11, `etap-66g-sklep-piotrowny.md`, czeka na wdrożenie i stół MG); **66f** Scena przykładowa „Hacienda Malcolma” (🟨 zrobione 24.11, `etap-66f-hacienda-malcolma.md`, czeka na wdrożenie i stół MG); **66e** Scena przykładowa „Po zamknięciu” (🟨 zrobione 07.11, obejrzane w Firefoksie; rozegrana w przeglądarce do końca 07.11 — znaleziska w `zaleglosci.md` (27; pkt 18 i 19 nie, decyzja MG; 13 naprawionych 07.11); czeka na naprawę reszty, stół MG i wdrożenie); **66** Sceny przykładowe (🟨 zrobione 31.10, czeka na oględziny MG przy stole i wdrożenie; **66b** „Fabryka dronów” 🟨 zrobione 31.10, tak samo (netrunner obejrzany w przeglądarce 07.11, poprawki czekają na wdrożenie)); **65** Scena pościgu i walka pojazdów (🟨 65a–65e ✅ 30–31.10, czeka na oględziny MG przy stole); **62** Sieć ze sceny (🟨 zrobione, czeka na oględziny MG na VPS po wdrożeniu); **61** Skradanie się (🟨 zrobione, czeka na słowo MG o rozstrzygnięciach); **28** Wdrożenie na VPS (🟨 działa na `https://vtt.tatanga.eu` z botami od 18.10; zostały off-site, utwardzenie, monitoring); **43b**, **43c** (UI walki); **60** Czytelny czat (zlecenie MG z 24.10; 🟨 60a–60c ✅, czeka na oględziny MG z pierwszego kryterium); T10; refaktoryzacja odłożona (MG 18.10) |
 | ✅ ukończone | 01–11, 13–20b, 23a–27f, 27h–27l, 29a–30d, 31–35, 37–42c, 43a, 44a–44d, 45, 46a1, 46a2, 46c1, 46c2, 46b1, 46b2, 47a, 47b, 48a, 48b, 48c, 49a, 49b, 50a, 50b, 50c, 51, 52, 53, 54, 55, 56, 57 (57a–57c), 58 (58a–58d), 59 (59a–59c), 63 (63a–63b; 63c wycofane 29.10), 64 (64a–64c), 71 (71a–71h2), 74 (74a–74b), 75 (75a–75d), 76 (76a–76d), 77 (77a–77d), 78 (78a–78b), 79 (79a–79z), 80 (80a–80b), 81, 82 (ostatni zamknięty: 82, 2026-12-10, niewdrożony) |
 | ⛔ wycofane  | 12, 21, 22 (głos), 27g (wydajność), 36 (makra), 66c i 66d (wzorce pościgu skasowane 21.11, MG — zastąpiła je „Reklamacja” z 72g1); 27, 29, 30, 38 rozdzielone na etapy literowane |
 
@@ -30,7 +30,7 @@ Pełna tabela z nazwami i datami: `archiwum/tabela-etapow.md`.
 ## Od czego zacząć
 
 **Cyborgizacja: intuicyjne zakupy w Kompendium, sklepie i u Medyka (etap 84, zlecenie MG z 11.12)
-— 🟨 84a ✅ 12.12 (bez migracji, niewdrożony).** Plik `etap-84-chrom-zakupy-ux.md`. **84a ✅ 12.12:**
+— 🟨 84a–84b ✅ 12.12 (bez migracji, niewdrożony).** Plik `etap-84-chrom-zakupy-ux.md`. **84a ✅ 12.12:**
 reguły w `shared` (`chromefit.ts`: brudny chrom → `dirtyFoundation`, `bioLimb` w „Wymaga” i `fits`,
 `missingBuiltIn` i dopiski `builtIn` po cechach; `cyberware.ts`: `MISSING_FOUNDATION` bez tautologii;
 `chromeclinic.ts`: Człowieczeństwo/EMP, wolne gniazda w `CpredChromeSlotChoice`, `slotsProvided` /
@@ -38,9 +38,16 @@ reguły w `shared` (`chromefit.ts`: brudny chrom → `dirtyFoundation`, `bioLimb
 `buyBackPct`, rabat Fixera na `Z półki`, `cpredChromeBill(..., { toGear })`), serwer
 (`realtime/chrome-clinic.ts`: nowe pola oferty, zakup czipu „Bez operacji” z półki do plecaka,
 rabat Fixera i zużycie `haggle`/`counterHaggle` wyłącznie przy `Z półki` — także po nieudanym Teście
-montażu) i `ownGearHidden: true` u Doktora Kostki (`zaklad-ripperdoca/scene.json`). Umowa na górze
-`postac`. **Następny: 84b** (sklep ripperdoca, most „Wymiana” ↔ „🦾 Cyborgizacje…” i odnowione okno
-Medyka).
+montażu) i `ownGearHidden: true` u Doktora Kostki (`zaklad-ripperdoca/scene.json`). **84b ✅ 12.12:**
+dwuklik na ripperdocu otwierający od razu `🦾 Cyborgizacje…` (zawsze przy asortymencie wyłącznie
+`cyberware` albo pustej półce „Wymiany”), most `MerchantPane` ↔ `ChromeClinicWindow` (oba okna
+zostają otwarte), `ItemInfoPopover` (brudny chrom + `ChromeFitLine` z `builtIn` + robocizna),
+`MerchantSection` MG (osobny licznik chromu i ostrzeżenie przy zdalnym / między sesjami),
+`CounterHaggle` z `onlyBuyDiscount`, odnowione okno `ChromeClinicWindow` (~35 rem, `WindowResizeGrip`,
+4 stałe + dynamiczne `Oczyszczenie`/`Z ciała`, `Kup do plecaka`, `Ukryj zablokowane`, sortowanie,
+Człowieczeństwo/EMP, gniazda, ryzyko porażki, notka parowania, skrót do brakującej podstawy,
+przejście `podstawa → opcje`, `?` do Poradnika). Umowy na górze `postac` i `ui`. **Następny: 84c**
+(Kompendium: filtry cyborgizacji, skróty na liście, `Mechanika`, robocizna i komunikaty).
 
 **Pies — towarzysz gracza, ręką albo modelem; cały VTT na Basalcie (etap 83, zlecenie MG
 z 11.12) — 🟨 83a zrobione 11.12, czeka na bramkę MG.** Plik `etap-83-pies-towarzysz-ai.md`.
@@ -270,8 +277,8 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (12.12, 84a: `shared` 3803, serwer 2071,
-  klient 579; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
+- Liczby testów — w notatce ostatniej sesji niżej (12.12, 84b: `shared` 3803, serwer 2071,
+  klient 588; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
 
@@ -294,7 +301,7 @@ a nie do tego pliku.
 | `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), reset sceny ze wzorca (`scene:reset`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu, marsz przerywa tylko druga strona, miara drogi pościgu (`CHASE_MOVE_PER_SQUARE`), zderzenie zrzuca jadących motocyklem, Medycyna, PW i Rany NPC-a we wzorcu, drużyna za aktywną sceną (`bringPartyToScene`), zmysły figury i noktowizja (`FigureSenses`), termowizja (`Token.heat`, `thermal.ts`, `thermal:sync`), gorące ślady i pasek wykrytych (`heat.ts`, `DetectedBar.tsx`), „Stoisz w świetle” (`standingLight`), stożek noktowizji i termowizji (`SENSE_CONE_DEG`), Radar/Sonar (`realtime/radar.ts`, `markRadarMoved`, `radar:ping`), kopia osłon dla graczy przy ukrytej (`gmCopyFollows`) | 128  | 34      |
 | `czat`      | rodzaje wierszy, `visibleTo`, filtr, `seq`, `gmrecovery`, „to dotyczy mnie”, grupy kart, kolor gracza, czyszczenie, gęsta karta rzutu, przebieg ataku, `/jako` za NPC-a, karta rzutu bez konta, karta Wyścigu (`chaserace`), karta planu rund tylko dla MG (`chaseplan`) | 21   | 3       |
 | `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety, tablica nowego MG (`introSeenAt`), zgłoszenia (`Report`, zrzut poza `/uploads/`) | 29   | 21      |
-| `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link”, tablica „Jak działa VTT” i okno „Zgłoś”, kolejka „kto na wierzchu” (`windowStackStore`), sprawa panelu decyzji z karty postaci (`characterId`), odsyłacz do Kompendium (`reveal`), Poradnik pod „?” (`HelpWindow.tsx`, `ChromeGuide.tsx`) | 53   | 17      |
+| `ui`        | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link”, tablica „Jak działa VTT” i okno „Zgłoś”, kolejka „kto na wierzchu” (`windowStackStore`), sprawa panelu decyzji z karty postaci (`characterId`), odsyłacz do Kompendium (`reveal`), Poradnik pod „?” (`HelpWindow.tsx`, `ChromeGuide.tsx`), most „Wymiana” ↔ „🦾 Cyborgizacje…” i odnowione okno Medyka (84b) | 54   | 17      |
 | `kosci`     | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG, wezwanie Wyścigu | 27   | 2       |
 | `tura`      | budżet Akcji i metrów, kolejka, trasa, ruch przez ściany, skok, walka z zauważenia, inicjatywa rzucona we własnej turze, pytanie MG o przekroczenie, Percepcja w drodze (z linią wzroku), ukryte figury, skradanie, kropki ataków, kierowca bez Biegu, Test jazdy w Akcji Ruchu, darmowa ręka MG, napis wiersza Akcji, taran raz na turę, spóźniona inicjatywa rundy 1, krok planera w jednym oku, „Następna tura” z widzianą turą, kierowca: Akcja Ruchu w `vehicle:drive` i hak końca tury, runda bez tury (Wyścig), kierowca bez metrów, pasek „Poza zasadami” (budżet, poza turą, wysiadka z jadącego auta), metry Biegu z Rolek i koszt Skoku z chromu (`runBonusM`, `cpredChromeJumpCost`) | 50   | 9       |
 | `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy, strzał w koło i sufit prędkości (`cpredVehicleTopSpeed`), szyby motocykla tylko w koszu, stożek śrutu per cel (`judgeCone`), atak w auto bez Celowania (`vehiclePlainShot`), dodatki wbudowane (`builtInAttachmentIds`), ciemność przy celu i noktowizja (`cpredDarknessModifiers`), strzał podgrzewa strzelca (`cpredShotHeatsShooter`), włącznik noktowizora broni (`nightSightOn`, `weapon:night-sight`), cyberbroń jako wiersz broni (`cyberweapons.ts`, `chrome:`, wolna dłoń), broń wbudowana i tarcza z ręki (`cpredMountChromeCarrier`, `chromeshield.ts`), pancerz z chromu i zdzieranie wszystkich źródeł (`chromeplating.ts`, `armorAlso`) | 69   | 9       |
@@ -314,6 +321,44 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 12.12 (druga) — etap 84b: sklep ripperdoca, most „Wymiana” ↔ „🦾 Cyborgizacje…” i odnowione okno Medyka
+
+**Zrobione (klient, testy klienta, dokumenty; bez migracji, niewdrożone).** Decyzje MG z pytań
+uzupełniających na starcie 84b: most zostawia **oba okna otwarte** (`windowStackStore`); dwuklik na
+ripperdocu **zawsze** otwiera `🦾 Cyborgizacje…`, gdy asortyment sklepu to wyłącznie `cyberware`
+(nawet po odkupieniu pojedynczych sztuk); `🤝 Sprzedaj chrom…` stoi **w nagłówku** okna Medyka;
+przy sortowaniu półki **dostępne stoją na górze, zablokowane na dole** (oba bloki posortowane).
+
+- **Sklep ripperdoca i most:** `isChromeOnlyMerchant` (`chrome-clinic-ui.ts`) i `openExchangeAtToken`
+  / `openMerchantAtToken` (`exchange/open.ts`) kierują dwuklik na Kostce od razu do
+  `ChromeClinicWindow`; `MerchantPane` dostaje `merchantTokenId` z `ExchangeWindow` i pokazuje baner
+  `🦾 Otwórz Cyborgizacje`, a nagłówek `ChromeClinicWindow` — `🤝 Sprzedaj chrom…` (przy
+  `buyBackPct > 0`) i `?` (`helpStore.openTab('chrome')`).
+- **Dymek i panel MG:** `ItemInfoPopover` pokazuje `InlineNotice` dla `tile.dirty`, `ChromeFitLine`
+  (z `onLink = reveal`, a `useChromeFit` w `ChromeFit.tsx` przekazuje teraz `cpredChromeFitBuiltInSources`)
+  oraz koszt robocizny montażu z Wyposażenia. `MerchantSection` (MG) liczy półkę chromu osobnym
+  licznikiem (`cpredAssortmentCyberware`) i ostrzega przy `zdalny` / `Między sesjami`.
+- **Odnowione `ChromeClinicWindow` i `CounterHaggle`:** okno ~35 rem z `WindowResizeGrip`, 4 stałe
+  zakładki + dynamiczne `Oczyszczenie`/`Z ciała` (`visibleChromeClinicTabs`), `CounterHaggle`
+  z `onlyBuyDiscount` (rabaty procentowe) i przekreślona `listedPrice` na `Z półki`, przycisk
+  `Kup do plecaka` dla czipów `canBuyToGear` (+ opis odmowy `CANNOT_BUY_TO_GEAR` w `socket.ts`),
+  `Ukryj zablokowane`, sortowanie (`Domyślnie` / `Nazwa` / `Cena` / `UC`), pasek
+  Człowieczeństwa/EMP, UC + kara do sufitu + gniazda + rozwijane `Więcej`, ostrzeżenie o zniszczeniu
+  obok `.chrome-clinic-test`, bursztynowa notka `pairedWarning`, klikalny skrót do brakującej
+  podstawy (na półce albo w `Z plecaka`) poza `.chrome-clinic-problem` oraz automatyczne przejście
+  `spot` z `foundation` na `option` (`chromeClinicStore.setSpot`) po udanym montażu podstawy.
+- Testy: `shared` 3803, serwer 2071, klient 588 (+9 w `chrome-clinic-ui.test.ts`; `theme.test.ts`
+  i `a11y.test.ts` zielone); `tsc --noEmit` trzech pakietów, ESLint (`packages/client/src`),
+  Prettier i `pnpm build` czyste. **Oglądane** tymczasową specyfikacją na instancji E2E (`po-T6`,
+  scena „Zakład ripperdoca”): gracz Marek/Kowal w **Firefoksie**, MG w **Chromium** — baner w
+  „Wymianie” bez prywatnego sprzętu Kostki, dwuklik przed i po odkupie, 4 zakładki + dynamiczne
+  `Oczyszczenie`, `?` do Poradnika, skrót do podstawy, `Kup do plecaka` czipu, targ Fixera z
+  przekreśloną ceną, przejście `podstawa → opcje` z wolnymi gniazdami, `pairedWarning`, `ItemInfoPopover`
+  brudnego chromu i `MerchantSection` MG + stały `t77b-zaklad-ripperdoca` (6/6 zielone, zero błędów
+  konsoli; po drodze wyłapano i naprawiono hook `useMemo` po wczesnym `return null`). Tymczasowa
+  specyfikacja usunięta (stałe E2E to 84e).
+- **Następne:** 84c (Kompendium: filtry cyborgizacji, skróty na liście, `Mechanika`, robocizna i komunikaty).
 
 ### Sesja 12.12 (pierwsza) — etap 84a: `shared`, serwer i wzorzec Kostki
 
@@ -347,27 +392,3 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
   trzech pakietów, ESLint, Prettier i `pnpm build` czyste. Bez oględzin w przeglądarce — zmiana nie
   dotyka wyglądu UI (to etap 84b–84d).
 - **Następne:** 84b (sklep ripperdoca, most „Wymiana” ↔ „🦾 Cyborgizacje…” i odnowione okno Medyka).
-
-### Sesja 11.12 (trzydziesta czwarta) — etap 83c2: pies w kliencie
-
-**Zrobione (klient, drobiazgi w `shared`, dokumenty; bez migracji, niewdrożone).** Pytania na
-starcie i decyzje MG: wiersz „Sterowanie” **czeka do 83d** (bez martwego przycisku); imię
-i charakter w **oknie „Nowy pies” po „Kup”**.
-
-- **Zakup:** półka „Zwierzęta” odsłonięta (gracz ją widzi od poziomu sklepu 4), `AnimalOffer`
-  w karcie wpisu Kompendium i w ladzie hodowcy („Hodowla — zwierzęta”), okno „Nowy pies”
-  (imię do 40 znaków, cztery charaktery z opisem, „Zapłać”), „Ma psa: X” blokuje drugi zakup.
-- **Głos:** wiersz czatu `AnimalRow` (imię psa, sylwetka albo portret, kursywa), dymek nad figurą
-  (`map/CreatureBubbles.ts`, 3,2 s, tylko świeży wiersz i tylko u tego, kto widzi psa), rządek
-  „Głos” w belce (`HudAnimal.tsx`, ikony game-icons z atrybucją).
-- **Karta psa** `AnimalPage` (portret tylko od MG z puli NPC, imię, charakter MG, PW, Cechy,
-  osiem Umiejętności, Kły); Kły z sylwetką `fangs` (`CpredWeaponIcon`, `cpredNaturalWeaponResolved`).
-- **Odmowy i „moja postać”:** `animalRefusalText` w 16 funkcjach błędów; `creature-cards.ts`
-  (belka, kadr sceny, plakat, wymiana, Kompendium, Poradnik); w „Postaciach” „Pies · charakter”.
-- Testy: `shared` 3789 (+1), serwer 2067, klient 579 (+4, `creature-ui.test.ts`); `tsc` trzech
-  pakietów, ESLint i Prettier czyste. **Oglądane** tymczasową specyfikacją na instancji E2E
-  (`role-start`): gracz Ada w **Firefoksie**, MG w Chromium — zakup, okno „Nowy pies”, karta psa
-  u obojga, belka z Kłami i „Głosem”, dymek i wiersz czatu u obojga, zmiana charakteru przez MG,
-  lada zdalnego hodowcy; bez błędów konsoli. Specyfikacja usunięta (stałe E2E to 83f).
-- **Następne:** 83d (mózg psa w walce, z wierszem „Sterowanie”); gateway dalej wyłączony,
-  bramka 83a otwarta.

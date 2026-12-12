@@ -33,6 +33,8 @@ interface HelpState {
   /** Zakładka Poradnika — zapamiętana w przeglądarce. */
   tab: HelpTab;
   setTab: (tab: HelpTab) => void;
+  /** Etap 84: otwiera Poradnik zawsze na wskazanej zakładce (np. „Cyborgizacja”). */
+  openTab: (tab: HelpTab) => void;
   /** Tablica „Jak działa VTT” (etap 74a) — sama przy pierwszym wejściu MG, potem z Poradnika. */
   introOpen: boolean;
   setIntroOpen: (open: boolean) => void;
@@ -53,6 +55,14 @@ export const useHelpStore = create<HelpState>((set, get) => ({
       // Prywatne okno bez magazynu — zakładka wróci do domyślnej, nic więcej.
     }
     set({ tab });
+  },
+  openTab: (tab) => {
+    try {
+      window.localStorage.setItem(TAB_KEY, tab);
+    } catch {
+      // Prywatne okno bez magazynu — zakładka wróci do domyślnej, nic więcej.
+    }
+    set({ tab, open: true });
   },
   introOpen: false,
   setIntroOpen: (introOpen) => set({ introOpen }),

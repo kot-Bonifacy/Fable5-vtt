@@ -4,7 +4,7 @@
 76 (sylwetka cyborgizacji), 77 (chrom u Medyka), 78 (dopasowanie przed zakupem), 79 (weryfikacja
 chromu, `bioLimb`, `builtIn`, `paired`), 80 (brudny chrom), 81 (Poradnik pod „?”), 66j („Zakład
 ripperdoca”), 71e (targ przy ladzie handlarza) — wszystkie ukończone / gotowe · **Migracje bazy:**
-brak (wyłącznie `shared`, serwer, klient, wzorzec sceny, testy) · **Stan:** 🟨 w toku (`84a` ✅ 12.12.2026; następny: `84b`).
+brak (wyłącznie `shared`, serwer, klient, wzorzec sceny, testy) · **Stan:** 🟨 w toku (`84a` ✅ 12.12.2026, `84b` ✅ 12.12.2026; następny: `84c`).
 
 ## Cel etapu i diagnoza stanu na dziś (11.12.2026)
 
@@ -67,6 +67,10 @@ Medyka („🦾 Cyborgizacje…”)** oraz w obsłudze plecaka:
 | 3 | **Układ zakładek w oknie Medyka (`ChromeClinicWindow`)** | **Poszerzyć okno (~35 rem + `WindowResizeGrip`) i ukrywać puste zakładki `Oczyszczenie` oraz `Z ciała`.** Zawsze widoczne 4 zakładki (`Z półki`, `Z plecaka`, `Wyjęcie`, `Terapia`); `Oczyszczenie` i `Z ciała` pojawiają się dynamicznie, gdy ich licznik ≥ 1. |
 | 4 | **Różnica kosztów Kompendium vs półka Medyka** | **Zostaje zasada z etapu 77** (półka Medyka tańsza o robociznę), tylko wyraźnie wypisujemy kwotę robocizny montażu w Kompendium (pod przyciskiem `Kup do Wyposażenia` i w poprawionym dymku `Montaż`, bez mylącego „operacja wliczona w cenę”). |
 | 5 | **Chrom w Kreatorze Postaci** | **Poza zakresem etapu 84** — w Kompendium tylko wygładzamy mylący dymek o stałej UC przy tworzeniu postaci, żeby jasno mówił, że w VTT chrom kupuje się już w grze. |
+| 6 | **Przełączanie okien mostem (84b, 12.12)** | **Oba okna zostają otwarte** — nowe wychodzi na wierzch przez `windowStackStore`. |
+| 7 | **Dwuklik na ripperdocu po odkupie rzeczy (84b, 12.12)** | **Zawsze otwieraj `🦾 Cyborgizacje…`**, jeśli asortyment sklepu to wyłącznie `cyberware` (nawet gdy gracz wcześniej sprzedał mu przedmiot i ten leży na półce „Wymiany”). |
+| 8 | **Przycisk `🤝 Sprzedaj chrom…` w oknie Medyka (84b, 12.12)** | **W nagłówku okna** (obok `?` i `✕`), bez tłoku w stopce przy `Kup i wszczep` / `Kup do plecaka`. |
+| 9 | **Zablokowane przy sortowaniu półki Medyka (84b, 12.12)** | **Dostępne na górze, zablokowane na dole** — oba bloki posortowane wybranym kluczem (`Nazwa` / `Cena` / `UC`). |
 
 ---
 
@@ -326,25 +330,28 @@ Medyka („🦾 Cyborgizacje…”)** oraz w obsłudze plecaka:
 
 ### 84b — Sklep ripperdoca, most „Wymiana” ↔ „🦾 Cyborgizacje…” i odnowione okno Medyka
 
-- [ ] Dwuklik na figurze ripperdoca z pustą półką „Wymiany” (`open.ts`, `MapArea.tsx`) otwiera
-      od razu `🦾 Cyborgizacje…`.
-- [ ] Most w `MerchantPane.tsx` (baner + przycisk `🦾 Otwórz Cyborgizacje`) i w
-      `ChromeClinicWindow.tsx` (`🤝 Sprzedaj chrom…` przy `buyBackPct > 0`).
-- [ ] `ItemInfoPopover.tsx`: ostrzeżenie dla `tile.dirty` + `ChromeFitLine` i nota o robociźnie dla
-      chromu z odzysku na półce „Wymiany”.
-- [ ] `MerchantSection.tsx` (MG): osobny licznik półki chromu i ostrzeżenie przy `zdalny` /
+- [x] Dwuklik na figurze ripperdoca z pustą półką „Wymiany” lub z asortymentem wyłącznie
+      `cyberware` (`open.ts`, `chrome-clinic-ui.ts`, `MapArea.tsx`) otwiera od razu
+      `🦾 Cyborgizacje…`.
+- [x] Most w `MerchantPane.tsx` (baner + przycisk `🦾 Otwórz Cyborgizacje`) i w
+      `ChromeClinicWindow.tsx` (`🤝 Sprzedaj chrom…` w nagłówku przy `buyBackPct > 0`, przez
+      `openMerchantAtToken` w `open.ts`; oba okna zostają otwarte przez `windowStackStore`).
+- [x] `ItemInfoPopover.tsx`: ostrzeżenie dla `tile.dirty` + `ChromeFitLine` (z `builtIn` w
+      `useChromeFit` i linkiem przez `reveal`) i nota o robociźnie dla chromu w „Wymianie”.
+- [x] `MerchantSection.tsx` (MG): osobny licznik półki chromu i ostrzeżenie przy `zdalny` /
       `Między sesjami`.
-- [ ] `CounterHaggle.tsx`: opcjonalna flaga `onlyBuyDiscount` filtrująca listę targów Fixera do
+- [x] `CounterHaggle.tsx`: opcjonalna flaga `onlyBuyDiscount` filtrująca listę targów Fixera do
       rabatów procentowych (`percent10` / `percent20`) dla półki Medyka.
-- [ ] `ChromeClinicWindow.tsx` + `19-figures-exchange.css`: szersze okno (~35 rem) z
+- [x] `ChromeClinicWindow.tsx` + `19-figures-exchange.css`: szersze okno (~35 rem) z
       `WindowResizeGrip`, 4 stałe zakładki + dynamiczne ukrywanie pustych `Oczyszczenie` i
       `Z ciała` (z powrotem na dostępną zakładkę po wyczyszczeniu ostatniej pozycji), pasek
       `CounterHaggle` na `Z półki` u Medyka-NPC-a (odświeżający `chrome:offer` po zmianie `haggle`
       i pokazujący przekreśloną cenę bazową), przycisk `Kup do plecaka — X ed` przy czipach
-      `canBuyToGear`, filtr `Ukryj zablokowane`, sortowanie, pasek Człowieczeństwa/EMP, gniazda
-      wpisu i wolne gniazda w `Miejsce`, wyraźna nota o zniszczeniu przy porażce, ostrzeżenie
-      `paired`, klikalny skrót do brakującej podstawy (na półce albo w `Z plecaka`), automatyczne
-      przejście `spot` z `foundation` na `option` po montażu, przycisk `?` (Poradnik).
+      `canBuyToGear`, filtr `Ukryj zablokowane`, sortowanie (`Domyślnie` / `Nazwa` / `Cena` / `UC`,
+      dostępne nad zablokowanymi), pasek Człowieczeństwa/EMP, gniazda wpisu i wolne gniazda
+      w `Miejsce`, wyraźna nota o zniszczeniu przy porażce, ostrzeżenie `paired`, klikalny skrót
+      do brakującej podstawy (na półce albo w `Z plecaka`), automatyczne przejście `spot` z
+      `foundation` na `option` po montażu, przycisk `?` (Poradnik na zakładce `chrome`).
 
 ### 84c — Kompendium: filtry cyborgizacji, skróty na liście, `Mechanika`, robocizna i komunikaty
 
@@ -362,7 +369,7 @@ Medyka („🦾 Cyborgizacje…”)** oraz w obsłudze plecaka:
 
 ### 84d — Karta postaci: czipy i chrom w plecaku + skróty do Poradnika
 
-- [ ] `stores/helpStore.ts`: `openTab('chrome')`.
+- [x] `stores/helpStore.ts`: `openTab('chrome')` (zrobione przy 84b dla przycisku `?` w oknie Medyka).
 - [ ] `CharacterSheet.tsx` (`GearTab` — Plecak): `Włóż do Gniazda` (+ `ChipSkillPicker`) wprost
       przy czipach „Bez operacji” oraz plakietka `Wszczep` + `Wszczep u Medyka…` przy czystych
       wszczepach (gdy Medyk obok).

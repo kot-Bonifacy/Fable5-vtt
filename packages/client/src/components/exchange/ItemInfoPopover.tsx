@@ -1,11 +1,20 @@
 import { useLayoutEffect, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { ROLE_GM } from '@vtt/shared';
+import {
+  CYBERWARE_INSTALL_DV,
+  ROLE_GM,
+  cpredChromeLabourPrice,
+  cyberwarePlayerPlugsIn,
+} from '@vtt/shared';
 import { useAuthStore } from '../../stores/authStore.js';
+import { useCharacterStore } from '../../stores/characterStore.js';
 import { useCompendiumStore } from '../../stores/compendiumStore.js';
+import { ChromeFitLine, useChromeFit } from '../ChromeFit.js';
 import { CompendiumEntryInfo } from '../CompendiumPanel.js';
 import { HudIcon } from '../HudIcon.js';
+import { InlineNotice } from '../NoticeColumn.js';
 import type { GridTile } from './ItemGrid.js';
+import { formatEd } from './items.js';
 
 /** Szerokość dymka i odstęp od okna w pikselach — te same liczby stoją w CSS. */
 const WIDTH_PX = 340;
@@ -33,10 +42,13 @@ interface Place {
  */
 export function ItemInfoPopover({
   tile,
+  characterId,
   anchorRef,
   onClose,
 }: {
   tile: GridTile;
+  /** Kupująca / oglądająca postać — do linii dopasowania chromu (`ChromeFitLine`). */
+  characterId?: string;
   /** Dowolny element wewnątrz okna „Wymiana” — po nim szukamy okna. */
   anchorRef: RefObject<HTMLElement | null>;
   onClose: () => void;
@@ -44,6 +56,9 @@ export function ItemInfoPopover({
   const entry = useCompendiumStore((s) =>
     tile.compendiumId ? s.entries[tile.compendiumId] : undefined,
   );
+  const character = useCharacterStore((s) => (characterId ? s.characters[characterId] : undefined));
+  const chromeFit = useChromeFit(characterId ?? '');
+  const fit = entry?.category === 'cyberware' ? chromeFit(entry) : null;
   const isGm = useAuthStore((s) => s.user?.role === ROLE_GM);
   const [place, setPlace] = useState<Place | null>(null);
 
@@ -102,8 +117,42 @@ export function ItemInfoPopover({
         </button>
       </div>
       <div className="inventory-window-body compendium-card">
+        {tile.dirty && (
+          <InlineNotice tone="warn" title="Brudny chrom" className="item-info-dirty" role="status">
+            Brudny chrom — przed wszczepieniem wymaga Oczyszczenia u Medyka (z ryzykiem
+            zniszczenia).
+          </InlineNotice>
+        )}
         {entry ? (
-          <CompendiumEntryInfo entry={entry} isGm={isGm} tierChoice={false} />
+          <>
+            <CompendiumEntryInfo entry={entry} isGm={isGm} tierChoice={false} />
+            {entry.category === 'cyberware' && (
+              <div className="item-info-chrome">
+                {fit && character && (
+                  <ChromeFitLine
+                    fit={fit}
+                    characterName={character.name}
+                    armed={false}
+                    onLink={(entryId) => useCompendiumStore.getState().reveal(entryId)}
+                  />
+                )}
+                {cyberwarePlayerPlugsIn(entry) ? (
+                  <p className="compendium-note">
+                    Bez operacji — włożysz sam do wolnego Gniazda czipów.
+                  </p>
+                ) : entry.install ? (
+                  <p className="compendium-note">
+                    Montaż z Wyposażenia u Medyka kosztuje dodatkowo{' '}
+                    {formatEd(cpredChromeLabourPrice(entry.install))} robocizny
+                    {CYBERWARE_INSTALL_DV[entry.install] !== null
+                      ? ` (PT ${CYBERWARE_INSTALL_DV[entry.install]})`
+                      : ''}
+                    ; z półki Medyka operacja jest w cenie.
+                  </p>
+                ) : null}
+              </div>
+            )}
+          </>
         ) : (
           <>
             <h3 className="compendium-card-name">

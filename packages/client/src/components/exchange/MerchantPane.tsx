@@ -18,10 +18,12 @@ import { buyBackOf, merchantPriceContext, merchantQuote } from '../../exchange-q
 import { clearNotices, notifyInfo, notifyRefusal } from '../../notices.js';
 import { dealMerchant, merchantErrorText, viewMerchant } from '../../socket.js';
 import { useCharacterStore } from '../../stores/characterStore.js';
+import { useChromeClinicStore } from '../../stores/chromeClinicStore.js';
 import { useOutsideHands } from '../../outside-hands.js';
 import { COMBAT_LOCKED_HINT, useCombatLocked } from '../../stores/combatStore.js';
 import { shopTierContextOf, useCompendiumStore } from '../../stores/compendiumStore.js';
 import { useExchangeStore } from '../../stores/exchangeStore.js';
+import { useTokenStore } from '../../stores/tokenStore.js';
 import { InlineNotice } from '../NoticeColumn.js';
 import { VehicleOffer } from '../VehicleOffer.js';
 import { AnimalOffer } from '../AnimalOffer.js';
@@ -64,10 +66,21 @@ function signed(value: number): string {
   return value > 0 ? `−${formatEd(value)}` : `+${formatEd(-value)}`;
 }
 
-export function MerchantPane({ anchorId, merchantId }: { anchorId: string; merchantId: string }) {
+export function MerchantPane({
+  anchorId,
+  merchantId,
+  merchantTokenId,
+}: {
+  anchorId: string;
+  merchantId: string;
+  merchantTokenId: string | null;
+}) {
   const anchor = useCharacterStore((s) => s.characters[anchorId]);
   const data = anchor?.data as CpredCharacterData | undefined;
   const view = useExchangeStore((s) => s.shelves[merchantId]);
+  const merchantToken = useTokenStore((s) =>
+    merchantTokenId ? s.tokens[merchantTokenId] : undefined,
+  );
   const entries = useCompendiumStore((s) => s.entries);
   const shopTierOverrides = useCompendiumStore((s) => s.shopTierOverrides);
   const weaponTypeById = useCompendiumStore((s) => s.weaponTypeById);
@@ -365,6 +378,10 @@ export function MerchantPane({ anchorId, merchantId }: { anchorId: string; merch
     );
   }
 
+  const hasChromeClinic =
+    (view.assortment?.categories.cyberware ?? 0) > 0 &&
+    merchantTokenId !== null &&
+    merchantToken?.chromeClinic === true;
   const problems = (quote?.problems ?? []).filter((problem) => problem.code !== 'NOTHING_TO_DEAL');
   const problemTexts = [
     ...new Set(problems.map((problem) => CPRED_MERCHANT_PROBLEM_TEXTS[problem.code])),
@@ -503,6 +520,28 @@ export function MerchantPane({ anchorId, merchantId }: { anchorId: string; merch
                 Asortyment: {cpredAssortmentSummary(view.assortment)}
               </p>
             )}
+            {hasChromeClinic && merchantTokenId && (
+              <div className="trade-chrome-banner" data-testid="merchant-chrome-banner">
+                <span className="trade-chrome-banner-text">
+                  Cyborgizacje z operacją w cenie — otwórz okno Medyka.
+                </span>
+                <button
+                  type="button"
+                  className="small-button small-button--primary"
+                  disabled={inCombat}
+                  title={
+                    inCombat
+                      ? COMBAT_LOCKED_HINT
+                      : 'Otwórz okno „🦾 Cyborgizacje…” — półka wszczepów z operacją w cenie'
+                  }
+                  onClick={() =>
+                    useChromeClinicStore.getState().open(merchantTokenId, { characterId: anchorId })
+                  }
+                >
+                  🦾 Otwórz Cyborgizacje
+                </button>
+              </div>
+            )}
             {shelf.length > 0 && (
               <input
                 type="search"
@@ -523,7 +562,9 @@ export function MerchantPane({ anchorId, merchantId }: { anchorId: string; merch
                   ? 'Nic nie pasuje do szukanego.'
                   : shelfFilters.narrowed
                     ? 'Nic nie pasuje do wybranych filtrów.'
-                    : 'Półka jest pusta.'
+                    : hasChromeClinic
+                      ? 'Brak innego towaru poza cyborgizacjami.'
+                      : 'Półka jest pusta.'
               }
               hint="Dwuklik albo przeciągnięcie wkłada do koszyka · Ctrl/Shift+klik — kilka"
               action={{
@@ -666,6 +707,7 @@ export function MerchantPane({ anchorId, merchantId }: { anchorId: string; merch
       {inspected && (
         <ItemInfoPopover
           tile={inspected}
+          characterId={anchorId}
           anchorRef={columnsRef}
           onClose={() => setInspected(null)}
         />

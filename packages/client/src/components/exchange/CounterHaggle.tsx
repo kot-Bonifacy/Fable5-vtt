@@ -24,12 +24,19 @@ export function CounterHaggle({
   merchantName,
   saleCut,
   blockedHint,
+  onlyBuyDiscount = false,
 }: {
   anchorId: string;
   merchantId: string;
   merchantName: string;
   saleCut: number;
   blockedHint: string | null;
+  /**
+   * Etap 84b (decyzja MG #2): na półce Medyka działają wyłącznie rabaty
+   * procentowe (`percent10` / `percent20`) — filtr chroni Fixera przed
+   * spaleniem jedynego rzutu przy ladzie na targ nieobsługiwany przy wszczepie.
+   */
+  onlyBuyDiscount?: boolean;
 }) {
   const anchor = useCharacterStore((s) => s.characters[anchorId]);
   const registry = useCharacterStore((s) => s.registry);
@@ -42,13 +49,17 @@ export function CounterHaggle({
   const deals =
     rank === null
       ? []
-      : cpredHaggleDeals(rank).filter((deal) => !(deal.id === 'halfLater' && data.halfLaterClosed));
+      : cpredHaggleDeals(rank).filter(
+          (deal) =>
+            !(deal.id === 'halfLater' && data.halfLaterClosed) &&
+            (!onlyBuyDiscount || deal.discount !== undefined),
+        );
   if (deals.length === 0 && saleCut === 0) return null;
 
   const counter = data.counterHaggle?.merchantId === merchantId ? data.counterHaggle : null;
   const struck = data.haggle?.merchantId === merchantId ? data.haggle : null;
   const struckDeal = struck ? cpredHaggleDeal(struck.dealId) : null;
-  const chosen = dealId || deals[0]?.id || '';
+  const chosen = deals.some((deal) => deal.id === dealId) ? dealId : (deals[0]?.id ?? '');
 
   async function roll(): Promise<void> {
     setBusy(true);

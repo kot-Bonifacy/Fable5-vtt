@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type {
   CpredAssortmentCategory,
   CpredAssortmentLevel,
@@ -18,12 +18,16 @@ import {
   MERCHANT_BUY_BACK_MAX,
   MERCHANT_PRICE_MUL_MAX,
   MERCHANT_SIGN_MAX,
+  cpredAssortmentCyberware,
+  entryPrice,
 } from '@vtt/shared';
 import { confirmDestructive } from '../../confirm.js';
 import { noteAck, notifyRefusal } from '../../notices.js';
 import { configMerchant, merchantErrorText, setMerchantRow, viewMerchant } from '../../socket.js';
+import { shopTierContextOf, useCompendiumStore } from '../../stores/compendiumStore.js';
 import { useExchangeStore } from '../../stores/exchangeStore.js';
 import { ItemViewIcon } from '../ItemIcons.js';
+import { InlineNotice } from '../NoticeColumn.js';
 import { formatEd } from './items.js';
 
 /**
@@ -42,7 +46,20 @@ import { formatEd } from './items.js';
 export function MerchantSection({ characterId }: { characterId: string }) {
   const shop = useExchangeStore((s) => s.shops.find((row) => row.characterId === characterId));
   const view = useExchangeStore((s) => (shop ? s.shelves[shop.id] : undefined));
+  const entries = useCompendiumStore((s) => s.entries);
+  const shopTierOverrides = useCompendiumStore((s) => s.shopTierOverrides);
+  const weaponTypeById = useCompendiumStore((s) => s.weaponTypeById);
   const [busy, setBusy] = useState(false);
+
+  const chromeLevel = view?.assortment?.categories.cyberware ?? 0;
+  const chromeOffered = useMemo(() => {
+    if (!view?.assortment || chromeLevel <= 0) return 0;
+    return cpredAssortmentCyberware(
+      Object.values(entries),
+      view.assortment,
+      shopTierContextOf(shopTierOverrides, weaponTypeById),
+    ).filter((entry) => entryPrice(entry) !== null).length;
+  }, [entries, view?.assortment, chromeLevel, shopTierOverrides, weaponTypeById]);
 
   useEffect(() => {
     if (!shop) return;
@@ -117,10 +134,25 @@ export function MerchantSection({ characterId }: { characterId: string }) {
         </button>
       </div>
       {settings && <SettingsFields settings={settings} busy={busy} onChange={config} />}
+      {chromeLevel > 0 &&
+        settings &&
+        (settings.access === 'remote' || settings.betweenSessions) && (
+          <InlineNotice
+            tone="warn"
+            title="Półka chromu"
+            className="cp-shop-chrome-warn"
+            role="status"
+          >
+            Półka chromu działa wyłącznie przy figurze na mapie (okno Cyborgizacje) — nie w doku
+            zdalnym ani między sesjami.
+          </InlineNotice>
+        )}
       {view && (
         <AssortmentFields
           assortment={view.assortment}
           offered={view.rows.filter((row) => row.catalog && row.price !== null).length}
+          chromeOffered={chromeOffered}
+          hasChromeCategory={chromeLevel > 0}
           busy={busy}
           onChange={configAssortment}
         />
@@ -279,6 +311,14 @@ function positionsWord(count: number): string {
   return units >= 2 && units <= 4 && (tens < 12 || tens > 14) ? 'pozycje' : 'pozycji';
 }
 
+/** „1 wszczep”, „3 wszczepy”, „90 wszczepów”. */
+function implantsWord(count: number): string {
+  if (count === 1) return 'wszczep';
+  const tens = count % 100;
+  const units = count % 10;
+  return units >= 2 && units <= 4 && (tens < 12 || tens > 14) ? 'wszczepy' : 'wszczepów';
+}
+
 /** „—” (nie handluje) i poziomy dostępności 1–4 z nazwami z Kompendium. */
 function LevelOptions() {
   return (
@@ -302,11 +342,15 @@ function LevelOptions() {
 function AssortmentFields({
   assortment,
   offered,
+  chromeOffered,
+  hasChromeCategory,
   busy,
   onChange,
 }: {
   assortment: CpredMerchantAssortment | null;
   offered: number;
+  chromeOffered: number;
+  hasChromeCategory: boolean;
   busy: boolean;
   onChange: (assortment: CpredMerchantAssortment | null) => Promise<void>;
 }) {
@@ -335,7 +379,9 @@ function AssortmentFields({
       {assortment && (
         <>
           <span className="cp-shop-assortment-count">
-            {offered} {positionsWord(offered)} na półce
+            {hasChromeCategory
+              ? `${offered} ${positionsWord(offered)} w Wymianie · ${chromeOffered} ${implantsWord(chromeOffered)} w oknie Cyborgizacje`
+              : `${offered} ${positionsWord(offered)} na półce`}
           </span>
           <div className="cp-shop-assortment-grid">
             <label

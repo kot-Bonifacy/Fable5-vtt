@@ -1,6 +1,13 @@
 import { useCallback, useMemo } from 'react';
 import type { CompendiumEntry, CpredChromeFit } from '@vtt/shared';
-import { cpredChromeFit, cpredChromeFitBody } from '@vtt/shared';
+import {
+  cpredChromeFit,
+  cpredChromeFitBody,
+  cpredChromeFitBuiltInSources,
+  cpredRowWeapon,
+  isWeaponEntry,
+  resolveWeapon,
+} from '@vtt/shared';
 import { useCharacterStore } from '../stores/characterStore.js';
 import { useCompendiumStore } from '../stores/compendiumStore.js';
 
@@ -15,13 +22,23 @@ export function useChromeFit(
 ): (entry: CompendiumEntry) => CpredChromeFit | null {
   const character = useCharacterStore((s) => (characterId ? s.characters[characterId] : undefined));
   const entries = useCompendiumStore((s) => s.entries);
+  const weaponTypeById = useCompendiumStore((s) => s.weaponTypeById);
   const catalog = useMemo(() => Object.values(entries), [entries]);
-  const cyberware = character?.data.cyberware;
-  const gear = character?.data.gear;
-  const body = useMemo(
-    () => (cyberware && gear ? cpredChromeFitBody(cyberware, gear, catalog) : null),
-    [cyberware, gear, catalog],
-  );
+  const weaponTypes = useMemo(() => new Map(Object.entries(weaponTypeById)), [weaponTypeById]);
+  const data = character?.data;
+  const body = useMemo(() => {
+    if (!data) return null;
+    const builtIn = cpredChromeFitBuiltInSources(data, {
+      entryOf: (id) => entries[id],
+      resolveWeaponRow: (row) => {
+        const entry = row.compendiumId ? entries[row.compendiumId] : undefined;
+        return entry && isWeaponEntry(entry)
+          ? cpredRowWeapon(resolveWeapon(entry, { weaponTypeById: weaponTypes }), row)
+          : null;
+      },
+    });
+    return cpredChromeFitBody(data.cyberware, data.gear, catalog, { builtIn });
+  }, [data, entries, weaponTypes, catalog]);
   return useCallback((entry) => (body ? cpredChromeFit(body, entry) : null), [body]);
 }
 
@@ -59,13 +76,17 @@ export function ChromeFitLine({
   fit,
   characterName,
   armed,
+  onLink,
 }: {
   fit: CpredChromeFit;
   characterName: string;
   /** „Kup mimo to” czeka na drugie kliknięcie — linia mówi, co ono zrobi. */
   armed: boolean;
+  /** Odsyłacz spoza panelu Kompendium (np. z dymka w „Wymianie”) może użyć `reveal`. */
+  onLink?: (entryId: string) => void;
 }) {
   const select = useCompendiumStore((s) => s.select);
+  const openLink = onLink ?? select;
   return (
     <div
       className={`compendium-fit compendium-fit--${fit.ok ? 'ok' : 'warn'}`}
@@ -86,7 +107,7 @@ export function ChromeFitLine({
               type="button"
               className="compendium-fit-link"
               title={`Otwórz „${link.name}” w Kompendium`}
-              onClick={() => select(link.entryId)}
+              onClick={() => openLink(link.entryId)}
             >
               {link.name} →
             </button>

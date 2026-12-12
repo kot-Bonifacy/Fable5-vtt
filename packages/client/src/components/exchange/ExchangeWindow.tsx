@@ -390,7 +390,12 @@ function ExchangeWindowBody({ win }: { win: ExchangeWindowState }) {
           />
         )}
         {kind === 'merchant' && merchantId && anchorId && (
-          <MerchantPane key={merchantId} anchorId={anchorId} merchantId={merchantId} />
+          <MerchantPane
+            key={merchantId}
+            anchorId={anchorId}
+            merchantId={merchantId}
+            merchantTokenId={selectedRow?.tokenId ?? null}
+          />
         )}
         {kind === 'gm' && anchorId && (
           <GmPane

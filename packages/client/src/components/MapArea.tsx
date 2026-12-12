@@ -257,7 +257,7 @@ function openSheetOfToken(tokenId: string): void {
   void openExchangeAtToken(token, 'activate').then((opened) => {
     if (opened) return;
     notifyInfo(
-      `„${token.name}” — podwójny klik otwiera sklep handlarza i przeszukanie ciała obok ciebie. Wymianę z kimś innym zaczniesz z menu figury (prawy przycisk).`,
+      `„${token.name}” — podwójny klik otwiera sklep handlarza, Cyborgizacje u ripperdoca i przeszukanie ciała obok ciebie. Wymianę z kimś innym zaczniesz z menu figury (prawy przycisk).`,
       { topic: 'token', title: 'Podpowiedź' },
     );
   });

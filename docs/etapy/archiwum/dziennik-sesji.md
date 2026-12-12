@@ -1,5 +1,29 @@
 # Dziennik sesji — archiwum
 
+### Sesja 11.12 (trzydziesta czwarta) — etap 83c2: pies w kliencie
+
+**Zrobione (klient, drobiazgi w `shared`, dokumenty; bez migracji, niewdrożone).** Pytania na
+starcie i decyzje MG: wiersz „Sterowanie” **czeka do 83d** (bez martwego przycisku); imię
+i charakter w **oknie „Nowy pies” po „Kup”**.
+
+- **Zakup:** półka „Zwierzęta” odsłonięta (gracz ją widzi od poziomu sklepu 4), `AnimalOffer`
+  w karcie wpisu Kompendium i w ladzie hodowcy („Hodowla — zwierzęta”), okno „Nowy pies”
+  (imię do 40 znaków, cztery charaktery z opisem, „Zapłać”), „Ma psa: X” blokuje drugi zakup.
+- **Głos:** wiersz czatu `AnimalRow` (imię psa, sylwetka albo portret, kursywa), dymek nad figurą
+  (`map/CreatureBubbles.ts`, 3,2 s, tylko świeży wiersz i tylko u tego, kto widzi psa), rządek
+  „Głos” w belce (`HudAnimal.tsx`, ikony game-icons z atrybucją).
+- **Karta psa** `AnimalPage` (portret tylko od MG z puli NPC, imię, charakter MG, PW, Cechy,
+  osiem Umiejętności, Kły); Kły z sylwetką `fangs` (`CpredWeaponIcon`, `cpredNaturalWeaponResolved`).
+- **Odmowy i „moja postać”:** `animalRefusalText` w 16 funkcjach błędów; `creature-cards.ts`
+  (belka, kadr sceny, plakat, wymiana, Kompendium, Poradnik); w „Postaciach” „Pies · charakter”.
+- Testy: `shared` 3789 (+1), serwer 2067, klient 579 (+4, `creature-ui.test.ts`); `tsc` trzech
+  pakietów, ESLint i Prettier czyste. **Oglądane** tymczasową specyfikacją na instancji E2E
+  (`role-start`): gracz Ada w **Firefoksie**, MG w Chromium — zakup, okno „Nowy pies”, karta psa
+  u obojga, belka z Kłami i „Głosem”, dymek i wiersz czatu u obojga, zmiana charakteru przez MG,
+  lada zdalnego hodowcy; bez błędów konsoli. Specyfikacja usunięta (stałe E2E to 83f).
+- **Następne:** 83d (mózg psa w walce, z wierszem „Sterowanie”); gateway dalej wyłączony,
+  bramka 83a otwarta.
+
 ### Sesja 11.12 (trzydziesta trzecia) — etap 83c1: pies na serwerze
 
 **Zrobione (serwer, `shared`, dokumenty; bez migracji, niewdrożone).** Pytania na starcie

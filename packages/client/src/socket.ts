@@ -6256,6 +6256,8 @@ export function chromeErrorText(code: string, bodySlot?: CyberwareBodySlot): str
       return 'Tej pozycji już nie ma w ofercie — otwórz okno jeszcze raz.';
     case 'BODY_SLOT_REQUIRED':
       return 'Wybierz miejsce na ciele, w które idzie wszczep.';
+    case 'CANNOT_BUY_TO_GEAR':
+      return 'Do plecaka z półki Medyka kupisz wyłącznie czip „Bez operacji” — resztę Medyk wszczepia przy zakupie.';
     case 'HAS_OPTIONS':
     case 'HUMANITY_FULL':
     case 'NO_MEDTECH_SKILL':

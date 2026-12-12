@@ -1,8 +1,15 @@
 import type { ExchangeCounterpartView, TokenView } from '@vtt/shared';
 import { ROLE_GM } from '@vtt/shared';
-import { fetchExchangeCounterparts, inviteTrade, tradeErrorText } from '../../socket.js';
+import { isChromeOnlyMerchant } from '../../chrome-clinic-ui.js';
+import {
+  fetchExchangeCounterparts,
+  inviteTrade,
+  tradeErrorText,
+  viewMerchant,
+} from '../../socket.js';
 import { useAuthStore } from '../../stores/authStore.js';
 import { useCharacterStore } from '../../stores/characterStore.js';
+import { useChromeClinicStore } from '../../stores/chromeClinicStore.js';
 import { clearNotices, notifyRefusal } from '../../notices.js';
 import {
   GM_ANY_KEY,
@@ -101,6 +108,20 @@ export function openShop(merchantId: string): void {
 }
 
 /**
+ * Most „🦾 Cyborgizacje…” → „Wymiana” (etap 84b): otwiera zakładkę sklepu przy
+ * tej figurze dla pacjenta z okna Medyka, zostawiając okno Medyka pod spodem.
+ */
+export function openMerchantAtToken(
+  characterId: string,
+  tokenId: string,
+  merchantId: string,
+): void {
+  useExchangeStore
+    .getState()
+    .openWindow(characterId, { tokenId, selected: `merchant:${merchantId}` });
+}
+
+/**
  * „Wymiana…” z menu figury albo podwójny klik gracza.
  *
  * MG: okno na karcie tej figury (jej ekwipunek po lewej, jak dawne
@@ -140,6 +161,18 @@ export async function openExchangeAtToken(
       (entry.kind !== 'merchant' && entry.kind !== 'loot' && entry.kind !== 'container')
     )
       return false;
+    // Etap 84b: ripperdoc ze sklepem wyłącznie z chromem (albo z pustą półką
+    // „Wymiany”) otwiera przy dwukliku od razu „🦾 Cyborgizacje…”.
+    if (entry.kind === 'merchant' && entry.merchantId && token.chromeClinic === true) {
+      const shelfAck = await viewMerchant(entry.merchantId);
+      if (shelfAck.ok && shelfAck.data) {
+        useExchangeStore.getState().applyShelf(shelfAck.data.merchant);
+        if (isChromeOnlyMerchant(shelfAck.data.merchant)) {
+          useChromeClinicStore.getState().open(token.id, { characterId: anchorId });
+          return true;
+        }
+      }
+    }
     useExchangeStore.getState().openWindow(anchorId, { tokenId: token.id, selected: entry.key });
     return true;
   }

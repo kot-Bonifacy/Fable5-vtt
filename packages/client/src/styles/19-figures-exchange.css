@@ -418,6 +418,41 @@
   margin: 0;
 }
 
+/* Etap 84b: ostrzeżenie o brudnym chromie i dopasowanie chromu w dymku „Wymiany”. */
+.item-info-dirty {
+  margin-bottom: 0.4rem;
+}
+
+.item-info-chrome {
+  margin-top: 0.45rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--border-soft);
+}
+
+.item-info-chrome .compendium-note {
+  margin: 0.25rem 0 0;
+}
+
+/* Etap 84b: baner-most w „Wymianie” ripperdoca kierujący do okna Medyka. */
+.trade-chrome-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.45rem 0.55rem;
+  background: rgb(var(--accent-rgb) / 10%);
+  border: 1px solid rgb(var(--accent-rgb) / 38%);
+  border-radius: 5px;
+  font-size: 0.76rem;
+}
+
+.trade-chrome-banner-text {
+  flex: 1 1 10rem;
+  min-width: 0;
+  color: var(--text);
+}
+
 .exchange-ends {
   align-items: center;
 }
@@ -1381,10 +1416,28 @@
   color: var(--text-dim);
 }
 
-/* --- Chrom u Medyka: „🦾 Cyborgizacje…” (etap 77c) --------------------- */
+/* --- Chrom u Medyka: „🦾 Cyborgizacje…” (etap 77c, rozbudowa 84b) ------ */
 
 .chrome-clinic-window {
-  width: min(27rem, calc(100vw - 24px));
+  width: min(35rem, calc(100vw - 24px));
+  max-height: min(85vh, 760px);
+  min-height: 22rem;
+}
+
+.chrome-clinic-window .inventory-window-body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.chrome-clinic-sell-link {
+  flex: none;
+  font-size: 0.74rem;
+  padding: 0.18rem 0.45rem;
+  white-space: nowrap;
+}
+
+.chrome-clinic-help {
+  font-weight: 700;
 }
 
 .chrome-clinic-tabs {
@@ -1397,7 +1450,7 @@
    (`sheet.css`), a to okno stoi na papierze. */
 .chrome-clinic-tab {
   flex: 1 1 0;
-  padding: 0.35rem 0.2rem;
+  padding: 0.35rem 0.25rem;
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
@@ -1429,19 +1482,55 @@
   color: var(--text-dim);
 }
 
+.chrome-clinic-haggle-note {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--ok-ink);
+}
+
 .chrome-clinic-filters {
   display: flex;
-  gap: 0.4rem;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: none;
 }
 
-.chrome-clinic-filters input {
-  flex: 1 1 auto;
+.chrome-clinic-filters-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.chrome-clinic-filters-row input[type='search'] {
+  flex: 1 1 10rem;
   min-width: 0;
 }
 
-.chrome-clinic-filters select {
+.chrome-clinic-filters-row > select {
   flex: 0 1 11rem;
   min-width: 0;
+}
+
+.chrome-clinic-filters-sub {
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+
+.chrome-clinic-toggle,
+.chrome-clinic-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.chrome-clinic-toggle {
+  cursor: pointer;
+}
+
+.chrome-clinic-sort select {
+  font-size: 0.75rem;
 }
 
 .chrome-clinic-items {
@@ -1451,7 +1540,8 @@
   display: flex;
   flex-direction: column;
   gap: 0.1rem;
-  max-height: 16rem;
+  flex: 1 1 auto;
+  min-height: 12rem;
   overflow-y: auto;
 }
 
@@ -1524,17 +1614,28 @@
 }
 
 .chrome-clinic-price {
-  min-width: 4.5rem;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0.3rem;
+  min-width: 5rem;
   text-align: right;
 }
 
-.chrome-clinic-item--blocked .chrome-clinic-price {
+.chrome-clinic-price-listed {
+  font-size: 0.72rem;
+  opacity: 0.7;
+  text-decoration: line-through;
+}
+
+.chrome-clinic-item--blocked:not(.chrome-clinic-item--buy-gear) .chrome-clinic-price-current {
   text-decoration: line-through;
 }
 
 .chrome-clinic-order {
   display: flex;
   flex-direction: column;
+  flex: none;
   gap: 0.3rem;
   padding-top: 0.4rem;
   border-top: 1px solid var(--border);
@@ -1549,11 +1650,17 @@
   color: var(--text-dim);
 }
 
+.chrome-clinic-spec {
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
 .chrome-clinic-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.5rem;
 }
 
 .chrome-clinic-row label {
@@ -1572,8 +1679,30 @@
   white-space: nowrap;
 }
 
+.chrome-clinic-test-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.3rem;
+}
+
 .chrome-clinic-test {
   color: var(--text-dim);
+}
+
+.chrome-clinic-risk {
+  font-size: 0.72rem;
+  color: var(--warn);
+}
+
+.chrome-clinic-paired {
+  margin: 0;
+  padding: 0.25rem 0.45rem;
+  background: rgb(var(--warn-rgb) / 14%);
+  border: 1px solid rgb(var(--warn-rgb) / 40%);
+  border-radius: 4px;
+  color: var(--warn);
+  font-size: 0.74rem;
 }
 
 .chrome-clinic-problem {
@@ -1581,10 +1710,30 @@
   color: var(--err-ink);
 }
 
+.chrome-clinic-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.6rem;
+}
+
 .chrome-clinic-pending {
   margin: 0;
   color: var(--text-dim);
   font-style: italic;
+}
+
+.chrome-clinic-footer {
+  flex-wrap: wrap;
+  /* Miejsce na `WindowResizeGrip` w prawym dolnym rogu okna (umowa `ui`). */
+  padding-right: 1.4rem;
+}
+
+.chrome-clinic-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-left: auto;
 }
 
 /* Etap 80: chrom ciała do wycięcia w terenie, pod łupem. */
