@@ -10,8 +10,8 @@ import type { DiceSkinId } from '@vtt/shared';
  *
  * Biblioteka trzyma skórkę **globalnie** — notacja nie zna koloru pojedynczej
  * kości — więc `dice3d.ts` przełącza ją przez `updateConfig` tuż przed
- * rzutem. Stąd też dwie fale przy krytyku: dorzut wjeżdża osobnym rzutem
- * w skórce, której nie da się pomylić z pierwszą falą.
+ * rzutem. Dorzut wjeżdża osobną, drugą falą: krytyk w skórce rzucającego
+ * (decyzja MG z 12.12.2026, wcześniej złoty), fumble we własnej.
  *
  * **Dwie pułapki biblioteki**, obie sprawdzone w `dist/dice-box-threejs.es.js`:
  *
@@ -21,9 +21,9 @@ import type { DiceSkinId } from '@vtt/shared';
  *  2. `material` zapisuje się na **współdzielonym** deskryptorze tekstury
  *     (`ImageLoader` zwraca ten sam obiekt, nie kopię). Dwie skórki o tej
  *     samej teksturze muszą więc mieć ten sam materiał, inaczej ostatnio
- *     wczytana przestawi też poprzednią. Dziś: `metal`→`metal` (Krew, Chrom,
- *     dorzut krytyka), `none`→`plastic` (Neon), `stainedglass`→`glass`
- *     (Kwas), `paper`→`plastic` (Karta), `cloudy`→`plastic` (dorzut fumble).
+ *     wczytana przestawi też poprzednią. Dziś: `metal`→`metal` (Krew, Chrom),
+ *     `none`→`plastic` (Neon), `stainedglass`→`glass` (Kwas),
+ *     `paper`→`plastic` (Karta), `cloudy`→`plastic` (dorzut fumble).
  *
  * Nazwy tekstur pochodzą z listy biblioteki, nie z katalogu plików —
  * `public/dice/textures/` ma m.in. `noise.webp`, którego lista nie zna.
@@ -141,23 +141,9 @@ export const DICE_SKINS: Record<DiceSkinId, DiceSkin> = {
 export const DICE_SKIN_LIST: DiceSkin[] = Object.values(DICE_SKINS);
 
 /**
- * Skórki dorzutu (etap 27d) — nie do wyboru w ustawieniach.
+ * Skórka dorzutu fumble'a (etap 27d) — nie do wyboru w ustawieniach.
  *
- * Dorzut krytyka i fumble'a wjeżdża **drugą falą**, po osiadnięciu pierwszej,
- * więc może mieć własny wygląd niezależnie od tego, czym rzucał gracz. Złoto
- * i krew czytają się przez stół szybciej niż jakikolwiek napis.
- */
-export const CRIT_COLORSET: DiceColorset = {
-  name: 'vtt-crit',
-  background: '#f0b429',
-  foreground: '#231703',
-  outline: 'none',
-  texture: 'metal',
-  material: 'metal',
-};
-
-/**
- * Fumble: kość niemal czarna z jaskrawymi cyframi. Pierwsza wersja była
+ * Kość niemal czarna z jaskrawymi cyframi. Pierwsza wersja była
  * ciemnoczerwona (#5c0c0c) i na stole nie dało się jej odróżnić od skórki
  * „Krew" — dwie czerwienie obok siebie czytały się jak jedna. Kontrast robi
  * teraz jasność, nie odcień.

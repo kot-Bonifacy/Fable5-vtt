@@ -297,6 +297,16 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
+### Sesja 12.12 (dziesiąta) — kość po krytyku w kolorze pierwszej
+
+**Zrobione (klient, bez migracji, niewdrożone; zlecenie MG).** Dorzut krytyka wjeżdża dalej drugą falą,
+ale w skórce rzucającego, nie złotą (`dice3d.ts`; `CRIT_COLORSET` usunięty). Dorzut fumble'a został
+czarny z czerwonymi cyframi. Opis w Ustawieniach poprawiony.
+
+- **Oglądane w Firefoksie** (Playwright, sama animacja bez serwera): Neon i Kwas po krytyku, Neon po fumble'u.
+- Testy: `dice3d.test.ts` z przypadkiem na kolor obu dorzutów, cały klient, `tsc` klienta, ESLint plików kości.
+- **Następne:** bez zmian — patrz notatka niżej.
+
 ### Sesja 12.12 (dziewiąta) — zaległości: testy i uprząż, oględziny, Skaner, Prowizorka; koniec etapu 83
 
 **Zrobione (trzy błędy produktu, dwie rzeczy z decyzji MG, odświeżony łańcuch E2E; jedna migracja
@@ -321,40 +331,3 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
 - **Następne:** jeden pełny przebieg całej suity E2E na czystym drzewie, potem wdrożenie na VPS
   (pliki do skopiowania — wpisy „wdrożenie” w `zaleglosci.md`). Wolny pakiet zaległości: czytelność
   Ról (71h) oraz „Cel za szybą” i smuga strzału z furgonu (72g1).
-
-### Sesja 12.12 (ósma) — etap 84e: E2E zakupów chromu, dostosowanie `54-cyborgizacje` i zamknięcie etapu 84
-
-**Zrobione (E2E, poprawka CSS z oględzin, dokumenty zamknięcia etapu 84; bez migracji, niewdrożone).**
-Decyzje MG z pytań uzupełniających na starcie 84e: zielona **cała suita `54-cyborgizacje`** (26
-speców), w `t77` krok `78b` zostaje przy `Cyberdeku` (sprawdza ostrzeżenie `missingBuiltIn`, potem
-daje zwykły cyberdek i sprawdza `fitsAfterGear`), cały etap 84 zamykamy jako ✅ (niewdrożony, bez
-migracji).
-
-- **Nowe stałe E2E:** `packages/e2e/specs/54-cyborgizacje/t84-chrom-zakupy.spec.ts` (`@szybkie`,
-  punkt `po-T6`, „Zakład ripperdoca”, gracze w **Firefoksie**, MG w **Chromium**) — 8/8 zielonych:
-  sklep Kostki bez prywatnego sprzętu + dwuklik + most okien + skup za 50%; Kompendium (filtry
-  rodziny, `Podstawy`, `Pasuje do postaci`, `UC ↑`/`↓`, dwa *Zmiantakty*, `Mechanika`, robocizna,
-  `Portfel`, `? Poradnik`); spójność `ChromeFit` (brudna Cyberręka, `bioLimb` *Pazury*, `missingBuiltIn`
-  *Wysuwana broń biała*); poziom sklepu 1 i `+` na pustej ręce; odnowione okno Medyka (4 stałe
-  + dynamiczne `Oczyszczenie`, kontekst, skrót do podstawy, przejście `podstawa → opcje`, parowanie,
-  `Ukryj zablokowane`, sortowanie); `Kup do plecaka` czipów i targ Fixera wyłącznie na `Z półki`;
-  wkładanie czipów z karty + `Wszczep u Medyka…` + `? Poradnik`; MG `MerchantSection` i brudny chrom
-  w `ItemInfoPopover`.
-- **Dostosowanie `54-cyborgizacje` (9 plików):** `fixtures/chrom.ts` (`pickClinicSlot` dla etykiet
-  gniazd z licznikami wolnych miejsc), `t77-chrom-u-medyka`, `t79-k01-k03-montaz`, `t79-k04-k20-rece`,
-  `t79-k06-odmowy`, `t79-k12b-wbudowane`, `t79-katalog`, `t79-k18-lup-wymiana` i `t80-wyciecie`
-  (ukryte zakładki `Oczyszczenie`/`Z ciała`, nowe etykiety `Miejsce`, `MISSING_FOUNDATION` bez
-  tautologii, krok `78b`). Cała suita `54-cyborgizacje`: **282/282 zielone** (16,6 min; `t79-katalog`:
-  132 montaże).
-- **Oględziny w Firefoksie (Marek/Kowal, Ola/Iskra) i Chromium (MG):** 7 kluczowych ekranów
-  (zero błędów konsoli). Na karcie Doktora Kostki w **Chromium** wykryto brak tła kartonowego
-  (`--cp-paper`) na `.cp-shop-settings`, `.cp-shop-assortment` i `.cp-shop-hint` w `sheet.css`
-  (czarny druk na czerwonym tle z rysami `--cp-cracks`) — naprawione i potwierdzone na odświeżonym
-  zrzucie Chromium (`t84-chrom-zakupy` 8/8 powtórzony po poprawce).
-- **Testy i build:** `shared` 3832, serwer 2105, klient 601 (`theme.test.ts` 30/30, `a11y.test.ts` 1/1);
-  `tsc --noEmit` (4 pakiety), ESLint, Prettier zmienionych plików i `vite build` czyste.
-- **Dokumenty zamknięcia etapu 84:** `etap-84-chrom-zakupy-ux.md` ✅, `POMYSLY.md` (przekreślony wpis
-  z 04.12), `umowy-kodu.md` (`ekwipunek`, `postac`), `tabela-etapow.md`, `od-czego-zaczac.md`,
-  `testy.md` (T79: 282/282), `POSTEP.md`.
-- **Następne:** pełna suita E2E na czystym drzewie (po zamknięciu 83f i 84e), ewentualnie domknięcie
-  5.6/5.10 `@llm` z 83 albo wdrożenie na VPS.

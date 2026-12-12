@@ -4,6 +4,7 @@ import type { RollResult } from '@vtt/shared';
 const mock = vi.hoisted(() => ({
   roll: vi.fn(),
   add: vi.fn(),
+  updateConfig: vi.fn(async (_config: { theme_customColorset: { name: string } }) => {}),
   clearDice: vi.fn(),
   /** The factory's d10 geometry — every die of the type is born with it. */
   shared: { dispose: vi.fn() },
@@ -17,7 +18,7 @@ vi.mock('./stores/settingsStore.js', () => ({
 vi.mock('@3d-dice/dice-box-threejs', () => ({
   default: class {
     initialize = async () => {};
-    updateConfig = async () => {};
+    updateConfig = mock.updateConfig;
     loadSounds = async () => {};
     startClickThrow = () => null;
     roll = mock.roll;
@@ -50,6 +51,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   mock.roll.mockReset();
   mock.add.mockReset();
+  mock.updateConfig.mockClear();
   mock.clearDice.mockReset();
   mock.shared.dispose.mockReset();
   mock.clones.length = 0;
@@ -99,6 +101,24 @@ describe('dice completion', () => {
     extra.resolve();
     await result;
     expect(finished).toHaveBeenCalledWith(true);
+  });
+
+  it.each([
+    ['crit', []],
+    ['fumble', ['vtt-fumble']],
+  ] as const)('rolls the extra %s die in the right colours', async (type, switches) => {
+    const dice = await import('./dice3d.js');
+    mock.roll.mockResolvedValue(undefined);
+    mock.add.mockResolvedValue(undefined);
+    // The box boots in the default skin, so this roll itself switches nothing.
+    const result = dice.playRollAnimation({ ...roll, critical: { type, extraRoll: 4 } });
+    await vi.dynamicImportSettled();
+    await vi.advanceTimersByTimeAsync(600);
+    await result;
+    expect(mock.add).toHaveBeenCalledWith('1d10@4');
+    expect(mock.updateConfig.mock.calls.map(([c]) => c.theme_customColorset.name)).toEqual(
+      switches,
+    );
   });
 
   it('queues later throws without releasing a moving die', async () => {

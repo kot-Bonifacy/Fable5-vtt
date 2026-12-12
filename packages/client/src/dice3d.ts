@@ -12,7 +12,7 @@ import type { DiceSkinId, RollResult, RollToss } from '@vtt/shared';
 import { DEFAULT_DICE_SKIN } from '@vtt/shared';
 import type DiceBoxClass from '@3d-dice/dice-box-threejs';
 import type { DiceMesh } from '@3d-dice/dice-box-threejs';
-import { CRIT_COLORSET, DICE_SKINS, FUMBLE_COLORSET, type DiceColorset } from './dice-skins.js';
+import { DICE_SKINS, FUMBLE_COLORSET, type DiceColorset } from './dice-skins.js';
 import { useSettingsStore } from './stores/settingsStore.js';
 
 /** Die sizes the library can render — anything else is skipped. */
@@ -42,7 +42,7 @@ const MAX_ROLL_MS = 10_000;
  * roll contains no renderable dice.
  *
  * The crit/fumble die is **not** here: since stage 27d it rolls as its own
- * wave, after this one settles, in a colour of its own (`extraNotation`).
+ * wave, after this one settles (`extraNotation`).
  */
 export function toAnimationNotation(roll: RollResult): string | null {
   const groups: string[] = [];
@@ -71,7 +71,7 @@ interface DiceJob {
   strength: number;
   /** Which dice are tumbling: the roller's skin, not the viewer's. */
   skin: DiceSkinId;
-  /** Second wave: the crit/fumble die, in its own colour. */
+  /** Second wave: a crit die in the roller's skin, a fumble die in its own. */
   extra?: { notation: string; type: 'crit' | 'fumble' };
   resolve: (played: boolean) => void;
 }
@@ -258,9 +258,10 @@ function applyVolume(dice: DiceBoxClass): void {
  * has been stopped and cleared on failure.
  *
  * A check that exploded rolls in **two waves** (stage 27d): the ordinary dice
- * first, then — once they have settled — the crit or fumble die, gold or
- * blood-red. The library keeps one theme for the whole table, so this is the
- * only way to tell that die apart from the rest, and it reads better anyway.
+ * first, then — once they have settled — the crit or fumble die. The crit die
+ * keeps the roller's skin (decyzja MG z 12.12, wcześniej złota); the fumble
+ * die switches to its own, which only a separate wave allows, because the
+ * library keeps one theme for the whole table.
  */
 async function play(job: DiceJob): Promise<void> {
   const generation = ++rollGeneration;
@@ -288,9 +289,10 @@ async function play(job: DiceJob): Promise<void> {
     if (job.extra && generation === rollGeneration) {
       await new Promise((wait) => window.setTimeout(wait, EXTRA_DIE_DELAY_MS));
       if (generation === rollGeneration) {
-        const colorset = job.extra.type === 'crit' ? CRIT_COLORSET : FUMBLE_COLORSET;
-        await applyColorset(dice, colorset);
-        if (generation !== rollGeneration) return;
+        if (job.extra.type === 'fumble') {
+          await applyColorset(dice, FUMBLE_COLORSET);
+          if (generation !== rollGeneration) return;
+        }
         // `add` throws onto the table instead of sweeping it, so the first
         // wave stays where it landed and the extra die drops among it.
         // No `pendingThrow`: this die falls out of a hand that already threw.

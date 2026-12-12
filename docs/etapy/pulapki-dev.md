@@ -1299,7 +1299,7 @@ pliku po `id`, nie `diff -q`.
 - **Nowe wejście do mechaniki sprawdź na świeżo przeładowanej karcie**, bez otwierania zakładek — tylko wtedy widać leniwe ładowanie danych CP RED.
 - **Rozkaz marszu automatem wymaga ustalonego hovera** — trasa liczy się na `pointermove`; klik w tej samej porcji zdarzeń nic nie robi.
 - **Skrótu klawiszowego nie odpalisz syntetycznym `KeyboardEvent`** — Esc musi przyjść z CDP, inaczej marsz się nie przerwie.
-- **Rzut z karty to dwa kliknięcia** (Shift+klik ładuje kubek, klik w kubek rzuca), złota kość dorzutu spada 550 ms po pierwszej fali, a stół kości chowa się **pod** oknem karty postaci.
+- **Rzut z karty to dwa kliknięcia** (Shift+klik ładuje kubek, klik w kubek rzuca), kość dorzutu spada 550 ms po pierwszej fali, a stół kości chowa się **pod** oknem karty postaci.
 - **Narzędzia mapy nie odpalisz syntetycznym zdarzeniem wskaźnika** — ściana rysuje się w podglądzie i znika; menu kontekstowe żetonu owszem, ale **we współrzędnych CSS**, nie tych ze zrzutu (skala ≈0,8).
 - **Automat CDP jednak buduje scenę** (ściany, lampy, osłony, strefy, pinezki) — koryguje „nie da się" z 23.08; kursor płótna mówi, czy pod wskaźnikiem jest chwytalny obiekt.
 - **Zrzut ekranu bywa ciemniejszy, niż mówi DOM** — Chrome przyciemnia obraz; motyw czytaj z `dataset.theme` i `getComputedStyle`, nie ze zrzutu.
@@ -1650,7 +1650,7 @@ dt.files`, `input.dispatchEvent(new Event('change', { bubbles: true }))` — Rea
 
 - **Rzut z karty postaci idzie dwoma kliknięciami: `Shift`+klik ładuje kubek, klik w kubek
   rzuca.** Zrzut zaraz po pierwszym kliknięciu pokazuje pusty stół i wygląda jak awaria.
-  Kości leżą 3,2 s po ustaniu (`FADE_OUT_DELAY_MS`), a **złota kość dorzutu krytyka spada
+  Kości leżą 3,2 s po ustaniu (`FADE_OUT_DELAY_MS`), a **kość dorzutu krytyka spada
   dopiero 550 ms po pierwszej fali** (`EXTRA_DIE_DELAY_MS`) — zrzut po 2 s łapie moment przed
   nią, dopiero ~3 s pokazuje obie. Stół kości to pełnoekranowa nakładka **pod** oknem karty
   postaci: przy otwartej karcie kości są niewidoczne, więc do łapania rzutów kartę trzeba

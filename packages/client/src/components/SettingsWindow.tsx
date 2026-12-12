@@ -159,8 +159,8 @@ export function SettingsWindow() {
                 ))}
               </div>
               <p className="settings-note">
-                Dorzut krytyka i fumble'a ma własne kości — złote albo krwiste — i wjeżdża osobno,
-                kiedy pierwsze już leżą.
+                Dorzut wjeżdża osobno, kiedy pierwsze kości już leżą: po krytyku taką samą kością,
+                po fumble'u — czarną z czerwonymi cyframi.
               </p>
             </section>
 
