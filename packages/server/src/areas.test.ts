@@ -437,6 +437,9 @@ describe('grenades and blast areas', () => {
     expect(card.area?.targets.length).toBeGreaterThan(0);
     expect(seen?.area).toBeDefined();
     expect(seen?.area?.targets).toEqual([]);
+    // Pusta lista u gracza to „nikt z twoich”, a nie „nikogo nie było” (12.12).
+    expect(seen?.area).toMatchObject({ ownOnly: true });
+    expect(card.area).not.toHaveProperty('ownOnly');
     // …and the summary line must not leak the count either.
     expect(seen?.detail).not.toMatch(/\d+\s*cel/);
   });

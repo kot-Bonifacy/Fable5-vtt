@@ -163,6 +163,12 @@ interface ResizeState {
   baseHeight: number;
 }
 
+/** Bez zwolnienia następny klik (np. w ✕) trafiłby w uchwyt, a nie w przycisk. */
+function releaseHeldPointer(event: ReactPointerEvent<HTMLElement>): void {
+  const handle = event.currentTarget;
+  if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
+}
+
 /**
  * @param windowKey  Tożsamość okna w pamięci: `settings`, `sheet:<id>`,
  *                   `handout:<id>`. Karta konkretnej postaci wraca tam, gdzie
@@ -230,10 +236,22 @@ export function useWindowPlacement(
     event.currentTarget.setPointerCapture(event.pointerId);
   }, []);
 
+  const endDrag = useCallback(() => {
+    if (!dragRef.current) return;
+    dragRef.current = null;
+    remember(placementRef.current);
+  }, [remember]);
+
   const moveDrag = useCallback(
     (event: ReactPointerEvent<HTMLElement>) => {
       const drag = dragRef.current;
       if (!drag) return;
+      // Puszczenie zginęło (poza oknem przeglądarki, fokus zabrany w trakcie) —
+      // bez tego okno jeździ za kursorem, choć nikt go już nie trzyma (12.12).
+      if (event.buttons === 0) {
+        releaseHeldPointer(event);
+        return endDrag();
+      }
       apply(
         clampPlacement(
           {
@@ -245,14 +263,8 @@ export function useWindowPlacement(
         ),
       );
     },
-    [apply, measure],
+    [apply, endDrag, measure],
   );
-
-  const endDrag = useCallback(() => {
-    if (!dragRef.current) return;
-    dragRef.current = null;
-    remember(placementRef.current);
-  }, [remember]);
 
   const startResize = useCallback((event: ReactPointerEvent<HTMLElement>) => {
     const box = ref.current?.getBoundingClientRect();
@@ -272,10 +284,20 @@ export function useWindowPlacement(
     event.stopPropagation();
   }, []);
 
+  const endResize = useCallback(() => {
+    if (!resizeRef.current) return;
+    resizeRef.current = null;
+    remember(placementRef.current);
+  }, [remember]);
+
   const moveResize = useCallback(
     (event: ReactPointerEvent<HTMLElement>) => {
       const resize = resizeRef.current;
       if (!resize) return;
+      if (event.buttons === 0) {
+        releaseHeldPointer(event);
+        return endResize();
+      }
       apply(
         clampPlacement({
           ...placementRef.current,
@@ -284,14 +306,8 @@ export function useWindowPlacement(
         }),
       );
     },
-    [apply],
+    [apply, endResize],
   );
-
-  const endResize = useCallback(() => {
-    if (!resizeRef.current) return;
-    resizeRef.current = null;
-    remember(placementRef.current);
-  }, [remember]);
 
   /**
    * `maxWidth`/`maxHeight` znikają dopiero wtedy, gdy okno ma własny rozmiar.

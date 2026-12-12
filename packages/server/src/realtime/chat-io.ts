@@ -226,15 +226,19 @@ export function redactChatMessage(message: ChatMessageView, user: SessionUser): 
     const visible = area.targets.filter(
       (target) => target.coverId !== undefined || target.ownerId === user.id,
     );
-    if (visible.length !== area.targets.length) {
-      view = {
-        ...view,
-        roll: {
-          ...view.roll!,
-          attack: { ...view.roll!.attack!, area: { ...area, targets: visible } },
-        },
-      };
-    }
+    // `ownOnly` idzie zawsze, a nie tylko po obcięciu — inaczej sam znacznik
+    // mówiłby „stał tam ktoś jeszcze”. Werdykt stożka liczy się z pełnej listy
+    // (12.12: gracz czytał „Pudło” i „W stożku nikogo nie było” po trafieniu).
+    const trimmed = {
+      ...area,
+      targets: visible,
+      ownOnly: true as const,
+      ...(area.shape === 'cone' ? { struck: area.targets.some((target) => !target.spared) } : {}),
+    };
+    view = {
+      ...view,
+      roll: { ...view.roll!, attack: { ...view.roll!.attack!, area: trimmed } },
+    };
   }
 
   // The same rule for the checks a volley or a gas round forced (stage 16h).

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ChatMessageView, RollAttackMeta } from '@vtt/shared';
+import { coneStruck } from '../chat-attack-thread.js';
 import { ROLE_GM, formatMetres } from '@vtt/shared';
 import { useAuthStore } from '../stores/authStore.js';
 import { useCharacterStore } from '../stores/characterStore.js';
@@ -171,8 +172,7 @@ export function AttackRow({
 
   // Śrut (zasada domowa 28.11) trafia każdego w stożku osobno — werdykt mówi,
   // czy dostał ktokolwiek, a nie tylko figura, w którą mierzono.
-  const coneHit =
-    attack.area?.shape === 'cone' && attack.area.targets.some((target) => !target.spared);
+  const coneHit = coneStruck(attack);
   const verdict =
     attack.hit === undefined
       ? { text: 'Ogień zaporowy', className: 'suppressive' }
@@ -218,7 +218,8 @@ export function AttackRow({
 
       {attack.area && (
         <ul className="chat-attack-checks">
-          {attack.area.targets.length === 0 && (
+          {/* Gracz dostaje tylko własne figury — pusta lista nic mu nie mówi. */}
+          {attack.area.targets.length === 0 && !attack.area.ownOnly && (
             <li className="chat-attack-check--held">
               {attack.area.shape === 'cone'
                 ? 'W stożku nikogo nie było.'

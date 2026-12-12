@@ -325,6 +325,17 @@ export interface RollAreaMeta {
    */
   scatter?: string;
   targets: RollAreaTarget[];
+  /**
+   * Set on every copy a player gets: `targets` holds their own figures (and
+   * covers), not everybody the area reached. An empty list then means „none of
+   * yours”, so the card must not read it as „nobody was there” (12.12).
+   */
+  ownOnly?: true;
+  /**
+   * Cone, on a player's copy: did it hit anybody at all. The verdict of the
+   * card needs it, and the trimmed list can no longer answer (12.12).
+   */
+  struck?: boolean;
 }
 
 /** Rolled total after the damage multiplier — what actually hits the target. */

@@ -9,6 +9,7 @@ import type {
 import {
   attackThreadSettled,
   attackThreadSummary,
+  coneStruck,
   foldAttackThreads,
   isCombatThreadRoot,
 } from './chat-attack-thread.js';
@@ -291,5 +292,32 @@ describe('attackThreadSummary', () => {
     );
     expect(suppressive.verdict.text).toBe('Ogień zaporowy');
     expect(suppressive.notes).toEqual(['do osłony: Ganger']);
+  });
+});
+
+/** Karta śrutu u gracza (12.12): lista w stożku obcięta do jego własnych figur. */
+describe('coneStruck — werdykt stożka', () => {
+  const cone = (patch: Record<string, unknown>) =>
+    ({
+      area: { shape: 'cone', sceneId: 's', centre: { x: 0, y: 0 }, sideM: 0, ...patch },
+    }) as never;
+
+  it('u MG liczy z listy celów', () => {
+    const missed = { name: 'Ganger', metres: 20, spared: 'missed' };
+    expect(coneStruck(cone({ targets: [missed, { name: 'Bliski', metres: 4 }] }))).toBe(true);
+    expect(coneStruck(cone({ targets: [missed] }))).toBe(false);
+  });
+
+  it('u gracza wierzy serwerowi, a nie pustej liście', () => {
+    const area = { targets: [], ownOnly: true, struck: true };
+    expect(coneStruck(cone(area))).toBe(true);
+    expect(coneStruck(cone({ ...area, struck: false }))).toBe(false);
+    // Cel, w który mierzono, chybiony, ale śrut trafił kogoś innego.
+    const root = attack(1, { hit: false, ...(cone(area) as Partial<RollAttackMeta>) });
+    expect(attackThreadSummary(root).verdict).toEqual({ text: 'Trafienie', tone: 'success' });
+  });
+
+  it('wybuchu nie dotyczy', () => {
+    expect(coneStruck({ area: { shape: 'blast', targets: [] } } as never)).toBe(false);
   });
 });

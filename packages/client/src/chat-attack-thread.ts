@@ -247,12 +247,17 @@ function effectOf(entry: DamageLogEntry): ThreadEffect {
   return { name: entry.targetName, text: parts.join(' · '), badges };
 }
 
+/** Czy śrut dosięgnął kogokolwiek w stożku — u gracza odpowiada serwer (`struck`). */
+export function coneStruck(attack: Pick<RollAttackMeta, 'area'>): boolean {
+  const { area } = attack;
+  if (area?.shape !== 'cone') return false;
+  return area.struck ?? area.targets.some((target) => !target.spared);
+}
+
 function attackVerdict(attack: RollAttackMeta): ThreadSummary['verdict'] {
   if (attack.hit === undefined) return { text: 'Ogień zaporowy', tone: 'suppressive' };
   // Śrut (28.11) rozstrzyga każdego w stożku osobno: trafienie, jeśli dostał ktokolwiek.
-  const coneHit =
-    attack.area?.shape === 'cone' && attack.area.targets.some((target) => !target.spared);
-  if (attack.hit || coneHit) {
+  if (attack.hit || coneStruck(attack)) {
     return { text: attack.evaded ? 'Trafienie mimo uniku' : 'Trafienie', tone: 'success' };
   }
   return { text: attack.evaded ? 'Uniknięty' : 'Pudło', tone: 'failure' };
