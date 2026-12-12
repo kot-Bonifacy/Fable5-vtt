@@ -439,8 +439,36 @@ test.describe.serial('t77 chrom u Medyka @szybkie', () => {
     await expect.poll(() => owned('cyberware.cyberreka', kowal().gear)).toBe(1);
     expect(kowal().eddies).toBe(30_000 - DECK_PRICE - ARM_PRICE);
 
-    // Z Cyberręką w plecaku Cyberdek pasuje — bez ostrzeżenia i bez drugiego kliknięcia.
+    // Etap 84a: z Cyberręką w plecaku, ale bez zwykłego cyberdeku w ekwipunku,
+    // Cyberdek ostrzega `missingBuiltIn` (bez „Kup mimo to” — brakuje rzeczy do wbudowania).
     card = await compendiumEntry(marek, 'Cyberdek');
+    await expect(card.locator('.compendium-fit')).toHaveClass(/compendium-fit--warn/);
+    await expect(card.locator('.compendium-fit')).toContainText(
+      'Kowal: Na montaż potrzebujesz jeszcze: cyberdeku',
+    );
+    await expect(card.getByRole('button', { name: /^Kup do Wyposażenia/ })).toBeVisible();
+
+    // Po dołożeniu zwykłego cyberdeku do Wyposażenia Cyberdek pasuje — bez ostrzeżenia.
+    dataOf(
+      await emitAck(gm, 'character:update', {
+        characterId: characterId('Kowal'),
+        patch: {
+          data: {
+            gear: [
+              ...kowal().gear,
+              {
+                id: 't77-deck-builtin',
+                name: 'Cyberdek zwykłej jakości',
+                notes: '',
+                compendiumId: 'gear.cyberdek-zwyklej-jakosci',
+                qty: 1,
+              },
+            ],
+          },
+        },
+      }),
+      'character:update (zwykły cyberdek)',
+    );
     await expect(card.locator('.compendium-fit')).toHaveClass(/compendium-fit--ok/);
     await expect(card.locator('.compendium-fit')).toContainText(
       'Kowal: Pasuje, gdy Medyk wszczepi z plecaka: Cyberręka.',

@@ -4,7 +4,7 @@
 76 (sylwetka cyborgizacji), 77 (chrom u Medyka), 78 (dopasowanie przed zakupem), 79 (weryfikacja
 chromu, `bioLimb`, `builtIn`, `paired`), 80 (brudny chrom), 81 (Poradnik pod „?”), 66j („Zakład
 ripperdoca”), 71e (targ przy ladzie handlarza) — wszystkie ukończone / gotowe · **Migracje bazy:**
-brak (wyłącznie `shared`, serwer, klient, wzorzec sceny, testy) · **Stan:** 🟨 w toku (`84a` ✅ 12.12.2026, `84b` ✅ 12.12.2026, `84c` ✅ 12.12.2026, `84d` ✅ 12.12.2026; następny: `84e`).
+brak (wyłącznie `shared`, serwer, klient, wzorzec sceny, testy) · **Stan:** ✅ ukończony (12.12.2026: `84a`–`84e` ✅, niewdrożony, bez migracji).
 
 ## Cel etapu i diagnoza stanu na dziś (11.12.2026)
 
@@ -399,7 +399,7 @@ Medyka („🦾 Cyborgizacje…”)** oraz w obsłudze plecaka:
 
 ### 84e — E2E (`54-cyborgizacje/t84-chrom-zakupy.spec.ts`), przepięcie istniejących speców i oględziny
 
-- [ ] Nowa stała specyfikacja **`packages/e2e/specs/54-cyborgizacje/t84-chrom-zakupy.spec.ts`**
+- [x] Nowa stała specyfikacja **`packages/e2e/specs/54-cyborgizacje/t84-chrom-zakupy.spec.ts`**
       (`@szybkie`, na punkcie `po-T6`, scena „Zakład ripperdoca”, gracze w **Firefoksie**, MG
       w **Chromium**). Scenariusze:
   1. **Sklep Kostki bez prywatnego sprzętu + dwuklik + most okien:**
@@ -457,11 +457,13 @@ Medyka („🦾 Cyborgizacje…”)** oraz w obsłudze plecaka:
      - MG w `MerchantSection` Kostki widzi licznik pozycji chromu (nie `0 pozycji`);
      - po sprzedaży brudnego wszczepu handlarzowi klik w kafel w „Wymianie” pokazuje w
        `ItemInfoPopover` ostrzeżenie o brudnym chromie oraz `ChromeFitLine`.
-- [ ] Przegląd i dostosowanie istniejących testów w `packages/e2e/specs/54-cyborgizacje/`:
+- [x] Przegląd i dostosowanie istniejących testów w `packages/e2e/specs/54-cyborgizacje/`:
       `t76-sylwetka.spec.ts`, `t77-chrom-u-medyka.spec.ts`, `t77b-zaklad-ripperdoca.spec.ts`,
-      `t80-wyciecie.spec.ts`, `t81-poradnik.spec.ts` (pełna suita `54-cyborgizacje` zielona).
-- [ ] Oględziny w przeglądarce: **Firefox** (gracz) i **Chromium** (MG).
-- [ ] Dokumentacja: umowy w `docs/etapy/umowy-kodu.md` (`postac`, `ekwipunek`, `ui`), odhaczenie
+      `t80-wyciecie.spec.ts`, `t81-poradnik.spec.ts` oraz `t79-k01-k03-montaz`, `t79-k04-k20-rece`,
+      `t79-k06-odmowy`, `t79-k12b-wbudowane`, `t79-k18-lup-wymiana`, `t79-katalog` i `fixtures/chrom.ts`
+      (pełna suita `54-cyborgizacje` zielona: 282/282).
+- [x] Oględziny w przeglądarce: **Firefox** (gracz) i **Chromium** (MG).
+- [x] Dokumentacja: umowy w `docs/etapy/umowy-kodu.md` (`postac`, `ekwipunek`, `ui`, `karta`), odhaczenie
       wpisu z 04.12 w `docs/etapy/POMYSLY.md`, wpis w `docs/etapy/POSTEP.md` i
       `docs/etapy/archiwum/tabela-etapow.md`.
 
@@ -469,23 +471,23 @@ Medyka („🦾 Cyborgizacje…”)** oraz w obsłudze plecaka:
 
 ## Kryteria ukończenia
 
-- [ ] Podwójny klik na ripperdocu z samą półką chromu (Doktor Kostka) otwiera `🦾 Cyborgizacje…`;
+- [x] Podwójny klik na ripperdocu z samą półką chromu (Doktor Kostka) otwiera `🦾 Cyborgizacje…`;
       „Wymiana” nie wystawia prywatnej broni/pancerza Kostki i ma przycisk-most do `🦾 Cyborgizacje…`,
       a okno Medyka linkuje z powrotem do skupu w „Wymianie”.
-- [ ] Gracz kupujący chrom w Kompendium widzi przed kliknięciem pełny koszt robocizny (i porównanie
+- [x] Gracz kupujący chrom w Kompendium widzi przed kliknięciem pełny koszt robocizny (i porównanie
       z półką Medyka), saldo gotówki, wiersz `Mechanika`, skrót parametrów na liście oraz filtry
       rodziny, podstaw i dopasowania.
-- [ ] Okno `ChromeClinicWindow` jest rozciągalne (~35 rem), ukrywa puste zakładki `Oczyszczenie`
+- [x] Okno `ChromeClinicWindow` jest rozciągalne (~35 rem), ukrywa puste zakładki `Oczyszczenie`
       i `Z ciała`, pozwala kupić czip „Bez operacji” z półki do plecaka oraz skorzystać z targu
       Fixera na `Z półki` u Medyka-NPC-a (bez rabatu na robociźnie/terapii), pokazuje
       Człowieczeństwo/EMP, wolne gniazda, ryzyko zniszczenia, ostrzeżenie o parowaniu, sensowne
       komunikaty braku podstawy z klikalnym skrótem do niej i płynnie przechodzi z podstawy do
       opcji po montażu.
-- [ ] `ChromeFit` zgadza się z serwerem dla brudnego chromu, `bioLimb` i `builtIn`; `+` na
+- [x] `ChromeFit` zgadza się z serwerem dla brudnego chromu, `bioLimb` i `builtIn`; `+` na
       poziomie sklepu 1 tłumaczy blokadę poziomu zamiast pisać „Nic nie pasuje”.
-- [ ] Czip „Bez operacji” da się włożyć bezpośrednio z karty postaci, a czysty i brudny chrom
+- [x] Czip „Bez operacji” da się włożyć bezpośrednio z karty postaci, a czysty i brudny chrom
       w plecaku mają widoczny status i skrót do Medyka; Poradnik jest dostępny jednym kliknięciem
       z karty, Kompendium i okna Medyka.
-- [ ] Testy jednostkowe `shared`, testy dymne serwera, nowa specyfikacja E2E `t84-chrom-zakupy`
+- [x] Testy jednostkowe `shared`, testy dymne serwera, nowa specyfikacja E2E `t84-chrom-zakupy`
       oraz cała suita `54-cyborgizacje` przechodzą na zielono; zmiany obejrzane w Firefoksie
       i Chromium.

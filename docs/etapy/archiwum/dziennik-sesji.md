@@ -1,5 +1,27 @@
 # Dziennik sesji — archiwum
 
+### Sesja 12.12 (szósta) — etap 83e: mózg psa poza walką
+
+**Zrobione (`shared`, serwer, podpowiedzi w belce, dokumenty; bez migracji, niewdrożone).** Osiem
+decyzji MG z pytań na starcie, lista podetapu i odstępstwa — plik etapu.
+
+- **`shared`:** `creatures/peace.ts` (kto trzyma psa w miejscu, spotkanie z obcym: odruch, prompt,
+  schemat, parser; wygląd przy zapachu), `cpredScentKey`.
+- **Serwer:** `animal-roam.ts` (sprawy: za panem, „Bierz go”, „Szukaj”, podejście, ucieczka za
+  pana), `animal-alert.ts` (węch i obcy, z kolejki `checkSighting`), `animal-mind.ts` (pytanie do
+  modelu wspólne z turą 83d), `planDogRoute` wydzielony z `walkDog` (omija zauważone strefy — także
+  w walce), trzy nowe haki w `animal-hooks.ts`, `outsideSighting`; `hidden-figures.ts` pomija psa.
+- **Klient:** tylko podpowiedzi trybu i rozkazów w belce.
+- Testy: `shared` 3830, serwer 2105 (+18 `animal-peace.test.ts`), klient 600; `tsc`, ESLint, Prettier
+  i `pnpm build` czyste. **Oglądane** tymczasową specyfikacją na instancji E2E (`po-T6`, „Knajpa”):
+  Marek w **Firefoksie**, MG w Chromium — raz bez modelu (pies czujny), raz na żywym Basalcie
+  (agresywny): marsz klikiem z psem za plecami (kroki 5 px co ~50 ms), zapach ukrytego, nowy obcy,
+  „Szukaj” i „Bierz go” z belki; zero błędów konsoli. Nieobejrzane w przeglądarce: czekanie przy
+  skradaniu, „Pilnuj”, ucieczka za pana (mają testy serwera albo `shared`).
+- **W drzewie leżą niezacommitowane zmiany etapu 84e** (`packages/e2e`, chrom) z innej sesji —
+  commit 83e ich nie niesie.
+- **Następne:** 83f (stałe E2E `55-towarzysze`, rozegranie, domknięcie dokumentów).
+
 ### Sesja 12.12 (piąta) — etap 83d: mózg psa w walce
 
 **Zrobione (`shared`, serwer, klient, dokumenty; bez migracji, niewdrożone).** Decyzje MG z pytań

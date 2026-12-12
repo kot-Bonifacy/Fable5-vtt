@@ -1020,6 +1020,23 @@ export const edLabel = (amount: number): string =>
   `${String(amount).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ed`;
 
 /**
+ * Wybór pudełka w polu „Miejsce” okna Medyka: pasuje zarówno do czystej nazwy
+ * podstawy („Prawa cyberręka”), jak i do etykiety opcji z licznikiem wolnych
+ * gniazd (etap 84a/84b: „Prawa cyberręka (2/4 wolne)”, „Lewa ręka (biologiczna, 1 wolne)”),
+ * bez łapania pozycji „— nie wejdzie”.
+ */
+export async function pickClinicSlot(window: Locator, slotLabel: string): Promise<void> {
+  const select = window.getByRole('combobox', { name: 'Miejsce' });
+  const base = slotLabel.endsWith(')') ? slotLabel.slice(0, -1) : slotLabel;
+  const option = select.locator('option', {
+    hasText: new RegExp(`^${escapeName(base)}(?:\\)|\\s*\\([^)]*\\)|,[^)]*\\))?$`),
+  });
+  const value = await option.first().getAttribute('value');
+  if (!value) throw new Error(`E2E: no Miejsce option matching "${slotLabel}"`);
+  await select.selectOption(value);
+}
+
+/**
  * „Z półki” → wpis → miejsce → „Kup i wszczep” w oknie Wróbel, kości ze skryptu
  * (Test montażu, potem UC). Czeka na nowy wiersz wpisu na karcie.
  */
@@ -1037,7 +1054,7 @@ export async function shelfInstall(
   await window.getByRole('searchbox', { name: 'Szukaj na półce' }).fill(entry.name);
   await clinicItem(window, entry.name).first().click();
   if (slotLabel) {
-    await window.getByRole('combobox', { name: 'Miejsce' }).selectOption({ label: slotLabel });
+    await pickClinicSlot(window, slotLabel);
   }
   scriptDice(dice);
   await window

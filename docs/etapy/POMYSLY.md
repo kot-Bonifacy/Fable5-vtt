@@ -52,10 +52,10 @@ Mooks / Lieutenants / Mini-bosses, Everyday People) i w scenariuszu „Pociąg C
 nieprzejrzany pod kątem nowych wpisów. (1) i (2) są tylko po angielsku; dodanie wymaga
 parsera (`dane`) i tłumaczenia nazw.
 
-**04.12.2026 (etap 77d, chrom u Medyka) — do sprawdzenia przy stole.** **„Wymiana” z Medykiem
+**04.12.2026 (etap 77d, chrom u Medyka) — do sprawdzenia przy stole.** ~~**„Wymiana” z Medykiem
 z samą półką chromu** (od 09.12 Doktor Kostka z „Zakładu ripperdoca”; Wróbel sklepu już nie ma) — sklep ma tylko półkę chromu (pozostałe 0, plecak bez cen), więc
 lada w „Wymianie” wychodzi pewnie pusta; jeśli to myli graczy, okno „Wymiana” mogłoby odsyłać
-Medyka z samą półką chromu do „🦾 Cyborgizacje…”.
+Medyka z samą półką chromu do „🦾 Cyborgizacje…”.~~ **ZROBIONE 12.12 (etap 84)** — dwuklik na ripperdocu otwiera wprost `🦾 Cyborgizacje…`, Kostka ma `ownGearHidden: true`, a „Wymiana” i okno Medyka mają obustronny most (`🦾 Otwórz Cyborgizacje` ↔ `🤝 Sprzedaj chrom…`).
 
 **03.12.2026 (etap 77a, chrom u Medyka) — poza zakresem.** (1) **Czas operacji i terapii na zegarze
 świata** (tydzień terapii, doba w szpitalu) — z pliku etapu. (2) **Skup wyjętego chromu przez Medyka.**

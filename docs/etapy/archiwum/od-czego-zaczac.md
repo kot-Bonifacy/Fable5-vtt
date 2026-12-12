@@ -6,6 +6,42 @@ wyłącznie wtedy, gdy ktoś wraca do świeżo zamkniętego etapu. **To, co z ni
 w kodzie, mieszka w sekcjach obszarów `umowy-kodu.md` i `pulapki-dev.md`** — tu leży kontekst:
 po co to powstało, co było przed, czego świadomie nie zrobiono.
 
+## Etap 84 (wyprowadzone 12.12.2026 przy zamknięciu 84e)
+
+**Cyborgizacja: intuicyjne zakupy w Kompendium, sklepie i u Medyka (etap 84, zlecenie MG z 11.12)
+— ✅ 84a–84e 12.12 (bez migracji, niewdrożony).** Plik `etap-84-chrom-zakupy-ux.md`. **84a ✅ 12.12:**
+reguły w `shared` (`chromefit.ts`: brudny chrom → `dirtyFoundation`, `bioLimb` w „Wymaga” i `fits`,
+`missingBuiltIn` i dopiski `builtIn` po cechach; `cyberware.ts`: `MISSING_FOUNDATION` bez tautologii;
+`chromeclinic.ts`: Człowieczeństwo/EMP, wolne gniazda w `CpredChromeSlotChoice`, `slotsProvided` /
+`slotCost`, `canBuyToGear`, `pairedWarning`, `missingFoundationIds`/`foundationInGear`, `merchantId` /
+`buyBackPct`, rabat Fixera na `Z półki`, `cpredChromeBill(..., { toGear })`), serwer
+(`realtime/chrome-clinic.ts`: nowe pola oferty, zakup czipu „Bez operacji” z półki do plecaka,
+rabat Fixera i zużycie `haggle`/`counterHaggle` wyłącznie przy `Z półki` — także po nieudanym Teście
+montażu) i `ownGearHidden: true` u Doktora Kostki (`zaklad-ripperdoca/scene.json`). **84b ✅ 12.12:**
+dwuklik na ripperdocu otwierający od razu `🦾 Cyborgizacje…` (zawsze przy asortymencie wyłącznie
+`cyberware` albo pustej półce „Wymiany”), most `MerchantPane` ↔ `ChromeClinicWindow` (oba okna
+zostają otwarte), `ItemInfoPopover` (brudny chrom + `ChromeFitLine` z `builtIn` + robocizna),
+`MerchantSection` MG (osobny licznik chromu i ostrzeżenie przy zdalnym / między sesjami),
+`CounterHaggle` z `onlyBuyDiscount`, odnowione okno `ChromeClinicWindow` (~35 rem, `WindowResizeGrip`,
+4 stałe + dynamiczne `Oczyszczenie`/`Z ciała`, `Kup do plecaka`, `Ukryj zablokowane`, sortowanie,
+Człowieczeństwo/EMP, gniazda, ryzyko porażki, notka parowania, skrót do brakującej podstawy,
+przejście `podstawa → opcje`, `?` do Poradnika). **84c ✅ 12.12:** Kompendium (`ChromeCatalogFilterBar`
+z kompaktowym `<select>` rodzin, `Podstawy`, `Pasuje do postaci` i `? Poradnik`; sortowanie `UC ↑`/`↓`
+z `cpredCyberwareUcStat`; bogatsze `shortCyberwareStats` w `.compendium-row-meta`; pełny wiersz
+`Mechanika` z `cpredDescribeCyberwareMechanics` w `shared/chromemechanics.ts`; poprawione dymki
+`Montaż`, `Utrata człowieczeństwa` i `Do tego`; kwota robocizny pod `Kup do Wyposażenia`; saldo
+`Portfel: X ed` i wyszarzanie płatnych przycisków przy braku ed dla obu ról; blokada poziomu sklepu
+przy `+` na sylwetce przez `spotBlockedMinTier`; sprzątanie starych tekstów w `CompendiumPanel`,
+`CyberwareBody` i `socket.ts`). **84d ✅ 12.12:** karta postaci (`chrome-backpack-ui.ts` +
+`BackpackChrome.tsx` w `GearTab` i `ChromePage`): czipy „Bez operacji” z `Włóż do Gniazda` wprost
+z karty (z `ChipSkillPicker` dla pustych Czipów Umiejętności, etykietą `Nagrana:` dla nagranych;
+wyszarzone z powodem u gracza przy braku Sprzęgu/Gniazda, aktywne u MG), pasek `W plecaku (czeka na
+montaż)` nad sylwetką na zakładce „Cyborgizacje”, `Wszczep u Medyka…` i `Oczyść u Medyka…` w obu
+zakładkach z pre-selekcją `focus.itemId` w `ChromeClinicWindow` (a u MG bez Medyka `W Kompendium →`)
+oraz `? Poradnik` przy pulach Człowieczeństwa. **84e ✅ 12.12:** stałe E2E `54-cyborgizacje/t84-chrom-zakupy`
+(8 scenariuszy), dostosowanie całej suity `54-cyborgizacje` (282/282 zielone), poprawka tła kartonowego
+sekcji „Sklep” w `sheet.css` z oględzin Chromium. Umowy na górze `postac`, `ekwipunek`, `ui` i `karta`.
+
 ## Etap 83 (wyprowadzone 12.12.2026 przy zamknięciu 83f)
 
 **Pies — towarzysz gracza, ręką albo modelem; cały VTT na Basalcie (etap 83, zlecenie MG

@@ -142,7 +142,7 @@ test.describe.serial('t79 K06 odmowy: brak podstawy, zajęte miejsce, limit 7', 
     await expectBlockedOnShelf(
       window,
       SCANNER,
-      'W prawej cyberręce nie ma cyborgizacji podstawowej, w którą można to wszczepić (s. 111).',
+      'W prawej ręce nie ma Cyberręki — najpierw wszczep Cyberrękę (s. 111).',
     );
     await closeClinic(mietek.page);
     const before = mietekCard().eddies;

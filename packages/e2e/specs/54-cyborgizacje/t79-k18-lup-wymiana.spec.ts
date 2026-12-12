@@ -255,8 +255,8 @@ test.describe.serial('t79 K18 łup i wymiana chromu', () => {
     expect(cardOf(DOCTOR).eddies).toBe(before.doctor.eddies + LABOUR.hospital);
     const card = await rollCardAfter(since, 'Pozyskanie z ciała — Cyberręka');
     expect(card.actor).toBe(DOCTOR);
-    // Puste ciało znika z zakładki.
-    await expect(clinicTab(window, 'Z ciała')).toBeDisabled();
+    // Puste ciało znika z zakładki — od 84b pusta zakładka „Z ciała” chowa się całkiem.
+    await expect(clinicTab(window, 'Z ciała')).toHaveCount(0, { timeout: 30_000 });
     await closeClinic(kuba.page);
   });
 

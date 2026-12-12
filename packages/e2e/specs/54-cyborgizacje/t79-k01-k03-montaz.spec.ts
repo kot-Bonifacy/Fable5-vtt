@@ -177,7 +177,7 @@ test.describe.serial('t79 K01–K03 droga wszczepu: Kompendium, półka, Medyk g
     await expect(place).toHaveValue('armLeft');
     expect((await place.locator('option').allTextContents()).map((text) => text.trim())).toEqual([
       'Prawa cyberręka — nie wejdzie',
-      'Lewa cyberręka',
+      'Lewa cyberręka (4/4 wolne)',
     ]);
     // `toBeDisabled()` na `<option>` w Firefoksie mówi „enabled” — czytamy atrybut.
     await expect(place.locator('option[value="armRight"]')).toHaveAttribute('disabled', '');

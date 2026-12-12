@@ -109,7 +109,7 @@ test.describe
     await expect(place).toHaveValue('armLeft');
     await expect(place.locator('option[value="armRight"]')).toHaveAttribute('disabled', '');
     await expect(place.locator('option[value="armRight"]')).toHaveText(
-      'Prawa cyberręka — nie wejdzie',
+      'Prawa cyberręka (0/4 wolne) — nie wejdzie',
     );
 
     // Gniazdem w pełną rękę: odmowa przed zapłatą, nic nie wchodzi.
@@ -211,9 +211,11 @@ test.describe
     await clinicItem(window, CLAWS.name).first().click();
     const place = window.getByRole('combobox', { name: 'Miejsce' });
     await expect(place).toHaveValue('armLeft');
-    await expect(place.locator('option[value="armLeft"]')).toHaveText('Lewa ręka (biologiczna)');
+    await expect(place.locator('option[value="armLeft"]')).toHaveText(
+      'Lewa ręka (biologiczna, 1 wolne)',
+    );
     await expect(place.locator('option[value="armRight"]')).toHaveText(
-      'Prawa cyberręka — nie wejdzie',
+      'Prawa cyberręka (0/4 wolne) — nie wejdzie',
     );
     scriptDice([PASS, 1]);
     await window.getByRole('button', { name: `Wszczep — ${edLabel(LABOUR.gallery)}` }).click();
@@ -230,7 +232,7 @@ test.describe
     await window.getByRole('searchbox', { name: 'Szukaj na półce' }).fill(CLAWS.name);
     await clinicItem(window, CLAWS.name).first().click();
     await expect(place.locator('option[value="armLeft"]')).toHaveText(
-      'Lewa ręka (biologiczna) — nie wejdzie',
+      'Lewa ręka (biologiczna, 0 wolnych) — nie wejdzie',
     );
     const socket = await kuba.socket();
     const eddies = kubaCard().eddies;

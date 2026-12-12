@@ -102,8 +102,8 @@ const BATCH_EFFECTS: Record<string, Record<string, Check>> = {
       const offered = await shelfItem(socket, card, 'pazury');
       expect(offered.blocked).toBeUndefined();
       expect(offered.slots).toEqual([
-        { slot: 'armRight', refusal: null, bio: true },
-        { slot: 'armLeft', refusal: null, bio: true },
+        { slot: 'armRight', refusal: null, bio: true, slotsUsed: 0, slotsCapacity: 1 },
+        { slot: 'armLeft', refusal: null, bio: true, slotsUsed: 0, slotsCapacity: 1 },
       ]);
       const { row } = await buyAndInstall(
         gm,

@@ -15,6 +15,7 @@ import {
   edLabel,
   humanityDice,
   openClinic,
+  pickClinicSlot,
   playerSocket,
   rowsOf,
   startFromChromeStart,
@@ -106,7 +107,7 @@ test.describe.serial('t79 K12b broń wbudowana, tarcza z ręki i Cyberdek', () =
     const window = await openClinic(kuba);
     await clinicTab(window, 'Z plecaka').click();
     await clinicItem(window, entry.name).click();
-    await window.getByRole('combobox', { name: 'Miejsce' }).selectOption({ label: place });
+    await pickClinicSlot(window, place);
     const order = window.getByRole('button', { name: `Wszczep — ${edLabel(LABOUR.clinic)}` });
     const choice = window.getByRole('combobox', { name: picker });
     if ((await choice.locator('option').count()) > 2) {

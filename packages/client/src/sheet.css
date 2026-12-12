@@ -2310,6 +2310,8 @@
 }
 
 .cp-shop-settings {
+  background: var(--cp-paper);
+  color: var(--cp-ink);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2379,15 +2381,19 @@
 }
 
 .cp-shop-hint {
-  margin: 0.25rem 0.35rem;
+  margin: 0;
+  padding: 0.22rem 0.35rem;
   font-size: 0.72rem;
-  /* Panel sklepu ma czerwone tło — przygaszony atrament ginął na nim (02.11). */
-  color: inherit;
-  opacity: 0.85;
+  /* Karton jak reszta pól arkusza (12.12, oględziny 84e) — czarny druk na
+     czerwonym tle z rysami `--cp-cracks` był nieczytelny. */
+  background: var(--cp-paper);
+  color: var(--cp-ink-dim);
 }
 
 /* Asortyment z kompendium (02.11.2026): poziom pozostałych i poziomy kategorii. */
 .cp-shop-assortment {
+  background: var(--cp-paper);
+  color: var(--cp-ink);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2416,10 +2422,12 @@
 .cp-shop-assortment .cp-shop-hint {
   flex-basis: 100%;
   margin: 0;
+  padding: 0;
+  background: transparent;
 }
 
 .cp-shop-chrome-warn {
-  margin: 0.35rem 0.35rem 0;
+  margin: 0;
 }
 
 /* --- ekwipunek: plakietki i pola z dołu strony drugiej --- */

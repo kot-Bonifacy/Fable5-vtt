@@ -196,8 +196,9 @@ test.describe.serial('t80 chrom wycięty w terenie', () => {
     expect(cardOf(DOCTOR).eddies).toBe(before.doctor.eddies + LABOUR.hospital);
     const card = await rollCardAfter(since, 'Oczyszczenie — Cyberręka');
     expect(card.actor).toBe(DOCTOR);
-    // Okno liczy ofertę od nowa po kościach Wróbel (animacja 3D u Leny).
-    await expect(clinicTab(window, 'Oczyszczenie')).toBeDisabled({ timeout: 30_000 });
+    // Okno liczy ofertę od nowa po kościach Wróbel (animacja 3D u Leny);
+    // od 84b pusta zakładka „Oczyszczenie” chowa się całkiem.
+    await expect(clinicTab(window, 'Oczyszczenie')).toHaveCount(0, { timeout: 30_000 });
     await closeClinic(lena.page);
 
     for (const actor of [mg, kuba, lena]) expect(actor.unexpectedErrors(), actor.name).toEqual([]);
