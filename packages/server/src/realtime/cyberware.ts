@@ -322,11 +322,15 @@ function refusePlayerChrome(
  * by where it is done (s. 375) — is for chrome pulled off a corpse, which costs
  * the ripperdoc's time and nothing else. Until 17.09.2026 a full install charged
  * both, so every new piece cost its fitting twice.
+ *
+ * A piece bought in the Compendium and carried to the surgeon in the backpack
+ * has its operation paid for as well (`fittingPaid`, GM decision of 13.12).
  */
 function installBill(
   entry: CyberwareEntry,
   payment: CharacterCyberwarePayload['payment'],
   user: SessionUser,
+  fittingPaid: boolean,
 ): { cost: number; label: string } {
   const fitting = entry.install ? CYBERWARE_INSTALL_COST[entry.install] : 0;
   const fittingLabel = entry.install ? CYBERWARE_INSTALL_LABELS[entry.install] : 'montaż';
@@ -336,6 +340,7 @@ function installBill(
     return { cost: 0, label: `${entry.name} — bez opłaty` };
   }
   if (payment === 'installOnly') {
+    if (fittingPaid) return { cost: 0, label: `${entry.name} — montaż opłacony` };
     return { cost: fitting, label: `${entry.name} — montaż (${fittingLabel})` };
   }
   const price = entryPrice(entry);
@@ -599,9 +604,13 @@ async function installCyberware(
 
   // Money is checked before the dice: a refusal after the roll would mean the
   // table watched somebody lose Humanity to an operation that never happened.
-  const bill = installBill(entry, payload.payment, user);
-  if (data.eddies < bill.cost) throw new RealtimeError('NOT_ENOUGH_EDDIES');
   const fromGear = payload.payment === 'installOnly';
+  // Sztuka z opłaconym montażem idzie pierwsza — MG nie wybiera tu wiersza.
+  const fittingPaid =
+    fromGear &&
+    data.gear.some((row) => row.compendiumId === entry.id && !row.dirty && row.fittingPaid);
+  const bill = installBill(entry, payload.payment, user, fittingPaid);
+  if (data.eddies < bill.cost) throw new RealtimeError('NOT_ENOUGH_EDDIES');
   if (fromGear) requireFoundCyberware(data, entry);
   const skillId = requireChipSkill(deps, user, data, entry, payload.skillId, fromGear);
   // Etap 79e2: broń albo dek do wbudowania — obowiązkowe także u MG (decyzja z 05.12).
@@ -615,6 +624,7 @@ async function installCyberware(
     gesture,
     refusal,
     fromGear,
+    ...(fittingPaid ? { fittingPaid: true, extraNote: FITTING_PAID_NOTE } : {}),
     ...(bodySlot ? { bodySlot } : {}),
     ...(skillId ? { skillId } : {}),
     ...(builtIn ? { builtIn } : {}),
@@ -744,6 +754,9 @@ function readChipSkill(deps: RealtimeDeps, raw: unknown): string | undefined {
   return raw;
 }
 
+/** Dopisek karty montażu, za który zapłacono już przy zakupie albo oczyszczeniu. */
+export const FITTING_PAID_NOTE = 'montaż opłacony wcześniej';
+
 /**
  * Sztuka wpisu z Wyposażenia do montażu. Ulepszona idzie pierwsza (gracz,
  * który zapłacił Technikowi, nie wszczepia przez pomyłkę zwykłej z tego samego
@@ -754,8 +767,16 @@ function chipGearRow(
   data: CpredCharacterData,
   entry: CyberwareEntry,
   skillId: string | undefined,
+  /** `true` / `false` — tylko sztuki z opłaconym montażem albo bez; brak — każda. */
+  fittingPaid?: boolean,
 ): CpredCharacterData['gear'][number] | undefined {
-  const rows = data.gear.filter((row) => row.compendiumId === entry.id && !row.ammo && !row.dirty);
+  const rows = data.gear.filter(
+    (row) =>
+      row.compendiumId === entry.id &&
+      !row.ammo &&
+      !row.dirty &&
+      (fittingPaid === undefined || (row.fittingPaid === true) === fittingPaid),
+  );
   const pool = skillId
     ? [
         ...rows.filter((row) => row.skillId === skillId),
@@ -787,6 +808,11 @@ export async function performInstall(
      * nieudanym Teście montażu, bo „cyborgizacja ulega zniszczeniu” (s. 226).
      */
     fromGear?: boolean;
+    /**
+     * MG 13.12: z Wyposażenia schodzi sztuka z opłaconym montażem (`true`) albo
+     * bez (`false`) — ta, za którą policzono rachunek. Brak — dowolna.
+     */
+    fittingPaid?: boolean;
     /** Etap 76a: pudełko sylwetki, w które idzie wszczep — zapisane na wierszu. */
     bodySlot?: CyberwareBodySlot;
     /**
@@ -815,8 +841,7 @@ export async function performInstall(
   let upgrade: string | undefined;
   let skillId = input.skillId;
   if (input.fromGear) {
-    const found =
-      chipGearRow(data, entry, input.skillId) ?? cpredGearRowOfEntry(data.gear, entry.id);
+    const found = chipGearRow(data, entry, input.skillId, input.fittingPaid);
     const taken = found ? cpredTakeOneGear(data, found.id) : null;
     if (!taken) throw new RealtimeError('CYBERWARE_NOT_IN_GEAR');
     data = taken.data;
@@ -1330,8 +1355,8 @@ export function cybertechRollFor(deps: RealtimeDeps, doctor: Character): Cyberwa
  * Oczyszczenie chromu wyciętego w terenie (etap 80, decyzje MG z 09.12) —
  * usługa okna Medyka. Test TECHNIKA + Cyberinżynieria o PT montażu: sukces
  * zdejmuje z jednej sztuki znak „brudny”, porażka ją niszczy. Rachunek
- * (robocizna jak montaż) płaci się i przy porażce. Karta rzutu niesie czas
- * pracy dla MG (~1 h).
+ * (połowa robocizny, MG 13.12) płaci się i przy porażce; oczyszczona sztuka ma
+ * montaż już opłacony (`fittingPaid`). Karta rzutu niesie czas pracy dla MG (~1 h).
  */
 export async function performClean(
   deps: RealtimeDeps,
@@ -1373,7 +1398,11 @@ export async function performClean(
   let updated = taken.data;
   if (success) {
     const { dirty: _dirty, ...clean } = taken.row;
-    const landed = cpredLandInGear(updated, [{ ...clean, id: nextRowId() }], nextRowId);
+    const landed = cpredLandInGear(
+      updated,
+      [{ ...clean, id: nextRowId(), fittingPaid: true }],
+      nextRowId,
+    );
     if (!landed) throw new RealtimeError('TOO_MANY_ROWS');
     updated = landed;
   }
@@ -1392,7 +1421,7 @@ export async function performClean(
   }
 
   const detail =
-    (success ? `gotowe do montażu: ${patient.name}` : 'cyborgizacja zniszczona') +
+    (success ? `gotowe do montażu w cenie: ${patient.name}` : 'cyborgizacja zniszczona') +
     (bill.cost > 0 ? ` · ${formatEddies(bill.cost)} ed` : '');
   const result: RollResult = roll ?? { notation: '', terms: [], total: 0, criticalDamage: false };
   result.title = `Oczyszczenie — ${row.name}`;

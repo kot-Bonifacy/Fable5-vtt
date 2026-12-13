@@ -248,11 +248,11 @@ describe('Oczyszczenie u Medyka', () => {
         id: 'clean:d1',
         rowId: 'd1',
         dv: 15,
-        price: CYBERWARE_INSTALL_COST.clinic,
+        price: CYBERWARE_INSTALL_COST.clinic / 2,
       }),
     ]);
     const bill = cpredChromeBill({ items }, 'clean:d1');
-    expect(bill.ok && bill.bill.price).toBe(CYBERWARE_INSTALL_COST.clinic);
+    expect(bill.ok && bill.bill.price).toBe(CYBERWARE_INSTALL_COST.clinic / 2);
   });
 
   it('Medyk czyści swój własny za darmo', () => {

@@ -40,7 +40,7 @@ import { pendingDice, scriptDice } from '../../instance/instance.ts';
  * w ciele” z „🔪 Wytnij”: Kuba oblewa Test WOLA + Koncentracja i drugi raz nie
  * spróbuje, Lena zdaje — Cyberręka ląduje w jej Wyposażeniu jako brudna (nóż na
  * kaflu). U Wróbel brudnej nie da się wszczepić „Z plecaka”; zakładka
- * „Oczyszczenie” oczyszcza ją za robociznę szpitala.
+ * „Oczyszczenie” oczyszcza ją za pół robocizny szpitala, z montażem w tej cenie.
  */
 
 const KUBA = { player: 'Kuba', card: 'Chrom REK-B' } as const;
@@ -172,7 +172,7 @@ test.describe.serial('t80 chrom wycięty w terenie', () => {
     await window.getByRole('button', { name: 'Zamknij okno wymiany' }).click();
   });
 
-  test('80 Wróbel: brudnej nie wszczepi „Z plecaka”, „Oczyszczenie” za robociznę szpitala', async () => {
+  test('80 Wróbel: brudnej nie wszczepi „Z plecaka”, „Oczyszczenie” za pół robocizny, montaż opłacony', async () => {
     await bringToDoctor(gm, LENA.card);
     const before = { lena: cardOf(LENA.card), doctor: cardOf(DOCTOR) };
     const window = await openClinic(lena);
@@ -187,18 +187,22 @@ test.describe.serial('t80 chrom wycięty w terenie', () => {
     const since = lastChatId();
     // Wróbel: TECH + Cyberinżynieria + 10 + 9 — ponad 17.
     scriptDice([10, 9]);
-    await window.getByRole('button', { name: `Oczyść — ${edLabel(LABOUR.hospital)}` }).click();
+    await window.getByRole('button', { name: `Oczyść — ${edLabel(LABOUR.hospital / 2)}` }).click();
     await expect
       .poll(() => armsOf(LENA.card).map((row) => row.dirty ?? null), { timeout: 20_000 })
       .toEqual([null]);
     expect(pendingDice()).toBe('');
-    expect(cardOf(LENA.card).eddies).toBe(before.lena.eddies - LABOUR.hospital);
-    expect(cardOf(DOCTOR).eddies).toBe(before.doctor.eddies + LABOUR.hospital);
+    expect(cardOf(LENA.card).eddies).toBe(before.lena.eddies - LABOUR.hospital / 2);
+    expect(cardOf(DOCTOR).eddies).toBe(before.doctor.eddies + LABOUR.hospital / 2);
     const card = await rollCardAfter(since, 'Oczyszczenie — Cyberręka');
     expect(card.actor).toBe(DOCTOR);
     // Okno liczy ofertę od nowa po kościach Wróbel (animacja 3D u Leny);
     // od 84b pusta zakładka „Oczyszczenie” chowa się całkiem.
     await expect(clinicTab(window, 'Oczyszczenie')).toHaveCount(0, { timeout: 30_000 });
+    await clinicTab(window, 'Z plecaka').click();
+    await clinicItem(window, ARM.name).click();
+    await expect(clinicItem(window, ARM.name)).toContainText('montaż opłacony');
+    await expect(window.getByRole('button', { name: 'Wszczep — bez dopłaty' })).toBeEnabled();
     await closeClinic(lena.page);
 
     for (const actor of [mg, kuba, lena]) expect(actor.unexpectedErrors(), actor.name).toEqual([]);

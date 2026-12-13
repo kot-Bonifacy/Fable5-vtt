@@ -585,6 +585,8 @@ export interface CpredItemViewWire {
   equipped?: 'hands' | 'worn' | 'in-use';
   /** Etap 80: chrom wycięty w terenie, do oczyszczenia u Medyka. */
   dirty?: true;
+  /** Wszczep z montażem już opłaconym (MG 13.12). */
+  fittingPaid?: true;
 }
 
 /* ------------------------------------------------------------------ *

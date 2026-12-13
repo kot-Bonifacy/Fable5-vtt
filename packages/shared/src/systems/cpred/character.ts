@@ -509,6 +509,13 @@ export interface CpredGearRow extends CpredItemRow {
    * łata gracza go nie zmieni (`itemlocks.ts`). Tylko przy wierszu z wpisem.
    */
   dirty?: true;
+  /**
+   * Poprawka etapu 84 (MG 13.12): montaż tego wszczepu jest już opłacony —
+   * nowy z Kompendium (operacja w cenie, s. 111) albo po „Oczyszczeniu”. Medyk
+   * wszczepia go za 0 ed. Stawia `economy:buy` i `performClean`; znika razem
+   * z wierszem przy montażu, więc wyjęty chrom wraca bez niego.
+   */
+  fittingPaid?: true;
 }
 
 /**
@@ -2791,6 +2798,9 @@ function collectCharacterDataPatch(
         qty,
         ...(readStash(row.stash) ? { stash: row.stash as string } : {}),
         ...(row.dirty === true && base.compendiumId ? { dirty: true as const } : {}),
+        ...(row.fittingPaid === true && row.dirty !== true && base.compendiumId
+          ? { fittingPaid: true as const }
+          : {}),
         ...(cryoUsed !== undefined ? { cryoUsed } : {}),
         ...(skillId ? { skillId } : {}),
         ...(consumable ? { consumable } : {}),

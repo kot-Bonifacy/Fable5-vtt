@@ -260,12 +260,17 @@ test.describe.serial('t79 K18 łup i wymiana chromu', () => {
     await closeClinic(kuba.page);
   });
 
+  // Cyberoko od Kuby (kupione w Kompendium) ma montaż opłacony i stoi osobno — tu
+  // Lena bierze zdobyczne, za robociznę.
   test('K18 PRZ-14 znaleziony wszczep: Lena przy Wróbel wszczepia Cyberoko z plecaka za samą robociznę', async () => {
     await bringToDoctor(gm, LENA.card);
     const before = { lena: cardOf(LENA.card), doctor: cardOf(DOCTOR) };
     const window = await openClinic(lena);
     await clinicTab(window, 'Z plecaka').click();
-    await clinicItem(window, EYE.name).click();
+    const eyes = clinicItem(window, EYE.name);
+    await expect(eyes).toHaveCount(2);
+    await expect(eyes.filter({ hasText: 'montaż opłacony' })).toHaveCount(1);
+    await eyes.filter({ hasNotText: 'montaż opłacony' }).click();
     await window
       .getByRole('combobox', { name: 'Miejsce' })
       .selectOption({ label: 'Lewe cyberoko' });

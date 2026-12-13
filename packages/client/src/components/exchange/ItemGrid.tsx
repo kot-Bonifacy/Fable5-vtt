@@ -73,6 +73,8 @@ export interface GridTile {
   stash?: string;
   /** Etap 80: chrom wycięty w terenie, do oczyszczenia u Medyka — znaczek z nożem. */
   dirty?: boolean;
+  /** MG 13.12: wszczep z montażem już opłaconym — dymek informacji mówi o cenie u Medyka. */
+  fittingPaid?: boolean;
   /** Wpis kompendium rzeczy — po nim dymek informacji w sklepie (25.11.2026). */
   compendiumId?: string;
 }
@@ -106,6 +108,7 @@ export function useItemTile(): (
     equipped?: CpredItemEquipped;
     stash?: string;
     dirty?: true;
+    fittingPaid?: true;
   },
   extra?: Partial<GridTile>,
 ) => GridTile {
@@ -123,6 +126,7 @@ export function useItemTile(): (
       ...(item.equipped ? { equipped: item.equipped } : {}),
       ...(item.stash ? { stash: item.stash } : {}),
       ...(item.dirty ? { dirty: true } : {}),
+      ...(item.fittingPaid ? { fittingPaid: true } : {}),
       ...(item.compendiumId ? { compendiumId: item.compendiumId } : {}),
       ...extra,
     }),

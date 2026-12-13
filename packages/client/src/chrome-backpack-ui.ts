@@ -1,4 +1,5 @@
 import {
+  cpredChromeCleanPrice,
   cpredChromeLabourPrice,
   cpredCyberwareIcon,
   cpredIsSkillChip,
@@ -37,8 +38,13 @@ export interface BackpackChromeItem {
   chipBlockShort: string | null;
   /** Pełne zdanie odmowy montażu czipu do podpowiedzi `title`. */
   chipBlockTitle: string | null;
-  /** Robocizna montażu / oczyszczenia u Medyka (s. 375). */
+  /**
+   * Ile weźmie Medyk: robocizna montażu (s. 375), połowa za Oczyszczenie
+   * brudnego, 0 — gdy montaż jest już opłacony (MG 13.12).
+   */
   labourPrice: number;
+  /** Montaż opłacony przy zakupie w Kompendium albo przy Oczyszczeniu. */
+  fittingPaid: boolean;
   /** Ikona `cw-*` albo `knife` dla brudnego chromu. */
   icon: string;
 }
@@ -82,16 +88,24 @@ export function classifyBackpackChromeRow(
       ? cyberwareInstallRefusal(data.cyberware, entry, undefined, data.criticalInjuries)
       : null;
 
+  const fittingPaid = kind === 'implant' && row.fittingPaid === true;
+
   return {
     row,
     entry,
     kind,
+    fittingPaid,
     skillChip,
     recordedSkillId,
     chipRefusal,
     chipBlockShort: chipRefusal ? chipRefusalShortText(chipRefusal) : null,
     chipBlockTitle: chipRefusal ? cyberwareInstallRefusalMessage(chipRefusal) : null,
-    labourPrice: cpredChromeLabourPrice(entry.install),
+    labourPrice:
+      kind === 'dirty'
+        ? cpredChromeCleanPrice(entry.install)
+        : fittingPaid
+          ? 0
+          : cpredChromeLabourPrice(entry.install),
     icon: kind === 'dirty' ? 'knife' : cpredCyberwareIcon(entry),
   };
 }

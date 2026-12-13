@@ -4,7 +4,6 @@ import {
   CHROME_SCENE,
   DOCTOR,
   G,
-  LABOUR,
   PRICE_SCALE,
   bringToDoctor,
   cardOf,
@@ -37,12 +36,12 @@ import { pendingDice, scriptDice } from '../../instance/instance.ts';
  * Jola („Chrom REK-A”, Firefox) przechodzi trzy drogi, którymi chrom trafia do ciała:
  *
  * - **K01** — Cyberręka kupiona w Kompendium do Wyposażenia, wszczepiona u Doktor
- *   Wróbel z plecaka w **lewą** rękę: robocizna szpitala, Test z karty Wróbel,
+ *   Wróbel z plecaka w **lewą** rękę: operacja w cenie zakupu, Test z karty Wróbel,
  *   karta UC, pieniądze na kartę Doktor, sylwetka z ręką po lewej;
  * - **K02** — półka „Łapa i Chrom”: filtr rodziny, wpisy poziomu 4 nie stoją,
  *   Techskaner „Kup i wszczep” z operacją w cenie katalogowej;
  * - **K03** — Iskra (Ola, Medyk gracza) operuje Cyberoko z plecaka i **oblewa Test**:
- *   wszczep przepada (s. 226), robocizna zostaje zapłacona, Człowieczeństwo nietknięte.
+ *   wszczep przepada (s. 226), nikt nie dopłaca, Człowieczeństwo nietknięte.
  *
  * MG w Chromium tylko siedzi przy stole (gniazdo stawia figury).
  */
@@ -102,7 +101,7 @@ test.describe.serial('t79 K01–K03 droga wszczepu: Kompendium, półka, Medyk g
     expect(rowsOf(after, 'cyberreka')).toHaveLength(0);
   });
 
-  test('K01 PRZ-01 Wróbel wszczepia Cyberrękę z plecaka w lewą rękę — Test z jej karty, UC, robocizna szpitala', async () => {
+  test('K01 PRZ-01 Wróbel wszczepia Cyberrękę z plecaka w lewą rękę — Test z jej karty, UC, bez dopłaty (MG 13.12)', async () => {
     const before = { jola: jolaCard(), doctor: cardOf(DOCTOR) };
     const window = await openClinic(jola);
     await clinicTab(window, 'Z plecaka').click();
@@ -117,15 +116,15 @@ test.describe.serial('t79 K01–K03 droga wszczepu: Kompendium, półka, Medyk g
     await place.selectOption({ label: 'Lewa cyberręka' });
     const since = lastChatId();
     scriptDice([PASS, 3, 4]);
-    await window.getByRole('button', { name: `Wszczep — ${edLabel(LABOUR.hospital)}` }).click();
+    await window.getByRole('button', { name: 'Wszczep — bez dopłaty' }).click();
     await expect.poll(() => rowsOf(jolaCard(), 'cyberreka').length, { timeout: 20_000 }).toBe(1);
     expect(pendingDice()).toBe('');
     const after = jolaCard();
     expect(rowsOf(after, 'cyberreka')[0]!.bodySlot).toBe('armLeft');
     expect(gearCount(after, ARM.id)).toBe(0);
-    expect(after.eddies).toBe(before.jola.eddies - LABOUR.hospital);
+    expect(after.eddies).toBe(before.jola.eddies);
     expect(after.humanityCurrent).toBe(before.jola.humanityCurrent - 7);
-    expect(cardOf(DOCTOR).eddies).toBe(before.doctor.eddies + LABOUR.hospital);
+    expect(cardOf(DOCTOR).eddies).toBe(before.doctor.eddies);
 
     const surgery = await rollCardAfter(since, `Montaż — ${ARM.name}`);
     expect(surgery.actor).toBe(DOCTOR);
@@ -198,7 +197,7 @@ test.describe.serial('t79 K01–K03 droga wszczepu: Kompendium, półka, Medyk g
     await closeClinic(jola.page);
   });
 
-  test('K03 PRZ-01 Iskra (Ola) oblewa Test montażu: Cyberoko przepada, robocizna zapłacona, bez UC', async () => {
+  test('K03 PRZ-01 Iskra (Ola) oblewa Test montażu: opłacone Cyberoko przepada, bez dopłaty i bez UC', async () => {
     // Iskra trzy kratki pod Doktor, Jola obok niej — poza ręką Wróbel.
     const doctor = tokenOn(DOCTOR);
     await place(OLA.card, doctor.x + G, doctor.y + 3 * G);
@@ -218,7 +217,7 @@ test.describe.serial('t79 K01–K03 droga wszczepu: Kompendium, półka, Medyk g
     await window
       .getByRole('combobox', { name: 'Miejsce' })
       .selectOption({ label: 'Prawe cyberoko' });
-    await window.getByRole('button', { name: `Poproś Medyka — ${edLabel(LABOUR.clinic)}` }).click();
+    await window.getByRole('button', { name: 'Poproś Medyka — bez dopłaty' }).click();
     await expect(window.locator('.chrome-clinic-pending')).toBeVisible();
     expect(jolaCard().eddies).toBe(before.jola.eddies);
     await closeClinic(jola.page);
@@ -238,14 +237,12 @@ test.describe.serial('t79 K01–K03 droga wszczepu: Kompendium, półka, Medyk g
     expect(surgery.outcome?.label).toBe('Wszczep zniszczony');
     await expect(request.locator('.chat-inventory-badge--failed')).toBeVisible({ timeout: 20_000 });
 
-    await expect.poll(() => jolaCard().eddies).toBe(before.jola.eddies - LABOUR.clinic);
     const after = jolaCard();
+    expect(after.eddies).toBe(before.jola.eddies);
     expect(gearCount(after, EYE.id), 'wszczep zszedł z plecaka').toBe(0);
     expect(rowsOf(after, 'cyberoko'), 'i nie wszedł do ciała').toHaveLength(0);
     expect(after.humanityCurrent, 'bez Utraty Człowieczeństwa').toBe(before.jola.humanityCurrent);
-    expect(cardOf(OLA.card).eddies, 'robocizna na kartę Iskry').toBe(
-      before.iskra.eddies + LABOUR.clinic,
-    );
+    expect(cardOf(OLA.card).eddies, 'Medyk gracza też nic nie bierze').toBe(before.iskra.eddies);
     expect(
       rollCardsAfter(since).some((roll) =>
         (roll.title ?? roll.text).startsWith('Utrata Człowieczeństwa'),

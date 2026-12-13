@@ -446,7 +446,7 @@ test.describe.serial('t84 zakupy cyborgizacji: sklep, Kompendium, Medyk i plecak
       'podstawa (4 gniazda); pięść w bijatyce min. 2k6',
     );
     await expect(card.locator('.compendium-note').last()).toContainText(
-      `Montaż z Wyposażenia kosztuje dodatkowo ${edLabel(10_000)} robocizny (PT 17); z półki Medyka operacja jest w cenie.`,
+      'Operacja (PT 17) jest w cenie, tak samo jak z półki Medyka.',
     );
     const wallet = card.locator('.compendium-wallet');
     await expect(wallet).toContainText('Portfel:');
@@ -1123,7 +1123,7 @@ test.describe.serial('t84 zakupy cyborgizacji: sklep, Kompendium, Medyk i plecak
     );
     await expect(popover.locator('.compendium-fit')).toContainText('Kowal:');
     await expect(popover).toContainText(
-      `Montaż z Wyposażenia u Medyka kosztuje dodatkowo ${edLabel(10_000)} robocizny`,
+      `Oczyszczenie u Medyka: ${edLabel(5_000)}, z montażem w tej cenie (PT 17).`,
     );
     if (SCREENSHOTS) {
       await marek.page.screenshot({ path: `${SCREENSHOTS}/84e-7-brudny-chrom-popover-ff.png` });

@@ -448,6 +448,7 @@ export function merchantViewFor(
     ...(row.coversHead ? { coversHead: true as const } : {}),
     // Etap 80: odkupiony brudny chrom zostaje brudny (i za połowę) na półce.
     ...(row.dirty ? { dirty: true as const } : {}),
+    ...(row.fittingPaid ? { fittingPaid: true as const } : {}),
     price: row.price,
     infinite: row.infinite,
     ...(isGm ? { hidden: row.hidden } : {}),

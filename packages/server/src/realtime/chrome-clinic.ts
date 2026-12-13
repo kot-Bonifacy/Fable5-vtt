@@ -49,6 +49,7 @@ import {
   medtechRollFor,
   builtInLookupOf,
   payBill,
+  FITTING_PAID_NOTE,
   performInstall,
   requireChipSkill,
   performRemoval,
@@ -674,14 +675,20 @@ async function performService(
         bill: { cost: bill.price, label, ...(bill.price > 0 ? { payee } : {}) },
         gesture: undefined,
         refusal: null,
-        fromGear: item.service === 'backpack',
+        ...(item.service === 'backpack'
+          ? { fromGear: true, fittingPaid: item.fittingPaid === true }
+          : {}),
         ...(bill.bodySlot ? { bodySlot: bill.bodySlot } : {}),
         ...(skillId ? { skillId } : {}),
         ...(builtInRowId
           ? { builtIn: { source: builtInRowId, lookup: builtInLookupOf(deps, catalog.entryOf) } }
           : {}),
         ...(Object.keys(haggle.sheetPatch).length > 0 ? { sheetPatch: haggle.sheetPatch } : {}),
-        ...(haggle.chatLine ? { extraNote: haggle.chatLine } : {}),
+        ...(haggle.chatLine
+          ? { extraNote: haggle.chatLine }
+          : item.fittingPaid
+            ? { extraNote: FITTING_PAID_NOTE }
+            : {}),
       });
     }
     case 'remove': {

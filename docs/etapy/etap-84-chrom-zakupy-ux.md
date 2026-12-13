@@ -65,7 +65,7 @@ Medyka („🦾 Cyborgizacje…”)** oraz w obsłudze plecaka:
 | 1 | **Zakup z półki Medyka „na wynos” (do plecaka)** | **Tylko dla czipów „Bez operacji”** — dodatkowy przycisk `Kup do plecaka` po cenie z półki (katalog × mnożnik, z ewentualnym rabatem Fixera), działający także bez wolnego Gniazda czipów. Reszta chromu z półki Medyka zostaje wyłącznie „Kup i wszczep” (z operacją w cenie). |
 | 2 | **Targ Fixera w oknie Medyka (`CounterHaggle` / `data.haggle`)** | **Tak, tylko na zakładce `Z półki` u Medyka-NPC-a** (rabaty procentowe `−10%` / `−20%`, zarówno przy `Kup i wszczep`, jak i przy `Kup do plecaka` dla czipów). Robocizna montażu z plecaka, wyjęcia, oczyszczenia, pozyskania z ciała oraz terapia idą zawsze po stałym cenniku i nie zużywają targu. |
 | 3 | **Układ zakładek w oknie Medyka (`ChromeClinicWindow`)** | **Poszerzyć okno (~35 rem + `WindowResizeGrip`) i ukrywać puste zakładki `Oczyszczenie` oraz `Z ciała`.** Zawsze widoczne 4 zakładki (`Z półki`, `Z plecaka`, `Wyjęcie`, `Terapia`); `Oczyszczenie` i `Z ciała` pojawiają się dynamicznie, gdy ich licznik ≥ 1. |
-| 4 | **Różnica kosztów Kompendium vs półka Medyka** | **Zostaje zasada z etapu 77** (półka Medyka tańsza o robociznę), tylko wyraźnie wypisujemy kwotę robocizny montażu w Kompendium (pod przyciskiem `Kup do Wyposażenia` i w poprawionym dymku `Montaż`, bez mylącego „operacja wliczona w cenę”). |
+| 4 | **Różnica kosztów Kompendium vs półka Medyka** | **Uchylone 13.12 — patrz „Poprawka 13.12” na końcu.** Wcześniej: **Zostaje zasada z etapu 77** (półka Medyka tańsza o robociznę), tylko wyraźnie wypisujemy kwotę robocizny montażu w Kompendium (pod przyciskiem `Kup do Wyposażenia` i w poprawionym dymku `Montaż`, bez mylącego „operacja wliczona w cenę”). |
 | 5 | **Chrom w Kreatorze Postaci** | **Poza zakresem etapu 84** — w Kompendium tylko wygładzamy mylący dymek o stałej UC przy tworzeniu postaci, żeby jasno mówił, że w VTT chrom kupuje się już w grze. |
 | 6 | **Przełączanie okien mostem (84b, 12.12)** | **Oba okna zostają otwarte** — nowe wychodzi na wierzch przez `windowStackStore`. |
 | 7 | **Dwuklik na ripperdocu po odkupie rzeczy (84b, 12.12)** | **Zawsze otwieraj `🦾 Cyborgizacje…`**, jeśli asortyment sklepu to wyłącznie `cyberware` (nawet gdy gracz wcześniej sprzedał mu przedmiot i ten leży na półce „Wymiany”). |
@@ -491,3 +491,22 @@ Medyka („🦾 Cyborgizacje…”)** oraz w obsłudze plecaka:
 - [x] Testy jednostkowe `shared`, testy dymne serwera, nowa specyfikacja E2E `t84-chrom-zakupy`
       oraz cała suita `54-cyborgizacje` przechodzą na zielono; zmiany obejrzane w Firefoksie
       i Chromium.
+
+---
+
+## Poprawka 13.12 — cena chromu (pytania po etapie, decyzje MG)
+
+| Pytanie | Decyzja MG |
+| ------- | ---------- |
+| Cyberręka 15 000 ed z Kompendium i 5 000 ed z półki | Pomyłka. Operacja jest w cenie zakupu także w Kompendium. |
+| Czy wycinanie chromu ma się opłacać | Tak: Oczyszczenie za pół robocizny, z późniejszym montażem w cenie. |
+| Co dostaje Medyk-gracz za opłacony montaż | Nic, jak NPC. |
+| Ekrany graczy | Co najmniej 2K, nikt na laptopie — filtry i sortowanie bez zmian. |
+| Czy ktoś przeszedł ścieżkę przy stole | Jeszcze nikt; przejście w przeglądarce 2560×1440 w tej poprawce. |
+
+- [x] `shared`: `fittingPaid` na wierszu Wyposażenia, `cpredWithFittingPaid`, `cpredChromeCleanPrice`,
+      osobna pozycja `gear-paid:` w ofercie Medyka.
+- [x] Serwer: znacznik przy `economy:buy` i po Oczyszczeniu, montaż za 0 ed u NPC-a, Medyka-gracza i MG.
+- [x] Klient: „montaż opłacony” albo kwota przy wszczepie w plecaku, na pasku karty, w oknie Medyka
+      i w dymku; teksty Kompendium i Poradnika, w tabeli Poradnika kolumna z ceną Oczyszczenia.
+- [x] Testy jednostkowe i serwera, E2E `54-cyborgizacje` i T6a pod nowe ceny.

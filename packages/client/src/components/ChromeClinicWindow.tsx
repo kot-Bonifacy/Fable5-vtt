@@ -31,6 +31,7 @@ import {
   visibleChromeClinicTabs,
   type ChromeClinicSort,
 } from '../chrome-clinic-ui.js';
+import { slotsWord } from '../compendium-chrome-ui.js';
 import { noteAck } from '../notices.js';
 import { chromeErrorText, chromeOffer, chromeOperate } from '../socket.js';
 import { useAuthStore } from '../stores/authStore.js';
@@ -108,14 +109,6 @@ function cyberwareEntry(
 ): CyberwareEntry | undefined {
   const entry = id ? entries[id] : undefined;
   return entry?.category === 'cyberware' ? entry : undefined;
-}
-
-/** „1 gniazdo”, „2 gniazda”, „5 gniazd”. */
-function slotsWord(count: number): string {
-  if (count === 1) return 'gniazdo';
-  const tens = count % 100;
-  const units = count % 10;
-  return units >= 2 && units <= 4 && (tens < 12 || tens > 14) ? 'gniazda' : 'gniazd';
 }
 
 /** Zapis gniazd wybranej pozycji do paska szczegółów. */
@@ -362,9 +355,14 @@ export function ChromeClinicWindow() {
   // Etap 79d2 (U3): ta sama nazwa dwa razy na liście (Zmiantakty z Cybermody
   // i z Cyberoptyki) — przy nazwie dopisek rodziny.
   const twinLabels = useMemo(() => {
-    const seen = new Map<string, number>();
-    for (const item of byTab[activeTab]) seen.set(item.label, (seen.get(item.label) ?? 0) + 1);
-    return new Set([...seen].filter(([, count]) => count > 1).map(([label]) => label));
+    // Liczą się różne wpisy o tej samej nazwie — ten sam wszczep z opłaconym
+    // montażem i bez (MG 13.12) to jedna rodzina, dopisek nic by nie mówił.
+    const seen = new Map<string, Set<string>>();
+    for (const item of byTab[activeTab]) {
+      const ids = seen.get(item.label) ?? new Set<string>();
+      seen.set(item.label, ids.add(item.entryId ?? item.id));
+    }
+    return new Set([...seen].filter(([, ids]) => ids.size > 1).map(([label]) => label));
   }, [byTab, activeTab]);
 
   const selected = visible.find((item) => item.id === selectedId) ?? null;
@@ -531,7 +529,7 @@ export function ChromeClinicWindow() {
       : selected.service === 'harvest'
         ? `Z ciała: ${selected.bodyName ?? '—'}. Porażka Testu niszczy wszczep; 4 godziny pracy (s. 226).`
         : selected.service === 'clean'
-          ? 'Wycięty w terenie — Medyk oczyszcza go i aktywuje (TECHNIKA + Cyberinżynieria). Porażka niszczy wszczep; około godziny pracy.'
+          ? 'Wycięty w terenie — Medyk oczyszcza go i aktywuje (TECHNIKA + Cyberinżynieria), a późniejszy montaż jest już w tej cenie. Porażka niszczy wszczep; około godziny pracy.'
           : descExpanded
             ? fullDesc
             : briefDesc
@@ -784,7 +782,7 @@ export function ChromeClinicWindow() {
                               type="button"
                               role="option"
                               aria-selected={item.id === selected?.id}
-                              className={`chrome-clinic-item${item.id === selected?.id ? ' chrome-clinic-item--on' : ''}${item.blocked ? ' chrome-clinic-item--blocked' : ''}${item.canBuyToGear ? ' chrome-clinic-item--buy-gear' : ''}`}
+                              className={`chrome-clinic-item${item.id === selected?.id ? ' chrome-clinic-item--on' : ''}${item.blocked ? ' chrome-clinic-item--blocked' : ''}`}
                               title={why ?? firstSentence(itemEntry?.description) ?? item.label}
                               onClick={() => pick(item)}
                             >
@@ -807,6 +805,7 @@ export function ChromeClinicWindow() {
                               <span className="chrome-clinic-meta">
                                 {item.place ?? ''}
                                 {item.dv !== null ? ` PT ${item.dv}` : ''}
+                                {item.fittingPaid ? ' · montaż opłacony' : ''}
                               </span>
                               <span className="chrome-clinic-price">
                                 {discounted && (
@@ -1019,7 +1018,7 @@ export function ChromeClinicWindow() {
                                   : selected?.service === 'harvest' || selected?.service === 'clean'
                                     ? 'Test rzuca Medyk; porażka niszczy wszczep i nie zwraca pieniędzy'
                                     : selected?.dv !== null && selected !== null
-                                      ? 'Płatne z góry; Test rzuca Medyk, porażka niszczy wszczep i nie zwraca pieniędzy'
+                                      ? `${selected.fittingPaid ? 'Montaż już opłacony' : 'Płatne z góry'}; Test rzuca Medyk, porażka niszczy wszczep i nie zwraca pieniędzy`
                                       : 'Płatne z góry'
                         }
                         onClick={() => void order(false)}
@@ -1029,7 +1028,9 @@ export function ChromeClinicWindow() {
                           : selected
                             ? ORDER_VERBS[selected.service]
                             : 'Zamów'}
-                        {selected ? ` — ${formatEd(price)}` : ''}
+                        {selected
+                          ? ` — ${selected.fittingPaid ? 'bez dopłaty' : formatEd(price)}`
+                          : ''}
                       </button>
                     </div>
                   </div>

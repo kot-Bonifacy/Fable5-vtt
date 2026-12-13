@@ -44,7 +44,8 @@ const COMPACT_FAMILY_LABELS: Record<CyberwareType, string> = {
   external: 'Zewnętrzne',
 };
 
-function slotsWord(count: number): string {
+/** „1 gniazdo”, „2 gniazda”, „5 gniazd”. */
+export function slotsWord(count: number): string {
   if (count === 1) return 'gniazdo';
   const tens = count % 100;
   const units = count % 10;

@@ -29,6 +29,7 @@ import {
   type CpredCyberwareRow,
   type CyberwareBodySlot,
 } from '@vtt/shared';
+import { slotsWord } from '../compendium-chrome-ui.js';
 
 import { useSurgeonNear } from '../chrome-reach.js';
 import { useCyberwareRowInfo } from './CyberwareBody.js';
@@ -170,7 +171,7 @@ function DetailsBody({
             title="Rodzina · miejsce montażu · Człowieczeństwo, które zabrał przy montażu"
           >
             {facts.join(' · ')}
-            {row.foundation ? ` · podstawa, ${row.slots ?? 0} gniazd` : ''}
+            {row.foundation ? ` · podstawa, ${row.slots ?? 0} ${slotsWord(row.slots ?? 0)}` : ''}
           </span>
         </div>
         {!isGm && plugsIn ? (

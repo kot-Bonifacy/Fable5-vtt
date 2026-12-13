@@ -6,13 +6,19 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**13.12.2026 — `t84-chrom-zakupy` krok 4 padł raz na pięć przebiegów, przyczyna nieznana.**
+Po `shop:tier 1` od MG panel Kompendium Marka przez 10 s dalej pokazywał „Sklep: Zawodowe” (poziom 2).
+Trzy powtórki pliku zielone; artefakty przebiegu przepadły. **Przypuszczenie, niesprawdzone:** katalog
+pobierany w tym samym czasie niesie stary `shopTier` (`compendiumStore`) i nadpisuje świeży z gniazda.
+Gdyby wróciło, zachowaj `test-results` i porównaj kolejność `shop:tier` z odpowiedzią katalogu.
+
 **04.12.2026 — punkty `po-T6a` i `po-T6` sprzed etapu 77 (decyzja MG z 77d).**
 T6a 6.3 idzie od 77d nową drogą (Cyberoko z Kompendium, montaż z plecaka u Iskry w prawe oko za
 robociznę 5000 ed) i przeszło od `po-T5` 13/13 (6.2 `@llm` pominięte bez bramy AI), ale punkty
 zostały stare: Kowal ma w nich Cyberoko **bez miejsca** z dawnej prośby #41. 12.12 T6a i T6b przeszły 30/30 od świeżego `po-T5`, bez zapisu punktów. Przy odświeżaniu
 łańcucha (pełny T6a z bramą AI → T6b → `po-T6`) przepiąć `t76-sylwetka` krok „Cyberoko z paska
 „Bez miejsca”” — po nowym T6a pasek będzie pusty, a Cyberoko już w prawym oku; sprawdzić też
-testy na `po-T6`, które liczą ed albo Człowieczeństwo Kowala (robocizna 5000 ed, dopłata MG).
+testy na `po-T6`, które liczą ed albo Człowieczeństwo Kowala i Iskry (od 13.12 montaż bez robocizny i bez dopłaty MG).
 
 **03.12.2026 — wdrożenie: `cyberware-icons.json` na VPS (etap 76b).**
 `data/private/cpred/cyberware-icons.json` (przydział 96 wpisów do grup ikon `cw-*`) jest poza gitem.

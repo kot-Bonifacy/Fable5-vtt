@@ -35,6 +35,7 @@ import {
   monthlyCostOf,
   parseCharacterData,
   cpredCatalogBoughtRow,
+  cpredWithFittingPaid,
   resolveWeapon,
   settleMonth,
   shopTierOf,
@@ -294,13 +295,14 @@ export const economyBuyEvent = defineEvent<EconomyBuyPayload, { balance: number 
     // An injury is drawn by the damage flow — never bought here, and a wallet
     // emptied for a row nobody can carry would be the worst possible way to
     // find that out. Cyberware lands in the backpack (etap 77b): it is fitted
-    // only by a Medtech surgeon standing by (`chrome:operate`), for the
-    // labour of s. 375. Ammunition lands as a box (stage 46c), glued onto one
-    // of its kind.
-    const purchased = ammoBox
-      ? null
-      : cpredCatalogBoughtRow(entry, resolved, nextRowId(), data.armor);
-    if (!ammoBox && !purchased) throw new RealtimeError('NOT_PURCHASABLE');
+    // only by a Medtech surgeon standing by (`chrome:operate`), and the price
+    // already covers the operation (s. 111, GM decision of 13.12) — the row
+    // carries that as `fittingPaid`. Ammunition lands as a box (stage 46c),
+    // glued onto one of its kind.
+    const bought = ammoBox ? null : cpredCatalogBoughtRow(entry, resolved, nextRowId(), data.armor);
+    if (!ammoBox && !bought) throw new RealtimeError('NOT_PURCHASABLE');
+    const purchased = bought ? cpredWithFittingPaid(bought, entry) : null;
+    const fittingPaid = purchased?.list === 'gear' && purchased.row.fittingPaid === true;
     const goods: Partial<CpredCharacterData> = ammoBox
       ? { gear: cpredPutAmmo(data.gear, ammoBox.row, ammoBox.row.qty, nextRowId) }
       : purchased!.list === 'weapons'
@@ -348,6 +350,7 @@ export const economyBuyEvent = defineEvent<EconomyBuyPayload, { balance: number 
                 }% · cena z katalogu ${formatEddies(listed)} ed`,
               ]
             : []),
+          ...(fittingPaid ? ['Operacja w cenie — wszczepi Medyk z Chirurgią przy figurze.'] : []),
         ],
       },
       [character.ownerId],

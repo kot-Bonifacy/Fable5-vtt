@@ -823,8 +823,8 @@ async function buyToGear(
 /**
  * Jeden krok pętli: zakup i montaż wpisu `step` na karcie `card`, która stoi
  * już przy Doktor. `preferShelf` — wpis z półki Wróbel idzie „Kup i wszczep”,
- * inaczej z Kompendium do plecaka i „Wszczep” za robociznę (pętla przeplata obie
- * drogi). Zwraca nowy wiersz cyborgizacji i drogę.
+ * inaczej z Kompendium do plecaka i „Wszczep” bez dopłaty (MG 13.12: operacja
+ * w cenie obiema drogami; pętla je przeplata). Zwraca nowy wiersz cyborgizacji i drogę.
  */
 export async function buyAndInstall(
   gm: Socket,
@@ -869,7 +869,7 @@ export async function buyAndInstall(
       itemId = `shelf:${entry.id}`;
     } else {
       route = await buyToGear(gm, socket, card, entry);
-      itemId = `gear:${entry.id}`;
+      itemId = `gear-paid:${entry.id}`;
       items = await chromeOffer(socket, card);
     }
     let item = items.find((candidate) => candidate.id === itemId);
@@ -883,9 +883,8 @@ export async function buyAndInstall(
     }
     builtIn = item?.builtIn?.options[0]?.id;
     expect(item!.blocked, `${entry.name}: pozycja nie jest wyszarzona`).toBeUndefined();
-    const install = entry.install ?? 'none';
     expect(item!.price, `${entry.name}: cena w oknie`).toBe(
-      route === 'półka' ? entry.cost * PRICE_SCALE : LABOUR[install],
+      route === 'półka' ? entry.cost * PRICE_SCALE : 0,
     );
     if (step.slot) {
       const choice = item!.slots?.find((candidate) => candidate.slot === step.slot);

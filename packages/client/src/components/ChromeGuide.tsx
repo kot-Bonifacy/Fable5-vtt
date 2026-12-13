@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import {
   CYBERWARE_INSTALL_COST,
+  cpredChromeCleanPrice,
   CYBERWARE_INSTALL_DV,
   CYBERWARE_INSTALL_LABELS,
   CYBERWARE_POOL_LIMIT,
@@ -20,6 +21,7 @@ import {
   type CpredChromeGuideLink,
   type CyberwareBodySlot,
 } from '@vtt/shared';
+import { slotsWord } from '../compendium-chrome-ui.js';
 import { BODY_SILHOUETTE_PATH, BODY_SILHOUETTE_SIZE, BODY_SLOT_POINTS } from './body-silhouette.js';
 import { HudIcon } from './HudIcon.js';
 import { useAuthStore } from '../stores/authStore.js';
@@ -360,11 +362,16 @@ function FoundationCard({
       <p className="chrome-guide-blurb">{spec.blurb}</p>
       <div className="chrome-guide-facts">
         {entry?.slots !== undefined ? (
-          <span className="chrome-guide-slots" title={`${entry.slots} gniazd na opcje`}>
+          <span
+            className="chrome-guide-slots"
+            title={`${entry.slots} ${slotsWord(entry.slots ?? 0)} na opcje`}
+          >
             {Array.from({ length: entry.slots }, (_, i) => (
               <span key={i} className="chrome-guide-slot" />
             ))}
-            <span>{entry.slots} gniazd</span>
+            <span>
+              {entry.slots} {slotsWord(entry.slots ?? 0)}
+            </span>
           </span>
         ) : null}
         {place && status.installDv !== null ? (
@@ -443,7 +450,7 @@ const FLOW: { icon: string; title: string; text: string }[] = [
   {
     icon: 'notebook',
     title: 'Kup',
-    text: 'W Kompendium albo z półki Medyka-ripperdoca (tam operacja jest w cenie).',
+    text: 'W Kompendium albo z półki Medyka-ripperdoca — operacja jest w cenie.',
   },
   {
     icon: 'swap-bag',
@@ -473,6 +480,7 @@ function InstallFlow() {
     label: CYBERWARE_INSTALL_LABELS[place],
     dv: CYBERWARE_INSTALL_DV[place],
     cost: CYBERWARE_INSTALL_COST[place],
+    clean: cpredChromeCleanPrice(place),
   }));
   return (
     <>
@@ -495,7 +503,8 @@ function InstallFlow() {
           <tr>
             <th scope="col">Miejsce montażu</th>
             <th scope="col">PT Testu</th>
-            <th scope="col">Robocizna za chrom z Wyposażenia</th>
+            <th scope="col">Montaż chromu znalezionego lub wyjętego</th>
+            <th scope="col">Oczyszczenie brudnego (z montażem)</th>
           </tr>
         </thead>
         <tbody>
@@ -504,13 +513,15 @@ function InstallFlow() {
               <td>{row.label}</td>
               <td>{row.dv}</td>
               <td>{formatEddies(row.cost)} ed</td>
+              <td>{formatEddies(row.clean)} ed</td>
             </tr>
           ))}
         </tbody>
       </table>
       <p className="chrome-guide-note">
-        Wszczep z półki Medyka kosztuje cenę katalogową z operacją w cenie, więc wychodzi taniej niż
-        zakup w Kompendium i robocizna. Medyk-gracz zatwierdza operację przyciskiem „Operuję”.
+        Nowy wszczep ma operację w cenie: z półki Medyka wchodzi od razu, a kupiony w Kompendium
+        czeka w plecaku jako „montaż opłacony”. Płacisz dopiero za montaż chromu znalezionego,
+        wyjętego albo odkupionego. Medyk-gracz zatwierdza operację przyciskiem „Operuję”.
       </p>
     </>
   );

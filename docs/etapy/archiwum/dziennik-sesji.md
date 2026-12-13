@@ -1,5 +1,18 @@
 # Dziennik sesji — archiwum
 
+### Sesja 12.12 (dwunasta) — głosy psa i dźwięk ugryzienia
+
+**Zrobione (klient i jeden dźwięk w `shared`, bez migracji, niewdrożone; zlecenie MG).** Pies, dotąd niemy,
+szczeka, warczy, skomli, skowyczy i wyje przy każdym swoim wierszu na czacie; Kły mają własny dźwięk zamiast ciosu pięścią.
+
+- **Próbki wybrał MG** ze strony z 75 wycinkami (Freesound, CC0; skowyt CC BY 4.0, autor w `ATTRIBUTION.md`). Stronę
+  i pliki robi `tools/audio/dog-voices/build.py`; wymiana głosu — umowa na górze `czat`.
+- **Ugryzienie (opcja E) ma w sobie mlaśnięcie i gra też przy chybieniu** — MG wybrał, wiedząc o tym.
+- Strona sprawdzona w Firefoksie i Chromium; w grze E2E potwierdza, że próbka dochodzi do drugiego gracza.
+  **Poziomy głośności w grze (`CREATURE_SFX`) ustawione bez odsłuchu** — do oceny przy stole.
+- Testy: klient 612, shared 3835, `tsc`, ESLint, E2E `t83-pies-reka` 5/5.
+- **Następne:** bez zmian — patrz notatka niżej.
+
 ### Sesja 12.12 (jedenasta) — pies dosięga celu za meblem, większe ikony rozkazów
 
 **Zrobione (serwer i klient, bez migracji, niewdrożone; zgłoszenie MG z dev).** W „Klinice weterynaryjnej”

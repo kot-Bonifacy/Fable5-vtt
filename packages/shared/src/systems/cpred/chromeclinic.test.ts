@@ -243,6 +243,31 @@ describe('oferta okna „🦾 Cyborgizacje…”', () => {
     ]);
   });
 
+  it('plecak: opłacony montaż (MG 13.12) to osobna pozycja za 0 ed, znaleziony dalej za robociznę', () => {
+    const claw = { name: 'Pazury', notes: '', compendiumId: 'cw.claws', qty: 1 };
+    const raw = sheet({
+      gear: [
+        { id: 'g1', ...claw },
+        { id: 'g2', ...claw, fittingPaid: true },
+        { id: 'g3', ...claw, fittingPaid: true, qty: 2 },
+      ],
+      cyberware: [row(cyberarm, 'armRight')],
+    } as Partial<CpredCharacterData>);
+    const items = cpredChromeOffer(raw, surgeon(), [], registry, entryOf).items.filter(
+      (item) => item.service === 'backpack',
+    );
+    expect(items.map((item) => [item.id, item.qty, item.price, item.fittingPaid ?? false])).toEqual(
+      [
+        ['gear:cw.claws', 1, CYBERWARE_INSTALL_COST.clinic, false],
+        ['gear-paid:cw.claws', 3, 0, true],
+      ],
+    );
+    expect(cpredChromeBill({ items }, 'gear-paid:cw.claws', 'armRight')).toMatchObject({
+      ok: true,
+      bill: { price: 0 },
+    });
+  });
+
   it('opcja tylko do cyberręki (bez `bioLimb`) bez ręki: wszystkie pudełka odmawiają, pozycja wyszarzona', () => {
     const patient = sheet({
       gear: [{ id: 'g1', name: 'Pazury', notes: '', compendiumId: 'cw.claws', qty: 1 }],

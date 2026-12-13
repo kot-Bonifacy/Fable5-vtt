@@ -117,5 +117,6 @@ export function surgeryResolutionLabel(entry: SurgeryRequestEntry): string {
   const label =
     (entry.service && SERVICE_RESOLUTION_LABELS[entry.service]?.[resolution.kind]) ??
     SURGERY_RESOLUTION_LABELS[resolution.kind];
-  return resolution.price === undefined ? label : `${label} — ${formatEddies(resolution.price)} ed`;
+  // 0 ed — montaż opłacony przy zakupie albo Oczyszczeniu (MG 13.12): sama decyzja.
+  return !resolution.price ? label : `${label} — ${formatEddies(resolution.price)} ed`;
 }

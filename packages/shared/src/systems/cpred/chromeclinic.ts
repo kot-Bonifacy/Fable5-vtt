@@ -12,12 +12,16 @@
  * (`chrome:offer`) i zapłatę na serwerze (`chrome:operate`), więc cena w oknie
  * i cena pobrana nie mają jak się rozjechać.
  *
- * Cztery usługi (decyzje MG z 03.12):
+ * Usługi (decyzje MG z 03.12, ceny z 13.12):
  *
  *  - **Z półki** — wszczep ze sklepu Medyka-NPC-a za cenę katalogową × mnożnik
  *    sklepu, operacja w cenie (s. 111). Test montażu z karty Medyka.
- *  - **Z plecaka** — wszczep z Wyposażenia pacjenta za robociznę s. 375
- *    (`CYBERWARE_INSTALL_COST`, cennik domowy), także kupiony w Kompendium.
+ *  - **Z plecaka** — wszczep z Wyposażenia pacjenta. Z opłaconym montażem
+ *    (`fittingPaid`: nowy z Kompendium albo oczyszczony) — za 0 ed u każdego
+ *    Medyka; znaleziony, wyjęty albo odkupiony — za robociznę s. 375
+ *    (`CYBERWARE_INSTALL_COST`, cennik domowy).
+ *  - **Oczyszczenie** — brudny wszczep za połowę robocizny, z późniejszym
+ *    montażem w tej cenie.
  *  - **Wyjęcie** — wszczep wraca do Wyposażenia, płaci się tę samą robociznę;
  *    bez Testu, zablokowane, dopóki w podstawie siedzą opcje.
  *  - **Terapia** — tydzień terapii (s. 230), Test Technologii Medycznej
@@ -344,7 +348,7 @@ export function cpredChromeSlotLabel(choice: CpredChromeSlotChoice): string {
 /** Jedna pozycja okna „🦾 Cyborgizacje…”. */
 export interface CpredChromeItem {
   /**
-   * `shelf:<wpis>`, `gear:<wpis>`, `clean:<wiersz Wyposażenia>`,
+   * `shelf:<wpis>`, `gear:<wpis>` / `gear-paid:<wpis>`, `clean:<wiersz Wyposażenia>`,
    * `remove:<wiersz>`, `therapy:<rodzaj>` —
    * tym klient wybiera pozycję. Plecak liczy się po wpisie, nie po wierszu:
    * montaż zdejmuje sztukę wpisu (ulepszoną pierwszą), jak „Znaleziony”.
@@ -365,6 +369,8 @@ export interface CpredChromeItem {
   /** Sztuk w plecaku. */
   qty?: number;
   price: number;
+  /** MG 13.12: „Z plecaka” — montaż tych sztuk jest już opłacony, więc `price` to 0. */
+  fittingPaid?: true;
   /** Etap 84a (decyzja MG #2): cena z półki przed rabatem Fixera (tylko `shelf`, gdy rabat obniżył cenę). */
   listedPrice?: number;
   /**
@@ -435,6 +441,7 @@ export interface CpredChromeShelfEntry {
 
 const SHELF = 'shelf:';
 const GEAR = 'gear:';
+const GEAR_PAID = 'gear-paid:';
 const REMOVE = 'remove:';
 const THERAPY = 'therapy:';
 const HARVEST = 'harvest:';
@@ -463,6 +470,22 @@ export function cpredHarvestable(row: { install?: CyberwareInstall; chip?: boole
 /** Robocizna s. 375 za montaż albo wyjęcie z tego miejsca (cennik domowy). „Bez operacji” — 0. */
 export function cpredChromeLabourPrice(install: CyberwareInstall | undefined): number {
   return install ? CYBERWARE_INSTALL_COST[install] : 0;
+}
+
+/**
+ * Oczyszczenie brudnego wszczepu (MG 13.12): połowa robocizny, a montaż
+ * oczyszczonej sztuki jest już w tej cenie (`fittingPaid`).
+ */
+export function cpredChromeCleanPrice(install: CyberwareInstall | undefined): number {
+  return Math.round(cpredChromeLabourPrice(install) / 2);
+}
+
+/**
+ * Id pozycji „Z plecaka”. Sztuki z opłaconym montażem stoją osobno od
+ * znalezionych — mają inną cenę, więc pacjent wybiera, którą Medyk bierze.
+ */
+export function cpredChromeGearItemId(entryId: string, fittingPaid: boolean): string {
+  return `${fittingPaid ? GEAR_PAID : GEAR}${entryId}`;
 }
 
 function installDv(install: CyberwareInstall | undefined): number | null {
@@ -715,7 +738,9 @@ export function cpredChromeOffer(
   for (const row of patient.gear) {
     // Etap 80: brudny chrom wszczepia się dopiero po „Oczyszczeniu”.
     if (!row.compendiumId || row.ammo || row.dirty) continue;
-    const known = seen.get(row.compendiumId);
+    const fittingPaid = row.fittingPaid === true;
+    const itemId = cpredChromeGearItemId(row.compendiumId, fittingPaid);
+    const known = seen.get(itemId);
     if (known) {
       known.qty = (known.qty ?? 0) + row.qty;
       if (known.chipSkill) addChipSkill(known.chipSkill, row.skillId);
@@ -724,12 +749,13 @@ export function cpredChromeOffer(
     const entry = entryOf(row.compendiumId);
     if (!entry || entry.category !== 'cyberware') continue;
     const item: CpredChromeItem = {
-      id: `${GEAR}${entry.id}`,
+      id: itemId,
       service: 'backpack',
       label: entry.name,
       entryId: entry.id,
       qty: row.qty,
-      price: cpredChromeLabourPrice(entry.install),
+      price: fittingPaid ? 0 : cpredChromeLabourPrice(entry.install),
+      ...(fittingPaid ? { fittingPaid: true } : {}),
       dv: installDv(entry.install),
       ...(entry.install ? { place: CYBERWARE_INSTALL_LABELS[entry.install] } : {}),
       ...itemSlotMeta(entry),
@@ -739,12 +765,12 @@ export function cpredChromeOffer(
       item.chipSkill = { recorded: [], blank: false };
       addChipSkill(item.chipSkill, row.skillId);
     }
-    seen.set(entry.id, item);
+    seen.set(itemId, item);
     items.push(item);
   }
 
   // Etap 80 (MG 09.12): chrom wycięty w terenie — oczyszczenie i aktywacja.
-  // Test TECHNIKA + Cyberinżynieria o PT montażu, robocizna jak montaż;
+  // Test TECHNIKA + Cyberinżynieria o PT montażu, połowa robocizny (MG 13.12);
   // Medyk czyści swój własny za darmo (to nie operacja na sobie).
   for (const row of patient.gear) {
     if (!row.dirty || !row.compendiumId) continue;
@@ -757,7 +783,7 @@ export function cpredChromeOffer(
       entryId: entry.id,
       rowId: row.id,
       qty: row.qty,
-      price: selfInstall ? 0 : cpredChromeLabourPrice(entry.install),
+      price: selfInstall ? 0 : cpredChromeCleanPrice(entry.install),
       dv: installDv(entry.install),
       ...(entry.install ? { place: CYBERWARE_INSTALL_LABELS[entry.install] } : {}),
     });

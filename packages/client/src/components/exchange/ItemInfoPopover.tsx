@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import {
   CYBERWARE_INSTALL_DV,
   ROLE_GM,
+  cpredChromeCleanPrice,
   cpredChromeLabourPrice,
   cyberwarePlayerPlugsIn,
 } from '@vtt/shared';
@@ -142,12 +143,14 @@ export function ItemInfoPopover({
                   </p>
                 ) : entry.install ? (
                   <p className="compendium-note">
-                    Montaż z Wyposażenia u Medyka kosztuje dodatkowo{' '}
-                    {formatEd(cpredChromeLabourPrice(entry.install))} robocizny
+                    {tile.dirty
+                      ? `Oczyszczenie u Medyka: ${formatEd(cpredChromeCleanPrice(entry.install))}, z montażem w tej cenie`
+                      : tile.fittingPaid
+                        ? 'Montaż u Medyka jest już opłacony'
+                        : `Montaż tego egzemplarza u Medyka: ${formatEd(cpredChromeLabourPrice(entry.install))} robocizny`}
                     {CYBERWARE_INSTALL_DV[entry.install] !== null
-                      ? ` (PT ${CYBERWARE_INSTALL_DV[entry.install]})`
-                      : ''}
-                    ; z półki Medyka operacja jest w cenie.
+                      ? ` (PT ${CYBERWARE_INSTALL_DV[entry.install]}).`
+                      : '.'}
                   </p>
                 ) : null}
               </div>

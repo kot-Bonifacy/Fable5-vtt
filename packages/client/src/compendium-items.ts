@@ -8,6 +8,7 @@ import {
   ITEM_ROWS_MAX,
   cpredPurchasedAmmoRow,
   cpredPutAmmo,
+  cyberwarePlayerPlugsIn,
   formatEddies,
   isAmmoEntry,
   purchasedSheetRow,
@@ -178,5 +179,12 @@ export async function buyCompendiumItemForCharacter(
   const packs = ammo ? ` — paczek: ${ammo.packs}` : '';
   // Etap 77b: chrom z Kompendium nie trafia do ciała — leży w plecaku i czeka na Medyka.
   const where = entry.category === 'cyberware' ? ' do Wyposażenia' : '';
-  return done(`Kupiono „${entry.name}”${where}${packs}. Zostało ${balance} ed.`);
+  // Poprawka etapu 84: po zakupie gracz ma wiedzieć, co dalej — także z czipem.
+  const next =
+    entry.category !== 'cyberware'
+      ? ''
+      : cyberwarePlayerPlugsIn(entry)
+        ? ' Czip włożysz sam z karty postaci.'
+        : ' Operacja w cenie — wszczepi go Medyk z Chirurgią, podejdź do jego figury.';
+  return done(`Kupiono „${entry.name}”${where}${packs}. Zostało ${balance} ed.${next}`);
 }

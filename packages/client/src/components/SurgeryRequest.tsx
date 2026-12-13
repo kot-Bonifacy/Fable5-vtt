@@ -85,7 +85,7 @@ export function SurgeryRequestRow({
           {entry.bodySlot ? ` · ${CYBERWARE_BODY_SLOT_LOCATIVE[entry.bodySlot]}` : ''}
           {entry.dv !== null ? ` · PT ${entry.dv}` : ' · bez Testu'}
         </li>
-        {price !== undefined && <li>Cena: {formatEd(price)}</li>}
+        {price !== undefined && <li>Cena: {price === 0 ? 'bez dopłaty' : formatEd(price)}</li>}
       </ul>
 
       {resolution && (

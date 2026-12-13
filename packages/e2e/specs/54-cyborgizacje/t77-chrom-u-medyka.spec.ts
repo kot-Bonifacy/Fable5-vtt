@@ -22,7 +22,7 @@ import { pendingDice, scriptDice } from '../../instance/instance.ts';
  * po T6a) dwie kratki dalej:
  *
  * - Marek kupuje Cyberoko w Kompendium („Kup do Wyposażenia”), a Wróbel wszczepia
- *   je z plecaka w lewe oko za robociznę Kliniki — Test z jej karty, Utrata
+ *   je z plecaka w lewe oko bez dopłaty (MG 13.12) — Test z jej karty, Utrata
  *   Człowieczeństwa, pieniądze na jej kartę;
  * - półka: szukanie, wszczep poziomu 4 nie stoi, Biomonitor z operacją w cenie;
  * - „Wyjmij u Medyka…” z panelu szczegółów — Cyberoko wraca do Wyposażenia;
@@ -201,7 +201,7 @@ test.describe.serial('t77 chrom u Medyka @szybkie', () => {
     expect(eyesIn(kowal().cyberware)).toHaveLength(eyesIn(before.cyberware).length);
   });
 
-  test('Wróbel wszczepia Cyberoko z plecaka w lewe oko — Test z jej karty, robocizna na jej kartę', async () => {
+  test('Wróbel wszczepia Cyberoko z plecaka w lewe oko — Test z jej karty, operacja w cenie zakupu', async () => {
     const before = { kowal: kowal(), doctor: doctor() };
     const window = await openClinic(marek, DOCTOR);
     await tab(window, 'Z plecaka').click();
@@ -213,7 +213,7 @@ test.describe.serial('t77 chrom u Medyka @szybkie', () => {
     const mark = lastMessageId();
     // Test montażu: 9 (dziesiątka wybucha), potem 2k6 Utraty Człowieczeństwa = 3 + 4.
     scriptDice([9, 3, 4]);
-    await window.getByRole('button', { name: 'Wszczep — 5 000 ed' }).click();
+    await window.getByRole('button', { name: 'Wszczep — bez dopłaty' }).click();
     await expect
       .poll(() => eyesIn(kowal().cyberware).find((row) => row.bodySlot === 'eyeLeft'), {
         timeout: 20_000,
@@ -221,10 +221,12 @@ test.describe.serial('t77 chrom u Medyka @szybkie', () => {
       .toBeDefined();
     expect(pendingDice()).toBe('');
     const after = kowal();
-    expect(after.eddies).toBe(before.kowal.eddies - CLINIC_LABOUR);
+    expect(after.eddies).toBe(before.kowal.eddies);
     expect(after.humanityCurrent).toBe(before.kowal.humanityCurrent - 7);
     expect(gearEyes()).toBe(0);
-    expect(doctor().eddies, 'robocizna na kartę Doktor').toBe(before.doctor.eddies + CLINIC_LABOUR);
+    expect(doctor().eddies, 'montaż opłacony w cenie — Doktor nic nie bierze').toBe(
+      before.doctor.eddies,
+    );
     const rolls = rollsAfter(mark);
     test.info().annotations.push({ type: 'rzuty', description: JSON.stringify(rolls) });
     const surgery = rolls.find((roll) => roll.text.startsWith('Montaż — Cyberoko'));

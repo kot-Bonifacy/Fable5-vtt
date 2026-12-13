@@ -49,7 +49,7 @@ function openClinicForItem(
   useChromeClinicStore.getState().open(surgeon.id, {
     characterId,
     tab: 'backpack',
-    itemId: chromeBackpackItemId(item.entry.id),
+    itemId: chromeBackpackItemId(item.entry.id, item.fittingPaid),
   });
 }
 
@@ -155,11 +155,13 @@ function MedtechOrGmAction({
 }) {
   if (surgeon) {
     const label = item.kind === 'dirty' ? 'Oczyść u Medyka…' : 'Wszczep u Medyka…';
-    const fee = item.labourPrice > 0 ? ` (${formatEd(item.labourPrice)} robocizny)` : '';
+    const price = formatEd(item.labourPrice);
     const title =
       item.kind === 'dirty'
-        ? `${surgeon.name} oczyści ten wszczep na zakładce Oczyszczenie${fee}`
-        : `${surgeon.name} wszczepi to z Wyposażenia${fee}`;
+        ? `${surgeon.name} oczyści ten wszczep za ${price} — późniejszy montaż jest w tej cenie`
+        : item.fittingPaid
+          ? `${surgeon.name} wszczepi to bez dopłaty — montaż już opłacony`
+          : `${surgeon.name} wszczepi to za ${price} robocizny`;
     return (
       <button
         type="button"
@@ -257,7 +259,10 @@ export function BackpackChromeRowControls({
 
   return (
     <div className="cp-gear-chrome-row" data-testid="gear-chrome-implant">
-      <span className="cp-gear-chrome-tag">Wszczep — czeka na montaż u Medyka</span>
+      <span className="cp-gear-chrome-tag">
+        Wszczep — czeka na montaż u Medyka
+        {item.fittingPaid ? ' (opłacony)' : ` (${formatEd(item.labourPrice)})`}
+      </span>
       <MedtechOrGmAction
         characterId={characterId}
         item={item}
@@ -324,6 +329,18 @@ export function ChromeBackpackBar({
                     title="Ulepszenie Technika: Łagodniejsza cyborgizacja (UC −1k6)"
                   >
                     UC −1k6
+                  </span>
+                ) : null}
+                {item.kind === 'implant' ? (
+                  <span
+                    className="cp-chrome-pack-badge"
+                    title={
+                      item.fittingPaid
+                        ? 'Operacja była w cenie — Medyk wszczepi to bez dopłaty'
+                        : 'Chrom znaleziony, wyjęty albo odkupiony — Medyk bierze robociznę (s. 375)'
+                    }
+                  >
+                    {item.fittingPaid ? 'montaż opłacony' : `montaż ${formatEd(item.labourPrice)}`}
                   </span>
                 ) : null}
                 {item.kind === 'dirty' ? (

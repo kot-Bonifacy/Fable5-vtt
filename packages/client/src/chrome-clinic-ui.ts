@@ -1,6 +1,7 @@
 import {
   CPRED_CHROME_SERVICES,
   CYBERWARE_TYPES,
+  cpredChromeGearItemId,
   cpredCyberwareUcStat,
   cyberwareSpotLabel,
   isCyberwareBodySlot,
@@ -84,8 +85,8 @@ export function visibleChromeClinicTabs(
 }
 
 /** Id pozycji na zakładce „Z plecaka” (`cpredChromeOffer`, etap 84d). */
-export function chromeBackpackItemId(entryId: string): string {
-  return `gear:${entryId}`;
+export function chromeBackpackItemId(entryId: string, fittingPaid = false): string {
+  return cpredChromeGearItemId(entryId, fittingPaid);
 }
 
 /** Id pozycji na zakładce „Oczyszczenie” (`cpredChromeOffer`, etap 84d). */

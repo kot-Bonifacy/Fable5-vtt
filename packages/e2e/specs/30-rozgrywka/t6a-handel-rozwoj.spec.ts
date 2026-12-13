@@ -47,8 +47,8 @@ import { LOG_DIR } from '../../instance/paths.ts';
  * Oli (Netrunner → Medyk, punkt w Chirurgii) i montaż Cyberoka Kowalowi rękami
  * Iskry — od etapu 77 (04.12): Marek kupuje Cyberoko w Kompendium do Wyposażenia,
  * przy figurze Iskry zamawia w „🦾 Cyborgizacje…” montaż z plecaka w prawe oko
- * (robocizna Kliniki s. 375), a Ola zatwierdza „Operuję” (Test montażu jej
- * Chirurgią, Utrata Człowieczeństwa, robocizna na kartę Iskry). Na końcu punkt
+ * (bez dopłaty — operacja w cenie zakupu, MG 13.12), a Ola zatwierdza „Operuję” (Test montażu jej
+ * Chirurgią, Utrata Człowieczeństwa). Na końcu punkt
  * `po-T6a`.
  *
  * Decyzje MG z 29.09 (sesja T6a): T6 dzielony na trzy części (T6a = 6.1–6.5,
@@ -621,16 +621,8 @@ test.describe.serial('T6a: po walkach — handel, sklep, Paser, PD, Medyk, cybor
     });
     expect(direct).toEqual({ ok: false, error: 'CHROME_AT_MEDTECH' });
 
-    // Robocizna Kliniki (s. 375, cennik domowy) to 5000 ed — dopłaca MG.
-    const labour = 5000;
-    const topUp = card('Kowal').eddies + labour;
-    expect(
-      await emitAck(await mg.socket(), 'economy:adjust', {
-        characterId: characterRow('Kowal').id,
-        balance: topUp,
-      }),
-    ).toMatchObject({ ok: true });
-    await expect.poll(() => card('Kowal').eddies).toBe(topUp);
+    // MG 13.12: operacja jest w cenie zakupu, więc MG do robocizny nie dopłaca.
+    const wallet = card('Kowal').eddies;
 
     // Marek: Kompendium → Cyberoko → „Kup do Wyposażenia — 1 000 ed” (cennik domowy, 47a: chrom ×10).
     const entry = await compendiumEntry(marek, 'Cyberoko', { prefix: true });
@@ -639,7 +631,7 @@ test.describe.serial('T6a: po walkach — handel, sklep, Paser, PD, Medyk, cybor
     await expect
       .poll(() => card('Kowal').gear.some((row) => row.compendiumId === 'cyberware.cyberoko'))
       .toBe(true);
-    expect(card('Kowal').eddies).toBe(topUp - 1000);
+    expect(card('Kowal').eddies).toBe(wallet - 1000);
 
     const before = card('Kowal');
     const surgeonEddies = card('Iskra').eddies;
@@ -665,7 +657,7 @@ test.describe.serial('T6a: po walkach — handel, sklep, Paser, PD, Medyk, cybor
     await clinic
       .getByRole('combobox', { name: 'Miejsce' })
       .selectOption({ label: 'Prawe cyberoko' });
-    await clinic.getByRole('button', { name: 'Poproś Medyka — 5 000 ed' }).click();
+    await clinic.getByRole('button', { name: 'Poproś Medyka — bez dopłaty' }).click();
     await expect(clinic.locator('.chrome-clinic-pending')).toBeVisible();
     // Prośba to nie operacja — nikt jeszcze nie zapłacił.
     expect(card('Kowal').eddies).toBe(before.eddies);
@@ -677,7 +669,7 @@ test.describe.serial('T6a: po walkach — handel, sklep, Paser, PD, Medyk, cybor
     await ola.page.getByRole('button', { name: 'Czat', exact: true }).click();
     const olaCard = ola.page.getByTestId('surgery-request').last();
     await expect(olaCard).toContainText('Kowal → Iskra: Cyberoko');
-    await expect(olaCard).toContainText('Cena: 5 000 ed');
+    await expect(olaCard).toContainText('Cena: bez dopłaty');
 
     // Test montażu (1k10) musi przejść — porażka niszczy wszczep; 9, nie 10 (dziesiątka
     // wybucha i bierze następną kość). 2k6 Człowieczeństwa = 3 + 4.
@@ -688,19 +680,15 @@ test.describe.serial('T6a: po walkach — handel, sklep, Paser, PD, Medyk, cybor
       .toBe('eyeRight');
     expect(pendingDice()).toBe('');
     // Zamknięcie karty dochodzi po animacji obu rzutów (klient trzyma widoki do jej końca).
-    await expect(olaCard).toContainText('Zoperowane — 5 000 ed', { timeout: 20_000 });
+    await expect(olaCard).toContainText('Zoperowane', { timeout: 20_000 });
 
     const after = card('Kowal');
-    expect(after.eddies).toBe(before.eddies - labour);
+    expect(after.eddies).toBe(before.eddies);
     expect(after.humanityCurrent).toBe(before.humanityCurrent - 7);
     expect(after.gear.some((row) => row.compendiumId === 'cyberware.cyberoko')).toBe(false);
-    expect(ledger('Kowal', ledgerMark).map((r) => [r.kind, r.amount])).toEqual([
-      ['cyberware', -labour],
-    ]);
-    expect(ledger('Iskra', ledgerMark).map((r) => [r.kind, r.amount])).toEqual([
-      ['transfer', labour],
-    ]);
-    expect(card('Iskra').eddies, 'cała robocizna trafia do Medyka').toBe(surgeonEddies + labour);
+    expect(ledger('Kowal', ledgerMark)).toEqual([]);
+    expect(ledger('Iskra', ledgerMark)).toEqual([]);
+    expect(card('Iskra').eddies, 'montaż opłacony — Medyk nic nie bierze').toBe(surgeonEddies);
     await walk(marek, 'Kowal', 12, 13);
 
     const cards = query<{ id: number; kind: string; text: string; payload: string }>(

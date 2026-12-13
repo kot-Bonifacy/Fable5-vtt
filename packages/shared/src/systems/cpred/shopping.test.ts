@@ -6,6 +6,7 @@ import { armorPieceName, armorWornOnLabel } from './locations.js';
 import {
   cpredCatalogBoughtRow,
   cpredHoodedArmorRows,
+  cpredWithFittingPaid,
   purchasedArmorLocation,
   purchasedSheetRow,
 } from './shopping.js';
@@ -192,6 +193,17 @@ describe('cpredCatalogBoughtRow — chrom kupiony do Wyposażenia (etap 77b)', (
       row: { id: 'r1', name: 'Oko testowe', compendiumId: 'cyberware.test-eye', notes: '', qty: 1 },
     });
     expect(purchasedSheetRow(eye, null, 'r1')).toBeNull();
+  });
+
+  it('zakup w Kompendium opłaca operację (MG 13.12), poza czipem „Bez operacji”', () => {
+    const clinic = { ...eye, install: 'clinic' } as unknown as CompendiumEntry;
+    const chip = { ...eye, install: 'none' } as unknown as CompendiumEntry;
+    const bought = (entry: CompendiumEntry) =>
+      cpredWithFittingPaid(cpredCatalogBoughtRow(entry, null, 'r1')!, entry).row;
+    expect(bought(clinic)).toMatchObject({ fittingPaid: true });
+    expect(bought(chip)).not.toHaveProperty('fittingPaid');
+    // Sam wiersz katalogu (skrzynia sceny, Wytwarzanie) operacji nie opłaca.
+    expect(cpredCatalogBoughtRow(clinic, null, 'r1')!.row).not.toHaveProperty('fittingPaid');
   });
 
   it('reszta katalogu jak purchasedSheetRow', () => {

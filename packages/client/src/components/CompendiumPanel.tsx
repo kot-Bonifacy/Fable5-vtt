@@ -133,6 +133,7 @@ import {
   chromeFiltersActive,
   matchesChromeCatalogFilter,
   shortCyberwareStats,
+  slotsWord,
   spotBlockedMinTier,
 } from '../compendium-chrome-ui.js';
 import {
@@ -744,6 +745,10 @@ function EntryCard({
   const foundInGear =
     entry.category === 'cyberware' &&
     cpredGearRowOfEntry(characters[target]?.data.gear ?? [], entry.id) !== undefined;
+  // MG 13.12: sztuka z opłaconym montażem — „Znaleziony — montaż” MG bierze ją pierwszą, za 0 ed.
+  const fittingPaid = (characters[target]?.data.gear ?? []).some(
+    (row) => row.compendiumId === entry.id && !row.dirty && row.fittingPaid === true,
+  );
   // Etap 77b: gracz nie wszczepia chromu z Kompendium — kupuje go do
   // Wyposażenia, a wszczepia Medyk z Chirurgią przy figurze. Wyjątek (decyzja
   // MG z 03.12): czip „Bez operacji” wkłada sam, z Wyposażenia.
@@ -805,7 +810,9 @@ function EntryCard({
   const tier = availability.tier;
   const locked = tier > shopTier;
   const fitting =
-    entry.category === 'cyberware' && entry.install ? CYBERWARE_INSTALL_COST[entry.install] : 0;
+    entry.category === 'cyberware' && entry.install && !fittingPaid
+      ? CYBERWARE_INSTALL_COST[entry.install]
+      : 0;
   // PT montażu jest **tylko** tam, gdzie podręcznik przewiduje operację: chip
   // w gnieździe („Bez operacji") nie ma czego oblać, więc nie ma też wyboru
   // chirurga.
@@ -1242,13 +1249,17 @@ function EntryCard({
                       : foundInGear && fittingTooExpensive
                         ? `Za mało eurodolców (masz ${formatEd(targetEddies!)})`
                         : foundInGear
-                          ? 'Wszczep leży w Wyposażeniu — płacisz tylko za montaż (s. 375), a wiersz schodzi z plecaka.'
+                          ? fittingPaid
+                            ? 'Wszczep leży w Wyposażeniu z opłaconym montażem — bez dopłaty, a wiersz schodzi z plecaka.'
+                            : 'Wszczep leży w Wyposażeniu — płacisz tylko za montaż (s. 375), a wiersz schodzi z plecaka.'
                           : 'Znaleziony wszczep musi leżeć w Wyposażeniu postaci (łup, wymiana albo od MG).'
                 }
                 disabled={!foundInGear || inCombat || surgeonMissing || fittingTooExpensive}
                 onClick={() => void install('installOnly')}
               >
-                Znaleziony — montaż {formatEd(fitting)}
+                {fittingPaid
+                  ? 'Z Wyposażenia — montaż opłacony'
+                  : `Znaleziony — montaż ${formatEd(fitting)}`}
               </button>
             </>
           ) : null}
@@ -1410,9 +1421,7 @@ function EntryCard({
         <p className="compendium-note">
           Wszczepia Medyk z Chirurgią — podejdź do jego figury.
           {entry.install && cpredChromeLabourPrice(entry.install) > 0
-            ? ` Montaż z Wyposażenia kosztuje dodatkowo ${formatEd(cpredChromeLabourPrice(entry.install))} robocizny${
-                installDv !== null ? ` (PT ${installDv})` : ''
-              }; z półki Medyka operacja jest w cenie.`
+            ? ` Operacja${installDv !== null ? ` (PT ${installDv})` : ''} jest w cenie, tak samo jak z półki Medyka.`
             : ''}
         </p>
       ) : null}
@@ -1424,7 +1433,7 @@ function EntryCard({
 function chromeBuyHint(entry: CompendiumEntry): string {
   return entry.category === 'cyberware' && cyberwarePlayerPlugsIn(entry)
     ? '. Czip ląduje w Wyposażeniu — wkładasz go sam („Włóż z Wyposażenia”).'
-    : '. Wszczep ląduje w Wyposażeniu — wszczepia go Medyk z Chirurgią przy swojej figurze, za robociznę (s. 375). Z półki Medyka operacja jest w cenie.';
+    : '. Wszczep ląduje w Wyposażeniu — wszczepia go Medyk z Chirurgią przy swojej figurze, bez dopłaty: operacja jest w cenie.';
 }
 
 /**
@@ -1787,7 +1796,7 @@ export function CompendiumEntryInfo({
                   CYBERWARE_INSTALL_DV[entry.install] === null
                     ? 'Bez operacji — wystarczy wolne Gniazdo czipów.'
                     : `PT montażu ${CYBERWARE_INSTALL_DV[entry.install]}. ` +
-                      `Z półki Medyka operacja w cenie; montaż chromu z Wyposażenia kosztuje dodatkowo robociznę ${formatEd(cpredChromeLabourPrice(entry.install))} (s. 375).`
+                      `Nowy wszczep — z Kompendium albo z półki Medyka — ma operację w cenie. Montaż znalezionego, wyjętego albo odkupionego kosztuje ${formatEd(cpredChromeLabourPrice(entry.install))} robocizny (s. 375).`
                 }
               />
             ) : null}
@@ -1813,7 +1822,7 @@ export function CompendiumEntryInfo({
             {entry.foundation ? (
               <Stat
                 label="Wszczep podstawowy"
-                value={`${entry.slots ?? 0} gniazd`}
+                value={`${entry.slots ?? 0} ${slotsWord(entry.slots ?? 0)}`}
                 hint="Podstawa pod kolejne opcje (np. cyberoko przyjmuje wkładki)."
               />
             ) : entry.slotCost !== undefined ? (

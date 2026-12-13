@@ -9,6 +9,20 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Ceny chromu (poprawka etapu 84, decyzje MG z 13.12.2026)
+
+- **Wszczep kupiony w Kompendium ma operację w cenie** (s. 111), jak z półki Medyka. Cyberręka to
+  5 000 ed obiema drogami; wcześniejsze 5 000 + 10 000 ed robocizny było pomyłką. Uchyla decyzję 4
+  z etapu 84. Znacznik `fittingPaid` jedzie z rzeczą także po przekazaniu koledze i ginie przy montażu.
+- **Robociznę (s. 375) płaci się za chrom znaleziony, wyjęty, odkupiony od handlarza, wytworzony
+  przez Technika i wydany przez MG** („Do Wyposażenia”). Wyjęcie i „Z ciała” — bez zmian.
+- **Oczyszczenie brudnego kosztuje pół robocizny i obejmuje późniejszy montaż.** Wychodzi taniej niż
+  nowy wszczep w 67 z 90 wpisów, tyle samo w 3, drożej w 20 (głównie wszczepy po 1 000 ed).
+- **Medyk-gracz za opłacony montaż nic nie dostaje**, jak NPC; gracze rozliczają się między sobą.
+  Zarabia dalej na wyjęciu, oczyszczeniu i chromie znalezionym.
+- **Uproszczenie:** Medyk czyści swój własny brudny wszczep za darmo i on też dostaje opłacony montaż.
+- **Filtry okna Medyka zostają w dwóch rzędach** — wszyscy gracze mają ekrany co najmniej 2K.
+
 ## Zaległości (decyzje MG z 12.12.2026)
 
 - **Gniazdo znalezione Skanerem świeci na mapie przez ściany i mgłę**, przygaszone, z nazwą; teren
@@ -112,8 +126,8 @@ Zasada domowa — podręcznik nie zna wycinania chromu bez Medyka (79h2: „Macz
 - **Porażka: postać nie wycina, wszczep zostaje w ciele, a ta postać drugi raz na tym ciele nie
   próbuje** (inna może, Medyk usługą „Z ciała” też). Bez straty Człowieczeństwa.
 - **Sukces: wszczep zawsze cały, ale brudny.** Wszczepi go dopiero Medyk po usłudze
-  **„Oczyszczenie”** (Test TECHNIKA + Cyberinżynieria o ten sam PT, robocizna jak montaż, Medyk sam
-  sobie — nic; porażka niszczy wszczep). **Handlarz daje za brudny połowę** (i tak go wystawia).
+  **„Oczyszczenie”** (Test TECHNIKA + Cyberinżynieria o ten sam PT, od 13.12 pół robocizny z późniejszym
+  montażem w cenie, Medyk sam sobie — nic; porażka niszczy wszczep). **Handlarz daje za brudny połowę** (i tak go wystawia).
 - **Uproszczenia:** czas (~30 min wycięcia, ~1 h oczyszczenia) to propozycja zegara na karcie
   rzutu, nie blokada; Medyk bez Cyberinżynierii czyści samą TECHNIKĄ; Test rzuca gracz kubkiem
   z wezwania, za NPC-a — MG.

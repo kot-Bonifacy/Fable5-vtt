@@ -491,6 +491,63 @@ describe('chrom u Medyka (77a)', () => {
     expect(card?.roll?.outcome?.label).toBe('Wszczep wyjęty do Wyposażenia');
   });
 
+  it('kupione w Kompendium: operacja w cenie (MG 13.12) — 0 ed u Medyka, także po oblanym Teście', async () => {
+    const start = await sheetOf(kowalId);
+    const lensRows = async () =>
+      (await sheetOf(kowalId)).gear
+        .filter((row) => row.compendiumId === LENS)
+        .map((row) => [row.qty, row.fittingPaid ?? false]);
+    expect(await lensRows()).toEqual([[1, false]]);
+    const buy = async () => {
+      const ack = await emitAck(gm, 'economy:buy', { characterId: kowalId, entryId: LENS });
+      expect(ack.ok, JSON.stringify(ack)).toBe(true);
+    };
+    await buy();
+    // Nowa sztuka nie wsiąka w wyjętą wcześniej — mają inną cenę montażu.
+    expect(await lensRows()).toEqual([
+      [1, false],
+      [1, true],
+    ]);
+    const items = data(await offer(wrobelTokenId), 'chrome:offer').items;
+    expect(items.find((item) => item.id === `gear:${LENS}`)?.price).toBe(
+      CYBERWARE_INSTALL_COST.clinic,
+    );
+    expect(items.find((item) => item.id === `gear-paid:${LENS}`)).toMatchObject({
+      price: 0,
+      fittingPaid: true,
+    });
+
+    // Oblany Test niszczy opłaconą sztukę i nie zabiera niczego więcej.
+    const paidAgain = (await sheetOf(kowalId)).eddies;
+    scriptDice([1, 9]);
+    expect((await operate(wrobelTokenId, `gear-paid:${LENS}`, 0, 'eyeRight')).ok).toBe(true);
+    expect(await lensRows()).toEqual([[1, false]]);
+    const failed = await sheetOf(kowalId);
+    expect(failed.cyberware).toHaveLength(1);
+    expect(failed.eddies).toBe(paidAgain);
+    await buy();
+
+    const before = await sheetOf(kowalId);
+    const wrobelBefore = (await sheetOf(wrobelId)).eddies;
+    scriptDice([5, 2]);
+    expect(await operate(wrobelTokenId, `gear-paid:${LENS}`, 0, 'eyeRight')).toMatchObject({
+      ok: true,
+      data: { pending: false },
+    });
+    const fitted = await sheetOf(kowalId);
+    expect(fitted.eddies).toBe(before.eddies);
+    expect((await sheetOf(wrobelId)).eddies).toBe(wrobelBefore);
+    expect(fitted.cyberware.map((row) => row.compendiumId)).toEqual([EYE, LENS]);
+    expect(await lensRows()).toEqual([[1, false]]);
+
+    // Porządek dla następnych testów: stan jak po wyjęciu wkładki.
+    await update(kowalId, {
+      cyberware: start.cyberware,
+      humanityCurrent: start.humanityCurrent,
+    } as Partial<CpredCharacterData>);
+    await setEddies(kowalId, start.eddies);
+  });
+
   it('terapia: Test Technologii Medycznej z karty Wróbel; porażka zabiera pieniądze, nie oddaje nic', async () => {
     const cost = HUMANITY_THERAPY_DEFINITIONS.ordinary.cost;
     const before = await sheetOf(kowalId);
@@ -965,7 +1022,9 @@ describe('chrom u Medyka (77a)', () => {
         false,
       );
       const clean = items.find((item) => item.service === 'clean');
-      expect(clean).toMatchObject({ dv: 15, price: CYBERWARE_INSTALL_COST.clinic });
+      // MG 13.12: połowa robocizny, późniejszy montaż w tej cenie.
+      const half = CYBERWARE_INSTALL_COST.clinic / 2;
+      expect(clean).toMatchObject({ dv: 15, price: half });
 
       // Wróbel: TECH 8 + Cyberinżynieria 0 + 10 + 3 = 21 > 15.
       scriptDice([10, 3]);
@@ -975,16 +1034,18 @@ describe('chrom u Medyka (77a)', () => {
           surgeonTokenId: wrobelTokenId,
           characterId: iskraId,
           itemId: clean!.id,
-          expectPrice: CYBERWARE_INSTALL_COST.clinic,
+          expectPrice: half,
         }),
       ).toMatchObject({ ok: true });
       await new Promise((done) => setTimeout(done, 300));
       chat.stop();
       const iskra = await sheetOf(iskraId);
       expect(
-        iskra.gear.filter((row) => row.compendiumId === LENS).map((row) => row.dirty ?? null),
-      ).toEqual([null]);
-      expect(iskra.eddies).toBe(10_000 - CYBERWARE_INSTALL_COST.clinic);
+        iskra.gear
+          .filter((row) => row.compendiumId === LENS)
+          .map((row) => [row.dirty ?? null, row.fittingPaid ?? null]),
+      ).toEqual([[null, true]]);
+      expect(iskra.eddies).toBe(10_000 - half);
       expect(chat.messages.find((row) => row.kind === 'roll')?.roll).toMatchObject({
         title: 'Oczyszczenie — Wkładka teleoptyczna',
         outcome: { success: true },

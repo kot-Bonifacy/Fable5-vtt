@@ -236,6 +236,9 @@ describe('chrome-clinic-ui (etap 84b)', () => {
   describe('chromeClinicFocusItemId i chromeClinicStore (etap 84d)', () => {
     it('buduje itemId dla plecaka, oczyszczenia i zachowuje zgodność z rowId dla wyjęcia', () => {
       expect(chromeBackpackItemId('cyberware.cyberreka')).toBe('gear:cyberware.cyberreka');
+      expect(chromeBackpackItemId('cyberware.cyberreka', true)).toBe(
+        'gear-paid:cyberware.cyberreka',
+      );
       expect(chromeCleanItemId('r42')).toBe('clean:r42');
       expect(chromeClinicFocusItemId({ itemId: 'gear:cyberware.cyberreka' })).toBe(
         'gear:cyberware.cyberreka',

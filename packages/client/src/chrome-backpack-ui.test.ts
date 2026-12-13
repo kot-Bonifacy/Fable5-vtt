@@ -109,7 +109,10 @@ describe('chrome-backpack-ui (etap 84d)', () => {
       ['g-skill-rec', 'chip'],
     ]);
 
-    expect(items[0]!.labourPrice).toBeGreaterThan(0);
+    expect(items[0]!.labourPrice).toBe(10_000);
+    expect(items[0]!.fittingPaid).toBe(false);
+    // MG 13.12: Oczyszczenie to połowa robocizny, z montażem w cenie.
+    expect(items[1]!.labourPrice).toBe(5_000);
     expect(items[0]!.icon).toMatch(/^cw-/);
     expect(items[1]!.icon).toBe('knife');
     expect(items[2]!.skillChip).toBe(false);
@@ -117,6 +120,20 @@ describe('chrome-backpack-ui (etap 84d)', () => {
     expect(items[3]!.recordedSkillId).toBeUndefined();
     expect(items[4]!.skillChip).toBe(true);
     expect(items[4]!.recordedSkillId).toBe('handgun');
+  });
+
+  it('wszczep z opłaconym montażem (MG 13.12) nie ma robocizny', () => {
+    const [paid] = backpackChromeItems(
+      sheetData([
+        gearRow('g-new', {
+          name: 'Cyberręka',
+          compendiumId: 'cyberware.cyberreka',
+          fittingPaid: true,
+        }),
+      ]),
+      ENTRIES,
+    );
+    expect(paid).toMatchObject({ kind: 'implant', fittingPaid: true, labourPrice: 0 });
   });
 
   it('wylicza odmowę gniazd czipu dla postaci bez Sprzęgu, bez wolnego Gniazda i z wolnym Gniazdem', () => {

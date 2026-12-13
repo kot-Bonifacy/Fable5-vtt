@@ -1,5 +1,6 @@
 import type { CompendiumEntry, ResolvedWeapon } from './compendium.js';
 import type { CpredArmorRow, CpredGearRow, CpredWeaponRow } from './character.js';
+import { CYBERWARE_INSTALL_COST } from './cyberware.js';
 import {
   armorCovers,
   armorFitsHeadAndBody,
@@ -150,6 +151,22 @@ export function cpredCatalogBoughtRow(
     };
   }
   return purchasedSheetRow(entry, resolved, rowId, wornArmor);
+}
+
+/**
+ * Nowy wszczep kupiony za pełną cenę ma operację w cenie (s. 111, decyzja MG
+ * z 13.12.2026) — wiersz z Kompendium niesie ją do Medyka jako `fittingPaid`.
+ * Woła to wyłącznie zakup (`economy:buy`): wszczep wytworzony przez Technika
+ * i znaleziony w skrzyni sceny ceny katalogowej nie widział, więc płaci
+ * robociznę (s. 375). Czip „Bez operacji” znacznika nie potrzebuje.
+ */
+export function cpredWithFittingPaid(
+  purchased: PurchasedRow,
+  entry: CompendiumEntry,
+): PurchasedRow {
+  if (entry.category !== 'cyberware' || purchased.list !== 'gear') return purchased;
+  if (!entry.install || CYBERWARE_INSTALL_COST[entry.install] <= 0) return purchased;
+  return { list: 'gear', row: { ...purchased.row, fittingPaid: true } };
 }
 
 /**

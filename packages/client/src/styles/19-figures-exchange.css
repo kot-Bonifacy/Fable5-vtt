@@ -1628,10 +1628,6 @@
   text-decoration: line-through;
 }
 
-.chrome-clinic-item--blocked:not(.chrome-clinic-item--buy-gear) .chrome-clinic-price-current {
-  text-decoration: line-through;
-}
-
 .chrome-clinic-order {
   display: flex;
   flex-direction: column;
