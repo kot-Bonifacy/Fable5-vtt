@@ -42,7 +42,7 @@ import {
   cpredShieldInHand,
   cpredHandsRefusal,
   cpredWorkingCyberware,
-  cpredHasNightSight,
+  cpredScopeFlagFor,
   cpredSheetSenses,
   cpredStoredVisionMode,
   cpredVisionModesAvailable,
@@ -52,6 +52,8 @@ import {
   cpredWeaponOutsideHands,
   CPRED_DRAWN_WEAPONS_MAX,
   type CpredOutsideHands,
+  type CpredScopeSight,
+  type CpredWeaponRow,
   CPRED_ACTION_ATTACK,
   CPRED_EVADE_AREA_MIN_REF,
   CPRED_ACTION_CLEAR_JAM,
@@ -2701,14 +2703,17 @@ export const weaponDrawEvent = defineEvent<WeaponDrawPayload, { hands: string[] 
       hands = before.filter((id) => id !== row.id);
     }
 
-    // Noktowizja albo termowizja (29.11.2026): dobyta broń z noktowizorem patrzy od razu
-    // — ten sam stan, który `vision:mode` daje broni już trzymanej.
+    // Noktowizja albo termowizja (29.11.2026): dobyta broń z celownikiem tego
+    // trybu patrzy od razu — ten sam stan, który `vision:mode` daje broni już
+    // trzymanej. Flaga z innego trybu (broń schowana przed zmianą) schodzi.
     let weapons = data.weapons;
-    if (mode === 'draw' && cpredStoredVisionMode(data) !== 'normal' && row.nightSightOn !== true) {
+    const visionMode = cpredStoredVisionMode(data);
+    if (mode === 'draw' && visionMode !== 'normal' && row.sightOn !== visionMode) {
       const { attachments } = await resolveWeaponRow(deps, campaignId, data, row.id);
-      if (cpredHasNightSight(attachments)) {
+      const sightOn = cpredScopeFlagFor(visionMode, attachments);
+      if (sightOn !== row.sightOn) {
         weapons = data.weapons.map((weapon) =>
-          weapon.id === row.id ? { ...weapon, nightSightOn: true as const } : weapon,
+          weapon.id === row.id ? withScopeFlag(weapon, sightOn) : weapon,
         );
       }
     }
@@ -2730,17 +2735,23 @@ export const weaponDrawEvent = defineEvent<WeaponDrawPayload, { hands: string[] 
   },
 });
 
+/** Wiersz broni z flagą celownika (`sightOn`) albo bez niej. */
+function withScopeFlag(row: CpredWeaponRow, sightOn: CpredScopeSight | undefined): CpredWeaponRow {
+  const { sightOn: _off, ...rest } = row;
+  return sightOn ? { ...rest, sightOn } : rest;
+}
+
 /**
  * vision:mode — tryb wzroku postaci (zlecenie MG z 29.11.2026): zwykłe,
  * noktowizja albo termowizja, z kafla „Wzrok” w lewej belce.
  *
  * Za darmo i bez wpisu na czacie, jak latarka: to pstryczek, nie Akcja.
- * Tryb musi mieć źródło — chrom w oku albo noktowizor (wbudowany albo
- * dołożony, `fittedAttachmentsFor` w `resolveWeaponRow`) na broni w rękach;
- * każde z nich daje i noktowizję, i termowizję; zwykłe wolno zawsze.
- * Noktowizja i termowizja zapalają flagę `nightSightOn` na każdej broni
- * z noktowizorem w rękach (zmysły czyta się bez katalogu), zwykłe gasi ją
- * na wszystkich wierszach.
+ * Tryb musi mieć źródło — chrom w oku, założone gogle albo celownik (wbudowany
+ * albo dołożony, `fittedAttachmentsFor` w `resolveWeaponRow`) na broni w rękach;
+ * co daje który tryb, mówi etap 85 (`nightsight.ts`); zwykłe wolno zawsze.
+ * Noktowizja i termowizja zapalają flagę `sightOn` na każdej broni w rękach,
+ * która ma celownik tego trybu (zmysły czyta się bez katalogu), a z reszty
+ * wierszy ją zdejmują.
  */
 export const visionModeEvent = defineEvent<VisionModePayload, { mode: VisionModePayload['mode'] }>({
   name: 'vision:mode',
@@ -2752,22 +2763,20 @@ export const visionModeEvent = defineEvent<VisionModePayload, { mode: VisionMode
       throw new RealtimeError('BAD_REQUEST');
     }
     const data = parseCharacterData(character.data, deps.ctx.cpred);
-    // Które bronie w rękach mają noktowizor — o to pyta się katalogu.
+    // Które bronie w rękach mają celownik tego trybu — o to pyta się katalogu.
     const outside = await outsideHandsOf(deps, campaignId, data);
-    const scoped = new Set<string>();
+    const flags = new Map<string, CpredScopeSight>();
     for (const row of cpredDrawnWeapons(data, outside)) {
       const { attachments } = await resolveWeaponRow(deps, campaignId, data, row.id);
-      if (cpredHasNightSight(attachments)) scoped.add(row.id);
+      const sightOn = cpredScopeFlagFor(mode, attachments);
+      if (sightOn) flags.set(row.id, sightOn);
     }
-    if (!cpredVisionModesAvailable(data, scoped.size > 0).includes(mode)) {
+    if (!cpredVisionModesAvailable(data, [...flags.values()]).includes(mode)) {
       throw new RealtimeError('VISION_MODE_UNAVAILABLE');
     }
-    const weapons = data.weapons.map((row) => {
-      const on = mode !== 'normal' && scoped.has(row.id);
-      if ((row.nightSightOn === true) === on) return row;
-      const { nightSightOn: _off, ...rest } = row;
-      return on ? { ...rest, nightSightOn: true as const } : rest;
-    });
+    const weapons = data.weapons.map((row) =>
+      row.sightOn === flags.get(row.id) ? row : withScopeFlag(row, flags.get(row.id)),
+    );
     const next = mergeCharacterData(data, {
       weapons,
       visionMode: mode === 'normal' ? undefined : mode,
@@ -3079,8 +3088,9 @@ export const weaponAttachmentEvent = defineEvent<WeaponAttachmentPayload, Weapon
     const attachmentIds = next
       .filter((candidate) => !candidate.builtIn)
       .map((candidate) => candidate.id);
-    // Zdjęty celownik noktowizyjny zabiera flagę ze sobą (29.11.2026).
-    const sightLost = row.nightSightOn === true && !cpredHasNightSight(next);
+    // Zdjęty celownik zabiera flagę swojego trybu ze sobą (29.11.2026).
+    const sightLost =
+      row.sightOn !== undefined && cpredScopeFlagFor(row.sightOn, next) === undefined;
     await saveWeaponRow(
       deps,
       campaignId,
@@ -3093,7 +3103,7 @@ export const weaponAttachmentEvent = defineEvent<WeaponAttachmentPayload, Weapon
         attachmentAmmoId,
         ammoMax,
         ammoCurrent,
-        ...(sightLost ? { nightSightOn: undefined } : {}),
+        ...(sightLost ? { sightOn: undefined } : {}),
       },
       { gear },
     );

@@ -100,40 +100,40 @@ sylwetkę **rodzaju** przedmiotu. Broń dzieli pliki ze slotami panelu postaci (
 pliki dołożone dla list. Nazwę sylwetki wybiera `shared` (`cpredEntryIcon`, `cpredItemRowIcon`),
 czarne tło usunięte jak w reszcie katalogu. Licencja: CC BY 3.0.
 
-| Plik                     | Oryginalna ikona | Autor      | Gdzie używana                                    |
-| ------------------------ | ---------------- | ---------- | ------------------------------------------------ |
-| `hud/pistol-heavy.svg`   | Colt M1911       | Skoll      | ciężki pistolet (też slot broni)                 |
-| `hud/revolver.svg`       | Revolver         | Delapouite | rewolwer — model z `weapon-icons.json` lub od MG |
-| `hud/bullets.svg`        | Heavy bullets    | Delapouite | amunicja: same kule                              |
-| `hud/shells.svg`         | Shotgun rounds   | Delapouite | amunicja: naboje śrutowe                         |
-| `hud/arrows.svg`         | Arrow flights    | Lorc       | amunicja: strzały                                |
-| `hud/rockets.svg`        | Rocket           | Lorc       | amunicja: rakiety                                |
-| `hud/ammo-box.svg`       | Ammo box         | Sbed       | amunicja robiona w kilku kształtach              |
-| `hud/bayonet.svg`        | Bayonet          | Skoll      | dodatek: doczepione ostrze                       |
-| `hud/night-vision.svg`   | Night vision     | Delapouite | celownik noktowizyjny; znaczek noktowizji (75)   |
-| `hud/plain-sight.svg`    | Semi-closed eye  | Lorc       | kafel „Wzrok”: zwykłe widzenie (29.11)           |
-| `hud/thermal-vision.svg` | Heat haze        | Lorc       | kafel „Wzrok”: termowizja; znaczek termowizji    |
-| `hud/smartlink.svg`      | Processor        | Lorc       | dodatek: złącze smartguna                        |
-| `hud/scope.svg`          | Crosshair        | Delapouite | dodatek: luneta                                  |
-| `hud/attachment.svg`     | Gear hammer      | Lorc       | dodatek bez rozpoznanego efektu                  |
-| `hud/shield.svg`         | Riot shield      | Lorc       | pancerz: tarcza                                  |
-| `hud/casing.svg`         | Robot golem      | Lorc       | pancerna obudowa wieżyczki i drona (26.11)       |
-| `hud/swap-bag.svg`       | Swap bag         | Lorc       | kafel okna „Wymiana” bez sylwetki rodzaju (64b)  |
-| `hud/dog.svg`            | Sitting dog      | Delapouite | pies: oferta w Kompendium i u hodowcy (83c2)     |
-| `hud/fangs.svg`          | Fangs            | Skoll      | Kły psa — kafel broni w belce (83c2)             |
-| `hud/voice-bark.svg`     | Sonic shout      | Lorc       | belka psa „Głos”: Szczeknij (83c2)               |
-| `hud/voice-growl.svg`    | Wolf head        | Lorc       | belka psa „Głos”: Warknij (83c2)                 |
-| `hud/voice-whine.svg`    | Tear tracks      | Lorc       | belka psa „Głos”: Zaskomlij (83c2)               |
+| Plik                     | Oryginalna ikona | Autor      | Gdzie używana                                     |
+| ------------------------ | ---------------- | ---------- | ------------------------------------------------- |
+| `hud/pistol-heavy.svg`   | Colt M1911       | Skoll      | ciężki pistolet (też slot broni)                  |
+| `hud/revolver.svg`       | Revolver         | Delapouite | rewolwer — model z `weapon-icons.json` lub od MG  |
+| `hud/bullets.svg`        | Heavy bullets    | Delapouite | amunicja: same kule                               |
+| `hud/shells.svg`         | Shotgun rounds   | Delapouite | amunicja: naboje śrutowe                          |
+| `hud/arrows.svg`         | Arrow flights    | Lorc       | amunicja: strzały                                 |
+| `hud/rockets.svg`        | Rocket           | Lorc       | amunicja: rakiety                                 |
+| `hud/ammo-box.svg`       | Ammo box         | Sbed       | amunicja robiona w kilku kształtach               |
+| `hud/bayonet.svg`        | Bayonet          | Skoll      | dodatek: doczepione ostrze                        |
+| `hud/night-vision.svg`   | Night vision     | Delapouite | celownik noktowizyjny; znaczek noktowizji (75)    |
+| `hud/plain-sight.svg`    | Semi-closed eye  | Lorc       | kafel „Wzrok”: zwykłe widzenie (29.11)            |
+| `hud/thermal-vision.svg` | Heat haze        | Lorc       | celownik termowizyjny; znaczek termowizji (75)    |
+| `hud/smartlink.svg`      | Processor        | Lorc       | dodatek: złącze smartguna                         |
+| `hud/scope.svg`          | Crosshair        | Delapouite | dodatek: luneta                                   |
+| `hud/attachment.svg`     | Gear hammer      | Lorc       | dodatek bez rozpoznanego efektu                   |
+| `hud/shield.svg`         | Riot shield      | Lorc       | pancerz: tarcza                                   |
+| `hud/casing.svg`         | Robot golem      | Lorc       | pancerna obudowa wieżyczki i drona (26.11)        |
+| `hud/swap-bag.svg`       | Swap bag         | Lorc       | kafel okna „Wymiana” bez sylwetki rodzaju (64b)   |
+| `hud/dog.svg`            | Sitting dog      | Delapouite | pies: oferta w Kompendium i u hodowcy (83c2)      |
+| `hud/fangs.svg`          | Fangs            | Skoll      | Kły psa — kafel broni w belce (83c2)              |
+| `hud/voice-bark.svg`     | Sonic shout      | Lorc       | belka psa „Głos”: Szczeknij (83c2)                |
+| `hud/voice-growl.svg`    | Wolf head        | Lorc       | belka psa „Głos”: Warknij (83c2)                  |
+| `hud/voice-whine.svg`    | Tear tracks      | Lorc       | belka psa „Głos”: Zaskomlij (83c2)                |
 | `hud/voice-more.svg`     | Paw              | Lorc       | belka psa „Głos”: reszta dźwięków i gestów (83c2) |
-| `hud/mode-manual.svg`    | Open palm        | Skoll      | belka psa „Sterowanie”: Ręcznie (83d)            |
-| `hud/mode-auto.svg`      | Paw print        | Lorc       | belka psa „Sterowanie”: Samodzielnie (83d)       |
-| `hud/order-attack.svg`   | Hound            | Lorc       | belka psa „Rozkaz”: Bierz go (83d)               |
-| `hud/order-heel.svg`     | Whistle          | Delapouite | belka psa „Rozkaz”: Do nogi (83d)                |
-| `hud/order-search.svg`   | Sniffing dog     | Delapouite | belka psa „Rozkaz”: Szukaj (83d)                 |
-| `hud/order-release.svg`  | Halt             | Skoll      | belka psa „Rozkaz”: Puść (83d)                   |
-| `hud/order-quiet.svg`    | Speaker off      | Delapouite | belka psa „Rozkaz”: Cicho (83d)                  |
-| `hud/order-guard.svg`    | Dog house        | Delapouite | belka psa „Rozkaz”: Pilnuj (83d)                 |
-| `hud/order-free.svg`     | Jumping dog      | Delapouite | belka psa „Rozkaz”: Wolny (83d)                  |
+| `hud/mode-manual.svg`    | Open palm        | Skoll      | belka psa „Sterowanie”: Ręcznie (83d)             |
+| `hud/mode-auto.svg`      | Paw print        | Lorc       | belka psa „Sterowanie”: Samodzielnie (83d)        |
+| `hud/order-attack.svg`   | Hound            | Lorc       | belka psa „Rozkaz”: Bierz go (83d)                |
+| `hud/order-heel.svg`     | Whistle          | Delapouite | belka psa „Rozkaz”: Do nogi (83d)                 |
+| `hud/order-search.svg`   | Sniffing dog     | Delapouite | belka psa „Rozkaz”: Szukaj (83d)                  |
+| `hud/order-release.svg`  | Halt             | Skoll      | belka psa „Rozkaz”: Puść (83d)                    |
+| `hud/order-quiet.svg`    | Speaker off      | Delapouite | belka psa „Rozkaz”: Cicho (83d)                   |
+| `hud/order-guard.svg`    | Dog house        | Delapouite | belka psa „Rozkaz”: Pilnuj (83d)                  |
+| `hud/order-free.svg`     | Jumping dog      | Delapouite | belka psa „Rozkaz”: Wolny (83d)                   |
 
 Magazynki (wydłużony, bębnowy) używają `hud/ammo.svg`, pancerz poza tarczą — `hud/armor.svg`,
 a pancerz na głowę i korpus naraz (zasada domowa MG z 24.11.2026) — `hud/armor-hood.svg`, rysunek
@@ -169,8 +169,8 @@ Ikona wszczepu na karcie postaci (sylwetka z oknami części ciała, etap 76) i 
 na liście Kompendium. Jedna sylwetka na **grupę po funkcji**, a nie na wpis: nazwy grup
 zna `shared` (`CPRED_CYBERWARE_ICONS` w `cyberwareicons.ts`), a przydział wpisów do grup leży
 poza repozytorium (`data/private/cpred/cyberware-icons.json`). Czarne tło usunięte jak w reszcie
-katalogu. `cw-night`, `cw-detector` i `cw-interface` to te same sylwetki co `hud/night-vision`,
-`hud/scanner` i `jack-plug` — osobne pliki, żeby grupę dało się podmienić bez ruszania tamtych.
+katalogu. `cw-night`, `cw-thermal`, `cw-detector` i `cw-interface` to te same sylwetki co `hud/night-vision`,
+`hud/thermal-vision`, `hud/scanner` i `jack-plug` — osobne pliki, żeby grupę dało się podmienić bez ruszania tamtych.
 Licencja: CC BY 3.0.
 
 | Plik                   | Oryginalna ikona | Autor      | Grupa                     |
@@ -183,6 +183,7 @@ Licencja: CC BY 3.0.
 | `hud/cw-eye.svg`       | Cyber eye        | Delapouite | Cyberoko                  |
 | `hud/cw-scope.svg`     | Eye target       | Delapouite | Celownik, teleskop        |
 | `hud/cw-night.svg`     | Night vision     | Delapouite | Widzenie w ciemności      |
+| `hud/cw-thermal.svg`   | Heat haze        | Lorc       | Termowizja (etap 85)      |
 | `hud/cw-display.svg`   | Crystal eye      | Lorc       | Wyświetlacz, obraz        |
 | `hud/cw-flare.svg`     | Eye shield       | Lorc       | Ochrona przed oślepieniem |
 | `hud/cw-ear.svg`       | Human ear        | Delapouite | Cyberaudio, słuch         |

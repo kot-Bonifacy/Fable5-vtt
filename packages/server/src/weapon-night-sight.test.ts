@@ -51,6 +51,12 @@ const PLAIN = {
   compendiumId: 'weapon.zardzewiak',
   attachmentIds: [],
 };
+const HEAT = {
+  ...PISTOL,
+  id: 'w-heat',
+  name: 'Zgrzyt z termowizorem',
+  attachmentIds: ['attachment.sample-thermal-sight'],
+};
 
 const config: ServerConfig = {
   port: 0,
@@ -212,7 +218,7 @@ describe('noktowizor broni w ręku (29.11.2026)', () => {
   const pistolRow = async () => {
     const sync = await roundTrip(owner);
     const sheet = sync.characters.find((character) => character.id === characterId);
-    return (sheet?.data as { weapons: { id: string; nightSightOn?: true }[] }).weapons.find(
+    return (sheet?.data as { weapons: { id: string; sightOn?: string }[] }).weapons.find(
       (row) => row.id === PISTOL.id,
     );
   };
@@ -276,7 +282,7 @@ describe('noktowizor broni w ręku (29.11.2026)', () => {
   it('gracz nie włącza go łatą karty — ITEM_LOCKED i FORBIDDEN', async () => {
     const ack = await emitAck(owner, 'character:update', {
       characterId,
-      patch: { data: { weapons: [{ ...PISTOL, nightSightOn: true }, PLAIN] } },
+      patch: { data: { weapons: [{ ...PISTOL, sightOn: 'night' }, PLAIN] } },
     });
     expect(ack).toEqual({ ok: false, error: 'ITEM_LOCKED' });
     const mode = await emitAck(owner, 'character:update', {
@@ -286,16 +292,12 @@ describe('noktowizor broni w ręku (29.11.2026)', () => {
     expect(mode).toEqual({ ok: false, error: 'FORBIDDEN' });
   });
 
-  it('termowizja z noktowizora broni w rękach — bez cyberoka, rozłączna z noktowizją', async () => {
-    const ack = await emitAck(owner, 'vision:mode', { characterId, mode: 'thermal' });
-    expect(ack).toEqual({ ok: true, data: { mode: 'thermal' } });
-    expect((await pistolRow())?.nightSightOn).toBe(true);
-    const sync = await roundTrip(owner);
-    expect(ownSenses(sync)).toEqual({ night: false, thermal: true });
-    // Termowizja to same plamy ciepła — teren i figury w mroku zostają niewidoczne.
-    expect(names(sync)).not.toContain('Blisko');
-    data(await emitAck(owner, 'vision:mode', { characterId, mode: 'normal' }), 'back to normal');
-    expect((await pistolRow())?.nightSightOn).toBeUndefined();
+  it('noktowizor broni nie daje termowizji — VISION_MODE_UNAVAILABLE (etap 85)', async () => {
+    expect(await emitAck(owner, 'vision:mode', { characterId, mode: 'thermal' })).toEqual({
+      ok: false,
+      error: 'VISION_MODE_UNAVAILABLE',
+    });
+    expect((await pistolRow())?.sightOn).toBeUndefined();
   });
 
   it('noktowizja z bronią w rękach działa tylko u Sowy — za darmo, bez plam ciepła', async () => {
@@ -304,7 +306,7 @@ describe('noktowizor broni w ręku (29.11.2026)', () => {
     expect(ack).toEqual({ ok: true, data: { mode: 'night' } });
     // Widok liczy się na nowo bez ruchu figury.
     expect((await seen)?.light?.night).toBeDefined();
-    expect((await pistolRow())?.nightSightOn).toBe(true);
+    expect((await pistolRow())?.sightOn).toBe('night');
     const sync = await roundTrip(owner);
     expect(names(sync)).toContain('Blisko');
     expect(ownSenses(sync)).toEqual({ night: true, thermal: false });
@@ -355,7 +357,7 @@ describe('noktowizor broni w ręku (29.11.2026)', () => {
   it('zwykłe widzenie gasi noktowizję i flagę', async () => {
     const ack = await emitAck(owner, 'vision:mode', { characterId, mode: 'normal' });
     expect(ack).toEqual({ ok: true, data: { mode: 'normal' } });
-    expect((await pistolRow())?.nightSightOn).toBeUndefined();
+    expect((await pistolRow())?.sightOn).toBeUndefined();
     const sync = await roundTrip(owner);
     expect(names(sync)).not.toContain('Blisko');
   });
@@ -372,20 +374,81 @@ describe('noktowizor broni w ręku (29.11.2026)', () => {
       'normal while plain',
     );
     data(await emitAck(owner, 'weapon:draw', { characterId, weaponRowId: PISTOL.id }), 'draw');
-    expect((await pistolRow())?.nightSightOn).toBeUndefined();
+    expect((await pistolRow())?.sightOn).toBeUndefined();
     data(await emitAck(owner, 'vision:mode', { characterId, mode: 'night' }), 'night again');
     data(await emitAck(owner, 'weapon:draw', { characterId, weaponRowId: PLAIN.id }), 'plain');
     data(await emitAck(owner, 'weapon:draw', { characterId, weaponRowId: PISTOL.id }), 'pistol');
-    expect((await pistolRow())?.nightSightOn).toBe(true);
+    expect((await pistolRow())?.sightOn).toBe('night');
     expect(names(await roundTrip(owner))).toContain('Blisko');
-    // Termowizja też: dobyty noktowizor patrzy od razu.
+  });
+
+  it('celownik termowizyjny: dobyty przy zapisanej termowizji patrzy od razu (etap 85)', async () => {
+    data(
+      await emitAck(gm, 'character:update', {
+        characterId,
+        patch: { data: { weapons: [PISTOL, PLAIN, HEAT] } },
+      }),
+      'add heat',
+    );
+    const heatRow = async () => {
+      const sheet = (await roundTrip(owner)).characters.find((entry) => entry.id === characterId);
+      return (sheet?.data as { weapons: { id: string; sightOn?: string }[] }).weapons.find(
+        (row) => row.id === HEAT.id,
+      );
+    };
+    data(await emitAck(owner, 'weapon:draw', { characterId, weaponRowId: HEAT.id }), 'draw heat');
+    expect(await emitAck(owner, 'vision:mode', { characterId, mode: 'night' })).toEqual({
+      ok: false,
+      error: 'VISION_MODE_UNAVAILABLE',
+    });
     data(await emitAck(owner, 'vision:mode', { characterId, mode: 'thermal' }), 'thermal');
-    data(await emitAck(owner, 'weapon:draw', { characterId, weaponRowId: PLAIN.id }), 'plain 2');
+    expect((await heatRow())?.sightOn).toBe('thermal');
+    const sync = await roundTrip(owner);
+    expect(ownSenses(sync)).toEqual({ night: false, thermal: true });
+    // Termowizja to same plamy ciepła — teren i figury w mroku zostają niewidoczne.
+    expect(names(sync)).not.toContain('Blisko');
+    // Pistolet z noktowizorem w tym trybie nie patrzy.
+    data(await emitAck(owner, 'weapon:draw', { characterId, weaponRowId: PISTOL.id }), 'pistol');
+    expect((await pistolRow())?.sightOn).toBeUndefined();
     expect(ownSenses(await roundTrip(owner))?.thermal ?? false).toBe(false);
-    data(await emitAck(owner, 'weapon:draw', { characterId, weaponRowId: PISTOL.id }), 'pistol 2');
-    expect((await pistolRow())?.nightSightOn).toBe(true);
+    data(await emitAck(owner, 'weapon:draw', { characterId, weaponRowId: HEAT.id }), 'heat back');
     expect(ownSenses(await roundTrip(owner))).toEqual({ night: false, thermal: true });
-    data(await emitAck(owner, 'vision:mode', { characterId, mode: 'night' }), 'night after');
+  });
+
+  it('gogle noktowizyjne: gracz zakłada je z karty i widzi z każdą bronią (etap 85)', async () => {
+    const goggles = { id: 'g-nvg', name: 'Gogle noktowizyjne', notes: '', qty: 1 };
+    data(
+      await emitAck(gm, 'character:update', {
+        characterId,
+        patch: { data: { gear: [goggles] } },
+      }),
+      'give goggles',
+    );
+    data(await emitAck(owner, 'weapon:draw', { characterId, weaponRowId: PLAIN.id }), 'plain');
+    expect(await emitAck(owner, 'vision:mode', { characterId, mode: 'night' })).toEqual({
+      ok: false,
+      error: 'VISION_MODE_UNAVAILABLE',
+    });
+    const wear = async (connected: boolean) =>
+      data(
+        await emitAck(owner, 'character:update', {
+          characterId,
+          patch: { data: { gear: [{ ...goggles, ...(connected ? { connected } : {}) }] } },
+        }),
+        'wear goggles',
+      );
+    await wear(true);
+    data(await emitAck(owner, 'vision:mode', { characterId, mode: 'night' }), 'night');
+    let sync = await roundTrip(owner);
+    expect(ownSenses(sync)).toEqual({ night: true, thermal: false });
+    expect(names(sync)).toContain('Blisko');
+    // Zdjęte — widok liczy się na nowo bez żadnego innego zdarzenia.
+    const dark = waitFor<StateSyncPayload['vision']>(owner, 'vision:sync');
+    await wear(false);
+    expect((await dark)?.light?.night).toBeUndefined();
+    sync = await roundTrip(owner);
+    expect(ownSenses(sync)?.night ?? false).toBe(false);
+    expect(names(sync)).not.toContain('Blisko');
   });
 
   it('cudza postać i zły tryb odmawiają', async () => {

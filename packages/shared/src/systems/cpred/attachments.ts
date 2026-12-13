@@ -52,6 +52,16 @@ export const CPRED_MAGAZINE_KIND_LABELS: Record<CpredMagazineKind, string> = {
   drum: 'Bębnowy',
 };
 
+/** Czym patrzy celownik do ciemności (etap 85) — tryb rządka „Wzrok”. */
+export type CpredScopeSight = 'night' | 'thermal';
+
+export const CPRED_SCOPE_SIGHTS: readonly CpredScopeSight[] = ['night', 'thermal'];
+
+/** Czy to znana nazwa celownika — czytnik karty i katalogu. */
+export function isCpredScopeSight(raw: unknown): raw is CpredScopeSight {
+  return (CPRED_SCOPE_SIGHTS as readonly unknown[]).includes(raw);
+}
+
 /** Slots the rulebook gives a non-exotic ranged weapon, and this module's cap. */
 export const CPRED_ATTACHMENT_SLOTS_MAX = 3;
 
@@ -154,6 +164,13 @@ export interface CpredAttachmentEffect {
    * builds the breakdown — this flag only says „drop those rows".
    */
   ignoresObscurement?: boolean;
+  /**
+   * Który tryb rządka „Wzrok” daje ten celownik w rękach (etap 85, MG 13.12):
+   * noktowizję albo termowizję — nigdy oba. Broń z oboma nosi dwa celowniki.
+   * Celownik z `ignoresObscurement` bez tego pola daje noktowizję
+   * (`attachmentSights`), więc stary katalog i wpis MG działają po staremu.
+   */
+  sight?: CpredScopeSight;
   /** The second weapon it bolts on — bayonet and the two underbarrels. */
   secondary?: CpredAttachmentWeapon;
   /**
@@ -358,11 +375,19 @@ export function weaponConcealableWith(
   return !fitted.some((entry) => entry.blocksConcealment === true);
 }
 
-/** Does anything bolted on see through smoke and the dark? */
-export function attachmentIgnoresObscurement(
-  fitted: readonly Pick<CpredAttachmentEffect, 'ignoresObscurement'>[],
-): boolean {
-  return fitted.some((entry) => entry.ignoresObscurement === true);
+/**
+ * Tryby wzroku, które dają celowniki na tej broni (etap 85) — w nich też znikają
+ * kary za ciemność i dym. Pusta lista: broń celownika do ciemności nie ma.
+ */
+export function attachmentSights(
+  fitted: readonly Pick<CpredAttachmentEffect, 'ignoresObscurement' | 'sight'>[],
+): CpredScopeSight[] {
+  const sights = new Set<CpredScopeSight>();
+  for (const entry of fitted) {
+    const sight = entry.sight ?? (entry.ignoresObscurement === true ? 'night' : null);
+    if (sight) sights.add(sight);
+  }
+  return CPRED_SCOPE_SIGHTS.filter((sight) => sights.has(sight));
 }
 
 /** What the shot has to know before the conditional bonuses can be judged. */
@@ -494,9 +519,11 @@ export function describeAttachment(attachment: CpredAttachmentProfile): string {
         : `+${bonus.bonus} do Testu`,
     );
   }
-  if (attachment.ignoresObscurement) {
+  for (const sight of attachmentSights([attachment])) {
     parts.push(
-      'noktowizja i termowizja w rękach (kafel „Wzrok”), w nich bez kar za ciemność i dym',
+      sight === 'night'
+        ? 'noktowizja w rękach (rządek „Wzrok”), w niej bez kar za ciemność i dym'
+        : 'termowizja w rękach (rządek „Wzrok”), w niej bez kar za ciemność i dym',
     );
   }
   if (attachment.secondary) parts.push('druga broń');

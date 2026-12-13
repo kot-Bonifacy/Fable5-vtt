@@ -20,6 +20,11 @@ zostały stare: Kowal ma w nich Cyberoko **bez miejsca** z dawnej prośby #41. 1
 „Bez miejsca”” — po nowym T6a pasek będzie pusty, a Cyberoko już w prawym oku; sprawdzić też
 testy na `po-T6`, które liczą ed albo Człowieczeństwo Kowala i Iskry (od 13.12 montaż bez robocizny i bez dopłaty MG).
 
+**13.12.2026 — wdrożenie: `weapons-gunmas.json` na VPS (etap 85).**
+Nowy plik z Mustang Arms ARS-5 — przy wdrożeniu skopiować do
+`/opt/docker-apps/vtt-data/private/cpred/compendium/`. Bez niego brakuje tylko tej jednej broni;
+reszta podziału jedzie z kodem.
+
 **03.12.2026 — wdrożenie: `cyberware-icons.json` na VPS (etap 76b).**
 `data/private/cpred/cyberware-icons.json` (przydział 96 wpisów do grup ikon `cw-*`) jest poza gitem.
 Przy wdrożeniu skopiować na VPS do `/opt/docker-apps/vtt-data/private/cpred/` (obok `weapon-icons.json`) i

@@ -85,9 +85,9 @@ graczowi poza gabinetem ripperdoca.
 jak elektroflara z nocnych misji X-COM: światło niesione, które leży na podłodze N rund — odpowiedź
 na ciemność dla drużyny bez cyberoka. (2) **„Wizjer” celownika noktowizyjnego** w planerze ataku:
 okrągły podgląd celu w ciemności tylko przy broni z celownikiem (mapa bez zmian). (3) **Gogle
-i hełm z samą termowizją** jako zasada domowa — kompendium zna termowizję tylko w łączonym
+i hełm z samą termowizją** (gogle zrobione w etapie 85) jako zasada domowa — kompendium zna termowizję tylko w łączonym
 cyberoku; nowy wiersz chromu albo przedmiotu z `thermalSight`. (4) **NPC-e i drony widzące
-w ciemności** — `tokenSightFor` bez noktowizji, więc wróg z cyberokiem i Szerszeń patrzą jak
+w ciemności** (→ etap 86) — `tokenSightFor` bez noktowizji, więc wróg z cyberokiem i Szerszeń patrzą jak
 człowiek; ważne dla skradania (61). (5) **Szkło zatrzymuje podczerwień** — okno jako ściana tylko
 dla termowizji. (6) **Pasek wykrytych dla wszystkich graczy**, nie tylko posiadacza termowizji.
 

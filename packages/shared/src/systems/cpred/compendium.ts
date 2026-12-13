@@ -22,6 +22,7 @@ import {
   CPRED_ATTACHMENT_SLOTS_MAX,
   CPRED_MAGAZINE_KINDS,
   attachmentMountProblem,
+  isCpredScopeSight,
   type CpredAttachmentEffect,
   type CpredAttachmentFit,
   type CpredAttachmentProfile,
@@ -1599,6 +1600,7 @@ function validateAttachment(
 
   if (input.blocksConcealment === true) attachment.blocksConcealment = true;
   if (input.ignoresObscurement === true) attachment.ignoresObscurement = true;
+  if (isCpredScopeSight(input.sight)) attachment.sight = input.sight;
 
   if (typeof input.magazine === 'string') {
     if (!(CPRED_MAGAZINE_KINDS as readonly string[]).includes(input.magazine)) {
@@ -2553,6 +2555,7 @@ export function toAttachmentProfile(entry: AttachmentEntry): CpredAttachmentProf
         }
       : {}),
     ...(entry.ignoresObscurement ? { ignoresObscurement: true as const } : {}),
+    ...(entry.sight ? { sight: entry.sight } : {}),
     ...(entry.secondary ? { secondary: { ...entry.secondary } } : {}),
     ...(entry.exclusiveGroup ? { exclusiveGroup: entry.exclusiveGroup } : {}),
   };

@@ -838,6 +838,9 @@ export function hudSignature(context: HudContext): string {
       slot.cost,
       // Rządek „Wzrok” podświetla bieżący tryb (29.11.2026).
       slot.kind === 'vision' ? slot.mode : null,
+      // Etap 85: gogle i celowniki dokładają po jednym trybie, więc rządek
+      // zmienia ikony, choć bieżący tryb zostaje ten sam.
+      slot.kind === 'vision' ? slot.options.map((option) => option.mode) : null,
     ]),
   ]);
 }

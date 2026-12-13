@@ -1373,7 +1373,7 @@ describe('dodatki do broni', () => {
   });
 
   // Od 29.11 (MG) noktowizor ma włącznik na wierszu broni — wyłączony nie działa.
-  const nightSightOn = () => ({ ...weaponRow(), nightSightOn: true as const });
+  const sightOn = () => ({ ...weaponRow(), sightOn: 'night' as const });
   // Od 29.11 (MG) noktowizor patrzy tylko w trybie noktowizji postaci.
   const nightGunner = () => ({ ...gunner(), visionMode: 'night' as const });
 
@@ -1386,7 +1386,7 @@ describe('dodatki do broni', () => {
     };
     expect(breakdownOf(shoot([], { context })).some((e) => e.label === 'Dym')).toBe(true);
     const sighted = breakdownOf(
-      shoot([NIGHT_SIGHT], { data: nightGunner(), context, row: nightSightOn() }),
+      shoot([NIGHT_SIGHT], { data: nightGunner(), context, row: sightOn() }),
     );
     expect(sighted.some((e) => e.label === 'Dym')).toBe(false);
     // „modyfikatory ujemne za strzelanie do celu ukrytego" — nie każda kara.
@@ -1412,15 +1412,15 @@ describe('dodatki do broni', () => {
     const sighted = shoot([NIGHT_SIGHT], {
       data: nightGunner(),
       context: dark,
-      row: nightSightOn(),
+      row: sightOn(),
     });
     if (!plain.ok || !sighted.ok) throw new Error('plan');
     expect(sighted.plan.breakdown.some((e) => e.label === 'Cel w ciemności')).toBe(false);
     expect(sighted.plan.modifierTotal - plain.plan.modifierTotal).toBe(4);
     expect(
-      breakdownOf(
-        shoot([NIGHT_SIGHT], { data: nightGunner(), context: dim, row: nightSightOn() }),
-      ).some((e) => e.value === -1),
+      breakdownOf(shoot([NIGHT_SIGHT], { data: nightGunner(), context: dim, row: sightOn() })).some(
+        (e) => e.value === -1,
+      ),
     ).toBe(false);
   });
 
@@ -1435,10 +1435,19 @@ describe('dodatki do broni', () => {
     expect(off.some((e) => e.label === 'Cel w ciemności')).toBe(true);
     expect(off.some((e) => e.label === 'Dym')).toBe(true);
     // Flaga z noktowizorem, ale postać w zwykłym widzeniu — też nie.
-    const normal = breakdownOf(shoot([NIGHT_SIGHT], { context, row: nightSightOn() }));
+    const normal = breakdownOf(shoot([NIGHT_SIGHT], { context, row: sightOn() }));
     expect(normal.some((e) => e.label === 'Cel w ciemności')).toBe(true);
+    // Termowizja na celowniku noktowizyjnym (etap 85) — nie ma czym patrzeć.
+    const thermal = breakdownOf(
+      shoot([NIGHT_SIGHT], {
+        data: { ...gunner(), visionMode: 'thermal' as const },
+        context,
+        row: sightOn(),
+      }),
+    );
+    expect(thermal.some((e) => e.label === 'Cel w ciemności')).toBe(true);
     // Sama flaga bez noktowizora na broni też niczego nie zeruje.
-    const flagOnly = breakdownOf(shoot([], { data: nightGunner(), context, row: nightSightOn() }));
+    const flagOnly = breakdownOf(shoot([], { data: nightGunner(), context, row: sightOn() }));
     expect(flagOnly.some((e) => e.label === 'Cel w ciemności')).toBe(true);
   });
 

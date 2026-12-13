@@ -2512,7 +2512,7 @@ function attackAckErrorText(code: string): string {
       return 'Ta broń nie ma magazynka do przeładowania.';
     // Rządek „Wzrok” (29.11.2026).
     case 'VISION_MODE_UNAVAILABLE':
-      return 'Nie masz czym tak patrzeć — noktowizja i termowizja wymagają cyberoka albo broni z noktowizorem w rękach.';
+      return 'Nie masz czym tak patrzeć — ten tryb wymaga wszczepu w cyberoku, założonych gogli albo broni z celownikiem tego trybu w rękach.';
     // Etap 41. Od 29.10 pada już tylko przy broni dwuręcznej i tarczy w ręce.
     case 'HANDS_FULL':
       return 'Tarcza zajmuje ci rękę — odłóż ją, zanim dobędziesz broni dwuręcznej.';

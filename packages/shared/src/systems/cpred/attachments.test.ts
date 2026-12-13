@@ -9,7 +9,7 @@ import {
   attachmentSlotCost,
   attachmentSlotsFree,
   attachmentSlotsUsed,
-  attachmentIgnoresObscurement,
+  attachmentSights,
   describeAttachment,
   hasRequiredCyberware,
   secondaryAttachments,
@@ -255,8 +255,22 @@ describe('the sniper scope', () => {
 
 describe('the night sight', () => {
   it('says it sees through smoke and the dark', () => {
-    expect(attachmentIgnoresObscurement([NIGHT_SIGHT])).toBe(true);
-    expect(attachmentIgnoresObscurement([SCOPE])).toBe(false);
+    expect(attachmentSights([NIGHT_SIGHT])).toEqual(['night']);
+    expect(attachmentSights([SCOPE])).toEqual([]);
+  });
+
+  it('daje jeden tryb, a dwa celowniki — oba (etap 85)', () => {
+    const thermal = attachment({
+      id: 'attachment.thermal-sight',
+      name: 'Celownik termowizyjny',
+      ignoresObscurement: true,
+      sight: 'thermal',
+    });
+    expect(attachmentSights([thermal])).toEqual(['thermal']);
+    expect(attachmentSights([thermal, NIGHT_SIGHT])).toEqual(['night', 'thermal']);
+    expect(describeAttachment(thermal)).toContain('termowizja w rękach');
+    expect(describeAttachment(thermal)).not.toContain('noktowizja');
+    expect(describeAttachment(NIGHT_SIGHT)).not.toContain('termowizja');
   });
 });
 
@@ -331,7 +345,7 @@ describe('built-in attachments', () => {
   it('fits the built-in first, with no sheet list at all', () => {
     const fitted = fittedAttachmentsFor(undefined, catalogue, defender);
     expect(fitted.map((entry) => [entry.id, entry.builtIn])).toEqual([[NIGHT_SIGHT.id, true]]);
-    expect(attachmentIgnoresObscurement(fitted)).toBe(true);
+    expect(attachmentSights(fitted)).toEqual(['night']);
   });
 
   it('takes none of the printed slots', () => {

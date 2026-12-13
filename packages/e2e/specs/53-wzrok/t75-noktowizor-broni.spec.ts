@@ -4,6 +4,7 @@ import { queryOne, seat, startFromPoT6, viewedScene } from '../../fixtures/regre
 import { DEAD_GATEWAY } from '../../fixtures/security.ts';
 import { emitAck } from '../../fixtures/socket.ts';
 import { clickOnMap } from '../../fixtures/scene.ts';
+import { closeSheet, openSheet } from '../../fixtures/walka.ts';
 
 /**
  * Noktowizor broni w ręku (zlecenie MG z 29.11.2026) na wzorcu „Fabryka dronów”.
@@ -12,10 +13,11 @@ import { clickOnMap } from '../../fixtures/scene.ts';
  * z wbudowanym celownikiem noktowizyjnym. Stoi za dolną bramą, a MG stawia
  * Szerszenia 16 m przed nią (w zasięgu noktowizji). W lewej belce, pod
  * PANCERZ · RUCH · EMP, stoi rządek ikon „Wzrok” (29.11.2026, MG): zwykłe
- * widzenie — Szerszenia nie widać, noktowizja — widać, termowizja z tego samego
- * celownika (druga decyzja MG z 29.11: co ma noktowizję, ma i termowizję) —
- * Szerszeń znika z mapy, a zostaje jego plama ciepła; ikona zwykłego wzroku
- * wraca do początku. Za darmo, także poza walką.
+ * widzenie — Szerszenia nie widać, noktowizja — widać. Termowizji ten celownik
+ * od etapu 85 nie daje. Iskra zakłada z karty gogle termowizyjne i dopiero wtedy
+ * ma trzecią ikonę: Szerszeń znika z mapy, a zostaje jego plama ciepła; ikona
+ * zwykłego wzroku wraca do początku, a zdjęte gogle zabierają termowizję.
+ * Za darmo, także poza walką.
  */
 
 const SCENE = 'Fabryka dronów';
@@ -34,6 +36,14 @@ const DEFENDER = {
   rof: '2',
   notes: '',
   compendiumId: 'weapon.gunmart-midnight-defender',
+};
+
+const GOGGLES = {
+  id: 'g-termo-85',
+  name: 'Gogle termowizyjne',
+  notes: '',
+  qty: 1,
+  compendiumId: 'gear.gogle-termowizyjne',
 };
 
 type Ack<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -81,12 +91,18 @@ test.describe.serial('t75 noktowizor broni w ręku @szybkie', () => {
     const gm = await mg.socket();
     const iskra = characterId('Iskra');
     const row = queryOne<{ data: string }>('SELECT data FROM Character WHERE id = ?', iskra)!;
-    const weapons = (JSON.parse(row.data) as { weapons?: { id: string }[] }).weapons ?? [];
+    const card = JSON.parse(row.data) as { weapons?: { id: string }[]; gear?: { id: string }[] };
+    const weapons = card.weapons ?? [];
     // Broń na początek listy: karta, której nikt nie pytał, trzyma pierwszą.
     dataOf(
       await emitAck(gm, 'character:update', {
         characterId: iskra,
-        patch: { data: { weapons: [DEFENDER, ...weapons.filter((w) => w.id !== DEFENDER.id)] } },
+        patch: {
+          data: {
+            weapons: [DEFENDER, ...weapons.filter((w) => w.id !== DEFENDER.id)],
+            gear: [GOGGLES, ...(card.gear ?? [])],
+          },
+        },
       }),
       'character:update',
     );
@@ -122,12 +138,30 @@ test.describe.serial('t75 noktowizor broni w ręku @szybkie', () => {
 
   test('w belce stoi rządek „Wzrok” w zwykłym widzeniu, a Szerszenia w ciemności nie widać', async () => {
     await clickOnMap(ola.page, { x: ISKRA_AT.x + GRID / 2, y: ISKRA_AT.y + GRID / 2 });
-    for (const mode of ['normal', 'night', 'thermal'] as const) {
+    for (const mode of ['normal', 'night'] as const) {
       await expect(sight(ola, mode), mode).toBeVisible();
     }
+    // Etap 85: celownik noktowizyjny termowizji nie daje.
+    await expect(sight(ola, 'thermal')).toHaveCount(0);
     await expect(current(ola)).toHaveAttribute('data-mode', 'normal');
     // Rządek ma własne miejsce — w „Akcjach” wzroku już nie ma.
     await expect(ola.page.locator('.hud-rail .hud-slot--vision')).toHaveCount(0);
+  });
+
+  test('gogle termowizyjne założone z karty dokładają termowizję', async () => {
+    const sheet = await openSheet(ola, 'Iskra');
+    await sheet.getByRole('button', { name: 'Ekwipunek', exact: true }).click();
+    await sheet.getByRole('button', { name: 'Załóż', exact: true }).last().click();
+    await expect(sheet.getByRole('button', { name: 'Zdejmij', exact: true }).last()).toBeVisible();
+    const used = sheet.locator('.cp-loadout-gear tr', { hasText: GOGGLES.name });
+    await expect(used).toContainText('Na oczach — termowizja');
+    await used.scrollIntoViewIfNeeded();
+    await ola.page.screenshot({ path: test.info().outputPath('gogle-na-oczach.png') });
+    await closeSheet(ola.page);
+    await expect(sight(ola, 'thermal')).toBeVisible();
+    await ola.page.locator('.hud-rail').screenshot({
+      path: test.info().outputPath('belka-z-goglami.png'),
+    });
   });
 
   test('noktowizja pokazuje Szerszenia, termowizja jego plamę, a ikona zwykłego wzroku wraca', async () => {
@@ -141,7 +175,7 @@ test.describe.serial('t75 noktowizor broni w ręku @szybkie', () => {
       path: test.info().outputPath('noktowizor-wlaczony.png'),
     });
 
-    // Ten sam celownik daje termowizję: Szerszenia nie widać, jest jego plama ciepła.
+    // Gogle na oczach: Szerszenia nie widać, jest jego plama ciepła.
     const blipCount = async (actor: Actor) =>
       ((await actor.store<{ blips: unknown[] } | null>('thermal'))?.blips ?? []).length;
     await sight(ola, 'thermal').click();
@@ -170,5 +204,18 @@ test.describe.serial('t75 noktowizor broni w ręku @szybkie', () => {
     await sight(ola, 'normal').click();
     await expect(current(ola)).toHaveAttribute('data-mode', 'normal');
     await expect.poll(pixi).toMatchObject(cleared);
+  });
+
+  test('zdjęte gogle zabierają termowizję, a wzrok wraca do zwykłego', async () => {
+    await sight(ola, 'thermal').click();
+    await expect(current(ola)).toHaveAttribute('data-mode', 'thermal');
+    const sheet = await openSheet(ola, 'Iskra');
+    await sheet.getByRole('button', { name: 'Ekwipunek', exact: true }).click();
+    const used = sheet.locator('.cp-loadout-gear tr', { hasText: GOGGLES.name });
+    await used.getByRole('button', { name: 'Zdejmij', exact: true }).click();
+    await expect(used).toHaveCount(0);
+    await closeSheet(ola.page);
+    await expect(sight(ola, 'thermal')).toHaveCount(0);
+    await expect(current(ola)).toHaveAttribute('data-mode', 'normal');
   });
 });

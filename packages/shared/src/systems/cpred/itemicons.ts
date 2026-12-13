@@ -17,7 +17,7 @@
 
 import type { CpredAmmoPattern } from './ammo.js';
 import { cpredBareHandsIcon } from './barehands.js';
-import type { CpredAttachmentEffect } from './attachments.js';
+import { attachmentSights, type CpredAttachmentEffect } from './attachments.js';
 import type { CompendiumEntry, CompendiumRegistry, WeaponEntry } from './compendium.js';
 import { resolveWeapon } from './compendium.js';
 import { cpredWeaponIcon, cpredWeaponTypeIcon, cpredWeaponTypeRank } from './hotbar.js';
@@ -42,6 +42,7 @@ export const CPRED_GEAR_ICONS = [
   'ammo',
   'bayonet',
   'night-vision',
+  'thermal-vision',
   'smartlink',
   'scope',
   'attachment',
@@ -101,7 +102,8 @@ export function cpredAttachmentIcon(attachment: CpredAttachmentEffect): CpredIte
     return icon ?? 'attachment';
   }
   if (attachment.magazine) return 'ammo';
-  if (attachment.ignoresObscurement) return 'night-vision';
+  const sight = attachmentSights([attachment])[0];
+  if (sight) return sight === 'night' ? 'night-vision' : 'thermal-vision';
   if (attachment.requiresCyberware?.length) return 'smartlink';
   if (attachment.rangedBonus) return 'scope';
   return 'attachment';

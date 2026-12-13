@@ -1192,11 +1192,10 @@ export function planCpredAttack(
   // s. 360), a ciemność i półmrok przy celu (`cpredDarknessModifiers`) dokłada
   // serwer z oświetlenia sceny — wcześniej rodzaj `obscurement` dawał tylko dym.
   //
-  // Od 29.11.2026 (MG) noktowizor broni ma włącznik — wyłączony nie zeruje
-  // niczego (`cpredNightSightWorks`, flaga na wierszu nosiciela).
-  //
   // Od 29.11.2026 (MG) liczy się tryb wzroku postaci: zeruje noktowizja
-  // i termowizja, zwykłe widzenie nie — nawet z chromem w oku.
+  // i termowizja, zwykłe widzenie nie — nawet z chromem w oku. Od etapu 85
+  // postać musi mieć czym patrzeć w **tym** trybie: celownik na tej broni
+  // (flaga `sightOn` na wierszu), chrom w oku albo gogle.
   const seesThroughObscurement = cpredSeesThroughObscurement(data, hostRow, attachments);
   for (const entry of context.modifiers ?? []) {
     const obscures = entry.kind === CPRED_OBSCUREMENT_KIND && entry.value < 0;

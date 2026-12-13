@@ -53,11 +53,14 @@ import {
   type ResolvedWeapon,
 } from './compendium.js';
 import type { CpredWeaponIcon } from './weaponicons.js';
-import type { CpredAttachmentProfile } from './attachments.js';
+import {
+  attachmentSights,
+  type CpredAttachmentProfile,
+  type CpredScopeSight,
+} from './attachments.js';
 import {
   CPRED_VISION_MODE_LABELS,
   cpredEffectiveVisionMode,
-  cpredHasNightSight,
   cpredStoredVisionMode,
   cpredVisionModesAvailable,
   type CpredVisionMode,
@@ -173,11 +176,12 @@ export interface CpredWeaponOption {
   /** Granat ręczny bez magazynka: rzut bierze sztukę prosto z zapasu. */
   throwsFromStock?: boolean;
   /**
-   * Na broni siedzi noktowizor (wbudowany albo dołożony, 29.11.2026) — w rękach
-   * daje kaflowi „Wzrok” tryb noktowizji. Brak pola — broń noktowizora nie ma
-   * (albo wołający nie podał katalogu dodatków). Tylko przy samej broni.
+   * Tryby wzroku z celowników na broni (wbudowanych albo dołożonych, 29.11.2026;
+   * od etapu 85 z nazwą trybu) — w rękach dokładają je do rządka „Wzrok”. Brak
+   * pola — broń takiego celownika nie ma (albo wołający nie podał katalogu
+   * dodatków). Tylko przy samej broni.
    */
-  nightScope?: true;
+  scopeSights?: readonly CpredScopeSight[];
 }
 
 /** Compendium lookup the caller supplies — the registry lives in its store. */
@@ -205,8 +209,9 @@ export interface CpredAttachmentLookup {
 /** Tyle karty, ile pasek akcji czyta — pancerz tylko po to, by wiedzieć o tarczy w ręce. */
 export type CpredHotbarSheet = Pick<CpredCharacterData, 'weapons' | 'drawnWeaponRowIds'> & {
   armor?: readonly CpredArmorRow[];
-  /** Chrom w oku i tryb wzroku — rządek „Wzrok” (29.11.2026). */
+  /** Chrom w oku, gogle i tryb wzroku — rządek „Wzrok” (29.11.2026, gogle od 85). */
   cyberware?: CpredChromeSheet['cyberware'];
+  gear?: CpredChromeSheet['gear'];
   visionMode?: CpredCharacterData['visionMode'];
   /** Etap 79g2 (G2): chrom wyłączony EMP — ręka bez prądu, cyberbroń bez skutku. */
   empOff?: CpredCharacterData['empOff'];
@@ -324,6 +329,9 @@ function weaponOptionsOf(
               : handsEmpty
                 ? 'holstered'
                 : 'swap';
+      const scopeSights = attachments
+        ? attachmentSights(fittedAttachmentsFor(row.attachmentIds, attachments.catalogue, resolved))
+        : [];
       const primary: CpredWeaponOption = {
         rowId: row.id,
         attachmentId: null,
@@ -335,10 +343,7 @@ function weaponOptionsOf(
         ...(row.jammed === true ? { jammed: true } : {}),
         ...(notDrawn ? { notDrawn } : {}),
         ...(blocked && inHands ? { heldBlocked: true as const } : {}),
-        ...(attachments &&
-        cpredHasNightSight(fittedAttachmentsFor(row.attachmentIds, attachments.catalogue, resolved))
-          ? { nightScope: true as const }
-          : {}),
+        ...(scopeSights.length > 0 ? { scopeSights } : {}),
       };
       const secondary = secondaryOptionsOf(row, resolved, lookup, attachments).map((option) =>
         notDrawn
@@ -1006,8 +1011,8 @@ function visionSlotOf(
   sheet: CpredHotbarSheet,
   options: readonly CpredWeaponOption[],
 ): CpredHotbarVisionSlot | null {
-  const scoped = options.some(
-    (option) => option.nightScope === true && option.attachmentId === null && !option.notDrawn,
+  const scoped = options.flatMap((option) =>
+    option.attachmentId === null && !option.notDrawn ? (option.scopeSights ?? []) : [],
   );
   const available = cpredVisionModesAvailable(sheet, scoped);
   if (available.length < 2) return null;

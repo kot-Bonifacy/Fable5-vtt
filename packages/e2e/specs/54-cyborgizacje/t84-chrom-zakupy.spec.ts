@@ -1057,7 +1057,7 @@ test.describe.serial('t84 zakupy cyborgizacji: sklep, Kompendium, Medyk i plecak
     const merchantSection = gmSheet.getByTestId('merchant-section');
     await expect(merchantSection).toBeVisible();
     await expect(merchantSection.locator('.cp-shop-assortment-count')).toHaveText(
-      /^0 pozycji w Wymianie · [1-9]\d* wszczepów w oknie Cyborgizacje$/,
+      /^0 pozycji w Wymianie · [1-9]\d* wszczep(y|ów) w oknie Cyborgizacje$/,
       { timeout: 15_000 },
     );
 

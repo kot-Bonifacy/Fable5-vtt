@@ -198,10 +198,11 @@ describe('chrom-macierz 79a: skutki liczone dziś', () => {
     const eye = (bodySlot: string) => ({ ...row(lowLight), bodySlot });
     const one = { cyberware: [row(cybereye), eye('eyeRight')] };
     expect(cpredChromeSenses(one)).toEqual({ night: false, thermal: false });
-    expect(cpredChromeIgnoresObscurement(one)).toBe(false);
+    expect(cpredChromeIgnoresObscurement(one, 'night')).toBe(false);
     const two = { cyberware: [row(cybereye), eye('eyeRight'), eye('eyeLeft')] };
     expect(cpredChromeSenses(two)).toEqual({ night: true, thermal: true });
-    expect(cpredChromeIgnoresObscurement(two)).toBe(true);
+    expect(cpredChromeIgnoresObscurement(two, 'night')).toBe(true);
+    expect(cpredChromeIgnoresObscurement(two, 'thermal')).toBe(true);
   });
 
   it('AUD-03 Analizator stresu: +2 do Odczytywania emocji i Przesłuchiwania, wykrywacz kłamstw notką (79h1)', () => {

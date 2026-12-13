@@ -42,6 +42,7 @@ import {
   cpredEffectiveStats,
   cpredChromeModOf,
   cpredGearLightProfile,
+  cpredSetGearConnected,
   cpredChromeRequirementNote,
   cpredChromeSkillBonus,
   cpredChemSkillRows,
@@ -5129,7 +5130,7 @@ function Addictions({ data, characterId }: { data: CpredCharacterData; character
 
 /**
  * Sprzęt, który zmienia liczby karty (etap 59a): Skaner medyczny i Techskaner
- * w plecaku, egzoszkielet z „Podłącz” / „Odłącz”.
+ * w plecaku, egzoszkielet z „Podłącz” i gogle z „Załóż” (etap 85).
  *
  * Osobna sekcja pod tabelą z tego samego powodu co dawki wyżej: wiersz jest
  * zwykłym wyposażeniem, a różni się jednym — robi coś z rzutami. Podłączenie
@@ -5150,9 +5151,8 @@ function GearChromeSection({ data, saveData }: Pick<TabProps, 'data' | 'saveData
   function setConnected(rowId: string, connected: boolean) {
     saveData(
       {
-        gear: data.gear.map((row) =>
-          row.id === rowId ? ({ ...row, connected: connected || undefined } as CpredGearRow) : row,
-        ),
+        // Gogle są jedne na oczach — założenie drugich zdejmuje pierwsze.
+        gear: cpredSetGearConnected(data.gear, rowId, connected),
       },
       'gear',
     );
@@ -5172,7 +5172,7 @@ function GearChromeSection({ data, saveData }: Pick<TabProps, 'data' | 'saveData
                 {row.name}
                 <span className="cyberware-effect">
                   {describeCpredChromeMod(mod, skillName)}
-                  {mod.needsConnected && !row.connected ? ' — po podłączeniu' : ''}
+                  {mod.needsConnected ? (mod.worn ? ' — po założeniu' : ' — po podłączeniu') : ''}
                 </span>
                 {note && (
                   <span
@@ -5188,13 +5188,13 @@ function GearChromeSection({ data, saveData }: Pick<TabProps, 'data' | 'saveData
                   type="button"
                   className="small-button"
                   title={
-                    row.connected
-                      ? 'Odłącz egzoszkielet — BC wraca do tej z karty'
+                    mod.worn
+                      ? 'Załóż na oczy — tryb włączasz potem w rządku „Wzrok” na belce postaci'
                       : 'Podłącz egzoszkielet — BC do rzutów, obrażeń wręcz i Zwarcia; PW i Przeżywalność bez zmian'
                   }
-                  onClick={() => setConnected(row.id, !row.connected)}
+                  onClick={() => setConnected(row.id, true)}
                 >
-                  {row.connected ? 'Odłącz' : 'Podłącz'}
+                  {mod.worn ? 'Załóż' : 'Podłącz'}
                 </button>
               )}
             </li>
@@ -5206,8 +5206,8 @@ function GearChromeSection({ data, saveData }: Pick<TabProps, 'data' | 'saveData
 }
 
 /**
- * Czy wiersz wyposażenia jest w użyciu (03.11.2026): zapalona latarka w ręce
- * albo podłączony egzoszkielet. Taki wiersz stoi w „Używanych”, nie w plecaku.
+ * Czy wiersz wyposażenia jest w użyciu (03.11.2026): zapalona latarka w ręce,
+ * podłączony egzoszkielet albo gogle na oczach (etap 85). Taki wiersz stoi w „Używanych”, nie w plecaku.
  */
 function cpredGearInUse(row: CpredGearRow): boolean {
   return row.lit === true || row.connected === true;
@@ -5295,11 +5295,13 @@ function GearInUse({ character, data, saveData }: TabProps & { character: Charac
                         title={
                           light
                             ? 'Zgaś i schowaj do plecaka — figura na mapie przestaje świecić'
-                            : 'Odłącz egzoszkielet — BC wraca do tej z karty'
+                            : mod?.worn
+                              ? 'Zdejmij do plecaka — jeśli nie masz czym innym tak patrzeć, wzrok wraca do zwykłego'
+                              : 'Odłącz egzoszkielet — BC wraca do tej z karty'
                         }
                         onClick={() => putAway(row.id)}
                       >
-                        {light ? 'Schowaj' : 'Odłącz'}
+                        {light ? 'Schowaj' : mod?.worn ? 'Zdejmij' : 'Odłącz'}
                       </button>
                     </div>
                   </td>
@@ -5307,7 +5309,7 @@ function GearInUse({ character, data, saveData }: TabProps & { character: Charac
                     {light
                       ? `W ręce, świeci — jasno ${light.brightM} m, mrok ${light.dimM} m.`
                       : mod
-                        ? `Podłączony — ${describeCpredChromeMod(mod, skillName)}.`
+                        ? `${mod.worn ? 'Na oczach' : 'Podłączony'} — ${describeCpredChromeMod(mod, skillName)}.`
                         : 'W użyciu.'}
                   </td>
                 </tr>

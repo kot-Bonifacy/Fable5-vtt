@@ -1,5 +1,5 @@
 /**
- * Tryb wzroku postaci i noktowizor broni w ręku (zlecenia MG z 29.11.2026).
+ * Tryb wzroku postaci i to, czym patrzy (zlecenia MG z 29.11 i 13.12.2026).
  *
  * Postać patrzy w jednym z trzech trybów (`CpredCharacterData.visionMode`),
  * wybieranych w lewej belce **rządkiem ikon „Wzrok”** pod PANCERZ · RUCH · EMP
@@ -14,23 +14,32 @@
  *    ataku (s. 343, s. 360); w trybie zwykłym kary obowiązują nawet z chromem;
  *  - **domyślnie zwykłe** — także cyberoko, które do 29.11 działało zawsze.
  *
- * Skąd tryby: z cyberoka „Widzenie w ciemności/podczerwieni/UV” albo
- * z celownika noktowizyjnego (wbudowanego w model — Gunmart Midnight
- * Defender, Midnight Hunter, Militech Starshot — albo dołożonego) na broni
- * **w rękach**. **Każde z tych źródeł daje oba tryby** (decyzja MG
- * z 29.11.2026, druga decyzja): CP RED łączy noktowizję i termowizję w jedną mechanikę
- * („Celownik noktowizyjny (podczerwień)”, s. 343), więc co ma noktowizję,
- * ma i termowizję. Lornetka ze wzmacniaczem obrazu zostaje bez mechaniki.
+ * Skąd tryby (etap 85, MG 13.12 — zastąpiło „każde źródło daje oba”):
  *
- * Noktowizor broni ma dalej flagę na wierszu (`CpredWeaponRow.nightSightOn`),
- * ale ustawia ją wyłącznie serwer razem z trybem (`vision:mode`, `weapon:draw`):
- * zmysły figury liczy się bez katalogu, więc flaga mówi „ten celownik patrzy”.
- * Schowanie broni wyłącza efekt, a ponowne dobycie go przywraca.
+ *  - noktowizja: celownik noktowizyjny (dołożony; wbudowany w Gunmart Midnight
+ *    Defender i Midnight Hunter), wszczep „Noktowizja” w parze oczu, gogle
+ *    noktowizyjne;
+ *  - termowizja: celownik termowizyjny (dołożony; wbudowany w Mustang Arms
+ *    ARS-5), wszczep „Termowizja”, gogle termowizyjne;
+ *  - oba: wszczep „Widzenie w ciemności/podczerwieni/UV” i Militech Starshot
+ *    (dwa wbudowane celowniki).
+ *
+ * Celownik działa na broni **w rękach**, gogle — założone. Lornetka ze
+ * wzmacniaczem obrazu i smartkulary zostają bez mechaniki. Wpisy zasad
+ * domowych i poprawki katalogu: `optics.ts`.
+ *
+ * Celownik broni ma flagę na wierszu (`CpredWeaponRow.sightOn`) z nazwą trybu,
+ * w którym patrzy. Ustawia ją wyłącznie serwer razem z trybem (`vision:mode`,
+ * `weapon:draw`): zmysły figury liczy się bez katalogu. Schowanie broni wyłącza
+ * efekt, a ponowne dobycie go przywraca.
  */
 
 import type { FigureSenses } from '../../lights.js';
-import type { CpredAttachmentProfile } from './attachments.js';
-import { attachmentIgnoresObscurement } from './attachments.js';
+import {
+  attachmentSights,
+  type CpredAttachmentProfile,
+  type CpredScopeSight,
+} from './attachments.js';
 import { cpredDrawnWeapons, type CpredCharacterData, type CpredWeaponRow } from './character.js';
 import {
   cpredChromeIgnoresObscurement,
@@ -60,19 +69,19 @@ export function cpredStoredVisionMode(sheet: { visionMode?: unknown }): CpredVis
 
 /**
  * Tryby, na które postać ma czym patrzeć, w kolejności kafla. Zwykłe jest
- * zawsze; `weaponNightSight` mówi wołający — ma katalog (pasek, serwer) albo
- * czyta flagę z wiersza (zmysły bez katalogu).
+ * zawsze; `weaponSights` — tryby celowników na broni w rękach — mówi wołający:
+ * ma katalog (pasek, serwer) albo czyta flagę z wiersza (zmysły bez katalogu).
  */
 export function cpredVisionModesAvailable(
   sheet: CpredChromeSheet,
-  weaponNightSight: boolean,
+  weaponSights: readonly CpredScopeSight[],
 ): CpredVisionMode[] {
   const chrome = cpredChromeSenses(sheet);
   return CPRED_VISION_MODES.filter(
     (mode) =>
       mode === 'normal' ||
-      (mode === 'night' && (chrome.night || weaponNightSight)) ||
-      (mode === 'thermal' && (chrome.thermal || weaponNightSight)),
+      (mode === 'night' ? chrome.night : chrome.thermal) ||
+      weaponSights.includes(mode),
   );
 }
 
@@ -84,77 +93,73 @@ export function cpredEffectiveVisionMode(
   return available.includes(stored) ? stored : 'normal';
 }
 
-/** Nazwa noktowizora na pasku i w odmowach — jedna pisownia. */
-export const CPRED_NIGHT_SIGHT_LABEL = 'Noktowizor';
-
-/** Czy na broni (z wbudowanymi) siedzi coś, co ma włącznik noktowizji. */
-export function cpredHasNightSight(
-  fitted: readonly Pick<CpredAttachmentProfile, 'ignoresObscurement'>[],
-): boolean {
-  return attachmentIgnoresObscurement(fitted);
-}
+/** Celowniki tej broni, o które pyta tryb wzroku. */
+type FittedSights = readonly Pick<CpredAttachmentProfile, 'ignoresObscurement' | 'sight'>[];
 
 /**
- * Czy noktowizor tej broni działa: jest na niej i jest włączony. Czy broń jest
- * w rękach, pyta wołający (planer ataku i tak odmawia broni spoza rąk).
+ * Flaga, którą serwer stawia broni w rękach przy tym trybie: tryb, jeśli broń
+ * ma do niego celownik, inaczej brak.
  */
-export function cpredNightSightWorks(
-  row: Pick<CpredWeaponRow, 'nightSightOn'>,
-  fitted: readonly Pick<CpredAttachmentProfile, 'ignoresObscurement'>[],
-): boolean {
-  return row.nightSightOn === true && cpredHasNightSight(fitted);
+export function cpredScopeFlagFor(
+  mode: CpredVisionMode,
+  fitted: FittedSights,
+): CpredScopeSight | undefined {
+  return mode !== 'normal' && attachmentSights(fitted).includes(mode) ? mode : undefined;
 }
 
 /**
  * Czy atak z tej broni nie dostaje kar za ciemność, półmrok i dym (s. 343,
- * s. 360). Tylko w noktowizji albo termowizji (decyzja MG z 29.11.2026):
- * chrom w oku zeruje je w obu trybach, a noktowizor broni też w obu (druga decyzja z 29.11),
- * gdy patrzy właśnie ten celownik. W trybie zwykłym kary zostają.
+ * s. 360). Tylko w noktowizji albo termowizji (decyzja MG z 29.11.2026) i tylko
+ * czymś, co ten tryb daje (etap 85): chrom w oku i gogle — z każdej broni,
+ * celownik — z tej, na której siedzi i patrzy. Oba tryby znoszą i ciemność,
+ * i dym, także przy zimnym celu w termowizji (MG 13.12). W trybie zwykłym
+ * kary zostają.
  */
 export function cpredSeesThroughObscurement(
   sheet: CpredChromeSheet & { visionMode?: unknown },
-  row: Pick<CpredWeaponRow, 'nightSightOn'>,
-  fitted: readonly Pick<CpredAttachmentProfile, 'ignoresObscurement'>[],
+  row: Pick<CpredWeaponRow, 'sightOn'>,
+  fitted: FittedSights,
 ): boolean {
   const mode = cpredStoredVisionMode(sheet);
   if (mode === 'normal') return false;
-  if (cpredChromeIgnoresObscurement(sheet)) return true;
-  return cpredNightSightWorks(row, fitted);
+  if (cpredChromeIgnoresObscurement(sheet, mode)) return true;
+  return row.sightOn === mode && attachmentSights(fitted).includes(mode);
 }
 
-/** Tyle karty, ile trzeba, żeby wiedzieć, czy broń w rękach ma włączony noktowizor. */
+/** Tyle karty, ile trzeba, żeby wiedzieć, czym patrzy broń w rękach. */
 export type CpredNightSightSheet = Pick<CpredCharacterData, 'weapons' | 'drawnWeaponRowIds'> &
   Partial<Pick<CpredCharacterData, 'container'>>;
 
 /**
- * Czy broń w rękach tej karty patrzy włączonym noktowizorem.
+ * Tryby, w których patrzą celowniki broni w rękach tej karty.
  *
  * Bez katalogu: flagę ustawia wyłącznie serwer (`vision:mode`, `weapon:draw`),
- * który sprawdza noktowizor na broni, a zdjęcie dołożonego celownika i oddanie
+ * który sprawdza celownik na broni, a zdjęcie dołożonego celownika i oddanie
  * broni zdejmują ją (`weapon:attachment`, `cpredTakeRows`). Dlatego wystarcza sama flaga —
  * a woła to widzenie przy każdym obrazie ciemnej sceny, gdzie katalogu nie ma.
  */
-export function cpredSheetWeaponNightSight(sheet: CpredNightSightSheet): boolean {
-  return cpredDrawnWeapons(sheet).some((row) => row.nightSightOn === true);
+export function cpredSheetWeaponSights(sheet: CpredNightSightSheet): CpredScopeSight[] {
+  return cpredDrawnWeapons(sheet).flatMap((row) => (row.sightOn ? [row.sightOn] : []));
 }
 
 /**
  * Zmysły figury z tą kartą: tryb wzroku z karty, o ile postać ma czym tak
- * patrzeć (chrom w oku, noktowizor broni w rękach). Most `readSheetSenses`
+ * patrzeć (chrom w oku, gogle, celownik broni w rękach). Most `readSheetSenses`
  * (serwer) woła to dla każdej karty na ciemnej scenie.
  */
 export function cpredSheetSenses(
   sheet: CpredChromeSheet & Partial<CpredNightSightSheet> & { visionMode?: unknown },
 ): FigureSenses {
   const weapon =
-    sheet.weapons !== undefined &&
-    cpredSheetWeaponNightSight({
-      weapons: sheet.weapons,
-      ...(sheet.drawnWeaponRowIds !== undefined
-        ? { drawnWeaponRowIds: sheet.drawnWeaponRowIds }
-        : {}),
-      ...(sheet.container !== undefined ? { container: sheet.container } : {}),
-    });
+    sheet.weapons === undefined
+      ? []
+      : cpredSheetWeaponSights({
+          weapons: sheet.weapons,
+          ...(sheet.drawnWeaponRowIds !== undefined
+            ? { drawnWeaponRowIds: sheet.drawnWeaponRowIds }
+            : {}),
+          ...(sheet.container !== undefined ? { container: sheet.container } : {}),
+        });
   const mode = cpredEffectiveVisionMode(
     cpredStoredVisionMode(sheet),
     cpredVisionModesAvailable(sheet, weapon),

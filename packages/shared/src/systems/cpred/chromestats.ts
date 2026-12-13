@@ -98,9 +98,9 @@ export interface CpredChromeMod {
   ignoresObscurement?: true;
   /**
    * Obraz mapy (etap 75): noktowizja — teren i figury w ciemności do 20 m —
-   * i termowizja — sygnatury ciepła dalej. Osobno od `ignoresObscurement`, bo
-   * kara przy ataku i to, co widać na mapie, to dwie różne rzeczy: celownik
-   * noktowizyjny zeruje karę, a mapy nie zmienia.
+   * i termowizja — sygnatury ciepła dalej. Od etapu 85 (MG 13.12) to także
+   * odpowiedź, które tryby rządka „Wzrok” daje rzecz: jedno pole, jeden tryb.
+   * Kary przy ataku zeruje `ignoresObscurement`, w trybie, który rzecz daje.
    */
   nightSight?: true;
   thermalSight?: true;
@@ -110,8 +110,13 @@ export interface CpredChromeMod {
   minCount?: number;
   /** Działa tylko razem z tym drugim wierszem („chemskórę i techfryz”). */
   together?: string;
-  /** Wiersz wyposażenia działa tylko podłączony (egzoszkielet). */
+  /** Wiersz wyposażenia działa tylko podłączony (egzoszkielet) albo założony (gogle). */
   needsConnected?: boolean;
+  /**
+   * Etap 85: to się zakłada na oczy, a nie podłącza — karta pisze „Załóż” /
+   * „Zdejmij”, a naraz nosi się jedno takie (`cpredSetGearConnected`).
+   */
+  worn?: 'eyes';
   requires?: CpredChromeRequirement;
   /** To, czego VTT nie liczy samo — notka „MG dolicza modyfikatorem”. */
   tableNote?: string;
@@ -317,6 +322,48 @@ export const CPRED_CHROME_MODS: readonly CpredChromeMod[] = [
     nightSight: true,
     thermalSight: true,
     pair: 'eyes',
+  },
+  // Etap 85 (MG 13.12): tańsze wszczepy z jednym trybem — wpisy z `optics.ts`.
+  {
+    id: 'night-vision',
+    label: 'Noktowizja',
+    carriers: ['cyberware'],
+    compendiumIds: ['cyberware.noktowizja'],
+    names: ['Noktowizja'],
+    ignoresObscurement: true,
+    nightSight: true,
+    pair: 'eyes',
+  },
+  {
+    id: 'thermal-vision',
+    label: 'Termowizja',
+    carriers: ['cyberware'],
+    compendiumIds: ['cyberware.termowizja'],
+    names: ['Termowizja'],
+    ignoresObscurement: true,
+    thermalSight: true,
+  },
+  {
+    id: 'night-goggles',
+    label: 'Gogle noktowizyjne',
+    carriers: ['gear'],
+    compendiumIds: ['gear.gogle-noktowizyjne'],
+    names: ['Gogle noktowizyjne'],
+    ignoresObscurement: true,
+    nightSight: true,
+    needsConnected: true,
+    worn: 'eyes',
+  },
+  {
+    id: 'thermal-goggles',
+    label: 'Gogle termowizyjne',
+    carriers: ['gear'],
+    compendiumIds: ['gear.gogle-termowizyjne'],
+    names: ['Gogle termowizyjne'],
+    ignoresObscurement: true,
+    thermalSight: true,
+    needsConnected: true,
+    worn: 'eyes',
   },
   {
     id: 'skill-chip',
@@ -782,14 +829,22 @@ export function describeCpredChromeMod(
         : `+${mod.attack.value} przy strzale ≥ 51 m albo Celowaniu`,
     );
   }
-  // Od 29.11.2026 (MG) oba działają w trybie z kafla „Wzrok”, domyślnie zwykłym.
-  if (mod.ignoresObscurement) parts.push('bez kar za ciemność i dym w noktowizji i termowizji');
-  if (mod.nightSight) {
+  // Od 29.11.2026 (MG) działają w trybie z rządka „Wzrok”, domyślnie zwykłym;
+  // od etapu 85 rzecz daje jeden tryb albo oba.
+  if (mod.nightSight || mod.thermalSight) {
+    const night = `noktowizja do ${NIGHT_SIGHT_RANGE_M} m`;
     parts.push(
-      mod.thermalSight
-        ? `noktowizja do ${NIGHT_SIGHT_RANGE_M} m albo termowizja na mapie (kafel „Wzrok”)`
-        : `noktowizja na mapie do ${NIGHT_SIGHT_RANGE_M} m (kafel „Wzrok”)`,
+      `${[mod.nightSight ? night : null, mod.thermalSight ? 'termowizja' : null]
+        .filter(Boolean)
+        .join(' albo ')} (rządek „Wzrok”)`,
     );
+    if (mod.ignoresObscurement) {
+      parts.push(
+        mod.nightSight && mod.thermalSight
+          ? 'w obu trybach bez kar za ciemność i dym'
+          : 'w tym trybie bez kar za ciemność i dym',
+      );
+    }
   }
   if (mod.skillChip) parts.push(`wybrana Umiejętność na poziomie ${mod.skillChip}`);
   if (mod.runBonusM) parts.push(`+${mod.runBonusM} m przy Biegu`);
@@ -1025,13 +1080,39 @@ export function cpredChromeAttackModifiers(
 }
 
 /**
- * Czy chrom w oku tej karty widzi przez ciemność i dym (Widzenie
- * w ciemności/podczerwieni/UV) — wtedy planer ataku zrzuca kary
- * `obscurement` jak przy celowniku noktowizyjnym. Od etapu 79f (G7) tylko
- * w parze oczu — `pair` w tabeli.
+ * Czy chrom w oku albo gogle tej karty widzą przez ciemność i dym **w tym
+ * trybie** (etap 85) — wtedy planer ataku zrzuca kary `obscurement` jak przy
+ * celowniku do ciemności. Od etapu 79f (G7) chrom „w parze” tylko w parze oczu.
  */
-export function cpredChromeIgnoresObscurement(sheet: CpredChromeSheet): boolean {
-  return cpredActiveChrome(sheet).some(({ mod }) => mod.ignoresObscurement === true);
+export function cpredChromeIgnoresObscurement(
+  sheet: CpredChromeSheet,
+  mode: 'night' | 'thermal',
+): boolean {
+  return cpredActiveChrome(sheet).some(
+    ({ mod }) =>
+      mod.ignoresObscurement === true &&
+      (mode === 'night' ? mod.nightSight === true : mod.thermalSight === true),
+  );
+}
+
+/**
+ * Ekwipunek po podłączeniu / odłączeniu wiersza — egzoszkieletu albo gogli
+ * (etap 85). Gogle są jedne na oczach: założenie drugich zdejmuje pierwsze.
+ */
+export function cpredSetGearConnected<
+  R extends { id: string; name: string; compendiumId?: string; connected?: boolean },
+>(gear: readonly R[], rowId: string, connected: boolean): R[] {
+  const target = gear.find((row) => row.id === rowId);
+  const worn = target && connected ? cpredChromeModOf(target, 'gear')?.worn : undefined;
+  return gear.map((row) => {
+    if (row.id === rowId) {
+      if (connected) return { ...row, connected: true };
+    } else if (!worn || row.connected !== true || cpredChromeModOf(row, 'gear')?.worn !== worn) {
+      return row;
+    }
+    const { connected: _off, ...rest } = row;
+    return rest as R;
+  });
 }
 
 /**

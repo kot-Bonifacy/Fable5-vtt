@@ -99,6 +99,7 @@ import {
 } from './netrunning.js';
 import { cpredSheetHpMax, sanitizeStatBlock, type CpredStatBlock } from './statblock.js';
 import { cpredChromeModOf } from './chromestats.js';
+import { isCpredScopeSight, type CpredScopeSight } from './attachments.js';
 import { cpredGearLightProfile } from './lightgear.js';
 import { readCpredContainer, type CpredContainer } from './container.js';
 import { cpredAnimalBody, readCpredCreature, type CpredCreature } from './animals.js';
@@ -469,7 +470,7 @@ export interface CpredGearRow extends CpredItemRow {
   key?: string;
   /**
    * Egzoszkielet podłączony do użytkownika (etap 59a) — „Podłączony do
-   * ramownicy użytkownik ma BC 12”. Liczy się wyłącznie na wierszu, który
+   * ramownicy użytkownik ma BC 12” — albo gogle na głowie (etap 85). Liczy się wyłącznie na wierszu, który
    * `CPRED_CHROME_MODS` zna jako `needsConnected`; na każdym innym odpada przy
    * zapisie. Przełącza go właściciel jak założenie pancerza.
    */
@@ -660,16 +661,17 @@ export interface CpredWeaponRow extends CpredItemRow {
    */
   jammed?: boolean;
   /**
-   * Noktowizor tej broni jest włączony (zlecenie MG z 29.11.2026) — celownik
-   * noktowizyjny wbudowany (Gunmart Midnight Defender) albo dołożony.
+   * Celownik tej broni patrzy w tym trybie (zlecenie MG z 29.11.2026, od
+   * etapu 85 z nazwą trybu zamiast `nightSightOn: true`) — noktowizyjny albo
+   * termowizyjny, wbudowany (Gunmart Midnight Defender) albo dołożony.
    *
-   * Działa tylko w rękach: wtedy figura widzi na ciemnej scenie jak z cyberokiem
-   * (`cpredSheetSenses`), a planer ataku zeruje kary za ciemność i dym. Brak
-   * pola to wyłączony. Gracz nie zmienia go łatą karty (`WEAPON_FREE` go nie
+   * Działa tylko w rękach i tylko w tym trybie: wtedy figura widzi na ciemnej
+   * scenie jak z cyberokiem (`cpredSheetSenses`), a planer ataku zeruje kary
+   * za ciemność i dym. Brak pola to wyłączony. Gracz nie zmienia go łatą karty (`WEAPON_FREE` go nie
    * ma) — ustawia go wyłącznie serwer razem z trybem wzroku (`vision:mode`,
-   * `weapon:draw`), sprawdziwszy, że noktowizor na broni jest.
+   * `weapon:draw`), sprawdziwszy, że celownik tego trybu na broni jest.
    */
-  nightSightOn?: true;
+  sightOn?: CpredScopeSight;
   /**
    * Etap 79e1 (M9): wiersz cyberbroni — klucz z `CPRED_CHROME_WEAPONS`
    * (`cyberweapons.ts`). Pisze go wyłącznie normalizacja karty razem z id
@@ -2599,7 +2601,7 @@ function collectCharacterDataPatch(
         ...(Object.keys(attachmentAmmo).length > 0 ? { attachmentAmmo } : {}),
         ...(Object.keys(attachmentAmmoId).length > 0 ? { attachmentAmmoId } : {}),
         ...(row.jammed === true ? { jammed: true } : {}),
-        ...(row.nightSightOn === true ? { nightSightOn: true as const } : {}),
+        ...(isCpredScopeSight(row.sightOn) ? { sightOn: row.sightOn } : {}),
         ...(cpredIsChromeWeaponKey(row.chromeWeapon) ? { chromeWeapon: row.chromeWeapon } : {}),
         ...(readStash(row.stash) ? { stash: row.stash as string } : {}),
       };

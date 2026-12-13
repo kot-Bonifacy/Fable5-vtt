@@ -43,6 +43,8 @@ import {
   cpredOffersRepairService,
   cpredSurgeonOffers,
   cpredSheetSenses,
+  isCpredScopeSight,
+  readCpredEmpOff,
   cpredSetGearLight,
   cpredSheetLight,
   cpredExpireStatEffects,
@@ -1836,11 +1838,12 @@ export function toLinkedSheet(character: Character, registry: SheetRegistry): Li
 }
 
 /**
- * Zmysły figury z tą kartą (etap 75): noktowizja i termowizja z chromu, a od
- * 29.11.2026 także noktowizja z noktowizora broni w rękach — zawsze wg trybu
- * wzroku z karty (`visionMode`, kafel „Wzrok”; domyślnie zwykłe).
+ * Zmysły figury z tą kartą (etap 75): noktowizja i termowizja z chromu, gogli
+ * (etap 85) i celownika broni w rękach — zawsze wg trybu wzroku z karty
+ * (`visionMode`, rządek „Wzrok”; domyślnie zwykłe). Chrom wyłączony impulsem
+ * EMP (`empOff`) nie patrzy.
  *
- * Bez rejestru: chrom rozpoznaje się po nazwie i id kompendium wiersza, więc
+ * Bez rejestru: chrom i gogle rozpoznaje się po nazwie i id kompendium wiersza, więc
  * wystarczy surowy JSON karty — a woła to `vision.ts` przy każdym liczeniu
  * widoku ciemnej sceny, gdzie rejestru nie ma. Zepsuta karta nic nie widzi
  * ponad zwykły wzrok.
@@ -1854,6 +1857,8 @@ export function readSheetSenses(character: Pick<Character, 'data'>): FigureSense
   }
   const sheet = raw as {
     cyberware?: unknown;
+    gear?: unknown;
+    empOff?: unknown;
     weapons?: unknown;
     drawnWeaponRowIds?: unknown;
     container?: unknown;
@@ -1862,22 +1867,52 @@ export function readSheetSenses(character: Pick<Character, 'data'>): FigureSense
   const rows = Array.isArray(sheet?.cyberware) ? (sheet.cyberware as unknown[]) : [];
   const cyberware = rows.flatMap((row: unknown) => {
     if (typeof row !== 'object' || row === null) return [];
-    const { name, compendiumId } = row as { name?: unknown; compendiumId?: unknown };
-    if (typeof name !== 'string') return [];
-    return [{ name, ...(typeof compendiumId === 'string' ? { compendiumId } : {}) }];
+    const raw = row as Record<string, unknown>;
+    if (typeof raw.name !== 'string') return [];
+    // Miejsce w ciele rozstrzyga parę oczu, a z id — które wiersze wyłączył EMP.
+    const text = (key: string) => (typeof raw[key] === 'string' ? { [key]: raw[key] } : {});
+    return [
+      {
+        name: raw.name,
+        ...text('id'),
+        ...text('compendiumId'),
+        ...text('type'),
+        ...text('slotFamily'),
+        ...text('bodySlot'),
+        ...(raw.foundation === true ? { foundation: true } : {}),
+      },
+    ];
   });
-  // Noktowizor broni w rękach (29.11.2026): wystarczą id wierszy, flaga i ręce.
+  // Gogle na oczach (etap 85): liczy się tylko to, co założone.
+  const gear = (Array.isArray(sheet?.gear) ? (sheet.gear as unknown[]) : []).flatMap(
+    (row: unknown) => {
+      if (typeof row !== 'object' || row === null) return [];
+      const { name, compendiumId, qty, connected } = row as Record<string, unknown>;
+      if (typeof name !== 'string' || connected !== true) return [];
+      return [
+        {
+          name,
+          qty: typeof qty === 'number' ? qty : 1,
+          connected: true,
+          ...(typeof compendiumId === 'string' ? { compendiumId } : {}),
+        },
+      ];
+    },
+  );
+  // Celownik broni w rękach (29.11.2026): wystarczą id wierszy, flaga i ręce.
   const weapons = (Array.isArray(sheet?.weapons) ? (sheet.weapons as unknown[]) : []).flatMap(
     (row: unknown) => {
       if (typeof row !== 'object' || row === null) return [];
-      const { id, nightSightOn } = row as { id?: unknown; nightSightOn?: unknown };
+      const { id, sightOn } = row as { id?: unknown; sightOn?: unknown };
       if (typeof id !== 'string') return [];
-      return [{ id, ...(nightSightOn === true ? { nightSightOn: true as const } : {}) }];
+      return [{ id, ...(isCpredScopeSight(sightOn) ? { sightOn } : {}) }];
     },
   ) as unknown as CpredCharacterData['weapons'];
   const hands = sheet?.drawnWeaponRowIds;
   return cpredSheetSenses({
     cyberware,
+    gear,
+    empOff: readCpredEmpOff(sheet?.empOff),
     weapons,
     ...(Array.isArray(hands) && hands.every((id) => typeof id === 'string')
       ? { drawnWeaponRowIds: hands as string[] }

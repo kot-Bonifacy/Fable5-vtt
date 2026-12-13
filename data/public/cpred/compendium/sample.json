@@ -1104,6 +1104,17 @@
       "ignoresObscurement": true
     },
     {
+      "id": "attachment.sample-thermal-sight",
+      "category": "attachment",
+      "name": "Termowizor warsztatowy",
+      "description": "Pasuje do każdej broni dystansowej z gniazdami. Pokazuje ciepło zamiast terenu.",
+      "cost": 1000,
+      "costCategory": "veryExpensive",
+      "fit": {},
+      "ignoresObscurement": true,
+      "sight": "thermal"
+    },
+    {
       "id": "vehicle.sample-skuter-miejski",
       "category": "vehicle",
       "name": "Skuter miejski Wiórek",

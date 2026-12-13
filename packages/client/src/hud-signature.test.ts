@@ -90,6 +90,24 @@ describe('sygnatura paska akcji (błąd #5)', () => {
     expect(once).not.toBe(fresh);
   });
 
+  it('widzi nową ikonę rządka „Wzrok”, choć bieżący tryb zostaje (etap 85)', () => {
+    const vision = (modes: readonly string[]) =>
+      hudSignature(
+        context([
+          {
+            kind: 'vision',
+            id: 'vision',
+            label: 'Wzrok: Zwykłe widzenie',
+            mode: 'normal',
+            options: modes.map((mode) => ({ mode })),
+            disabled: null,
+            cost: 'free',
+          } as never,
+        ]),
+      );
+    expect(vision(['normal', 'night', 'thermal'])).not.toBe(vision(['normal', 'night']));
+  });
+
   it('nie zmienia się, gdy nic widocznego się nie zmieniło', () => {
     expect(hudSignature(context([slot()]))).toBe(hudSignature(context([slot()])));
   });

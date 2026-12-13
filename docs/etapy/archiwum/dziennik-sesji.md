@@ -1,5 +1,20 @@
 # Dziennik sesji — archiwum
 
+### Sesja 12.12 (trzynasta) — pełny przebieg suity E2E i naprawa czterech testów
+
+**Zrobione (tylko testy E2E i dokumenty; zlecenie MG).** Suita z `@llm` od pustej bazy na `bf789c65`:
+**828 ok, 9 czerwonych, 88 nieuruchomionych** (1,5 h). Żadna czerwień nie była błędem aplikacji: pięć
+miało cztery przyczyny w testach, a cztery (T5a–T6b) nie wystartowały po T4b.
+
+- **Naprawione** — diagnoza i lek w `archiwum/zamkniete-zaleglosci.md`, dwie pułapki na górze `testy`.
+- **Po naprawie zielone:** `t2d` + `t9a-izolacja` + `t46a` + `99-*` z poprawkami, łańcuch T4b–T6b od `po-T4a`
+  102/102 (z modelem), T4b drugi raz 20/20. Całej suity jednym ciągiem po naprawie nie puszczano.
+- `40-odpornosc` nie szło (poza domyślnym przebiegiem).
+- `po-T6a` i `po-T6` przywrócone stare; świeże leżą jako `po-T6a-swiezy-1212` i `po-T6-swiezy-1212`.
+  Raport głównego przebiegu: `.e2e/report-pelny-1212`, dowody: `.e2e/wyniki-pelny-1212`.
+- **Następne:** wdrożenie na VPS (pliki do skopiowania — wpisy „wdrożenie” w `zaleglosci.md`). Wolny pakiet
+  zaległości: czytelność Ról (71h) oraz „Cel za szybą” i smuga strzału z furgonu (72g1).
+
 ### Sesja 12.12 (dwunasta) — głosy psa i dźwięk ugryzienia
 
 **Zrobione (klient i jeden dźwięk w `shared`, bez migracji, niewdrożone; zlecenie MG).** Pies, dotąd niemy,

@@ -501,14 +501,17 @@ describe('Widzenie w ciemności/podczerwieni/UV (29.11.2026)', () => {
     expect(
       cpredChromeIgnoresObscurement(
         row('Cokolwiek', 'cyberware.widzenie-w-ciemnosci-podczerwieni-uv'),
+        'thermal',
       ),
     ).toBe(true);
-    expect(cpredChromeIgnoresObscurement(row('Widzenie w ciemności/ podczerwieni/UV'))).toBe(true);
-    expect(cpredChromeIgnoresObscurement(row('Teleskop'))).toBe(false);
-    expect(cpredChromeIgnoresObscurement({})).toBe(false);
+    expect(
+      cpredChromeIgnoresObscurement(row('Widzenie w ciemności/ podczerwieni/UV'), 'night'),
+    ).toBe(true);
+    expect(cpredChromeIgnoresObscurement(row('Teleskop'), 'night')).toBe(false);
+    expect(cpredChromeIgnoresObscurement({}, 'night')).toBe(false);
     const mod = cpredChromeModOf({ name: 'Widzenie w ciemności' }, 'cyberware');
     expect(mod && describeCpredChromeMod(mod)).toBe(
-      'bez kar za ciemność i dym w noktowizji i termowizji · noktowizja do 20 m albo termowizja na mapie (kafel „Wzrok”) · w parze oczu',
+      'noktowizja do 20 m albo termowizja (rządek „Wzrok”) · w obu trybach bez kar za ciemność i dym · w parze oczu',
     );
   });
 

@@ -9,6 +9,15 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Noktowizja albo termowizja (etap 85, decyzje MG z 13.12.2026)
+
+- **Podręcznik łączy oba tryby w jednym celowniku i jednym wszczepie, VTT je dzieli** — tabela
+  w `etap-85-podzial-optyki.md`. Uchyla decyzję z 29.11 „co ma noktowizję, ma i termowizję”.
+- **Oba tryby znoszą kary za ciemność i dym tak samo**, termowizja także przy zimnym celu. Różni je
+  obraz mapy: noktowizja — teren i figury do 20 m, termowizja — same plamy ciepła daleko.
+- **Gogle zakłada się za darmo, także w walce** (bez Akcji, inaczej niż pancerz) — do słowa MG.
+- **Starshot ma oba tryby**, bo auta nie dają plam ciepła i z samą termowizją nie widziałby pojazdu.
+
 ## Ceny chromu (poprawka etapu 84, decyzje MG z 13.12.2026)
 
 - **Wszczep kupiony w Kompendium ma operację w cenie** (s. 111), jak z półki Medyka. Cyberręka to

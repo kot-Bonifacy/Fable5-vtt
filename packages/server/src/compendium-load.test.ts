@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { FastifyBaseLogger } from 'fastify';
 import { describe, expect, it } from 'vitest';
-import { cpredPharmaOfEntryId } from '@vtt/shared';
+import { CPRED_OPTICS_COMPENDIUM_FILE, cpredPharmaOfEntryId } from '@vtt/shared';
 import { loadCompendium } from './compendium.js';
 
 /**
@@ -63,14 +63,18 @@ describe('loadCompendium', () => {
     warnings.length = 0;
     const registry = await loadCompendium(PUBLIC_DIR, privateDir, silent);
     // Obok danych grupy stoją jeszcze farmaceutyki z `shared` (24.10), ulepszenia
-    // pojazdów z kodu (etap 68) i pies bojowy (etap 83c1) — nasze wpisy, nie próbka.
+    // pojazdów z kodu (etap 68), pies bojowy (etap 83c1) i optyka do ciemności
+    // (etap 85) — nasze wpisy, nie próbka.
+    const optics = new Set(CPRED_OPTICS_COMPENDIUM_FILE.entries.map((entry) => entry.id));
+    expect(registry.entries.filter((e) => optics.has(e.id))).toHaveLength(5);
     expect(
       registry.entries
         .filter(
           (e) =>
             !cpredPharmaOfEntryId(e.id) &&
             e.category !== 'vehicleUpgrade' &&
-            e.category !== 'animal',
+            e.category !== 'animal' &&
+            !optics.has(e.id),
         )
         .map((e) => e.id),
     ).toEqual(['gear.wlasny-wpis']);
