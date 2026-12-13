@@ -324,7 +324,7 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
 ### Sesja 13.12 (siódma) — poprawka: pies w turze walki biegnie, a nie przeskakuje
 
-**Zrobione (serwer, bez migracji, niewdrożone; zgłoszenie MG z VPS).** Samodzielny pies dostawał w swojej turze
+**Zrobione (serwer, bez migracji, wdrożone 13.12; zgłoszenie MG z VPS).** Samodzielny pies dostawał w swojej turze
 samo lądowanie, więc na mapie pojawiał się przy celu od razu. Teraz biegnie klatkami 4,5 m/s jak poza walką
 (8 m to niecałe 2 s), a gryzie po dobiegnięciu. Wspólna pętla: `realtime/animal-walk.ts`, umowa na górze `boty`.
 
@@ -334,11 +334,12 @@ samo lądowanie, więc na mapie pojawiał się przy celu od razu. Teraz biegnie 
 - **Wyjaśniony pad `animal-brain` „mebel przed celem”** z szóstej sesji: test wyprzedzał gniazdo (pułapka na górze `testy`).
 - Testy: serwer 2131, `animal-brain` 20 razy z rzędu zielony, `tsc`, ESLint; E2E `55-towarzysze/t83-pies-*` 11/11
   (bez `@llm`), z pomiarem biegu psa w **Firefoksie** gracza. Sceny „Klinika weterynaryjna” nie rozgrywano.
-- **Następne:** wdrożenie na VPS (sam kod, razem z poprawkami z piątej i szóstej sesji).
+- **Wdrożone 13.12 wieczorem** razem z poprawkami z piątej i szóstej sesji (`d57b1415`, bez migracji).
+- **Następne:** MG ogląda bieg psa przy stole w „Klinice weterynaryjnej”.
 
 ### Sesja 13.12 (szósta) — poprawka: gracz nie steruje odgłosami ani mową ciała psa
 
-**Zrobione (`shared`, serwer, klient, bez migracji, niewdrożone; zlecenie MG).** Rządek „Głos” przy figurze psa
+**Zrobione (`shared`, serwer, klient, bez migracji, wdrożone 13.12; zlecenie MG).** Rządek „Głos” przy figurze psa
 widzi tylko MG, a `animal:voice` od gracza serwer odrzuca (`FORBIDDEN`). Pies prowadzony ręką odzywa się sam:
 warczy przy ugryzieniu i skowyczy po ranie, gest według charakteru. Dwie decyzje MG na górze
 `decyzje-i-uproszczenia.md`, umowa na górze `czat`.
@@ -347,4 +348,3 @@ warczy przy ugryzieniu i skowyczy po ranie, gest według charakteru. Dwie decyzj
 - Testy: `shared` 3856, serwer 2129, klient 614, ESLint; E2E `55-towarzysze/t83-pies-*` 11/11 w Chromium
   (bez `@llm`). Serwer szedł w całości trzy razy: w pierwszym przebiegu padł `animal-brain` „mebel przed celem”,
   dwa następne i cztery osobne były zielone — przyczyny nie ustalono.
-- **Następne:** wdrożenie na VPS (sam kod, razem z poprawką z piątej sesji).
