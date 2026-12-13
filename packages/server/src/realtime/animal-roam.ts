@@ -14,7 +14,6 @@ import type {
 import {
   CPRED_MELEE_REACH_M,
   CREATURE_FOLLOW_DISTANCE_M,
-  CREATURE_RUN_M_PER_S,
   CREATURE_SEARCH_RADIUS_M,
   creatureFollowsOwner,
   creatureQuietSound,
@@ -22,12 +21,9 @@ import {
   metresBetweenTokens,
   metresForRules,
   metresPerPixel,
-  overlapsFigure,
   parseCharacterData,
   pointAlongRoute,
   reachMetresBetweenTokens,
-  routeLengths,
-  TOKEN_MOVE_RATE_HZ,
   tokenCentre,
   tokenDisposition,
 } from '@vtt/shared';
@@ -49,14 +45,14 @@ import {
   planDogRoute,
   type DogScene,
 } from './animal-senses.js';
+import { animalFrameMs, walkDogRoute } from './animal-walk.js';
 import { postAnimalVoice } from './animals.js';
 import { loadCombat, readTokenStatuses } from './combat.js';
 import { checkSighting, outsideSighting, sightedFightPending } from './foe-sighting.js';
 import { RealtimeError, type RealtimeDeps } from './registry.js';
 import { getActiveScene, toSceneView } from './scenes.js';
 import { gmRoom } from './state.js';
-import { performTokenMove } from './tokens.js';
-import { approveWalk, endWalk, isCurrentWalk, walksOnScene } from './walks.js';
+import { walksOnScene } from './walks.js';
 
 /**
  * Pies poza walką w trybie „Samodzielnie” (etap 83e, decyzje MG z 11.12
@@ -74,11 +70,6 @@ import { approveWalk, endWalk, isCurrentWalk, walksOnScene } from './walks.js';
  * Węch i obcy: `animal-alert.ts`.
  */
 
-/**
- * Co tyle idzie klatka marszu psa — 20 na sekundę, jak marsz gracza
- * (`TOKEN_MOVE_RATE_HZ`); testy skracają (`config.animalFrameMs`).
- */
-export const ANIMAL_FRAME_MS = 1000 / TOKEN_MOVE_RATE_HZ;
 /** Pies rusza za panem po tylu klatkach i tyle czeka między spojrzeniami. */
 const REACTION_FRAMES = 8;
 /** Tyle klatek stoi przy obcym, zanim wróci, i tyle wskazuje wyczutego. */
@@ -133,20 +124,16 @@ export function animalOnErrand(tokenId: string): boolean {
   return errands.has(tokenId);
 }
 
-function frameMs(deps: RealtimeDeps): number {
-  return deps.ctx.config.animalFrameMs ?? ANIMAL_FRAME_MS;
-}
-
 function pause(deps: RealtimeDeps, frames: number): Promise<void> {
   return new Promise((done) => {
-    setTimeout(done, frames * frameMs(deps)).unref();
+    setTimeout(done, frames * animalFrameMs(deps)).unref();
   });
 }
 
 /** Pies złapał zapach: staje, a za panem rusza dopiero po chwili. */
 export function animalCaughtScent(deps: RealtimeDeps, tokenId: string): void {
   scents.set(tokenId, (scents.get(tokenId) ?? 0) + 1);
-  pointing.set(tokenId, Date.now() + LINGER_FRAMES * frameMs(deps));
+  pointing.set(tokenId, Date.now() + LINGER_FRAMES * animalFrameMs(deps));
 }
 
 /** Psa, który biegnie ugryźć, zapach nie zatrzymuje. */
@@ -330,7 +317,6 @@ async function walkLeg(
     prey?: TokenView;
   } = {},
 ): Promise<boolean> {
-  const tokenId = dog.token.id;
   const occupied = options.occupied ?? [];
   const route = await planDogRoute(deps, roaming.owner, dog, aim, {
     occupied,
@@ -338,60 +324,15 @@ async function walkLeg(
   });
   if (!route || route.length < 2 || errand.controller.signal.aborted) return false;
 
-  const cell = dog.scene.gridSizePx;
-  const perPixel = metresPerPixel(toSceneView(dog.scene));
-  const taken = [...dog.seen.filter((row) => row.id !== tokenId), ...occupied];
-  const free = (point: ScenePoint) =>
-    !taken.some((row) => overlapsFigure(point, dog.token.size, cell, row));
-  const lengths = routeLengths(route);
-  /** Pierwsze wolne pole trasy nie bliżej niż `from` pikseli od startu. */
-  const stopAt = (from: number) => {
-    const index = route.findIndex((point, i) => i > 0 && lengths[i]! >= from && free(point));
-    return lengths[index < 0 ? route.length - 1 : index]!;
-  };
-  let end = options.maxM === undefined ? lengths.at(-1)! : stopAt(options.maxM / perPixel);
-  const walk = approveWalk(tokenId, {
-    userId: roaming.owner.id,
-    sceneId: dog.scene.id,
-    route,
-  });
-  const stepPx = (CREATURE_RUN_M_PER_S * ANIMAL_FRAME_MS) / 1000 / perPixel;
-  const move = (distance: number, final: boolean) => {
-    const at = pointAlongRoute(route, distance);
-    return performTokenMove(deps, {
-      campaignId: errand.campaignId,
-      user: roaming.owner,
-      payload: { tokenId, x: at.x, y: at.y, final },
-    });
-  };
-  // Czas obsługi klatki wlicza się w odstęp — inaczej pies biegłby tym wolniej,
-  // im więcej serwer ma do policzenia.
-  let due = Date.now();
-  const nextFrame = () => {
-    due = Math.max(due + frameMs(deps), Date.now());
-    return new Promise<void>((done) => setTimeout(done, due - Date.now()).unref());
-  };
   try {
-    let ending = false;
-    for (let walked = stepPx; walked < end; walked += stepPx) {
-      await nextFrame();
-      if (!isCurrentWalk(tokenId, walk)) return false;
-      if (!ending && (errand.controller.signal.aborted || caughtScent(errand))) {
-        ending = true;
-        end = Math.min(end, stopAt(walked - stepPx));
-        if (walked >= end) break;
-      }
-      await move(walked, false);
-    }
-    await nextFrame();
-    if (!isCurrentWalk(tokenId, walk)) return false;
-    await move(end, true);
-    return true;
+    return await walkDogRoute(deps, roaming.owner, dog, route, {
+      ...(options.maxM === undefined ? {} : { maxM: options.maxM }),
+      occupied,
+      interrupted: () => errand.controller.signal.aborted || caughtScent(errand),
+    });
   } catch (error) {
     if (!(error instanceof RealtimeError)) throw error;
     return false;
-  } finally {
-    if (isCurrentWalk(tokenId, walk)) endWalk(tokenId);
   }
 }
 

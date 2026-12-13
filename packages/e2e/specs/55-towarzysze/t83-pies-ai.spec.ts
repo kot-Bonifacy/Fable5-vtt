@@ -287,6 +287,20 @@ test.describe.serial('@szybkie T83 pies samodzielny: rozkazy, Test i tura bez mo
     await clientsSeeTurn(mg, marek);
     await closeNotices(marek.page);
 
+    // Ofiara odeszła w swojej turze — pies ma do niej dobiec, a nie przeskoczyć (13.12).
+    await place(yard.gm, STRANGER, figure(DOG).x / CELL + 5, figure(DOG).y / CELL);
+    const start = figure(DOG).x;
+    await marek.page.evaluate((id) => {
+      const seen: { at: number; x: number }[] = [];
+      (window as unknown as { dogRun: typeof seen }).dogRun = seen;
+      window.setInterval(() => {
+        const tokens = window.__vttE2E?.stores.token?.getState() as
+          { tokens: Record<string, { x: number }> } | undefined;
+        const x = tokens?.tokens[id]?.x;
+        if (x !== undefined && x !== seen.at(-1)?.x) seen.push({ at: performance.now(), x });
+      }, 10);
+    }, figure(DOG).id);
+
     const before = fake.chats.length;
     const hp = hpOf(STRANGER);
     const spoken = lastMessageId();
@@ -298,6 +312,15 @@ test.describe.serial('@szybkie T83 pies samodzielny: rozkazy, Test i tura bez mo
     await expect.poll(() => hpOf(STRANGER), { timeout: 20_000, message: 'PW Zbira' }).toBe(hp - 7);
     await expect.poll(activeFigure, { timeout: 20_000 }).toBe(STRANGER);
     expect(fake.chats.length, 'model niepytany').toBe(before);
+    const run = (
+      await marek.page.evaluate(
+        () => (window as unknown as { dogRun: { at: number; x: number }[] }).dogRun,
+      )
+    ).filter((step) => step.x > start);
+    expect(run.at(-1)!.x).toBe(figure(DOG).x);
+    expect(run.length, 'pozycje psa w drodze u gracza').toBeGreaterThan(15);
+    // Cztery pola po 2 m przy 4,5 m/s to blisko 1,8 s.
+    expect(run.at(-1)!.at - run[0]!.at, 'czas biegu psa').toBeGreaterThan(1_000);
 
     const reflexOf = async (actor: Actor) =>
       (await actor.store<{ notices: { text: string }[] }>('notice')).notices

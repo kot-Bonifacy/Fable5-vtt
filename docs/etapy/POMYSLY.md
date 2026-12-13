@@ -1,5 +1,9 @@
 # Pomysły poza zakresem etapów
 
+**13.12.2026 (bieg psa w walce) — do oceny MG.** **Bot NPC w walce też przeskakuje na miejsce**:
+`walkTowards` w `bot-combat.ts` wysyła samo lądowanie, tak jak pies przed poprawką. Może iść klatkami
+tą samą pętlą (`animal-walk.ts`), z prędkością marszu gracza (3 m/s).
+
 **13.12.2026 (etap 87, zwierzęta na ladzie) — do oceny MG.** (1) **Inne gatunki** — lada i karta handlarza
 przyjmą je bez zmian, ale kot potrzebuje własnego słownika głosu i liczb (`creatures/species.ts`,
 `animals.ts`). (2) **Odsprzedaż psa** handlarzowi, żeby wrócił na ladę z tym samym portretem i imieniem.

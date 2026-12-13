@@ -45,6 +45,7 @@ import type { Character, Scene, Token } from '../generated/prisma/client.js';
 import { sheetActionBlock, sheetTurnForfeit } from '../sheets.js';
 import { statusName } from '../statuses.js';
 import { fightAttacks } from './animal-fight.js';
+import { walkDogRoute } from './animal-walk.js';
 import { performAttackRoll } from './attacks.js';
 import { budgetOf, normalizeOffset } from './bot-combat.js';
 import { moveBudgetForCombatant, type CombatRow, type CombatantRow } from './combat.js';
@@ -52,7 +53,7 @@ import { fetchSceneCovers } from './covers-io.js';
 import { fetchFogState } from './fog-io.js';
 import { RealtimeError, type RealtimeDeps } from './registry.js';
 import { toSceneView } from './scenes.js';
-import { fetchSceneTokensFor, performTokenMove, toTokenView } from './tokens.js';
+import { fetchSceneTokensFor, toTokenView } from './tokens.js';
 import {
   coverBetween,
   hasLineOfFire,
@@ -416,8 +417,9 @@ async function walkDog(
   goal: TokenView,
   /** `prey` — w zasięg kłów, `beside` — do nogi, `away` — byle dalej. */
   how: 'prey' | 'beside' | 'away',
+  signal?: AbortSignal,
 ): Promise<void> {
-  const { scene, token, budget, combatant } = dog;
+  const { scene, budget, combatant } = dog;
   if (!budget || !combatant) throw new RealtimeError('NO_MOVE_LEFT');
   const sceneView = toSceneView(scene);
   const perPixel = metresPerPixel(sceneView);
@@ -443,21 +445,20 @@ async function walkDog(
     ...(how === 'prey' ? { prey: goal } : {}),
   });
   if (!points) throw new RealtimeError('NO_ROUTE');
-  const last = points.at(-1);
-  if (!last || points.length < 2) throw new RealtimeError('NO_ROUTE_BUDGET');
-  await performTokenMove(deps, {
-    campaignId: scene.campaignId,
-    user: owner,
-    payload: { tokenId: token.id, x: last.x, y: last.y, final: true, path: points },
-  });
+  if (points.length < 2) throw new RealtimeError('NO_ROUTE_BUDGET');
+  await walkDogRoute(deps, owner, dog, points, { interrupted: () => signal?.aborted === true });
 }
 
-/** Wykonuje decyzję ręką właściciela. Odmowa zasad leci wyjątkiem do śladu MG. */
+/**
+ * Wykonuje decyzję ręką właściciela. Odmowa zasad leci wyjątkiem do śladu MG,
+ * a `signal` („Wstrzymaj”) zatrzymuje psa w drodze na najbliższym wolnym polu.
+ */
 export async function actAsDog(
   deps: RealtimeDeps,
   owner: SessionUser,
   dog: DogScene,
   decision: CreatureDecision,
+  signal?: AbortSignal,
 ): Promise<void> {
   const target =
     decision.target === CREATURE_TARGET_OWNER
@@ -484,14 +485,22 @@ export async function actAsDog(
     case 'approach':
     case 'retreat':
       if (!target) throw new RealtimeError('TARGET_NOT_FOUND');
-      await walkDog(deps, owner, dog, target, decision.action === 'retreat' ? 'away' : 'prey');
+      await walkDog(
+        deps,
+        owner,
+        dog,
+        target,
+        decision.action === 'retreat' ? 'away' : 'prey',
+        signal,
+      );
       return;
     case 'follow':
     case 'guard': {
       const beside = target ?? dog.ownerToken;
       if (!beside) return;
       const away = metresForRules(metresBetweenTokens(dog.view, beside, toSceneView(dog.scene)));
-      if (away > CREATURE_FOLLOW_DISTANCE_M) await walkDog(deps, owner, dog, beside, 'beside');
+      if (away > CREATURE_FOLLOW_DISTANCE_M)
+        await walkDog(deps, owner, dog, beside, 'beside', signal);
       return;
     }
     default:

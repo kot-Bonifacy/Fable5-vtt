@@ -1,5 +1,17 @@
 # Dziennik sesji — archiwum
 
+### Sesja 13.12 (piąta) — poprawka: zapomniane starcie blokowało zakup psa
+
+**Zrobione (serwer, bez migracji, niewdrożone; zgłoszenie MG z VPS).** Zakup psa w klinice odmawiał „W trakcie
+walki…”, bo w kampanii od 06.10 wisiało „Przed walką” na nieaktywnej scenie „Scena1”, a blokada liczyła każdą
+walkę kampanii. Teraz liczy tylko starcie na aktywnej scenie (`campaignInCombat`, decyzja MG na górze
+`decyzje-i-uproszczenia.md`, umowa w sekcji `postac` poprawiona).
+
+- **Stare starcia na VPS zostały w bazie**, niczego tam nie zmieniano. Do wdrożenia pomaga zakończenie starcia
+  na „Scena1”.
+- Testy: serwer 2128, klient 614, `tsc`, ESLint. E2E nie szły, w przeglądarce nie oglądano (wygląd bez zmian).
+- **Następne:** wdrożenie na VPS (sam kod).
+
 ### Sesja 13.12 (czwarta) — etap 87: niepowtarzalne zwierzęta u Doktor Wróbel
 
 **Zrobione (`shared`, serwer, klient, jedna scena przykładowa, migracja `20261213120000_merchant_animals`,

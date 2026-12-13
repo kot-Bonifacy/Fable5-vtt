@@ -20,6 +20,7 @@ import type {
   SceneView,
   SocketAck,
   StateSyncPayload,
+  TokenMoveBroadcast,
   TokenView,
 } from '@vtt/shared';
 import type { ServerConfig } from './config.js';
@@ -90,6 +91,7 @@ const config: ServerConfig = {
   aiHealthIntervalMs: 5000,
   aiRequestTimeoutMs: 5000,
   animalTurnDelayMs: DELAY_MS,
+  animalFrameMs: 5,
 };
 
 type ChatBody = {
@@ -259,6 +261,16 @@ const setCreature = async (patch: Record<string, unknown>) => {
     },
   });
 };
+
+/**
+ * Pies oddał turę **i** stół już o tym wie. Sama baza nie wystarcza: serwer stoi
+ * w tym samym procesie i kończy turę jednym ciągiem, więc wiersz widać, zanim
+ * gniazdo dostarczy ślad decyzji i karty.
+ */
+async function dogTurnOver(): Promise<void> {
+  await until('next turn', async () => (await activeToken()) === heroToken);
+  await until('turn over at the table', () => gmTurns.at(-1)?.phase === 'done');
+}
 
 /** Karta ataku psa z bieżącego testu. */
 const bite = () => messages.find((row) => row.roll?.attack?.label.includes('Kły'));
@@ -550,7 +562,7 @@ describe('tura psa', () => {
     expect(Math.max(Math.abs(dog.x - 1100), Math.abs(dog.y - 500))).toBeLessThanOrEqual(100);
     expect(dogLine()).toMatchObject({ authorName: 'Reks', animal: { sound: 'growl' } });
 
-    await until('next turn', async () => (await activeToken()) === heroToken);
+    await dogTurnOver();
     expect(traces.map((trace) => trace.decision)).toEqual(['approach', 'bite']);
     expect(traces[0]!.reason).toContain('Rozkaz „Bierz go” → Ganger — pies słucha');
 
@@ -575,13 +587,67 @@ describe('tura psa', () => {
     expect(landed.armor).toBeUndefined();
   });
 
+  it('biegnie do celu klatkami, a nie skokiem — widzi to gracz i MG', async () => {
+    await setCreature({ order: { kind: 'attack', targetId: gangerToken, obeys: true } });
+    const seen: Record<'gm' | 'player', TokenMoveBroadcast[]> = { gm: [], player: [] };
+    const onGm = (move: TokenMoveBroadcast) => seen.gm.push(move);
+    const onPlayer = (move: TokenMoveBroadcast) => seen.player.push(move);
+    gm.on('token:move', onGm);
+    player.on('token:move', onPlayer);
+    try {
+      await fight([dogToken, heroToken, gangerToken], { [gangerToken]: [1100, 500] });
+      await until('bite', bite);
+      for (const moves of [seen.gm, seen.player]) {
+        const run = moves.filter((move) => move.tokenId === dogToken);
+        expect(run.filter((move) => move.final)).toHaveLength(1);
+        expect(run.at(-1)!.final).toBe(true);
+        // 4,5 m/s przy 20 klatkach na sekundę to drobny krok, dużo mniej niż pole.
+        let from = { x: 600, y: 500 };
+        for (const move of run) {
+          expect(Math.hypot(move.x - from.x, move.y - from.y)).toBeLessThan(50);
+          from = move;
+        }
+        expect(from.x).toBeGreaterThan(900);
+      }
+    } finally {
+      gm.off('token:move', onGm);
+      player.off('token:move', onPlayer);
+    }
+  });
+
+  it('„Wstrzymaj” w biegu: pies staje po drodze i nie gryzie', async () => {
+    await setCreature({ order: { kind: 'attack', targetId: gangerToken, obeys: true } });
+    let running = false;
+    const onMove = (move: TokenMoveBroadcast) => {
+      if (move.tokenId === dogToken && !move.final) running = true;
+    };
+    player.on('token:move', onMove);
+    try {
+      await fight([dogToken, heroToken, gangerToken], { [gangerToken]: [1100, 500] });
+      await until('dog running', () => running);
+      await ok(player, 'animal:turn', { characterId: dogId, action: 'hold' });
+      const at = () => built.prisma.token.findUniqueOrThrow({ where: { id: dogToken } });
+      const dog = await until('dog stopped', async () => {
+        const row = await at();
+        return row.x > 600 && row;
+      });
+      expect(dog.x).toBeLessThan(1000);
+      await sleep(DELAY_MS);
+      expect((await at()).x).toBe(dog.x);
+      expect(bite()).toBeUndefined();
+      expect(await activeToken()).toBe(dogToken);
+    } finally {
+      player.off('token:move', onMove);
+    }
+  });
+
   it('bez rozkazu nie gryzie: zła odpowiedź dwa razy z rzędu kończy się odruchem', async () => {
     gateway.answers = [
       answer({ action: 'bite', target: 'f1' }),
       answer({ action: 'bite', target: 'f99' }),
     ];
     await fight([dogToken, heroToken, gangerToken]);
-    await until('next turn', async () => (await activeToken()) === heroToken);
+    await dogTurnOver();
     expect(gateway.bodies).toHaveLength(2);
     expect(gateway.bodies[0]!.json_schema!.properties.action!.enum).not.toContain('bite');
     expect(gateway.bodies[1]!.messages[1]!.content).toContain('odrzucona');
@@ -633,7 +699,7 @@ describe('tura psa', () => {
     expect(gateway.bodies).toHaveLength(0);
     expect(playerTurns.at(-1)).toMatchObject({ phase: 'held' });
     await ok(player, 'animal:turn', { characterId: dogId, action: 'go' });
-    await until('next turn', async () => (await activeToken()) === heroToken);
+    await dogTurnOver();
     expect(gateway.bodies).toHaveLength(1);
   });
 
@@ -643,7 +709,7 @@ describe('tura psa', () => {
     await sleep(DELAY_MS * 2);
     expect(await activeToken()).toBe(dogToken);
     await ok(player, 'animal:mode', { characterId: dogId, mode: 'auto' });
-    await until('next turn', async () => (await activeToken()) === heroToken);
+    await dogTurnOver();
   });
 
   it('„Ręcznie”: pies sam warczy przy ugryzieniu i skowyczy z bólu, właściciel nic nie wybiera', async () => {
@@ -694,7 +760,7 @@ describe('tura psa', () => {
     await setCreature({ order: { kind: 'attack', targetId: gangerToken, obeys: true } });
     await ok(gm, 'scene:update', { sceneId, patch: { playerMove: 'stop' } });
     await fight([dogToken, heroToken, gangerToken], { [gangerToken]: [1100, 500] });
-    await until('next turn', async () => (await activeToken()) === heroToken);
+    await dogTurnOver();
     await ok(gm, 'scene:update', { sceneId, patch: { playerMove: 'explore' } });
     const dog = await built.prisma.token.findUniqueOrThrow({ where: { id: dogToken } });
     expect([dog.x, dog.y]).toEqual([600, 500]);
@@ -707,7 +773,7 @@ describe('tura psa', () => {
     });
     await setCreature({ order: { kind: 'attack', targetId: gangerToken, obeys: true } });
     await fight([dogToken, heroToken, gangerToken], { [gangerToken]: [1000, 500] });
-    await until('next turn', async () => (await activeToken()) === heroToken);
+    await dogTurnOver();
     await built.prisma.wall.deleteMany({});
     expect(traces[0]).toMatchObject({ decision: 'approach', outcome: 'executed' });
     const dog = await built.prisma.token.findUniqueOrThrow({ where: { id: dogToken } });
@@ -731,7 +797,7 @@ describe('tura psa', () => {
         [dogToken]: [800, 700],
         [gangerToken]: [1100, 440],
       });
-      await until('next turn', async () => (await activeToken()) === heroToken);
+      await dogTurnOver();
       expect(traces.map((trace) => trace.decision)).toEqual(['approach', 'bite']);
       expect(bite()).toBeDefined();
       const dog = await built.prisma.token.findUniqueOrThrow({ where: { id: dogToken } });

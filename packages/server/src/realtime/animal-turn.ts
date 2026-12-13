@@ -333,7 +333,7 @@ async function playSteps(
     }
     let refusal: string | undefined;
     try {
-      await actAsDog(deps, owner, dog, decision);
+      await actAsDog(deps, owner, dog, decision, turn.controller.signal);
     } catch (error) {
       if (!(error instanceof RealtimeError)) throw error;
       refusal = dogRefusalText(error.code);

@@ -311,16 +311,30 @@ a nie do tego pliku.
 | `ekwipunek` | płatne leczenie u lekarza-NPC-a (`clinic.ts`), wiersze wyposażenia, przekazanie, łup (także ciała graczy), handel, sklepy, asortyment handlarza z kompendium, zasięg, półka chromu Medyka (`cpredAssortmentCyberware`), amunicja bez dna, egzoszkielet, latarka z ekwipunku, narkotyki i fiolki, siatka okna „Wymiana”, zgoda z góry, odświeżanie po naklejkach, znaczek „w użyciu”, zakup auta z modelu, warsztat (ulepszenia i naprawa auta), auto bokiem i „w garażu”, grafika auta to model i skala miniatur, postać na karcie przekazania, zasięg ręki do figury spoza siatki, targ przy ladzie i raty Fixera (`haggling.ts`), obudowa maszyny (`casing.ts`), pancerz w walce za Akcję (`armorwear.ts`), filtry i sortowanie Kompendium i półki (`catalogsort.ts`), chrom z Kompendium do Wyposażenia (`cpredCatalogBoughtRow`), schowek w ciele i czipy z ciała w łupie (`chromestash.ts`, `stash`, `chip:`, etap 79h2), brudny chrom (`dirty`, połowa ceny, etap 80), sklep ripperdoca (`ownGearHidden`, `MerchantSection`, `ItemInfoPopover`, etap 84), zwierzęta na ladzie (`animalstock.ts`, `merchant:animal`, etap 87) | 62   | 3       |
 | `czas`      | zegar świata, kalendarz, `statEffects`, leczenie po dobie, dawki i uzależnienia (`chems`), czas pracy z karty rzutu (`roll:clock`), Prowizorka w przemiataniach i czas zabiegu, tydzień w kriośnie, tydzień kalendarza (`gameWeekIndex`) | 23   | 2       |
 | `siec`      | Programy, LOD, demony, piętra architektury, dek jako towar, strefy bronione, kamery (także w ciemności), rozbrajanie, Sieć ze sceny, jedna próba i pamięć sukcesów, strzał z urządzenia, strefa tylko z marszu gracza, widok runu z rundą, strefa rozbrojona w Sieci, okno jednego piętra i ładunek bez szybu, pełny wiersz czatu zamiast skrótu, przejęta figura urządzenia (`operatorOf`, `netDeviceUse`), marsz drona, oczy urządzeń, figury wyciszone (`net-off`), pasek „Oczy i urządzenia”, Sieć ze sceny wg rodzaju, strefy i drzwi w „Instalacjach”, obszar straży od figury, okienko strefy, automat obrony Sieci i hamulec MG, „Włącz / Wyłącz w Sieci” MG i przeszukanie wyłączonego, Maskowanie piętro po piętrze, czerwone ślady bez Maskowania, Programy za wyjściem, rzut Sieci na kubek ze Szczęściem, „Zapomnij” sceny czyści Sieć, wykrycie w Sieci zakłada starcie, podłączenie wymaga Złączy interfejsu (`NET_NO_PLUGS`) | 37   | 13      |
-| `boty`     | silnik (Basalt / llama-server) i próbkowanie NPC-ów, RAG, reindeks, dziennik i baza wiedzy, brama AI, mózg psa: profil, rozkazy i tura „Samodzielnie” (83d), pies poza walką: sprawy, obcy, węch (83e) | 15   | 20      |
+| `boty`     | silnik (Basalt / llama-server) i próbkowanie NPC-ów, RAG, reindeks, dziennik i baza wiedzy, brama AI, mózg psa: profil, rozkazy i tura „Samodzielnie” (83d), pies poza walką: sprawy, obcy, węch (83e) | 16   | 20      |
 | `dane`      | `parse-manual.py`, kompendium poza repo, tabele z podręcznika  | 10    | 12      |
 | `kopie`     | `snapshot`, `archive`, paczki ZIP, wczytanie kampanii, „czeka na gracza”, kopie kampanii i cofnięcie, sklep i bot w paczce, zgłoszenie karty gracza, pojazdy w paczce, auta na scenie pościgu, przeszkody poza paczką, pasy i zamiary aut w paczce, ciepło figury we wzorcu i paczce | 24   | 6       |
 | `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 0    | 133     |
-| `testy`     | vitest, migotanie, `tsc --noEmit`, środowisko dev                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | 0    | 187     |
+| `testy`     | vitest, migotanie, `tsc --noEmit`, środowisko dev                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | 0    | 188     |
 
 
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 13.12 (siódma) — poprawka: pies w turze walki biegnie, a nie przeskakuje
+
+**Zrobione (serwer, bez migracji, niewdrożone; zgłoszenie MG z VPS).** Samodzielny pies dostawał w swojej turze
+samo lądowanie, więc na mapie pojawiał się przy celu od razu. Teraz biegnie klatkami 4,5 m/s jak poza walką
+(8 m to niecałe 2 s), a gryzie po dobiegnięciu. Wspólna pętla: `realtime/animal-walk.ts`, umowa na górze `boty`.
+
+- **Zmiana zachowania:** „Wstrzymaj” w biegu zatrzymuje psa na najbliższym wolnym polu. Tak jak gracza może go
+  też zatrzymać po drodze zauważona ukryta rzecz.
+- **Niezmienione:** bot NPC w walce dalej przeskakuje (`bot-combat.ts`) — punkt na górze `POMYSLY.md`.
+- **Wyjaśniony pad `animal-brain` „mebel przed celem”** z szóstej sesji: test wyprzedzał gniazdo (pułapka na górze `testy`).
+- Testy: serwer 2131, `animal-brain` 20 razy z rzędu zielony, `tsc`, ESLint; E2E `55-towarzysze/t83-pies-*` 11/11
+  (bez `@llm`), z pomiarem biegu psa w **Firefoksie** gracza. Sceny „Klinika weterynaryjna” nie rozgrywano.
+- **Następne:** wdrożenie na VPS (sam kod, razem z poprawkami z piątej i szóstej sesji).
 
 ### Sesja 13.12 (szósta) — poprawka: gracz nie steruje odgłosami ani mową ciała psa
 
@@ -334,15 +348,3 @@ warczy przy ugryzieniu i skowyczy po ranie, gest według charakteru. Dwie decyzj
   (bez `@llm`). Serwer szedł w całości trzy razy: w pierwszym przebiegu padł `animal-brain` „mebel przed celem”,
   dwa następne i cztery osobne były zielone — przyczyny nie ustalono.
 - **Następne:** wdrożenie na VPS (sam kod, razem z poprawką z piątej sesji).
-
-### Sesja 13.12 (piąta) — poprawka: zapomniane starcie blokowało zakup psa
-
-**Zrobione (serwer, bez migracji, niewdrożone; zgłoszenie MG z VPS).** Zakup psa w klinice odmawiał „W trakcie
-walki…”, bo w kampanii od 06.10 wisiało „Przed walką” na nieaktywnej scenie „Scena1”, a blokada liczyła każdą
-walkę kampanii. Teraz liczy tylko starcie na aktywnej scenie (`campaignInCombat`, decyzja MG na górze
-`decyzje-i-uproszczenia.md`, umowa w sekcji `postac` poprawiona).
-
-- **Stare starcia na VPS zostały w bazie**, niczego tam nie zmieniano. Do wdrożenia pomaga zakończenie starcia
-  na „Scena1”.
-- Testy: serwer 2128, klient 614, `tsc`, ESLint. E2E nie szły, w przeglądarce nie oglądano (wygląd bez zmian).
-- **Następne:** wdrożenie na VPS (sam kod).
