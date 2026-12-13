@@ -6,10 +6,6 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
-**13.12.2026 — wdrożenie: migracja `20261213120000_merchant_animals` (etap 87).**
-Jedzie sama z `./deploy.sh`. „Klinika weterynaryjna” wstawiona wcześniej nie ma sklepu ze zwierzęciem —
-MG klika przy niej „Resetuj”.
-
 **13.12.2026 — `t84-chrom-zakupy` krok 4 padł dwa razy na siedem przebiegów, przyczyna częściowo znana.**
 Po `shop:tier 1` od MG panel Kompendium Marka przez 10 s dalej pokazuje „Sklep: Zawodowe” (poziom 2).
 Artefakty drugiego razu: `.e2e/zachowane/t84-krok4-1312`. **Obalone:** katalog nie nadpisuje poziomu — ramka
@@ -27,25 +23,6 @@ zostały stare: Kowal ma w nich Cyberoko **bez miejsca** z dawnej prośby #41. 1
 „Bez miejsca”” — po nowym T6a pasek będzie pusty, a Cyberoko już w prawym oku; sprawdzić też
 testy na `po-T6`, które liczą ed albo Człowieczeństwo Kowala i Iskry (od 13.12 montaż bez robocizny i bez dopłaty MG).
 
-**13.12.2026 — wdrożenie: `weapons-gunmas.json` na VPS (etap 85).**
-Nowy plik z Mustang Arms ARS-5 — przy wdrożeniu skopiować do
-`/opt/docker-apps/vtt-data/private/cpred/compendium/`. Bez niego brakuje tylko tej jednej broni;
-reszta podziału jedzie z kodem.
-
-**03.12.2026 — wdrożenie: `cyberware-icons.json` na VPS (etap 76b).**
-`data/private/cpred/cyberware-icons.json` (przydział 96 wpisów do grup ikon `cw-*`) jest poza gitem.
-Przy wdrożeniu skopiować na VPS do `/opt/docker-apps/vtt-data/private/cpred/` (obok `weapon-icons.json`) i
-zrestartować serwer — bez niego wpisy rysują ikonę z pól (podstawa — część ciała, reszta — rodzina),
-czyli np. Pazury jako dłoń, a nie ostrze.
-
-**02.12.2026 — wdrożenie: `cyberware.json` z `limb`, czipami i parami na VPS (etap 76a).**
-`data/private/cpred/compendium/cyberware.json` przeparsowany 02.12: `limb` przy kończynach,
-`chip` przy czipach, `chipSockets: 1` i domyślne gniazdo Sprzęgu przy Gnieździe czipów,
-`slotFamily: neuralware` przy Uchwycie podskórnym, `paired` przy wszczepach parowanych. Przy
-wdrożeniu skopiować na VPS do `vtt-data/private/cpred/compendium/` **przed** restartem — stare
-wiersze kart uzupełnia serwer przy starcie z tego pliku (`cyberware-backfill.ts`), a bez niego
-Gniazda czipów zostaną za 0 gniazd.
-
 **29.11.2026 — rozegranie 75d: drobne uwagi do „Fabryki dronów” i paska wykrytych.**
 ~~(1) taśmociąg w górnym korytarzu~~ — decyzja MG z 12.12: zostaje. (2) Pod lądowiskiem Kowal z cyberokiem ma w pasku
 wykrytych 9 kwadratów (2 widziane wrogie, 7 sygnatur) — do oceny przy stole, czy to nie za gęsto
@@ -53,18 +30,10 @@ wykrytych 9 kwadratów (2 widziane wrogie, 7 sygnatur) — do oceny przy stole, 
 widziane noktowizją z 16 m nie zakładają starcia, patrolowy i „Sowa” zakładają — zgodnie
 z naklejką, tylko odnotowane.
 
-**29.11.2026 — wdrożenie: `weapons.json` z wbudowanymi dodatkami na VPS.**
-`data/private/cpred/compendium/weapons.json` ma od 29.11 `builtInAttachmentIds` przy 17 broniach
-DLC i powiększony `magazine` przy wbudowanych magazynkach — przy wdrożeniu skopiować na VPS do
-`vtt-data/private/cpred/compendium/`. Wiersze broni kupione wcześniej (np. Nomad .357) mają stary
-`ammoMax`; poprawia go dopiero ręka MG albo ponowny zakup.
-
 **28.11.2026 — śrut po zasadzie domowej: oględziny w przeglądarce i kompendium na VPS.**
 ~~(1) oględziny kart i stożka~~ — zamknięte 12.12 (zaległości): Firefox, strzał na 4, 10 i 20 m;
 wyszedł i jest naprawiony błąd karty gracza („W stożku nikogo nie było” po trafieniu).
-(2) `data/private/cpred/compendium/ammo.json` (śrut i zapalający śrut: `coneRangeM` 25) trzeba
-przy wdrożeniu skopiować na VPS do `vtt-data/private/cpred/compendium/`. Bez tego VPS strzela
-stożkiem 6 m, choć już wąskim i z PT liczonym per cel.
+~~(2) `ammo.json` na VPS~~ — wgrany 13.12 przy wdrożeniu.
 
 **21.11.2026 — drobiazgi z rozegrania „Reklamacji” (72g1).** (1) Smuga strzału Kamienia
 z furgonu do kombi (R1, MG w Chromium) poleciała w górę mapy, a nie w cel — trafienie policzone

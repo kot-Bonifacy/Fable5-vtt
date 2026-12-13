@@ -21,23 +21,23 @@ w plikach obok — czytaj je **na żądanie, nigdy rutynowo**:
 
 | stan         | etapy                                                                                          |
 | ------------ | ---------------------------------------------------------------------------------------------- |
-| ⬜ otwarty   | **72** Przebudowa pościgu: prędkość, pasy ruchu i kokpit kierowcy (🟨 projekt 15.11, `etap-72-poscig-kokpit.md`; **72a ✅ 19.11** rdzeń w `shared`, **72b1 ✅ 19.11** serwer nowej jazdy z migracją `20261119200000_chase_speed_lanes`, **72b2 ✅ 20.11** grupa „Pojazd” w belce i bieżnia, **72c ✅ 20.11** Wyścig, **72d1 ✅ 20.11** belka w pełnym kształcie z migracją `20261120200000_chase_swerve_round`, **72d2 ✅ 20.11** mapa kokpitu, **72e ✅ 20.11** autopilot aut NPC-ów z migracją `20261120230000_chase_intent_gap`, **72f1 ✅ 20.11** kreator: pasy, prędkość startowa, goni / ucieka, zamiar, wzorzec i paczki, **72f2 ✅ 21.11** okno „Pościg” z migracją `20261121100000_chase_start_speed`, **72f3 ✅ 21.11** plan rund (bez migracji), **72g1 ✅ 21.11** nowa scena przykładowa pościgu „Reklamacja” (`etap-72g-reklamacja.md`) rozegrana w przeglądarce, **72g2 ✅ 21.11** stały E2E `t72g-reklamacja`, sprzątanie starego kodu jazdy, decyzje MG z rozegrania — **wszystkie podetapy zrobione, wdrożone 21.11, czeka na stół MG**); **73** Parafraza zdań podręcznika w reszcie kodu (⬜ decyzja MG 18.11, ~535 ciągów, plik etapu do napisania); **70** Przebudowa netrunningu: okno jednego piętra i przejęte urządzenia na mapie (🟨 zrobione 12–14.11, `etap-70-siec-przebudowa.md`: **70a** okno jednego piętra, **70b** przejęta wieżyczka i kamera, **70c** dron, oczy, pasek, **70d** obszar straży, Sieć ze sceny wg rodzaju, okienko strefy, **70e** automat LOD-u i Demona z hamulcem, **70f ✅ 14.11** wzorce 66b/66e pod nowe reguły i rozegranie; czeka na wdrożenie (70d z migracją `20261113180000_net_scene_installations`) i stół MG); **69** Lewa belka bez ramek (🟨 zrobione 11.11, czeka na wdrożenie i oględziny MG przy stole); **68** Warsztat: ulepszenia auta za ed i naprawa (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **67** Zakup pojazdu (🟨 zrobione 06.11, czeka na wdrożenie i oględziny MG przy stole); **66j** Scena przykładowa „Zakład ripperdoca” (🟨 zrobione 09.12, `etap-66j-zaklad-ripperdoca.md`, czeka na wdrożenie i stół MG); **66i** Scena przykładowa „Kryjówka Maelstromu” (🟨 zrobione 09.12, `etap-66i-kryjowka-maelstromu.md`, czeka na wdrożenie i stół MG); **66h** Scena przykładowa „Klinika weterynaryjna” i plan testów leczenia (🟨 **66h1 ✅ 28.11** scena + plan, **66h2 ✅ 28.11** płatne leczenie u NPC-a, `etap-66h-klinika-weterynaryjna.md`; 66h3 stałe E2E otwarte); **66g** Scena przykładowa „Sklep Piotrówny” (🟨 zrobione 25.11, `etap-66g-sklep-piotrowny.md`, czeka na wdrożenie i stół MG); **66f** Scena przykładowa „Hacienda Malcolma” (🟨 zrobione 24.11, `etap-66f-hacienda-malcolma.md`, czeka na wdrożenie i stół MG); **66e** Scena przykładowa „Po zamknięciu” (🟨 zrobione 07.11, obejrzane w Firefoksie; rozegrana w przeglądarce do końca 07.11 — znaleziska w `zaleglosci.md` (27; pkt 18 i 19 nie, decyzja MG; 13 naprawionych 07.11); czeka na naprawę reszty, stół MG i wdrożenie); **66** Sceny przykładowe (🟨 zrobione 31.10, czeka na oględziny MG przy stole i wdrożenie; **66b** „Fabryka dronów” 🟨 zrobione 31.10, tak samo (netrunner obejrzany w przeglądarce 07.11, poprawki czekają na wdrożenie)); **65** Scena pościgu i walka pojazdów (🟨 65a–65e ✅ 30–31.10, czeka na oględziny MG przy stole); **62** Sieć ze sceny (🟨 zrobione, czeka na oględziny MG na VPS po wdrożeniu); **61** Skradanie się (🟨 zrobione, czeka na słowo MG o rozstrzygnięciach); **28** Wdrożenie na VPS (🟨 działa na `https://vtt.tatanga.eu` z botami od 18.10; zostały off-site, utwardzenie, monitoring); **43b**, **43c** (UI walki); **60** Czytelny czat (zlecenie MG z 24.10; 🟨 60a–60c ✅, czeka na oględziny MG z pierwszego kryterium); T10; refaktoryzacja odłożona (MG 18.10) |
-| ✅ ukończone | 01–11, 13–20b, 23a–27f, 27h–27l, 29a–30d, 31–35, 37–42c, 43a, 44a–44d, 45, 46a1, 46a2, 46c1, 46c2, 46b1, 46b2, 47a, 47b, 48a, 48b, 48c, 49a, 49b, 50a, 50b, 50c, 51, 52, 53, 54, 55, 56, 57 (57a–57c), 58 (58a–58d), 59 (59a–59c), 63 (63a–63b; 63c wycofane 29.10), 64 (64a–64c), 71 (71a–71h2), 74 (74a–74b), 75 (75a–75d), 76 (76a–76d), 77 (77a–77d), 78 (78a–78b), 79 (79a–79z), 80 (80a–80b), 81, 82, 83 (83a–83f), 84 (84a–84e), 85, 86, 87 (ostatnie zamknięte: 87, 2026-12-13, niewdrożony) |
+| ⬜ otwarty   | **72** Przebudowa pościgu: prędkość, pasy ruchu i kokpit kierowcy (🟨 projekt 15.11, `etap-72-poscig-kokpit.md`; **72a ✅ 19.11** rdzeń w `shared`, **72b1 ✅ 19.11** serwer nowej jazdy z migracją `20261119200000_chase_speed_lanes`, **72b2 ✅ 20.11** grupa „Pojazd” w belce i bieżnia, **72c ✅ 20.11** Wyścig, **72d1 ✅ 20.11** belka w pełnym kształcie z migracją `20261120200000_chase_swerve_round`, **72d2 ✅ 20.11** mapa kokpitu, **72e ✅ 20.11** autopilot aut NPC-ów z migracją `20261120230000_chase_intent_gap`, **72f1 ✅ 20.11** kreator: pasy, prędkość startowa, goni / ucieka, zamiar, wzorzec i paczki, **72f2 ✅ 21.11** okno „Pościg” z migracją `20261121100000_chase_start_speed`, **72f3 ✅ 21.11** plan rund (bez migracji), **72g1 ✅ 21.11** nowa scena przykładowa pościgu „Reklamacja” (`etap-72g-reklamacja.md`) rozegrana w przeglądarce, **72g2 ✅ 21.11** stały E2E `t72g-reklamacja`, sprzątanie starego kodu jazdy, decyzje MG z rozegrania — **wszystkie podetapy zrobione, wdrożone 21.11, czeka na stół MG**); **73** Parafraza zdań podręcznika w reszcie kodu (⬜ decyzja MG 18.11, ~535 ciągów, plik etapu do napisania); **70** Przebudowa netrunningu: okno jednego piętra i przejęte urządzenia na mapie (🟨 zrobione 12–14.11, `etap-70-siec-przebudowa.md`: **70a** okno jednego piętra, **70b** przejęta wieżyczka i kamera, **70c** dron, oczy, pasek, **70d** obszar straży, Sieć ze sceny wg rodzaju, okienko strefy, **70e** automat LOD-u i Demona z hamulcem, **70f ✅ 14.11** wzorce 66b/66e pod nowe reguły i rozegranie; wdrożone, czeka na stół MG); **69** Lewa belka bez ramek (🟨 zrobione 11.11, czeka na oględziny MG przy stole); **68** Warsztat: ulepszenia auta za ed i naprawa (🟨 zrobione 06.11, czeka na oględziny MG przy stole); **67** Zakup pojazdu (🟨 zrobione 06.11, czeka na oględziny MG przy stole); **66j** Scena przykładowa „Zakład ripperdoca” (🟨 zrobione 09.12, `etap-66j-zaklad-ripperdoca.md`, czeka na stół MG); **66i** Scena przykładowa „Kryjówka Maelstromu” (🟨 zrobione 09.12, `etap-66i-kryjowka-maelstromu.md`, czeka na stół MG); **66h** Scena przykładowa „Klinika weterynaryjna” i plan testów leczenia (🟨 **66h1 ✅ 28.11** scena + plan, **66h2 ✅ 28.11** płatne leczenie u NPC-a, `etap-66h-klinika-weterynaryjna.md`; 66h3 stałe E2E otwarte); **66g** Scena przykładowa „Sklep Piotrówny” (🟨 zrobione 25.11, `etap-66g-sklep-piotrowny.md`, czeka na stół MG); **66f** Scena przykładowa „Hacienda Malcolma” (🟨 zrobione 24.11, `etap-66f-hacienda-malcolma.md`, czeka na stół MG); **66e** Scena przykładowa „Po zamknięciu” (🟨 zrobione 07.11, obejrzane w Firefoksie; rozegrana w przeglądarce do końca 07.11 — znaleziska w `zaleglosci.md` (27; pkt 18 i 19 nie, decyzja MG; 13 naprawionych 07.11); czeka na naprawę reszty, stół MG); **66** Sceny przykładowe (🟨 zrobione 31.10, czeka na oględziny MG przy stole; **66b** „Fabryka dronów” 🟨 zrobione 31.10, tak samo (netrunner obejrzany w przeglądarce 07.11, poprawki wdrożone 13.12)); **65** Scena pościgu i walka pojazdów (🟨 65a–65e ✅ 30–31.10, czeka na oględziny MG przy stole); **62** Sieć ze sceny (🟨 zrobione, czeka na oględziny MG na VPS po wdrożeniu); **61** Skradanie się (🟨 zrobione, czeka na słowo MG o rozstrzygnięciach); **28** Wdrożenie na VPS (🟨 działa na `https://vtt.tatanga.eu` z botami od 18.10; zostały off-site, utwardzenie, monitoring); **43b**, **43c** (UI walki); **60** Czytelny czat (zlecenie MG z 24.10; 🟨 60a–60c ✅, czeka na oględziny MG z pierwszego kryterium); T10; refaktoryzacja odłożona (MG 18.10) |
+| ✅ ukończone | 01–11, 13–20b, 23a–27f, 27h–27l, 29a–30d, 31–35, 37–42c, 43a, 44a–44d, 45, 46a1, 46a2, 46c1, 46c2, 46b1, 46b2, 47a, 47b, 48a, 48b, 48c, 49a, 49b, 50a, 50b, 50c, 51, 52, 53, 54, 55, 56, 57 (57a–57c), 58 (58a–58d), 59 (59a–59c), 63 (63a–63b; 63c wycofane 29.10), 64 (64a–64c), 71 (71a–71h2), 74 (74a–74b), 75 (75a–75d), 76 (76a–76d), 77 (77a–77d), 78 (78a–78b), 79 (79a–79z), 80 (80a–80b), 81, 82, 83 (83a–83f), 84 (84a–84e), 85, 86, 87 (ostatnie zamknięte: 87, 2026-12-13, wdrożony 13.12) |
 | ⛔ wycofane  | 12, 21, 22 (głos), 27g (wydajność), 36 (makra), 66c i 66d (wzorce pościgu skasowane 21.11, MG — zastąpiła je „Reklamacja” z 72g1); 27, 29, 30, 38 rozdzielone na etapy literowane |
 
 Pełna tabela z nazwami i datami: `archiwum/tabela-etapow.md`.
 
 ## Od czego zacząć
 
-**Niepowtarzalne zwierzęta u handlarza (etap 87, zlecenie MG z 13.12) — ✅ 13.12, niewdrożony,
+**Niepowtarzalne zwierzęta u handlarza (etap 87, zlecenie MG z 13.12) — ✅ 13.12, wdrożony 13.12,
 migracja `20261213120000_merchant_animals`.** Doktor Wróbel („Klinika weterynaryjna”) sprzedaje spod lady
 jednego owczarka (Avatar 57, czujny, 10 000 ed); portret i charakter widać przed zakupem, gracz nadaje
 imię, kupiony znika z lady i nie wraca z „Resetuj scenę”. Psa kupuje się **tylko u handlarza**, wpis
 Kompendium już nie sprzedaje. Następne zwierzęta wykłada MG na karcie handlarza („Sklep” → „＋ Dodaj
 zwierzę”). Plik `etap-87-zwierzeta-na-ladzie.md`, umowa na górze `ekwipunek`. **Klinika wstawiona
-wcześniej nie ma sklepu** — „Resetuj” wstawia nową. Czeka na wdrożenie i stół MG.
+wcześniej nie ma sklepu** — „Resetuj” wstawia nową. Czeka na stół MG.
 
-**Wzrok NPC-ów, dronów i kamer w ciemności (etap 86, zlecenie MG z 13.12) — ✅ 13.12, niewdrożony, bez
+**Wzrok NPC-ów, dronów i kamer w ciemności (etap 86, zlecenie MG z 13.12) — ✅ 13.12, wdrożony 13.12, bez
 migracji.** Kamera, wieżyczka i dron mają z góry noktowizję (20 m, stożek 90°, także po przejęciu
 w Sieci), NPC włącza na ciemnej scenie optykę ze swojej karty sam, a MG zmienia ją rządkiem „Wzrok”.
 Ciemność nie chroni skradającego się przed optyką, kamera nie widzi za sobą także w świetle, a wróg,
@@ -45,15 +45,15 @@ który dojrzy w mroku nieskradającą się postać, daje pasek **tylko MG**. Opt
 −4 za ciemność. Plik `etap-86-wzrok-npc-w-ciemnosci.md`, umowy na górze `mapa`, `atak` i `siec`.
 Sceny wstawione wcześniej mają stare karty Mamy i Bolca — „Resetuj” wstawia nowe. Czeka na stół MG.
 
-**Noktowizja albo termowizja (etap 85, zlecenie MG z 13.12) — ✅ 13.12, niewdrożony, bez migracji.**
+**Noktowizja albo termowizja (etap 85, zlecenie MG z 13.12) — ✅ 13.12, wdrożony 13.12, bez migracji.**
 Rzecz daje jeden tryb „Wzroku”: noktowizję — celownik noktowizyjny, Midnight Defender i Hunter,
 wszczep „Noktowizja”, gogle noktowizyjne; termowizję — celownik termowizyjny, ARS-5, wszczep
 „Termowizja”, gogle termowizyjne; oba — Starshot i wszczep łączony. Gogle zakłada się z karty
 („Załóż”). Tabela z cenami: `etap-85-podzial-optyki.md`, umowy na górze `atak` i `dane`.
-**Przy wdrożeniu skopiuj na VPS `data/private/cpred/compendium/weapons-gunmas.json`** (ARS-5).
+`weapons-gunmas.json` (ARS-5) wgrany na VPS 13.12.
 
 **Cyborgizacja: intuicyjne zakupy w Kompendium, sklepie i u Medyka (etap 84, zlecenie MG z 11.12)
-— ✅ 12.12 (84a–84e), niewdrożony, bez migracji.** Dwuklik na ripperdocu otwiera wprost
+— ✅ 12.12 (84a–84e), wdrożony 13.12, bez migracji.** Dwuklik na ripperdocu otwiera wprost
 `🦾 Cyborgizacje…`, Kostka ma `ownGearHidden: true`, a „Wymiana” ↔ okno Medyka mają obustronny
 most (`🦾 Otwórz Cyborgizacje` ↔ `🤝 Sprzedaj chrom…`); odnowione okno Medyka (~35 rem, 4 stałe
 + dynamiczne `Oczyszczenie`/`Z ciała`, Człowieczeństwo/EMP, gniazda, ryzyko porażki, skrót do
@@ -65,10 +65,10 @@ wszczep u Medyka. Umowy na górze `postac`, `ekwipunek`, `ui` i `karta`, E2E
 `54-cyborgizacje/t84-chrom-zakupy` (`54-cyborgizacje` 282/282), plik `etap-84-chrom-zakupy-ux.md`.
 **Od 13.12 operacja jest w cenie zakupu także w Kompendium** („montaż opłacony”, `fittingPaid`), a Oczyszczenie
 kosztuje pół robocizny z montażem w cenie.
-Pełny opis podetapów: `archiwum/od-czego-zaczac.md`. Czeka na wdrożenie i stół MG.
+Pełny opis podetapów: `archiwum/od-czego-zaczac.md`. Czeka na stół MG.
 
 **Pies — towarzysz gracza, ręką albo modelem; cały VTT na Basalcie (etap 83, zlecenie MG
-z 11.12) — ✅ 12.12 (83a–83f), niewdrożony.** Plik
+z 11.12) — ✅ 12.12 (83a–83f), wdrożony 13.12.** Plik
 `etap-83-pies-towarzysz-ai.md`. Pies działa w całości: zakup z imieniem i charakterem, tryb „Ręcznie”,
 tryb „Samodzielnie” w walce i poza nią, głos tylko ze słownika, stałe E2E `55-towarzysze` (11).
 **MG przyjął Basalta 12.12** (bramka 83a), stary model i llama-prism skasowane tego dnia, więc
@@ -77,25 +77,25 @@ silnika to od 12.12 **1800 MiB** (zacięcia przy ciasnym RAM-ie, pułapka na gó
 wdrożeniu** migracje `20261211100000_campaign_sample_portrait_wave` i `20261211110000_bot_npc_temperature`,
 portrety psów 56–57 z obrazem serwera.
 
-**Atak poza walką zakłada starcie (etap 82, zlecenie MG z 10.12) — ✅ 10.12, niewdrożony, bez
+**Atak poza walką zakłada starcie (etap 82, zlecenie MG z 10.12) — ✅ 10.12, wdrożony 13.12, bez
 migracji.** Pytanie MG: Śmiertelnie Ranna Mama Rdza trafiana poza trybem turowym nie umiera —
 zgodne z RAW (śmierć tylko z Testu Przeżywalności w Turze), ale poza walką Tur nie było. Teraz
 atak na figurę zakłada „Przed walką” (pasek MG „Atak poza walką”), gracz czeka na decyzję MG
 także z bronią, Neutralny trafiony staje się Wrogiem. Umowa na górze `tura`, decyzje na górze
-`decyzje-i-uproszczenia.md`. Czeka na wdrożenie i stół MG.
+`decyzje-i-uproszczenia.md`. Czeka na stół MG.
 
-**Poradnik pod „?” (etap 81, zlecenie MG z 10.12) — ✅ 10.12, niewdrożony, bez migracji.** Okno
+**Poradnik pod „?” (etap 81, zlecenie MG z 10.12) — ✅ 10.12, wdrożony 13.12, bez migracji.** Okno
 „?” nazywa się „Poradnik” i ma zakładki „Cyborgizacja” (pięć podstaw na sylwetce ze stanem
 postaci z karty i odsyłaczem do Kompendium, droga wszczepu, gniazda, rodziny bez podstawy,
 Człowieczeństwo) i „Skróty klawiszowe”. Umowa na górze `ui`, E2E `54-cyborgizacje/t81-poradnik`,
-plik `etap-81-poradnik-cyborgizacji.md`. Czeka na wdrożenie i oko MG.
+plik `etap-81-poradnik-cyborgizacji.md`. Czeka na oko MG.
 
-**Osłony gracza tylko pod kursorem (zlecenie MG z 10.12) — zrobione 10.12, niewdrożone, bez
+**Osłony gracza tylko pod kursorem (zlecenie MG z 10.12) — zrobione 10.12, wdrożone 13.12, bez
 migracji.** Gracz widzi osłonę, póki kursor nad nią stoi, i 5 s po zejściu; MG zawsze. Umowa na
-górze `mapa`, E2E `50-przegladarki/t8c-oslony-pod-kursorem`. Czeka na wdrożenie i stół MG.
+górze `mapa`, E2E `50-przegladarki/t8c-oslony-pod-kursorem`. Czeka na stół MG.
 
 **Scena przykładowa „Zakład ripperdoca” (etap 66j, zlecenie MG z 09.12) — 🟨 zrobione 09.12,
-niewdrożona, bez migracji.** Doktor Kostka (Medyk R9) sam przy ladzie: operacje, leczenie, terapia
+wdrożona 13.12, bez migracji.** Doktor Kostka (Medyk R9) sam przy ladzie: operacje, leczenie, terapia
 i sklep z chromem do poziomu 3 (Wojskowe) po cenie katalogowej; hak — dług 46 000 ed u bukmachera
 Maelstromu, czytelny z Sieci zakładu (plik za Czarnym LOD-em). **Doktor Wróbel („Klinika
 weterynaryjna”) od 09.12 nie sprzedaje chromu** (decyzja MG); E2E chromu stawia jej dawną półkę
@@ -103,14 +103,14 @@ z fixture'a (`openDoctorShelf`, umowa na górze `postac`). Portret 55 (tylko MG)
 wdrożeniu z obrazem serwera. Czeka na stół MG.
 
 **Scena przykładowa „Kryjówka Maelstromu” (etap 66i, zlecenie MG z 09.12) — 🟨 zrobione 09.12,
-niewdrożona, bez migracji.** Mama Rdza (Solo R6) w biurze w prawym górnym rogu, Bolec i Głośnik pod
+wdrożona 13.12, bez migracji.** Mama Rdza (Solo R6) w biurze w prawym górnym rogu, Bolec i Głośnik pod
 drzwiami, Złom i netrunnerka Szpila w środku, skrzynka kurierska Arasaki z Sandevistanem, Sieć
 kryjówki. Wzorzec umie teraz chrom (`system.cyberware`), cyberdek z Programami (`system.cyberdeck`)
 i Zmysł Walki Solo (`system.combatAwareness`), a skrzynia wzorca — wszczep; umowa na górze `mapa`.
 Portrety 50–54 (tylko MG) dopisane skryptem `--append`. **Przy wdrożeniu** jadą z obrazem serwera
 (`packages/server/assets/sample-portraits`). Czeka na stół MG.
 
-**Chrom wycięty w terenie (etap 80, zlecenie MG z 09.12) — ✅ 09.12 (80a–80b), niewdrożony, bez
+**Chrom wycięty w terenie (etap 80, zlecenie MG z 09.12) — ✅ 09.12 (80a–80b), wdrożony 13.12, bez
 migracji.** W oknie Przeszukania ciała NPC-a (leży albo nie żyje) pod łupem stoi „Chrom w ciele”
 z „🔪 Wytnij”: Test WOLA + Koncentracja o PT montażu (zasada domowa — czy czyn nie jest dla postaci
 zbyt brutalny), tylko poza walką, porażka zamyka to ciało tej postaci (`harvestTried`). Wycięty
@@ -119,7 +119,7 @@ go Medyk szóstą usługą okna „Oczyszczenie” (TECHNIKA + Cyberinżynieria,
 na górze `decyzje-i-uproszczenia.md`, umowy na górze `postac` i `ekwipunek`, E2E
 `54-cyborgizacje/t80-wyciecie`. Plik `etap-80-chrom-wyciety-w-terenie.md`.
 
-**Weryfikacja chromu (etap 79, zlecenie MG z 04.12) — ✅ 09.12 (79a–79z), niewdrożona;
+**Weryfikacja chromu (etap 79, zlecenie MG z 04.12) — ✅ 09.12 (79a–79z), wdrożona 13.12;
 jedna migracja `20261205100000_character_held_owner` (79d2).** Każdy z 96 wpisów katalogu ma ocenę
 w `chrom-macierz.md` („Podsumowanie po etapie 79”: ✅ 54, 🟡 3, 📝 2, 📜 37, ⚠️ 0), zatwierdzone
 na bramce działa na serwerze: ręka biologiczna, pamięć czipów, „Przejmij / Oddaj”, cyberbroń
@@ -128,19 +128,18 @@ pancerz z chromu, EMP gaszące chrom (z nazwami w przypomnieniu tury od 79z), Ra
 gaz, Sieć wymaga Złączy, schowek w ciele i chrom z ciała. Co z tego jest zasadą domową albo
 uproszczeniem — sekcje 79d1–79h2 i „Rewizja decyzji o chromie” na górze
 `decyzje-i-uproszczenia.md`; umowy — sekcje `postac`, `atak`, `ekwipunek`, `mapa`, `siec`.
-**Przy wdrożeniu skopiuj na VPS `data/private/cpred/compendium/cyberware.json`** (nowe pola
-z `parse-manual.py`) i `cyberware-icons.json` (76b). E2E: punkt `chrom-start`, pętla
+`cyberware.json` (nowe pola z `parse-manual.py`) i `cyberware-icons.json` (76b) wgrane na VPS 13.12. E2E: punkt `chrom-start`, pętla
 `t79-katalog`, konfiguracje `54-cyborgizacje/t79-k*` i `t79-h1-zmysly`; T79 ✅ w `testy.md`.
 Pełny akapit z 79h2: `archiwum/od-czego-zaczac.md`.
 
 **Chrom: dopasowanie przed zakupem (etap 78, zlecenie MG z 04.12) — ✅ 04.12 (78a–78b),
-niewdrożone, bez migracji.** Karta wpisu chromu w Kompendium ma nad rzędem zakupu linię „✓/⚠
+wdrożone 13.12, bez migracji.** Karta wpisu chromu w Kompendium ma nad rzędem zakupu linię „✓/⚠
 <postać>: …” z odsyłaczem do podstawy („Cyberręka →”), lista — znaczek ✓/⚠ przy opcjach; gracz
 bez podstawy kupuje dopiero drugim kliknięciem „Kup mimo to” (MG od razu), a podstawa
 w Wyposażeniu liczy się jak wszczepiona. Werdykt i zdania liczy `shared` (`chromefit.ts`), UI to
 `ChromeFit.tsx` + `useBuyTarget` (umowy na górze `postac`). E2E: ostatni krok `t77-chrom-u-medyka`.
 
-**Chrom u Medyka (etap 77, zlecenie MG z 03.12) — ✅ 04.12 (77a–77d), niewdrożone, bez migracji.**
+**Chrom u Medyka (etap 77, zlecenie MG z 03.12) — ✅ 04.12 (77a–77d), wdrożone 13.12, bez migracji.**
 Gracz kupuje chrom w Kompendium do Wyposażenia, a wszczepia, wyjmuje i leczy terapią wyłącznie
 u Medyka z Chirurgią stojąc obok jego figury: okno „🦾 Cyborgizacje…” (`chrome:offer` /
 `chrome:operate`), Testy z karty Medyka, pieniądze na jego kartę; Medyk gracza zatwierdza
@@ -151,7 +150,7 @@ i `ekwipunek`; E2E `54-cyborgizacje/t77-chrom-u-medyka`, T6a 6.3 i `t76` przepi�
 `archiwum/od-czego-zaczac.md`.
 
 **Przebudowa pościgu (etap 72, zlecenie MG z 15.11) — wszystkie podetapy zrobione (72a–72g2,
-19–21.11); czeka na wdrożenie i stół MG** (otwarte kryteria: balans „Reklamacji” i oględziny
+19–21.11); czeka na stół MG** (otwarte kryteria: balans „Reklamacji” i oględziny
 przy stole). Stary model jazdy (dryf, budżet `Ruch / 4`, pęd) jest usunięty także z `shared`. **Jedyna scena przykładowa pościgu to „Reklamacja”**
 (`data/public/scenes/reklamacja/`, decyzja MG 21.11: „Ostatni zjazd” i „Zastaw” skasowane):
 drużyna kombi z dziupli goni furgon Militechu ze skutą Piotrówną, radiowóz NCPD z planu rund;
@@ -204,14 +203,13 @@ Zryw dolicza się do „Jedź”; słaby kierowca z pełną kartą (próg z Moto
 kontrolę. Testy z dwoma kierowcami, które nie są o Wyścigu, pomijają go drugim `combat:next`
 (pułapka na górze `mapa`). Figury piesze i dym na jezdni zostają w tyle z drogą i znikają graczom za tylną krawędzią (`chase-roadside.ts`, 28.11). Wbudowana droga jest jedna: Neonowa ulica (3 pasy). E2E: cały `48-poscig` zielony (46/46 od 27.11 — z `t72g-reklamacja-walka` i naprawą kubka inicjatywy).
 
-**Zakładka „Cyborgizacje” (etap 76, zlecenie MG z 02.12) — ✅ 03.12 (76a–76d), niewdrożone, bez migracji.**
+**Zakładka „Cyborgizacje” (etap 76, zlecenie MG z 02.12) — ✅ 03.12 (76a–76d), wdrożone 13.12, bez migracji.**
 Karta pokazuje chrom oknami części ciała wokół sylwetki (kratki z ikoną i krótką nazwą, „+”
 montujące w to miejsce, panel szczegółów z opisem z Kompendium), tabeli nie ma (umowy na górze
-`postac` i `karta`). **Przy wdrożeniu skopiuj na VPS `data/private/cpred/cyberware-icons.json`**
-(poza gitem; bez niego ikony idą z pól wpisu). E2E `54-cyborgizacje/t76-sylwetka` (`@szybkie`, `po-T6`).
+`postac` i `karta`). `cyberware-icons.json` (poza gitem) wgrany na VPS 13.12. E2E `54-cyborgizacje/t76-sylwetka` (`@szybkie`, `po-T6`).
 Plik etapu `etap-76-cyborgizacje-sylwetka.md`, rzeczy poza zakresem w `POMYSLY.md` (03.12).
 
-**Klinika weterynaryjna (etap 66h, zlecenie MG z 28.11) — 66h1 i 66h2 zrobione 28.11, niewdrożone.**
+**Klinika weterynaryjna (etap 66h, zlecenie MG z 28.11) — 66h1 i 66h2 zrobione 28.11, wdrożone 28.11.**
 Scena przykładowa `data/public/scenes/klinika-weterynaryjna/` (Doktor Wróbel Medyk R8, ranny
 Kolec na stole, depozyt broni, bez Sieci) i plan testów leczenia (30 kroków) w pliku etapu.
 **Płatne leczenie u NPC-a działa** (umowa na górze `ekwipunek`): karta NPC-a z `medicalService`
@@ -220,37 +218,39 @@ figurze → „🩺 Leczenie…” → zabiegi z PT do odznaczenia i nocleg, cen
 zapłata z góry bez zwrotów, Testy rzuca serwer z karty lekarza. **Następne: 66h3** — stałe E2E
 `49-leczenie/t66h-*` wg macierzy w pliku etapu (wzór przebiegu: `99-klinika/leczenie.spec.ts`).
 Bliźniak kliniki od 29.11: **płatna naprawa u technika-NPC-a** (`repairService`, „🔧 Naprawa…”,
-Piotrówna przyjmuje; umowa na górze `ekwipunek`), niewdrożona.
+Piotrówna przyjmuje; umowa na górze `ekwipunek`), wdrożona 13.12.
 Od 29.11 **„Resetuj” przy scenie ze wzorca** wstawia ją od nowa i kasuje karty, sklepy, auta
-i Sieć starej kopii (`scene:reset`, umowa na górze `mapa`), niewdrożone (migracja).
+i Sieć starej kopii (`scene:reset`, umowa na górze `mapa`), wdrożone 13.12 (migracja).
 Od 29.11 **cel w ciemności daje −4, w półmroku −1 do ataku**, a noktowizor (dodatek, wbudowany,
-cyberoko) je zeruje (umowa na górze `atak`), niewdrożone. **Tryb wzroku wybiera rządek ikon „Wzrok”** w lewej belce pod PANCERZ · RUCH · EMP
+cyberoko) je zeruje (umowa na górze `atak`), wdrożone 13.12. **Tryb wzroku wybiera rządek ikon „Wzrok”** w lewej belce pod PANCERZ · RUCH · EMP
 (zwykłe / noktowizja / termowizja, klik wybiera tryb od razu; są tylko tryby, które postać ma czym
 włączyć — podział od etapu 85 wyżej); tryby rozłączne, oba zerują kary za ciemność i dym, **domyślnie zwykłe — także
-z cyberokiem** (umowa na górze `atak`), niewdrożony.
+z cyberokiem** (umowa na górze `atak`), wdrożony 13.12.
 
-**Noktowizja i termowizja na mapie (etap 75) — ✅ 29.11, niewdrożone** (migracje
+**Noktowizja i termowizja na mapie (etap 75) — ✅ 29.11, wdrożone 13.12** (migracje
 `20261129200000_token_heat` i `20261129230000_token_hot_until_round`). Posiadacz cyberoka
 „Widzenie w ciemności/podczerwieni/UV” na ciemnej scenie widzi — wg trybu z rządka „Wzrok” —
 w noktowizji teren i figury do 20 m zielonymi kratkami, a w termowizji ciepłe figury jako plamy
 bez nazwy (`thermal:sync`, „?” po zgubionej), ma pasek
 wykrytych przy prawej krawędzi (plama „Stoisz w świetle” i granica zasięgu noktowizji
 usunięte 02.12, MG). Wszystko tylko u niego, także przy wspólnym widoku. Umowy na górze
-`mapa`, E2E `53-wzrok/t75-noktowizja`. Czeka na wdrożenie i stół MG; dwie uwagi z rozegrania
+`mapa`, E2E `53-wzrok/t75-noktowizja`. Czeka na stół MG; dwie uwagi z rozegrania
 (kolejka „Przed walką” u kolegi, korytarz za taśmociągiem) w `zaleglosci.md`.
 Od 29.11 **zmiana pancerza w walce kosztuje Akcję za gest** (`armor:wear`, zasada domowa na górze
-`decyzje-i-uproszczenia.md`), niewdrożona.
+`decyzje-i-uproszczenia.md`), wdrożona 13.12.
 
-**Tablica nowego MG i zgłoszenia (etap 74) — ✅ 26.11, niewdrożone** (dwie migracje). Zgłoszenia
+**Tablica nowego MG i zgłoszenia (etap 74) — ✅ 26.11, wdrożone 28.11** (dwie migracje). Zgłoszenia
 czyta administrator w panelu; plik `etap-74-tablica-zgloszenia.md`.
 
 **Weryfikacja Ról (etap 71) — ✅ 18.11.** Stan Ról: `role-macierz.md`, co zostało prozą —
 `decyzje-i-uproszczenia.md` („Role po weryfikacji”). Testy Zdolności: `52-role/t71-<rola>`.
 Parafraza zdań podręcznika w reszcie kodu — **etap 73** (plik do napisania).
 
-**Na VPS stoi cały `main` (trzecie wdrożenie 21.11, `d59d2e28`, 109 migracji, ostatnia
-`20261121220000_chase_straight_round`; kopia `"linked": true`).** Etapy 65–72 i sceny przykładowe
-66–66e czekają już tylko na stół MG. Przed kolejnym wdrożeniem porównaj `git log` na VPS z `main`
+**Na VPS stoi cały kod z `main` (wdrożenie 13.12, `eb4fe415`, 120 migracji, ostatnia
+`20261213120000_merchant_animals`; poprzednio `f9aa68e7` z 28.11).** `data/private/cpred` na VPS zgodne
+z PC co do sumy. Stan sprzed: baza `snapshot-2026-12-13-1756`, dane
+`vtt-data/backups/private-przed-2026-12-13.tgz`. Sceny przykładowe wstawione wcześniej mają stare karty
+i sklepy — MG klika „Resetuj”. Boty po wdrożeniu niesprawdzone (gateway na PC był wyłączony). Przed kolejnym wdrożeniem porównaj `git log` na VPS z `main`
 i po `./deploy.sh` sprawdź `"linked": true` najnowszej kopii (lista na końcu `docs/DEPLOY.md`).
 Z etapu 28 zostało: test odtworzenia na VPS, fail2ban, unattended-upgrades, monitoring; potem T10 → T11.
 Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyżej.

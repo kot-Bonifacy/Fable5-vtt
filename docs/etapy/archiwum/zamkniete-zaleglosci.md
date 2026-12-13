@@ -9,6 +9,39 @@ go czytać.
 albo gdy chcesz sprawdzić, czy pozycja, która wygląda na nową, nie jest wracającą starą.
 Treść wpisów jest niezmieniona — łącznie z datami i odsyłaczami do notatek sesji.
 
+## Zamknięte 2026-12-13, wdrożeniem na VPS (`eb4fe415`)
+
+Pliki wgrane przed restartem, sumy MD5 zgodne z PC, migracja przeszła.
+
+**13.12.2026 — wdrożenie: migracja `20261213120000_merchant_animals` (etap 87).**
+Jedzie sama z `./deploy.sh`. „Klinika weterynaryjna” wstawiona wcześniej nie ma sklepu ze zwierzęciem —
+MG klika przy niej „Resetuj”.
+
+**13.12.2026 — wdrożenie: `weapons-gunmas.json` na VPS (etap 85).**
+Nowy plik z Mustang Arms ARS-5 — przy wdrożeniu skopiować do
+`/opt/docker-apps/vtt-data/private/cpred/compendium/`. Bez niego brakuje tylko tej jednej broni;
+reszta podziału jedzie z kodem.
+
+**03.12.2026 — wdrożenie: `cyberware-icons.json` na VPS (etap 76b).**
+`data/private/cpred/cyberware-icons.json` (przydział 96 wpisów do grup ikon `cw-*`) jest poza gitem.
+Przy wdrożeniu skopiować na VPS do `/opt/docker-apps/vtt-data/private/cpred/` (obok `weapon-icons.json`) i
+zrestartować serwer — bez niego wpisy rysują ikonę z pól (podstawa — część ciała, reszta — rodzina),
+czyli np. Pazury jako dłoń, a nie ostrze.
+
+**02.12.2026 — wdrożenie: `cyberware.json` z `limb`, czipami i parami na VPS (etap 76a).**
+`data/private/cpred/compendium/cyberware.json` przeparsowany 02.12: `limb` przy kończynach,
+`chip` przy czipach, `chipSockets: 1` i domyślne gniazdo Sprzęgu przy Gnieździe czipów,
+`slotFamily: neuralware` przy Uchwycie podskórnym, `paired` przy wszczepach parowanych. Przy
+wdrożeniu skopiować na VPS do `vtt-data/private/cpred/compendium/` **przed** restartem — stare
+wiersze kart uzupełnia serwer przy starcie z tego pliku (`cyberware-backfill.ts`), a bez niego
+Gniazda czipów zostaną za 0 gniazd.
+
+**29.11.2026 — wdrożenie: `weapons.json` z wbudowanymi dodatkami na VPS.**
+`data/private/cpred/compendium/weapons.json` ma od 29.11 `builtInAttachmentIds` przy 17 broniach
+DLC i powiększony `magazine` przy wbudowanych magazynkach — przy wdrożeniu skopiować na VPS do
+`vtt-data/private/cpred/compendium/`. Wiersze broni kupione wcześniej (np. Nomad .357) mają stary
+`ammoMax`; poprawia go dopiero ręka MG albo ponowny zakup.
+
 ## Zamknięte 2026-12-12, po pełnym przebiegu E2E
 
 **12.12.2026 — cztery wady testów z pełnego przebiegu E2E (nie błędy aplikacji).**
