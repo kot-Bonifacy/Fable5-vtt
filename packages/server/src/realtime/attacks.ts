@@ -53,6 +53,7 @@ import {
   CPRED_DRAWN_WEAPONS_MAX,
   type CpredOutsideHands,
   type CpredScopeSight,
+  type CpredSightUser,
   type CpredWeaponRow,
   CPRED_ACTION_ATTACK,
   CPRED_EVADE_AREA_MIN_REF,
@@ -90,6 +91,7 @@ import {
   cpredSmokeIgnoredBy,
   cpredSmokeModifiers,
   cpredDarknessModifiers,
+  glyphHasNightSight,
   cpredReloadSound,
   cpredShotHeatsShooter,
   cpredWeaponFx,
@@ -125,6 +127,7 @@ import {
   sheetFacedownPenalty,
   sheetHumanShieldCovers,
   sheetSituationModifiers,
+  isNpcSheet,
 } from '../sheets.js';
 import {
   areaTargets,
@@ -182,6 +185,7 @@ import {
   hasClearShot,
   hasLineOfFire,
   lightLevelForRules,
+  usesDarkness,
   loadVisionContext,
   type SceneVisionContext,
 } from './vision.js';
@@ -1405,6 +1409,8 @@ export async function performAttackRoll(
           ))
             ? { drivingMoving: true }
             : {}),
+          // NPC i urządzenie na ciemnej scenie patrzą optyką same (etap 86).
+          sight: attackerSightUser(scene, attacker, character),
           lineOfFire,
           ...(reachBlocked ? { reachBlocked: true } : {}),
           ...(barrierSp > 0 ? { barrierSp } : {}),
@@ -2728,12 +2734,29 @@ export const weaponDrawEvent = defineEvent<WeaponDrawPayload, { hands: string[] 
     // na nowo (figura na scenie dynamicznej przelicza wzrok graczy).
     const sensesBefore = cpredSheetSenses(data);
     const sensesAfter = cpredSheetSenses(next);
-    if (sensesBefore.night !== sensesAfter.night || sensesBefore.thermal !== sensesAfter.thermal) {
+    // NPC patrzy celownikiem bez flagi na wierszu (etap 86), więc porównanie
+    // zmysłów z karty nic o nim nie mówi.
+    if (
+      isNpcSheet(character) ||
+      sensesBefore.night !== sensesAfter.night ||
+      sensesBefore.thermal !== sensesAfter.thermal
+    ) {
       await emitTokensOfCharacter(deps, campaignId, saved);
     }
     return { hands };
   },
 });
+
+/** Kto patrzy przez celownik w tym ataku (etap 86) — dla planera. */
+function attackerSightUser(
+  scene: Scene,
+  attacker: Pick<Token, 'glyph' | 'ownerId'>,
+  character: Character | null,
+): CpredSightUser {
+  const device = glyphHasNightSight(attacker.glyph);
+  const npc = character ? isNpcSheet(character) : attacker.ownerId === null;
+  return { device, auto: usesDarkness(scene) && (device || npc) };
+}
 
 /** Wiersz broni z flagą celownika (`sightOn`) albo bez niej. */
 function withScopeFlag(row: CpredWeaponRow, sightOn: CpredScopeSight | undefined): CpredWeaponRow {
@@ -2752,6 +2775,10 @@ function withScopeFlag(row: CpredWeaponRow, sightOn: CpredScopeSight | undefined
  * Noktowizja i termowizja zapalają flagę `sightOn` na każdej broni w rękach,
  * która ma celownik tego trybu (zmysły czyta się bez katalogu), a z reszty
  * wierszy ją zdejmują.
+ *
+ * NPC i urządzenie (etap 86) włączają optykę same, więc „zwykłe” zapisuje się
+ * u nich wprost — inaczej karta wróciłaby do samoczynnego trybu. Kamera,
+ * wieżyczka i dron mają noktowizję z góry i żadnej innej optyki.
  */
 export const visionModeEvent = defineEvent<VisionModePayload, { mode: VisionModePayload['mode'] }>({
   name: 'vision:mode',
@@ -2771,7 +2798,12 @@ export const visionModeEvent = defineEvent<VisionModePayload, { mode: VisionMode
       const sightOn = cpredScopeFlagFor(mode, attachments);
       if (sightOn) flags.set(row.id, sightOn);
     }
-    if (!cpredVisionModesAvailable(data, [...flags.values()]).includes(mode)) {
+    const figures = await deps.ctx.prisma.token.findMany({
+      where: { characterId: character.id },
+      select: { glyph: true },
+    });
+    const device = figures.some((figure) => glyphHasNightSight(figure.glyph));
+    if (!cpredVisionModesAvailable(data, [...flags.values()], { device }).includes(mode)) {
       throw new RealtimeError('VISION_MODE_UNAVAILABLE');
     }
     const weapons = data.weapons.map((row) =>
@@ -2779,7 +2811,7 @@ export const visionModeEvent = defineEvent<VisionModePayload, { mode: VisionMode
     );
     const next = mergeCharacterData(data, {
       weapons,
-      visionMode: mode === 'normal' ? undefined : mode,
+      visionMode: mode === 'normal' && !device && !isNpcSheet(character) ? undefined : mode,
     });
     const saved = await deps.ctx.prisma.character.update({
       where: { id: character.id },

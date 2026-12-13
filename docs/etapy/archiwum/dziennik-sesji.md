@@ -1,5 +1,22 @@
 # Dziennik sesji — archiwum
 
+### Sesja 13.12 — poprawka etapu 84: cena chromu i Oczyszczenie
+
+**Zrobione (`shared`, serwer, klient, bez migracji, niewdrożone; odpowiedzi MG na pytania po etapie 84).**
+Wszczep kupiony w Kompendium ma operację w cenie, jak z półki Medyka: Cyberręka 5 000 ed obiema drogami
+zamiast 15 000. Oczyszczenie brudnego kosztuje pół robocizny i obejmuje montaż.
+
+- **Decyzje MG** na górze `decyzje-i-uproszczenia.md` („Ceny chromu”), umowa `fittingPaid` na górze `postac`,
+  tabela pytań na końcu `etap-84-chrom-zakupy-ux.md`. Filtry bez zmian — gracze mają ekrany od 2K.
+- **Przejście jak nowy gracz w Firefoksie 2560×1440** (Kompendium → karta → Kostka → Oczyszczenie) i poprawki
+  z niego: ceny zablokowanych pozycji nie są już przekreślone (wyglądały jak targ Fixera), powiadomienie po
+  zakupie mówi, co dalej, „4 gniazda” zamiast „4 gniazd”.
+- **Nie ruszane, do decyzji MG:** chrom odkupiony od handlarza w „Wymianie” dalej płaci pełną robociznę.
+- Testy: `shared` 3837, serwer 2110, klient 613, `tsc`, ESLint; E2E `54-cyborgizacje` 282/282 i T6a 13/13 od `po-T5`
+  (6.2 `@llm` pominięty). Wcześniej trzy pojedyncze czerwienie: dwie to przerwana tekstura w Firefoksie (pułapka
+  na górze `testy`), trzecia niewyjaśniona (`zaleglosci.md`, 13.12). `po-T6a` przywrócony stary, świeży: `po-T6a-swiezy-1312`
+- **Następne:** bez zmian — wdrożenie na VPS (pliki do skopiowania — wpisy „wdrożenie” w `zaleglosci.md`).
+
 ### Sesja 12.12 (trzynasta) — pełny przebieg suity E2E i naprawa czterech testów
 
 **Zrobione (tylko testy E2E i dokumenty; zlecenie MG).** Suita z `@llm` od pustej bazy na `bf789c65`:

@@ -327,6 +327,8 @@ describe('przejęty dron i oczy urządzeń (etap 70c)', () => {
     droneTokenId = await token('Szerszeń', 300, 1300, { hp: { current: 20, max: 20 } });
     turretTokenId = await token('Grzechot', 1600, 1300, { hp: { current: 25, max: 25 } });
     for (const id of [droneTokenId, turretTokenId]) {
+      // Etap 86: noktowizja urządzeń patrzy w stożku 90° — na cele, na południe.
+      await emitAck(gm, 'token:facing', { tokenId: id, facing: 180 });
       await emitAck(gm, 'token:stat', { tokenId: id, quick: STATIST });
       await emitAck(gm, 'token:update', { tokenId: id, patch: { visionRange: 6 } });
     }
@@ -434,12 +436,18 @@ describe('przejęty dron i oczy urządzeń (etap 70c)', () => {
     expect(result.success).toBe(true);
 
     const seen = await namesSeenBy(player);
-    // Koło 6 m wokół drona i wokół wieżyczki — w czerni hali.
+    // 20 m w stożku 90° przed dronem i przed wieżyczką — w czerni hali (etap 86).
     expect(seen).toContain('Kot');
     expect(seen).toContain('Strażnik');
-    // Zbir stoi 12 m od drona i 14 m od wieżyczki.
+    // Zbir stoi z boku obu stożków, choć bliżej niż 20 m.
     expect(seen).not.toContain('Zbir');
     expect(await namesSeenBy(bystander)).not.toContain('Kot');
+
+    // Dron odwrócony plecami do Kota już go nie pokazuje.
+    data(await emitAck(gm, 'token:facing', { tokenId: droneTokenId, facing: 0 }), 'obrót');
+    expect(await namesSeenBy(player)).not.toContain('Kot');
+    data(await emitAck(gm, 'token:facing', { tokenId: droneTokenId, facing: 180 }), 'obrót');
+    expect(await namesSeenBy(player)).toContain('Kot');
   });
 
   it('pamięć mapy drużyny nie rośnie o to, co pokazują oczy urządzeń', async () => {

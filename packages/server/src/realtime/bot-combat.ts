@@ -75,11 +75,12 @@ import {
 } from './combat.js';
 import { toSceneView } from './scenes.js';
 import { gmRoom } from './state.js';
+import { warmTokenIds } from './thermal.js';
 import { performTokenMove, requireCampaignToken, toTokenView } from './tokens.js';
 import {
   coverBetween,
   hasLineOfFire,
-  isPointObservable,
+  figureObserves,
   loadVisionContext,
   tokenSightFor,
   type SceneVisionContext,
@@ -305,6 +306,7 @@ async function buildTacticalStep(
     }),
   ]);
   const playerCharacterIds = new Set(playerCharacters.map((row) => row.id));
+  const warm = await warmTokenIds(deps.ctx.prisma, ctx.scene.id, ctx.vision);
   // Pojemnik (46b) nie jest ani celem, ani sojusznikiem — bot go nie widzi.
   const containers = await containerTokenIds(deps.ctx.prisma, others);
 
@@ -322,16 +324,8 @@ async function buildTacticalStep(
       continue;
     const centre = tokenCentre(toTokenView(other, true), sceneView);
     // Widoczność figury bota, nie konta MG. Bez tego NPC strzelałby przez mur.
-    if (
-      !isPointObservable(
-        centre,
-        sight.polygons,
-        sight.lighting,
-        ctx.vision.overrides,
-        sight.figurePolygons,
-      )
-    )
-      continue;
+    // Od etapu 86 razem z jego optyką: noktowizją i termowizją.
+    if (!figureObserves(sight, centre, ctx.vision.overrides, warm.has(other.id))) continue;
 
     // Etykieta wchodzi do enuma, więc musi być jednoznaczna: dwa „Zbir" na
     // jednej scenie dostają numer, bo inaczej model nie miałby ich jak

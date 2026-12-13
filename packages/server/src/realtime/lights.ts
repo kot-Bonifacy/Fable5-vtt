@@ -34,13 +34,14 @@ import { campaignRoom, gmRoom, sceneRoom } from './state.js';
 import { writeSheetLight } from '../sheets.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import {
+  emitSceneTokensToGm,
   emitSceneTokensToPlayers,
   emitTokenUpsert,
   emitTokensOfCharacter,
   requireCampaignToken,
   toTokenView,
 } from './tokens.js';
-import { emitVisionToPlayers, usesDynamicVision } from './vision.js';
+import { emitVisionToPlayers, usesDarkness, usesDynamicVision } from './vision.js';
 
 /**
  * Lights, torches and darkness (stage 18b) — core VTT, no game system involved.
@@ -345,6 +346,9 @@ export const sceneLightingEvent = defineEvent<SceneLightingPayload, SceneView>({
     if (usesDynamicVision(updated)) {
       await emitVisionToPlayers(deps, campaignId, updated);
       await emitSceneTokensToPlayers(deps, campaignId, updated);
+    }
+    if (usesDarkness(scene) !== usesDarkness(updated)) {
+      await emitSceneTokensToGm(deps, campaignId, updated);
     }
     return view;
   },

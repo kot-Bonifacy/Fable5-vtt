@@ -295,6 +295,7 @@ import type {
   TokenAimBroadcast,
   HiddenSpottedBroadcast,
   SneakEndedBroadcast,
+  SightNoticedBroadcast,
   SneakNoticedBroadcast,
   SneakRequestPayload,
   SneakStopPayload,
@@ -1565,6 +1566,13 @@ export function connectSocket(userId: string): Socket {
   onPresented('sneak:noticed', (noticed: SneakNoticedBroadcast) =>
     notifyChoice('sneak', noticed.text, [{ label: 'Rozumiem', run: () => undefined }], {
       title: 'Skradanie — zauważony',
+    }),
+  );
+  // Etap 86: wróg z noktowizją albo termowizją widzi drużynę w ciemności,
+  // a ona jego nie — tylko u MG, który sam decyduje o starciu.
+  onPresented('sight:noticed', (noticed: SightNoticedBroadcast) =>
+    notifyChoice('sight', noticed.text, [{ label: 'Rozumiem', run: () => undefined }], {
+      title: 'Wróg widzi w ciemności',
     }),
   );
   // Etap 56: wróg zauważony w trwającej walce dołączył sam (tylko MG).

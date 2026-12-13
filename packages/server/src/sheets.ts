@@ -26,6 +26,8 @@ import type {
   CpredTimedEffect,
   CpredTimedInjury,
   DiceRng,
+  CpredScopeSight,
+  CpredSightUser,
   FigureSenses,
   RollBreakdownEntry,
   ReinforcementView,
@@ -163,6 +165,7 @@ import {
   isContainerCardJson,
 } from '@vtt/shared';
 import type { Character, Token } from './generated/prisma/client.js';
+import { scopeCatalogOf } from './scope-sights.js';
 
 /**
  * Bridge between the VTT core (tokens) and the active game system's sheet.
@@ -226,9 +229,11 @@ export interface LinkedSheet {
   chromeClinic: boolean;
   /**
    * Noktowizja i termowizja figury z tą kartą (etap 75) — jadą w **prywatnej**
-   * części żetonu (właściciel i MG: znaczek gogli przy podstawce).
+   * części żetonu (właściciel i MG: znaczek gogli przy podstawce). Funkcja, bo
+   * od etapu 86 karta nie wystarcza: NPC i urządzenie włączają optykę same,
+   * a to zależy od ikony figury i od światła na scenie.
    */
-  senses: FigureSenses;
+  sensesAs: (eyes: { device: boolean; dark: boolean }) => FigureSenses;
 }
 
 /**
@@ -1833,8 +1838,24 @@ export function toLinkedSheet(character: Character, registry: SheetRegistry): Li
         registry,
         character.ownerId !== null,
       ),
-    senses: readSheetSenses(character),
+    sensesAs: ({ device, dark }) => {
+      const npc = isNpcSheet(character);
+      const auto = dark && (device || npc);
+      const scopes =
+        auto && npc && !device
+          ? scopeCatalogOf(registry)?.sightsOf(character.campaignId, character.data)
+          : [];
+      return readSheetSenses(character, { device, auto }, scopes);
+    },
   };
+}
+
+/**
+ * Karta, którą prowadzi MG (etap 86): bez właściciela i nie odebrana graczowi
+ * na czas cyberpsychozy (`heldOwnerId`) — ta dalej patrzy trybem gracza.
+ */
+export function isNpcSheet(character: Pick<Character, 'ownerId' | 'heldOwnerId'>): boolean {
+  return character.ownerId === null && character.heldOwnerId === null;
 }
 
 /**
@@ -1847,8 +1868,15 @@ export function toLinkedSheet(character: Character, registry: SheetRegistry): Li
  * wystarczy surowy JSON karty — a woła to `vision.ts` przy każdym liczeniu
  * widoku ciemnej sceny, gdzie rejestru nie ma. Zepsuta karta nic nie widzi
  * ponad zwykły wzrok.
+ *
+ * `user` i `scopes` (etap 86) — NPC i urządzenie, które włączają optykę same,
+ * i celowniki ich broni z katalogu (`scope-sights.ts`).
  */
-export function readSheetSenses(character: Pick<Character, 'data'>): FigureSenses {
+export function readSheetSenses(
+  character: Pick<Character, 'data'>,
+  user: CpredSightUser = {},
+  scopes: readonly CpredScopeSight[] = [],
+): FigureSenses {
   let raw: unknown;
   try {
     raw = JSON.parse(character.data);
@@ -1909,7 +1937,7 @@ export function readSheetSenses(character: Pick<Character, 'data'>): FigureSense
     },
   ) as unknown as CpredCharacterData['weapons'];
   const hands = sheet?.drawnWeaponRowIds;
-  return cpredSheetSenses({
+  const card = {
     cyberware,
     gear,
     empOff: readCpredEmpOff(sheet?.empOff),
@@ -1919,7 +1947,8 @@ export function readSheetSenses(character: Pick<Character, 'data'>): FigureSense
       : {}),
     ...(sheet?.container ? { container: sheet.container as CpredCharacterData['container'] } : {}),
     visionMode: sheet?.visionMode,
-  });
+  };
+  return cpredSheetSenses(card, user, scopes);
 }
 
 /**

@@ -8,6 +8,7 @@ import { offstageVehicleIds, seatedOffstage } from './chase-offstage.js';
 import { refreshChaseForDriver } from './chase-crew.js';
 import { deferView } from './presentation.js';
 import type {
+  FigureSenses,
   FogShapeView,
   FogState,
   ScenePoint,
@@ -43,12 +44,14 @@ import {
   TOKEN_FEARED_MAX,
   WALK_LANDING_SLACK_CELLS,
   clampTokenPosition,
+  glyphHasNightSight,
   facingFromDelta,
   facingFromPath,
   isTokenInFog,
   isPointVisible,
   figureBarriers,
   nextTokenCopyName,
+  pointAlongRoute,
   projectOntoRoute,
   routeWaypointsBefore,
   sanitizeFacing,
@@ -175,7 +178,7 @@ export function toTokenView(
   token: Token,
   includePrivate: boolean,
   linked?: LinkedSheet | null,
-  scene?: Pick<Scene, 'partySight'>,
+  scene?: Pick<Scene, 'partySight' | 'visibility' | 'dark'>,
 ): TokenView {
   const view: TokenView = {
     id: token.id,
@@ -254,7 +257,9 @@ export function toTokenView(
     // it); what everybody else gets is the lit corridor it produces.
     view.light = tokenLightOf(token);
     // Noktowizja i termowizja (etap 75) — znaczek gogli tylko u właściciela i MG.
-    view.senses = linked && !linked.container ? linked.senses : null;
+    // Optyka NPC-a i urządzenia (etap 86) włącza się sama na ciemnej scenie;
+    // ta część widoku nie jedzie do graczy, więc nie wiedzą, czym patrzy wróg.
+    view.senses = figureSensesView(token, linked, scene);
     // Ciepło dla termowizji (etap 75b) — surowa kolumna pod menu MG.
     view.heat = sanitizeHeatLevel(token.heat) ?? null;
     view.hp = hp;
@@ -274,6 +279,22 @@ export function toTokenView(
     view.hpShare = hp && hp.max > 0 ? tokenHpShareOf(hp) : null;
   }
   return view;
+}
+
+/**
+ * Czym figura patrzy w ciemności — znaczek gogli dla właściciela i MG. Optyka,
+ * która włącza się sama (NPC, urządzenie — etap 86), świeci tylko na ciemnej
+ * scenie; wywołanie bez sceny (rachunki geometrii) jej nie zna.
+ */
+function figureSensesView(
+  token: Pick<Token, 'glyph'>,
+  linked: LinkedSheet | null | undefined,
+  scene: Pick<Scene, 'visibility' | 'dark'> | undefined,
+): FigureSenses | null {
+  const device = glyphHasNightSight(token.glyph);
+  const dark = scene !== undefined && usesDarkness(scene);
+  if (linked) return linked.container ? null : linked.sensesAs({ device, dark });
+  return device ? { night: dark, thermal: false } : null;
 }
 
 /** Loads the sheets linked by the given tokens, keyed by character id. */
@@ -535,6 +556,25 @@ export async function emitSceneTokensToPlayers(
   // Każda zmiana listy figur graczy (mgła, ściany, światła, lądowanie) może
   // pokazać drużynie wroga (etap 56).
   await checkSighting(deps, campaignId, scene);
+}
+
+/**
+ * Świeża lista figur dla MG oglądającego scenę (etap 86) — po zgaszeniu
+ * i zapaleniu świateł: znaczek gogli NPC-a i urządzenia zależy od ciemności
+ * sceny, a listy MG nic innego wtedy nie odświeża.
+ */
+export async function emitSceneTokensToGm(
+  deps: RealtimeDeps,
+  campaignId: string,
+  scene: Scene,
+): Promise<void> {
+  const sockets = await deps.io.in(gmRoom(campaignId)).fetchSockets();
+  for (const member of sockets) {
+    const data = member.data as { user: SessionUser; viewedSceneId: string | null };
+    if (data.user.role !== ROLE_GM || data.viewedSceneId !== scene.id) continue;
+    const tokens = await fetchSceneTokensFor(deps.ctx.prisma, deps.ctx.cpred, scene, data.user);
+    member.emit('token:sync', { sceneId: scene.id, tokens } satisfies TokenSyncBroadcast);
+  }
 }
 
 export function toSnapScene(scene: Scene): TokenSnapScene {
@@ -1911,6 +1951,27 @@ export const tokenAssetDeleteEvent = defineEvent<TokenAssetDeletePayload, TokenA
 });
 
 /**
+ * Dokąd patrzy figura w połowie marszu (etap 86): baza dostaje kierunek dopiero
+ * na mecie, a kamera i optyka wroga patrzą w stożku — strażnik idący na wschód
+ * nie wypatruje nikogo na północy, gdzie stał zwrócony na starcie.
+ */
+function marchFacing(
+  scene: Pick<Scene, 'gridSizePx'>,
+  token: Pick<Token, 'x' | 'y'>,
+  walk: { route: ScenePoint[] } | null | undefined,
+  at: ScenePoint,
+): { facing?: number } {
+  const behind = walk
+    ? pointAlongRoute(
+        walk.route,
+        Math.max(0, projectOntoRoute(walk.route, at).distance - scene.gridSizePx / 2),
+      )
+    : token;
+  const facing = facingFromDelta(at.x - behind.x, at.y - behind.y);
+  return facing === null ? {} : { facing };
+}
+
+/**
  * Turns a figure to look at a point (stage 27j) — what shooting does to the one
  * who fired.
  *
@@ -2738,7 +2799,7 @@ export async function performTokenMove(
       deps,
       campaignId,
       scene,
-      final ? undefined : { tokenId: token.id, x, y },
+      final ? undefined : { tokenId: token.id, x, y, ...marchFacing(scene, token, walk, { x, y }) },
     );
     const stopped = halted.get(token.id);
     if (stopped) return stopped;

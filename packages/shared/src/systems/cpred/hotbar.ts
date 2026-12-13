@@ -60,9 +60,9 @@ import {
 } from './attachments.js';
 import {
   CPRED_VISION_MODE_LABELS,
-  cpredEffectiveVisionMode,
-  cpredStoredVisionMode,
+  cpredCurrentVisionMode,
   cpredVisionModesAvailable,
+  type CpredSightUser,
   type CpredVisionMode,
 } from './nightsight.js';
 import type { CpredChromeSheet } from './chromestats.js';
@@ -87,7 +87,7 @@ import {
 import { cpredActionBlock, cpredMovementBlock } from './statuses.js';
 import type { TurnBudgetView } from '../../combat.js';
 import { JUMP_COST_M } from '../../jump.js';
-import { NIGHT_SIGHT_RANGE_M, SENSE_CONE_DEG } from '../../lights.js';
+import { DEVICE_SENSE_CONE_DEG, NIGHT_SIGHT_RANGE_M, SENSE_CONE_DEG } from '../../lights.js';
 import { formatMetres } from '../../measure.js';
 import {
   CPRED_ACTION_GRAPPLE,
@@ -785,6 +785,8 @@ export interface CpredHotbarInput {
   /** Karta zaznaczonej figury; null = figura, której nikt nie ostatystykował. */
   sheet: CpredHotbarSheet | null;
   resolve: CpredWeaponResolver;
+  /** Etap 86: urządzenie albo NPC, który na ciemnej scenie patrzy optyką sam. */
+  sight?: CpredSightUser;
   /**
    * Etap 46c: ekwipunek, z którego karta przeładowuje granaty i rakiety —
    * podaje go wołający dla każdej karty (od 23.10 liczą wszystkie).
@@ -994,11 +996,11 @@ const ACTION_SPENT_REFUSAL = 'Akcja w tej turze już wykorzystana.';
  * selected figure takes in hand. (Klawisze `1`–`9` zniknęły 11.11.2026, decyzja
  * MG: nikt ich nie używał.)
  */
-const VISION_MODE_HINTS: Readonly<Record<CpredVisionMode, string>> = {
+const visionModeHints = (coneDeg: number): Readonly<Record<CpredVisionMode, string>> => ({
   normal: 'w ciemności widzisz tylko to, co oświetlone, a ciemność i dym przy celu dają kary',
-  night: `w ciemności widzisz w stożku ${SENSE_CONE_DEG}° przed figurą teren i figury do ${NIGHT_SIGHT_RANGE_M} m, a ciemność i dym przy celu nie dają kary`,
-  thermal: `widzisz w stożku ${SENSE_CONE_DEG}° przed figurą ciepło figur jako plamy, bez terenu, a ciemność i dym przy celu nie dają kary`,
-};
+  night: `w ciemności widzisz w stożku ${coneDeg}° przed figurą teren i figury do ${NIGHT_SIGHT_RANGE_M} m, a ciemność i dym przy celu nie dają kary`,
+  thermal: `widzisz w stożku ${coneDeg}° przed figurą ciepło figur jako plamy, bez terenu, a ciemność i dym przy celu nie dają kary`,
+});
 
 const VISION_MODE_ICONS: Readonly<Record<CpredVisionMode, CpredSlotIcon>> = {
   normal: 'plain-sight',
@@ -1010,26 +1012,28 @@ const VISION_MODE_ICONS: Readonly<Record<CpredVisionMode, CpredSlotIcon>> = {
 function visionSlotOf(
   sheet: CpredHotbarSheet,
   options: readonly CpredWeaponOption[],
+  user: CpredSightUser,
 ): CpredHotbarVisionSlot | null {
   const scoped = options.flatMap((option) =>
     option.attachmentId === null && !option.notDrawn ? (option.scopeSights ?? []) : [],
   );
-  const available = cpredVisionModesAvailable(sheet, scoped);
+  const available = cpredVisionModesAvailable(sheet, scoped, user);
   if (available.length < 2) return null;
-  const mode = cpredEffectiveVisionMode(cpredStoredVisionMode(sheet), available);
+  const mode = cpredCurrentVisionMode(sheet, available, user);
   const label = CPRED_VISION_MODE_LABELS[mode];
+  const hints = visionModeHints(user.device ? DEVICE_SENSE_CONE_DEG : SENSE_CONE_DEG);
   return {
     kind: 'vision',
     icon: VISION_MODE_ICONS[mode],
     id: 'vision',
     label: `Wzrok: ${label}`,
-    hint: `${label}: ${VISION_MODE_HINTS[mode]}.`,
+    hint: `${label}: ${hints[mode]}.`,
     mode,
     options: available.map((option) => ({
       mode: option,
       icon: VISION_MODE_ICONS[option],
       label: CPRED_VISION_MODE_LABELS[option],
-      hint: `${VISION_MODE_HINTS[option].charAt(0).toUpperCase()}${VISION_MODE_HINTS[option].slice(1)}.`,
+      hint: `${hints[option].charAt(0).toUpperCase()}${hints[option].slice(1)}.`,
     })),
     disabled: null,
     cost: 'free',
@@ -1175,7 +1179,7 @@ export function hotbarSlotsFor(input: CpredHotbarInput): CpredHotbarSlot[] {
   // Wzrok (29.11.2026): jeden slot na tryb wzroku, bez kosztu i bez odmów —
   // przełączenie niczego nie zużywa, więc ani status, ani wydana Akcja go nie
   // blokują. Noktowizor liczy się tylko na broni w rękach.
-  const vision = input.sheet ? visionSlotOf(input.sheet, options) : null;
+  const vision = input.sheet ? visionSlotOf(input.sheet, options, input.sight ?? {}) : null;
   if (vision) slots.push(vision);
 
   const actionIds = [

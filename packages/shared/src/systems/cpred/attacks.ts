@@ -76,7 +76,7 @@ import {
   cpredWorkingCyberware,
 } from './chromeemp.js';
 import { hasCyberarm } from './cyberware.js';
-import { cpredSeesThroughObscurement } from './nightsight.js';
+import { cpredSeesThroughObscurement, type CpredSightUser } from './nightsight.js';
 import type { VehicleWindowSide } from '../../chase.js';
 import {
   CPRED_VEHICLE_MOVING_MELEE_DV,
@@ -676,6 +676,12 @@ export interface CpredAttackContext {
    */
   barrierSp?: number;
   /**
+   * Who is looking down this barrel (etap 86): a device or an NPC on a dark
+   * scene switches its optics on by itself. Filled in by the server, which
+   * alone knows the figure and the scene; absent means a player's character.
+   */
+  sight?: CpredSightUser;
+  /**
    * A cover standing between the shooter and the target (stage 16c).
    *
    * Unlike `lineOfFire` this one is filled in on **both** sides, and that is
@@ -1196,7 +1202,12 @@ export function planCpredAttack(
   // i termowizja, zwykłe widzenie nie — nawet z chromem w oku. Od etapu 85
   // postać musi mieć czym patrzeć w **tym** trybie: celownik na tej broni
   // (flaga `sightOn` na wierszu), chrom w oku albo gogle.
-  const seesThroughObscurement = cpredSeesThroughObscurement(data, hostRow, attachments);
+  const seesThroughObscurement = cpredSeesThroughObscurement(
+    data,
+    hostRow,
+    attachments,
+    context.sight,
+  );
   for (const entry of context.modifiers ?? []) {
     const obscures = entry.kind === CPRED_OBSCUREMENT_KIND && entry.value < 0;
     if (seesThroughObscurement && obscures) continue;

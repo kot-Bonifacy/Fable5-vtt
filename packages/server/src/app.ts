@@ -42,6 +42,7 @@ import { snapshotPathsFor, startSnapshotSchedule } from './snapshots.js';
 import { CampaignCopies, campaignCopySettings } from './campaign-copies.js';
 import { loadStatusRegistry } from './statuses.js';
 import { loadCompendium } from './compendium.js';
+import { bindScopeCatalog } from './scope-sights.js';
 import { loadShopRules } from './shop-rules.js';
 import { loadCpredRegistry } from './cpred.js';
 import { loadCoverCatalogue } from './covers.js';
@@ -286,6 +287,8 @@ export async function buildApp(
     },
     app.log,
   );
+  // Etap 86: celowniki broni NPC-a czyta widzenie, które katalogu nie ma.
+  bindScopeCatalog([prisma, ctx.cpred], ctx.compendium);
   // Etap 65a (decyzja MG 10 z 30.10): wiersze „Pojazd” Taboru sprzed etapu
   // dostają prawdziwe pojazdy — raz, przed pierwszym żądaniem.
   await backfillFleetVehicles(prisma, ctx.compendium, ctx.cpred, app.log);

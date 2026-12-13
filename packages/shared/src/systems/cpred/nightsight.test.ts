@@ -11,6 +11,7 @@ import { cpredHotbarGroups, cpredHotbarInHand, hotbarSlotsFor } from './hotbar.j
 import { cpredTakeRows } from './inventory.js';
 import { cpredPlayerItemPatchProblem } from './itemlocks.js';
 import {
+  cpredCurrentVisionMode,
   cpredEffectiveVisionMode,
   cpredSeesThroughObscurement,
   cpredSheetSenses,
@@ -235,6 +236,76 @@ describe('kary za ciemność przy ataku wg trybu', () => {
   });
 });
 
+describe('NPC i urządzenie włączają optykę same (etap 86)', () => {
+  const NIGHT = [{ name: 'Gogle noktowizyjne', qty: 1, connected: true }];
+  const THERMAL = [{ name: 'Gogle termowizyjne', qty: 1, connected: true }];
+
+  it('bez wyboru MG patrzy najlepszym trybem: termowizja przed noktowizją', () => {
+    const auto = { auto: true };
+    expect(cpredCurrentVisionMode({}, ['normal', 'night', 'thermal'], auto)).toBe('thermal');
+    expect(cpredCurrentVisionMode({}, ['normal', 'night'], auto)).toBe('night');
+    expect(cpredCurrentVisionMode({}, ['normal'], auto)).toBe('normal');
+    // Postać gracza — dalej zwykłe, dopóki sama nie wybierze.
+    expect(cpredCurrentVisionMode({}, ['normal', 'night', 'thermal'])).toBe('normal');
+  });
+
+  it('wybór MG wygrywa, także „zwykłe”, a tryb bez źródła wraca do samoczynnego', () => {
+    const auto = { auto: true };
+    const all = ['normal', 'night', 'thermal'] as const;
+    expect(cpredCurrentVisionMode({ visionMode: 'normal' }, all, auto)).toBe('normal');
+    expect(cpredCurrentVisionMode({ visionMode: 'night' }, all, auto)).toBe('night');
+    expect(cpredCurrentVisionMode({ visionMode: 'thermal' }, ['normal', 'night'], auto)).toBe(
+      'night',
+    );
+  });
+
+  it('zmysły: gogle, celownik z katalogu i urządzenie, które termowizji nie ma nigdy', () => {
+    const auto = { auto: true };
+    expect(cpredSheetSenses({ gear: NIGHT }, auto)).toEqual({ night: true, thermal: false });
+    expect(cpredSheetSenses({}, auto, ['thermal'])).toEqual({ night: false, thermal: true });
+    expect(cpredSheetSenses({ gear: THERMAL }, { auto: true, device: true })).toEqual({
+      night: true,
+      thermal: false,
+    });
+    expect(cpredSheetSenses({ gear: NIGHT })).toEqual({ night: false, thermal: false });
+  });
+
+  it('strzał bez kary za ciemność: czym NPC patrzy, tym celuje', () => {
+    const auto = { auto: true };
+    const device = { auto: true, device: true };
+    expect(cpredSeesThroughObscurement({}, row(), [], auto)).toBe(false);
+    expect(cpredSeesThroughObscurement({ gear: NIGHT }, row(), [], auto)).toBe(true);
+    expect(cpredSeesThroughObscurement({}, row(), [NIGHT_SIGHT], auto)).toBe(true);
+    expect(cpredSeesThroughObscurement({ visionMode: 'normal' }, row(), [NIGHT_SIGHT], auto)).toBe(
+      false,
+    );
+    expect(cpredSeesThroughObscurement({}, row(), [], device)).toBe(true);
+    expect(cpredSeesThroughObscurement({ visionMode: 'normal' }, row(), [], device)).toBe(false);
+    // Jasna scena: urządzenie optyki nie włącza.
+    expect(cpredSeesThroughObscurement({}, row(), [], { device: true })).toBe(false);
+  });
+
+  it('rządek drona na belce MG: zwykłe i noktowizja, włączona, w stożku 90°', () => {
+    const slots = (sight: { device?: boolean; auto?: boolean }) =>
+      hotbarSlotsFor({
+        sheet: { weapons: [] },
+        resolve: () => null,
+        sight,
+        statuses: [],
+        turn: null,
+        isGm: true,
+      }).find((entry) => entry.kind === 'vision');
+    const dark = slots({ device: true, auto: true });
+    expect(dark).toMatchObject({ mode: 'night' });
+    expect(dark?.kind === 'vision' && dark.options.map((option) => option.mode)).toEqual([
+      'normal',
+      'night',
+    ]);
+    expect(dark?.hint).toContain('90°');
+    expect(slots({ device: true })).toMatchObject({ mode: 'normal' });
+  });
+});
+
 describe('rządek „Wzrok” w belce', () => {
   const bar = (
     weapon: CpredWeaponRow,
@@ -350,7 +421,11 @@ describe('flaga na wierszu broni i tryb na karcie', () => {
     const ok = validateCharacterDataPatch({ visionMode: 'thermal' }, registry);
     if (!ok.ok) throw new Error('patch');
     expect(ok.patch.visionMode).toBe('thermal');
-    const junk = validateCharacterDataPatch({ visionMode: 'normal' }, registry);
+    // Etap 86: „zwykłe” wybrane przez MG NPC-owi to wybór, nie brak wyboru.
+    const off = validateCharacterDataPatch({ visionMode: 'normal' }, registry);
+    if (!off.ok) throw new Error('patch');
+    expect(off.patch.visionMode).toBe('normal');
+    const junk = validateCharacterDataPatch({ visionMode: 'x-ray' }, registry);
     if (!junk.ok) throw new Error('patch');
     expect(junk.patch.visionMode).toBeUndefined();
   });

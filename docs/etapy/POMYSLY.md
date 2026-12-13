@@ -1,5 +1,11 @@
 # Pomysły poza zakresem etapów
 
+**13.12.2026 (etap 86, wzrok NPC-ów) — do oceny MG.** (1) **Obrót przejętej wieżyczki** z belki, jak
+kamery — od 86 w ciemności widzi tylko 90° przed sobą, a obraca ją dopiero strzał. (2) **Stożek wzroku
+na mapie MG** przy zaznaczonym strażniku, kamerze i dronie: dziś kierunek mówi sam grot. (3) **Demon
+strzela wieżyczką bez pytania o wzrok** (`pickTurretTarget` sprawdza tylko linię strzału), więc
+ciemność przed nim nie chroni, także za plecami wieżyczki.
+
 **12.12.2026 (pies za meblem) — do oceny MG.** **Bot w walce podchodzi tak, jak pies przed
 poprawką**: celuje w pole od swojej strony (`bot-combat.ts`), więc wróg z bronią białą może stanąć
 przy siatce albo ścianie zamiast ją obejść. Osłon bot nie omija wcale. Można mu dać ten sam wybór

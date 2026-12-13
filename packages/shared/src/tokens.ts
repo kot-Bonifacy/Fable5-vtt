@@ -1,7 +1,12 @@
 import type { TokenContainerView } from './containers.js';
 import type { TokenCondition, TokenHpShare } from './figures.js';
 import { sanitizeFacing } from './figures.js';
-import { sanitizeTokenLight, type FigureSenses, type TokenLight } from './lights.js';
+import {
+  DEVICE_SENSE_CONE_DEG,
+  sanitizeTokenLight,
+  type FigureSenses,
+  type TokenLight,
+} from './lights.js';
 import { sanitizeHeatLevel, type HeatLevel } from './thermal.js';
 // Type-only, like `measure.ts` imports `TokenView` back — erased at runtime,
 // so the two modules describing the same map never form a real cycle.
@@ -708,6 +713,31 @@ export const TOKEN_GLYPH_LABELS: Record<TokenGlyph, string> = {
   robot: 'Robot',
   terminal: 'Terminal',
 };
+
+/**
+ * Urządzenia, które w ciemności mają noktowizję z góry (etap 86, decyzja MG
+ * z 13.12.2026): kamera, wieżyczka i oba drony. Innej optyki nie mają; reszta
+ * ikon (mina, czujnik, robot, terminal) patrzy jak zwykła figura.
+ */
+const NIGHT_SIGHT_GLYPHS: ReadonlySet<TokenGlyph> = new Set([
+  'camera',
+  'turret',
+  'drone',
+  'ground-drone',
+]);
+
+export function glyphHasNightSight(glyph: unknown): boolean {
+  return NIGHT_SIGHT_GLYPHS.has(glyph as TokenGlyph);
+}
+
+/**
+ * Jak szeroko patrzy figura z tą ikoną, w stopniach; `null` — dookoła. Kamera
+ * ma martwe pole także w świetle (etap 86): pilnuje tylko tego, co pokazałaby
+ * netrunnerowi po przejęciu.
+ */
+export function glyphWatchConeDeg(glyph: unknown): number | null {
+  return glyph === 'camera' ? DEVICE_SENSE_CONE_DEG : null;
+}
 
 /** Ikona figury: znana nazwa, null (bez ikony) albo undefined (odrzucona). */
 export function sanitizeTokenGlyph(raw: unknown): TokenGlyph | null | undefined {

@@ -14,6 +14,11 @@
  *    ataku (s. 343, s. 360); w trybie zwykłym kary obowiązują nawet z chromem;
  *  - **domyślnie zwykłe** — także cyberoko, które do 29.11 działało zawsze.
  *
+ * NPC-e i urządzenia (etap 86, MG 13.12): na ciemnej scenie włączają optykę
+ * **same** (`CpredSightUser.auto`), póki MG nie wybierze im trybu z rządka.
+ * Kamera, wieżyczka i dron mają noktowizję z góry i żadnej innej optyki
+ * (`CpredSightUser.device`).
+ *
  * Skąd tryby (etap 85, MG 13.12 — zastąpiło „każde źródło daje oba”):
  *
  *  - noktowizja: celownik noktowizyjny (dołożony; wbudowany w Gunmart Midnight
@@ -67,6 +72,14 @@ export function cpredStoredVisionMode(sheet: { visionMode?: unknown }): CpredVis
     : 'normal';
 }
 
+/** Kto patrzy z tej karty (etap 86) — brak pól to postać gracza. */
+export interface CpredSightUser {
+  /** Figura to kamera, wieżyczka albo dron: noktowizja z góry, nic poza nią. */
+  device?: boolean;
+  /** Włącza optykę sam: NPC albo urządzenie na ciemnej scenie. */
+  auto?: boolean;
+}
+
 /**
  * Tryby, na które postać ma czym patrzeć, w kolejności kafla. Zwykłe jest
  * zawsze; `weaponSights` — tryby celowników na broni w rękach — mówi wołający:
@@ -75,7 +88,9 @@ export function cpredStoredVisionMode(sheet: { visionMode?: unknown }): CpredVis
 export function cpredVisionModesAvailable(
   sheet: CpredChromeSheet,
   weaponSights: readonly CpredScopeSight[],
+  user: Pick<CpredSightUser, 'device'> = {},
 ): CpredVisionMode[] {
+  if (user.device) return ['normal', 'night'];
   const chrome = cpredChromeSenses(sheet);
   return CPRED_VISION_MODES.filter(
     (mode) =>
@@ -91,6 +106,27 @@ export function cpredEffectiveVisionMode(
   available: readonly CpredVisionMode[],
 ): CpredVisionMode {
   return available.includes(stored) ? stored : 'normal';
+}
+
+/**
+ * Tryb, w którym patrzy ta karta (etap 86). Kto włącza optykę sam, a trybu
+ * wybranego przez MG nie ma — albo nie ma już czym tak patrzeć — bierze
+ * najlepszy: termowizję (zasięg dzienny) przed noktowizją (20 m). Wybrane
+ * ręką „zwykłe” (`visionMode: 'normal'`) to wybór, a nie brak wyboru.
+ */
+export function cpredCurrentVisionMode(
+  sheet: { visionMode?: unknown },
+  available: readonly CpredVisionMode[],
+  user: CpredSightUser = {},
+): CpredVisionMode {
+  if (!user.auto) return cpredEffectiveVisionMode(cpredStoredVisionMode(sheet), available);
+  const chosen = available.find((mode) => mode === sheet.visionMode);
+  if (chosen) return chosen;
+  return available.includes('thermal')
+    ? 'thermal'
+    : available.includes('night')
+      ? 'night'
+      : 'normal';
 }
 
 /** Celowniki tej broni, o które pyta tryb wzroku. */
@@ -114,12 +150,27 @@ export function cpredScopeFlagFor(
  * celownik — z tej, na której siedzi i patrzy. Oba tryby znoszą i ciemność,
  * i dym, także przy zimnym celu w termowizji (MG 13.12). W trybie zwykłym
  * kary zostają.
+ *
+ * NPC i urządzenie na ciemnej scenie (`user`, etap 86) patrzą trybem, który
+ * włączyły same, więc celownik nie potrzebuje u nich flagi na wierszu.
  */
 export function cpredSeesThroughObscurement(
   sheet: CpredChromeSheet & { visionMode?: unknown },
   row: Pick<CpredWeaponRow, 'sightOn'>,
   fitted: FittedSights,
+  user: CpredSightUser = {},
 ): boolean {
+  if (user.auto || user.device) {
+    const sights = attachmentSights(fitted);
+    const available = cpredVisionModesAvailable(sheet, sights, user);
+    const current = cpredCurrentVisionMode(sheet, available, user);
+    if (current === 'normal') return false;
+    return (
+      user.device === true ||
+      sights.includes(current) ||
+      cpredChromeIgnoresObscurement(sheet, current)
+    );
+  }
   const mode = cpredStoredVisionMode(sheet);
   if (mode === 'normal') return false;
   if (cpredChromeIgnoresObscurement(sheet, mode)) return true;
@@ -146,9 +197,14 @@ export function cpredSheetWeaponSights(sheet: CpredNightSightSheet): CpredScopeS
  * Zmysły figury z tą kartą: tryb wzroku z karty, o ile postać ma czym tak
  * patrzeć (chrom w oku, gogle, celownik broni w rękach). Most `readSheetSenses`
  * (serwer) woła to dla każdej karty na ciemnej scenie.
+ *
+ * `scopes` — celowniki broni w rękach z katalogu, dla NPC-a, który włącza
+ * optykę sam (etap 86): jego broń flagi `sightOn` jeszcze nie ma.
  */
 export function cpredSheetSenses(
   sheet: CpredChromeSheet & Partial<CpredNightSightSheet> & { visionMode?: unknown },
+  user: CpredSightUser = {},
+  scopes: readonly CpredScopeSight[] = [],
 ): FigureSenses {
   const weapon =
     sheet.weapons === undefined
@@ -160,9 +216,10 @@ export function cpredSheetSenses(
             : {}),
           ...(sheet.container !== undefined ? { container: sheet.container } : {}),
         });
-  const mode = cpredEffectiveVisionMode(
-    cpredStoredVisionMode(sheet),
-    cpredVisionModesAvailable(sheet, weapon),
+  const mode = cpredCurrentVisionMode(
+    sheet,
+    cpredVisionModesAvailable(sheet, [...weapon, ...scopes], user),
+    user,
   );
   return { night: mode === 'night', thermal: mode === 'thermal' };
 }

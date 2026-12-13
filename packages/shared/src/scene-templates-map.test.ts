@@ -224,6 +224,15 @@ describe('część CP RED wzorca mapy (etap 66b)', () => {
     expect(sheet.gear.at(-1)).toEqual({ id: 'row-1', name: 'Drzazga', notes: 'Cel', qty: 1 });
     expect(sheet.statBlock).toMatchObject({ combatValue: 12, hpMax: 20 });
 
+    // Etap 86: rzecz z katalogu i założona od początku — gogle, które patrzą.
+    const worn = readCpredTemplateNpcExtras({
+      gear: [{ name: 'Gogle', compendiumId: 'gear.gogle-noktowizyjne', worn: true }],
+    });
+    expect(cpredTemplateNpcFinish(base, worn, () => 'g').gear.at(-1)).toMatchObject({
+      compendiumId: 'gear.gogle-noktowizyjne',
+      connected: true,
+    });
+
     const untouched = cpredTemplateNpcFinish(base, readCpredTemplateNpcExtras({}), () => 'x');
     expect(untouched.statBlock).toBe(base.statBlock);
     expect(untouched.gear).toEqual(base.gear);
@@ -996,6 +1005,15 @@ describe('wzorzec „Kryjówka Maelstromu” (09.12, etap 66i)', () => {
       threatSense: 1,
     });
     expect((mama.system as { weapons: string[][] }).weapons[0]).toContain('weapon.assault-rifle');
+    // Etap 86: Mama patrzy termowizją, Bolec ma na oczach gogle noktowizyjne.
+    expect(readCpredTemplateNpcExtras(mama.system).cyberware.flatMap((row) => row.ids)).toContain(
+      'cyberware.termowizja',
+    );
+    const bolec = template.figures.find((figure) => figure.key === 'bolec')!;
+    expect(readCpredTemplateNpcExtras(bolec.system).gear[0]).toMatchObject({
+      name: 'Gogle noktowizyjne',
+      worn: true,
+    });
     const office = template.walls.find((wall) => wall.key === 'drzwi-biuro')!;
     expect(mama.x).toBeGreaterThan(17.2);
     expect(mama.y).toBeLessThan(office.points[0]!.y);

@@ -1,4 +1,6 @@
 import type {
+  CharacterView,
+  CpredSightUser,
   ScenePoint,
   CpredStatEffect,
   CombatView,
@@ -57,6 +59,7 @@ import {
   cpredSheetHpMax,
   humanityMaxWith,
   isAmmoEntry,
+  glyphHasNightSight,
   isWeaponEntry,
   NET_DEVICE_MESSAGES,
   netOperatedCost,
@@ -341,6 +344,19 @@ function hudVitalsFor(sheet: CpredCharacterData | null): HudVitals | null {
   return null;
 }
 
+/**
+ * Kto patrzy z tej figury (etap 86) — ta sama reguła co na serwerze
+ * (`loadFigureSenses`): kamera, wieżyczka i dron mają noktowizję z góry, a one
+ * i karta bez gracza włączają optykę same, gdy scena jest ciemna.
+ */
+function hudSightUser(token: TokenView, character: CharacterView | null): CpredSightUser {
+  const scene = useSceneStore.getState().effectiveScene;
+  const dark = scene?.id === token.sceneId && scene.visibility === 'dynamic' && scene.dark;
+  const device = glyphHasNightSight(token.glyph);
+  const npc = character !== null && !character.ownerId && !character.heldOwnerId;
+  return { device, auto: dark && (device || npc) };
+}
+
 /** Builds the whole HUD state for one token by reading the stores. */
 export function hudContextFor(tokenId: string | null): HudContext {
   const isGm = useAuthStore.getState().user?.role === ROLE_GM;
@@ -393,6 +409,8 @@ export function hudContextFor(tokenId: string | null): HudContext {
     sheet: character ? withTokenMounts(character.data, token) : null,
     // Etap 46c: granaty i rakiety przychodzą z ekwipunku — pasek liczy zapas.
     ...(character ? { stockGear: character.data.gear } : {}),
+    // Etap 86: NPC i urządzenie włączają optykę same na ciemnej scenie.
+    sight: hudSightUser(token, character),
     // Etap 69: obrażenia gołych rąk na kaflu idą z BC „jak teraz” (s. 176).
     unarmed: character
       ? {

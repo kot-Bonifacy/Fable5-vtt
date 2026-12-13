@@ -222,6 +222,10 @@ export interface CpredTemplateGear {
   name: string;
   notes: string;
   qty: number;
+  /** Wpis kompendium, gdy rzecz ma działać, a nie tylko leżeć (gogle, etap 86). */
+  compendiumId?: string;
+  /** Założona od początku — jak „Załóż” na karcie. */
+  worn?: boolean;
 }
 
 /**
@@ -350,7 +354,13 @@ export function readCpredTemplateNpcExtras(raw: unknown): CpredTemplateNpcExtras
     const notes = typeof row.notes === 'string' ? row.notes.trim().slice(0, GEAR_NOTES_MAX) : '';
     const qty =
       typeof row.qty === 'number' && Number.isInteger(row.qty) && row.qty > 0 ? row.qty : 1;
-    gear.push({ name, notes, qty });
+    gear.push({
+      name,
+      notes,
+      qty,
+      ...(typeof row.compendiumId === 'string' ? { compendiumId: row.compendiumId } : {}),
+      ...(row.worn === true ? { worn: true } : {}),
+    });
   }
   const block = isObj(input.statBlock) ? input.statBlock : {};
   const number = (value: unknown): number | null =>
@@ -513,6 +523,8 @@ export function cpredTemplateNpcFinish(
     name: row.name,
     notes: row.notes,
     qty: row.qty,
+    ...(row.compendiumId ? { compendiumId: row.compendiumId } : {}),
+    ...(row.worn ? { connected: true } : {}),
   }));
   const { combatValue, weaponSkill, noBulletDodge } = extras.statBlock;
   const touched = combatValue !== null || weaponSkill !== null || noBulletDodge;

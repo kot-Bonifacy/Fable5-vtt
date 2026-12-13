@@ -2,6 +2,7 @@ import { netDeviceFigureProfile } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import type { Scene } from '../generated/prisma/client.js';
 import type { BorrowedSight } from './vision.js';
+import { readSheetSenses } from '../sheets.js';
 import { loadNetDeviceGrants } from './net-control.js';
 
 /**
@@ -22,7 +23,9 @@ import { loadNetDeviceGrants } from './net-control.js';
  *    karty runu. NPC-netrunner MG nikomu wzroku nie pożycza;
  *  - **jak** patrzy, mówi rodzaj (`NetDeviceFigureProfile.sight`, 70c): kamera
  *    stożkiem 90° wzdłuż kierunku figury, wieżyczka i dron kołem na zasięg
- *    wzroku figury. Drzwi i instalacje nie patrzą.
+ *    wzroku figury. Drzwi i instalacje nie patrzą;
+ *  - w ciemności — noktowizja urządzenia (etap 86): 20 m w stożku 90°, póki MG
+ *    nie wybrał na jego karcie zwykłego widzenia.
  */
 
 /** Przejęte urządzenia stojące na tej scenie, z kontami, które przez nie patrzą. */
@@ -36,8 +39,9 @@ export async function loadNetDeviceSights(
   if (grants.length === 0) return [];
   const tokens = await prisma.token.findMany({
     where: { sceneId: scene.id, id: { in: grants.map((grant) => grant.tokenId) } },
+    include: { character: { select: { data: true } } },
   });
-  return tokens.flatMap((token) => {
+  return tokens.flatMap(({ character, ...token }) => {
     const grant = grants.find((entry) => entry.tokenId === token.id);
     const sight = grant ? netDeviceFigureProfile(grant.deviceKind).sight : null;
     if (!grant || !sight) return [];
@@ -46,6 +50,7 @@ export async function loadNetDeviceSights(
         token,
         viewers: new Set(grant.operatorIds),
         coneDeg: sight.coneDeg,
+        night: !character || readSheetSenses(character, { device: true, auto: true }).night,
         moves: netDeviceFigureProfile(grant.deviceKind).moves,
       },
     ];

@@ -103,3 +103,14 @@ export interface SneakNoticedBroadcast {
   sneakerId: string;
   text: string;
 }
+
+/**
+ * Server → MG: `sight:noticed` — wróg z noktowizją albo termowizją widzi
+ * w ciemności figurę drużyny, która się nie skrada, a drużyna jego nie widzi
+ * (etap 86, decyzja MG). Tylko do MG: gracz o optyce wroga nie wie nic.
+ */
+export interface SightNoticedBroadcast {
+  sceneId: string;
+  pairs: { observerId: string; targetId: string }[];
+  text: string;
+}

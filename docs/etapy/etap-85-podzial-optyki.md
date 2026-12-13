@@ -30,7 +30,7 @@ Lornetka i smartkulary zostają bez mechaniki.
 3. Termowizja dalej znosi karę −4 także przy zimnym celu.
 4. Midnight Hunter — noktowizja.
 5. Kto miał celownik noktowizyjny, traci termowizję od razu, bez niczego w zamian.
-6. Wzrok NPC-ów, dronów i kamer — osobny etap (`etap-86-wzrok-npc-w-ciemnosci.md`).
+6. Wzrok NPC-ów, dronów i kamer — osobny etap (`etap-86-wzrok-npc-w-ciemnosci.md`, zrobiony 13.12).
 
 ## Rozstrzygnięcia bez pytań (do słowa MG)
 

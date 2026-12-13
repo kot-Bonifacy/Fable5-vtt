@@ -22,8 +22,8 @@ import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { fetchFogState, paintsOverride, toFogRowData } from './fog-io.js';
 import { requireCampaignScene, toSceneView } from './scenes.js';
 import { campaignRoom, sceneRoom } from './state.js';
-import { emitSceneTokensToPlayers } from './tokens.js';
-import { emitVisionToPlayers } from './vision.js';
+import { emitSceneTokensToGm, emitSceneTokensToPlayers } from './tokens.js';
+import { emitVisionToPlayers, usesDarkness } from './vision.js';
 import { emitBlockersToPlayers } from './blockers.js';
 
 /**
@@ -215,6 +215,9 @@ export const sceneVisibilityEvent = defineEvent<SceneVisibilityPayload, SceneVis
       // says `dynamic`, and that scene update went out a few lines above.
       await emitVisionToPlayers(deps, campaignId, updated);
     });
+    if (usesDarkness(scene) !== usesDarkness(updated)) {
+      await emitSceneTokensToGm(deps, campaignId, updated);
+    }
     return visibility;
   },
 });

@@ -9,6 +9,21 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Wzrok NPC-ów, dronów i kamer (etap 86, decyzje MG z 13.12.2026)
+
+- **Kamera, wieżyczka i dron mają z góry noktowizję i żadnej innej optyki**: 20 m w stożku 90°, także
+  po przejęciu w Sieci. Uchyla „przejęta kamera widzi w ciemności na cały zasięg” z 07.11. Podręcznik
+  daje kamerom jeszcze podczerwień i ultrafiolet — VTT nie.
+- **Kamera ma martwe pole także w świetle**: na skradających się patrzy tylko w stożku 90°.
+- **NPC włącza optykę sam na ciemnej scenie**, termowizję przed noktowizją; MG zmienia to rządkiem „Wzrok”.
+- **Ciemność nie chroni skradającego się przed optyką, ale rzut zostaje ten sam** — jedna Percepcja
+  przeciw Skradaniu, bez premii za termowizję. Zimnej postaci termowizja nie widzi.
+- **Gracz nie dostaje znaku, że wróg ma optykę.** Wróg, który widzi w ciemności kogoś, kto się nie skrada,
+  daje pasek tylko MG; starcie dalej zakładają oczy drużyny.
+- **Kto widzi w ciemności, strzela bez kary −4** — drony i wieżyczki na ciemnych scenach trafiają częściej.
+- **Uproszczenie:** kara za ciemność nie pyta o stożek ani o 20 m, jak u postaci gracza od 29.11. Urządzenie
+  bez karty ma noktowizję zawsze, bo nie ma gdzie zapisać wyboru MG.
+
 ## Noktowizja albo termowizja (etap 85, decyzje MG z 13.12.2026)
 
 - **Podręcznik łączy oba tryby w jednym celowniku i jednym wszczepie, VTT je dzieli** — tabela

@@ -47,6 +47,8 @@ export type NoticeTopic =
   | 'archive'
   /** Tryb skradania (etap 61): prośba, koniec trybu, zauważenie przez Neutralnego. */
   | 'sneak'
+  /** Wróg z optyką widzi drużynę w ciemności — tylko MG (etap 86). */
+  | 'sight'
   /** Scena pościgu (etap 65b): auta i fotele. */
   | 'chase';
 

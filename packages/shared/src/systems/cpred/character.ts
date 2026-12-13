@@ -1488,9 +1488,10 @@ export interface CpredCharacterData {
    * termowizja; brak pola to zwykłe widzenie. Działa tylko, gdy postać ma
    * czym tak patrzeć (`cpredSheetSenses`, `nightsight.ts`). Pisane **tylko**
    * przez `vision:mode`, które sprawdza chrom i noktowizor broni w rękach —
-   * łata karty z tym polem to `FORBIDDEN`.
+   * łata karty z tym polem to `FORBIDDEN`. `normal` zapisuje się tylko NPC-owi
+   * (etap 86): MG wyłączył mu optykę, którą na ciemnej scenie włącza sam.
    */
-  visionMode?: 'night' | 'thermal';
+  visionMode?: 'normal' | 'night' | 'thermal';
   /**
    * „Unik i Odskok automatycznie” (etap 63b, decyzja MG z 28.10) — checkbox
    * w menu kubka. **Brak pola znaczy tak**: domyślnie zaznaczony, więc
@@ -2625,8 +2626,13 @@ function collectCharacterDataPatch(
       patch.drawnWeaponRowIds = value.slice(0, CPRED_HANDS) as string[];
     }
   }
-  // Tryb wzroku (29.11.2026): tylko znany tryb; `normal` i śmieć znaczą brak pola.
-  if ('visionMode' in input && (input.visionMode === 'night' || input.visionMode === 'thermal')) {
+  // Tryb wzroku (29.11.2026): tylko znany tryb; śmieć znaczy brak pola.
+  if (
+    'visionMode' in input &&
+    (input.visionMode === 'normal' ||
+      input.visionMode === 'night' ||
+      input.visionMode === 'thermal')
+  ) {
     patch.visionMode = input.visionMode;
   }
   // Etap 63b: tylko prawdziwa wartość logiczna; śmieć zostawia domyślne „tak”.

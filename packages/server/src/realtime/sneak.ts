@@ -43,7 +43,9 @@ import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { toSceneView } from './scenes.js';
 import { emitToCampaignUser, gmRoom } from './state.js';
 import { emitTokenUpsert, requireCampaignToken, toTokenView } from './tokens.js';
-import { isPointObservable, loadVisionContext, tokenSightFor } from './vision.js';
+import { placeOf } from './dark-watch.js';
+import { warmTokenIds } from './thermal.js';
+import { figureObserves, loadVisionContext, tokenSightFor } from './vision.js';
 import { logGmZoneLine } from './zones.js';
 
 /**
@@ -293,29 +295,28 @@ export async function sneakersOnScene(deps: RealtimeDeps, sceneId: string): Prom
 
 /** Figura z pozycją klatki marszu, gdy to ona idzie — baza jej jeszcze nie zna. */
 function placed(token: Token, live: LivePosition | undefined): Token {
-  return live?.tokenId === token.id ? { ...token, x: live.x, y: live.y } : token;
+  return live?.tokenId === token.id ? { ...token, ...placeOf(live) } : token;
 }
 
 /**
  * Czy własne oczy figury `observer` widzą środek figury `target` — ściany,
  * zasięg wzroku, światło na ciemnej scenie i zasłony. Mgła MG dotyczy wiedzy
  * graczy, nie oczu NPC-a, więc się tu nie liczy (jak u botów, 20b).
+ *
+ * Od etapu 86 także jej optyka: noktowizja w stożku do 20 m i termowizja, gdy
+ * cel jest ciepły (`warm`). Ciemność przestaje wtedy chronić, ale rzut
+ * Percepcji zostaje ten sam (decyzja MG).
  */
 function observes(
   scene: Scene,
   context: Awaited<ReturnType<typeof loadVisionContext>>,
   observer: Token,
   target: Token,
+  warm: ReadonlySet<string>,
 ): boolean {
   const sight = tokenSightFor(scene, observer, context);
   const centre = tokenCentre(toTokenView(target, true), toSceneView(scene));
-  return isPointObservable(
-    centre,
-    sight.polygons,
-    sight.lighting,
-    context.overrides,
-    sight.figurePolygons,
-  );
+  return figureObserves(sight, centre, context.overrides, warm.has(target.id));
 }
 
 /**
@@ -374,6 +375,7 @@ export async function runSneakSpotting(
   const watchers = await watchersOnScene(deps, scene.id);
   if (watchers.length === 0) return spotting;
   const context = await loadVisionContext(deps.ctx.prisma, scene);
+  const warm = await warmTokenIds(deps.ctx.prisma, scene.id, context);
   const hand = await gmHand(deps, campaignId);
 
   for (const sneakerRow of sneakers) {
@@ -387,7 +389,7 @@ export async function runSneakSpotting(
       // NPC bez karty nie ma czym rzucić Percepcji i sam nikogo nie zauważy
       // (jak ukryta figura bez PT w 58d).
       if (!watcher.characterId) continue;
-      if (!observes(scene, context, watcher, sneaker)) continue;
+      if (!observes(scene, context, watcher, sneaker, warm)) continue;
 
       sneak.tried.push(watcher.id);
       await deps.ctx.prisma.token.update({
@@ -446,11 +448,12 @@ export async function foesAwareOfParty(
   });
   if (!party.some((token) => readTokenSneak(token.sneak))) return null;
   const context = await loadVisionContext(deps.ctx.prisma, scene);
+  const warm = await warmTokenIds(deps.ctx.prisma, scene.id, context);
   const open = party.filter((token) => !readTokenSneak(token.sneak)).map((t) => placed(t, live));
   const aware = new Set<string>();
   for (const foeRow of foes) {
     const foe = placed(foeRow, live);
-    if (open.some((member) => observes(scene, context, foe, member))) aware.add(foe.id);
+    if (open.some((member) => observes(scene, context, foe, member, warm))) aware.add(foe.id);
   }
   return aware;
 }

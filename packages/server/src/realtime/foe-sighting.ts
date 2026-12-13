@@ -27,7 +27,7 @@ import { containerTokenIds } from './containers.js';
 import { offstageVehicleIds } from './chase-offstage.js';
 import { netSilencedOnScene } from './net-control.js';
 import { emitToCampaignUser, gmRoom } from './state.js';
-import { loadVisionContext } from './vision.js';
+import { loadVisionContext, usesDarkness } from './vision.js';
 import {
   emitReloaded,
   foundEncounter,
@@ -46,6 +46,7 @@ import {
   toSnapScene,
 } from './tokens.js';
 import { endWalk, walksOnScene } from './walks.js';
+import { noticeFromDark } from './dark-watch.js';
 import { foesAwareOfParty, runSneakSpotting } from './sneak.js';
 
 /**
@@ -97,6 +98,8 @@ export interface LivePosition {
   tokenId: string;
   x: number;
   y: number;
+  /** Dokąd figura idzie — optyka i kamera patrzą w stożku (etap 86). */
+  facing?: number;
 }
 
 /** Figury, których marsz serwer zatrzymał, i gdzie stoją. */
@@ -156,7 +159,9 @@ async function sightOnce(
   const spotting = await runSneakSpotting(deps, campaignId, scene, live);
   const foes = await eligibleFoes(deps, scene.id);
   const seen = await seenFoes(deps, scene, foes, live);
+  const seenByParty = new Set(seen.byFoe.keys());
   await applySneaking(deps, scene, foes, live, seen, spotting.noticedBy);
+  await watchFromDark(deps, campaignId, scene, live, seenByParty);
   if (seen.byFoe.size === 0) return halted;
   const session = await deps.ctx.prisma.campaign.findUnique({
     where: { id: campaignId },
@@ -214,17 +219,43 @@ async function sightOnce(
 }
 
 /**
+ * Pasek MG „wróg widzi w ciemności” (etap 86) — w trwającej sesji, o wrogach
+ * spoza walki i spoza oczu drużyny, także ukrytych: snajper z termowizją w oknie
+ * patrzy, zanim ktokolwiek wie, że tam jest.
+ */
+async function watchFromDark(
+  deps: RealtimeDeps,
+  campaignId: string,
+  scene: Scene,
+  live: LivePosition | undefined,
+  seenByParty: ReadonlySet<string>,
+): Promise<void> {
+  if (!usesDarkness(scene) || !(await encounterCanStart(deps, campaignId, scene))) return;
+  const combat = await loadCombat(deps.ctx.prisma, scene.id);
+  const inFight = new Set(combat?.combatants.map((row) => row.tokenId) ?? []);
+  const foes = (await ableFoes(deps, scene.id)).filter(
+    (foe) => !seenByParty.has(foe.id) && !inFight.has(foe.id),
+  );
+  await noticeFromDark(deps, campaignId, scene, { foes, live });
+}
+
+/**
  * Wrogowie, którzy mogą wyzwolić walkę: figury MG oznaczone jako wrogie, nie
  * ukryte (albo ukryte, ale już przez kogoś zauważone — 58d), nie pojemniki
  * i zdolne do działania — nieprzytomny albo martwy wróg walki nie zaczyna
  * (`sheetTurnForfeit`, ta sama tabela co oddawanie tury).
  */
 async function eligibleFoes(deps: RealtimeDeps, sceneId: string): Promise<Token[]> {
-  const rows = (
-    await deps.ctx.prisma.token.findMany({
-      where: { sceneId, ownerId: null, disposition: 'hostile' },
-    })
-  ).filter((row) => !row.hidden || readTokenSightings(row.sightings).users.length > 0);
+  return (await ableFoes(deps, sceneId)).filter(
+    (row) => !row.hidden || readTokenSightings(row.sightings).users.length > 0,
+  );
+}
+
+/** Wszyscy wrogowie zdolni do działania, także ukryci i przez nikogo nie zauważeni. */
+async function ableFoes(deps: RealtimeDeps, sceneId: string): Promise<Token[]> {
+  const rows = await deps.ctx.prisma.token.findMany({
+    where: { sceneId, ownerId: null, disposition: 'hostile' },
+  });
   if (rows.length === 0) return rows;
   const containers = await containerTokenIds(deps.ctx.prisma, rows);
   // Załoga auta poza pościgiem (66c) nie zakłada walki — gracz jej nie widzi.

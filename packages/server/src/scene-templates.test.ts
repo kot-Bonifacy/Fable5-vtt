@@ -1179,6 +1179,8 @@ describe('09.12: „Kryjówka Maelstromu” — chrom i cyberdeki NPC-ów ze wzo
       'cyberware.kerenzikov',
       'cyberware.koder-dekoder',
       'cyberware.radiokomunikator',
+      // Wszczep z zasad domowych (etap 86) — staje tylko obok danych grupy.
+      'cyberware.termowizja',
       'cyberware.ulepszony-sluch',
       'cyberware.zestaw-cyberaudio',
       'cyberware.zlacza-interfejsu',
@@ -1195,7 +1197,7 @@ describe('09.12: „Kryjówka Maelstromu” — chrom i cyberdeki NPC-ów ze wzo
         tokens.find((token) => token.name === name)!.character!.data,
       ) as CpredCharacterData;
 
-    // Mama: Sprzęg i cyberoko z celownikiem w lewym oku; stała utrata 7 + 7 + 2 = 16 z 60.
+    // Mama: Sprzęg i cyberoko z celownikiem w lewym oku; stała utrata 7 + 7 + 2 = 16 z 70.
     const mama = sheetOf('Mama Rdza');
     expect(mama).toMatchObject({ roleId: 'solo', roleAbilityRank: 6 });
     // Zmysł Walki rozdzielony we wzorcu — karta nie czeka na MG z sześcioma punktami.
@@ -1206,7 +1208,7 @@ describe('09.12: „Kryjówka Maelstromu” — chrom i cyberdeki NPC-ów ze wzo
       ['Wkładka teleoptyczna', 'eyeLeft'],
     ]);
     expect(mama.humanityCurrent).toBe(
-      60 - mama.cyberware.reduce((sum, row) => sum + (row.humanityLoss ?? 0), 0),
+      70 - mama.cyberware.reduce((sum, row) => sum + (row.humanityLoss ?? 0), 0),
     );
     expect(mama.weapons.slice(0, 3).map((row) => row.compendiumId)).toEqual([
       'weapon.grzechotnik',

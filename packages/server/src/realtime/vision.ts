@@ -14,6 +14,7 @@ import type {
   WallView,
 } from '@vtt/shared';
 import {
+  DEVICE_SENSE_CONE_DEG,
   NIGHT_SIGHT_RANGE_M,
   ROLE_GM,
   SENSE_CONE_DEG,
@@ -27,6 +28,7 @@ import {
   coverInLineOfFire,
   fireSegmentsFor,
   fogOverrideAt,
+  glyphWatchConeDeg,
   isPointLit,
   isPointVisible,
   isOpening,
@@ -146,6 +148,11 @@ export interface BorrowedSight {
   token: Token;
   viewers: ReadonlySet<string>;
   coneDeg: number | null;
+  /**
+   * Noktowizja urządzenia (etap 86): do `NIGHT_SIGHT_RANGE_M` w stożku
+   * `DEVICE_SENSE_CONE_DEG` wzdłuż grotu. `false` — MG ją wyłączył na karcie.
+   */
+  night: boolean;
   /** Figura jeździ (dron) — jej oczy prowadzą jej marsz (`visibleWalkBlockersFor`). */
   moves?: boolean;
 }
@@ -214,7 +221,9 @@ export interface SceneVisionContext {
   /**
    * Noktowizja i termowizja figur tej sceny (etap 75, `senses.ts`), po id
    * figury — tylko te, które coś mają, i tylko na ciemnej scenie (na jasnej
-   * oba tryby nic nie zmieniają, więc karty nie są czytane).
+   * oba tryby nic nie zmieniają, więc karty nie są czytane). Od etapu 86 są tu
+   * także NPC-e i urządzenia: gracz ich zmysłów nie dostaje (`ownSense`),
+   * patrzą nimi same figury (`tokenSightFor`).
    */
   senses: Map<string, FigureSenses>;
   /** Zasięg noktowizji w pikselach sceny; 0 bez skali. */
@@ -553,21 +562,34 @@ function nightSightSources(
   tokens.forEach((token, index) => {
     const source = sources[index];
     if (!source || !ownSense(token, context, userId, 'night')) return;
-    found.push({
-      origin: source.origin,
-      brightPx: 0,
-      dimPx:
-        source.radiusPx === null
-          ? context.nightSightPx
-          : Math.min(context.nightSightPx, source.radiusPx),
-      color: '#ffffff',
-      flicker: false,
-      night: true,
-      // Stożek wzdłuż grotu, nie krąg (01.12): noktowizja patrzy przed siebie.
-      cone: { facingDeg: token.facing ?? 0, spreadDeg: SENSE_CONE_DEG },
-    });
+    const coneDeg = context.senses.get(token.id)?.coneDeg ?? SENSE_CONE_DEG;
+    found.push({ ...nightSourceOf(source, context, token.facing ?? 0, coneDeg), night: true });
   });
   return found;
+}
+
+/**
+ * Źródło półmroku jednej noktowizji: do `NIGHT_SIGHT_RANGE_M`, nie dalej niż
+ * wzrok figury, w stożku wzdłuż grotu, a nie dookoła (01.12) — patrzy się
+ * przed siebie.
+ */
+function nightSourceOf(
+  source: SightSource,
+  context: SceneVisionContext,
+  facingDeg: number,
+  coneDeg: number,
+): LightSource {
+  return {
+    origin: source.origin,
+    brightPx: 0,
+    dimPx:
+      source.radiusPx === null
+        ? context.nightSightPx
+        : Math.min(context.nightSightPx, source.radiusPx),
+    color: '#ffffff',
+    flicker: false,
+    cone: { facingDeg, spreadDeg: coneDeg },
+  };
 }
 
 /**
@@ -690,7 +712,7 @@ export async function viewerSightFor(
     partyLighting && nightSight.length > 0
       ? { ...partyLighting, sources: [...partyLighting.sources, ...nightSight] }
       : partyLighting;
-  const eyesInTheDark = borrowedDarkSightSources(borrowed);
+  const eyesInTheDark = borrowedDarkSightSources(borrowed, context);
   const lighting: ViewerLighting | null =
     ownLighting && eyesInTheDark.length > 0
       ? { ...ownLighting, sources: [...ownLighting.sources, ...eyesInTheDark] }
@@ -707,7 +729,7 @@ export async function viewerSightFor(
             source.segments,
             source.radiusPx,
             token.facing ?? 0,
-            SENSE_CONE_DEG,
+            context.senses.get(token.id)?.coneDeg ?? SENSE_CONE_DEG,
           ),
         ];
       })
@@ -726,21 +748,24 @@ export async function viewerSightFor(
 }
 
 /**
- * A taken camera sees in the dark (decision of the GM, 07.11 — in „Fabryka
- * dronów” every camera stared into black): a dim light of its own range, shaped
- * like its cone and given to this viewer alone, like `darkSightSources`. Nobody
- * else hears of it, so the camera does not light the hall for anyone, and it
- * stays out of `ownLighting`, so it opens no door and draws no memory.
+ * A taken device sees in the dark (decision of the GM, 07.11 — in „Fabryka
+ * dronów” every camera stared into black): a dim light given to this viewer
+ * alone, like `darkSightSources`. Nobody else hears of it, so the camera does
+ * not light the hall for anyone, and it stays out of `ownLighting`, so it opens
+ * no door and draws no memory.
+ *
+ * Od etapu 86 (decyzja MG z 13.12) każde urządzenie — kamera, wieżyczka, dron
+ * — ma tę samą noktowizję co wrogie: `NIGHT_SIGHT_RANGE_M` w stożku
+ * `DEVICE_SENSE_CONE_DEG`. Oświetlone miejsca widzi dalej tak daleko jak dotąd.
  */
-function borrowedDarkSightSources(borrowed: readonly BorrowedEye[]): LightSource[] {
-  return borrowed.map((eye) => ({
-    origin: eye.source.origin,
-    brightPx: 0,
-    dimPx: eye.source.radiusPx ?? Number.POSITIVE_INFINITY,
-    color: '#ffffff',
-    flicker: false,
-    cone: { facingDeg: eye.facing, spreadDeg: eye.coneDeg },
-  }));
+function borrowedDarkSightSources(
+  borrowed: readonly BorrowedEye[],
+  context: SceneVisionContext,
+): LightSource[] {
+  if (context.nightSightPx <= 0) return [];
+  return borrowed
+    .filter((eye) => eye.night)
+    .map((eye) => nightSourceOf(eye.source, context, eye.facing, DEVICE_SENSE_CONE_DEG));
 }
 
 /** A borrowed eye placed for the raycast: where from, which way, how wide. */
@@ -748,6 +773,8 @@ interface BorrowedEye {
   source: SightSource;
   facing: number;
   coneDeg: number;
+  /** Noktowizja urządzenia działa (etap 86). */
+  night: boolean;
   /** Figura jeździ — jej oczy planują jej marsz (70c). */
   moves: boolean;
 }
@@ -770,6 +797,7 @@ function borrowedEyesOf(
         // A camera nobody ever turned looks north, like the map's facing knob.
         facing: token.facing ?? 0,
         coneDeg: entry.coneDeg ?? 360,
+        night: entry.night,
         moves: entry.moves === true,
       };
     });
@@ -789,7 +817,7 @@ function figurePolygonsOf(
   scene: Scene,
   context: SceneVisionContext,
   sources: SightSource[],
-  borrowed: readonly BorrowedEye[] = [],
+  borrowed: readonly Pick<BorrowedEye, 'source' | 'facing' | 'coneDeg'>[] = [],
 ): ScenePoint[][] | null {
   const barriers = figureBarriers(context.walls);
   const dynamic = usesDynamicVision(scene);
@@ -830,15 +858,25 @@ function figurePolygonsOf(
  *
  * Synchronous on purpose — the expensive part is the context, and the caller
  * loads that once for the whole turn rather than once per question.
+ *
+ * Od etapu 86 figura patrzy też swoją optyką (`context.senses`): noktowizja
+ * dokłada półmrok w stożku wzdłuż grotu do `lighting`, termowizja — stożki
+ * `thermalPolygons`, w których widać ciepłe figury (`figureObserves`). Wzrok
+ * **bez** optyki zostaje w `partyLighting`, żeby dało się zapytać, czy figurę
+ * widać tylko dzięki niej. Kamera patrzy stożkiem także w świetle.
  */
 export function tokenSightFor(
   scene: Scene,
-  token: Pick<Token, 'x' | 'y' | 'size' | 'visionRange' | 'ownerId'>,
+  token: Pick<Token, 'id' | 'x' | 'y' | 'size' | 'visionRange' | 'ownerId' | 'facing' | 'glyph'>,
   context: SceneVisionContext,
 ): ViewerSight {
   const source = visionSourceOf(token, scene, context);
-  const polygons = [computeVisionPolygon(source.origin, source.segments, source.radiusPx)];
-  const lighting: ViewerLighting | null = context.dark
+  const facing = token.facing ?? 0;
+  const watchConeDeg = glyphWatchConeDeg(token.glyph) ?? 360;
+  const polygons = [
+    computeVisionCone(source.origin, source.segments, source.radiusPx, facing, watchConeDeg),
+  ];
+  const plain: ViewerLighting | null = context.dark
     ? {
         // Whoever holds the figure also holds its torch: a hidden bearer's light
         // exists for its controller and for nobody else, and an NPC token with
@@ -851,16 +889,53 @@ export function tokenSightFor(
         windows: context.windows,
       }
     : null;
+  const senses = plain ? context.senses.get(token.id) : undefined;
+  const senseConeDeg = senses?.coneDeg ?? SENSE_CONE_DEG;
+  const lighting: ViewerLighting | null =
+    plain && senses?.night && context.nightSightPx > 0
+      ? {
+          ...plain,
+          sources: [...plain.sources, nightSourceOf(source, context, facing, senseConeDeg)],
+        }
+      : plain;
   return {
     polygons,
     borrowedCount: 0,
     lighting,
     ownLighting: lighting,
-    partyLighting: lighting,
+    partyLighting: plain,
     sources: [source],
-    figurePolygons: figurePolygonsOf(scene, context, [source]),
-    // Obwódka „Stoisz w świetle” jest dla gracza przy ekranie, nie dla bota.
+    figurePolygons: figurePolygonsOf(
+      scene,
+      context,
+      [],
+      [{ source, facing, coneDeg: watchConeDeg }],
+    ),
+    thermalPolygons: senses?.thermal
+      ? [computeVisionCone(source.origin, source.segments, source.radiusPx, facing, senseConeDeg)]
+      : [],
   };
+}
+
+/**
+ * Czy figura z tym wzrokiem (`tokenSightFor`) widzi punkt, w którym stoi inna
+ * figura (etap 86): własnymi oczami i noktowizją albo — gdy ta jest ciepła
+ * (`warm`) — termowizją. Pędzel MG i zasłony figur obowiązują termowizję tak
+ * samo jak u gracza (`thermalViewFor`).
+ */
+export function figureObserves(
+  sight: ViewerSight,
+  point: ScenePoint,
+  overrides: readonly FogShapeView[],
+  warm: boolean,
+): boolean {
+  if (isPointObservable(point, sight.polygons, sight.lighting, overrides, sight.figurePolygons)) {
+    return true;
+  }
+  const thermal = sight.thermalPolygons ?? [];
+  if (!warm || thermal.length === 0 || !isPointVisible(point, thermal)) return false;
+  if (sight.figurePolygons && !isPointVisible(point, sight.figurePolygons)) return false;
+  return overrides.length === 0 || fogOverrideAt(point, overrides) !== 'hide';
 }
 
 /**

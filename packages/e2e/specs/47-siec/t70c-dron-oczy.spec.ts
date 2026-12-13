@@ -228,6 +228,11 @@ test.describe.serial('@szybkie T70c dron w ruchu, oczy urządzeń, pasek', () =>
       await emitAck(gm, 'token:facing', { tokenId: cameraId, facing: 90 }),
       'kamera na wschód',
     );
+    // Etap 86: noktowizja urządzeń patrzy w stożku 90° — dron na Kota, na południe.
+    dataOf(
+      await emitAck(gm, 'token:facing', { tokenId: droneId, facing: 180 }),
+      'dron na południe',
+    );
     await figure('Kot 70c', { x: 300, y: 1500 });
     await figure(TARGET, TARGET_AT, { hp: { current: 30, max: 30 } });
     // Strażnik 4 m od wieżyczki, poza zasięgiem drona przed marszem.

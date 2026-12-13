@@ -111,6 +111,13 @@ export const NIGHT_SIGHT_RANGE_M = 20;
 export const SENSE_CONE_DEG = 45;
 
 /**
+ * Kąt widzenia urządzeń — kamery, wieżyczki i drona (etap 86, decyzja MG
+ * z 13.12.2026): noktowizja do `NIGHT_SIGHT_RANGE_M` w tym stożku wzdłuż grotu,
+ * także po przejęciu w Sieci. Kamera patrzy tak samo wąsko w świetle.
+ */
+export const DEVICE_SENSE_CONE_DEG = 90;
+
+/**
  * Zmysły figury ponad zwykły wzrok (etap 75) — rzecz rdzenia, bo każdy system
  * może mieć noktowizję. Skąd się biorą, mówi system (CP RED: wiersz chromu
  * „Widzenie w ciemności/podczerwieni/UV”, `cpredChromeSenses`).
@@ -123,6 +130,8 @@ export const SENSE_CONE_DEG = 45;
 export interface FigureSenses {
   night: boolean;
   thermal: boolean;
+  /** Kąt stożka, gdy inny niż `SENSE_CONE_DEG` (urządzenia, etap 86). */
+  coneDeg?: number;
 }
 
 /** Figura bez niczego ponad zwykły wzrok. */

@@ -55,7 +55,7 @@
           "luck": 5,
           "move": 6,
           "body": 7,
-          "emp": 6
+          "emp": 7
         },
         "skills": {
           "shoulder-arms": 7,
@@ -120,6 +120,12 @@
             "ids": [
               "cyberware.celownik-optyczny",
               "cyberware.wkladka-teleoptyczna"
+            ],
+            "bodySlot": "eyeLeft"
+          },
+          {
+            "ids": [
+              "cyberware.termowizja"
             ],
             "bodySlot": "eyeLeft"
           }
@@ -202,6 +208,12 @@
           }
         ],
         "gear": [
+          {
+            "name": "Gogle noktowizyjne",
+            "compendiumId": "gear.gogle-noktowizyjne",
+            "worn": true,
+            "notes": "Ma je na czole nawet w południe. W ciemności widzi w nich 20 m przed sobą."
+          },
           {
             "name": "Kabel do gniazda",
             "notes": "Wpina się nim w kamerę nad drzwiami i ogląda ulicę „oczami budynku”."
@@ -1061,13 +1073,13 @@
       "x": 21.8,
       "y": 4.5,
       "icon": "💀",
-      "text": "MAMA RDZA\n\nSolo, Ranga 6. Karabin szturmowy, ciężki pistolet, granat; średnia kurtka kuloodporna.\nChrom: Sprzęg neuralny, Złącza interfejsu, Kerenzikov, Cyberoko z celownikiem optycznym. Człowieczeństwo „Na granicy” — przy stole widać, że jest o krok od zerwania się ze smyczy.\nDla tych dzieciaków jest matką, szefową i bogiem. Jeśli któreś zginie, Mama nie negocjuje już niczego.\nUcieczka: rampą w dół po lewej (zejście do kanałów, poza mapą) — zabiera skrzynkę, jeśli zdąży."
+      "text": "MAMA RDZA\n\nSolo, Ranga 6. Karabin szturmowy, ciężki pistolet, granat; średnia kurtka kuloodporna.\nChrom: Sprzęg neuralny, Złącza interfejsu, Kerenzikov, Cyberoko z celownikiem optycznym i termowizją (w ciemności widzi przed sobą ciepło ludzi, tak daleko, jak w dzień). Człowieczeństwo „Na granicy” — przy stole widać, że jest o krok od zerwania się ze smyczy.\nDla tych dzieciaków jest matką, szefową i bogiem. Jeśli któreś zginie, Mama nie negocjuje już niczego.\nUcieczka: rampą w dół po lewej (zejście do kanałów, poza mapą) — zabiera skrzynkę, jeśli zdąży."
     },
     {
       "x": 3.0,
       "y": 14.0,
       "icon": "💬",
-      "text": "DZIECIAKI\n\n• Bolec — przy drzwiach. Cyberręka z Rosomakami, pistolet maszynowy. Kabel w Złączach, gapi się na ulicę przez kamerę nad drzwiami.\n• Głośnik — przy drzwiach. Netrunner Rangi 2: cyberaudio z ulepszonym słuchem (usłyszy szept na ulicy) i radiem, tani dek. Gada za dużo.\n• Złom — prawa ręka Mamy, przy dywanie. Cyberręka z Jebkłykciami, strzelba. Liczy się tylko dla niego zdanie Mamy.\n• Szpila — przy biurku z monitorami. Netrunner Rangi 5, dek z sześcioma Programami. Pilnuje Sieci kryjówki i nagrywa każdą wizytę.\n\nKażde z nich ma Sprzęg neuralny i Złącza interfejsu — wpinają się w kamery i maszyny kryjówki dla zabawy."
+      "text": "DZIECIAKI\n\n• Bolec — przy drzwiach. Cyberręka z Rosomakami, pistolet maszynowy, gogle noktowizyjne (20 m przed sobą; można mu je zabrać). Kabel w Złączach, gapi się na ulicę przez kamerę nad drzwiami.\n• Głośnik — przy drzwiach. Netrunner Rangi 2: cyberaudio z ulepszonym słuchem (usłyszy szept na ulicy) i radiem, tani dek. Gada za dużo.\n• Złom — prawa ręka Mamy, przy dywanie. Cyberręka z Jebkłykciami, strzelba. Liczy się tylko dla niego zdanie Mamy.\n• Szpila — przy biurku z monitorami. Netrunner Rangi 5, dek z sześcioma Programami. Pilnuje Sieci kryjówki i nagrywa każdą wizytę.\n\nKażde z nich ma Sprzęg neuralny i Złącza interfejsu — wpinają się w kamery i maszyny kryjówki dla zabawy."
     },
     {
       "x": 13.0,
@@ -1085,7 +1097,7 @@
       "x": 9.0,
       "y": 8.8,
       "icon": "⚠️",
-      "text": "GDY ZACZNIE SIĘ STRZELANINA\n\n• Szpila chowa się za biurkiem i budzi wieżyczkę hali; potem zamyka drzwi wejściowe z Sieci — drużyna w środku jest w pułapce.\n• Bolec i Głośnik wbiegają z ulicy, jeśli drużyna jest w środku (albo strzelają przez drzwi, gdy jest na zewnątrz).\n• Złom rusza wręcz — Jebkłykcie i strzelba z bliska.\n• Mama zamyka się w biurze, w drugiej rundzie wychodzi z karabinem i Kerenzikovem.\n\nTrudniej: włącz od startu obszar straży wieżyczki. Łatwiej: Głośnik ucieka przy pierwszej ranie."
+      "text": "GDY ZACZNIE SIĘ STRZELANINA\n\n• Szpila chowa się za biurkiem i budzi wieżyczkę hali; potem zamyka drzwi wejściowe z Sieci — drużyna w środku jest w pułapce.\n• Bolec i Głośnik wbiegają z ulicy, jeśli drużyna jest w środku (albo strzelają przez drzwi, gdy jest na zewnątrz).\n• Złom rusza wręcz — Jebkłykcie i strzelba z bliska.\n• Mama zamyka się w biurze, w drugiej rundzie wychodzi z karabinem i Kerenzikovem.\n\nCiemność nie chroni przed Mamą, Bolcem, wieżyczką ani kamerami — mają optykę i włączają ją same. Wyłączysz ją ikonami „Wzrok” na belce zaznaczonej figury.\n\nTrudniej: włącz od startu obszar straży wieżyczki. Łatwiej: Głośnik ucieka przy pierwszej ranie."
     },
     {
       "x": 5.1,

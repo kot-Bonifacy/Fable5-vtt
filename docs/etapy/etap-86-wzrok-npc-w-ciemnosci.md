@@ -1,42 +1,44 @@
 # Etap 86 — Wzrok NPC-ów, dronów i kamer w ciemności
 
 Zlecenie MG z 13.12.2026 (punkt 6 pytań etapu 85): podział na noktowizję i termowizję ma objąć też
-wrogów i urządzenia. Plan do uzgodnienia — pytania niżej zadać MG na starcie etapu.
+wrogów i urządzenia. **Zrobiony 13.12.2026, bez migracji.**
 
 **Zależności:** 75, 85 (podział optyki), 61 (skradanie), 70 (przejęte urządzenia). Ukończone.
 
-## Stan na dziś
+## Decyzje MG (13.12)
 
-- Zmysły (`FigureSenses`) działają tylko dla **gracza prowadzącego figurę**: `ownSense` w
-  `realtime/vision.ts`. NPC z cyberokiem albo celownikiem ma rządek „Wzrok” na belce MG i traci kary
-  do ataku, ale jego wzrok na mapie się nie zmienia.
-- `tokenSightFor` (`realtime/vision.ts`) liczy, co widzi figura, i zmysłów nie czyta. Korzystają z niego
-  skradanie (`sneak.ts`), boty w walce (`bot-combat.ts`) i pies (`animal-senses.ts`).
-- Przejęta kamera, wieżyczka i dron pożyczają netrunnerowi zwykły wzrok (`net-cameras.ts`). Wpis kamery
-  w Kompendium mówi, że widzi przy słabym świetle, w podczerwieni i ultrafiolecie.
+1. Kamera, dron i wieżyczka mają z góry noktowizję i zwykłe widzenie, nic więcej. Ludzie — tylko z rzeczy
+   na karcie (wszczep, gogle, celownik broni w rękach).
+2. Wróg włącza optykę sam na ciemnej scenie, MG może zmienić.
+3. Termowizja nie daje premii ani zauważenia bez rzutu: zwykła Percepcja przeciw Skradaniu.
+4. Gracz nie widzi, że wróg ma optykę — tylko MG.
+5. Noktowizja urządzeń: 20 m w stożku 90°, także po przejęciu w Sieci.
+6. Kamera pilnuje tylko swojego stożka 90°, także w świetle.
+7. Wróg, który widzi w ciemności kogoś, kto się nie skrada, a sam nie jest widziany: pasek dla MG,
+   bez starcia.
+8. „Kryjówka Maelstromu”: Mama Rdza — wszczep „Termowizja”, Bolec — gogle noktowizyjne.
+
+## Rozstrzygnięcia bez pytań (do słowa MG)
+
+- NPC z oboma trybami wybiera termowizję (zasięg dzienny, ludzie są ciepli).
+- Kto widzi w ciemności, strzela bez kary −4 — drony i wieżyczki też, tak jak postacie od 29.11.
+- Pasek mówi tylko o tym, co widać dzięki optyce; o kimś oświetlonym milczy jak dotąd. Ta sama para
+  wróg–figura odzywa się znowu dopiero po minucie bez kontaktu.
+- Człowieczeństwo Mamy: EMP 7 zamiast 6, żeby po nowym wszczepie dalej była „Na granicy”.
+- Szerszenie, Pająki i „Sowa” mają noktowizję jak każdy dron; uśpione (wyłączone w Sieci) nie patrzą.
 
 ## Zakres
 
-- [ ] `tokenSightFor` uwzględnia zmysły figury: noktowizja — do 20 m w stożku 45°, termowizja — ciepłe
-      figury w zasięgu wzroku w tym samym stożku.
-- [ ] Zauważenie i skradanie w ciemności liczą się z tym wzrokiem.
-- [ ] Urządzenia mają optykę wg rodzaju (kamera, wieżyczka, dron), także po przejęciu w Sieci.
-- [ ] MG widzi, czym patrzy wróg, i może to zmienić; gracz dowiaduje się tylko z fikcji albo znaczka,
-      jeśli MG tak zdecyduje.
-- [ ] Sceny przykładowe: przegląd wrogów („Fabryka dronów”, „Kryjówka Maelstromu”) — kto co dostaje.
-- [ ] Testy serwera (skradanie w ciemności z optyką i bez) i E2E w `53-wzrok`.
-
-## Pytania do MG na start
-
-1. Kto ma optykę domyślnie: tylko NPC z odpowiednią rzeczą na karcie, czy też z góry kamery, wieżyczki
-   i drony?
-2. Czy wróg z optyką włącza ją sam w ciemnej scenie, czy robi to MG z belki?
-3. Czy termowizja wroga psuje skradanie (ciepło widać mimo mroku), a noktowizja tylko do 20 m?
-4. Czy gracz widzi na figurze wroga znaczek trybu (gogle), żeby wiedział, przed czym się chowa?
-5. Czy Szerszenie i „Sowa” mają noktowizję, termowizję czy nic?
+- [x] `tokenSightFor` uwzględnia zmysły figury: noktowizja do 20 m i termowizja (ciepłe figury w zasięgu
+      wzroku) w stożku 45°, urządzenia 90°.
+- [x] Zauważenie i skradanie w ciemności liczą się z tym wzrokiem, boty w walce też.
+- [x] Urządzenia mają optykę wg rodzaju, także po przejęciu w Sieci.
+- [x] MG widzi, czym patrzy wróg (znaczek gogli, rządek „Wzrok”), i może to zmienić; gracz nie dostaje nic.
+- [x] Sceny przykładowe: „Kryjówka Maelstromu” (karty i notatki), „Fabryka dronów” (notatki).
+- [x] Testy serwera `dark-watch.test.ts` (11), `shared` `nightsight.test.ts`, E2E `53-wzrok/t86-wzrok-npc`.
 
 ## Kryteria ukończenia
 
-- [ ] Wróg z optyką zauważa skradającego się w ciemności zgodnie z trybem, wróg bez niej — jak dziś.
-- [ ] Żadna informacja o optyce wroga nie trafia do gracza, jeśli MG jej nie pokazał.
-- [ ] Testy, oględziny w Firefoksie, umowy i decyzje zapisane.
+- [x] Wróg z optyką zauważa skradającego się w ciemności zgodnie z trybem, wróg bez niej — jak dotąd.
+- [x] Żadna informacja o optyce wroga nie trafia do gracza.
+- [x] Testy, oględziny w Firefoksie, umowy i decyzje zapisane.

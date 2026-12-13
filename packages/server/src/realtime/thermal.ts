@@ -11,12 +11,13 @@ import {
   thermalBlipSizeOf,
   tokenCentre,
   tokenHiddenFrom,
+  type HeatLevel,
   type ThermalBlip,
   type ThermalSyncBroadcast,
   type ThermalTokenHeat,
 } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
-import type { Scene } from '../generated/prisma/client.js';
+import type { Character, Scene, Token } from '../generated/prisma/client.js';
 import { readSheetHpCurrent, sheetIsContainer } from '../sheets.js';
 import { operatedTokenIdsOf } from './net-control.js';
 import { concealedFrom, controllerIds, sharesVision, type Concealment } from './tokens.js';
@@ -83,12 +84,7 @@ export async function thermalViewFor(
     orderBy: { createdAt: 'asc' },
   });
   const operated = await operatedTokenIdsOf(prisma, scene.campaignId, user.id);
-  // Gorące ślady (etap 75c) liczą się w rundach walki tej sceny.
-  const combat = await prisma.combat.findUnique({
-    where: { sceneId: scene.id },
-    select: { round: true },
-  });
-  const round = combat?.round ?? null;
+  const round = await combatRoundOf(prisma, scene.id);
   const concealment: Concealment = {
     kind: 'vision',
     polygons: sight.polygons,
@@ -115,17 +111,7 @@ export async function thermalViewFor(
     // Własne figury i figury drużyny — termowizja nie ma czego o nich mówić.
     if (controllerIds(plain, linked).size > 0 || sharesVision(plain, linked, scene)) continue;
     const glyph = sanitizeTokenGlyph(row.glyph) ?? null;
-    const level = heatOfToken({
-      heat: sanitizeHeatLevel(row.heat) ?? null,
-      glyph,
-      container: row.character ? sheetIsContainer(row.character) : false,
-      hotUntilRound: row.hotUntilRound,
-      round,
-      wreck: isWreck({
-        glyph,
-        hpCurrent: row.character ? readSheetHpCurrent(row.character) : row.hpCurrent,
-      }),
-    });
+    const level = heatLevelOf(row, round);
     const seen = operated.has(row.id) || !concealedFrom(plain, scene, concealment, linked, user.id);
     if (level === 'cold') continue;
     if (seen) {
@@ -146,6 +132,52 @@ export async function thermalViewFor(
     });
   }
   return { sceneId: scene.id, blips, heat };
+}
+
+/** Gorące ślady (etap 75c) liczą się w rundach walki tej sceny; `null` — nie ma walki. */
+async function combatRoundOf(prisma: PrismaClient, sceneId: string): Promise<number | null> {
+  const combat = await prisma.combat.findUnique({ where: { sceneId }, select: { round: true } });
+  return combat?.round ?? null;
+}
+
+/** Ciepło figury z wiersza bazy i jej karty. */
+function heatLevelOf(
+  row: Pick<Token, 'glyph' | 'heat' | 'hotUntilRound' | 'hpCurrent'> & {
+    character: Pick<Character, 'data'> | null;
+  },
+  round: number | null,
+): HeatLevel {
+  const glyph = sanitizeTokenGlyph(row.glyph) ?? null;
+  return heatOfToken({
+    heat: sanitizeHeatLevel(row.heat) ?? null,
+    glyph,
+    container: row.character ? sheetIsContainer(row.character) : false,
+    hotUntilRound: row.hotUntilRound,
+    round,
+    wreck: isWreck({
+      glyph,
+      hpCurrent: row.character ? readSheetHpCurrent(row.character) : row.hpCurrent,
+    }),
+  });
+}
+
+/**
+ * Figury, które termowizja NPC-a może zobaczyć (etap 86) — id wszystkich poza
+ * zimnymi i poza jadącymi autem, jak przy sygnaturach gracza. Pusty zbiór bez
+ * zapytania, gdy nikt na scenie termowizją nie patrzy.
+ */
+export async function warmTokenIds(
+  prisma: PrismaClient,
+  sceneId: string,
+  context: Pick<SceneVisionContext, 'senses'>,
+): Promise<Set<string>> {
+  if (![...context.senses.values()].some((senses) => senses.thermal)) return new Set();
+  const rows = await prisma.token.findMany({
+    where: { sceneId, sceneVehicleId: null },
+    include: { character: { select: { data: true } } },
+  });
+  const round = await combatRoundOf(prisma, sceneId);
+  return new Set(rows.filter((row) => heatLevelOf(row, round) !== 'cold').map((row) => row.id));
 }
 
 /** Gniazda (id), które dostały niepusty obraz termowizji — żeby wiedzieć, komu go zgasić. */
