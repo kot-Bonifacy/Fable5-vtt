@@ -5,6 +5,7 @@ import {
   matchArchiveName,
   parseBotData,
   sanitizeBotName,
+  readCpredAnimalStock,
   readCpredMerchantAssortment,
 } from '@vtt/shared';
 import type { PrismaClient } from './db.js';
@@ -64,17 +65,19 @@ export async function exportShop(
       cashInfinite: true,
       rows: true,
       assortment: true,
+      animals: true,
     },
   });
   if (!row) return null;
   const card = await exportCharacter(prisma, row.characterId);
   if (!card) return null;
-  const { characterId: _card, rows, assortment, ...settings } = row;
+  const { characterId: _card, rows, assortment, animals, ...settings } = row;
   const payload: ShopArchive = {
     merchant: {
       ...settings,
       rows: parseJsonColumn(rows),
       assortment: parseJsonColumn(assortment),
+      animals: readCpredAnimalStock(animals),
     },
     character: card.payload,
   };
@@ -135,6 +138,8 @@ export async function importShop(
         const read = readCpredMerchantAssortment(source.assortment);
         return read ? JSON.stringify(read) : null;
       })(),
+      // Zwierzęta na ladzie (etap 87); plik sprzed niego — pusta lada.
+      animals: JSON.stringify(readCpredAnimalStock(source.animals)),
     },
     select: { id: true },
   });

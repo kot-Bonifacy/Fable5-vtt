@@ -22,7 +22,8 @@ import { useSceneStore } from '../stores/sceneStore.js';
 
 /**
  * Czego kopia wzorca nie dostała: wpisy spoza kompendium kampanii i sklepy,
- * które stoją bez „między sesjami”, bo kampania ma już czynny pod tym szyldem.
+ * które stoją bez „między sesjami”, bo kampania ma już czynny pod tym szyldem,
+ * a od etapu 87 także zwierzęta, które ktoś już kupił.
  */
 function noteTemplateGaps(title: string, result: SceneTemplateCreateResult) {
   if (result.missing.length > 0) {
@@ -34,6 +35,12 @@ function noteTemplateGaps(title: string, result: SceneTemplateCreateResult) {
   if (result.quietShops.length > 0) {
     notifyInfo(
       `Sklep ${result.quietShops.map((name) => `„${name}”`).join(', ')} jest już czynny między sesjami w innej kopii tej sceny — nowy działa tylko przy stole. Starą kopię usuń albo zresetuj zamiast dodawać nową.`,
+      { title },
+    );
+  }
+  if (result.takenAnimals.length > 0) {
+    notifyInfo(
+      `Zwierzę ze sklepu tej sceny ma już właściciela (${result.takenAnimals.map((name) => `„${name}”`).join(', ')}), więc nie wróciło na ladę. Inne dodasz na karcie handlarza, w sekcji „Sklep”.`,
       { title },
     );
   }

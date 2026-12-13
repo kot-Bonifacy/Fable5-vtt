@@ -6,11 +6,18 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
-**13.12.2026 — `t84-chrom-zakupy` krok 4 padł raz na pięć przebiegów, przyczyna nieznana.**
-Po `shop:tier 1` od MG panel Kompendium Marka przez 10 s dalej pokazywał „Sklep: Zawodowe” (poziom 2).
-Trzy powtórki pliku zielone; artefakty przebiegu przepadły. **Przypuszczenie, niesprawdzone:** katalog
-pobierany w tym samym czasie niesie stary `shopTier` (`compendiumStore`) i nadpisuje świeży z gniazda.
-Gdyby wróciło, zachowaj `test-results` i porównaj kolejność `shop:tier` z odpowiedzią katalogu.
+**13.12.2026 — wdrożenie: migracja `20261213120000_merchant_animals` (etap 87).**
+Jedzie sama z `./deploy.sh`. „Klinika weterynaryjna” wstawiona wcześniej nie ma sklepu ze zwierzęciem —
+MG klika przy niej „Resetuj”.
+
+**13.12.2026 — `t84-chrom-zakupy` krok 4 padł dwa razy na siedem przebiegów, przyczyna częściowo znana.**
+Po `shop:tier 1` od MG panel Kompendium Marka przez 10 s dalej pokazuje „Sklep: Zawodowe” (poziom 2).
+Artefakty drugiego razu: `.e2e/zachowane/t84-krok4-1312`. **Obalone:** katalog nie nadpisuje poziomu — ramka
+`tier:1` doszła (16:40:00.456) i do końca testu nic po niej nie przyszło. **Nowe przypuszczenie, niesprawdzone:**
+32 ms wcześniej doszedł rzut Percepcji Kowala (test przestawia go tam, skąd zauważa wieżyczkę), a `shop:tier`
+idzie przez `onPresented`, więc czeka, aż skończy się animacja kości (`roll-presentation.ts`). Nie wiadomo,
+dlaczego czekał ponad 10 s. Jeśli kolejka potrafi tak stanąć, gracz przy stole widzi wtedy stary stan wszystkiego,
+co przez nią idzie — zacznij od zmierzenia `hold()` w Firefoksie.
 
 **04.12.2026 — punkty `po-T6a` i `po-T6` sprzed etapu 77 (decyzja MG z 77d).**
 T6a 6.3 idzie od 77d nową drogą (Cyberoko z Kompendium, montaż z plecaka u Iskry w prawe oko za

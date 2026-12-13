@@ -1,10 +1,9 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import type { CreatureSpecies, CreatureTemperament } from '@vtt/shared';
+import type { CreatureSpecies, MerchantAnimalOfferView } from '@vtt/shared';
 import {
   CREATURE_NAME_MAX,
   CREATURE_SPECIES_LABELS,
-  CREATURE_TEMPERAMENTS,
   CREATURE_TEMPERAMENT_HINTS,
   CREATURE_TEMPERAMENT_LABELS,
   cpredHaggleDiscountAt,
@@ -19,33 +18,25 @@ import { HudIcon } from './HudIcon.js';
 import { formatEd } from './exchange/items.js';
 
 /**
- * Pies do kupienia (etap 83c2, zlecenie MG z 11.12.2026) — jedna karta oferty
- * dla Kompendium i lady hodowcy, siostra `VehicleOffer`. „Kup — N ed” otwiera
- * okno „Nowy pies” (decyzja MG z 11.12): imię i charakter wybiera się **przed**
- * zapłatą, bo `animal:buy` niesie je w tym samym żądaniu i psa bez imienia nie
- * ma. Cenę z targiem Fixera liczy tak samo jak serwer.
+ * Zwierzę na ladzie (etap 83c2, od 87 egzemplarz) — siostra `VehicleOffer`.
+ * Każde jest jedyne w swoim rodzaju: portret i charakter widać **przed**
+ * zakupem, a kupione znika z lady. „Kup — N ed” otwiera okno „Nowy pies”:
+ * gracz nadaje tylko imię, bo `animal:buy` niesie je w tym samym żądaniu i psa
+ * bez imienia nie ma. Cenę z targiem Fixera liczy tak samo jak serwer.
  */
 export function AnimalOffer({
   characterId,
-  entryId,
-  name,
+  offer,
   species,
-  detail,
-  listed,
   merchantId,
   blockedHint,
 }: {
   /** Karta kupującego — portfel i właściciel psa. */
   characterId: string;
-  entryId: string;
-  name: string;
+  offer: MerchantAnimalOfferView;
   species: CreatureSpecies;
-  /** Zdanie pod nazwą — opis wpisu albo krótka linia gatunku. */
-  detail: string;
-  /** Cena przed targiem: katalogu albo lady (z mnożnikiem handlarza). */
-  listed: number;
-  merchantId?: string;
-  /** Powód, dla którego kupić się teraz nie da (walka, poziom, zamknięty sklep). */
+  merchantId: string;
+  /** Powód, dla którego kupić się teraz nie da (walka, zamknięty sklep). */
   blockedHint?: string | null;
 }) {
   const card = useCharacterStore((s) => s.characters[characterId]);
@@ -55,8 +46,8 @@ export function AnimalOffer({
       (character) => character.data.creature?.ownerCharacterId === characterId,
     ),
   );
-  const discount = cpredHaggleDiscountAt(card?.data.haggle, merchantId ?? null);
-  const price = cpredHaggledPrice(listed, discount);
+  const discount = cpredHaggleDiscountAt(card?.data.haggle, merchantId);
+  const price = cpredHaggledPrice(offer.price, discount);
   const wallet = card?.data.eddies ?? 0;
   const [open, setOpen] = useState(false);
 
@@ -70,11 +61,25 @@ export function AnimalOffer({
         : null);
 
   return (
-    <li className="vehicle-offer animal-offer" data-animal-offer={entryId}>
-      <HudIcon name="dog" className="animal-offer-art" />
+    <li className="vehicle-offer animal-offer" data-animal-offer={offer.id}>
+      <AnimalPortrait url={offer.portraitUrl} name={offer.name} />
       <div className="vehicle-offer-body">
-        <b className="vehicle-offer-name">{name}</b>
-        <span className="vehicle-offer-detail">{detail}</span>
+        <b className="vehicle-offer-name">{offer.name}</b>
+        <span
+          className="animal-offer-temperament"
+          title={CREATURE_TEMPERAMENT_HINTS[offer.temperament]}
+        >
+          {CREATURE_TEMPERAMENT_LABELS[offer.temperament]}
+        </span>
+        <span className="vehicle-offer-detail">
+          {CREATURE_SPECIES_LABELS[species]} · Kły · bez chromu i broni
+        </span>
+        <span
+          className="vehicle-offer-detail"
+          title="Każde zwierzę jest jedyne w swoim rodzaju — kupione znika z lady."
+        >
+          Jedyny egzemplarz
+        </span>
         {dog ? (
           <span className="vehicle-owned-tag" title={`Pies tej postaci: ${dog.name}.`}>
             Ma psa: {dog.name}
@@ -88,8 +93,8 @@ export function AnimalOffer({
         title={
           hint ??
           (discount > 0
-            ? `Cena ${formatEd(listed)} − ${discount}% z dobitego targu`
-            : 'Najpierw imię i charakter, potem zapłata. Pies staje obok postaci na mapie.')
+            ? `Cena ${formatEd(offer.price)} − ${discount}% z dobitego targu`
+            : 'Najpierw imię, potem zapłata. Pies staje obok postaci na mapie.')
         }
         onClick={() => setOpen(true)}
       >
@@ -99,11 +104,11 @@ export function AnimalOffer({
         <NewAnimalDialog
           buyerId={characterId}
           buyerName={card.name}
-          entryId={entryId}
+          offer={offer}
           species={species}
           price={price}
           wallet={wallet}
-          {...(merchantId ? { merchantId } : {})}
+          merchantId={merchantId}
           onClose={() => setOpen(false)}
         />
       ) : null}
@@ -112,14 +117,28 @@ export function AnimalOffer({
 }
 
 /**
- * Okno „Nowy pies” — imię, charakter (cztery do wyboru, jedno zdanie o każdym)
- * i „Zapłać”. Zostaje otwarte, póki serwer nie odpowie, a po odmowie wraca do
- * tych samych pól, żeby imienia nie trzeba było pisać drugi raz.
+ * Portret zwierzęcia na ladzie: cała grafika, nie krążek żetonu — po to gracz
+ * na nią patrzy. Bez portretu (wzorzec bez zestawu) zostaje sylwetka psa.
+ */
+export function AnimalPortrait({ url, name }: { url: string | null; name: string }) {
+  return url ? (
+    <img src={url} alt={`Portret: ${name}`} className="animal-portrait" draggable={false} />
+  ) : (
+    <span className="animal-portrait animal-portrait--none" aria-hidden="true">
+      <HudIcon name="dog" />
+    </span>
+  );
+}
+
+/**
+ * Okno „Nowy pies” — portret, charakter egzemplarza, imię i „Zapłać”. Zostaje
+ * otwarte, póki serwer nie odpowie, a po odmowie wraca do tego samego pola,
+ * żeby imienia nie trzeba było pisać drugi raz.
  */
 function NewAnimalDialog({
   buyerId,
   buyerName,
-  entryId,
+  offer,
   species,
   price,
   wallet,
@@ -128,18 +147,17 @@ function NewAnimalDialog({
 }: {
   buyerId: string;
   buyerName: string;
-  entryId: string;
+  offer: MerchantAnimalOfferView;
   species: CreatureSpecies;
   price: number;
   wallet: number;
-  merchantId?: string;
+  merchantId: string;
   onClose: () => void;
 }) {
   const titleId = useId();
   const box = useRef<HTMLDivElement>(null);
   const nameField = useRef<HTMLInputElement>(null);
   const [name, setName] = useState('');
-  const [temperament, setTemperament] = useState<CreatureTemperament | null>(null);
   const [busy, setBusy] = useState(false);
   const validName = readCreatureName(name);
   const speciesLabel = CREATURE_SPECIES_LABELS[species];
@@ -176,29 +194,27 @@ function NewAnimalDialog({
   }
 
   async function pay() {
-    if (!validName || !temperament || busy) return;
+    if (!validName || busy) return;
     setBusy(true);
     const ack = await buyAnimal({
       characterId: buyerId,
-      entryId,
+      merchantId,
+      animalId: offer.id,
       expectPrice: price,
       name: validName,
-      temperament,
-      ...(merchantId ? { merchantId } : {}),
     });
     setBusy(false);
-    const topic = merchantId ? 'exchange' : 'character';
     if (!ack.ok) {
-      notifyRefusal(topic, animalBuyErrorText(ack.error));
+      notifyRefusal('exchange', animalBuyErrorText(ack.error));
       return;
     }
-    clearNotices(topic);
+    clearNotices('exchange');
     const where = ack.data?.tokenId
       ? `${validName} stoi obok: ${buyerName}.`
       : `Karta psa czeka w „Postaciach” — figura stanie na mapie razem z drużyną.`;
     notifyInfo(
       `${validName} — ${formatEd(ack.data?.price ?? price)}. Zostało ${formatEd(ack.data?.balance ?? wallet - price)}. ${where}`,
-      { title: `Nowy pies: ${validName}`, topic },
+      { title: `Nowy pies: ${validName}`, topic: 'exchange' },
     );
     onClose();
   }
@@ -220,10 +236,14 @@ function NewAnimalDialog({
         data-owns-keys
       >
         <h3 id={titleId}>Nowy pies</h3>
-        <p className="animal-buy-lead">
-          {speciesLabel} dla: <strong>{buyerName}</strong>. Imię zmienisz później na karcie psa,
-          charakter — już tylko MG.
-        </p>
+        <div className="animal-buy-who">
+          <AnimalPortrait url={offer.portraitUrl} name={offer.name} />
+          <p className="animal-buy-lead">
+            {speciesLabel} dla: <strong>{buyerName}</strong>.<br />
+            Charakter: <strong>{CREATURE_TEMPERAMENT_LABELS[offer.temperament]}</strong>.{' '}
+            {CREATURE_TEMPERAMENT_HINTS[offer.temperament]}
+          </p>
+        </div>
         <label className="animal-buy-name">
           <span>Imię</span>
           <input
@@ -239,24 +259,6 @@ function NewAnimalDialog({
             aria-label="Imię psa"
           />
         </label>
-        <fieldset className="animal-buy-temperaments">
-          <legend>Charakter</legend>
-          {CREATURE_TEMPERAMENTS.map((id) => (
-            <label key={id} className="animal-buy-temperament">
-              <input
-                type="radio"
-                name={`${titleId}-temperament`}
-                value={id}
-                checked={temperament === id}
-                onChange={() => setTemperament(id)}
-              />
-              <span>
-                <strong>{CREATURE_TEMPERAMENT_LABELS[id]}</strong>
-                <span className="animal-buy-hint">{CREATURE_TEMPERAMENT_HINTS[id]}</span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
         <p className="animal-buy-total">
           {formatEd(price)} z konta: {buyerName} · zostanie {formatEd(wallet - price)}
         </p>
@@ -267,13 +269,11 @@ function NewAnimalDialog({
           <button
             type="button"
             className="small-button small-button--primary"
-            disabled={busy || !validName || !temperament}
+            disabled={busy || !validName}
             title={
               !validName
                 ? 'Najpierw imię psa.'
-                : !temperament
-                  ? 'Wybierz charakter.'
-                  : 'Pieniądze schodzą z konta, a pies staje obok postaci na mapie.'
+                : 'Pieniądze schodzą z konta, a pies staje obok postaci na mapie.'
             }
             onClick={() => void pay()}
           >

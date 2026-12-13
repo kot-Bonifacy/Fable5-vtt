@@ -1,5 +1,5 @@
 import type { PortraitAssetView, PortraitWantedRow } from '@vtt/shared';
-import { clampPortraitBannerCrop, clampPortraitCrop } from '@vtt/shared';
+import { clampPortraitBannerCrop, clampPortraitCrop, readCpredAnimalStock } from '@vtt/shared';
 import type { PrismaClient } from './db.js';
 
 type PortraitDb = Pick<PrismaClient, 'character' | 'characterDraft' | 'token' | 'botProfile'>;
@@ -27,6 +27,25 @@ export async function usedPortraitUrls(
     if (url) used.add(url);
   }
   return used;
+}
+
+/**
+ * Portrety zwierząt wyłożonych u handlarzy (etap 87). Zajęte jak noszone —
+ * każde zwierzę ma własny — ale osobno od `usedPortraitUrls`: gracz spoza lady
+ * nie ma się z galerii dowiedzieć, że gdzieś stoi pies na sprzedaż.
+ */
+export async function stockedPortraitUrls(
+  prisma: Pick<PrismaClient, 'merchant'>,
+  campaignId: string,
+): Promise<Set<string>> {
+  const rows = await prisma.merchant.findMany({ where: { campaignId }, select: { animals: true } });
+  return new Set(
+    rows.flatMap((row) =>
+      readCpredAnimalStock(row.animals).flatMap((animal) =>
+        animal.portraitUrl ? [animal.portraitUrl] : [],
+      ),
+    ),
+  );
 }
 
 export function draftPortraitUrl(data: string): string | null {
@@ -150,7 +169,7 @@ export function clearPortraitWanted(campaignId: string): boolean {
 
 /** Czy w puli graczy zostało coś, czego ten gracz może jeszcze użyć. */
 export async function hasFreePlayerPortrait(
-  prisma: PortraitDb & Pick<PrismaClient, 'portraitAsset'>,
+  prisma: PortraitDb & Pick<PrismaClient, 'portraitAsset' | 'merchant'>,
   campaignId: string,
   userId: string,
 ): Promise<boolean> {
@@ -160,5 +179,6 @@ export async function hasFreePlayerPortrait(
   });
   if (assets.length === 0) return false;
   const used = await usedPortraitUrls(prisma, campaignId, userId);
-  return assets.some((asset) => !used.has(asset.url));
+  const stocked = await stockedPortraitUrls(prisma, campaignId);
+  return assets.some((asset) => !used.has(asset.url) && !stocked.has(asset.url));
 }

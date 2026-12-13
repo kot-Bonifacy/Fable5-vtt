@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { ArchiveFile, CpredRegistry } from '@vtt/shared';
-import { archiveRefusal, parseCharacterData } from '@vtt/shared';
+import { archiveRefusal, parseCharacterData, readCpredAnimalStock } from '@vtt/shared';
 import type { PrismaClient } from './db.js';
 import { importVehicles } from './vehicles.js';
 import type { Prisma } from './generated/prisma/client.js';
@@ -681,6 +681,8 @@ export async function importCampaign(
             rows: jsonText(remap(row.rows), '{}'),
             // Asortyment (02.11.2026) niesie id wpisów kompendium, nie id kampanii.
             assortment: typeof row.assortment === 'string' ? row.assortment : null,
+            // Zwierzęta na ladzie (etap 87): adresy portretów przepisało wczytanie plików.
+            animals: JSON.stringify(readCpredAnimalStock(row.animals)),
           })),
         });
       }

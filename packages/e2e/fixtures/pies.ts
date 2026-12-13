@@ -1,11 +1,14 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Socket } from 'socket.io-client';
 import { expect, type Actor } from './actors.ts';
 import { query, queryOne } from './db.ts';
-import { characterId } from './nocna-zmiana.ts';
+import { apiGm, campaignId, characterId } from './nocna-zmiana.ts';
 import { startFromPoT6 } from './regresja.ts';
 import { dataOf, gmSocket, keepPartyOnScene } from './role.ts';
 import { clickOnMap, tokenCentre } from './scene.ts';
 import { emitAck } from './socket.ts';
+import { REPO_DIR } from '../instance/paths.ts';
 import {
   DOG_VOICE,
   composeCreatureLine,
@@ -33,6 +36,9 @@ export const OWNER = 'Kowal';
 export const STRANGER = 'Zbir 83';
 export const DOG_ENTRY = 'animal.pies-bojowy';
 export const DOG_PRICE = 10_000;
+/** Zdalny handlarz, który sprzedaje psa w tym zestawie. */
+export const KENNEL = 'Hodowla 83';
+const DOG_PORTRAIT = join(REPO_DIR, 'packages/server/assets/sample-portraits/57.webp');
 /** INT 6 + Opieka nad zwierzętami 4. */
 export const ORDER_BASE = 10;
 
@@ -166,16 +172,53 @@ export async function addStranger(yard: Yard, column: number, row: number): Prom
   );
 }
 
+/** Zdalny handlarz z jednym czujnym psem na ladzie (etap 87) — „🛒 Sklepy” w doku. */
+export async function stockDog(
+  gm: Socket,
+  name = KENNEL,
+): Promise<{ merchantId: string; animalId: string }> {
+  const api = await apiGm();
+  const upload = await api.post(`/api/uploads/portrait-assets?campaignId=${campaignId()}`, {
+    multipart: {
+      file: { name: 'owczarek.webp', mimeType: 'image/webp', buffer: readFileSync(DOG_PORTRAIT) },
+    },
+  });
+  expect(upload.status(), await upload.text()).toBe(201);
+  const portraitUrl = ((await upload.json()) as { url: string }).url;
+  await api.dispose();
+  const keeper = dataOf<{ id: string }>(
+    await emitAck(gm, 'character:create', { name }),
+    'character:create',
+  ).id;
+  const { merchantId } = dataOf<{ merchantId: string }>(
+    await emitAck(gm, 'merchant:config', {
+      characterId: keeper,
+      merchant: { open: true, access: 'remote' },
+      assortment: { base: 0, categories: { animal: 4 } },
+    }),
+    'merchant:config',
+  );
+  const ack = await emitAck(gm, 'merchant:animal', {
+    merchantId,
+    animal: { entryId: DOG_ENTRY, portraitUrl, temperament: 'alert' },
+  });
+  expect(ack.ok, JSON.stringify(ack)).toBe(true);
+  const row = queryOne<{ animals: string }>(
+    'SELECT animals FROM Merchant WHERE id = ?',
+    merchantId,
+  )!;
+  return { merchantId, animalId: (JSON.parse(row.animals) as { id: string }[])[0]!.id };
+}
+
 /** Pies gniazdem gracza — jak „Zapłać” w oknie „Nowy pies”. */
 export async function buyDog(yard: Yard, marek: Actor, name: string): Promise<void> {
-  dataOf(await emitAck(yard.gm, 'shop:tier', { tier: 4 }), 'shop:tier');
+  const counter = await stockDog(yard.gm);
   dataOf(
     await emitAck(await marek.socket(), 'animal:buy', {
       characterId: characterId(OWNER),
-      entryId: DOG_ENTRY,
+      ...counter,
       expectPrice: DOG_PRICE,
       name,
-      temperament: 'alert',
     }),
     'animal:buy',
   );

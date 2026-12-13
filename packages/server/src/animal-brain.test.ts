@@ -22,9 +22,9 @@ import type {
   StateSyncPayload,
   TokenView,
 } from '@vtt/shared';
-import { CPRED_DOG_ENTRY_ID } from '@vtt/shared';
 import type { ServerConfig } from './config.js';
 import { buildApp, type BuiltApp } from './app.js';
+import { dogForSale } from './test-animals.js';
 import { joinUrl } from './test-join.js';
 
 /**
@@ -338,10 +338,9 @@ beforeAll(async () => {
   await ok(gm, 'shop:tier', { tier: 4 });
   const bought = await ok<AnimalBuyResult>(player, 'animal:buy', {
     characterId: heroId,
-    entryId: CPRED_DOG_ENTRY_ID,
+    ...(await dogForSale(built, campaignId)),
     expectPrice: 10_000,
     name: 'Reks',
-    temperament: 'alert',
   });
   dogId = bought.characterId;
   dogToken = bought.tokenId!;

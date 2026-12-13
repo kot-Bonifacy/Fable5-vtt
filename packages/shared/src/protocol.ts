@@ -1,4 +1,4 @@
-import type { AnimalTurnState } from './creatures/index.js';
+import type { AnimalTurnState, CreatureTemperament } from './creatures/index.js';
 import type { AiStatus } from './ai.js';
 import type { CampaignSummary, Role } from './auth.js';
 import type { BotView } from './bots/types.js';
@@ -945,14 +945,23 @@ export interface MerchantShelfRowView extends CpredItemViewWire {
   catalog?: true;
 }
 
-/** Zwierzę u lady (etap 83c1) — wpis Kompendium z ceną handlarza. */
+/** Zwierzę u lady (etap 87) — jeden egzemplarz z własnym portretem i charakterem. */
 export interface MerchantAnimalOfferView {
+  /** Egzemplarz (`animal:buy`), nie wpis Kompendium. */
+  id: string;
   entryId: string;
   name: string;
   species: string;
   text: string;
+  temperament: CreatureTemperament;
+  /** Portret, który zwierzę dostanie na kartę i figurę; `null` — sylwetka gatunku. */
+  portraitUrl: string | null;
   /** Cena handlarza przed targiem Fixera. */
   price: number;
+  /** Tylko u MG: własna cena egzemplarza (bez mnożnika). */
+  ownPrice?: number;
+  /** Tylko u MG: poziom „Zwierzęta” handlarza jest za niski — gracze tego nie widzą. */
+  belowTier?: true;
 }
 
 /** Sklep tak, jak widzi go jeden patrzący (`merchant:view`, `merchant:update`). */
@@ -992,8 +1001,8 @@ export interface MerchantView {
   /** Warsztat naprawia auta (`vehicle:repair`) — kategoria „Ulepszenia pojazdów” ≥ 1. */
   repairsVehicles?: true;
   /**
-   * Hodowca (etap 83c1): zwierzęta z zakresu „Zwierzęta”, kupowane
-   * `animal:buy` — pies to osobna karta z figurą, nie wiersz. Pusto bez tej kategorii.
+   * Zwierzęta na ladzie (etap 87): egzemplarze wyłożone przez MG, kupowane
+   * `animal:buy` — pies to osobna karta z figurą, nie wiersz. Kupiony znika.
    */
   animals?: MerchantAnimalOfferView[];
   /** Tylko u MG: karta handlarza i surowe ustawienia. */
@@ -1075,6 +1084,22 @@ export interface MerchantRowPayload {
   list: 'weapons' | 'armor' | 'gear';
   rowId: string;
   overlay: MerchantRowOverlay | null;
+}
+
+/**
+ * MG: `merchant:animal` (etap 87) — egzemplarz na ladzie. Bez `animalId`
+ * dokłada nowy (portret obowiązkowy), z nim zmienia podane pola, a `animal:
+ * null` zdejmuje zwierzę z lady. `price: null` wraca do ceny katalogu.
+ */
+export interface MerchantAnimalPayload {
+  merchantId: string;
+  animalId?: string;
+  animal: {
+    entryId?: string;
+    temperament?: CreatureTemperament;
+    portraitUrl?: string;
+    price?: number | null;
+  } | null;
 }
 
 /** Server → client `merchant:update` — półka po zmianie, u tych, którzy ją oglądają. */

@@ -9,6 +9,15 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Niepowtarzalne zwierzęta (etap 87, decyzje MG z 13.12.2026)
+
+- **Każde zwierzę jest jedno**: ma własny portret i charakter, widoczne przed zakupem, a kupione znika z lady.
+  Sztuk nie ma — drugi pies to drugi egzemplarz z innym portretem.
+- **Kupuje się tylko u handlarza**, także gdy kupuje MG. Uchyla zakup psa w Kompendium z 83c1.
+- **Charakter nadaje MG, imię gracz.** Uchyla wybór charakteru w oknie „Nowy pies” z 11.12.
+- **Kupione nie wraca z resetem sceny** ani w drugiej kopii, dopóki ktoś nosi jego portret (rozstrzygnięcie
+  bez pytania, do słowa MG). Usunięta karta psa zwalnia portret.
+
 ## Wzrok NPC-ów, dronów i kamer (etap 86, decyzje MG z 13.12.2026)
 
 - **Kamera, wieżyczka i dron mają z góry noktowizję i żadnej innej optyki**: 20 m w stożku 90°, także
@@ -113,10 +122,9 @@ w projekcie”). Kod: `systems/cpred/animals.ts`, rdzeń `shared/creatures/`.
   wiersza („Reks, siad”, „Bierz go, Reks!”); wołacz („Reksiu”) nie działa — ścieżką pewną jest
   wiersz „Rozkaz” w belce.
 - **Pies na stole (83c1, decyzje MG z 11.12):** poziom dostępności **4 (Czarny rynek)** wynika
-  z ceny i tak zostaje — gracz kupi psa w Kompendium dopiero przy odblokowanym poziomie 4, u lady
-  decyduje poziom kategorii „Zwierzęta” hodowcy (kategoria na życzenie MG — „pozostałe” jej nie
-  obejmują). **Jeden pies na postać.** Właściciel psa to właściciel karty, która zapłaciła; MG
-  kupujący NPC-owi daje psa bez gracza. **Portret nadaje MG** (pies startuje z glifem), **imię
+  z ceny i tak zostaje — u lady decyduje poziom kategorii „Zwierzęta” handlarza (kategoria na
+  życzenie MG — „pozostałe” jej nie obejmują); od etapu 87 w Kompendium psa się nie kupuje. **Jeden pies na postać.** Właściciel psa to właściciel karty, która zapłaciła; MG
+  kupujący NPC-owi daje psa bez gracza. **Portret nadaje MG** (od etapu 87 ma go już egzemplarz na ladzie), **imię
   zmienia gracz**, **charakter tylko MG**. Pies niczego nie nosi, nie kupuje, nie handluje, nie
   dostaje PD (także „wszystkim”), nie siada za kierownicą i nie wchodzi do Sieci — odmowy
   `ANIMAL_*` także dla MG. Leżący albo martwy pies milczy (`ANIMAL_SILENT`).

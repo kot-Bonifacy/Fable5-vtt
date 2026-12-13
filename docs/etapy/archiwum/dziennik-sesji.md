@@ -1,5 +1,21 @@
 # Dziennik sesji — archiwum
 
+### Sesja 13.12 (druga) — etap 85: noktowizja albo termowizja
+
+**Zrobione (`shared`, serwer, klient, jeden plik w `data/private`, bez migracji, niewdrożone; zlecenie MG).**
+Każda rzecz do ciemności daje swój tryb, a nie oba. Podział, ceny i decyzje MG: `etap-85-podzial-optyki.md`.
+
+- Doszły: celownik termowizyjny, wszczepy „Noktowizja” i „Termowizja”, dwoje gogli (wpisy w `optics.ts`)
+  i Mustang Arms ARS-5 (treść z DLC, więc tylko `data/private`).
+- **Naprawione po drodze:** cyberoko wyłączone EMP dalej widziało na mapie; belka nie odświeżała rządka
+  „Wzrok”, gdy zmieniał się zestaw trybów bez zmiany bieżącego (`hudSignature`).
+- **Oglądane** w **Firefoksie** (Ola, zrzuty z E2E `t75-noktowizor-broni`): gogle w „Sprzęcie w użyciu”,
+  rządek z trzema ikonami.
+- Testy: `shared` 3846, serwer 2115, klient 614, `tsc`, ESLint; E2E `54-cyborgizacje` + `46-wymiana` + `53-wzrok`
+  346 zielonych i 2 czerwone, po poprawce wzorca w `t84` oba speki 25/25 (drugi to przerwana tekstura w Firefoksie,
+  pułapka na górze `testy`). Kostka sprzedaje już oba nowe wszczepy (92 pozycje).
+- **Następne:** wdrożenie na VPS (pliki do skopiowania — wpisy „wdrożenie” w `zaleglosci.md`) albo etap 86.
+
 ### Sesja 13.12 — poprawka etapu 84: cena chromu i Oczyszczenie
 
 **Zrobione (`shared`, serwer, klient, bez migracji, niewdrożone; odpowiedzi MG na pytania po etapie 84).**

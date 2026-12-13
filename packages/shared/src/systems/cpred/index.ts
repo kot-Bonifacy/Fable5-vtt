@@ -105,3 +105,4 @@ export * from './mountrows.js';
 export * from './fleet.js';
 export * from './animals.js';
 export * from './animalsheet.js';
+export * from './animalstock.js';

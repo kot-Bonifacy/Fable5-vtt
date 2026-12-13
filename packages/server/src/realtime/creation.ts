@@ -84,7 +84,7 @@ import {
   type CreationShopRules,
 } from '@vtt/shared';
 import type { Character, CharacterDraft, Prisma, Scene } from '../generated/prisma/client.js';
-import { usedPortraitUrls } from '../portraits.js';
+import { stockedPortraitUrls, usedPortraitUrls } from '../portraits.js';
 import { RealtimeError, defineEvent, type RealtimeDeps, type RealtimeEvent } from './registry.js';
 import { refuseInCombat } from './combat-lock.js';
 import { requireOwnUploadUrl } from '../campaign-uploads.js';
@@ -512,7 +512,11 @@ export const creationPatchEvent = defineCreationEvent<
           },
         });
         if (!asset) throw new RealtimeError('PORTRAIT_NOT_AVAILABLE');
-        if ((await usedPortraitUrls(tx, campaignId, user.id)).has(next.portraitUrl)) {
+        if (
+          (await usedPortraitUrls(tx, campaignId, user.id)).has(next.portraitUrl) ||
+          (next.portraitUrl !== current.portraitUrl &&
+            (await stockedPortraitUrls(tx, campaignId)).has(next.portraitUrl))
+        ) {
           throw new RealtimeError('PORTRAIT_TAKEN');
         }
       }

@@ -184,6 +184,7 @@ import type {
   MerchantDealResult,
   MerchantGoneBroadcast,
   MerchantListResult,
+  MerchantAnimalPayload,
   MerchantRowPayload,
   MerchantShopsBroadcast,
   MerchantUpdateBroadcast,
@@ -409,6 +410,7 @@ import {
   CPRED_SPECIALTY_PROBLEMS,
   CPRED_HAGGLE_PROBLEMS,
   CPRED_HAGGLE_MONEY_PROBLEMS,
+  CPRED_ANIMAL_STOCK_MAX,
   CPRED_MERCHANT_PROBLEM_TEXTS,
   CPRED_TEAM_PROBLEMS,
   CPRED_FACEDOWN_PROBLEM_MESSAGES,
@@ -2137,6 +2139,10 @@ export const configMerchant = (payload: MerchantConfigPayload) =>
 export const setMerchantRow = (payload: MerchantRowPayload) =>
   emitSceneAck('merchant:row', payload);
 
+/** MG: zwierzę na ladzie (etap 87) — dołożenie, zmiana albo zdjęcie (`animal: null`). */
+export const setMerchantAnimal = (payload: MerchantAnimalPayload) =>
+  emitSceneAck('merchant:animal', payload);
+
 /**
  * Lista sklepów dla doku i ekranu „Między sesjami” oraz ponowne obejrzenie
  * półek, które klient trzyma — serwer zapomina oglądających przy rozłączeniu,
@@ -2175,6 +2181,10 @@ export function merchantErrorText(code: string): string {
       return 'Ten sklep działa tylko w trakcie sesji.';
     case 'NOT_NPC':
       return 'Sklepem może być wyłącznie karta NPC-a.';
+    case 'PORTRAIT_TAKEN':
+      return 'Ten portret już ktoś nosi — każde zwierzę ma własny.';
+    case 'TOO_MANY_ANIMALS':
+      return `Na ladzie mieści się najwyżej ${CPRED_ANIMAL_STOCK_MAX} zwierząt.`;
     default:
       return inventoryErrorText(code);
   }
@@ -5644,9 +5654,9 @@ export function buyVehicle(payload: VehicleBuyPayload): Promise<SocketAck<Vehicl
 }
 
 /**
- * Etap 83c2: zakup psa — z Kompendium albo u lady hodowcy (`merchantId`).
- * Imię i charakter jadą w tym samym żądaniu (okno „Nowy pies” przed zapłatą),
- * a pies przychodzi osobną kartą z figurą obok kupującego.
+ * Zakup psa (etap 83c2, od 87 tylko z lady handlarza): konkretny egzemplarz
+ * (`animalId`) i imię z okna „Nowy pies”; pies przychodzi osobną kartą
+ * z portretem z lady i figurą obok kupującego.
  */
 export function buyAnimal(payload: AnimalBuyPayload): Promise<SocketAck<AnimalBuyResult>> {
   flushCharacterSave(payload.characterId);
@@ -5656,16 +5666,10 @@ export function buyAnimal(payload: AnimalBuyPayload): Promise<SocketAck<AnimalBu
 /** Odmowy `animal:buy` — jak zakup auta, plus imię i limit psów. */
 export function animalBuyErrorText(code: string | undefined): string {
   switch (code) {
-    case 'NOT_PURCHASABLE':
-      return 'Tego zwierzęcia się nie kupuje.';
     case 'NOT_IN_RANGE':
       return 'Ten handlarz nie sprzedaje tego zwierzęcia.';
-    case 'CATALOG_CLOSED':
-      return 'MG ustawił zakupy tylko u handlarzy — psa kupisz u hodowcy.';
     case 'QUOTE_CHANGED':
       return 'Cena zmieniła się, zanim zapłaciłeś — sprawdź nową i kup jeszcze raz.';
-    case 'BAD_REQUEST':
-      return 'Wybierz psu charakter.';
     default:
       return vehicleBuyErrorText(code);
   }

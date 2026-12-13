@@ -26,7 +26,6 @@ import {
   cpredIsBareHandsEntry,
   isWeaponEntry,
   isAnimalEntry,
-  CREATURE_SPECIES_LABELS,
   NET_DEFENSE_KIND_LABELS,
   describeNetDefenseEffects,
   netDefenseActs,
@@ -92,7 +91,6 @@ import {
 import { useAuthStore } from '../stores/authStore.js';
 import { useHelpStore } from '../stores/helpStore.js';
 import { VehicleOffer } from './VehicleOffer.js';
-import { AnimalOffer } from './AnimalOffer.js';
 import { VehicleArt, useModelOwners } from './VehicleArt.js';
 import { CompendiumUpgradeBuy } from './VehicleWorkshop.js';
 import { CHIP_IN_COMBAT_HINT, COMBAT_LOCKED_HINT, useCombatLocked } from '../stores/combatStore.js';
@@ -1038,46 +1036,14 @@ function EntryCard({
             />
           </ul>
         </div>
-      ) : isAnimalEntry(entry) && targets.length > 0 ? (
-        /* Etap 83c2: pies to osobna karta z figurą, nie wiersz — „Kup” otwiera
-           okno „Nowy pies” (imię i charakter), a płaci `animal:buy`. */
-        <div className="compendium-assign compendium-vehicle-buy">
-          <select
-            value={target}
-            aria-label="Dla kogo pies"
-            onChange={(event) => setTargetId(event.target.value)}
-          >
-            {targets.map((character) => (
-              <option key={character.id} value={character.id}>
-                {character.name}
-              </option>
-            ))}
-          </select>
-          {targetEddies !== null ? (
-            <span className="compendium-wallet" title={`Gotówka na karcie: ${targetName}`}>
-              Portfel: <strong>{formatEd(targetEddies)}</strong>
-            </span>
-          ) : null}
-          <ul className="vehicle-offers">
-            <AnimalOffer
-              characterId={target}
-              entryId={entry.id}
-              name={entry.name}
-              species={entry.species}
-              detail={`${CREATURE_SPECIES_LABELS[entry.species]} · Kły · bez chromu i broni`}
-              listed={price ?? 0}
-              blockedHint={
-                inCombat
-                  ? COMBAT_LOCKED_HINT
-                  : catalogClosed
-                    ? 'MG ustawił „Zakupy z katalogu: tylko u handlarzy” — psa kupisz u hodowcy (handlarz z kategorią „Zwierzęta”).'
-                    : locked && !isGm
-                      ? shopTierRefusalText(tier, shopTier)
-                      : null
-              }
-            />
-          </ul>
-        </div>
+      ) : isAnimalEntry(entry) ? (
+        /* Etap 87: każde zwierzę jest niepowtarzalne, więc kupuje się konkretne
+           z lady handlarza, a wpis tylko opisuje gatunek. */
+        <p className="compendium-note">
+          {isGm
+            ? 'Zwierzę kupuje się tylko u handlarza. Wykładasz je na karcie NPC-a-handlarza, w sekcji „Sklep” → „Zwierzęta na sprzedaż”.'
+            : 'Zwierzę kupuje się tylko u handlarza — tam widać, jak wygląda i jaki ma charakter.'}
+        </p>
       ) : entry.category === 'vehicleUpgrade' && targets.length > 0 ? (
         <CompendiumUpgradeBuy
           entry={entry}

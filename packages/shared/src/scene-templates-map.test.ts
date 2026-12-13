@@ -15,6 +15,7 @@ import {
   cpredTemplateNetProgramIds,
   cpredTemplateNpcFinish,
   cpredTemplateProblems,
+  readCpredTemplateAnimals,
   readCpredTemplateAssortment,
   readCpredTemplateContainer,
   readCpredTemplateNets,
@@ -370,6 +371,27 @@ describe('format wzorca: sklep na karcie figury (24.11, „Hacienda Malcolma”)
     expect(cpredTemplateProblems(bad)).toEqual(['figura Handlarka: zły asortyment']);
     const lonely = readSceneTemplate(withShop({ ...shop, merchant: undefined }), 'hala')!;
     expect(cpredTemplateProblems(lonely)).toEqual(['figura Handlarka: asortyment bez sklepu']);
+  });
+
+  it('zwierzęta na ladzie (etap 87): portret i charakter obowiązkowe, portret niepowtarzalny', () => {
+    const withAnimals = (animals: unknown, merchant: unknown = shop.merchant) =>
+      readSceneTemplate(withShop({ ...shop, merchant, system: { animals } }), 'hala')!;
+    const dog = { portrait: '57.webp', temperament: 'alert' };
+    const good = withAnimals([dog]);
+    expect(readCpredTemplateAnimals(good.figures.at(-1)!.system)).toEqual([
+      { entryId: 'animal.pies-bojowy', temperament: 'alert', portrait: '57.webp' },
+    ]);
+    expect(cpredTemplateProblems(good)).toEqual([]);
+    expect(cpredTemplateProblems(withAnimals([{ temperament: 'alert' }]))).toEqual([
+      'figura Handlarka: nieczytelne zwierzę na sprzedaż',
+    ]);
+    expect(cpredTemplateProblems(withAnimals([dog, dog]))).toEqual([
+      'figura Handlarka: dwa zwierzęta z tym samym portretem',
+    ]);
+    expect(cpredTemplateProblems(withAnimals([dog], undefined))).toEqual([]);
+    expect(cpredTemplateProblems(withAnimals([dog], null))).toEqual([
+      'figura Handlarka: zwierzęta bez sklepu',
+    ]);
   });
 });
 

@@ -3,15 +3,23 @@ import type {
   CpredAssortmentCategory,
   CpredAssortmentLevel,
   CpredMerchantAssortment,
+  CreatureTemperament,
+  MerchantAnimalOfferView,
+  MerchantAnimalPayload,
   MerchantRowOverlay,
   MerchantSettings,
   MerchantShelfRowView,
+  MerchantView,
 } from '@vtt/shared';
 import {
+  CPRED_ANIMAL_PRICE_MAX,
   CPRED_ASSORTMENT_CATEGORIES,
   CPRED_ASSORTMENT_OPT_IN,
   CPRED_ASSORTMENT_CATEGORY_LABELS,
   CPRED_ASSORTMENT_DEFAULT,
+  CREATURE_TEMPERAMENTS,
+  CREATURE_TEMPERAMENT_HINTS,
+  CREATURE_TEMPERAMENT_LABELS,
   ITEM_ROWS_MAX,
   SHOP_TIERS,
   SHOP_TIER_LABELS,
@@ -20,14 +28,25 @@ import {
   MERCHANT_SIGN_MAX,
   cpredAssortmentCyberware,
   entryPrice,
+  isAnimalEntry,
+  isCpredAnimalPrice,
+  shopTierOf,
 } from '@vtt/shared';
 import { confirmDestructive } from '../../confirm.js';
 import { noteAck, notifyRefusal } from '../../notices.js';
-import { configMerchant, merchantErrorText, setMerchantRow, viewMerchant } from '../../socket.js';
+import {
+  configMerchant,
+  merchantErrorText,
+  setMerchantAnimal,
+  setMerchantRow,
+  viewMerchant,
+} from '../../socket.js';
 import { shopTierContextOf, useCompendiumStore } from '../../stores/compendiumStore.js';
 import { useExchangeStore } from '../../stores/exchangeStore.js';
 import { ItemViewIcon } from '../ItemIcons.js';
+import { AnimalPortrait } from '../AnimalOffer.js';
 import { InlineNotice } from '../NoticeColumn.js';
+import { PortraitPicker } from '../PortraitPicker.js';
 import { formatEd } from './items.js';
 
 /**
@@ -157,6 +176,7 @@ export function MerchantSection({ characterId }: { characterId: string }) {
           onChange={configAssortment}
         />
       )}
+      {view && <AnimalStock merchantId={shop.id} view={view} onLevel={configAssortment} />}
       {view && <ShopRows merchantId={shop.id} rows={view.rows.filter((row) => !row.catalog)} />}
       <p className="cp-shop-hint">
         Towar to ekwipunek tej karty — dopisujesz go w Broni, Pancerzu i Wyposażeniu. Broń i pancerz
@@ -443,6 +463,165 @@ function AssortmentFields({
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * Zwierzęta na sprzedaż (etap 87). Każde jest jedno i ma własny portret, więc
+ * nowe dodaje się wyborem portretu z puli; charakter i cenę zmienia się potem
+ * przy wierszu. Kupione znika z listy samo.
+ */
+function AnimalStock({
+  merchantId,
+  view,
+  onLevel,
+}: {
+  merchantId: string;
+  view: MerchantView;
+  onLevel: (assortment: CpredMerchantAssortment) => Promise<void>;
+}) {
+  const entries = useCompendiumStore((s) => s.entries);
+  const shopTierOverrides = useCompendiumStore((s) => s.shopTierOverrides);
+  const weaponTypeById = useCompendiumStore((s) => s.weaponTypeById);
+  const animals = view.animals ?? [];
+  const species = Object.values(entries).filter(isAnimalEntry);
+  const [entryId, setEntryId] = useState('');
+  const picked = species.find((entry) => entry.id === entryId) ?? species[0];
+  // Najniższy poziom „Zwierzęta”, przy którym gracze zobaczą całą ladę.
+  const needed = animals.reduce<CpredAssortmentLevel>((top, offer) => {
+    const entry = offer.belowTier ? entries[offer.entryId] : undefined;
+    if (!entry) return top;
+    const tier = shopTierOf(entry, shopTierContextOf(shopTierOverrides, weaponTypeById));
+    return tier > top ? tier : top;
+  }, 0);
+
+  async function change(payload: Omit<MerchantAnimalPayload, 'merchantId'>): Promise<boolean> {
+    const ack = await setMerchantAnimal({ merchantId, ...payload });
+    noteAck('character', ack, merchantErrorText);
+    return ack.ok;
+  }
+
+  return (
+    <div className="cp-shop-animals" data-testid="merchant-animals">
+      <div className="cp-shop-animals-head">
+        <span title="Każde zwierzę to jedna sztuka z własnym portretem — kupione znika z lady">
+          Zwierzęta na sprzedaż ({animals.length})
+        </span>
+        {species.length > 1 ? (
+          <select
+            value={picked?.id ?? ''}
+            aria-label="Jakie zwierzę dodać"
+            onChange={(e) => setEntryId(e.target.value)}
+          >
+            {species.map((entry) => (
+              <option key={entry.id} value={entry.id}>
+                {entry.name}
+              </option>
+            ))}
+          </select>
+        ) : null}
+        {picked ? (
+          <PortraitPicker
+            npc
+            label="＋ Dodaj zwierzę"
+            onPick={(portraitUrl) => change({ animal: { entryId: picked.id, portraitUrl } })}
+          />
+        ) : null}
+      </div>
+      {needed > 0 && view.assortment ? (
+        <InlineNotice tone="warn" title="Gracze nie widzą zwierząt" role="status">
+          Handlarz ma za niski poziom „Zwierzęta”.{' '}
+          <button
+            type="button"
+            className="small-button"
+            onClick={() =>
+              void onLevel({
+                ...view.assortment!,
+                categories: { ...view.assortment!.categories, animal: needed },
+              })
+            }
+          >
+            Ustaw {needed}
+          </button>
+        </InlineNotice>
+      ) : null}
+      {animals.length > 0 ? (
+        <ul className="cp-shop-rows">
+          {animals.map((offer) => (
+            <AnimalStockRow key={offer.id} offer={offer} onChange={change} />
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+function AnimalStockRow({
+  offer,
+  onChange,
+}: {
+  offer: MerchantAnimalOfferView;
+  onChange: (payload: Omit<MerchantAnimalPayload, 'merchantId'>) => Promise<boolean>;
+}) {
+  const [price, setPrice] = useState('');
+  useEffect(() => setPrice(offer.ownPrice?.toString() ?? ''), [offer.ownPrice]);
+
+  function commitPrice() {
+    const next = price.trim() === '' ? null : Number(price);
+    if (next === (offer.ownPrice ?? null)) return;
+    if (next !== null && !isCpredAnimalPrice(next)) {
+      setPrice(offer.ownPrice?.toString() ?? '');
+      return;
+    }
+    void onChange({ animalId: offer.id, animal: { price: next } });
+  }
+
+  return (
+    <li>
+      <AnimalPortrait url={offer.portraitUrl} name={offer.name} />
+      <span className="cp-shop-name">{offer.name}</span>
+      <select
+        value={offer.temperament}
+        aria-label="Charakter zwierzęcia"
+        title={CREATURE_TEMPERAMENT_HINTS[offer.temperament]}
+        onChange={(e) =>
+          void onChange({
+            animalId: offer.id,
+            animal: { temperament: e.target.value as CreatureTemperament },
+          })
+        }
+      >
+        {CREATURE_TEMPERAMENTS.map((id) => (
+          <option key={id} value={id}>
+            {CREATURE_TEMPERAMENT_LABELS[id]}
+          </option>
+        ))}
+      </select>
+      <input
+        type="number"
+        className="cp-shop-override"
+        min={0}
+        max={CPRED_ANIMAL_PRICE_MAX}
+        value={price}
+        placeholder={String(offer.price)}
+        aria-label="Cena zwierzęcia"
+        title="Własna cena w ed, bez „Cena %”. Puste pole — cena z Kompendium."
+        onChange={(e) => setPrice(e.target.value)}
+        onBlur={commitPrice}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') commitPrice();
+        }}
+      />
+      <button
+        type="button"
+        className="small-button"
+        aria-label={`Zdejmij z lady: ${offer.name}`}
+        title="Zdejmij z lady"
+        onClick={() => void onChange({ animalId: offer.id, animal: null })}
+      >
+        ×
+      </button>
+    </li>
   );
 }
 

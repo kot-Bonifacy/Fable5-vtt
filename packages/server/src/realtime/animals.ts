@@ -17,10 +17,9 @@ import {
   LEDGER_KIND_LABELS,
   ROLE_GM,
   composeCreatureLine,
-  cpredAnimalEntrySpecies,
+  cpredAnimalQuote,
   cpredAnimalSheet,
   cpredSheetHpMax,
-  cpredVehicleQuote,
   formatEddies,
   isCreatureBody,
   isCreatureSound,
@@ -34,16 +33,15 @@ import type { Character, Prisma } from '../generated/prisma/client.js';
 import { emitCharacterUpsert, refuseAwaitingGm, toCharacterView } from './character-io.js';
 import { broadcastChatMessage, insertChatMessage } from './chat-io.js';
 import { refuseInCombat } from './combat-lock.js';
-import { campaignEntry } from './compendium.js';
 import { postEconomyCard, requireWallet } from './economy.js';
 import { conditionsOf } from './inventory.js';
-import { requireVehicleCounter, withCampaignLock } from './merchant.js';
+import { emitMerchantUpdate, takeAnimalFromCounter, withCampaignLock } from './merchant.js';
 import { requireOwnAnimal, syncAnimalBrain } from './animal-brain.js';
 import { refuseAnimalCard } from './animal-guard.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { getActiveScene } from './scenes.js';
 import { createCharacterToken, emitTokensOfCharacter, toTokenView } from './tokens.js';
-import { payAtCounter, requireCatalogPurchase, requireExpectPrice } from './vehicle-shop.js';
+import { payAtCounter, requireExpectPrice } from './vehicle-shop.js';
 
 /**
  * Pies na stole (etap 83c1, zlecenie MG z 11.12.2026): zakup, głos i charakter.
@@ -105,10 +103,11 @@ async function placeBesideOwner(
 }
 
 /**
- * Zakup psa — `animal:buy`, wzorem `vehicle:buy`: portfel karty, poza walką,
- * Kompendium (bramki „Kup: wszędzie” i poziomu sklepu) albo lada handlarza
- * z kategorią „Zwierzęta”. Imię i charakter jadą w żądaniu — okno „Nowy pies”
- * stoi przed zapłatą, więc nie ma psa bez imienia. Jeden pies na postać.
+ * Zakup psa — `animal:buy`, wzorem `vehicle:buy`: portfel karty, poza walką.
+ * Od etapu 87 **tylko u handlarza**: kupuje się konkretne zwierzę z lady,
+ * z jego portretem i charakterem, a kupione z niej znika
+ * (`takeAnimalFromCounter`). Imię jedzie w żądaniu — okno „Nowy pies” stoi
+ * przed zapłatą, więc nie ma psa bez imienia. Jeden pies na postać.
  */
 export const animalBuyEvent = defineEvent<AnimalBuyPayload, AnimalBuyResult>({
   name: 'animal:buy',
@@ -121,38 +120,25 @@ export const animalBuyEvent = defineEvent<AnimalBuyPayload, AnimalBuyResult>({
     // Pies nie kupuje psa (ani niczego innego) — nie ma portfela.
     refuseAnimalCard(deps.ctx.cpred, buyer, 'gear');
     await refuseInCombat(prisma, campaign.id, user);
-    const entry = await campaignEntry(
-      deps,
-      campaign.id,
-      typeof payload?.entryId === 'string' ? payload.entryId : '',
-    );
-    if (!entry) throw new RealtimeError('ENTRY_NOT_FOUND');
-    const species = cpredAnimalEntrySpecies(entry);
-    if (!species) throw new RealtimeError('NOT_PURCHASABLE');
+    if (payload?.merchantId === undefined) throw new RealtimeError('ANIMAL_COUNTER_ONLY');
     const name = readCreatureName(payload?.name);
     if (!name) throw new RealtimeError('BAD_NAME');
-    const temperament: unknown = payload?.temperament;
-    if (!isCreatureTemperament(temperament)) throw new RealtimeError('BAD_REQUEST');
     const expectPrice = requireExpectPrice(payload?.expectPrice);
-    const atCounter = payload?.merchantId !== undefined;
-    if (!atCounter) await requireCatalogPurchase(deps, campaign.id, user, entry);
 
     const outcome = await withCampaignLock(campaign.id, () =>
       prisma.$transaction(async (tx) => {
         if ((await dogsOf(tx, campaign.id, buyer.id)) >= CPRED_ANIMALS_PER_OWNER) {
           throw new RealtimeError('ANIMAL_LIMIT');
         }
-        const counter = atCounter
-          ? await requireVehicleCounter(
-              deps,
-              tx,
-              socket,
-              campaign.id,
-              payload?.merchantId,
-              buyer.id,
-              entry,
-            )
-          : null;
+        const { counter, animal, entry } = await takeAnimalFromCounter(
+          deps,
+          tx,
+          socket,
+          campaign.id,
+          payload.merchantId,
+          buyer.id,
+          payload.animalId,
+        );
         const paid = await payAtCounter(
           deps,
           tx,
@@ -162,7 +148,7 @@ export const animalBuyEvent = defineEvent<AnimalBuyPayload, AnimalBuyResult>({
           counter,
           expectPrice,
           `${entry.name} „${name}”`,
-          (options) => cpredVehicleQuote(entry, options),
+          (options) => cpredAnimalQuote(entry, animal, options),
         );
         const dog = await tx.character.create({
           data: {
@@ -172,24 +158,28 @@ export const animalBuyEvent = defineEvent<AnimalBuyPayload, AnimalBuyResult>({
             // gracz dostaje jego figurę i turę jak każdej swojej. MG kupujący
             // NPC-owi daje psa bez gracza (prowadzi go sam).
             ownerId: buyer.ownerId,
-            data: JSON.stringify(cpredAnimalSheet(species, temperament, buyer.id)),
+            // Portret z lady idzie na kartę, a z niej na figurę i do czatu.
+            portraitUrl: animal.portraitUrl,
+            data: JSON.stringify(cpredAnimalSheet(entry.species, animal.temperament, buyer.id)),
           },
         });
-        return { ...paid, counter, dog };
+        return { ...paid, counter, animal, entry, dog };
       }),
     );
 
-    for (const id of [outcome.card.id, ...(outcome.counter ? [outcome.counter.card.id] : [])]) {
+    for (const id of [outcome.card.id, outcome.counter.card.id]) {
       const saved = await prisma.character.findUniqueOrThrow({ where: { id } });
       await emitCharacterUpsert(deps, campaign.id, toCharacterView(saved, deps.ctx.cpred));
       await emitTokensOfCharacter(deps, campaign.id, saved);
     }
     await emitCharacterUpsert(deps, campaign.id, toCharacterView(outcome.dog, deps.ctx.cpred));
+    // Zwierzę znika z lady u każdego, kto na nią patrzy.
+    await emitMerchantUpdate(deps, campaign.id, outcome.counter.merchantId);
     // Etap 83d: mózg psa — profil bota, który widzi i zatrzymuje MG.
     await syncAnimalBrain(deps, outcome.dog);
     const tokenId = await placeBesideOwner(deps, campaign.id, outcome.card.id, outcome.dog);
 
-    const where = outcome.counter ? ` u: ${outcome.counter.name}` : '';
+    const { animal, entry } = outcome;
     await postEconomyCard(
       deps,
       campaign.id,
@@ -197,7 +187,7 @@ export const animalBuyEvent = defineEvent<AnimalBuyPayload, AnimalBuyResult>({
       {
         title: `${LEDGER_KIND_LABELS.purchase} — ${entry.name}`,
         lines: [
-          `${outcome.card.name} — ${entry.name} „${name}” (${CREATURE_SPECIES_LABELS[species].toLowerCase()}, ${CREATURE_TEMPERAMENT_LABELS[temperament]})${where} · −${formatEddies(outcome.quote.price)} ed · saldo ${formatEddies(outcome.balance)} ed`,
+          `${outcome.card.name} — ${entry.name} „${name}” (${CREATURE_SPECIES_LABELS[entry.species].toLowerCase()}, ${CREATURE_TEMPERAMENT_LABELS[animal.temperament]}) u: ${outcome.counter.name} · −${formatEddies(outcome.quote.price)} ed · saldo ${formatEddies(outcome.balance)} ed`,
           ...(outcome.discount > 0
             ? [`Targ Fixera −${outcome.discount}% · cena ${formatEddies(outcome.quote.listed)} ed`]
             : []),

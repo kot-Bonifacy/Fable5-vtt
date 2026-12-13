@@ -8,7 +8,6 @@ import type {
 } from '@vtt/shared';
 import {
   CPRED_MERCHANT_PROBLEM_TEXTS,
-  CREATURE_SPECIES_LABELS,
   isCreatureSpecies,
   MERCHANT_CLOSED_LABELS,
   cpredAssortmentSummary,
@@ -378,6 +377,8 @@ export function MerchantPane({
     );
   }
 
+  // Egzemplarz ponad poziom „Zwierzęta” widzi tylko MG — w ustawieniach sklepu.
+  const animals = (view.animals ?? []).filter((offer) => offer.belowTier !== true);
   const hasChromeClinic =
     (view.assortment?.categories.cyberware ?? 0) > 0 &&
     merchantTokenId !== null &&
@@ -406,9 +407,40 @@ export function MerchantPane({
         </InlineNotice>
       )}
       {/* 29.11.2026 (zgłoszenie graczy): kolumny wypełniają widoczną wysokość
-          okna i każda siatka przewija się sama; salon i warsztat leżą niżej
-          w tym samym przewijanym obszarze, a stopka z „Zapłać” — poza nim. */}
+          okna i każda siatka przewija się sama; zwierzęta leżą nad nimi, salon
+          i warsztat niżej w tym samym przewijanym obszarze, a stopka z „Zapłać”
+          — poza nim. */}
       <div className="exchange-scroll">
+        {/* Etap 87: zwierzęta — egzemplarze z portretem, wyłożone przez MG. Pies to
+          osobna karta z figurą, więc jak auto ma własne „Kup” (`animal:buy`)
+          z oknem „Nowy pies” zamiast koszyka. Stoją nad kolumnami:
+          portret ma być widoczny od razu po otwarciu sklepu. */}
+        {animals.length > 0 && (
+          <section className="trade-salon trade-salon--first" aria-label="Zwierzęta na sprzedaż">
+            <p className="trade-column-title">Zwierzęta na sprzedaż ({animals.length})</p>
+            <ul className="vehicle-offers">
+              {animals.map((offer) =>
+                isCreatureSpecies(offer.species) ? (
+                  <AnimalOffer
+                    key={offer.id}
+                    characterId={anchorId}
+                    offer={offer}
+                    species={offer.species}
+                    merchantId={merchantId}
+                    blockedHint={
+                      inCombat
+                        ? COMBAT_LOCKED_HINT
+                        : closed
+                          ? `${MERCHANT_CLOSED_LABELS[closed]} — kupić się nie da.`
+                          : null
+                    }
+                  />
+                ) : null,
+              )}
+            </ul>
+          </section>
+        )}
+
         <div ref={columnsRef} className="exchange-columns exchange-columns--three">
           <div
             className={`trade-column trade-inventory${hoverZone === 'inventory' && drag?.source.from === 'sell' ? ' trade-zone--hover' : ''}`}
@@ -564,7 +596,9 @@ export function MerchantPane({
                     ? 'Nic nie pasuje do wybranych filtrów.'
                     : hasChromeClinic
                       ? 'Brak innego towaru poza cyborgizacjami.'
-                      : 'Półka jest pusta.'
+                      : animals.length > 0
+                        ? 'Innego towaru nie ma.'
+                        : 'Półka jest pusta.'
               }
               hint="Dwuklik albo przeciągnięcie wkłada do koszyka · Ctrl/Shift+klik — kilka"
               action={{
@@ -611,38 +645,6 @@ export function MerchantPane({
                   }
                 />
               ))}
-            </ul>
-          </section>
-        )}
-
-        {/* Etap 83c2: hodowca — zwierzęta z zakresu „Zwierzęta”. Pies to osobna
-          karta z figurą, więc jak auto ma własne „Kup” (`animal:buy`) z oknem
-          „Nowy pies” zamiast koszyka. */}
-        {(view.animals ?? []).length > 0 && (
-          <section className="trade-salon" aria-label="Hodowla — zwierzęta">
-            <p className="trade-column-title">Hodowla — zwierzęta ({view.animals!.length})</p>
-            <ul className="vehicle-offers">
-              {view.animals!.map((offer) =>
-                isCreatureSpecies(offer.species) ? (
-                  <AnimalOffer
-                    key={offer.entryId}
-                    characterId={anchorId}
-                    entryId={offer.entryId}
-                    name={offer.name}
-                    species={offer.species}
-                    detail={`${CREATURE_SPECIES_LABELS[offer.species]} · Kły · bez chromu i broni`}
-                    listed={offer.price}
-                    merchantId={merchantId}
-                    blockedHint={
-                      inCombat
-                        ? COMBAT_LOCKED_HINT
-                        : closed
-                          ? `${MERCHANT_CLOSED_LABELS[closed]} — kupić się nie da.`
-                          : null
-                    }
-                  />
-                ) : null,
-              )}
             </ul>
           </section>
         )}

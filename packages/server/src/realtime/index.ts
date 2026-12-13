@@ -357,6 +357,7 @@ import {
   merchantConfigEvent,
   merchantDealEvent,
   merchantListEvent,
+  merchantAnimalEvent,
   merchantRowEvent,
   merchantViewEvent,
 } from './merchant.js';
@@ -573,6 +574,7 @@ export const EVENTS: RealtimeEvent<never, unknown>[] = [
   merchantViewEvent,
   merchantDealEvent,
   merchantConfigEvent,
+  merchantAnimalEvent,
   merchantRowEvent,
   catalogShoppingEvent,
   inventoryGiveEvent,

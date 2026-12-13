@@ -41,8 +41,8 @@ const NO_ENTRIES: CompendiumEntry[] = [];
  */
 export type CompendiumShelf = CompendiumCategory | 'chems';
 
-// Etap 83c2: półka „Zwierzęta” (`animal`) jest zwykłą półką — pies kupuje się
-// z karty wpisu oknem „Nowy pies” (`AnimalOffer`).
+// Etap 83c2: półka „Zwierzęta” (`animal`) jest zwykłą półką, ale od etapu 87 tylko
+// opisuje gatunek — kupuje się konkretne zwierzę z lady handlarza (`AnimalOffer`).
 export const COMPENDIUM_SHELVES: readonly CompendiumShelf[] = COMPENDIUM_CATEGORIES.flatMap(
   (category): CompendiumShelf[] => (category === 'gear' ? ['gear', 'chems'] : [category]),
 );

@@ -33,7 +33,6 @@
 import {
   isShopTier,
   resolveWeapon,
-  type AnimalEntry,
   type CompendiumEntry,
   type CompendiumRegistry,
   type CyberwareEntry,
@@ -84,7 +83,8 @@ export const CPRED_ASSORTMENT_CATEGORY_LABELS: Record<CpredAssortmentCategory, s
 export const CPRED_ASSORTMENT_OPT_IN: readonly CpredAssortmentCategory[] = [
   'vehicle',
   'vehicleUpgrade',
-  // Etap 83c1: psa sprzedaje tylko hodowca, któremu MG ustawi „Zwierzęta”.
+  // Etap 83c1: psa sprzedaje tylko handlarz, któremu MG ustawi „Zwierzęta”. Od
+  // etapu 87 poziom wpuszcza na ladę egzemplarze MG (`animalstock.ts`), a nie wpisy.
   'animal',
 ];
 
@@ -266,26 +266,6 @@ export function cpredAssortmentVehicleUpgrades(
   const offers: VehicleUpgradeEntry[] = [];
   for (const entry of entries) {
     if (cpredVehicleUpgradeForSale(entry) && cpredAssortmentCovers(entry, assortment, context)) {
-      offers.push(entry);
-    }
-  }
-  return offers;
-}
-
-/**
- * Zwierzęta u lady handlarza (etap 83c1): wpisy kategorii `animal` w jego
- * zakresie „Zwierzęta”, w kolejności katalogu. Jak auta — nie wiersze półki,
- * bo kupiony pies to osobna karta z figurą (`animal:buy`).
- */
-export function cpredAssortmentAnimals(
-  entries: Iterable<CompendiumEntry>,
-  assortment: CpredMerchantAssortment | null,
-  context: ShopTierContext = {},
-): AnimalEntry[] {
-  if (!assortment) return [];
-  const offers: AnimalEntry[] = [];
-  for (const entry of entries) {
-    if (entry.category === 'animal' && cpredAssortmentCovers(entry, assortment, context)) {
       offers.push(entry);
     }
   }

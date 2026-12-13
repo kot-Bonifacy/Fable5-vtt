@@ -1,9 +1,9 @@
 import { expect, test, type Actor } from '../../fixtures/actors.ts';
-import { compendiumEntry } from '../../fixtures/kompendium.ts';
 import { characterId } from '../../fixtures/nocna-zmiana.ts';
 import {
   CELL,
   DOG_PRICE,
+  KENNEL,
   OWNER,
   STRANGER,
   YARD,
@@ -17,11 +17,12 @@ import {
   fromDictionary,
   hpOf,
   startFight,
+  stockDog,
   takeDog,
   type Yard,
 } from '../../fixtures/pies.ts';
 import { queryOne, seat } from '../../fixtures/regresja.ts';
-import { cardData, dataOf, lastMessageId, rollAfter } from '../../fixtures/role.ts';
+import { cardData, lastMessageId, rollAfter } from '../../fixtures/role.ts';
 import { clickOnMap, walkOnMap } from '../../fixtures/scene.ts';
 import { DEAD_GATEWAY } from '../../fixtures/security.ts';
 import { emitAck } from '../../fixtures/socket.ts';
@@ -33,7 +34,7 @@ import { scriptDice } from '../../instance/instance.ts';
  * Etap 83f, część „Ręcznie”: pies od zakupu do ugryzienia, bez modelu (martwy
  * gateway). Marek i Ola w Firefoksie, MG w Chromium. Reguły i odmowy każdej
  * ścieżki mają testy `shared` i serwera (`animals.test.ts`) — tu stoi to, co widzi
- * i klika człowiek: półka „Zwierzęta”, okno „Nowy pies”, uproszczona karta,
+ * i klika człowiek: zwierzę na ladzie, okno „Nowy pies”, uproszczona karta,
  * „Głos” w belce i tura psa prowadzona kubkiem właściciela.
  */
 
@@ -58,26 +59,18 @@ test.describe.serial('@szybkie T83 pies prowadzony ręką', () => {
     await cast.closeAll();
   });
 
-  test('półka „Zwierzęta” czeka na sklep poziomu 4; „Nowy pies” pyta o imię i charakter przed zapłatą', async () => {
+  test('zwierzę na ladzie zdalnego sklepu: „Nowy pies” pyta o imię przed zapłatą', async () => {
     const page = marek.page;
-    await page.getByRole('button', { name: 'Kompendium', exact: true }).click();
-    const panel = page.locator('.compendium-panel');
-    await panel.locator('.compendium-category', { hasText: 'Zwierzęta' }).click();
-    const row = panel.locator('.compendium-row', { hasText: 'Pies bojowy' });
-    await page.waitForTimeout(500);
-    await expect(row).toHaveCount(0);
-    dataOf(await emitAck(yard.gm, 'shop:tier', { tier: 4 }), 'shop:tier');
-    await expect(row).toBeVisible();
-
-    const entry = await compendiumEntry(marek, 'Pies bojowy');
+    await stockDog(yard.gm);
+    await page.getByRole('button', { name: '🛒 Sklepy (1)' }).click();
+    await page.getByRole('button', { name: KENNEL }).click();
+    const entry = page.locator('section[aria-label="Wymiana"] .animal-offer');
     await entry.getByRole('button', { name: /^Kup — 10\s000/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Nowy pies' });
     await expect(dialog).toContainText(OWNER);
     const pay = dialog.getByRole('button', { name: /^Zapłać/ });
     await expect(pay).toBeDisabled();
     await dialog.getByLabel('Imię psa').fill(DOG);
-    await expect(pay).toBeDisabled();
-    await dialog.getByRole('radio', { name: /czujny/ }).check();
     await pay.click();
     await expect(dialog).toHaveCount(0);
 
@@ -90,9 +83,15 @@ test.describe.serial('@szybkie T83 pies prowadzony ręką', () => {
       ownerCharacterId: characterId(OWNER),
     });
     expect(cellsBetween(OWNER, DOG)).toBeLessThanOrEqual(1);
-    // Jeden pies na postać — drugi zakup gaśnie, zanim ktoś zapłaci.
+    // Kupiony zszedł z lady; jeden pies na postać — zakup następnego gaśnie.
+    await expect(entry).toHaveCount(0);
+    await stockDog(yard.gm, 'Hodowla 83 bis');
+    await page.getByRole('button', { name: 'Zamknij okno wymiany' }).click();
+    await page.getByRole('button', { name: '🛒 Sklepy (2)' }).click();
+    await page.getByRole('button', { name: 'Hodowla 83 bis' }).click();
     await expect(entry).toContainText(`Ma psa: ${DOG}`);
     await expect(entry.getByRole('button', { name: /^Kup —/ })).toBeDisabled();
+    await page.getByRole('button', { name: 'Zamknij okno wymiany' }).click();
     await closeNotices(page);
   });
 

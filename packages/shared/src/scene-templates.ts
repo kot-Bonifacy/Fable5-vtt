@@ -419,6 +419,11 @@ export interface SceneTemplateCreateResult {
    * stoi bez tej flagi, żeby gracze nie widzieli dwóch takich samych.
    */
   quietShops: string[];
+  /**
+   * Imiona właścicieli portretów, przez które zwierzę z lady wzorca nie stanęło
+   * (etap 87): każde jest niepowtarzalne, więc raz kupione nie wraca z resetem.
+   */
+  takenAnimals: string[];
 }
 
 /* ───────────────────────── odczyt pliku ───────────────────────── */

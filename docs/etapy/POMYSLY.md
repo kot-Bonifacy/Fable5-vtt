@@ -1,5 +1,10 @@
 # Pomysły poza zakresem etapów
 
+**13.12.2026 (etap 87, zwierzęta na ladzie) — do oceny MG.** (1) **Inne gatunki** — lada i karta handlarza
+przyjmą je bez zmian, ale kot potrzebuje własnego słownika głosu i liczb (`creatures/species.ts`,
+`animals.ts`). (2) **Odsprzedaż psa** handlarzowi, żeby wrócił na ladę z tym samym portretem i imieniem.
+(3) **Różne statystyki egzemplarzy** — dziś wszystkie psy mają te same liczby, różni je portret i charakter.
+
 **13.12.2026 (etap 86, wzrok NPC-ów) — do oceny MG.** (1) **Obrót przejętej wieżyczki** z belki, jak
 kamery — od 86 w ciemności widzi tylko 90° przed sobą, a obraca ją dopiero strzał. (2) **Stożek wzroku
 na mapie MG** przy zaznaczonym strażniku, kamerze i dronie: dziś kierunek mówi sam grot. (3) **Demon

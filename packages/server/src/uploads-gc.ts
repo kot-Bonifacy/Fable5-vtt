@@ -96,6 +96,11 @@ export async function referencedUploadUrls(prisma: PrismaClient): Promise<Set<st
   for (const row of await prisma.botProfile.findMany({ select: { portraitUrl: true } })) {
     add(row.portraitUrl);
   }
+  // Zwierzę na ladzie (etap 87): portret sklepu wczytanego z paczki nie ma
+  // wiersza puli, a potrzebny jest do chwili zakupu.
+  for (const row of await prisma.merchant.findMany({ select: { animals: true } })) {
+    scan(row.animals);
+  }
   // Szkic kreatora: portret wgrywa się **przed** postacią (etap 25c), więc
   // adres leży w JSON-ie szkicu i nigdzie indziej.
   for (const row of await prisma.characterDraft.findMany({ select: { data: true } })) {

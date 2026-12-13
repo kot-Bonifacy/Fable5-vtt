@@ -35,9 +35,12 @@ import {
   cpredPlugDeck,
 } from './cyberdeck.js';
 import { readCpredAssortmentPatch, type CpredMerchantAssortment } from './assortment.js';
+import { CPRED_ANIMAL_STOCK_MAX, isCpredAnimalPrice } from './animalstock.js';
+import { CPRED_DOG_ENTRY_ID } from './animals.js';
+import { isCreatureTemperament, type CreatureTemperament } from '../../creatures/index.js';
 import { CHECK_CALL_DV_MAX, CHECK_CALL_DV_MIN } from '../../checks.js';
 import { isContainerLock, type ContainerLock } from '../../containers.js';
-import type { SceneTemplate } from '../../scene-templates.js';
+import { SAMPLE_PORTRAIT_FILE_PATTERN, type SceneTemplate } from '../../scene-templates.js';
 import { createContainerSheet } from './containercard.js';
 import { isCpredLockSkill, readCpredLock, type CpredLock, type CpredLockSkill } from './lock.js';
 import { purchasedSheetRow, type PurchasedRow } from './shopping.js';
@@ -592,6 +595,40 @@ export function cpredTemplateMerchantRows(
     }
   }
   return rows;
+}
+
+/** Zwierzę na ladzie figury (`system.animals`, etap 87) — portret to plik zestawu przykładowego. */
+export interface CpredTemplateAnimal {
+  entryId: string;
+  temperament: CreatureTemperament;
+  portrait: string;
+  price?: number;
+}
+
+function readTemplateAnimal(raw: unknown): CpredTemplateAnimal | null {
+  if (!isObj(raw) || !isCreatureTemperament(raw.temperament)) return null;
+  if (raw.entryId !== undefined && (typeof raw.entryId !== 'string' || !raw.entryId)) return null;
+  if (raw.price !== undefined && !isCpredAnimalPrice(raw.price)) return null;
+  // Portret jest obowiązkowy: zwierzę ogląda się przed zakupem.
+  if (typeof raw.portrait !== 'string' || !SAMPLE_PORTRAIT_FILE_PATTERN.test(raw.portrait)) {
+    return null;
+  }
+  return {
+    entryId: raw.entryId ?? CPRED_DOG_ENTRY_ID,
+    temperament: raw.temperament,
+    portrait: raw.portrait,
+    ...(raw.price !== undefined ? { price: raw.price } : {}),
+  };
+}
+
+/** Zwierzęta na ladzie figury ze wzorca; ścisłości pilnuje {@link cpredTemplateProblems}. */
+export function readCpredTemplateAnimals(system: unknown): CpredTemplateAnimal[] {
+  const input = isObj(system) ? system : {};
+  if (!Array.isArray(input.animals)) return [];
+  return input.animals
+    .map(readTemplateAnimal)
+    .filter((animal): animal is CpredTemplateAnimal => animal !== null)
+    .slice(0, CPRED_ANIMAL_STOCK_MAX);
 }
 
 /* ───────────────────────── Sieć (etap 66b) ───────────────────────── */
@@ -1185,6 +1222,17 @@ export function cpredTemplateProblems(template: SceneTemplate): string[] {
       if (typeof raw.ownGearHidden !== 'boolean')
         problems.push(`${where}: zła flaga ownGearHidden`);
       if (figure.merchant === null) problems.push(`${where}: ownGearHidden bez sklepu`);
+    }
+    if (raw.animals !== undefined) {
+      const where = `figura ${figure.key ?? figure.name}`;
+      const read = readCpredTemplateAnimals(raw);
+      if (!Array.isArray(raw.animals) || raw.animals.length !== read.length) {
+        problems.push(`${where}: nieczytelne zwierzę na sprzedaż`);
+      }
+      if (new Set(read.map((animal) => animal.portrait)).size !== read.length) {
+        problems.push(`${where}: dwa zwierzęta z tym samym portretem`);
+      }
+      if (figure.merchant === null) problems.push(`${where}: zwierzęta bez sklepu`);
     }
     if (raw.assortment === undefined) continue;
     const where = `figura ${figure.key ?? figure.name}`;

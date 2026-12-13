@@ -2430,6 +2430,29 @@
   margin: 0;
 }
 
+/* Zwierzęta na sprzedaż (etap 87): egzemplarze z portretem. */
+.cp-shop-animals {
+  background: var(--cp-paper);
+  color: var(--cp-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.3rem 0.35rem;
+  font-size: 0.75rem;
+}
+
+.cp-shop-animals-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.8rem;
+}
+
+.cp-shop-animals .animal-portrait {
+  flex: none;
+  width: 2.4rem;
+}
+
 /* --- ekwipunek: plakietki i pola z dołu strony drugiej --- */
 
 .cp-plaques {

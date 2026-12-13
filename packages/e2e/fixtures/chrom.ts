@@ -66,8 +66,8 @@ export const LABOUR = { gallery: 1_000, clinic: 5_000, hospital: 10_000, none: 0
 /** Zapas każdego „Chromiarza” — dość na całą partię z robocizną. */
 export const CHROME_WALLET = 2_000_000;
 /**
- * Półka chromu Wróbel na potrzeby E2E. Od 09.12 (MG) wzorzec „Kliniki
- * weterynaryjnej” nie ma sklepu — chrom sprzedaje Kostka z „Zakładu
+ * Półka chromu Wróbel na potrzeby E2E. Od 09.12 (MG) Wróbel ze wzorca „Kliniki
+ * weterynaryjnej” chromu nie sprzedaje (od 87 tylko zwierzę) — robi to Kostka z „Zakładu
  * ripperdoca” — ale pętla katalogu i `t77` dalej kupują „Z półki” u Wróbel,
  * więc MG stawia jej ten sam sklep, który wzorzec miał do 09.12.
  */

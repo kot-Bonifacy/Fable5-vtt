@@ -202,9 +202,9 @@ export const CPRED_ANIMAL_COMPENDIUM_FILE = {
       costCategory: 'superLuxury',
       description:
         'Wyszkolony pies obronny. Słucha rozkazów właściciela (w walce Test INT + Opieka ' +
-        'nad zwierzętami), gryzie Kłami i węchem wyczuwa ukrytych. Kupujesz go jak auto, ' +
-        'poza walką; imię i charakter nadajesz przy zakupie. Psa nie da się uzbroić, ' +
-        'opancerzyć ani schromować.',
+        'nad zwierzętami), gryzie Kłami i węchem wyczuwa ukrytych. Każdy jest jedyny w swoim ' +
+        'rodzaju: ma własny wygląd i charakter, a kupuje się go tylko u handlarza, poza walką; ' +
+        'imię nadajesz przy zakupie. Psa nie da się uzbroić, opancerzyć ani schromować.',
     },
   ],
 };
@@ -360,6 +360,8 @@ export type CpredAnimalRefusal =
   | 'ANIMAL_NO_CREATOR'
   | 'ANIMAL_NO_SPEECH'
   | 'ANIMAL_LIMIT'
+  | 'ANIMAL_COUNTER_ONLY'
+  | 'ANIMAL_SOLD'
   | 'ANIMAL_NOT_OWNER'
   | 'ANIMAL_SILENT';
 
@@ -374,6 +376,8 @@ export const CPRED_ANIMAL_REFUSALS: Record<CpredAnimalRefusal, string> = {
   ANIMAL_NO_CREATOR: 'Psa nie tworzy się kreatorem postaci — kupuje się go.',
   ANIMAL_NO_SPEECH: 'Pies nie mówi — szczeka, warczy i skomli z belki „Głos”.',
   ANIMAL_LIMIT: 'Ta postać ma już psa.',
+  ANIMAL_COUNTER_ONLY: 'Zwierzę kupuje się tylko u handlarza — w Kompendium jest sam opis.',
+  ANIMAL_SOLD: 'Tego zwierzęcia nie ma już na ladzie.',
   ANIMAL_NOT_OWNER: 'Ten pies słucha tylko swojego właściciela.',
   ANIMAL_SILENT: 'Pies leży bez ruchu — nie wyda z siebie głosu.',
 };

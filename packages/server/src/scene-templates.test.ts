@@ -19,6 +19,7 @@ import type {
 import type { CpredCharacterData } from '@vtt/shared';
 import {
   parseChasePlan,
+  readCpredAnimalStock,
   readCpredVehicle,
   seatedTokenPosition,
   vehicleSeatCentre,
@@ -1124,10 +1125,60 @@ describe('28.11: „Klinika weterynaryjna” — Medyk R8, ranny pacjent na stol
     expect(wrobel.medicalService).toBe(true);
     // Od 09.12 (MG) Doktor chromu nie sprzedaje — półkę ma Kostka z „Zakładu ripperdoca”;
     // montaż z plecaka, wyjęcie i terapia zostają (sklep do tego niepotrzebny).
+    // Od etapu 87 sprzedaje spod lady jedno zwierzę, poziom „Czarny rynek”.
     const wrobelToken = tokens.find((token) => token.name === 'Doktor Wróbel')!;
-    expect(
-      await built.prisma.merchant.findFirst({ where: { characterId: wrobelToken.characterId! } }),
-    ).toBeNull();
+    const shop = await built.prisma.merchant.findFirstOrThrow({
+      where: { characterId: wrobelToken.characterId! },
+    });
+    expect(shop).toMatchObject({ open: true, access: 'reach', buyBackPct: 0 });
+    expect(JSON.parse(shop.assortment!)).toEqual({ base: 0, categories: { animal: 4 } });
+    for (const row of wrobel.gear) {
+      expect(JSON.parse(shop.rows)[`gear:${row.id}`]).toEqual({ hidden: true });
+    }
+    const animals = readCpredAnimalStock(shop.animals);
+    const avatar = await built.prisma.portraitAsset.findFirstOrThrow({
+      where: { campaignId, name: 'Avatar 57' },
+    });
+    expect(animals).toEqual([
+      {
+        id: expect.any(String),
+        entryId: 'animal.pies-bojowy',
+        temperament: 'alert',
+        portraitUrl: avatar.url,
+      },
+    ]);
+    expect(result.takenAnimals).toEqual([]);
+
+    // Zwierzę jest niepowtarzalne: druga kopia sceny go nie ma, a po zakupie
+    // nie wraca też z resetem — MG dostaje imię właściciela portretu.
+    const copy = data(
+      await emitAck<SceneTemplateCreateResult>(gm, 'scene:from-template', {
+        templateId: 'klinika-weterynaryjna',
+      }),
+      'second copy',
+    );
+    expect(copy.takenAnimals).toEqual(['Łapa i Chrom — zwierzęta spod lady']);
+    const reset = data(
+      await emitAck<SceneTemplateCreateResult>(gm, 'scene:reset', { sceneId: copy.sceneId }),
+      'reset of the copy',
+    );
+    expect(reset.takenAnimals).toHaveLength(1);
+    await built.prisma.merchant.update({ where: { id: shop.id }, data: { animals: '[]' } });
+    const dog = await built.prisma.character.create({
+      data: { campaignId, name: 'Reks', portraitUrl: avatar.url, data: '{}' },
+    });
+    const sold = data(
+      await emitAck<SceneTemplateCreateResult>(gm, 'scene:reset', { sceneId: reset.sceneId }),
+      'reset after the purchase',
+    );
+    expect(sold.takenAnimals).toEqual(['Reks']);
+    await built.prisma.character.delete({ where: { id: dog.id } });
+    const back = data(
+      await emitAck<SceneTemplateCreateResult>(gm, 'scene:reset', { sceneId: sold.sceneId }),
+      'reset with the dog gone',
+    );
+    expect(back.takenAnimals).toEqual([]);
+    await emitAck(gm, 'scene:delete', { sceneId: back.sceneId });
 
     // Pacjent: 6 PW, nieprzytomny, nieustabilizowany, z raną „nadaną” z wpisu kampanii.
     const kolec = sheetOf('Kolec');

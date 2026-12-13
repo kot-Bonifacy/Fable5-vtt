@@ -17,6 +17,7 @@ import {
   clearPortraitWanted,
   playerPortraitView,
   toPortraitAssetView,
+  stockedPortraitUrls,
   usedPortraitUrls,
 } from '../portraits.js';
 import { getUserActiveCampaign } from './helpers.js';
@@ -306,11 +307,13 @@ export function registerUploadRoutes(app: FastifyInstance, ctx: AppContext): voi
       orderBy: { createdAt: 'desc' },
     });
     const used = await usedPortraitUrls(ctx.prisma, campaign.id, request.user!.id);
+    const stocked = await stockedPortraitUrls(ctx.prisma, campaign.id);
     const isGm = request.user!.role === ROLE_GM;
     const views: PortraitAssetView[] = [];
     for (const asset of assets) {
-      const view = { ...toPortraitAssetView(asset), assigned: used.has(asset.url) };
-      const visible = isGm ? view : playerPortraitView(view, view.assigned);
+      const worn = used.has(asset.url);
+      const view = { ...toPortraitAssetView(asset), assigned: worn || stocked.has(asset.url) };
+      const visible = isGm ? view : playerPortraitView(view, worn);
       if (visible) views.push(visible);
     }
     return reply.send(views);

@@ -35,6 +35,8 @@ import {
   mergeCharacterData,
   netDifficultyDv,
   netrunningDataOf,
+  readCpredAnimalStock,
+  readCpredTemplateAnimals,
   readCpredTemplateAssortment,
   cpredTemplateMerchantRows,
   readCpredTemplateContainer,
@@ -49,6 +51,7 @@ import {
   seatedTokenPosition,
   vehicleSeatCentre,
   type CompendiumEntry,
+  type CpredAnimalForSale,
   type CpredCharacterData,
   type CpredCriticalInjuryRow,
   type CpredTemplatePlacedFigure,
@@ -119,7 +122,12 @@ export const sceneFromTemplateEvent = defineEvent<
     const created = await instantiateSceneTemplate(deps, campaignId, template);
     await emitSceneList(deps, campaignId);
     await emitTemplateRows(deps, campaignId, created);
-    return { sceneId: created.scene.id, missing: created.missing, quietShops: created.quietShops };
+    return {
+      sceneId: created.scene.id,
+      missing: created.missing,
+      quietShops: created.quietShops,
+      takenAnimals: created.takenAnimals,
+    };
   },
 });
 
@@ -178,7 +186,12 @@ export const sceneResetEvent = defineEvent<SceneIdPayload, SceneTemplateCreateRe
     }
     await emitSceneList(deps, campaignId);
     await emitTemplateRows(deps, campaignId, created, created.removed.architectures > 0);
-    return { sceneId: scene.id, missing: created.missing, quietShops: created.quietShops };
+    return {
+      sceneId: scene.id,
+      missing: created.missing,
+      quietShops: created.quietShops,
+      takenAnimals: created.takenAnimals,
+    };
   },
 });
 
@@ -270,6 +283,31 @@ async function removeTemplateScene(
   return { characters, vehicles, architectures: architectures.count };
 }
 
+/**
+ * Czyj jest ten portret: imię karty albo szyld handlarza, u którego stoi takie
+ * samo zwierzę. Zwierzę jest niepowtarzalne, więc kupione (pies gracza) ani
+ * wyłożone w drugiej kopii sceny nie staje na ladzie po raz drugi.
+ */
+async function portraitHolder(
+  tx: Prisma.TransactionClient,
+  campaignId: string,
+  url: string,
+): Promise<string | undefined> {
+  const card = await tx.character.findFirst({
+    where: { campaignId, portraitUrl: url },
+    select: { name: true },
+  });
+  if (card) return card.name;
+  const shops = await tx.merchant.findMany({
+    where: { campaignId },
+    select: { sign: true, animals: true, character: { select: { name: true } } },
+  });
+  const shop = shops.find((row) =>
+    readCpredAnimalStock(row.animals).some((animal) => animal.portraitUrl === url),
+  );
+  return shop ? shop.sign || shop.character.name : undefined;
+}
+
 /** Nazwa kopii: nazwa wzorca, a gdy już jest w kampanii — z numerem („… 2”). */
 async function freeSceneName(
   deps: RealtimeDeps,
@@ -313,6 +351,8 @@ export async function instantiateSceneTemplate(
   merchants: number;
   /** Sklepy założone bez „między sesjami”, bo kampania ma już czynny pod tym szyldem. */
   quietShops: string[];
+  /** Kto nosi już portret zwierzęcia z lady wzorca — ono na nią nie trafiło (etap 87). */
+  takenAnimals: string[];
   /** Co reset skasował poza sceną — do rozesłania klientom. */
   removed: TemplateRowsRemoved;
   missing: string[];
@@ -456,9 +496,11 @@ export async function instantiateSceneTemplate(
   // Portrety figur (21.11) z zestawu przykładowego: pliki kopiują się przed
   // transakcją, wiersze puli zakłada ona — przerwana zostawia najwyżej pliki
   // bez wiersza dla `uploads-gc`, jak przy zakładaniu kampanii.
-  const portraitFiles = template.figures.flatMap((figure) =>
-    figure.portrait ? [figure.portrait] : [],
-  );
+  const portraitFiles = template.figures.flatMap((figure) => [
+    ...(figure.portrait ? [figure.portrait] : []),
+    // Zwierzęta na ladzie (etap 87) pokazują portret, zanim ktoś zapłaci.
+    ...readCpredTemplateAnimals(figure.system).map((animal) => animal.portrait),
+  ]);
   const portraits =
     portraitFiles.length > 0
       ? await prepareTemplatePortraits(
@@ -608,6 +650,7 @@ export async function instantiateSceneTemplate(
 
     const characters: Character[] = [];
     let merchants = 0;
+    const takenAnimals: string[] = [];
     const placedFigures = new Map<string, CpredTemplatePlacedFigure>();
     for (const [index, figure] of template.figures.entries()) {
       const portraitUrl = (figure.portrait && portraits.urls.get(figure.portrait)) ?? null;
@@ -628,6 +671,22 @@ export async function instantiateSceneTemplate(
         const shopName = figure.merchant.sign || figure.name;
         const quiet = figure.merchant.betweenSessions === true && liveShops.has(shopName);
         if (quiet) quietShops.push(shopName);
+        const animals: CpredAnimalForSale[] = [];
+        for (const { portrait, ...animal } of readCpredTemplateAnimals(figure.system)) {
+          const animalPortrait = portraits.urls.get(portrait) ?? null;
+          const holder = animalPortrait
+            ? await portraitHolder(tx, campaignId, animalPortrait)
+            : undefined;
+          if (holder !== undefined) {
+            takenAnimals.push(holder);
+            continue;
+          }
+          animals.push({
+            id: randomBytes(9).toString('base64url'),
+            ...animal,
+            portraitUrl: animalPortrait,
+          });
+        }
         await tx.merchant.create({
           data: {
             campaignId,
@@ -635,6 +694,7 @@ export async function instantiateSceneTemplate(
             ...figure.merchant,
             ...(quiet ? { betweenSessions: false } : {}),
             assortment: assortment ? JSON.stringify(assortment) : null,
+            animals: JSON.stringify(animals),
             // 25.11: własna broń i pancerz handlarza poza półką, gdy wzorzec tak chce.
             rows: JSON.stringify(
               cpredTemplateMerchantRows(
@@ -899,6 +959,7 @@ export async function instantiateSceneTemplate(
       architectures: architectureIds.size,
       merchants,
       quietShops,
+      takenAnimals,
       removed,
     };
   });

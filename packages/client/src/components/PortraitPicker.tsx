@@ -42,6 +42,7 @@ export function PortraitPicker({
   disabled = false,
   manage = false,
   npc = false,
+  label = 'Wybierz portret',
 }: {
   /** Adres portretu wybranego w tej chwili — podświetla kafelek w puli. */
   selectedUrl?: string | null;
@@ -51,6 +52,8 @@ export function PortraitPicker({
   manage?: boolean;
   /** Portret dla karty NPC — MG widzi najpierw zakładkę „NPC — tylko MG”. */
   npc?: boolean;
+  /** Napis przycisku, gdy wybór portretu robi coś więcej (nowe zwierzę na ladzie). */
+  label?: string;
 }) {
   const isGm = useAuthStore((s) => s.user?.role === ROLE_GM);
   const assets = usePortraitStore((s) => s.assets);
@@ -249,7 +252,7 @@ export function PortraitPicker({
         disabled={disabled}
         onClick={() => setOpen(true)}
       >
-        {manage ? 'Portrety — biblioteka MG' : 'Wybierz portret'}
+        {manage ? 'Portrety — biblioteka MG' : label}
       </button>
       {open
         ? createPortal(

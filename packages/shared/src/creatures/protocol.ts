@@ -2,10 +2,10 @@
  * Zdarzenia i karta czatu towarzysza-zwierzęcia (etap 83c1) — rdzeń, bez
  * liczb systemu RPG.
  *
- *  - `animal:buy` — gracz (albo MG za kartę) kupuje psa z Kompendium albo
- *    u lady handlarza z kategorią „Zwierzęta”. Imię i charakter jadą w tym
+ *  - `animal:buy` — gracz (albo MG za kartę) kupuje konkretne zwierzę z lady
+ *    handlarza (etap 87 — z Kompendium się nie kupuje). Imię jedzie w tym
  *    samym żądaniu (okno „Nowy pies” stoi przed „Zapłać”), więc nie ma psa
- *    bez imienia.
+ *    bez imienia; portret i charakter ma egzemplarz.
  *  - `animal:voice` — szczeknięcie, warknięcie, skomlenie i mowa ciała.
  *    **Serwer nie przyjmuje tekstu**: składa wiersz ze słownika gatunku.
  *  - `animal:temperament` — charakter zmienia wyłącznie MG (decyzja z 11.12).
@@ -30,14 +30,13 @@ export const CREATURE_NAME_MAX = 40;
 export interface AnimalBuyPayload {
   /** Karta kupującego — portfel i właściciel psa. */
   characterId: string;
-  /** Wpis Kompendium kategorii `animal`. */
-  entryId: string;
-  /** Lada handlarza; bez niej — Kompendium. */
-  merchantId?: string;
+  /** Lada handlarza. */
+  merchantId: string;
+  /** Egzemplarz z lady — każde zwierzę jest jedno. */
+  animalId: string;
   /** Cena z przycisku — `QUOTE_CHANGED`, gdy serwer liczy inaczej. */
   expectPrice: number;
   name: string;
-  temperament: CreatureTemperament;
 }
 
 export interface AnimalBuyResult {

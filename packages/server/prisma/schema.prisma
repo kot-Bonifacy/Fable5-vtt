@@ -1889,6 +1889,9 @@ model Merchant {
   /// JSON `{ base, categories }` — asortyment z kompendium (02.11.2026,
   /// `readCpredMerchantAssortment`); null = półka to wyłącznie ekwipunek karty.
   assortment      String?
+  /// JSON — egzemplarze zwierząt na ladzie (etap 87, `readCpredAnimalStock`):
+  /// wpis, charakter, portret, własna cena. Kupiony znika z listy.
+  animals         String   @default("[]")
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 

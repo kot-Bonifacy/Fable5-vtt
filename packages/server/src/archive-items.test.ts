@@ -306,6 +306,15 @@ describe('MG: sklep, bot i karty graczy do drugiej kampanii', () => {
         access: 'remote',
         priceMul: 120,
         rows: JSON.stringify({ 'gear:g1': { hidden: true } }),
+        animals: JSON.stringify([
+          {
+            id: 'pies1',
+            entryId: 'animal.pies-bojowy',
+            temperament: 'clingy',
+            portraitUrl: null,
+            price: 7_000,
+          },
+        ]),
       },
     });
     const file = await downloadPackage<ShopArchive>(
@@ -330,6 +339,10 @@ describe('MG: sklep, bot i karty graczy do drugiej kampanii', () => {
       priceMul: 120,
     });
     expect(JSON.parse(shop.rows)).toEqual({ 'gear:g1': { hidden: true } });
+    // Zwierzęta na ladzie jadą ze sklepem (etap 87).
+    expect(JSON.parse(shop.animals)).toEqual([
+      expect.objectContaining({ id: 'pies1', temperament: 'clingy', price: 7_000 }),
+    ]);
     expect(shop.character).toMatchObject({ campaignId: campaignB, name: 'Paser', ownerId: null });
     const gear = (JSON.parse(shop.character.data) as { gear: { id: string; name: string }[] }).gear;
     expect(gear.map((row) => [row.id, row.name])).toContainEqual(['g1', 'Latarka']);

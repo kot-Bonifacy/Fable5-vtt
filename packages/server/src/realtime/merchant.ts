@@ -8,6 +8,8 @@ import type {
   CpredMerchantBuyLine,
   CpredPriceContext,
   InventoryMoveEntry,
+  MerchantAnimalOfferView,
+  MerchantAnimalPayload,
   MerchantClosedReason,
   MerchantConfigPayload,
   MerchantConfigResult,
@@ -30,6 +32,7 @@ import type {
   VehicleEntry,
   VehicleUpgradeEntry,
   AnimalEntry,
+  CpredAnimalForSale,
   ShopTier,
   TokenCondition,
 } from '@vtt/shared';
@@ -40,7 +43,12 @@ import {
   cpredAssortmentCovers,
   cpredAssortmentOffers,
   cpredAssortmentVehicleUpgrades,
-  cpredAssortmentAnimals,
+  CPRED_ANIMAL_STOCK_MAX,
+  cpredAnimalOnCounter,
+  cpredAnimalQuote,
+  isCpredAnimalPrice,
+  isCreatureTemperament,
+  readCpredAnimalStock,
   cpredAssortmentVehicles,
   cpredMerchantRepairsVehicles,
   cpredVehicleModelDetail,
@@ -76,8 +84,10 @@ import {
   tokenCondition,
   tokenTableName,
 } from '@vtt/shared';
+import { randomBytes } from 'node:crypto';
 import type { Character, Merchant, Prisma } from '../generated/prisma/client.js';
 import type { PrismaClient } from '../db.js';
+import { stockedPortraitUrls, usedPortraitUrls } from '../portraits.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { refuseAnimalCard } from './animal-guard.js';
 import { refuseInCombat } from './combat-lock.js';
@@ -191,8 +201,10 @@ interface MerchantPricing {
   vehicles: (VehicleEntry & { art: string })[];
   /** Warsztat (etap 68): ulepszenia z zakresu „Ulepszenia pojazdów”. */
   vehicleUpgrades: VehicleUpgradeEntry[];
-  /** Hodowca (etap 83c1): zwierzęta z zakresu „Zwierzęta”. */
-  animals: AnimalEntry[];
+  /** Wpis zwierzęcia z katalogu (etap 87) — gatunek i cena egzemplarza z lady. */
+  animalEntryOf: (id: string) => AnimalEntry | undefined;
+  /** Nadpisania poziomów — czy egzemplarz mieści się w poziomie „Zwierzęta”. */
+  tiers: { overrides: Record<string, ShopTier> };
   /** Nazwa klasy modelu do wiersza „Supersamochód · 2 fotele…”. */
   classNameOf: (id: string | undefined) => string | undefined;
 }
@@ -203,13 +215,18 @@ function merchantPricing(
   assortment: CpredMerchantAssortment | null,
 ): MerchantPricing {
   const classNameOf = (id: string | undefined) => (id ? catalog.entryOf(id)?.name : undefined);
+  const animalEntryOf = (id: string) => {
+    const entry = catalog.entryOf(id);
+    return entry?.category === 'animal' ? entry : undefined;
+  };
   if (!assortment) {
     return {
       ctx: catalog.priceCtx,
       catalog: [],
       vehicles: [],
       vehicleUpgrades: [],
-      animals: [],
+      animalEntryOf,
+      tiers: { overrides: catalog.overrides },
       classNameOf,
     };
   }
@@ -217,7 +234,8 @@ function merchantPricing(
   return {
     vehicles: cpredAssortmentVehicles(catalog.entries, assortment, context),
     vehicleUpgrades: cpredAssortmentVehicleUpgrades(catalog.entries, assortment, context),
-    animals: cpredAssortmentAnimals(catalog.entries, assortment, context),
+    animalEntryOf,
+    tiers: context,
     classNameOf,
     ctx: {
       ...catalog.priceCtx,
@@ -245,6 +263,8 @@ interface LoadedMerchant {
   overlays: MerchantRowOverlays;
   /** Asortyment z kompendium; `null` — półka to wyłącznie ekwipunek karty. */
   assortment: CpredMerchantAssortment | null;
+  /** Zwierzęta na ladzie (etap 87) — egzemplarze, kupiony znika. */
+  animals: CpredAnimalForSale[];
   card: Character;
   data: CpredCharacterData;
   placed: PlacedToken[];
@@ -317,6 +337,7 @@ async function loadMerchant(
     settings,
     overlays: readMerchantRows(row.rows),
     assortment: readCpredMerchantAssortment(row.assortment),
+    animals: readCpredAnimalStock(row.animals),
     card,
     data,
     placed,
@@ -496,21 +517,44 @@ export function merchantViewFor(
     ...(cpredMerchantRepairsVehicles(merchant.assortment)
       ? { repairsVehicles: true as const }
       : {}),
-    animals: pricing.animals.flatMap((entry) => {
-      const quote = cpredVehicleQuote(entry, { priceMul: merchant.settings.priceMul });
-      if (!quote) return [];
-      return [
-        {
-          entryId: entry.id,
-          name: entry.name,
-          species: entry.species,
-          text: entry.description ?? '',
-          price: quote.listed,
-        },
-      ];
-    }),
+    animals: animalOffersFor(merchant, pricing, isGm),
     ...(isGm ? { characterId: merchant.card.id, settings: merchant.settings } : {}),
   };
+}
+
+/**
+ * Zwierzęta na ladzie (etap 87). Gracz dostaje tylko to, co handlarz może mu
+ * sprzedać; MG widzi też egzemplarz ponad poziom „Zwierzęta” (`belowTier`),
+ * żeby wiedzieć, czemu gracze go nie widzą.
+ */
+function animalOffersFor(
+  merchant: LoadedMerchant,
+  pricing: MerchantPricing,
+  isGm: boolean,
+): MerchantAnimalOfferView[] {
+  return merchant.animals.flatMap((animal) => {
+    const entry = pricing.animalEntryOf(animal.entryId);
+    const quote = entry
+      ? cpredAnimalQuote(entry, animal, { priceMul: merchant.settings.priceMul })
+      : null;
+    if (!entry || !quote) return [];
+    const offered = cpredAnimalOnCounter(entry, merchant.assortment, pricing.tiers);
+    if (!offered && !isGm) return [];
+    return [
+      {
+        id: animal.id,
+        entryId: entry.id,
+        name: entry.name,
+        species: entry.species,
+        text: entry.description ?? '',
+        temperament: animal.temperament,
+        portraitUrl: animal.portraitUrl,
+        price: quote.listed,
+        ...(isGm && animal.price !== undefined ? { ownPrice: animal.price } : {}),
+        ...(offered ? {} : { belowTier: true as const }),
+      },
+    ];
+  });
 }
 
 /* ------------------------------------------------------------------ *
@@ -899,25 +943,8 @@ export async function requireVehicleCounter(
   merchantId: unknown,
   buyerCardId: string,
   entry: CompendiumEntry | 'repair',
-): Promise<{
-  card: Character;
-  data: CpredCharacterData;
-  name: string;
-  priceMul: number;
-  cashInfinite: boolean;
-  /** Etap 71e: id lady — targ dobity przy niej działa tylko tu. */
-  merchantId: string;
-}> {
-  const viewer = viewerOf(socket as never);
-  const row = await requireMerchantRow(tx, campaignId, merchantId);
-  if (row.characterId === buyerCardId) throw new RealtimeError('BAD_REQUEST');
-  const merchant = await loadMerchant(deps, row, tx);
-  await requireMerchantAccess(tx, viewer, merchant);
-  if (merchant.closed) throw new RealtimeError('MERCHANT_CLOSED');
-  if (viewer.atTable && merchant.settings.access === 'reach') {
-    const metres = closestBetween(await placedTokens(tx, buyerCardId), merchant.placed);
-    if (metres === null || metres > CPRED_MELEE_REACH_M) throw new RealtimeError('OUT_OF_REACH');
-  }
+): Promise<VehicleCounter> {
+  const merchant = await requireOpenCounter(deps, tx, socket, campaignId, merchantId, buyerCardId);
   if (entry === 'repair') {
     if (!cpredMerchantRepairsVehicles(merchant.assortment)) {
       throw new RealtimeError('NOT_IN_RANGE');
@@ -926,35 +953,74 @@ export async function requireVehicleCounter(
     const catalog = await shopCatalogFor(deps, campaignId);
     const pricing = merchantPricing(deps, catalog, merchant.assortment);
     const offers: readonly { id: string }[] =
-      entry.category === 'vehicleUpgrade'
-        ? pricing.vehicleUpgrades
-        : entry.category === 'animal'
-          ? pricing.animals
-          : pricing.vehicles;
+      entry.category === 'vehicleUpgrade' ? pricing.vehicleUpgrades : pricing.vehicles;
     if (!offers.some((offer) => offer.id === entry.id)) throw new RealtimeError('NOT_IN_RANGE');
   }
+  return counterOf(merchant);
+}
+
+/** Handlarz po bramkach lady: karta do lustra kasy, mnożnik ceny i uchwyt sklepu. */
+interface VehicleCounter {
+  card: Character;
+  data: CpredCharacterData;
+  name: string;
+  priceMul: number;
+  cashInfinite: boolean;
+  /** Etap 71e: id lady — targ dobity przy niej działa tylko tu. */
+  merchantId: string;
+}
+
+function counterOf(merchant: LoadedMerchant): VehicleCounter {
   return {
     card: merchant.card,
     data: merchant.data,
     name: merchant.name,
     priceMul: merchant.settings.priceMul,
     cashInfinite: merchant.settings.cashInfinite,
-    merchantId: row.id,
+    merchantId: merchant.row.id,
   };
 }
 
 /**
- * Etap 71e (G20): lada, przy której się targuje — te same bramki co „Zapłać”
- * (dostęp, otwarty sklep, zasięg przy figurze). Zwraca handlarza z kartą.
+ * Zdejmuje zwierzę z lady (etap 87) — te same bramki co auto, a do tego
+ * konkretny egzemplarz. Wołane w transakcji pod `withCampaignLock`, więc z dwóch
+ * graczy klikających naraz psa dostaje jeden, a drugi `ANIMAL_SOLD`; nieudana
+ * zapłata cofa całość i zwierzę zostaje na ladzie.
  */
-export async function requireHaggleCounter(
+export async function takeAnimalFromCounter(
   deps: RealtimeDeps,
+  tx: Db,
+  socket: unknown,
+  campaignId: string,
+  merchantId: unknown,
+  buyerCardId: string,
+  animalId: unknown,
+): Promise<{ counter: VehicleCounter; animal: CpredAnimalForSale; entry: AnimalEntry }> {
+  const merchant = await requireOpenCounter(deps, tx, socket, campaignId, merchantId, buyerCardId);
+  const animal = merchant.animals.find((row) => row.id === animalId);
+  if (!animal) throw new RealtimeError('ANIMAL_SOLD');
+  const catalog = await shopCatalogFor(deps, campaignId);
+  const pricing = merchantPricing(deps, catalog, merchant.assortment);
+  const entry = pricing.animalEntryOf(animal.entryId);
+  if (!entry || !cpredAnimalOnCounter(entry, merchant.assortment, pricing.tiers)) {
+    throw new RealtimeError('NOT_IN_RANGE');
+  }
+  await tx.merchant.update({
+    where: { id: merchant.row.id },
+    data: { animals: JSON.stringify(merchant.animals.filter((row) => row.id !== animal.id)) },
+  });
+  return { counter: counterOf(merchant), animal, entry };
+}
+
+/** Bramki każdej lady: dostęp, otwarty sklep, zasięg przy figurze, nie ta sama karta. */
+async function requireOpenCounter(
+  deps: RealtimeDeps,
+  db: Db,
   socket: unknown,
   campaignId: string,
   merchantId: unknown,
   buyerCardId: string,
 ): Promise<LoadedMerchant> {
-  const db = deps.ctx.prisma;
   const viewer = viewerOf(socket as never);
   const row = await requireMerchantRow(db, campaignId, merchantId);
   if (row.characterId === buyerCardId) throw new RealtimeError('BAD_REQUEST');
@@ -968,10 +1034,24 @@ export async function requireHaggleCounter(
   return merchant;
 }
 
+/**
+ * Etap 71e (G20): lada, przy której się targuje — te same bramki co „Zapłać”
+ * (dostęp, otwarty sklep, zasięg przy figurze). Zwraca handlarza z kartą.
+ */
+export async function requireHaggleCounter(
+  deps: RealtimeDeps,
+  socket: unknown,
+  campaignId: string,
+  merchantId: unknown,
+  buyerCardId: string,
+): Promise<LoadedMerchant> {
+  return requireOpenCounter(deps, deps.ctx.prisma, socket, campaignId, merchantId, buyerCardId);
+}
+
 export { withCampaignLock };
 
 /* ------------------------------------------------------------------ *
- * MG: merchant:config, merchant:row, campaign:catalog-shopping
+ * MG: merchant:config, merchant:row, merchant:animal, campaign:catalog-shopping
  * ------------------------------------------------------------------ */
 
 export const merchantConfigEvent = defineEvent<MerchantConfigPayload, MerchantConfigResult>({
@@ -1058,6 +1138,93 @@ export const merchantRowEvent = defineEvent<MerchantRowPayload, void>({
     await emitMerchantUpdate(deps, campaignId, merchantId);
   },
 });
+
+/**
+ * MG układa zwierzęta na ladzie (etap 87): dokłada egzemplarz, zmienia charakter,
+ * portret albo cenę, zdejmuje z lady. Portret musi leżeć w puli kampanii i nie
+ * może go mieć nikt inny — ani drugie zwierzę na sprzedaż, ani żadna karta —
+ * bo zwierzę poznaje się po nim przed zakupem.
+ */
+export const merchantAnimalEvent = defineEvent<MerchantAnimalPayload, void>({
+  name: 'merchant:animal',
+  role: ROLE_GM,
+  handler: async ({ deps, socket, payload }) => {
+    const campaignId = requireCampaignId(socket.data);
+    const change = payload?.animal;
+    if (change === undefined || typeof change !== 'object') throw new RealtimeError('BAD_REQUEST');
+    const temperament: unknown = change?.temperament;
+    if (temperament !== undefined && !isCreatureTemperament(temperament)) {
+      throw new RealtimeError('BAD_REQUEST');
+    }
+    const price: unknown = change?.price;
+    if (price !== undefined && price !== null && !isCpredAnimalPrice(price)) {
+      throw new RealtimeError('BAD_REQUEST');
+    }
+    const catalog = await shopCatalogFor(deps, campaignId);
+
+    const merchantId = await withCampaignLock(campaignId, () =>
+      deps.ctx.prisma.$transaction(async (tx) => {
+        const row = await requireMerchantRow(tx, campaignId, payload.merchantId);
+        const stock = readCpredAnimalStock(row.animals);
+        const index = stock.findIndex((animal) => animal.id === payload.animalId);
+        if (payload.animalId !== undefined && index < 0) throw new RealtimeError('ANIMAL_SOLD');
+        const current = stock[index];
+        if (change === null) {
+          if (!current) throw new RealtimeError('BAD_REQUEST');
+          stock.splice(index, 1);
+        } else {
+          const entryId = change.entryId ?? current?.entryId;
+          if (typeof entryId !== 'string' || catalog.entryOf(entryId)?.category !== 'animal') {
+            throw new RealtimeError('ENTRY_NOT_FOUND');
+          }
+          if (!current && stock.length >= CPRED_ANIMAL_STOCK_MAX) {
+            throw new RealtimeError('TOO_MANY_ANIMALS');
+          }
+          const portraitUrl = change.portraitUrl ?? current?.portraitUrl ?? null;
+          if (!current || portraitUrl !== current.portraitUrl) {
+            await requireFreeAnimalPortrait(tx, campaignId, portraitUrl);
+          }
+          const ownPrice = price === undefined ? current?.price : price;
+          const next: CpredAnimalForSale = {
+            id: current?.id ?? randomBytes(9).toString('base64url'),
+            entryId,
+            temperament: temperament ?? current?.temperament ?? 'alert',
+            portraitUrl,
+            ...(typeof ownPrice === 'number' ? { price: ownPrice } : {}),
+          };
+          if (current) stock[index] = next;
+          else stock.push(next);
+        }
+        await tx.merchant.update({
+          where: { id: row.id },
+          data: { animals: JSON.stringify(stock) },
+        });
+        return row.id;
+      }),
+    );
+    await emitMerchantUpdate(deps, campaignId, merchantId);
+  },
+});
+
+/** Portret z puli tej kampanii, którego nikt jeszcze nie ma — ani karta, ani inne zwierzę. */
+async function requireFreeAnimalPortrait(
+  tx: Prisma.TransactionClient,
+  campaignId: string,
+  url: unknown,
+): Promise<void> {
+  if (
+    typeof url !== 'string' ||
+    !(await tx.portraitAsset.findFirst({ where: { campaignId, url }, select: { id: true } }))
+  ) {
+    throw new RealtimeError('BAD_REQUEST');
+  }
+  if (
+    (await usedPortraitUrls(tx, campaignId)).has(url) ||
+    (await stockedPortraitUrls(tx, campaignId)).has(url)
+  ) {
+    throw new RealtimeError('PORTRAIT_TAKEN');
+  }
+}
 
 export const catalogShoppingEvent = defineEvent<CatalogShoppingPayload, CatalogShoppingPayload>({
   name: 'campaign:catalog-shopping',

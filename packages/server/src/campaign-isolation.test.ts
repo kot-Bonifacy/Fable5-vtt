@@ -726,6 +726,12 @@ const CASES: Record<string, Case> = {
     rowId: 'x',
     overlay: null,
   })),
+  // Zwierzę na ladzie cudzego handlarza (etap 87).
+  'merchant:animal': foreign((a) => ({
+    merchantId: a.merchantId,
+    animalId: 'x',
+    animal: null,
+  })),
   'campaign:catalog-shopping': own('przełącznik kampanii gniazda', () => ({
     mode: 'everywhere',
   })),
@@ -946,10 +952,10 @@ const CASES: Record<string, Case> = {
   // pies (etap 83c1): cudza karta kupującego, cudza karta psa
   'animal:buy': foreign((a) => ({
     characterId: a.characterId,
-    entryId: 'animal.pies-bojowy',
+    merchantId: a.merchantId,
+    animalId: 'x',
     expectPrice: 10_000,
     name: 'Reks',
-    temperament: 'alert',
   })),
   'animal:voice': foreign((a) => ({ characterId: a.characterId, sound: 'bark', body: 'none' })),
   'animal:temperament': foreign((a) => ({ characterId: a.npcId, temperament: 'clingy' })),
