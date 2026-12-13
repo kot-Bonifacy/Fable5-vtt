@@ -246,7 +246,7 @@ czyta administrator w panelu; plik `etap-74-tablica-zgloszenia.md`.
 `decyzje-i-uproszczenia.md` („Role po weryfikacji”). Testy Zdolności: `52-role/t71-<rola>`.
 Parafraza zdań podręcznika w reszcie kodu — **etap 73** (plik do napisania).
 
-**Na VPS stoi cały kod z `main` (wdrożenie 13.12, `eb4fe415`, 120 migracji, ostatnia
+**Na VPS stoi kod z wdrożenia 13.12, bez poprawki blokady zakupów w walce z tego samego dnia (`eb4fe415`, 120 migracji, ostatnia
 `20261213120000_merchant_animals`; poprzednio `f9aa68e7` z 28.11).** `data/private/cpred` na VPS zgodne
 z PC co do sumy. Stan sprzed: baza `snapshot-2026-12-13-1756`, dane
 `vtt-data/backups/private-przed-2026-12-13.tgz`. Sceny przykładowe wstawione wcześniej mają stare karty
@@ -277,7 +277,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (13.12: `shared` 3855, serwer 2127,
+- Liczby testów — w notatce ostatniej sesji niżej (13.12: `shared` 3855, serwer 2128,
   klient 614; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
@@ -322,6 +322,18 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
+### Sesja 13.12 (piąta) — poprawka: zapomniane starcie blokowało zakup psa
+
+**Zrobione (serwer, bez migracji, niewdrożone; zgłoszenie MG z VPS).** Zakup psa w klinice odmawiał „W trakcie
+walki…”, bo w kampanii od 06.10 wisiało „Przed walką” na nieaktywnej scenie „Scena1”, a blokada liczyła każdą
+walkę kampanii. Teraz liczy tylko starcie na aktywnej scenie (`campaignInCombat`, decyzja MG na górze
+`decyzje-i-uproszczenia.md`, umowa w sekcji `postac` poprawiona).
+
+- **Stare starcia na VPS zostały w bazie**, niczego tam nie zmieniano. Do wdrożenia pomaga zakończenie starcia
+  na „Scena1”.
+- Testy: serwer 2128, klient 614, `tsc`, ESLint. E2E nie szły, w przeglądarce nie oglądano (wygląd bez zmian).
+- **Następne:** wdrożenie na VPS (sam kod).
+
 ### Sesja 13.12 (czwarta) — etap 87: niepowtarzalne zwierzęta u Doktor Wróbel
 
 **Zrobione (`shared`, serwer, klient, jedna scena przykładowa, migracja `20261213120000_merchant_animals`,
@@ -337,19 +349,4 @@ znika. Cztery decyzje MG i rozstrzygnięcia bez pytań: `etap-87-zwierzeta-na-la
 - Testy: `shared` 3855, serwer 2127, klient 614, `tsc`, ESLint; E2E bez `@llm`: `55-towarzysze`, `46-wymiana`,
   `t77`, `t77b`, `t79-00`, `t80`, `t84`, `t71-fixer` — 95 zielonych, jeden czerwony (`t84` krok 4, znana zaległość,
   nowa diagnoza w `zaleglosci.md`) i cztery po nim nieuruchomione; powtórka `t84` 8/8. Reszta `54-cyborgizacje` nie szła.
-- **Następne:** wdrożenie na VPS (pliki do skopiowania — wpisy „wdrożenie” w `zaleglosci.md`).
-
-### Sesja 13.12 (trzecia) — etap 86: wzrok NPC-ów, dronów i kamer w ciemności
-
-**Zrobione (`shared`, serwer, klient, dwie sceny przykładowe, bez migracji, niewdrożone; zlecenie MG).**
-Wrogowie i urządzenia patrzą w ciemności swoją optyką. Osiem decyzji MG i rozstrzygnięcia bez pytań:
-`etap-86-wzrok-npc-w-ciemnosci.md`.
-
-- **Do oceny przy stole:** drony i wieżyczki na ciemnych scenach nie mają już kary −4, więc „Fabryka dronów”
-  jest trudniejsza; w zamian urządzenia, także przejęte, widzą w mroku tylko 20 m w stożku 90°.
-- **Pułapka** (klik na krawędź figury w Firefoksie) na górze `testy`; trzy pomysły na górze `POMYSLY.md`.
-- **Oglądane** w **Firefoksie** (MG, zrzuty z E2E `t86-wzrok-npc`): pasek „Wróg widzi w ciemności”, rządek
-  „Wzrok” na belce drona, znaczki gogli. „Kryjówka Maelstromu” z nową optyką **nie była rozegrana**.
-- Testy: `shared` 3851, serwer 2126, klient 614, `tsc`, ESLint; E2E `45`, `46`, `47`, `53`, `55`, `t79-h1`
-  i `99-zapomnij` zielone (`t70c` i `net-drone.test.ts` przepięte na nowy stożek); testy `@llm` nie szły.
 - **Następne:** wdrożenie na VPS (pliki do skopiowania — wpisy „wdrożenie” w `zaleglosci.md`).

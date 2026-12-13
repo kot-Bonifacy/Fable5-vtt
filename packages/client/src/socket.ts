@@ -524,7 +524,7 @@ export const CHARACTER_AWAITING_GM_TEXT =
   'Ta postać czeka na zatwierdzenie MG — do tego czasu karta jest tylko do podglądu.';
 
 /**
- * Zlecenie MG z 21.10.2026: póki w kampanii trwa walka (od „Załóż starcie”),
+ * Zlecenie MG z 21.10.2026: póki na aktywnej scenie trwa walka (od „Załóż starcie”),
  * gracz nie rozwija postaci, nie robi zakupów i nie prosi o wszczep.
  */
 export const COMBAT_LOCKED_TEXT =

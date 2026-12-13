@@ -742,7 +742,7 @@ describe('blokada rozwoju w walce (21.10)', () => {
       'token:create',
     );
     // Runda 0 też się liczy, a postaci gracza w trackerze nie ma — blokuje
-    // każda walka kampanii.
+    // każda walka na aktywnej scenie.
     expect((await emitAck(gm, 'combat:start', { sceneId, tokenIds: [npc.id] })).ok).toBe(true);
   });
 
@@ -790,6 +790,23 @@ describe('blokada rozwoju w walce (21.10)', () => {
         })
       ).ok,
     ).toBe(true);
+  });
+
+  it('starcie zapomniane na nieaktywnej scenie nie blokuje, powrót na nią — tak', async () => {
+    const active = await built.prisma.scene.findFirstOrThrow({ where: { name: 'Klinika' } });
+    const other = data(
+      await emitAck<SceneView>(gm, 'scene:create', { name: 'Ulica' }),
+      'scene:create',
+    ).id;
+    const buy = () => emitAck(player, 'economy:buy', { characterId: medId, entryId: 'cokolwiek' });
+
+    expect((await emitAck(gm, 'scene:activate', { sceneId: other })).ok).toBe(true);
+    expect(await built.prisma.combat.count({ where: { sceneId: active.id } })).toBe(1);
+    // Zakup odpada dopiero na wymyślonym wpisie, nie na blokadzie walki.
+    expect(await buy()).not.toEqual({ ok: false, error: 'COMBAT_LOCKED' });
+
+    expect((await emitAck(gm, 'scene:activate', { sceneId: active.id })).ok).toBe(true);
+    expect(await buy()).toEqual({ ok: false, error: 'COMBAT_LOCKED' });
   });
 
   it('po końcu walki gracz wydaje PD jak zwykle', async () => {

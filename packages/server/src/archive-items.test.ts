@@ -264,7 +264,7 @@ describe('gracz: zgłoszenie karty do wczytania', () => {
 
   it('w trwającym starciu gracz karty nie zgłasza; MG nie zgłasza wcale', async () => {
     const scene = await built.prisma.scene.create({
-      data: { campaignId: campaignB, name: 'Ring' },
+      data: { campaignId: campaignB, name: 'Ring', active: true },
     });
     const combat = await built.prisma.combat.create({ data: { sceneId: scene.id } });
     const zip = await kiraPackage();

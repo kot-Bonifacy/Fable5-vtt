@@ -1,5 +1,20 @@
 # Dziennik sesji — archiwum
 
+### Sesja 13.12 (trzecia) — etap 86: wzrok NPC-ów, dronów i kamer w ciemności
+
+**Zrobione (`shared`, serwer, klient, dwie sceny przykładowe, bez migracji, niewdrożone; zlecenie MG).**
+Wrogowie i urządzenia patrzą w ciemności swoją optyką. Osiem decyzji MG i rozstrzygnięcia bez pytań:
+`etap-86-wzrok-npc-w-ciemnosci.md`.
+
+- **Do oceny przy stole:** drony i wieżyczki na ciemnych scenach nie mają już kary −4, więc „Fabryka dronów”
+  jest trudniejsza; w zamian urządzenia, także przejęte, widzą w mroku tylko 20 m w stożku 90°.
+- **Pułapka** (klik na krawędź figury w Firefoksie) na górze `testy`; trzy pomysły na górze `POMYSLY.md`.
+- **Oglądane** w **Firefoksie** (MG, zrzuty z E2E `t86-wzrok-npc`): pasek „Wróg widzi w ciemności”, rządek
+  „Wzrok” na belce drona, znaczki gogli. „Kryjówka Maelstromu” z nową optyką **nie była rozegrana**.
+- Testy: `shared` 3851, serwer 2126, klient 614, `tsc`, ESLint; E2E `45`, `46`, `47`, `53`, `55`, `t79-h1`
+  i `99-zapomnij` zielone (`t70c` i `net-drone.test.ts` przepięte na nowy stożek); testy `@llm` nie szły.
+- **Następne:** wdrożenie na VPS (pliki do skopiowania — wpisy „wdrożenie” w `zaleglosci.md`).
+
 ### Sesja 13.12 (druga) — etap 85: noktowizja albo termowizja
 
 **Zrobione (`shared`, serwer, klient, jeden plik w `data/private`, bez migracji, niewdrożone; zlecenie MG).**

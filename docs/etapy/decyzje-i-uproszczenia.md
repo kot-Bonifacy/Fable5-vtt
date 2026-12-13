@@ -9,6 +9,14 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Blokada zakupów i rozwoju w walce (decyzja MG z 13.12.2026)
+
+- **Blokuje tylko starcie na aktywnej scenie**, także „Przed walką” (runda 0). Uchyla „każda walka w kampanii”
+  z 21.10: zapomniane starcie na dawno opuszczonej scenie blokowało zakup psa w klinice. Ta sama miara dotyczy
+  fanów, rozbrajania pułapek, czipów, schowka w ciele i Sandevistanu.
+- **Skutek uboczny przyjęty świadomie:** gdy MG w środku walki przełączy aktywną scenę, gracze mogą kupować,
+  dopóki nie wróci. Samej walki zmiana sceny nie kasuje.
+
 ## Niepowtarzalne zwierzęta (etap 87, decyzje MG z 13.12.2026)
 
 - **Każde zwierzę jest jedno**: ma własny portret i charakter, widoczne przed zakupem, a kupione znika z lady.
@@ -752,7 +760,7 @@ Bramka MG z 15.11 (G27–G32, G39, P2) — rozstrzygnięcia bez pytań:
   wpisem bez rzutu („kto już jest fanem, rozstrzyga MG”). Usuwa tylko MG, nazwę zmienia też
   właściciel. Sufit 24 grup. Istniejące karty Rockerów zaczynają z pustą listą.
 - **Nowych fanów nie robi się w walce (P2, ROC-04)** — odmowa serwera dla gracza przy
-  jakiejkolwiek walce w kampanii (ta sama miara co `COMBAT_LOCKED`); MG przechodzi.
+  walce na aktywnej scenie (ta sama miara co `COMBAT_LOCKED`); MG przechodzi.
 - **Tydzień to tydzień kalendarza od poniedziałku (G28, G32)** — „dwa razy na tydzień” i licznik
   wezwań liczą się w tygodniu daty świata (`gameWeekIndex`), nie w oknie 7 dób od rzutu.
   Przypomnienie o Pogłoskach idzie **tylko do MG**, raz, gdy zegar wejdzie w nowy tydzień, a w

@@ -35,9 +35,9 @@ export const useCombatStore = create<CombatStoreState>((set) => ({
 
 /**
  * Zlecenie MG z 21.10.2026: w walce gracz nie rozwija postaci, nie robi
- * zakupów i nie prosi o wszczep. Serwer liczy każdą walkę kampanii
- * (`COMBAT_LOCKED`), klient widzi tracker swojej sceny — to wystarcza, żeby
- * wyszarzyć guziki; resztę mówi odmowa serwera. MG nie dotyczy.
+ * zakupów i nie prosi o wszczep. Serwer liczy walkę na aktywnej scenie
+ * (`COMBAT_LOCKED`), a gracz ogląda zawsze aktywną, więc tracker jego sceny
+ * mówi to samo. MG nie dotyczy.
  */
 export function useCombatLocked(): boolean {
   const isGm = useAuthStore((s) => s.user?.role === ROLE_GM);
