@@ -116,6 +116,20 @@ export function composeCreatureLine(
   return `${sound} ${body}`;
 }
 
+/** Rana: skowyt zawsze, a charakter pokazuje postawą (13.12, zlecenie MG). */
+export function creaturePainExpression(temperament: CreatureTemperament): {
+  sound: CreatureSound;
+  body: CreatureBody;
+} {
+  const body: Record<CreatureTemperament, CreatureBody> = {
+    aggressive: 'teeth',
+    alert: 'hackles',
+    clingy: 'ears_back',
+    fearful: 'tail_tucked',
+  };
+  return { sound: 'yelp', body: body[temperament] };
+}
+
 /**
  * Dźwięk i gest, gdy nikt ich nie wybrał: odruch bez AI (83d) i decyzja,
  * w której model dał `none` tam, gdzie sytuacja woła o głos. Charakter zmienia

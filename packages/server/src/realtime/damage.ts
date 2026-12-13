@@ -54,6 +54,7 @@ import { createMixedRng } from './dice-rng.js';
 import { driverCapable } from './chase.js';
 import { postServerRoll } from './chase-ram.js';
 import { rollServerSkillTest } from './character-rolls.js';
+import { animalFightVoice } from './animal-hooks.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { clearFacedownFear, restoreFacedownFear } from './facedown.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
@@ -828,6 +829,10 @@ export async function applyDamageToFigure(
   // Maszyna, która właśnie padła, jest gorącym wrakiem (etap 75c).
   await heatAfterWreck(deps, campaignId, scene, token, landed.log.hp);
   await emitMapFx(deps, campaignId, scene, damageMapFx(landed.log, token, scene), afterMessageId);
+  // Pies, który stał na nogach, skowyczy z bólu; leżący już milczy.
+  if (landed.character && landed.log.hpLost > 0 && (landed.log.hp?.before ?? 0) > 0) {
+    await animalFightVoice(deps, token, landed.character, 'pain');
+  }
   return landed;
 }
 

@@ -155,6 +155,7 @@ import {
   withMountedShot,
   type MountedShot,
 } from './vehicle-mounts.js';
+import { animalFightVoice } from './animal-hooks.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { containerTokenIds, isContainerToken } from './containers.js';
 import { grappleStateForToken, readTokenStatuses } from './combat.js';
@@ -1599,6 +1600,11 @@ export async function performAttackRoll(
           attackMapFx(meta, result.attack, weapon.resolved, origin, aimPoint),
           view.id,
         );
+        // Pies prowadzony ręką warczy przy ugryzieniu sam (13.12); ten, który
+        // gra turę modelem, odezwał się już przed ruchem.
+        if (character && !options.autoDamage) {
+          await animalFightVoice(deps, attacker, character, 'bite');
+        }
         // Atak zdradza skradającego się (decyzja MG 5) — po karcie, jak huk.
         if (sneakAttack) await endSneak(deps, campaignId, scene, attacker, 'attack');
         // Auto, które „Jechało spokojnie”, po ataku ucieka (MG 21.11).

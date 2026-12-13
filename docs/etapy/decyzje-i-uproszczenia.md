@@ -9,6 +9,13 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Odgłosy i mowa ciała psa (decyzje MG z 13.12.2026)
+
+- **Gracz nie wybiera odgłosów ani gestów psa i nie widzi ich na belce**; rządek zachowuje MG, także dla psa
+  NPC-a. Uchyla „Głos” właściciela z etapu 83.
+- **Pies w trybie „Ręcznie” reaguje sam, ale tylko na ugryzienie i ranę**, bez modelu. Poza tym milczy; gesty
+  w spokoju i ostrzeganie przed obcymi zostają trybowi „Samodzielnie” (węch działa w obu).
+
 ## Blokada zakupów i rozwoju w walce (decyzja MG z 13.12.2026)
 
 - **Blokuje tylko starcie na aktywnej scenie**, także „Przed walką” (runda 0). Uchyla „każda walka w kampanii”

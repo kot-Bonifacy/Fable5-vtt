@@ -11,6 +11,7 @@ import {
   characterDataIsCreature,
   readCreatureName,
   createCreatureState,
+  creaturePainExpression,
   creatureQuietSound,
   creatureReflex,
   defaultCreatureExpression,
@@ -131,6 +132,16 @@ describe('dog voice', () => {
     expect(creatureQuietSound('yelp', true)).toBe('yelp');
     expect(creatureQuietSound('growl_low', true)).toBe('growl_low');
     expect(creatureQuietSound('bark', false)).toBe('bark');
+  });
+
+  it('pain is always a yelp, the posture follows the temperament', () => {
+    const bodies = CREATURE_TEMPERAMENTS.map((temperament) => {
+      const expression = creaturePainExpression(temperament);
+      expect(expression.sound).toBe('yelp');
+      return expression.body;
+    });
+    expect(new Set(bodies).size).toBe(CREATURE_TEMPERAMENTS.length);
+    expect(bodies).not.toContain('none');
   });
 
   it('every action and temperament has a default expression', () => {

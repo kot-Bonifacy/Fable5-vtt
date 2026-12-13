@@ -7,8 +7,8 @@ import { HudIcon } from './HudIcon.js';
 import { useHudTip } from './HudTip.js';
 
 /**
- * Wiersz „Głos” w lewej belce przy figurze psa (etap 83c2, decyzje MG
- * z 11.12.2026): trzy ikony — Szczeknij, Warknij, Zaskomlij — i jedno
+ * Wiersz „Głos” w lewej belce przy figurze psa — **tylko u MG** (zlecenie MG
+ * z 13.12.2026; serwer odmawia graczowi). Etap 83c2, decyzje z 11.12: trzy ikony — Szczeknij, Warknij, Zaskomlij — i jedno
  * rozwijane menu z resztą dźwięków i mową ciała. Klik wysyła sam klucz
  * (`animal:voice`), a wiersz czatu i dymek składa serwer ze słownika gatunku:
  * pies nigdy nie dostaje tekstu od gracza.

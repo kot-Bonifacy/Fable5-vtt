@@ -1,5 +1,5 @@
 import type { BotPlayTurnResult } from '@vtt/shared';
-import type { Scene, Token } from '../generated/prisma/client.js';
+import type { Character, Scene, Token } from '../generated/prisma/client.js';
 import type { CombatRow, FiguredCombatantRow } from './combat.js';
 import type { LivePosition } from './foe-sighting.js';
 import { RealtimeError, type RealtimeDeps } from './registry.js';
@@ -88,6 +88,36 @@ export function provideAnimalHandMoved(next: (tokenId: string) => void): void {
 
 export function animalHandMoved(tokenId: string): void {
   handMoved?.(tokenId);
+}
+
+/**
+ * Odruchowy głos psa prowadzonego ręką (13.12.2026, zlecenie MG): `attacks.ts`
+ * mówi „ta figura ugryzła”, `damage.ts` „ta figura oberwała”, a `animals.ts`
+ * sprawdza, czy to pies, i dobiera dźwięk z gestem. Błąd głosu nie cofa ciosu.
+ */
+export type AnimalFightMoment = 'bite' | 'pain';
+
+type AnimalFightVoice = (
+  deps: RealtimeDeps,
+  token: Token,
+  card: Character,
+  moment: AnimalFightMoment,
+) => Promise<void>;
+
+let fightVoice: AnimalFightVoice | null = null;
+
+export function provideAnimalFightVoice(next: AnimalFightVoice): void {
+  fightVoice = next;
+}
+
+export async function animalFightVoice(...args: Parameters<AnimalFightVoice>): Promise<void> {
+  // Tani odsiew: prawie każda figura w walce to człowiek.
+  if (!args[2].data.includes('"creature"')) return;
+  try {
+    await fightVoice?.(...args);
+  } catch (error) {
+    args[0].log.warn({ err: error, tokenId: args[1].id }, 'animal fight voice failed');
+  }
 }
 
 /** Nos i oczy psa (83e) — z kolejki `checkSighting`, po zauważeniu i radarze. */

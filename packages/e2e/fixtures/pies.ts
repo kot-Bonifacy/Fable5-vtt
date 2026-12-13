@@ -286,10 +286,10 @@ export function fromDictionary(line: DogLine): boolean {
 /** Lewa belka z psem: klik w jego figurę, aż wiersze psa staną na ekranie. */
 export async function takeDog(actor: Actor, name: string) {
   const rail = actor.page.locator('.hud-rail');
-  if (!(await rail.getByTestId('hud-voice').isVisible())) {
+  if (!(await rail.getByTestId('hud-animal').isVisible())) {
     await clickOnMap(actor.page, centreOf(name));
   }
-  await expect(rail.getByTestId('hud-voice')).toBeVisible();
+  await expect(rail.getByTestId('hud-animal')).toBeVisible();
   return rail;
 }
 

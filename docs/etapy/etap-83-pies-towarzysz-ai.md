@@ -192,7 +192,7 @@ jego wiersze składa kod ze słownika.
 
 ### Głos, czat, dymek
 
-- **Wiersz „Głos” w lewej belce** przy figurze psa: trzy ikony (Szczeknij, Warknij, Zaskowycz)
+- **Wiersz „Głos” w lewej belce** (od 13.12 tylko u MG, gracz głosem psa nie steruje) przy figurze psa: trzy ikony (Szczeknij, Warknij, Zaskowycz)
   i rozwijana mowa ciała; `animal:voice { sound, body }` — serwer **nie przyjmuje tekstu**, składa
   wiersz ze słownika. Działa w obu trybach (właściciel może „przekrzyczeć” AI). `/jako` za psa
   i zwykły czat jako pies są zablokowane.

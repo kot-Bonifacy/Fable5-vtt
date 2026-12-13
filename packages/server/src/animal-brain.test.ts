@@ -25,6 +25,7 @@ import type {
 import type { ServerConfig } from './config.js';
 import { buildApp, type BuiltApp } from './app.js';
 import { dogForSale } from './test-animals.js';
+import { applyDamageToFigure } from './realtime/damage.js';
 import { joinUrl } from './test-join.js';
 
 /**
@@ -643,6 +644,50 @@ describe('tura psa', () => {
     expect(await activeToken()).toBe(dogToken);
     await ok(player, 'animal:mode', { characterId: dogId, mode: 'auto' });
     await until('next turn', async () => (await activeToken()) === heroToken);
+  });
+
+  it('„Ręcznie”: pies sam warczy przy ugryzieniu i skowyczy z bólu, właściciel nic nie wybiera', async () => {
+    await setCreature({ mode: 'manual', temperament: 'fearful' });
+    await fight([dogToken, gangerToken, heroToken]);
+    dice(9);
+    await ok(player, 'attack:roll', {
+      characterId: dogId,
+      attackerTokenId: dogToken,
+      targetTokenId: gangerToken,
+      request: { weaponRowId: 'natural.fangs', mode: 'single' },
+    });
+    const growl = await until('growl', dogLine);
+    expect(growl.animal).toMatchObject({ tokenId: dogToken, sound: 'growl', body: 'teeth' });
+    expect(growl.id).toBeGreaterThan(bite()!.id);
+    expect(messages.filter((row) => row.kind === 'animal')).toHaveLength(1);
+
+    const dogRow = await built.prisma.token.findUniqueOrThrow({
+      where: { id: dogToken },
+      include: { character: true, scene: true },
+    });
+    const { character, scene, ...token } = dogRow;
+    const hurt = (damage: number) =>
+      applyDamageToFigure(built.realtime.deps, scene.campaignId, scene, token, {
+        damage,
+        criticalInjury: false,
+        location: 'body',
+      });
+    expect(character).not.toBeNull();
+    messages.length = 0;
+    await hurt(5);
+    const pain = await until('yelp', dogLine);
+    expect(pain.animal).toMatchObject({ tokenId: dogToken, sound: 'yelp', body: 'tail_tucked' });
+
+    // Cios, który go kładzie, jeszcze słychać; leżący już milczy.
+    await hurt(100);
+    await until('last yelp', () => messages.filter((row) => row.kind === 'animal').length === 2);
+    await hurt(5);
+    // Samodzielny odzywa się w swojej turze, nie przy ranie.
+    await setCreature({ mode: 'auto' });
+    await hurt(5);
+    await sleep(100);
+    expect(messages.filter((row) => row.kind === 'animal')).toHaveLength(2);
+    await setCreature({ temperament: 'alert' });
   });
 
   it('„Ruch graczy: Stop” trzyma też psa — stoi i oddaje turę', async () => {

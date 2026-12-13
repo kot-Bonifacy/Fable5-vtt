@@ -1,5 +1,22 @@
 # Dziennik sesji — archiwum
 
+### Sesja 13.12 (czwarta) — etap 87: niepowtarzalne zwierzęta u Doktor Wróbel
+
+**Zrobione (`shared`, serwer, klient, jedna scena przykładowa, migracja `20261213120000_merchant_animals`,
+niewdrożone; zlecenie MG).** Zwierzę na ladzie to jeden egzemplarz z własnym portretem i charakterem; kupione
+znika. Cztery decyzje MG i rozstrzygnięcia bez pytań: `etap-87-zwierzeta-na-ladzie.md`.
+
+- **Zmiana wobec etapu 83:** Kompendium nie sprzedaje psa nikomu, także MG, a handlarz z samym poziomem
+  „Zwierzęta” ma pustą ladę, dopóki MG nie wyłoży na nią zwierzęcia.
+- **Naprawione po drodze:** pierwsza wersja kładła zwierzęta pod kolumnami towaru, więc po otwarciu sklepu
+  gracz widział „Półka jest pusta”; teraz stoją na górze okna „Wymiana”.
+- **Oglądane** w **Firefoksie** (gracze) i Chromium (MG), zrzuty z E2E `t87-zwierzeta-u-doktor`: lada, okno
+  „Nowy pies”, karta Doktor, drugi pies z Avatarem 56. Scena nie była rozegrana przy stole.
+- Testy: `shared` 3855, serwer 2127, klient 614, `tsc`, ESLint; E2E bez `@llm`: `55-towarzysze`, `46-wymiana`,
+  `t77`, `t77b`, `t79-00`, `t80`, `t84`, `t71-fixer` — 95 zielonych, jeden czerwony (`t84` krok 4, znana zaległość,
+  nowa diagnoza w `zaleglosci.md`) i cztery po nim nieuruchomione; powtórka `t84` 8/8. Reszta `54-cyborgizacje` nie szła.
+- **Następne:** wdrożenie na VPS (pliki do skopiowania — wpisy „wdrożenie” w `zaleglosci.md`).
+
 ### Sesja 13.12 (trzecia) — etap 86: wzrok NPC-ów, dronów i kamer w ciemności
 
 **Zrobione (`shared`, serwer, klient, dwie sceny przykładowe, bez migracji, niewdrożone; zlecenie MG).**

@@ -8,6 +8,7 @@
  *    bez imienia; portret i charakter ma egzemplarz.
  *  - `animal:voice` — szczeknięcie, warknięcie, skomlenie i mowa ciała.
  *    **Serwer nie przyjmuje tekstu**: składa wiersz ze słownika gatunku.
+ *    Tylko MG (13.12) — gracz głosem ani gestem psa nie steruje.
  *  - `animal:temperament` — charakter zmienia wyłącznie MG (decyzja z 11.12).
  *  - `animal:mode` — „Ręcznie / Samodzielnie” (83d), właściciel i MG.
  *  - `animal:command` — rozkaz z belki; ten sam skutek ma wiersz czatu.

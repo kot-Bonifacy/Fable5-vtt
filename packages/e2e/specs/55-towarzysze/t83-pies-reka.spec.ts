@@ -174,8 +174,8 @@ test.describe.serial('@szybkie T83 pies prowadzony ręką', () => {
     expect(dogSheet(DOG).weapons.map((weapon) => weapon.name)).toEqual(['Kły']);
   });
 
-  test('„Głos” z belki: wiersz ze słownika i dymek u całego stołu, rządek tylko u właściciela i MG', async () => {
-    const rail = await takeDog(marek, DOG);
+  test('„Głos” z belki: wiersz ze słownika i dymek u całego stołu, rządek tylko u MG', async () => {
+    const rail = await takeDog(mg, DOG);
     const since = lastMessageId();
     const texts = async (actor: Actor) =>
       actor.page.evaluate(() => window.__vttE2E?.counts().pixi?.texts ?? 0);
@@ -199,11 +199,23 @@ test.describe.serial('@szybkie T83 pies prowadzony ręką', () => {
     }
 
     // Mowa ciała z rozwijanego menu; serwer ma sekundę sita na jeden głos.
-    await marek.page.waitForTimeout(1_100);
+    await mg.page.waitForTimeout(1_100);
     await rail.getByRole('button', { name: /^Więcej/ }).click();
     await rail.getByRole('button', { name: 'Merda ogonem' }).click();
     await expect.poll(() => dogLines(since).at(-1)?.body).toBe('wag');
     expect(fromDictionary(dogLines(since).at(-1)!)).toBe(true);
+
+    // Właściciel prowadzi psa, ale odgłosów ani gestów nie wybiera (13.12).
+    const own = await takeDog(marek, DOG);
+    await expect(own.getByTestId('hud-voice')).toHaveCount(0);
+    await expect(own.getByRole('button', { name: /Szczeknij|^Więcej/ })).toHaveCount(0);
+    expect(
+      await emitAck(await marek.socket(), 'animal:voice', {
+        characterId: characterId(DOG),
+        sound: 'none',
+        body: 'wag',
+      }),
+    ).toEqual({ ok: false, error: 'FORBIDDEN' });
 
     // Ola psa widzi i słyszy, ale belki psa nie dostaje.
     await clickOnMap(ola.page, centreOf(DOG));
@@ -247,6 +259,10 @@ test.describe.serial('@szybkie T83 pies prowadzony ręką', () => {
     await shakeCup(page);
     const attack = await rollAfter(since, 'Kły', 'roll');
     expect(attack.attack, JSON.stringify(attack)).toMatchObject({ hit: true });
+    // Pies prowadzony ręką sam warczy przy ugryzieniu.
+    await expect.poll(() => dogLines(since).length).toBe(1);
+    expect(dogLines(since)[0]!.body).toBe('teeth');
+    expect(fromDictionary(dogLines(since)[0]!)).toBe(true);
     await noDodge(mg, attack.id, 'Kły');
     await expect(page.locator('.dice-cup')).toHaveAttribute('title', /— obrażenia/, {
       timeout: 20_000,

@@ -20,11 +20,15 @@ import {
   cpredAnimalQuote,
   cpredAnimalSheet,
   cpredSheetHpMax,
+  creaturePainExpression,
+  creatureQuietSound,
+  defaultCreatureExpression,
   formatEddies,
   isCreatureBody,
   isCreatureSound,
   isCreatureTemperament,
   mergeCharacterData,
+  parseCharacterData,
   readCpredCreature,
   readCreatureName,
   tokenCondition,
@@ -36,12 +40,14 @@ import { refuseInCombat } from './combat-lock.js';
 import { postEconomyCard, requireWallet } from './economy.js';
 import { conditionsOf } from './inventory.js';
 import { emitMerchantUpdate, takeAnimalFromCounter, withCampaignLock } from './merchant.js';
-import { requireOwnAnimal, syncAnimalBrain } from './animal-brain.js';
+import { animalOwnerUser, requireOwnAnimal, syncAnimalBrain } from './animal-brain.js';
+import { provideAnimalFightVoice } from './animal-hooks.js';
 import { refuseAnimalCard } from './animal-guard.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { getActiveScene } from './scenes.js';
 import { createCharacterToken, emitTokensOfCharacter, toTokenView } from './tokens.js';
 import { payAtCounter, requireExpectPrice } from './vehicle-shop.js';
+import { campaignGmHand } from './zones.js';
 
 /**
  * Pies na stole (etap 83c1, zlecenie MG z 11.12.2026): zakup, głos i charakter.
@@ -212,8 +218,9 @@ export const ANIMAL_VOICE_COOLDOWN_MS = 1_000;
 const lastVoice = new Map<string, number>();
 
 /**
- * Wiersz `animal` ze słownika gatunku — z belki właściciela i z decyzji psa
- * w trybie „Samodzielnie” (83d). Cisza bez gestu nie zostawia wiersza.
+ * Wiersz `animal` ze słownika gatunku — z belki MG, z decyzji psa w trybie
+ * „Samodzielnie” (83d) i z odruchu psa prowadzonego ręką. Cisza bez gestu nie
+ * zostawia wiersza.
  */
 export async function postAnimalVoice(
   deps: RealtimeDeps,
@@ -252,20 +259,48 @@ export async function postAnimalVoice(
 }
 
 /**
- * Głos psa — `animal:voice { sound, body }` (83c1). Serwer **nie przyjmuje
+ * Pies prowadzony ręką odzywa się w walce sam (13.12.2026, zlecenie MG): gracz
+ * głosem ani gestem nie steruje, więc bez tego pies w trybie „Ręcznie” byłby
+ * niemy. Samodzielny mówi w swojej turze (`animal-turn.ts`), więc rana go tu nie
+ * odzywa; ugryzienie zgłasza `attacks.ts` tylko wtedy, gdy zadała je ręka — także
+ * w turze wziętej „Wstrzymaj”.
+ */
+provideAnimalFightVoice(async (deps, token, card, moment) => {
+  const creature = parseCharacterData(card.data, deps.ctx.cpred).creature;
+  if (!creature || (moment === 'pain' && creature.mode !== 'manual')) return;
+  // Figury schowanej przez MG wiersz na czacie nie może zdradzić.
+  if (token.hidden) return;
+  const author =
+    (await animalOwnerUser(deps, card)) ?? (await campaignGmHand(deps, card.campaignId));
+  if (!author) return;
+  const { sound, body } =
+    moment === 'pain'
+      ? creaturePainExpression(creature.temperament)
+      : defaultCreatureExpression('bite', creature.temperament);
+  await postAnimalVoice(deps, {
+    card,
+    species: creature.species,
+    sound: creatureQuietSound(sound, creature.quiet),
+    body,
+    authorId: author.id,
+    tokenId: token.id,
+    sceneId: token.sceneId,
+  });
+});
+
+/**
+ * Głos psa — `animal:voice { sound, body }` (83c1), od 13.12.2026 **tylko MG**:
+ * gracz odgłosami ani mową ciała psa nie steruje. Serwer **nie przyjmuje
  * tekstu**: wiersz składa `composeCreatureLine` ze słownika gatunku, losując
  * wariant RNG serwera. Wiersz `animal` jest jawny jak `say`; dymek rysuje
  * klient, który ma figurę psa (`tokenId`). Leżący albo martwy pies milczy.
  */
 export const animalVoiceEvent = defineEvent<AnimalVoicePayload>({
   name: 'animal:voice',
+  role: ROLE_GM,
   handler: async ({ deps, socket, user, payload }) => {
     const campaign = socket.data.campaign;
     if (!campaign) throw new RealtimeError('NO_CAMPAIGN');
-    // Szczekanie należy do gry — w poczekalni gracz pisze, ale pies śpi.
-    if (user.role !== ROLE_GM && socket.data.atTable !== true) {
-      throw new RealtimeError('SESSION_NOT_RUNNING');
-    }
     const sound: unknown = payload?.sound;
     const body: unknown = payload?.body;
     if (!isCreatureSound(sound) || !isCreatureBody(body)) throw new RealtimeError('BAD_REQUEST');

@@ -450,7 +450,18 @@ describe('etap 83c1: pies na stole', () => {
     await emitAck(gm, 'merchant:config', { characterId: breederId, merchant: { priceMul: 100 } });
   });
 
-  it('głos ze słownika: serwer składa wiersz, tekstu nie przyjmuje', async () => {
+  it('głos z belki ma tylko MG: serwer składa wiersz ze słownika, tekstu nie przyjmuje', async () => {
+    // Właściciel psa odgłosami ani mową ciała nie steruje (13.12).
+    for (const voice of [
+      { sound: 'bark', body: 'none' },
+      { sound: 'none', body: 'wag' },
+    ]) {
+      expect(await emitAck(player, 'animal:voice', { characterId: dogId, ...voice })).toEqual({
+        ok: false,
+        error: 'FORBIDDEN',
+      });
+    }
+
     const heard = waitForMatch<ChatMessageBroadcast>(
       gm,
       'chat:message',
@@ -458,7 +469,7 @@ describe('etap 83c1: pies na stole', () => {
     );
     expect(
       (
-        await emitAck(player, 'animal:voice', {
+        await emitAck(gm, 'animal:voice', {
           characterId: dogId,
           sound: 'bark',
           body: 'none',
@@ -478,16 +489,16 @@ describe('etap 83c1: pies na stole', () => {
     });
 
     expect(
-      await emitAck(player, 'animal:voice', { characterId: dogId, sound: 'growl', body: 'none' }),
+      await emitAck(gm, 'animal:voice', { characterId: dogId, sound: 'growl', body: 'none' }),
     ).toEqual({ ok: false, error: 'TOO_FAST' });
     expect(
-      await emitAck(player, 'animal:voice', { characterId: dogId, sound: 'none', body: 'none' }),
+      await emitAck(gm, 'animal:voice', { characterId: dogId, sound: 'none', body: 'none' }),
     ).toEqual({ ok: false, error: 'BAD_REQUEST' });
     expect(
-      await emitAck(player, 'animal:voice', { characterId: heroId, sound: 'bark', body: 'none' }),
+      await emitAck(gm, 'animal:voice', { characterId: heroId, sound: 'bark', body: 'none' }),
     ).toEqual({ ok: false, error: 'NOT_AN_ANIMAL' });
 
-    // Pies NPC-a (MG kupuje za kartę bez gracza) — gracz nim nie szczeka.
+    // Pies NPC-a (MG kupuje za kartę bez gracza) — szczeka nim MG.
     const keeperId = data(
       await emitAck<CharacterView>(gm, 'character:create', { name: 'Stróż' }),
       'keeper',
@@ -502,8 +513,8 @@ describe('etap 83c1: pies na stole', () => {
       'npc dog',
     ).characterId;
     expect(
-      await emitAck(player, 'animal:voice', { characterId: npcDogId, sound: 'bark', body: 'none' }),
-    ).toEqual({ ok: false, error: 'ANIMAL_NOT_OWNER' });
+      await emitAck(gm, 'animal:voice', { characterId: npcDogId, sound: 'bark', body: 'none' }),
+    ).toEqual({ ok: true });
   });
 
   it('gracz z psem dalej mówi postacią; `/jako` za psa odmawia', async () => {

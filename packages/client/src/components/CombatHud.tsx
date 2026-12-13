@@ -1003,8 +1003,8 @@ export function CombatHud() {
   );
 
   const token = context.token;
-  // Etap 83c2: figura psa, którą ten widz prowadzi (właściciel albo MG) — dostaje „Głos”.
-  const voiceOf = useCharacterStore((s) => {
+  // Etap 83c2: figura psa, którą ten widz prowadzi (właściciel albo MG).
+  const dogOf = useCharacterStore((s) => {
     const card = token?.characterId ? s.characters[token.characterId] : undefined;
     if (!card?.data.creature) return null;
     return isGm || card.ownerId === myId ? card.id : null;
@@ -1234,16 +1234,12 @@ export function CombatHud() {
             {vision && !context.device && (
               <VisionBar slot={vision} onPick={(option) => pickVisionMode(token.id, option.mode)} />
             )}
-            {/* Etap 83c2: pies szczeka z belki — właściciel i MG, w obu trybach. */}
-            {voiceOf && (
+            {/* „Głos” psa ma tylko MG (13.12): gracz odgłosami ani gestami nie steruje. */}
+            {dogOf && (
               <>
                 {/* Etap 83d: „Sterowanie” i „Rozkaz” stoją nad „Głosem”. */}
-                <AnimalControlBar
-                  key={`control:${voiceOf}`}
-                  characterId={voiceOf}
-                  tokenId={token.id}
-                />
-                <AnimalVoiceBar key={voiceOf} characterId={voiceOf} />
+                <AnimalControlBar key={`control:${dogOf}`} characterId={dogOf} tokenId={token.id} />
+                {isGm && <AnimalVoiceBar key={dogOf} characterId={dogOf} />}
               </>
             )}
 
