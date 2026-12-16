@@ -123,9 +123,11 @@ test.describe.serial('Szczęście z menu kubka przed atakiem (Firefox, tymczasow
     }>('roll');
     const darkness = loaded!.attack!.darkness;
     expect(darkness, 'Manekin stoi w półmroku albo w ciemności').toBeDefined();
-    await expect(page.locator('.dice-cup-label')).toContainText(
-      `(${darkness!.label.toLowerCase()} −${Math.abs(darkness!.value)})`,
+    // Na kubku bez broni, celu i odległości (decyzja MG z 16.12) — te są w dymku.
+    await expect(page.locator('.dice-cup-label')).toHaveText(
+      `PT 13 · ${mod < 0 ? '−' : '+'}${Math.abs(mod)} (${darkness!.label.toLowerCase()} −${Math.abs(darkness!.value)})`,
     );
+    await expect(page.locator('.dice-cup')).toHaveAttribute('title', /→ Manekin · 4\sm/);
     await page.screenshot({ path: shot('atak-ciemnosc.png') });
     const probe = await shoot(5);
     const dv = probe.attack!.system!.dv!;

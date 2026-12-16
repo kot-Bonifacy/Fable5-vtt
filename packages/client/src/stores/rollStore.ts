@@ -135,8 +135,10 @@ export interface PendingAttack {
   targetWindow?: string;
   targetName: string;
   request: CpredAttackRequest;
-  /** Cup label, e.g. „Zgrzyt 9 → Ganger · 24 m". */
+  /** Pełny opis w dymku kubka: „Zgrzyt 9 → Ganger · 24 m · PT 20". */
   title: string;
+  /** To, co z opisu stoi na samym kubku: PT, tryb ognia, bariera (MG, 16.12). */
+  terms: string[];
   /** Suma do kości bez Szczęścia — kubek dopisuje ją do napisu (16.12). */
   modifierTotal: number;
   /** Kara za ciemność przy celu, już wliczona w sumę — kubek nazywa ją z osobna. */

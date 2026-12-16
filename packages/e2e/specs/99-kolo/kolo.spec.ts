@@ -138,8 +138,10 @@ test.describe.serial('Celowanie w koło (Firefox)', () => {
     log('przyciski okna', labels);
     expect(labels).toEqual(['Bez celowania', 'Słaby punkt pojazdu', 'Koło']);
     // 29.11: „Bez celowania” w furgon za szybami kuloodpornymi to szyba, nie kadłub.
-    await expect(page.locator('.dice-cup-label')).toContainText(
-      'Furgon Militechu — przednia szyba',
+    // Cel stoi tylko w dymku kubka (decyzja MG z 16.12).
+    await expect(page.locator('.dice-cup')).toHaveAttribute(
+      'title',
+      /Furgon Militechu — przednia szyba/,
     );
     await shot('1-okno');
     await menu.getByRole('button', { name: 'Koło' }).click();
@@ -147,7 +149,7 @@ test.describe.serial('Celowanie w koło (Firefox)', () => {
       'aria-pressed',
       'true',
     );
-    log('tytuł kubka', await page.locator('.dice-cup-label').textContent());
+    log('tytuł kubka', await page.locator('.dice-cup').getAttribute('title'));
     await shot('2-kolo-wybrane');
   });
 

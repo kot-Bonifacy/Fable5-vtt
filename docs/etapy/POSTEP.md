@@ -324,8 +324,8 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
 ### Sesja 16.12 (czwarta) — zaległości: suma na kubku ataku, szyba, drobiazgi Ról
 
-**Zrobione (`shared`, serwer, klient, bez migracji, niewdrożone; zakres i decyzje MG).** Kubek ataku pokazuje sumę
-rzutu z karą za ciemność przy celu („· PT 13 · +10 (cel w półmroku −1)”). O szybę kuloodporną pyta przed rzutem,
+**Zrobione (`shared`, serwer, klient, bez migracji, niewdrożone; zakres i decyzje MG).** Kubek ataku pokazuje PT i sumę
+rzutu z karą za ciemność przy celu („PT 13 · +10 (cel w półmroku −1)”), a broń, cel i odległość tylko w dymku. O szybę kuloodporną pyta przed rzutem,
 a pytanie gaśnie z końcem tury. Karta Rockera mówi, o co prosił, druga karta obrażeń — że Redukcja Solo już poszła,
 a pas kolejki odlicza Wsparcie. Umowy na górze `atak` i `tura`, decyzje na górze `decyzje-i-uproszczenia.md`.
 

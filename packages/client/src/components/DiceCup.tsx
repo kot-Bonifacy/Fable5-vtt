@@ -275,8 +275,9 @@ function sheetLabel(pending: PendingRoll, luck: number): string {
 }
 
 /**
- * Napis ataku z sumą do kości (16.12): „Zgrzyt 9 → Ganger · 24 m · PT 20 · +13
- * (cel w półmroku −1)”. Ciemność stoi z nazwy, bo zależy od miejsca celu i widać
+ * Napis ataku na kubku: „PT 20 · przez barierę · +13 (cel w półmroku −1)”. Broń,
+ * cel i odległość stoją tylko w dymku (decyzja MG z 16.12) — gracz sam je przed
+ * chwilą wybrał. Ciemność stoi z nazwy, bo zależy od miejsca celu i widać
  * ją tylko tutaj; resztę składników wypisuje karta rzutu.
  */
 function attackLabel(pending: PendingAttack, luck: number): string {
@@ -284,7 +285,7 @@ function attackLabel(pending: PendingAttack, luck: number): string {
   const dark = pending.darkness
     ? ` (${pending.darkness.label.toLowerCase()} −${Math.abs(pending.darkness.value)})`
     : '';
-  return `${pending.title} · ${total < 0 ? '−' : '+'}${Math.abs(total)}${dark}`;
+  return [...pending.terms, `${total < 0 ? '−' : '+'}${Math.abs(total)}${dark}`].join(' · ');
 }
 
 /** Napis rzutu z własnym zdarzeniem; z sumą, gdy wołający ją podał (nie Sieć). */
@@ -1017,7 +1018,7 @@ export function DiceCup() {
           : mode.kind === 'creation'
             ? `Potrząśnij i rzuć: ${mode.pending.title} · Esc odkłada kubek`
             : mode.kind === 'attack'
-              ? `Potrząśnij i strzel: ${attackLabel(mode.pending, luck)} · Esc odkłada atak`
+              ? `Potrząśnij i strzel: ${mode.pending.title} · Esc odkłada atak`
               : mode.kind === 'evasion'
                 ? `Potrząśnij i rzuć: ${mode.pending.title} · Esc odkłada rzut`
                 : mode.kind === 'grapple' || mode.kind === 'facedown'

@@ -13,6 +13,8 @@ przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — ni
 
 - **Kubek pokazuje graczowi pełną karę za ciemność przy celu** z nazwą, przed rzutem (decyzja MG). Gracz i tak widzi
   na mapie, gdzie jest ciemno; światła ukrytej figury kubek nie zna i wtedy różni się od karty.
+- **Na kubku ataku nie ma broni, celu ani odległości** (decyzja MG): zostaje PT, tryb ognia, bariera i suma; reszta
+  stoi w dymku kubka.
 - **Cios zatrzymany przez pancerz nie zużywa Redukcji obrażeń Solo** (rozstrzygnięcie bez pytania): s. 146 mówi
   o „obrażeniach otrzymanych”, a od 30a liczą się one po pancerzu. Do 16.12 taki cios zabierał Redukcję na całą Rundę.
 - **Odliczanie Wsparcia widzi cały stół na pasie kolejki** (decyzja MG), nie tylko Stróż, który wezwał.

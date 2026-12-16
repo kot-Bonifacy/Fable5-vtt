@@ -628,6 +628,7 @@ export function loadAttackFor(
   // Kubek dostał strzał: odmowa i pytanie z poprzedniej próby nie obowiązują.
   clearNotices('attack');
   const { attack } = preview;
+  const terms = cupTerms(attack.dv, attack.modeLabel, attack.mode, preview.barrier);
   useAttackStore.getState().disarm();
   const scene = useSceneStore.getState().effectiveScene;
   useRollStore.getState().loadAttackCup({
@@ -646,15 +647,12 @@ export function loadAttackFor(
           : { targetCoverId: ref.coverId }),
     targetName: attack.targetName,
     request: preview.request,
-    title: cupTitle(
-      attack.weaponName,
-      attack.targetName,
-      preview.metres,
-      attack.dv,
-      attack.modeLabel,
-      attack.mode,
-      preview.barrier,
-    ),
+    title: [
+      `${attack.weaponName} → ${attack.targetName}`,
+      formatMetres(preview.metres),
+      ...terms,
+    ].join(' · '),
+    terms,
     modifierTotal: preview.modifierTotal,
     ...(preview.darkness ? { darkness: preview.darkness } : {}),
   });
@@ -988,19 +986,16 @@ function statistFighter(token: TokenView, weaponRowId: string, mode: CpredAttack
   return { data: cpredSheetRollSheet(character.data, skillId), name: token.name };
 }
 
-/** „Zgrzyt 9 → Ganger · 24 m · PT 20" — what the cup says before the throw. */
-function cupTitle(
-  weaponName: string,
-  targetName: string,
-  metres: number,
+/** „PT 20 · ogień ciągły · przez barierę" — what the throw is up against. */
+function cupTerms(
   dv: number | null,
   modeLabel: string,
   mode: string,
   barrier?: AttackBarrier,
-): string {
-  const parts = [`${weaponName} → ${targetName}`, formatMetres(metres)];
+): string[] {
+  const parts: string[] = [];
   if (dv !== null) parts.push(`PT ${dv}`);
   if (mode !== 'single') parts.push(modeLabel.toLowerCase());
   if (barrier) parts.push(barrierLabel(barrier));
-  return parts.join(' · ');
+  return parts;
 }

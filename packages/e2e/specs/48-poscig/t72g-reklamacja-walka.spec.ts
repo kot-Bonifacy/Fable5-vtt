@@ -375,7 +375,9 @@ test.describe
     await expect(page.getByText(/siedzi za szybą kuloodporną/)).toHaveCount(0);
     dataOf(await emitAck(gm, 'combat:previous', undefined), 'combat:previous');
     await turnOf(brzytwa);
-    await adaAimsAtWektor();
+    // Powrót tury przesuwa kamerę gracza na jego figurę — raz na kilka przebiegów już
+    // po skadrowaniu, więc celowanie powtarza się, aż kamera stanie.
+    await expect(adaAimsAtWektor).toPass({ timeout: 30_000 });
     await expect(page.getByText(/Wektor siedzi za szybą kuloodporną: .*tylna szyba/)).toBeVisible();
     await page.getByRole('button', { name: 'Ostrzelaj szybę' }).last().click();
     await expect(page.locator('.dice-cup')).toHaveAttribute('title', /tylna szyba/);
