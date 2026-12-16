@@ -21,7 +21,6 @@ import type {
 } from '@vtt/shared';
 import {
   ammoProfilesOf,
-  CPRED_ARMOR_REPAIR_SKILL_ID,
   CPRED_TECH_VEHICLE_UPGRADE_TASK,
   CPRED_VEHICLE_DAMAGE,
   CPRED_WORK_ITEM_LISTS,
@@ -29,6 +28,7 @@ import {
   ITEM_ROWS_MAX,
   cpredArmorNeedsRepair,
   cpredArmorRepaired,
+  cpredArmorRepairSkillId,
   cpredArmorRepairTask,
   cpredEntryTechSkillId,
   cpredFabricateMaterialsCost,
@@ -311,7 +311,7 @@ export async function resolveWorkRequest(
       : undefined;
     const task = cpredArmorRepairTask(entry?.costCategory ?? null, row.upgrade);
     const work: CpredWorkTerms = { ...task, targetName: `${row.name} (${card.name})` };
-    return { ...request, repairSkillId: CPRED_ARMOR_REPAIR_SKILL_ID, work };
+    return { ...request, repairSkillId: cpredArmorRepairSkillId(row), work };
   }
 
   if (request.kind !== 'repair' && request.kind !== 'vehicleUpgrade') {
@@ -786,7 +786,7 @@ export const repairTargetsEvent = defineEvent<CpredRepairTargetsPayload, CpredRe
           target: { kind: 'armor', characterId: card.id, armorRowId: row.id },
           name: row.name,
           ownerName: card.name,
-          skillId: CPRED_ARMOR_REPAIR_SKILL_ID,
+          skillId: cpredArmorRepairSkillId(row),
           state: row.fieldRepair
             ? `na prowizorce (OB ${row.fieldRepair.restoredFrom}/${row.sp})`
             : `OB ${row.spCurrent}/${row.sp}`,

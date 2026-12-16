@@ -96,6 +96,23 @@ describe('oferta technika', () => {
     ]);
   });
 
+  it('pancerz z chromu technik naprawia Cyberinżynierią (16.12)', () => {
+    const offer = cpredRepairShopOffer(
+      {
+        armor: [
+          {
+            row: jacket({ id: 'chrome:cw-1/head', name: 'Splot skórny', location: 'head' }),
+            category: 'premium',
+            price: 100,
+          },
+        ],
+        vehicles: [],
+      },
+      registry,
+    );
+    expect(offer.items[0]).toMatchObject({ skillId: 'cybertech', skillName: 'Cyberinżynieria' });
+  });
+
   it('łata Prowizorki też idzie do zwykłej naprawy', () => {
     const offer = cpredRepairShopOffer(
       {

@@ -9,6 +9,15 @@ go czytać.
 albo gdy chcesz sprawdzić, czy pozycja, która wygląda na nową, nie jest wracającą starą.
 Treść wpisów jest niezmieniona — łącznie z datami i odsyłaczami do notatek sesji.
 
+## Zamknięte 2026-12-16, decyzją MG
+
+MG: ma iść Cyberinżynierią. Zmienione we wszystkich trzech miejscach — wybór robi `cpredArmorRepairSkillId` (`repair.ts`).
+
+**16.12.2026 — naprawa Pancerza podskórnego i Splotu skórnego idzie Podstawowymi naprawami, a Ulepszanie już
+Cyberinżynierią.** Podręcznik daje naprawę cyborgizacji Cyberinżynierii (s. 140). Zmiana dotyka zwykłej naprawy,
+Prowizorki i płatnej naprawy u NPC-a (`CPRED_ARMOR_REPAIR_SKILL_ID` w `repair-work.ts`, `rolls.ts`,
+`repairshop.ts`, `RepairWork.tsx`) — do słowa MG, bo przegląd z 16.12 obejmował samo Ulepszanie.
+
 ## Zamknięte 2026-12-13, wdrożeniem na VPS (`eb4fe415`)
 
 Pliki wgrane przed restartem, sumy MD5 zgodne z PC, migracja przeszła.

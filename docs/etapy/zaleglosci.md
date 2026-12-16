@@ -6,18 +6,14 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
-**16.12.2026 — naprawa Pancerza podskórnego i Splotu skórnego idzie Podstawowymi naprawami, a Ulepszanie już
-Cyberinżynierią.** Podręcznik daje naprawę cyborgizacji Cyberinżynierii (s. 140). Zmiana dotyka zwykłej naprawy,
-Prowizorki i płatnej naprawy u NPC-a (`CPRED_ARMOR_REPAIR_SKILL_ID` w `repair-work.ts`, `rolls.ts`,
-`repairshop.ts`, `RepairWork.tsx`) — do słowa MG, bo przegląd z 16.12 obejmował samo Ulepszanie.
-
 **13.12.2026 — `t84-chrom-zakupy` krok 4 padł dwa razy na siedem przebiegów, przyczyna częściowo znana.**
 Po `shop:tier 1` od MG panel Kompendium Marka przez 10 s dalej pokazuje „Sklep: Zawodowe” (poziom 2).
 Artefakty drugiego razu: `.e2e/zachowane/t84-krok4-1312`. **Obalone:** katalog nie nadpisuje poziomu — ramka
 `tier:1` doszła (16:40:00.456) i do końca testu nic po niej nie przyszło. **Nowe przypuszczenie, niesprawdzone:**
 32 ms wcześniej doszedł rzut Percepcji Kowala (test przestawia go tam, skąd zauważa wieżyczkę), a `shop:tier`
 idzie przez `onPresented`, więc czeka, aż skończy się animacja kości (`roll-presentation.ts`). Nie wiadomo,
-dlaczego czekał ponad 10 s. Jeśli kolejka potrafi tak stanąć, gracz przy stole widzi wtedy stary stan wszystkiego,
+dlaczego czekał ponad 10 s. (16.12: w `t79-k19b` karta Firefoksa czekała 12 s za trzema rzutami, po czym ruszyła
+sama — limit 10 s liczy się na rzut, więc kilka rzutów z rzędu sumuje czekanie.) Jeśli kolejka potrafi tak stanąć, gracz przy stole widzi wtedy stary stan wszystkiego,
 co przez nią idzie — zacznij od zmierzenia `hold()` w Firefoksie.
 
 **04.12.2026 — punkty `po-T6a` i `po-T6` sprzed etapu 77 (decyzja MG z 77d).**

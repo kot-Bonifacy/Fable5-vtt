@@ -246,7 +246,7 @@ czyta administrator w panelu; plik `etap-74-tablica-zgloszenia.md`.
 `decyzje-i-uproszczenia.md` („Role po weryfikacji”). Testy Zdolności: `52-role/t71-<rola>`.
 Parafraza zdań podręcznika w reszcie kodu — **etap 73** (plik do napisania).
 
-**Na VPS stoi kod z 13.12 (wieczór, `d57b1415`), bez przeglądu Ulepszania z 16.12 (główne wdrożenie: `eb4fe415`, 120 migracji, ostatnia
+**Na VPS stoi kod z 13.12 (wieczór, `d57b1415`), bez przeglądu Ulepszania i naprawy pancerza z chromu z 16.12 (główne wdrożenie: `eb4fe415`, 120 migracji, ostatnia
 `20261213120000_merchant_animals`; poprzednio `f9aa68e7` z 28.11).** `data/private/cpred` na VPS zgodne
 z PC co do sumy. Stan sprzed: baza `snapshot-2026-12-13-1756`, dane
 `vtt-data/backups/private-przed-2026-12-13.tgz`. Sceny przykładowe wstawione wcześniej mają stare karty
@@ -277,7 +277,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - **Git:** push publikuje całą historię — przed każdym `git log --name-only --format= origin/main..HEAD`
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
-- Liczby testów — w notatce ostatniej sesji niżej (16.12: `shared` 3871, serwer 2132,
+- Liczby testów — w notatce ostatniej sesji niżej (16.12: `shared` 3873, serwer 2133,
   klient 614; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
@@ -307,7 +307,7 @@ a nie do tego pliku.
 | `atak`      | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, trucizna na ostrzu, auto-unik, strach z Konfrontacji, auto jako cel, broń pokładowa, wybór celu ze stosu, skutki amunicji po karcie ataku, ikona gołych rąk, broń dwuręczna w rękach przy tarczy, strzał w koło i sufit prędkości (`cpredVehicleTopSpeed`), szyby motocykla tylko w koszu, stożek śrutu per cel (`judgeCone`), atak w auto bez Celowania (`vehiclePlainShot`), dodatki wbudowane (`builtInAttachmentIds`), ciemność przy celu i noktowizja (`cpredDarknessModifiers`), strzał podgrzewa strzelca (`cpredShotHeatsShooter`), włącznik noktowizora broni (`nightSightOn`, `weapon:night-sight`), cyberbroń jako wiersz broni (`cyberweapons.ts`, `chrome:`, wolna dłoń), broń wbudowana i tarcza z ręki (`cpredMountChromeCarrier`, `chromeshield.ts`), pancerz z chromu i zdzieranie wszystkich źródeł (`chromeplating.ts`, `armorAlso`) | 71   | 10       |
 | `statysta`  | figura z kartą, `statBlock`, Wartość bojowa, `token:stat` (tylko zmienione grupy), wzorce, pełna karta bez sześciu pól, rany każdej karty na żetonie | 20   | 3       |
 | `karta`     | strony i zakładki, panele, `sheet.css`, walidacja list, usuwanie przedmiotu, „Używane” i „Plecak”, czekanie na autozapis (`characterSaved`), strona „Cyborgizacje” bez tabeli i „+” do Kompendium, chrom i czipy z plecaka na karcie (`BackpackChrome.tsx`, `chrome-backpack-ui.ts`, `focus.itemId`) | 15   | 13      |
-| `postac`    | kreator, PD i awanse, koszyk i cofanie awansów, Role i Zdolności, cyborgizacje, chrom zmieniający liczby, ekonomia, Test montażu gracza, pojazdy i Tabor, Tabor jako stan auta (`fleet.ts`), naprawa i montaż Technikiem (`repair-work.ts`), skutki Ulepszania na wierszu (`itemupgrade.ts`), Praca Twórcy (`fabrication.ts`), kriopompa (`cryo.ts`), Lojalność na zamknięciu sesji (`teamloyalty.ts`), zasoby narracyjne Ról (`role-records.ts`: fani, Pogłoski, publikacje, wezwania), pakiet Krawędziarza (`edgerunnerKits`, `kitPicks`), wybór Farmaceutyków (`pharmaPicks`), zamiana Roli MG (`gmSwap`), testy Ról w `52-role`, okna sylwetki, `limb`, czipy i montaż w miejsce (`cyberwareBodyWindows`, etap 76a), chrom tylko u Medyka przy figurze (`chromeclinic.ts`, `chrome:*`, etap 77a), okno „🦾 Cyborgizacje…” (`ChromeClinicWindow.tsx`, `surgeonNear`, etap 77c), Medyk-NPC z półką chromu we wzorcu i E2E `t77` (etap 77d), czy chrom pasuje przed zakupem (`chromefit.ts`, etap 78a), werdykt i „Kup mimo to” w Kompendium (`ChromeFit.tsx`, `useBuyTarget`, etap 78b), ręka biologiczna, System nasłuchowy, pamięć czipów i rana w pudełku (`bioLimb`, `extraSlots`, `knownChips`, `CYBERWARE_INJURY_BOXES`, etap 79d1), „Przejmij / Oddaj” i Umiejętność czipu przed zapłatą (`heldOwnerId`, `character:gm-hold`, `requireChipSkill`, etap 79d2), broń i dek do wbudowania w oknie Medyka, Cyberdek w ręce (`builtIn`, etap 79e2), pary, dopalacz prędkości i Sandevistan (`pair`, `speedware`, `sandevistan.ts`, etap 79f), chrom wyłączony EMP (`empOff`, `chromeemp.ts`, `cpredWorkingCyberware`, etap 79g2), słuch, gaz, hukbłysk i Złącza z chromu (`chromeair.ts`, `cpredAmmoGuard`, `hearingPerception`, `cpredJackInProblem`, etap 79h1), chrom z ciała (usługa `harvest`, `performHarvest`, etap 79h2), przypomnienie EMP z nazwami chromu (`cpredEmpReminder`, karta tylko gracza, etap 79z), chrom wycięty w terenie i Oczyszczenie (`fieldharvest.ts`, `chrome:cut`, usługa `clean`, etap 80), zakupy chromu 84a (`dirtyFoundation`, `missingBuiltIn`, `toGear`, targ Fixera na półce Medyka), kompendium chromu 84c (`chromemechanics.ts`, `ChromeCatalogFilterBar`, `compendium-chrome-ui.ts`, portfel i robocizna), opłacony montaż (`fittingPaid`, `gear-paid:`) | 92   | 4       |
+| `postac`    | kreator, PD i awanse, koszyk i cofanie awansów, Role i Zdolności, cyborgizacje, chrom zmieniający liczby, ekonomia, Test montażu gracza, pojazdy i Tabor, Tabor jako stan auta (`fleet.ts`), naprawa i montaż Technikiem (`repair-work.ts`), skutki Ulepszania na wierszu (`itemupgrade.ts`), Praca Twórcy (`fabrication.ts`), kriopompa (`cryo.ts`), Lojalność na zamknięciu sesji (`teamloyalty.ts`), zasoby narracyjne Ról (`role-records.ts`: fani, Pogłoski, publikacje, wezwania), pakiet Krawędziarza (`edgerunnerKits`, `kitPicks`), wybór Farmaceutyków (`pharmaPicks`), zamiana Roli MG (`gmSwap`), testy Ról w `52-role`, okna sylwetki, `limb`, czipy i montaż w miejsce (`cyberwareBodyWindows`, etap 76a), chrom tylko u Medyka przy figurze (`chromeclinic.ts`, `chrome:*`, etap 77a), okno „🦾 Cyborgizacje…” (`ChromeClinicWindow.tsx`, `surgeonNear`, etap 77c), Medyk-NPC z półką chromu we wzorcu i E2E `t77` (etap 77d), czy chrom pasuje przed zakupem (`chromefit.ts`, etap 78a), werdykt i „Kup mimo to” w Kompendium (`ChromeFit.tsx`, `useBuyTarget`, etap 78b), ręka biologiczna, System nasłuchowy, pamięć czipów i rana w pudełku (`bioLimb`, `extraSlots`, `knownChips`, `CYBERWARE_INJURY_BOXES`, etap 79d1), „Przejmij / Oddaj” i Umiejętność czipu przed zapłatą (`heldOwnerId`, `character:gm-hold`, `requireChipSkill`, etap 79d2), broń i dek do wbudowania w oknie Medyka, Cyberdek w ręce (`builtIn`, etap 79e2), pary, dopalacz prędkości i Sandevistan (`pair`, `speedware`, `sandevistan.ts`, etap 79f), chrom wyłączony EMP (`empOff`, `chromeemp.ts`, `cpredWorkingCyberware`, etap 79g2), słuch, gaz, hukbłysk i Złącza z chromu (`chromeair.ts`, `cpredAmmoGuard`, `hearingPerception`, `cpredJackInProblem`, etap 79h1), chrom z ciała (usługa `harvest`, `performHarvest`, etap 79h2), przypomnienie EMP z nazwami chromu (`cpredEmpReminder`, karta tylko gracza, etap 79z), chrom wycięty w terenie i Oczyszczenie (`fieldharvest.ts`, `chrome:cut`, usługa `clean`, etap 80), zakupy chromu 84a (`dirtyFoundation`, `missingBuiltIn`, `toGear`, targ Fixera na półce Medyka), kompendium chromu 84c (`chromemechanics.ts`, `ChromeCatalogFilterBar`, `compendium-chrome-ui.ts`, portfel i robocizna), opłacony montaż (`fittingPaid`, `gear-paid:`) | 93   | 4       |
 | `ekwipunek` | płatne leczenie u lekarza-NPC-a (`clinic.ts`), wiersze wyposażenia, przekazanie, łup (także ciała graczy), handel, sklepy, asortyment handlarza z kompendium, zasięg, półka chromu Medyka (`cpredAssortmentCyberware`), amunicja bez dna, egzoszkielet, latarka z ekwipunku, narkotyki i fiolki, siatka okna „Wymiana”, zgoda z góry, odświeżanie po naklejkach, znaczek „w użyciu”, zakup auta z modelu, warsztat (ulepszenia i naprawa auta), auto bokiem i „w garażu”, grafika auta to model i skala miniatur, postać na karcie przekazania, zasięg ręki do figury spoza siatki, targ przy ladzie i raty Fixera (`haggling.ts`), obudowa maszyny (`casing.ts`), pancerz w walce za Akcję (`armorwear.ts`), filtry i sortowanie Kompendium i półki (`catalogsort.ts`), chrom z Kompendium do Wyposażenia (`cpredCatalogBoughtRow`), schowek w ciele i czipy z ciała w łupie (`chromestash.ts`, `stash`, `chip:`, etap 79h2), brudny chrom (`dirty`, połowa ceny, etap 80), sklep ripperdoca (`ownGearHidden`, `MerchantSection`, `ItemInfoPopover`, etap 84), zwierzęta na ladzie (`animalstock.ts`, `merchant:animal`, etap 87) | 62   | 3       |
 | `czas`      | zegar świata, kalendarz, `statEffects`, leczenie po dobie, dawki i uzależnienia (`chems`), czas pracy z karty rzutu (`roll:clock`), Prowizorka w przemiataniach i czas zabiegu, tydzień w kriośnie, tydzień kalendarza (`gameWeekIndex`) | 23   | 2       |
 | `siec`      | Programy, LOD, demony, piętra architektury, dek jako towar, strefy bronione, kamery (także w ciemności), rozbrajanie, Sieć ze sceny, jedna próba i pamięć sukcesów, strzał z urządzenia, strefa tylko z marszu gracza, widok runu z rundą, strefa rozbrojona w Sieci, okno jednego piętra i ładunek bez szybu, pełny wiersz czatu zamiast skrótu, przejęta figura urządzenia (`operatorOf`, `netDeviceUse`), marsz drona, oczy urządzeń, figury wyciszone (`net-off`), pasek „Oczy i urządzenia”, Sieć ze sceny wg rodzaju, strefy i drzwi w „Instalacjach”, obszar straży od figury, okienko strefy, automat obrony Sieci i hamulec MG, „Włącz / Wyłącz w Sieci” MG i przeszukanie wyłączonego, Maskowanie piętro po piętrze, czerwone ślady bez Maskowania, Programy za wyjściem, rzut Sieci na kubek ze Szczęściem, „Zapomnij” sceny czyści Sieć, wykrycie w Sieci zakłada starcie, podłączenie wymaga Złączy interfejsu (`NET_NO_PLUGS`) | 37   | 13      |
@@ -322,6 +322,18 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
+### Sesja 16.12 (druga) — Pancerz podskórny i Splot skórny naprawia się Cyberinżynierią
+
+**Zrobione (`shared`, serwer, klient, bez migracji, niewdrożone; decyzja MG).** Zwykła naprawa, Prowizorka i płatna
+naprawa u technika-NPC-a biorą przy pancerzu z chromu Cyberinżynierię zamiast Podstawowych napraw. PT, czas i cena bez
+zmian. Wybór robi jedna funkcja `cpredArmorRepairSkillId` (umowa na górze `postac`).
+
+- **Zmiana zachowania przy stole:** Technik bez Cyberinżynierii rzuca przy takim pancerzu samą TECH + Naprawa.
+- Testy: `shared` 3873, serwer 2133, klient 614, `tsc`, ESLint; E2E `t79-k19`, `t79-k19b` (nowy krok klikany przez gracza
+  w **Firefoksie**), `t71-technik*` i `99-naprawa` zielone. W pierwszym przebiegu serwera padł raz drugi, nieustalony
+  test; dwa następne pełne przebiegi już go nie powtórzyły.
+- **Następne:** wdrożenie na VPS razem z przeglądem Ulepszania (sam kod).
+
 ### Sesja 16.12 — przegląd Ulepszania Technika wg podręcznika
 
 **Zrobione (`shared`, serwer, klient, bez migracji, niewdrożone; zlecenie MG).** Test, PT, czas, surowce i porażka
@@ -335,19 +347,4 @@ wytwarza programy i trucizny. Decyzje na górze `decyzje-i-uproszczenia.md`, umo
 - **Stare karty:** stempel z wiersza cyberbroni i pancerza przechodzi na wszczep sam, przy odczycie karty.
 - Testy: `shared` 3871, serwer 2132, klient 614, `tsc`, ESLint; E2E `52-role`, `54-cyborgizacje`, `46-wymiana` i `99-naprawa` 427 zielonych, 1 pominięty. Lista robót obejrzana na zrzucie
   z **Firefoksa** gracza.
-- **Następne:** wdrożenie na VPS (sam kod) i słowo MG o naprawie Pancerza podskórnego (góra `zaleglosci.md`).
-
-### Sesja 13.12 (siódma) — poprawka: pies w turze walki biegnie, a nie przeskakuje
-
-**Zrobione (serwer, bez migracji, wdrożone 13.12; zgłoszenie MG z VPS).** Samodzielny pies dostawał w swojej turze
-samo lądowanie, więc na mapie pojawiał się przy celu od razu. Teraz biegnie klatkami 4,5 m/s jak poza walką
-(8 m to niecałe 2 s), a gryzie po dobiegnięciu. Wspólna pętla: `realtime/animal-walk.ts`, umowa na górze `boty`.
-
-- **Zmiana zachowania:** „Wstrzymaj” w biegu zatrzymuje psa na najbliższym wolnym polu. Tak jak gracza może go
-  też zatrzymać po drodze zauważona ukryta rzecz.
-- **Niezmienione:** bot NPC w walce dalej przeskakuje (`bot-combat.ts`) — punkt na górze `POMYSLY.md`.
-- **Wyjaśniony pad `animal-brain` „mebel przed celem”** z szóstej sesji: test wyprzedzał gniazdo (pułapka na górze `testy`).
-- Testy: serwer 2131, `animal-brain` 20 razy z rzędu zielony, `tsc`, ESLint; E2E `55-towarzysze/t83-pies-*` 11/11
-  (bez `@llm`), z pomiarem biegu psa w **Firefoksie** gracza. Sceny „Klinika weterynaryjna” nie rozgrywano.
-- **Wdrożone 13.12 wieczorem** razem z poprawkami z piątej i szóstej sesji (`d57b1415`, bez migracji).
-- **Następne:** MG ogląda bieg psa przy stole w „Klinice weterynaryjnej”.
+- **Następne:** wdrożenie na VPS (sam kod). Naprawę Pancerza podskórnego MG rozstrzygnął — sesja druga wyżej.

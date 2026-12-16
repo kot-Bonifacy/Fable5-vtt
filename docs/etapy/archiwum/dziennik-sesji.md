@@ -1,5 +1,20 @@
 # Dziennik sesji — archiwum
 
+### Sesja 13.12 (siódma) — poprawka: pies w turze walki biegnie, a nie przeskakuje
+
+**Zrobione (serwer, bez migracji, wdrożone 13.12; zgłoszenie MG z VPS).** Samodzielny pies dostawał w swojej turze
+samo lądowanie, więc na mapie pojawiał się przy celu od razu. Teraz biegnie klatkami 4,5 m/s jak poza walką
+(8 m to niecałe 2 s), a gryzie po dobiegnięciu. Wspólna pętla: `realtime/animal-walk.ts`, umowa na górze `boty`.
+
+- **Zmiana zachowania:** „Wstrzymaj” w biegu zatrzymuje psa na najbliższym wolnym polu. Tak jak gracza może go
+  też zatrzymać po drodze zauważona ukryta rzecz.
+- **Niezmienione:** bot NPC w walce dalej przeskakuje (`bot-combat.ts`) — punkt na górze `POMYSLY.md`.
+- **Wyjaśniony pad `animal-brain` „mebel przed celem”** z szóstej sesji: test wyprzedzał gniazdo (pułapka na górze `testy`).
+- Testy: serwer 2131, `animal-brain` 20 razy z rzędu zielony, `tsc`, ESLint; E2E `55-towarzysze/t83-pies-*` 11/11
+  (bez `@llm`), z pomiarem biegu psa w **Firefoksie** gracza. Sceny „Klinika weterynaryjna” nie rozgrywano.
+- **Wdrożone 13.12 wieczorem** razem z poprawkami z piątej i szóstej sesji (`d57b1415`, bez migracji).
+- **Następne:** MG ogląda bieg psa przy stole w „Klinice weterynaryjnej”.
+
 ### Sesja 13.12 (szósta) — poprawka: gracz nie steruje odgłosami ani mową ciała psa
 
 **Zrobione (`shared`, serwer, klient, bez migracji, wdrożone 13.12; zlecenie MG).** Rządek „Głos” przy figurze psa

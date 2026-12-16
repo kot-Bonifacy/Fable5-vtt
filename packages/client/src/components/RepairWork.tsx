@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import {
-  CPRED_ARMOR_REPAIR_SKILL_ID,
   CPRED_FABRICATION_PROBLEMS,
   CPRED_TECH_UPGRADE_PROBLEMS,
   CPRED_TECH_VEHICLE_UPGRADE_TASK,
   cpredArmorNeedsRepair,
+  cpredArmorRepairSkillId,
   cpredArmorRepairTask,
+  cpredRepairSkillName,
   cpredSheetFabrication,
   cpredVehicleRepairTask,
   cpredVehicleTechSkillId,
@@ -46,7 +47,7 @@ function workHint(dv: number, minutes: number): string {
   return `PT ${dv} · ${formatWorkDuration(minutes)} pracy (porażka: połowa czasu i od nowa)`;
 }
 
-/** „Napraw” przy własnym pancerzu: Test Podstawowych napraw tej karty. */
+/** „Napraw” przy własnym pancerzu: Test tej karty, pancerz z chromu — Cyberinżynierią. */
 export function ArmorRepairButton({
   character,
   data,
@@ -64,6 +65,7 @@ export function ArmorRepairButton({
   if (!cpredArmorNeedsRepair(row)) return null;
   const task = cpredArmorRepairTask(entry?.costCategory ?? null, row.upgrade);
   const repair = cpredSheetFabrication(data, registry).repair;
+  const skillId = cpredArmorRepairSkillId(row);
   return (
     <button
       type="button"
@@ -72,7 +74,7 @@ export function ArmorRepairButton({
       title={
         locked
           ? `${COMBAT_LOCKED_HINT} W walce zostaje Prowizorka.`
-          : `Zwykła naprawa: Test TECH + Podstawowe naprawy${repair > 0 ? ` + Naprawa ${repair}` : ''} — ${workHint(task.dv, task.minutes)}. Udana oddaje pełne OB.`
+          : `Zwykła naprawa: Test TECH + ${cpredRepairSkillName(registry, skillId)}${repair > 0 ? ` + Naprawa ${repair}` : ''} — ${workHint(task.dv, task.minutes)}. Udana oddaje pełne OB.`
       }
       onClick={() => {
         const loaded = loadWorkCup(
@@ -80,7 +82,7 @@ export function ArmorRepairButton({
           {
             kind: 'repair',
             target: { kind: 'armor', characterId: character.id, armorRowId: row.id },
-            skillId: CPRED_ARMOR_REPAIR_SKILL_ID,
+            skillId,
             targetName: row.name,
           },
           data,

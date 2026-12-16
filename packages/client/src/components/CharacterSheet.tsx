@@ -175,7 +175,9 @@ import {
   cpredSheetWoundState,
   cpredWoundSuspensionSource,
   CPRED_COMBAT_AWARENESS_ABILITY,
+  cpredArmorRepairSkillId,
   cpredFieldRepairMinutes,
+  cpredRepairSkillName,
   cpredRoleAbilityRank,
   cpredRoleChores,
   cpredSheetFabrication,
@@ -3365,7 +3367,7 @@ function ArmorStrip({
                         <button
                           type="button"
                           className="small-button"
-                          title={`Prowizorka: Test TECH + Podstawowe naprawy + Naprawa ${repair} przeciw PT naprawy tej rzeczy — kubek. Udana daje pełne OB na ${cpredFieldRepairMinutes(repair)} min. W walce kosztuje Akcję.`}
+                          title={`Prowizorka: Test TECH + ${cpredRepairSkillName(registry, cpredArmorRepairSkillId(row))} + Naprawa ${repair} przeciw PT naprawy tej rzeczy — kubek. Udana daje pełne OB na ${cpredFieldRepairMinutes(repair)} min. W walce kosztuje Akcję.`}
                           onClick={() =>
                             loadFieldRepairCup(
                               { characterId: character.id, characterName: character.name },

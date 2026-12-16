@@ -29,7 +29,8 @@ import { pendingDice, scriptDice } from '../../instance/instance.ts';
  * K19b — ulepszenie należy do wszczepu, nie do jego wiersza (16.12.2026, s. 148:
  * „dany przedmiot można ulepszyć tylko raz”). Zapłacone gniazdo ręki i jakość
  * Rosomaków wracają po wyjęciu i ponownym montażu u Doktor, a Pancerz podskórny
- * ulepsza się raz — Cyberinżynierią, na głowie i korpusie naraz.
+ * ulepsza się raz — Cyberinżynierią, na głowie i korpusie naraz. Tą samą
+ * Umiejętnością idzie jego Prowizorka i zwykła naprawa (decyzja MG z 16.12).
  *
  * Technik ulepsza w oknie karty (Olek, Firefox); Doktor obsługuje gniazdo, bo
  * samo okno Medyka sprawdzają `t77` i `t79-k04`.
@@ -235,6 +236,48 @@ test.describe.serial('t79 K19b: ulepszenie jedzie z wszczepem', () => {
       visibility: 'public',
     });
     expect(forged).toEqual({ ok: false, error: 'ALREADY_UPGRADED' });
+  });
+
+  test('K19b starty Pancerz podskórny: Prowizorka i „Napraw” idą Cyberinżynierią', async () => {
+    const plate = () => sheet().armor.find((row) => /^chrome:.+\/body$/.test(row.id))!;
+    await give({
+      fabrication: { repair: 4, upgrade: 4 },
+      armor: sheet().armor.map((row) => (row.id === plate().id ? { ...row, spCurrent: 5 } : row)),
+    });
+    card = await openSheet(olek, LUTOWNICA);
+    await card.getByRole('button', { name: 'Ekwipunek', exact: true }).click();
+    // Karta u gracza czeka na kości: montaż, Utrata Człowieczeństwa i Ulepszanie
+    // stoją jeszcze w kolejce, każde do 10 s (`MAX_ROLL_MS`).
+    const queued = { timeout: 45_000 };
+    const work = async (button: string, title: string) => {
+      const action = card.getByRole('button', { name: button, exact: true });
+      await expect(action).toHaveCount(1, queued);
+      await expect(action).toHaveAttribute('title', /TECH \+ Cyberinżynieria \+ Naprawa 4/);
+      const since = lastChatId();
+      // TECH 8 + Cyberinżynieria 6 + Naprawa 4 + 9.
+      scriptDice([9]);
+      await action.click();
+      await shakeCup(olek.page);
+      const roll = await rollCardAfter(since, title);
+      expect(roll.outcome?.success, JSON.stringify(roll.outcome)).toBe(true);
+      const labels = roll.breakdown?.map((part) => part.label) ?? [];
+      expect(
+        labels.some((label) => label.startsWith('Cyberinżynieria')),
+        labels.join(),
+      ).toBe(true);
+      expect(
+        labels.some((label) => label.startsWith('Podstawowe')),
+        labels.join(),
+      ).toBe(false);
+      expect(pendingDice()).toBe('');
+      await expect.poll(() => plate().spCurrent).toBe(12);
+    };
+    await work('Prowizorka', 'Prowizorka');
+    await card.getByRole('button', { name: 'Koniec prowizorki', exact: true }).click(queued);
+    await expect.poll(() => plate().spCurrent).toBe(5);
+    await work('Napraw', 'Naprawa');
+    await expect(card.getByRole('button', { name: 'Napraw', exact: true })).toHaveCount(0, queued);
+    await closeSheet(olek.page);
     for (const actor of [mg, olek]) expect(actor.unexpectedErrors(), actor.name).toEqual([]);
   });
 });

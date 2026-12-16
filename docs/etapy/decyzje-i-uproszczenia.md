@@ -15,6 +15,8 @@ przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — ni
   wyjęciu i ponownym montażu. Kupione gniazdo i jakość wracają razem z nim. Ulepszeń zrobionych dwa razy przed
   16.12 nikt nie cofa.
 - **Pancerz podskórny i Splot skórny to jedna rzecz**: jeden Test Cyberinżynierii daje +1 OB na głowie i korpusie.
+- **Pancerz podskórny i Splot skórny naprawia się Cyberinżynierią** (s. 140) — zwykła naprawa, Prowizorka i płatna
+  naprawa u technika-NPC-a, od 16.12. PT, czas i cena bez zmian. Głowę i korpus naprawia się osobno, jak dotąd.
 - **Tarcza nie dostaje „+1 OB”**, bo ma PW (s. 350). Tarczy z ręki nie ulepsza się wcale (rozstrzygnięcie bez
   pytania: jej wiersz znika z wszczepem) — „Szybszą naprawę” daje się zwykłej, przed wymianą.
 - **„Szybsza naprawa” Testem tylko na pancerzu**, bo broń i sprzęt się w VTT nie psują. MG może ją wpisać ręką.
@@ -1015,7 +1017,8 @@ Bramka MG z 15.11 (G6–G9, G38) — rozstrzygnięcia bez pytań:
 
 Bramka MG z 15.11 (G1–G5) — rozstrzygnięcia bez pytań, które naprawa musiała przyjąć:
 
-- **Prowizorka rzuca Podstawowymi naprawami** (pancerz naprawia się nimi wg FAQ), z poziomem
+- **Prowizorka rzuca Podstawowymi naprawami** (pancerz naprawia się nimi wg FAQ; od 16.12 Pancerz podskórny
+  i Splot skórny — Cyberinżynierią), z poziomem
   Naprawy jednym wierszem — Podstawowe naprawy są na liście Testów naprawczych, ale Naprawa nie
   dolicza się drugi raz. PT to „typowa naprawa takiej rzeczy”: pasmo ceny **wpisu Kompendium**,
   z którego wiersz pochodzi (s. 140). **Wiersz wpisany ręką, bez wpisu, dostaje PT 13**

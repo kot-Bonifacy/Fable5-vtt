@@ -393,6 +393,59 @@ describe('etap 71c2: zwykła naprawa i montaż Technikiem', () => {
     expect(await upgrade('nitro')).toEqual({ ok: false, error: 'TECH_UPGRADE_USED' });
   });
 
+  it('Pancerz podskórny naprawia się Cyberinżynierią, także gdy klient poda inną (16.12)', async () => {
+    const plating = (id: string) => ({
+      id,
+      name: 'Pancerz podskórny',
+      notes: '',
+      type: 'external',
+      install: 'hospital',
+    });
+    const update = (characterId: string, patch: object) =>
+      emitAck(gm, 'character:update', { characterId, patch: { data: patch } });
+    for (const id of [soloId, techId]) {
+      expect((await update(id, { cyberware: [plating('cw1')] })).ok).toBe(true);
+      const { armor } = await sheetOf(id);
+      const worn = armor.map((row) =>
+        row.id === 'chrome:cw1/body' ? { ...row, spCurrent: 4 } : row,
+      );
+      expect((await update(id, { armor: worn })).ok).toBe(true);
+    }
+    const plate = async (id: string) =>
+      (await sheetOf(id)).armor.find((row) => row.id === 'chrome:cw1/body')!;
+    expect((await plate(soloId)).spCurrent).toBe(4);
+
+    const { targets } = data(
+      await emitAck<CpredRepairTargetsAck>(player, 'repair:targets', { characterId: techId }),
+      'repair:targets',
+    );
+    expect(
+      targets.find((row) => row.ownerName === 'Kord' && row.name === 'Pancerz podskórny'),
+    ).toMatchObject({ skillId: 'cybertech', state: 'OB 4/11' });
+
+    const labels = async () => (await lastRoll()).breakdown?.map((row) => row.label) ?? [];
+    const repair = await roll(techId, {
+      kind: 'repair',
+      repairTarget: { kind: 'armor', characterId: soloId, armorRowId: 'chrome:cw1/body' },
+      repairSkillId: 'basic-tech',
+      modifier: 20,
+    });
+    expect(repair.ok, JSON.stringify(repair)).toBe(true);
+    expect((await labels()).join()).toContain('Cyberinżynieria');
+    expect((await labels()).join()).not.toContain('Podstawowe');
+    expect((await plate(soloId)).spCurrent).toBe(11);
+
+    const patch = await roll(techId, {
+      kind: 'fieldRepair',
+      fieldRepairArmorRowId: 'chrome:cw1/body',
+      modifier: 20,
+    });
+    expect(patch.ok, JSON.stringify(patch)).toBe(true);
+    expect((await labels()).join()).toContain('Cyberinżynieria');
+    expect((await plate(techId)).fieldRepair).toMatchObject({ restoredFrom: 4 });
+    for (const id of [soloId, techId]) await update(id, { cyberware: [] });
+  });
+
   it('w walce naprawy nie ma — od tego jest Prowizorka', async () => {
     await emitAck(gm, 'character:update', {
       characterId: soloId,

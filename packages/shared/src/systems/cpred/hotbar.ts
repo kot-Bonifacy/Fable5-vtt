@@ -102,7 +102,11 @@ import {
   CPRED_SANDEVISTAN_PROBLEM_MESSAGES,
   type CpredSandevistanStatus,
 } from './sandevistan.js';
-import { cpredFieldRepairProblem } from './repair.js';
+import {
+  CPRED_REPAIR_SKILL_FALLBACK_NAMES,
+  cpredArmorRepairSkillId,
+  cpredFieldRepairProblem,
+} from './repair.js';
 import { cpredFieldRepairMinutes } from './roleability.js';
 
 /** One thing a token can attack with, whatever the numbers come from. */
@@ -1257,7 +1261,7 @@ function fieldRepairSlots(
       icon: 'field-repair' as const,
       id: `action:${CPRED_ACTION_FIELD_REPAIR}:${row.id}`,
       label: `Prowizorka: ${row.name || 'pancerz'}`,
-      hint: `Test TECH + Podstawowe naprawy + Naprawa. Udany: OB ${row.spCurrent} → ${row.sp} na ${cpredFieldRepairMinutes(repair)} min.`,
+      hint: `Test TECH + ${CPRED_REPAIR_SKILL_FALLBACK_NAMES[cpredArmorRepairSkillId(row)]} + Naprawa. Udany: OB ${row.spCurrent} → ${row.sp} na ${cpredFieldRepairMinutes(repair)} min.`,
       actionId: CPRED_ACTION_FIELD_REPAIR,
       armorRowId: row.id,
       needsForm: false,

@@ -1,5 +1,6 @@
 import type { CostCategory } from './compendium.js';
-import type { CpredArmorRow } from './character.js';
+import type { CpredArmorRow, CpredRegistry } from './character.js';
+import { cpredIsChromePlatingRow } from './chromeplating.js';
 
 /**
  * Naprawa przedmiotów (s. 140) i Prowizorka Technika (s. 147) — etap 71c0.
@@ -43,22 +44,21 @@ export function cpredRepairDv(category: CostCategory | null | undefined): number
 }
 
 /**
- * Umiejętność, którą naprawia się pancerz — Podstawowe naprawy (FAQ 1: „za
+ * Umiejętność, którą naprawia się zwykły pancerz — Podstawowe naprawy (FAQ 1: „za
  * pomocą tej Umiejętności zawsze naprawia się przedmioty nieuwzględnione przez
  * pozostałe Umiejętności techniczne”).
  */
 export const CPRED_ARMOR_REPAIR_SKILL_ID = 'basic-tech';
 
 /**
- * Zapasowa definicja tej Umiejętności dla rejestru bez niej — zestaw Easy Mode
- * w `data/public` (świeży klon repo) nie ma Umiejętności naprawczych, a
- * Prowizorka ma działać i tam: poziom 0, sama TECH + Naprawa.
+ * Umiejętność dla tej sztuki pancerza: Pancerz podskórny i Splot skórny to
+ * wszczepy, choć stoją na liście pancerza, więc naprawia je Cyberinżynieria
+ * (s. 140; decyzja MG z 16.12.2026). Jedna funkcja dla zwykłej naprawy,
+ * Prowizorki, naprawy u technika-NPC-a i Ulepszania.
  */
-export const CPRED_ARMOR_REPAIR_SKILL = {
-  id: CPRED_ARMOR_REPAIR_SKILL_ID,
-  name: 'Podstawowe naprawy',
-  stat: 'tech',
-} as const;
+export function cpredArmorRepairSkillId(row: Pick<CpredArmorRow, 'id' | 'location'>): string {
+  return cpredIsChromePlatingRow(row) ? 'cybertech' : CPRED_ARMOR_REPAIR_SKILL_ID;
+}
 
 /** Dlaczego tej sztuki pancerza nie da się teraz załatać prowizorką. */
 export type CpredFieldRepairProblem =
@@ -245,7 +245,7 @@ export const CPRED_REPAIR_PROBLEMS: Record<CpredRepairProblem, string> = {
 /**
  * Zapasowe nazwy Umiejętności naprawczych dla rejestru bez nich (Easy Mode
  * z `data/public`) — Test idzie wtedy na samą TECH + Specjalizację, jak
- * Prowizorka z `CPRED_ARMOR_REPAIR_SKILL`.
+ * Prowizorka (`cpredRepairSkill` niżej).
  */
 export const CPRED_REPAIR_SKILL_FALLBACK_NAMES: Record<string, string> = {
   'basic-tech': 'Podstawowe naprawy',
@@ -257,6 +257,26 @@ export const CPRED_REPAIR_SKILL_FALLBACK_NAMES: Record<string, string> = {
   cybertech: 'Cyberinżynieria',
   'electronics-security': 'Elektronika i zabezpieczenia',
 };
+
+/**
+ * Definicja Umiejętności naprawczej: z rejestru, a gdy ten jej nie zna (Easy
+ * Mode) — zapasowa, z poziomem 0 na karcie. `undefined` dla obcego id.
+ */
+export function cpredRepairSkill(
+  registry: CpredRegistry,
+  skillId: string,
+): CpredRegistry['skills'][number] | undefined {
+  const name = CPRED_REPAIR_SKILL_FALLBACK_NAMES[skillId];
+  return (
+    registry.skills.find((entry) => entry.id === skillId) ??
+    (name ? { id: skillId, name, stat: 'tech' } : undefined)
+  );
+}
+
+/** Nazwa Umiejętności naprawczej do dymków i oferty technika. */
+export function cpredRepairSkillName(registry: CpredRegistry, skillId: string): string {
+  return cpredRepairSkill(registry, skillId)?.name ?? skillId;
+}
 
 // ─────────────── Lista robót dla drużyny (`repair:targets`, 71c2) ───────────────
 

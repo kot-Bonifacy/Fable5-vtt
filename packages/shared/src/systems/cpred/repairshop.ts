@@ -25,10 +25,10 @@
 import type { CpredArmorRow, CpredCharacterData, CpredRegistry } from './character.js';
 import type { CostCategory } from './compendium.js';
 import {
-  CPRED_ARMOR_REPAIR_SKILL_ID,
-  CPRED_REPAIR_SKILL_FALLBACK_NAMES,
   cpredArmorNeedsRepair,
+  cpredArmorRepairSkillId,
   cpredArmorRepairTask,
+  cpredRepairSkillName,
 } from './repair.js';
 import { CPRED_VEHICLE_DAMAGE, cpredVehicleRepairQuote } from './vehicle-upgrade-shop.js';
 import { cpredVehicleRepairTask } from './vehiclework.js';
@@ -89,14 +89,6 @@ export interface CpredRepairShopOffer {
 export const CPRED_REPAIR_SHOP_ARMOR_PREFIX = 'armor:';
 export const CPRED_REPAIR_SHOP_VEHICLE_PREFIX = 'vehicle:';
 
-function skillName(registry: CpredRegistry, skillId: string): string {
-  return (
-    registry.skills.find((entry) => entry.id === skillId)?.name ??
-    CPRED_REPAIR_SKILL_FALLBACK_NAMES[skillId] ??
-    skillId
-  );
-}
-
 function armorState(row: CpredArmorRow): string {
   return `OB ${row.spCurrent}/${row.sp}${row.fieldRepair ? ' (prowizorka)' : ''}`;
 }
@@ -118,18 +110,18 @@ export function cpredRepairShopOffer(
 ): CpredRepairShopOffer {
   const priceMul = input.priceMul ?? 100;
   const items: CpredRepairShopItem[] = [];
-  const armorSkill = skillName(registry, CPRED_ARMOR_REPAIR_SKILL_ID);
   for (const { row, category, price } of input.armor) {
     if (!cpredArmorNeedsRepair(row)) continue;
     const task = cpredArmorRepairTask(category, row.upgrade);
+    const skillId = cpredArmorRepairSkillId(row);
     items.push({
       id: `${CPRED_REPAIR_SHOP_ARMOR_PREFIX}${row.id}`,
       kind: 'armor',
       targetId: row.id,
       label: row.name,
       state: armorState(row),
-      skillId: CPRED_ARMOR_REPAIR_SKILL_ID,
-      skillName: armorSkill,
+      skillId,
+      skillName: cpredRepairSkillName(registry, skillId),
       dv: task.dv,
       minutes: task.minutes,
       price: cpredRepairShopArmorPrice(price, priceMul),
@@ -147,7 +139,7 @@ export function cpredRepairShopOffer(
       label: vehicle.name,
       state: `${CPRED_VEHICLE_DAMAGE[task.damage].label} · PUK ${vehicle.stats.hp}/${cpredVehicleDerived(vehicle.stats).hpMax}`,
       skillId,
-      skillName: skillName(registry, skillId),
+      skillName: cpredRepairSkillName(registry, skillId),
       dv: task.dv,
       minutes: task.minutes,
       price: quote.price,

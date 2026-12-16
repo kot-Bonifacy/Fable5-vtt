@@ -38,11 +38,11 @@ import { hpMax } from './derived.js';
 import { cpredSheetHpMax, type CpredStatBlockCarrier } from './statblock.js';
 import { cpredWoundSuspensionSource, type CpredWoundSuspensionSheet } from './woundsuspension.js';
 import {
+  cpredArmorRepairSkillId,
   cpredFieldRepairProblem,
+  cpredRepairSkill,
   isCpredRepairTarget,
-  CPRED_ARMOR_REPAIR_SKILL,
   CPRED_ARMOR_REPAIR_SKILL_ID,
-  CPRED_REPAIR_SKILL_FALLBACK_NAMES,
   type CpredFieldRepairProblem,
   type CpredRepairTarget,
 } from './repair.js';
@@ -1130,11 +1130,12 @@ function finishCheck(
 
 /**
  * Prowizorka Technika (s. 147, etap 71c0): Akcja i Test — TECH + Podstawowe
- * naprawy (pancerz naprawia się nimi, FAQ) + poziom Naprawy — przeciw PT
+ * naprawy (pancerz naprawia się nimi, FAQ; pancerz z chromu — Cyberinżynierią,
+ * `cpredArmorRepairSkillId`) + poziom Naprawy — przeciw PT
  * „typowej naprawy takiej rzeczy”. Do 71c0 łata zawsze się udawała (#85).
  *
  * Naprawa wchodzi tym samym wierszem co w każdym Teście naprawczym
- * (`CPRED_REPAIR_SKILL_IDS` niżej), bo Podstawowe naprawy są na tej liście —
+ * (`CPRED_REPAIR_SKILL_IDS` niżej), bo obie te Umiejętności są na tej liście —
  * podręcznik mówi „do tego Testu dodajesz poziom Specjalizacji Naprawy”, nie
  * „dodajesz drugi raz”.
  */
@@ -1152,9 +1153,8 @@ function planFieldRepairRoll(
   const problem = cpredFieldRepairProblem(row, repairLevel);
   if (problem !== null) return { ok: false, error: problem };
   if (!row) return { ok: false, error: 'UNKNOWN_ARMOR' };
-  const skill =
-    registry.skills.find((entry) => entry.id === CPRED_ARMOR_REPAIR_SKILL_ID) ??
-    CPRED_ARMOR_REPAIR_SKILL;
+  const skill = cpredRepairSkill(registry, cpredArmorRepairSkillId(row));
+  if (!skill) return { ok: false, error: 'UNKNOWN_SKILL' };
   const dv = request.fieldRepairDv;
   if (dv !== undefined && !isInteger(dv)) return { ok: false, error: 'BAD_REQUEST' };
   return finishCheck(
@@ -1221,10 +1221,7 @@ function planWorkRoll(
   }
   const skillId = request.repairSkillId ?? CPRED_ARMOR_REPAIR_SKILL_ID;
   if (!CPRED_REPAIR_SKILL_IDS.includes(skillId)) return { ok: false, error: 'UNKNOWN_SKILL' };
-  const fallbackName = CPRED_REPAIR_SKILL_FALLBACK_NAMES[skillId];
-  const skill =
-    registry.skills.find((entry) => entry.id === skillId) ??
-    (fallbackName ? { id: skillId, name: fallbackName, stat: 'tech' as const } : undefined);
+  const skill = cpredRepairSkill(registry, skillId);
   if (!skill) return { ok: false, error: 'UNKNOWN_SKILL' };
   const fabrication = cpredSheetFabrication(data, registry);
   const upgrade = task === 'vehicleUpgrade' || task === 'itemUpgrade';

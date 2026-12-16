@@ -25,7 +25,6 @@
  */
 
 import type { CpredArmorRow } from './character.js';
-import { cpredIsChromePlatingRow } from './chromeplating.js';
 import {
   isElectronicsGear,
   type CompendiumEntry,
@@ -44,7 +43,7 @@ import {
   type CpredItemUpgradeProblem,
   type CpredUpgradeSubject,
 } from './itemupgrade.js';
-import type { CpredRepairTarget, CpredWorkTask } from './repair.js';
+import { cpredArmorRepairSkillId, type CpredRepairTarget, type CpredWorkTask } from './repair.js';
 import { cpredCatalogBoughtRow, type PurchasedRow } from './shopping.js';
 
 const HOUR = 60;
@@ -174,8 +173,7 @@ export function cpredItemTechSkillId(subject: CpredUpgradeSubject): string {
     case 'weapon':
       return WEAPONSTECH;
     case 'armor':
-      // Pancerz podskórny i Splot skórny to wszczepy, choć stoją na liście pancerza.
-      return cpredIsChromePlatingRow(subject.row) ? CYBERTECH : BASIC_TECH;
+      return cpredArmorRepairSkillId(subject.row);
     case 'cyberware':
       return CYBERTECH;
     case 'gear':

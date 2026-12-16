@@ -776,10 +776,15 @@ describe('hotbarSlotsFor — Prowizorka Technika (12.12)', () => {
       {
         id: 'action:field-repair:a1',
         label: 'Prowizorka: Kurtka',
+        hint: 'Test TECH + Podstawowe naprawy + Naprawa. Udany: OB 7 → 11 na 30 min.',
         armorRowId: 'a1',
         cost: 'action',
         disabled: null,
       },
+    ]);
+    const plate = { ...jacket, id: 'chrome:cw-1/body', name: 'Pancerz podskórny' };
+    expect(slotsOf({ armor: [plate], repair: 3 })).toMatchObject([
+      { hint: 'Test TECH + Cyberinżynieria + Naprawa. Udany: OB 7 → 11 na 30 min.' },
     ]);
     const none: (typeof jacket & Record<string, unknown>)[] = [
       { ...jacket, spCurrent: 11 },

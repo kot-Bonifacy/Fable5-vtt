@@ -10,6 +10,7 @@ import {
 import {
   CPRED_REPAIR_DV_UNKNOWN,
   CPRED_REPAIR_TASK,
+  cpredArmorRepairSkillId,
   cpredFieldRepairProblem,
   cpredRepairDv,
 } from './repair.js';
@@ -80,6 +81,27 @@ describe('TEC-04 Prowizorka to Test (#85)', () => {
       armorName: 'Kurtka',
       repairLevel: 3,
     });
+  });
+
+  it('pancerz z chromu łata Cyberinżynierią, zwykły — Podstawowymi naprawami (16.12)', () => {
+    const plate = jacket({ id: 'chrome:cw-1/body', name: 'Pancerz podskórny' });
+    expect(cpredArmorRepairSkillId(plate)).toBe('cybertech');
+    expect(cpredArmorRepairSkillId({ ...plate, location: 'head' })).toBe('cybertech');
+    expect(cpredArmorRepairSkillId(jacket())).toBe('basic-tech');
+    // Tarcza z cyberręki to nie pancerz pod skórą.
+    expect(cpredArmorRepairSkillId({ id: 'chrome:cw-2', location: 'shield' })).toBe('basic-tech');
+
+    const planned = planCpredRoll(
+      { ...technik(plate, 3), skills: { 'basic-tech': 4, cybertech: 6 } },
+      registry,
+      { kind: 'fieldRepair', fieldRepairArmorRowId: plate.id },
+    );
+    expect(planned.ok).toBe(true);
+    if (!planned.ok) return;
+    // Rejestr tego testu nie zna Cyberinżynierii — nazwa z zapasu, poziom z karty.
+    expect(planned.plan.breakdown.map((row) => row.label)).toContain('Cyberinżynieria');
+    // TECH 5 + Cyberinżynieria 6 + Naprawa 3.
+    expect(planned.plan.modifierTotal).toBe(14);
   });
 
   it('niesie PT wpisane przez serwer', () => {
