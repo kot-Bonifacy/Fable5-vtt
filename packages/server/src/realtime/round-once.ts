@@ -47,6 +47,20 @@ export async function claimRoundOnce(
 }
 
 /**
+ * Czy ta zdolność poszła już w tej Rundzie — do zdania na karcie, bez zapisu.
+ * Poza walką nie: tam nie ma Rundy, więc nie ma też czego zużyć.
+ */
+export async function roundOnceSpent(
+  prisma: PrismaClient,
+  sceneId: string,
+  tokenId: string,
+  id: SheetRoundOnce,
+): Promise<boolean> {
+  const found = await findCombatantForToken(prisma, sceneId, tokenId);
+  return found !== null && roundOnceUsed(found.combatant.turnEffects, id, found.combat.round);
+}
+
+/**
  * Gives one back — „Cofnij" on a damage card that a Solo's reduction had
  * already paid for. The scene is found from the token rather than passed in,
  * because the undo path holds an id and a log entry, not a scene.

@@ -171,6 +171,35 @@ test.describe.serial('@szybkie T71 Stróż Prawa — Wsparcie', () => {
     await closeSheet(gosia.page);
   });
 
+  test('odzew w walce: pas kolejki odlicza Rundy do przyjazdu u gracza i MG', async () => {
+    const view = dataOf<{ combatants: { id: string; tokenId: string | null }[] }>(
+      await emitAck(gm, 'combat:reset-turn', {
+        combatantId: queryOne<{ id: string }>(
+          'SELECT id FROM Combatant WHERE tokenId = ?',
+          tokenIdOf(LAW.card),
+        )!.id,
+      }),
+      'combat:reset-turn',
+    );
+    expect(view).toBeTruthy();
+    const since = lastMessageId();
+    // 2 ≤ ranga 4 — odzew; 3 na k6 — trzy Rundy dojazdu.
+    scriptDice([2, 3]);
+    const ack = await emitAck(await gosia.socket(), 'character:backup-call', {
+      characterId: characterId(LAW.card),
+      level: 1,
+      tokenId: tokenIdOf(LAW.card),
+    });
+    expect(ack, JSON.stringify(ack)).toMatchObject({ ok: true });
+    await rollAfter(since, 'Wezwanie Wsparcia', 'roll');
+    for (const actor of [gosia, mg]) {
+      const chip = actor.page.getByTestId('combat-bar-backup');
+      await expect(chip, actor.name).toContainText('Wsparcie za 3 Rundy', { timeout: 20_000 });
+      await expect(chip).toHaveAttribute('title', /^W drodze: .+ ×\d+ za 3 Rundy$/);
+    }
+    await gosia.page.screenshot({ path: test.info().outputPath('wsparcie-na-pasie.png') });
+  });
+
   test('STR-13 G31 ranga 5: Policja stanowa przyjeżdża z drugą bronią na karcie figury', async () => {
     // Ranga 4 z `role-start` nie sięga kategorii z drugą bronią — MG podnosi ją do 5
     // po zamknięciu walki (wezwanie poza walką nie kosztuje Akcji).

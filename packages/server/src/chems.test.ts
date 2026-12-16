@@ -452,7 +452,12 @@ describe('narkotyki, alkohol i trucizna na ostrzu (etap 59b/59c)', () => {
         | { hit?: boolean; detail: string; damageNotation?: string; forcedChecks?: unknown[] }
         | undefined;
       expect(card?.detail).toContain('PT 13');
-      if (!card?.hit) continue;
+      if (!card?.hit) {
+        // Atak poza walką zakłada starcie, a gracz czeka na decyzję MG (etap 82) —
+        // bez tego drugi cios po pudle dostawał `COMBAT_PENDING`.
+        expect((await emitAck(gm, 'combat:end', {})).ok).toBe(true);
+        continue;
+      }
       expect(card.damageNotation).toBeUndefined();
       expect(card.forcedChecks).toHaveLength(1);
       return;

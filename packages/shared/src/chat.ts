@@ -288,6 +288,11 @@ export interface DamageLogEntry {
    * came off the HP bar has no explanation.
    */
   damageReduced?: number;
+  /**
+   * Cel ma Redukcję obrażeń, ale poszła już na wcześniejsze trafienie tej Rundy
+   * (16.12) — karta mówi wtedy, czemu drugi cios wszedł w całości.
+   */
+  reductionSpent?: true;
   /** Damage that reached HP, after armor, the head multiplier and Damage Reduction. */
   damageThrough: number;
   doubled: boolean;

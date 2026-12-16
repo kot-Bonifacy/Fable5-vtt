@@ -60,7 +60,7 @@ import { clearFacedownFear, restoreFacedownFear } from './facedown.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { emitCombatOfScene } from './combat.js';
 import { heatAfterWreck } from './heat.js';
-import { claimRoundOnce, releaseRoundOnce } from './round-once.js';
+import { claimRoundOnce, releaseRoundOnce, roundOnceSpent } from './round-once.js';
 import { emitCovers } from './covers.js';
 import { emitVehicleUpsert } from './vehicles.js';
 import {
@@ -920,6 +920,18 @@ async function landDamageOnFigure(
       compendium.entries,
       createMixedRng(),
     );
+    if (reduced && !applied.log.damageReduced && applied.log.hpLost === 0) {
+      // Cios, który nie przebił pancerza, nie jest „pierwszymi obrażeniami
+      // otrzymanymi” — Redukcja liczy się od tego, co doszło do PW (30a).
+      await releaseRoundOnce(deps.ctx.prisma, token.id, 'damageReduction');
+    } else if (
+      !reduced &&
+      reduction > 0 &&
+      applied.log.hpLost > 0 &&
+      (await roundOnceSpent(deps.ctx.prisma, token.sceneId, token.id, 'damageReduction'))
+    ) {
+      applied.log.reductionSpent = true;
+    }
     const saved = await deps.ctx.prisma.character.update({
       where: { id: character.id },
       data: { data: applied.data },

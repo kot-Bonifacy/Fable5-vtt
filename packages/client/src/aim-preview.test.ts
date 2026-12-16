@@ -1,23 +1,30 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   DEFAULT_CHASE_SETTINGS,
+  ROLE_GM,
+  buildLightMask,
   createDefaultCharacterData,
   type CompendiumEntry,
   type CpredCharacterData,
   type CpredSkillDefinition,
+  type LightSource,
   type SceneView,
   type TokenView,
   type WeaponTypeDefinition,
 } from '@vtt/shared';
 import { intentFromTargeting, planAttackPreview } from './attack-targeting.js';
 import type { AttackTargeting } from './stores/attackStore.js';
+import { useAuthStore } from './stores/authStore.js';
 import { useCharacterStore } from './stores/characterStore.js';
 import { useCompendiumStore } from './stores/compendiumStore.js';
 import { useCoverStore } from './stores/coverStore.js';
+import { useLightStore } from './stores/lightStore.js';
 import { useSceneStore } from './stores/sceneStore.js';
+import { useSmokeStore } from './stores/smokeStore.js';
 import { useTokenStore } from './stores/tokenStore.js';
+import { useWallStore } from './stores/wallStore.js';
 
 /**
  * Dymek celowania a nabój w komorze (błąd #4 z sesji testów walki 08.08).
@@ -334,6 +341,112 @@ describe('dymek celowania nazywa broń podwieszaną, nie wiersz karty', () => {
 
   it('nie zwraca intencji, gdy strzelec nie ma tokenu na scenie', () => {
     expect(intentFromTargeting(targeting, {})).toBeNull();
+  });
+});
+
+/**
+ * Kara za ciemność i reszta sytuacji strzelca na kubku (16.12, zaległość z psa
+ * 83f: „kubek pokazuje o 1 za dużo”). Cel stoi środkiem w (1550, 1050).
+ */
+describe('kubek zna sytuację strzelca', () => {
+  const DARK: SceneView = { ...SCENE, visibility: 'dynamic', dark: true };
+  const everywhere = [
+    [
+      { x: 0, y: 0 },
+      { x: 4000, y: 0 },
+      { x: 4000, y: 3000 },
+      { x: 0, y: 3000 },
+    ],
+  ];
+  const maskOf = (sources: LightSource[]) =>
+    buildLightMask({
+      bounds: { x: 0, y: 0, width: 4000, height: 3000 },
+      cellPx: 50,
+      sources,
+      segments: [],
+      polygons: everywhere,
+    });
+  const lampAt = (x: number, brightPx: number, dimPx: number): LightSource => ({
+    origin: { x, y: 1050 },
+    brightPx,
+    dimPx,
+    color: '#ffffff',
+    flicker: false,
+  });
+  const totalOf = () => {
+    const preview = planAttackPreview({ ...intent, mode: 'single' }, 'target');
+    if (!preview.ok) throw new Error(preview.message);
+    return preview;
+  };
+  const player = { id: 'u', name: 'Gracz', role: 'player' } as const;
+
+  beforeEach(() => {
+    loadShooter(undefined);
+    useTokenStore.setState({
+      tokens: { shooter: token('shooter', 1000), target: token('target', 1000 + 10 * 50) },
+    });
+    useSceneStore.setState({ scene: DARK, effectiveScene: DARK });
+    useWallStore.setState({ walls: [], polygons: everywhere });
+    useAuthStore.setState({ user: player as never });
+  });
+  afterEach(() => {
+    useSceneStore.setState({ scene: SCENE, effectiveScene: SCENE });
+    useWallStore.setState({ walls: [], polygons: [] });
+    useLightStore.setState({ lights: [], mask: null, glows: [] });
+    useSmokeStore.setState({ smoke: [] });
+    useAuthStore.setState({ user: null });
+  });
+
+  it('gracz: półmrok −1, ciemność −4, w świetle nic — z jego maski', () => {
+    useLightStore.setState({ mask: maskOf([lampAt(1550, 200, 200)]) });
+    const lit = totalOf();
+    expect(lit.darkness).toBeUndefined();
+
+    useLightStore.setState({ mask: maskOf([lampAt(1550, 0, 200)]) });
+    const dim = totalOf();
+    expect(dim.darkness).toEqual({ label: 'Cel w półmroku', value: -1 });
+    expect(dim.modifierTotal).toBe(lit.modifierTotal - 1);
+
+    // Widać go tylko noktowizją, a strzelec w niej nie patrzy — dalej ciemność.
+    useLightStore.setState({ mask: maskOf([{ ...lampAt(1550, 0, 200), night: true }]) });
+    const dark = totalOf();
+    expect(dark.darkness).toEqual({ label: 'Cel w ciemności', value: -4 });
+    expect(dark.modifierTotal).toBe(lit.modifierTotal - 4);
+  });
+
+  it('MG: to samo z lamp i ścian, które trzyma', () => {
+    useAuthStore.setState({ user: { ...player, role: ROLE_GM } as never });
+    const lamp = {
+      id: 1,
+      sceneId: SCENE.id,
+      x: 1550,
+      y: 1250,
+      brightM: 0,
+      dimM: 6,
+      color: '#ffffff',
+      flicker: false,
+      enabled: true,
+    };
+    useLightStore.setState({ lights: [lamp], mask: null });
+    expect(totalOf().darkness?.value).toBe(-1);
+    useLightStore.setState({ lights: [{ ...lamp, enabled: false }] });
+    expect(totalOf().darkness?.value).toBe(-4);
+  });
+
+  it('jasna scena nie dokłada niczego', () => {
+    useSceneStore.setState({ scene: SCENE, effectiveScene: SCENE });
+    expect(totalOf().darkness).toBeUndefined();
+  });
+
+  it('dym przy strzelcu wchodzi w sumę, ale nie udaje ciemności przy celu', () => {
+    useSceneStore.setState({ scene: SCENE, effectiveScene: SCENE });
+    const clear = totalOf();
+    useSmokeStore.setState({
+      smoke: [{ id: 1, sceneId: SCENE.id, name: 'Dym', x: 1050, y: 1050, sideM: 10, penalty: -4 }],
+    });
+    const smoky = totalOf();
+    expect(smoky.modifierTotal).toBe(clear.modifierTotal - 4);
+    expect(smoky.darkness).toBeUndefined();
   });
 });
 

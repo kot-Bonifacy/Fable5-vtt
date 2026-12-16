@@ -9,6 +9,28 @@ go czytać.
 albo gdy chcesz sprawdzić, czy pozycja, która wygląda na nową, nie jest wracającą starą.
 Treść wpisów jest niezmieniona — łącznie z datami i odsyłaczami do notatek sesji.
 
+## Zamknięte 2026-12-16 (zaległości, sesja czwarta)
+
+**Smuga strzału z furgonu — nie do odtworzenia.** Trzy strzały Kamienia z furgonu w Koleinę w kombi na instancji E2E
+(MG w Chromium, klatki co ~30 ms): punkty `fx:play` równe środkom figur w bazie i w sklepie klienta, smuga idzie
+prosto do celu. Przyczyny z 21.11 nie ustalono; jeśli wróci, zapisz ramkę `fx:play` i położenia obu figur.
+**„Cel za szybą”:** pytanie pada przy wyborze celu, przed kubkiem, i gaśnie z turą (umowa na górze `atak`).
+**Kubek i ciemność (83f):** kubek ataku nie pokazywał dotąd żadnej sumy; teraz pokazuje ją razem z karą za ciemność.
+**Drobiazgi Ról (71h):** karta obrażeń mówi, że Redukcja Solo już poszła, karta Rockera niesie „prośba: „…””,
+a odliczanie Wsparcia stoi na pasie kolejki. Przy okazji: cios zatrzymany przez pancerz nie zużywa już Redukcji.
+
+Pierwotny wpis z 21.11:
+
+**21.11.2026 — drobiazgi z rozegrania „Reklamacji” (72g1).** (1) Smuga strzału Kamienia
+z furgonu do kombi (R1, MG w Chromium) poleciała w górę mapy, a nie w cel — trafienie policzone
+dobrze, zła tylko animacja; sprawdzić, czy smuga bierze położenie z przed przesunięcia kadru.
+(2) „Cel za szybą”: przy strzale w figurę za kuloodporną szybą pierwsze potrząśnięcie kubkiem
+otwiera okienko wyboru zamiast rzutu, a okienko zostaje otwarte po „Kończę turę” i wisi w następnej
+turze gracza. ~~(3) „Po ruchu” mierzy do najbliższego wrogiego auta, także z tyłu~~ — MG 21.11 (72g2):
+zostaje najbliższe, inny cel gracz ustawia trwałym celem `T`. (4) Gracz po wejściu do gry ma kadr
+tak przybliżony, że furgon 8 m przed kombi jest poza ekranem — trzeba oddalić kółkiem (kadr bez
+zmian od decyzji MG z 06.11, tylko do oceny przy stole).
+
 ## Zamknięte 2026-12-16 (zaległości)
 
 **Diagnoza `t84` krok 4 (zmierzone w Firefoksie i Chromium):** kolejka się nie zacinała. Percepcja Kowala wypadała

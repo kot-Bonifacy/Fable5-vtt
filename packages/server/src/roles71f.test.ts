@@ -379,6 +379,7 @@ describe('etap 71f: fani, Pogłoski, publikacje i licznik Wsparcia', () => {
     expect(roll?.title).toBe('Efekt Charyzmy: przysługa — Barman z Totemu');
     expect(roll?.outcome?.success).toBe(false);
     expect(roll?.outcome?.detail).toContain('przez 7 dni (do ');
+    expect(roll?.outcome?.detail).toContain('Barman z Totemu · prośba: „nocleg”');
     expect((await sheetOf(rockerId)).fans[0]).toMatchObject({
       blockedUntilMinute: MONDAY + WEEK,
       blockedWhat: 'nocleg',

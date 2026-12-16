@@ -713,6 +713,22 @@ export function vehicleSideFacing(
 }
 
 /**
+ * Szyba kuloodporna, która osłania ten fotel przed strzelcem: burta zwrócona do
+ * niego, dopóki ma PW. `null` — nic nie osłania (zwykłe albo wybite szyby, fotel
+ * bez osłony). To samo pyta `windowBlockFor` serwera.
+ */
+export function vehicleGlassBefore(
+  vehicle: Pick<SceneVehicleView, 'x' | 'y' | 'widthSq' | 'lengthSq' | 'windows' | 'unglazedSeats'>,
+  seat: number,
+  direction: ChaseDirection,
+  shooter: ScenePoint,
+): VehicleWindowSide | null {
+  if (!vehicle.windows || (vehicle.unglazedSeats ?? []).includes(seat)) return null;
+  const side = vehicleSideFacing(vehicle, vehicle, direction, shooter);
+  return vehicle.windows[side].hp > 0 ? side : null;
+}
+
+/**
  * W co idzie atak w auto „Bez celowania” (zasada domowa MG z 29.11.2026).
  * Kadłub z kimś w środku bierze się wyłącznie Celowaniem (słaby punkt, koło),
  * więc zwykły strzał w karoserię idzie w figurę w fotelu najbliższym
@@ -742,11 +758,8 @@ export function vehiclePlainShot(
     }
   }
   if (!nearest) return { kind: 'hull' };
-  const glazed = vehicle.windows !== null && !(vehicle.unglazedSeats ?? []).includes(nearest.seat);
-  if (glazed && vehicle.windows) {
-    const side = vehicleSideFacing(vehicle, vehicle, direction, shooter);
-    if (vehicle.windows[side].hp > 0) return { kind: 'window', side };
-  }
+  const side = vehicleGlassBefore(vehicle, nearest.seat, direction, shooter);
+  if (side) return { kind: 'window', side };
   return { kind: 'occupant', tokenId: nearest.tokenId };
 }
 

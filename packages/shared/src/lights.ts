@@ -268,6 +268,12 @@ export interface LightSource {
    * opuszcza serwera — na drut idzie maska, a nie źródła.
    */
   night?: true;
+  /**
+   * Krąg „po omacku” albo oczy przejętego urządzenia: widz rozróżnia tam teren,
+   * ale światła nie ma. Maska zaznacza takie komórki w `LightMask.felt`, bo
+   * cel w nich stoi „w ciemności” (s. 130). Jak `night`, nie opuszcza serwera.
+   */
+  felt?: true;
 }
 
 /** Is `point` inside the cone of this light? A light without a cone reaches all round. */
@@ -326,6 +332,11 @@ export interface LightMask {
    * rysuje je zwykłym półmrokiem. Brak pola — żadna komórka nie jest taka.
    */
   night?: number[];
+  /**
+   * Komórki rozjaśnione wyłącznie źródłem `felt` — te same pary co `night`.
+   * Rysują się zwykłym półmrokiem; czyta je tylko `lightLevelInMask`.
+   */
+  felt?: number[];
 }
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
@@ -714,11 +725,26 @@ export function buildLightMask(input: LightMaskInput): LightMask {
   // którą ona rozjaśniła, a prawdziwe światło zostawiło ciemną.
   const nightLevels = new Uint8Array(cols * rows);
   let anyNight = false;
+  // Krąg „po omacku” tak samo, tylko że rysuje się zwykłym półmrokiem i ma
+  // pierwszeństwo przed noktowizją — jak wtedy, gdy malował razem ze światłem.
+  const feltLevels = new Uint8Array(cols * rows);
+  let anyFelt = false;
   for (const source of input.sources) {
     if (source.night) {
       anyNight = true;
       paintSource(source, nightLevels, grid, input);
+    } else if (source.felt) {
+      anyFelt = true;
+      paintSource(source, feltLevels, grid, input);
     } else paintSource(source, levels, grid, input);
+  }
+  const felt = anyFelt ? new Uint8Array(cols * rows) : null;
+  if (felt) {
+    for (let index = 0; index < levels.length; index++) {
+      if (levels[index] !== LIGHT_DARK || feltLevels[index] === LIGHT_DARK) continue;
+      levels[index] = LIGHT_DIM;
+      felt[index] = 1;
+    }
   }
   const night = anyNight ? new Uint8Array(cols * rows) : null;
   if (night) {
@@ -739,6 +765,7 @@ export function buildLightMask(input: LightMaskInput): LightMask {
       if (!isPointVisible({ x: originX + col * cell + cell / 2, y: py }, input.polygons)) {
         levels[index] = LIGHT_DARK;
         if (night) night[index] = 0;
+        if (felt) felt[index] = 0;
       }
     }
   }
@@ -752,7 +779,52 @@ export function buildLightMask(input: LightMaskInput): LightMask {
     runs: encodeLevelRuns(levels),
   };
   if (night && night.includes(1)) mask.night = encodeLevelRuns(night);
+  if (felt && felt.includes(1)) mask.felt = encodeLevelRuns(felt);
   return mask;
+}
+
+/**
+ * Prawdziwe światło w punkcie, odczytane z maski widza — to, które liczą zasady
+ * (cel w ciemności −4, w półmroku −1), a nie to, które widz ma na ekranie:
+ * komórka widoczna tylko noktowizją albo po omacku jest ciemna.
+ *
+ * Punkt na styku komórek (środek figury 1×1 leży na rogu czterech) czyta
+ * wszystkie, których dotyka; wygrywa najczęstszy poziom, a przy remisie
+ * jaśniejszy. `null` — żadnej z nich widz nie widzi, więc nic nie wiadomo.
+ */
+export function lightLevelInMask(
+  point: ScenePoint,
+  mask: LightMask,
+  polygons: readonly (readonly ScenePoint[])[],
+): LightLevel | null {
+  const size = mask.cols * mask.rows;
+  const levels = decodeLevelRuns(mask.runs, size);
+  const night = mask.night ? decodeLevelRuns(mask.night, size) : null;
+  const felt = mask.felt ? decodeLevelRuns(mask.felt, size) : null;
+  const touching = (offset: number): number[] => {
+    const at = offset / mask.cell;
+    const index = Math.floor(at);
+    return Number.isInteger(at) ? [index - 1, index] : [index];
+  };
+  const votes: [number, number, number] = [0, 0, 0];
+  for (const row of touching(point.y - mask.y)) {
+    for (const col of touching(point.x - mask.x)) {
+      if (col < 0 || row < 0 || col >= mask.cols || row >= mask.rows) continue;
+      const centre = {
+        x: mask.x + (col + 0.5) * mask.cell,
+        y: mask.y + (row + 0.5) * mask.cell,
+      };
+      if (!isPointVisible(centre, polygons)) continue;
+      const index = row * mask.cols + col;
+      const own = night?.[index] === 1 || felt?.[index] === 1;
+      votes[own ? LIGHT_DARK : (levels[index] as LightLevel)] += 1;
+    }
+  }
+  let best: LightLevel | null = null;
+  for (const level of [LIGHT_BRIGHT, LIGHT_DIM, LIGHT_DARK] as const) {
+    if (votes[level] > 0 && (best === null || votes[level] > votes[best])) best = level;
+  }
+  return best;
 }
 
 /** Siatka maski, na którą maluje się jedno źródło. */

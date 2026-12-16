@@ -15,12 +15,16 @@ import type {
 import {
   CPRED_ATTACK_PROBLEM_MESSAGES,
   CPRED_AUTOFIRE_SKILL_ID,
+  CPRED_DARKNESS_LABEL,
+  CPRED_DIM_LIGHT_LABEL,
+  CPRED_OBSCUREMENT_KIND,
   ROLE_GM,
   STATIST_WEAPON_ROW_ID,
   VEHICLE_WINDOW_LABELS,
   WALL_REACH_M,
   chaseBodyNearestPoint,
   isVehicleWindowSide,
+  vehicleGlassBefore,
   vehiclePlainShot,
   barrierArmorAlong,
   barrierConcealPenaltyAlong,
@@ -62,6 +66,7 @@ import { useSceneStore } from './stores/sceneStore.js';
 import { useTokenStore } from './stores/tokenStore.js';
 import { useWallStore } from './stores/wallStore.js';
 import { withTokenMounts } from './chase-mounts.js';
+import { attackSituation } from './attack-situation.js';
 import { operatedFigureOf } from './net-operated.js';
 
 /**
@@ -138,6 +143,15 @@ export type AttackTargetRef =
  */
 export type AttackBarrier = { known: true; sp: number; penalty: number } | { known: false };
 
+/** Szyba kuloodporna między strzelcem a figurą w aucie — w polach odmowy serwera. */
+export interface PaneBlock {
+  sceneVehicleId: string;
+  side: string;
+  name: string;
+  hpCurrent: number;
+  hpMax: number;
+}
+
 /** A planned shot, or the sentence explaining why there is none. */
 export type AttackPreview =
   | {
@@ -150,6 +164,12 @@ export type AttackPreview =
       metres: number;
       /** Absent when the line crosses no barrier (or the target is a square). */
       barrier?: AttackBarrier;
+      /**
+       * Kara za ciemność przy celu, już wliczona w `modifierTotal` (16.12) —
+       * osobno, żeby kubek nazwał, skąd wziął się minus. Brak: cel jest
+       * w świetle albo strzelec patrzy noktowizją.
+       */
+      darkness?: { label: string; value: number };
     }
   | {
       ok: false;
@@ -160,6 +180,8 @@ export type AttackPreview =
        * card with two buttons.
        */
       cover?: CoverView;
+      /** Szyba kuloodporna przed pasażerem — ta sama karta wyboru co osłona. */
+      pane?: PaneBlock;
     };
 
 /**
@@ -284,6 +306,14 @@ export function planAttackPreview(
       : null;
   });
 
+  const { modifiers: situation, ...circumstances } = attackSituation(
+    attackerToken,
+    data,
+    ref.kind === 'token' ? ref.tokenId : null,
+    aim.point,
+    row.id,
+    scene,
+  );
   const planned = planCpredAttack(
     data,
     useCharacterStore.getState().registry,
@@ -316,12 +346,10 @@ export function planAttackPreview(
         : {}),
       // The GM's preview carries what the server will add at the roll, so the
       // cup and the card agree; a player's cannot, and says so instead.
-      ...(barrier?.known
-        ? {
-            modifiers: cpredBarrierModifiers(barrier.penalty),
-            ...(barrier.sp > 0 ? { barrierSp: barrier.sp } : {}),
-          }
-        : {}),
+      // Everything else in the shooter's situation both sides know (16.12).
+      modifiers: [...(barrier?.known ? cpredBarrierModifiers(barrier.penalty) : []), ...situation],
+      ...circumstances,
+      ...(barrier?.known && barrier.sp > 0 ? { barrierSp: barrier.sp } : {}),
       // The Grenade Launcher line every throw is judged by (s. 177). Read from
       // the same catalogue the server reads, so the preview and the verdict
       // cannot disagree about how hard the throw was.
@@ -333,6 +361,20 @@ export function planAttackPreview(
       ? { ok: false, message: CPRED_ATTACK_PROBLEM_MESSAGES[planned.error], cover: blocking }
       : { ok: false, message: CPRED_ATTACK_PROBLEM_MESSAGES[planned.error] };
   }
+  // Szyba pyta przed kośćmi (16.12): do tej pory mówił o niej dopiero serwer po
+  // potrząśnięciu kubkiem. Po odmowach planera — jak na serwerze, pytanie ma sens
+  // tylko przy strzale, który w ogóle wolno oddać. Granat leci nad szybą.
+  const pane =
+    ref.kind === 'token' && !intent.ignoreCover && !(secondaryWeapon ?? resolved)?.explosive
+      ? paneBeforeTarget(attackerToken, tokens[ref.tokenId], scene)
+      : null;
+  if (pane) return { ok: false, message: `Cel siedzi za szybą: ${pane.name}.`, pane };
+  // Ciemność przy celu, nie dym przy strzelcu — oba wiersze są tego samego rodzaju.
+  const darkness = planned.plan.breakdown.find(
+    (entry) =>
+      entry.kind === CPRED_OBSCUREMENT_KIND &&
+      (entry.label === CPRED_DARKNESS_LABEL || entry.label === CPRED_DIM_LIGHT_LABEL),
+  );
   return {
     ok: true,
     attack: planned.plan.attack,
@@ -341,6 +383,35 @@ export function planAttackPreview(
     modifierTotal: planned.plan.modifierTotal,
     metres: aim.target.metres,
     ...(barrier ? { barrier } : {}),
+    ...(darkness ? { darkness: { label: darkness.label, value: darkness.value } } : {}),
+  };
+}
+
+/** Szyba kuloodporna przed figurą w aucie (s. 191) — z jawnych PW szyb auta. */
+function paneBeforeTarget(
+  attacker: TokenView,
+  target: TokenView | undefined,
+  scene: SceneView,
+): PaneBlock | null {
+  const seat = target?.vehicleSeat;
+  if (!seat || attacker.vehicleSeat?.sceneVehicleId === seat.sceneVehicleId) return null;
+  const vehicle = useChaseStore
+    .getState()
+    .vehicles.find((entry) => entry.id === seat.sceneVehicleId);
+  if (!vehicle?.windows) return null;
+  const side = vehicleGlassBefore(
+    vehicle,
+    seat.seat,
+    scene.chase.direction,
+    tokenCentre(attacker, scene),
+  );
+  if (!side) return null;
+  return {
+    sceneVehicleId: vehicle.id,
+    side,
+    name: `${vehicle.name} — ${VEHICLE_WINDOW_LABELS[side]}`,
+    hpCurrent: vehicle.windows[side].hp,
+    hpMax: vehicle.windows[side].max,
   };
 }
 
@@ -547,6 +618,10 @@ export function loadAttackFor(
       offerCoverChoice(intent, ref.tokenId, preview.cover);
       return;
     }
+    if (preview.pane && ref.kind === 'token') {
+      offerWindowChoice(intent, ref.tokenId, preview.pane);
+      return;
+    }
     notifyRefusal('attack', preview.message);
     return;
   }
@@ -581,6 +656,7 @@ export function loadAttackFor(
       preview.barrier,
     ),
     modifierTotal: preview.modifierTotal,
+    ...(preview.darkness ? { darkness: preview.darkness } : {}),
   });
   // Celowanie przy kursorze (naprawa 31.08). Ta jedna linia obsługuje **każdą**
   // drogę ataku, bo każda kończy się tutaj: kafel paska, „Atak" z karty, menu
@@ -693,7 +769,7 @@ export function mayAimShot(
 export function offerWindowChoice(
   intent: AttackIntent,
   targetTokenId: string,
-  pane: { sceneVehicleId: string; side: string; name: string; hpCurrent: number; hpMax: number },
+  pane: PaneBlock,
 ): void {
   const target = useTokenStore.getState().tokens[targetTokenId];
   const who = target?.name ?? 'Cel';

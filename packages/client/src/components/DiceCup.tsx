@@ -274,6 +274,19 @@ function sheetLabel(pending: PendingRoll, luck: number): string {
   return `${pending.title} ${sign}${Math.abs(total)}`;
 }
 
+/**
+ * Napis ataku z sumą do kości (16.12): „Zgrzyt 9 → Ganger · 24 m · PT 20 · +13
+ * (cel w półmroku −1)”. Ciemność stoi z nazwy, bo zależy od miejsca celu i widać
+ * ją tylko tutaj; resztę składników wypisuje karta rzutu.
+ */
+function attackLabel(pending: PendingAttack, luck: number): string {
+  const total = pending.modifierTotal + luck;
+  const dark = pending.darkness
+    ? ` (${pending.darkness.label.toLowerCase()} −${Math.abs(pending.darkness.value)})`
+    : '';
+  return `${pending.title} · ${total < 0 ? '−' : '+'}${Math.abs(total)}${dark}`;
+}
+
 /** Napis rzutu z własnym zdarzeniem; z sumą, gdy wołający ją podał (nie Sieć). */
 function directLabel(pending: PendingDirect, luck: number): string {
   if (pending.modifierTotal === undefined) return pending.title;
@@ -1004,7 +1017,7 @@ export function DiceCup() {
           : mode.kind === 'creation'
             ? `Potrząśnij i rzuć: ${mode.pending.title} · Esc odkłada kubek`
             : mode.kind === 'attack'
-              ? `Potrząśnij i strzel: ${mode.pending.title} · Esc odkłada atak`
+              ? `Potrząśnij i strzel: ${attackLabel(mode.pending, luck)} · Esc odkłada atak`
               : mode.kind === 'evasion'
                 ? `Potrząśnij i rzuć: ${mode.pending.title} · Esc odkłada rzut`
                 : mode.kind === 'grapple' || mode.kind === 'facedown'
@@ -1080,10 +1093,12 @@ export function DiceCup() {
         {mode.kind === 'dodge' && (
           <span className="dice-cup-label">{mode.call.pending.title}!</span>
         )}
-        {(mode.kind === 'attack' ||
-          mode.kind === 'evasion' ||
-          mode.kind === 'grapple' ||
-          mode.kind === 'facedown') && <span className="dice-cup-label">{mode.pending.title}</span>}
+        {mode.kind === 'attack' && (
+          <span className="dice-cup-label">{attackLabel(mode.pending, luck)}</span>
+        )}
+        {(mode.kind === 'evasion' || mode.kind === 'grapple' || mode.kind === 'facedown') && (
+          <span className="dice-cup-label">{mode.pending.title}</span>
+        )}
         {mode.kind === 'direct' && (
           <span className="dice-cup-label">{directLabel(mode.pending, luck)}</span>
         )}

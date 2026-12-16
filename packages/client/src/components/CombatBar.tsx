@@ -31,6 +31,7 @@ import { takeFigure } from '../hud.js';
 import { seizedByName } from '../net-operated.js';
 import { useNetRunStore } from '../stores/netRunStore.js';
 import { askEndCombat } from '../foes-defeated.js';
+import { reinforcementNotice } from '../reinforcements.js';
 import { BotTurnButton } from './BotTurnButton.js';
 import { PlayerMoveSwitch } from './PlayerMoveSwitch.js';
 
@@ -433,6 +434,10 @@ export function CombatBar() {
     void reorderCombat(ids);
   }
 
+  // Wsparcie w drodze (16.12, decyzja MG): do tej pory odliczanie stało tylko
+  // w zakładce „Walka”, której gracz zwykle nie ma otwartej.
+  const backup = reinforcementNotice(combat.reinforcements ?? [], combat.round);
+
   // Participants before the running one have had their turn this round — they
   // fade, so „who is still to act" reads without counting. Round 0 has no such
   // thing, and neither does a queue whose runner is unknown.
@@ -622,6 +627,11 @@ export function CombatBar() {
           }
         >
           🏁 Wyścig — czekam na: {race.waitingFor.join(', ')}
+        </span>
+      )}
+      {backup && (
+        <span className="combat-bar-reminder" data-testid="combat-bar-backup" title={backup.title}>
+          🚨 {backup.text}
         </span>
       )}
       {/* Etap 20b: przy figurze prowadzonej przez bota. */}

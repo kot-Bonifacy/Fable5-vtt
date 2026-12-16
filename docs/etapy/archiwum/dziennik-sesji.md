@@ -1,5 +1,17 @@
 # Dziennik sesji — archiwum
 
+### Sesja 16.12 (druga) — Pancerz podskórny i Splot skórny naprawia się Cyberinżynierią
+
+**Zrobione (`shared`, serwer, klient, bez migracji, niewdrożone; decyzja MG).** Zwykła naprawa, Prowizorka i płatna
+naprawa u technika-NPC-a biorą przy pancerzu z chromu Cyberinżynierię zamiast Podstawowych napraw. PT, czas i cena bez
+zmian. Wybór robi jedna funkcja `cpredArmorRepairSkillId` (umowa na górze `postac`).
+
+- **Zmiana zachowania przy stole:** Technik bez Cyberinżynierii rzuca przy takim pancerzu samą TECH + Naprawa.
+- Testy: `shared` 3873, serwer 2133, klient 614, `tsc`, ESLint; E2E `t79-k19`, `t79-k19b` (nowy krok klikany przez gracza
+  w **Firefoksie**), `t71-technik*` i `99-naprawa` zielone. W pierwszym przebiegu serwera padł raz drugi, nieustalony
+  test; dwa następne pełne przebiegi już go nie powtórzyły.
+- **Następne:** wdrożenie na VPS razem z przeglądem Ulepszania (sam kod).
+
 ### Sesja 16.12 — przegląd Ulepszania Technika wg podręcznika
 
 **Zrobione (`shared`, serwer, klient, bez migracji, niewdrożone; zlecenie MG).** Test, PT, czas, surowce i porażka

@@ -1584,6 +1584,12 @@ async function performScopedRoll(
         plan.charisma.fanGroupName ?? CPRED_CHARISMA_AUDIENCE_LABELS[plan.charisma.audience];
       // Etap 71f (G27): udani nowi fani trafiają na kartę, odmowa zamyka grupę
       // na tydzień kalendarza świata.
+      // Dopisek „O co prosisz” (zaległość 71h): stół ma z karty wiedzieć, na co
+      // fani się zgodzili. Przy nowych fanach niesie go już nazwa grupy.
+      const asked =
+        plan.charisma.purpose === 'favour' && plan.charisma.note
+          ? ` · prośba: „${plan.charisma.note}”`
+          : '';
       const recorded =
         source.kind === 'character'
           ? await settleCharisma(deps, campaignId, source.character.id, plan, success)
@@ -1598,10 +1604,10 @@ async function performScopedRoll(
             ? 'Nie zrobili na nich wrażenia'
             : 'Odmowa',
         detail: success
-          ? `${result.total} > PT ${plan.charisma.dv} · ${audience}${
+          ? `${result.total} > PT ${plan.charisma.dv} · ${audience}${asked}${
               plan.charisma.effect ? ` — ${plan.charisma.effect}` : ''
             }${recorded}`
-          : `${result.total} ≤ PT ${plan.charisma.dv} · ${audience}${
+          : `${result.total} ≤ PT ${plan.charisma.dv} · ${audience}${asked}${
               plan.charisma.purpose === 'favour'
                 ? ` — o tę samą przysługę nie poprosisz ich przez ${CPRED_CHARISMA_REFUSAL_DAYS} dni${recorded}`
                 : ''

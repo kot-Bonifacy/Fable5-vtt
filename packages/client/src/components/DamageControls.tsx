@@ -287,6 +287,7 @@ export function DamageRow({
               tym, co przeszło przez OB, a tym, co zeszło z PW, nie ma
               wytłumaczenia. */}
             {entry.damageReduced ? ` − ${entry.damageReduced} (Redukcja obrażeń)` : ''}
+            {entry.reductionSpent ? ' · Redukcja obrażeń już poszła w tej Rundzie' : ''}
             {entry.bonusDamage > 0 ? ` + ${entry.bonusDamage} za ranę krytyczną` : ''}
             {entry.hp
               ? ` · PW ${entry.hp.before} → ${entry.hp.after}`

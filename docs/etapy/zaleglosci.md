@@ -26,15 +26,9 @@ z naklejką, tylko odnotowane.
 wyszedł i jest naprawiony błąd karty gracza („W stożku nikogo nie było” po trafieniu).
 ~~(2) `ammo.json` na VPS~~ — wgrany 13.12 przy wdrożeniu.
 
-**21.11.2026 — drobiazgi z rozegrania „Reklamacji” (72g1).** (1) Smuga strzału Kamienia
-z furgonu do kombi (R1, MG w Chromium) poleciała w górę mapy, a nie w cel — trafienie policzone
-dobrze, zła tylko animacja; sprawdzić, czy smuga bierze położenie z przed przesunięcia kadru.
-(2) „Cel za szybą”: przy strzale w figurę za kuloodporną szybą pierwsze potrząśnięcie kubkiem
-otwiera okienko wyboru zamiast rzutu, a okienko zostaje otwarte po „Kończę turę” i wisi w następnej
-turze gracza. ~~(3) „Po ruchu” mierzy do najbliższego wrogiego auta, także z tyłu~~ — MG 21.11 (72g2):
-zostaje najbliższe, inny cel gracz ustawia trwałym celem `T`. (4) Gracz po wejściu do gry ma kadr
-tak przybliżony, że furgon 8 m przed kombi jest poza ekranem — trzeba oddalić kółkiem (kadr bez
-zmian od decyzji MG z 06.11, tylko do oceny przy stole).
+**21.11.2026 — z rozegrania „Reklamacji” (72g1).** Pkt 1–3 zamknięte 16.12 i 21.11. (4) Gracz po wejściu do gry ma
+kadr tak przybliżony, że furgon 8 m przed kombi jest poza ekranem — trzeba oddalić kółkiem (kadr bez zmian od
+decyzji MG z 06.11, tylko do oceny przy stole).
 
 **19.11.2026 — po 72a: Firefox i sceny na usuniętych drogach na VPS.** (1) Kreator pościgu
 z jedną wbudowaną drogą obejrzany tylko w czystym Chromium — Firefox z Playwright MCP nie
@@ -58,14 +52,14 @@ w `roleability.ts` stoją jeszcze w komentarzach `rolls.ts`, `initiative.ts`, `d
 **18.11.2026 — drugie rozegranie Ról (71h): błąd #88 i drobiazgi czytelności.** Pełna tabela
 — „Rozegrania 71h” w `role-macierz.md`. **#88 (B2, decyzja MG 18.11: naprawa w podetapie 71h2):** gracz-Medyk nie uruchomi
 Chirurgii ani Leczenia na Ranie Krytycznej postaci innego gracza — tylko MG
-(`testy-rejestr.md`). Drobiazgi (żaden nie zmienia liczb): druga karta obrażeń w Rundzie nie
-mówi, że Redukcja Solo już poszła; ~~w walce Prowizorki nie ma na belce~~ (zamknięte 12.12, zaległości);
+(`testy-rejestr.md`). Drobiazgi (żaden nie zmienia liczb): ~~druga karta obrażeń w Rundzie nie
+mówi, że Redukcja Solo już poszła~~ (zamknięte 16.12, zaległości); ~~w walce Prowizorki nie ma na belce~~ (zamknięte 12.12, zaległości);
 „Roboty drużyny” podsuwają do Ulepszania przedmiot fabularny bez ceny (od 16.12 już tylko pancerz wpisany ręką); ~~partia farmaceutyków
 i targ przy ladzie rzucają bez kubka~~ (zamknięte 16.12, zaległości); ~~„Komu:”
 przy dawce ma „sobie” i własną postać~~ (zamknięte 18.11, zaległości); ~~„HR szuka…” ok. 10 s~~ (wyjaśnione 16.12: napis czeka
 na własną kość, 5–7 s, od 16.12 bez 2 s wczytywania kości); ~~kwaterunek Korpo nie przestawia
-Zakwaterowania~~ (zamknięte 16.12, zaległości); odliczanie Wsparcia „w drodze” gracz widzi
-tylko w powiadomieniu; karta prośby Rockera nie niesie „O co prosisz”. Spoza Ról: belka po
+Zakwaterowania~~ (zamknięte 16.12, zaległości); ~~odliczanie Wsparcia „w drodze” gracz widzi
+tylko w powiadomieniu; karta prośby Rockera nie niesie „O co prosisz”~~ (zamknięte 16.12, zaległości). Spoza Ról: belka po
 przełączeniu konta w tym samym profilu przeglądarki zostaje na figurze poprzedniego gracza
 (`vtt.hudFocus`) — przy stole jeden gracz to jedna przeglądarka, więc najpewniej bez znaczenia.
 

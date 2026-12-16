@@ -521,6 +521,8 @@ function darkSightSources(sources: readonly SightSource[], darkSightPx: number):
     dimPx: source.radiusPx === null ? darkSightPx : Math.min(darkSightPx, source.radiusPx),
     color: '#ffffff',
     flicker: false,
+    // Nie światło: cel w tym kręgu dalej stoi „w ciemności” (`LightMask.felt`).
+    felt: true,
   }));
 }
 
@@ -765,7 +767,10 @@ function borrowedDarkSightSources(
   if (context.nightSightPx <= 0) return [];
   return borrowed
     .filter((eye) => eye.night)
-    .map((eye) => nightSourceOf(eye.source, context, eye.facing, DEVICE_SENSE_CONE_DEG));
+    .map((eye) => ({
+      ...nightSourceOf(eye.source, context, eye.facing, DEVICE_SENSE_CONE_DEG),
+      felt: true as const,
+    }));
 }
 
 /** A borrowed eye placed for the raycast: where from, which way, how wide. */

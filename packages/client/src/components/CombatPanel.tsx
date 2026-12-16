@@ -48,6 +48,7 @@ import { useSceneStore } from '../stores/sceneStore.js';
 import { useTokenStore } from '../stores/tokenStore.js';
 import { noteAck } from '../notices.js';
 import { askEndCombat } from '../foes-defeated.js';
+import { reinforcementEta } from '../reinforcements.js';
 import { EmptyState } from './EmptyState.js';
 
 /** Tokens likely to fight: the players' characters come pre-ticked. */
@@ -638,11 +639,7 @@ export function CombatPanel() {
               <span className="combat-reinforcement-name">
                 {row.label} ×{row.count}
               </span>
-              <span className="combat-tag">
-                {row.round > combat.round
-                  ? `za ${row.round - combat.round} ${roundsWord(row.round - combat.round)}`
-                  : 'lada moment'}
-              </span>
+              <span className="combat-tag">{reinforcementEta(row, combat.round)}</span>
               {isGm && row.question && (
                 <span className="combat-reinforcement-ask">{row.question}</span>
               )}
@@ -702,13 +699,4 @@ export function CombatPanel() {
       )}
     </div>
   );
-}
-
-/** „za 1 Rundę" / „za 3 Rundy" / „za 5 Rund" — polski liczy na trzy sposoby. */
-function roundsWord(count: number): string {
-  if (count === 1) return 'Rundę';
-  const tens = count % 100;
-  const ones = count % 10;
-  if (ones >= 2 && ones <= 4 && (tens < 12 || tens > 14)) return 'Rundy';
-  return 'Rund';
 }

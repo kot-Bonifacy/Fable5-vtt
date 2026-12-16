@@ -270,7 +270,7 @@ describe('Zmysł Walki: przydział punktów i Redukcja obrażeń', () => {
   }
 
   /** The mook swings, and the damage lands on whoever is named. */
-  async function hit(tokenId: string): Promise<DamageLogEntry> {
+  async function hit(tokenId: string, armorSp?: number): Promise<DamageLogEntry> {
     const rolled = data(
       await emitAck<{ messageId: number }>(gm, 'character:roll', {
         characterId: mookCharacterId,
@@ -280,7 +280,11 @@ describe('Zmysł Walki: przydział punktów i Redukcja obrażeń', () => {
       'character:roll',
     );
     const logged = waitForDamage(gm);
-    const applied = await emitAck(gm, 'damage:apply', { messageId: rolled.messageId, tokenId });
+    const applied = await emitAck(gm, 'damage:apply', {
+      messageId: rolled.messageId,
+      tokenId,
+      ...(armorSp === undefined ? {} : { armorSp }),
+    });
     expect(applied.ok).toBe(true);
     const entry = (await logged).message.damage;
     if (!entry) throw new Error('damage entry missing from the card');
@@ -445,17 +449,24 @@ describe('Zmysł Walki: przydział punktów i Redukcja obrażeń', () => {
     const first = await hit(soloTokenId);
     expect(first.damageReduced).toBe(2);
     expect(first.damageThrough).toBe(first.damageRolled - 2);
+    expect(first.reductionSpent).toBeUndefined();
 
     const second = await hit(soloTokenId);
     expect(second.damageReduced).toBeUndefined();
     // Ten sam trening, ten sam pancerz (żaden) — różnicę robi wyłącznie Runda.
     expect(second.damageThrough).toBe(second.damageRolled);
+    expect(second.reductionSpent).toBe(true);
   });
 
   it('nowa Runda wraca do pierwszego ciosu', async () => {
     await emitAck<CombatView>(gm, 'combat:next', {});
     const round2 = data(await emitAck<CombatView>(gm, 'combat:next', {}), 'combat:next');
     expect(round2.round).toBe(2);
+
+    // Cios zatrzymany przez pancerz nie jest „obrażeniami otrzymanymi”: nie zużywa Redukcji.
+    const stopped = await hit(soloTokenId, 30);
+    expect(stopped.hpLost).toBe(0);
+    expect(stopped.damageReduced).toBeUndefined();
 
     const third = await hit(soloTokenId);
     expect(third.damageReduced).toBe(2);

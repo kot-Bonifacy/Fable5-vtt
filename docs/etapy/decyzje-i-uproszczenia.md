@@ -9,6 +9,15 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Suma na kubku ataku, Redukcja Solo, Wsparcie na pasie (16.12.2026)
+
+- **Kubek pokazuje graczowi pełną karę za ciemność przy celu** z nazwą, przed rzutem (decyzja MG). Gracz i tak widzi
+  na mapie, gdzie jest ciemno; światła ukrytej figury kubek nie zna i wtedy różni się od karty.
+- **Cios zatrzymany przez pancerz nie zużywa Redukcji obrażeń Solo** (rozstrzygnięcie bez pytania): s. 146 mówi
+  o „obrażeniach otrzymanych”, a od 30a liczą się one po pancerzu. Do 16.12 taki cios zabierał Redukcję na całą Rundę.
+- **Odliczanie Wsparcia widzi cały stół na pasie kolejki** (decyzja MG), nie tylko Stróż, który wezwał.
+- **Pytanie „Cel za szybą” / „Cel za osłoną” przepada z końcem tury** (rozstrzygnięcie bez pytania) — także u MG.
+
 ## Kubek dla targu i leków, kwatera Korpo (decyzje MG z 16.12.2026)
 
 - **Targ Fixera i partia farmaceutyków rzuca się kubkiem i przyjmuje Szczęście**, jak prace Technika — przy

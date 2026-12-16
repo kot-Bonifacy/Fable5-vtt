@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { ROLE_GM, ROLE_PLAYER, type ChatMessageView } from '@vtt/shared';
-import { chatNotification, notifyGame, startsOwnTurn } from './game-notifications.js';
+import { chatNotification, notifyGame, startsOwnTurn, turnPassed } from './game-notifications.js';
 import { playNaturalNotification } from './cup-notification.js';
 vi.mock('./cup-notification.js', () => ({
   playNaturalNotification: vi.fn(),
@@ -115,6 +115,16 @@ it('turn cue ignores action updates, spectators and the pre-combat round', () =>
   expect(startsOwnTurn(null, { ...turn, round: 0 }, user.id)).toBe(false);
   expect(startsOwnTurn(null, turn, gm.id)).toBe(false);
   expect(startsOwnTurn(turn, null, user.id)).toBe(false);
+});
+it('a question left from a turn goes stale when the turn passes or the fight ends', () => {
+  const turn = { id: 'combat', round: 1, activeCombatantId: 'a', combatants: [] };
+  expect(turnPassed(turn, { ...turn })).toBe(false);
+  expect(turnPassed(turn, { ...turn, activeCombatantId: 'b' })).toBe(true);
+  expect(turnPassed(turn, { ...turn, round: 2 })).toBe(true);
+  expect(turnPassed(turn, null)).toBe(true);
+  // Zakładanie starcia niczego nie kończy — atak, który je założył, dalej pyta.
+  expect(turnPassed(null, turn)).toBe(false);
+  expect(turnPassed({ ...turn, round: 0 }, turn)).toBe(false);
 });
 it('every cue plays — there are no per-event switches since 24.09', () => {
   vi.mocked(playNaturalNotification).mockClear();

@@ -137,7 +137,10 @@ export interface PendingAttack {
   request: CpredAttackRequest;
   /** Cup label, e.g. „Zgrzyt 9 → Ganger · 24 m". */
   title: string;
+  /** Suma do kości bez Szczęścia — kubek dopisuje ją do napisu (16.12). */
   modifierTotal: number;
+  /** Kara za ciemność przy celu, już wliczona w sumę — kubek nazywa ją z osobna. */
+  darkness?: { label: string; value: number };
 }
 
 /**

@@ -16,8 +16,7 @@ import {
 import { clickOnMap } from '../../fixtures/scene.ts';
 import { scriptDice } from '../../instance/instance.ts';
 
-const SHOTS =
-  'C:/Users/pawel/AppData/Local/Temp/claude/ca83eaeb1d0197b4/65dab242-3622-430f-9cfc-940c9351e08f/scratchpad/';
+const shot = (name: string) => test.info().outputPath(name);
 const TITLE = '→ Manekin';
 
 test.describe.serial('Szczęście z menu kubka przed atakiem (Firefox, tymczasowe)', () => {
@@ -36,14 +35,8 @@ test.describe.serial('Szczęście z menu kubka przed atakiem (Firefox, tymczasow
     )!;
     cell = scene.gridSizePx;
     const kowal = token('Kowal');
-    // Ciemna „Knajpa” daje −1 za półmrok przy celu (29.11), a podgląd kubka tej kary
-    // nie zna — tu suma z kubka ma się zgadzać z rzutem, więc MG zapala światło.
-    const lit = await emitAck(await mg.socket(), 'scene:lighting', {
-      sceneId: scene.id,
-      dark: false,
-      darkSightM: 4,
-    });
-    expect(lit.ok, JSON.stringify(lit)).toBe(true);
+    // „Knajpa” zostaje ciemna: od 16.12 kubek zna karę za ciemność przy celu,
+    // więc jego suma ma się zgadzać z rzutem także w półmroku.
     const placed = await emitAck(await mg.socket(), 'token:create', {
       sceneId: scene.id,
       name: 'Manekin',
@@ -76,7 +69,7 @@ test.describe.serial('Szczęście z menu kubka przed atakiem (Firefox, tymczasow
     await spin.focus();
     for (let i = 0; i < points; i += 1) await spin.press('ArrowUp');
     await expect(spin).toHaveAttribute('aria-valuenow', String(points));
-    await page.screenshot({ path: `${SHOTS}atak-menu-szczescie.png` });
+    await page.screenshot({ path: shot('atak-menu-szczescie.png') });
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
     if (points > 0) await expect(page.locator('.dice-cup-luck-badge')).toHaveText(`+${points}`);
@@ -120,14 +113,26 @@ test.describe.serial('Szczęście z menu kubka przed atakiem (Firefox, tymczasow
       .first();
     await page.waitForTimeout(500);
     if (!(await page.locator('.hud-armed').isVisible())) await slot.click();
-    await page.screenshot({ path: `${SHOTS}atak-po-slocie.png` });
+    await page.screenshot({ path: shot('atak-po-slocie.png') });
     await expect(page.locator('.hud-armed')).toBeVisible();
 
     // Rozpoznanie: modyfikator z kubka, PT z karty serwera.
     const mod = await loadShot();
+    const loaded = await marek.store<{
+      attack: { darkness?: { label: string; value: number } } | null;
+    }>('roll');
+    const darkness = loaded!.attack!.darkness;
+    expect(darkness, 'Manekin stoi w półmroku albo w ciemności').toBeDefined();
+    await expect(page.locator('.dice-cup-label')).toContainText(
+      `(${darkness!.label.toLowerCase()} −${Math.abs(darkness!.value)})`,
+    );
+    await page.screenshot({ path: shot('atak-ciemnosc.png') });
     const probe = await shoot(5);
     const dv = probe.attack!.system!.dv!;
     expect(probe.total).toBe(5 + mod);
+    expect(probe.breakdown?.filter((row) => row.label === darkness!.label)).toEqual([
+      expect.objectContaining({ value: darkness!.value }),
+    ]);
     // Kość, przy której suma bez Szczęścia równa się PT — remis wygrywa obrońca.
     const face = dv - mod;
     test
@@ -163,6 +168,6 @@ test.describe.serial('Szczęście z menu kubka przed atakiem (Firefox, tymczasow
 
     // Karta na czacie gracza pokazuje trafienie z Szczęściem.
     await page.getByRole('button', { name: /^Czat/ }).first().click();
-    await page.screenshot({ path: `${SHOTS}atak-karta-czatu.png` });
+    await page.screenshot({ path: shot('atak-karta-czatu.png') });
   });
 });

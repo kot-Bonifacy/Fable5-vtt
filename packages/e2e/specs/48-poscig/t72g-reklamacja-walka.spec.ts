@@ -18,7 +18,7 @@ import {
 } from '../../fixtures/role.ts';
 import { centreCamera, clickOnMap, tokenCentre } from '../../fixtures/scene.ts';
 import { emitAck } from '../../fixtures/socket.ts';
-import { closeNotices, createInvitation, shakeCup } from '../../fixtures/table.ts';
+import { closeNotices, createInvitation } from '../../fixtures/table.ts';
 import { armFirstWeapon, damageToCup, queueOf, rollAndWait } from '../../fixtures/walka.ts';
 import { scriptDice } from '../../instance/instance.ts';
 
@@ -354,22 +354,29 @@ test.describe
   });
 
   test('Brzytwa w Wektora: „Cel za szybą” → „Ostrzelaj szybę”, tylna szyba 15 → 0, furgon ucieka (Chromium)', async () => {
-    await adaAimsAtWektor();
     const page = ada.page;
-    // Kubek bierze strzał w Wektora; szybę zgłasza dopiero serwer przy rzucie —
-    // nic nie rzucono, nic nie wydano, a gracz dostaje pytanie zamiast karty rzutu.
-    await expect(page.locator('.dice-cup')).toHaveAttribute('title', /Ciężki pistolet → Wektor/);
     const ammo = () =>
       sheetOf<{ weapons: { id: string; ammoCurrent: number }[] }>(
         characterId(SOLO.card),
       ).weapons.find((row) => row.id === 'r71-pistolet')!.ammoCurrent;
     const ammoBefore = ammo();
     const before = lastMessageId();
-    await shakeCup(page);
+    // Od 16.12 pytanie pada przy wyborze celu, zanim gracz chwyci kubek — nic nie
+    // rzucono, nic nie wydano, a kubek nie ma jeszcze ataku.
+    await adaAimsAtWektor();
+    await expect(page.locator('.dice-cup')).not.toHaveAttribute('title', /Potrząśnij i strzel/);
     await expect(page.getByText(/Wektor siedzi za szybą kuloodporną: .*tylna szyba/)).toBeVisible();
     expect(messagesAfter(before).filter((row) => row.kind === 'roll')).toEqual([]);
     expect(ammo()).toBe(ammoBefore);
     await page.screenshot({ path: test.info().outputPath('walka-cel-za-szyba.png') });
+    // Pytanie bez odpowiedzi nie przechodzi na cudzą turę (uwaga z rozegrania 21.11).
+    await next();
+    await turnOf(koleina);
+    await expect(page.getByText(/siedzi za szybą kuloodporną/)).toHaveCount(0);
+    dataOf(await emitAck(gm, 'combat:previous', undefined), 'combat:previous');
+    await turnOf(brzytwa);
+    await adaAimsAtWektor();
+    await expect(page.getByText(/Wektor siedzi za szybą kuloodporną: .*tylna szyba/)).toBeVisible();
     await page.getByRole('button', { name: 'Ostrzelaj szybę' }).last().click();
     await expect(page.locator('.dice-cup')).toHaveAttribute('title', /tylna szyba/);
     const title = 'Furgon Militechu — tylna szyba';

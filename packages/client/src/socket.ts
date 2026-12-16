@@ -2,7 +2,7 @@ import { io, type Socket } from 'socket.io-client';
 import { animalRefusalText } from './animal-errors.js';
 import type { AuthEndedPush, MusicCommand, MusicState, TokenJumpOptionsView } from '@vtt/shared';
 import { useMusicStore } from './stores/musicStore.js';
-import { chatNotification, notifyGame, startsOwnTurn } from './game-notifications.js';
+import { chatNotification, notifyGame, startsOwnTurn, turnPassed } from './game-notifications.js';
 import { loadOwedDeathSave } from './death-save.js';
 import type {
   CyberwareBodySlot,
@@ -1500,6 +1500,11 @@ export function connectSocket(userId: string): Socket {
         startsOwnTurn(useCombatStore.getState().combat, broadcast.combat, user.id)
       )
         notifyGame('turn');
+      // „Cel za szybą” / „Cel za osłoną” bez odpowiedzi nie przechodzi na
+      // następną turę (16.12) — wybór załadowałby atak z cudzej tury.
+      if (turnPassed(useCombatStore.getState().combat, broadcast.combat)) {
+        useNoticeStore.getState().settleTopic('attack');
+      }
       useCombatStore.getState().setCombat(broadcast.combat);
     }
   });

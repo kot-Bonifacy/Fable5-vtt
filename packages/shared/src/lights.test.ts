@@ -12,6 +12,7 @@ import {
   isPointLit,
   isWithinLightCone,
   lightLevelAt,
+  lightLevelInMask,
   lightMaskCellPx,
   orderLightRadii,
   polygonsBounds,
@@ -326,6 +327,54 @@ describe('buildLightMask', () => {
         polygons: openView,
       });
       expect(mask.night).toBeUndefined();
+    });
+  });
+
+  describe('światło dla zasad odczytane z maski (16.12)', () => {
+    const groping: LightSource = { ...lamp(500, 500, 0, 100), felt: true };
+    const goggles: LightSource = { ...lamp(500, 500, 0, 300), night: true };
+    const build = (sources: LightSource[], polygons = openView) =>
+      buildLightMask({
+        bounds: { x: 0, y: 0, width: 1000, height: 1000 },
+        cellPx: 50,
+        sources,
+        segments: BORDER,
+        polygons,
+      });
+
+    it('krąg „po omacku” rysuje się półmrokiem, ale cel w nim stoi w ciemności', () => {
+      const mask = build([groping]);
+      expect(levelAt(mask, { x: 510, y: 510 })).toBe(LIGHT_DIM);
+      expect(mask.night).toBeUndefined();
+      expect(lightLevelInMask({ x: 525, y: 525 }, mask, openView)).toBe(LIGHT_DARK);
+    });
+
+    it('noktowizja też nie jest światłem, a lampa jest', () => {
+      const mask = build([groping, goggles, lamp(700, 500, 100, 200)]);
+      expect(lightLevelInMask({ x: 325, y: 525 }, mask, openView)).toBe(LIGHT_DARK);
+      expect(lightLevelInMask({ x: 725, y: 525 }, mask, openView)).toBe(LIGHT_BRIGHT);
+      expect(lightLevelInMask({ x: 575, y: 525 }, mask, openView)).toBe(LIGHT_DIM);
+    });
+
+    it('środek figury na rogu czterech komórek: większość, a przy remisie jaśniejszy', () => {
+      // Lampa świeci do 100 px: po zachodniej stronie x=600 półmrok, po wschodniej ciemno.
+      const mask = build([lamp(500, 500, 0, 100)]);
+      expect(lightLevelInMask({ x: 600, y: 500 }, mask, openView)).toBe(LIGHT_DIM);
+      expect(lightLevelInMask({ x: 650, y: 500 }, mask, openView)).toBe(LIGHT_DARK);
+    });
+
+    it('miejsce poza polem widzenia jest niewiadomą, nie ciemnością', () => {
+      const west = [
+        [
+          { x: 0, y: 0 },
+          { x: 500, y: 0 },
+          { x: 500, y: 1000 },
+          { x: 0, y: 1000 },
+        ],
+      ];
+      const mask = build([lamp(500, 500, 400, 400)], west);
+      expect(lightLevelInMask({ x: 725, y: 525 }, mask, west)).toBeNull();
+      expect(lightLevelInMask({ x: 325, y: 525 }, mask, west)).toBe(LIGHT_BRIGHT);
     });
   });
 

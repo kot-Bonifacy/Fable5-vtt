@@ -45,6 +45,15 @@ export function startsOwnTurn(
     return false;
   return next.combatants.some((c) => c.id === next.activeCombatantId && c.ownerId === userId);
 }
+/** Czy tura przeszła dalej albo walka się skończyła — pytania poprzedniej są nieaktualne. */
+export function turnPassed(previous: TurnView | null, next: TurnView | null): boolean {
+  if (!previous || previous.round < 1) return false;
+  return (
+    previous.id !== next?.id ||
+    previous.round !== next.round ||
+    previous.activeCombatantId !== next.activeCombatantId
+  );
+}
 export function notifyGame(kind: NotificationKind) {
   const campaignId = useChatStore.getState().campaign?.id;
   void playNaturalNotification(
