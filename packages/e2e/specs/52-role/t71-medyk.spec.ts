@@ -16,7 +16,7 @@ import {
 } from '../../fixtures/role.ts';
 import { emitAck } from '../../fixtures/socket.ts';
 import { clickWorld } from '../../fixtures/canvas.ts';
-import { shakeCup } from '../../fixtures/table.ts';
+import { shakeCup, throwLoadedCup } from '../../fixtures/table.ts';
 import { closeSheet } from '../../fixtures/walka.ts';
 import { pendingDice, scriptDice } from '../../instance/instance.ts';
 
@@ -133,6 +133,7 @@ test.describe.serial('@szybkie T71 Medyk — Medycyna', () => {
       .locator('li', { hasText: 'Antybiotyk' })
       .getByRole('button', { name: /^Wytwórz/ })
       .click();
+    await throwLoadedCup(celina.page);
     const roll = await rollAfter(since, 'Antybiotyk');
     // TECH 7 + Technologia Medyczna 2 + kość 8 = 17 ≥ PT 13.
     expect(roll.total, JSON.stringify(roll)).toBe(17);
@@ -172,6 +173,7 @@ test.describe.serial('@szybkie T71 Medyk — Medycyna', () => {
       .locator('li', { hasText: 'Stym' })
       .getByRole('button', { name: /^Wytwórz/ })
       .click();
+    await throwLoadedCup(celina.page);
     const roll = await rollAfter(since, 'Technologia Medyczna');
     expect(roll.outcome?.label, JSON.stringify(roll.outcome)).toBe('Wytworzone: 2 dawki');
     // „W ciągu godziny” (s. 150) — propozycja zegara, nie automat.

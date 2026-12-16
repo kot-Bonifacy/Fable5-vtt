@@ -1,5 +1,20 @@
 # Dziennik sesji — archiwum
 
+### Sesja 16.12 — przegląd Ulepszania Technika wg podręcznika
+
+**Zrobione (`shared`, serwer, klient, bez migracji, niewdrożone; zlecenie MG).** Test, PT, czas, surowce i porażka
+zgadzały się z s. 148. Naprawione: stos ulepszał się za cenę sztuki, wszczep gubił stempel przy montażu i dawał
+się ulepszyć drugi raz, zapłacone ulepszenie przepadało z wyjętym wszczepem, Pancerz podskórny szedł dwa razy
+i nie tą Umiejętnością, tarcza dostawała „+1 OB”. Broń egzotyczna strzela teraz tylko zwykłą amunicją, a Technik
+wytwarza programy i trucizny. Decyzje na górze `decyzje-i-uproszczenia.md`, umowy na górze `postac` i `atak`.
+
+- **Zmiana zachowania przy stole:** niestandardowe naboje w broni egzotycznej wolno dostrzelać, ale
+  przeładowanie daje już zwykłe.
+- **Stare karty:** stempel z wiersza cyberbroni i pancerza przechodzi na wszczep sam, przy odczycie karty.
+- Testy: `shared` 3871, serwer 2132, klient 614, `tsc`, ESLint; E2E `52-role`, `54-cyborgizacje`, `46-wymiana` i `99-naprawa` 427 zielonych, 1 pominięty. Lista robót obejrzana na zrzucie
+  z **Firefoksa** gracza.
+- **Następne:** wdrożenie na VPS (sam kod). Naprawę Pancerza podskórnego MG rozstrzygnął — sesja druga wyżej.
+
 ### Sesja 13.12 (siódma) — poprawka: pies w turze walki biegnie, a nie przeskakuje
 
 **Zrobione (serwer, bez migracji, wdrożone 13.12; zgłoszenie MG z VPS).** Samodzielny pies dostawał w swojej turze

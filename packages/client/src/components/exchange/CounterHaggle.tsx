@@ -7,7 +7,7 @@ import {
   cpredRoleAbilityRank,
 } from '@vtt/shared';
 import { clearNotices, notifyInfo } from '../../notices.js';
-import { strikeHaggle } from '../../socket.js';
+import { loadHaggleCup } from '../../own-check-cup.js';
 import { useCharacterStore } from '../../stores/characterStore.js';
 
 /**
@@ -61,20 +61,27 @@ export function CounterHaggle({
   const struckDeal = struck ? cpredHaggleDeal(struck.dealId) : null;
   const chosen = deals.some((deal) => deal.id === dealId) ? dealId : (deals[0]?.id ?? '');
 
-  async function roll(): Promise<void> {
-    setBusy(true);
+  // Kubek, nie rzut od razu (decyzja MG z 16.12) — gracz może dorzucić Szczęście.
+  function load(): void {
     clearNotices('exchange');
-    const result = await strikeHaggle(anchorId, deals.length > 0 ? chosen : null, { merchantId });
-    setBusy(false);
-    if (!result.ok) return;
-    notifyInfo(
-      result.won
-        ? deals.length > 0
-          ? 'Targ dobity — zadziała przy najbliższej transakcji z tym handlarzem.'
-          : 'Wygrana — handlarz skupi bez urywania.'
-        : 'Handlarz nie ustąpił. Remis też przegrywa.',
-      { title: merchantName, topic: 'exchange' },
-    );
+    loadHaggleCup({
+      characterId: anchorId,
+      dealId: deals.length > 0 ? chosen : null,
+      merchantId,
+      onThrown: () => setBusy(true),
+      onSettled: (result) => {
+        setBusy(false);
+        if (!result.ok) return;
+        notifyInfo(
+          result.won
+            ? deals.length > 0
+              ? 'Targ dobity — zadziała przy najbliższej transakcji z tym handlarzem.'
+              : 'Wygrana — handlarz skupi bez urywania.'
+            : 'Handlarz nie ustąpił. Remis też przegrywa.',
+          { title: merchantName, topic: 'exchange' },
+        );
+      },
+    });
   }
 
   return (
@@ -112,9 +119,9 @@ export function CounterHaggle({
             disabled={busy || blockedHint !== null}
             title={
               blockedHint ??
-              'CHA + Handel + Znajomości + 1k10 przeciw temu samemu z karty handlarza'
+              'Ładuje kubek: CHA + Handel + Znajomości + 1k10 przeciw temu samemu z karty handlarza'
             }
-            onClick={() => void roll()}
+            onClick={load}
           >
             {busy ? '…' : deals.length > 0 ? 'Targuj się' : 'Targuj się o cenę skupu'}
           </button>

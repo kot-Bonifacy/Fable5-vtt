@@ -743,6 +743,24 @@ export function connectSocket(userId: string): Socket {
       rollPresentation.deliver(() => listener(payload), undefined, isRoll(payload)),
     );
   /**
+   * A campaign dial the GM turned (16.12): it gives no roll away, so it does
+   * not wait for the dice — a crit holds the queue for up to 11 s, and the
+   * player went on reading the old shop tier. It still goes through the queue
+   * a second time: its `seq` has its place in line, and a `state:sync` already
+   * waiting there carries the old value and must not have the last word.
+   */
+  const onDial = <T extends { seq?: number }>(event: string, apply: (payload: T) => void) =>
+    socket!.on(event, (payload: T) => {
+      if (rollPresentation.waiting) apply(payload);
+      rollPresentation.deliver(() => {
+        if (chat().applySeq(payload.seq)) {
+          socket?.emit('state:request');
+          return;
+        }
+        apply(payload);
+      });
+    });
+  /**
    * „Czeka na MG” (25.09): a live push that opens a new matter for the GM
    * pops a card and rings. Only pushes are wrapped — the answers that load
    * state after a sync or F5 are history, not news, and must stay silent.
@@ -1224,64 +1242,34 @@ export function connectSocket(userId: string): Socket {
   // **skonsumować** — inaczej następna wiadomość czatu wygląda jak luka i cały
   // stół idzie w zbędny `state:request` (znalezione 05.09 przy etapie 37,
   // dotyczyło czterech zdarzeń naraz: obu kompendium, sklepu i zegara).
-  onPresented('compendium:upsert', (broadcast: CompendiumUpsertBroadcast) => {
-    if (chat().applySeq(broadcast.seq)) {
-      socket?.emit('state:request');
-      return;
-    }
-    useCompendiumStore.getState().applyUpsert(broadcast.entry);
-  });
-  onPresented('compendium:delete', (broadcast: CompendiumDeleteBroadcast) => {
-    if (chat().applySeq(broadcast.seq)) {
-      socket?.emit('state:request');
-      return;
-    }
-    useCompendiumStore.getState().applyDelete(broadcast.id);
-  });
+  onDial('compendium:upsert', (broadcast: CompendiumUpsertBroadcast) =>
+    useCompendiumStore.getState().applyUpsert(broadcast.entry),
+  );
+  onDial('compendium:delete', (broadcast: CompendiumDeleteBroadcast) =>
+    useCompendiumStore.getState().applyDelete(broadcast.id),
+  );
   // The GM's shop dial (stage 25c): a room broadcast, because a catalogue that
   // opened up only after a reload is a catalogue the table argues about.
-  onPresented('shop:tier', (broadcast: ShopTierBroadcast) => {
-    if (chat().applySeq(broadcast.seq)) {
-      socket?.emit('state:request');
-      return;
-    }
-    useCompendiumStore.getState().applyShopTier(broadcast.tier);
-  });
+  onDial('shop:tier', (broadcast: ShopTierBroadcast) =>
+    useCompendiumStore.getState().applyShopTier(broadcast.tier),
+  );
   // „Zakupy z katalogu” (etap 46a) — ta sama droga co próg sklepu: „Kup”
   // znika graczowi w chwili, gdy MG przestawi dźwignię.
-  onPresented('campaign:catalog-shopping', (broadcast: CatalogShoppingBroadcast) => {
-    if (chat().applySeq(broadcast.seq)) {
-      socket?.emit('state:request');
-      return;
-    }
-    useCompendiumStore.getState().applyCatalogShopping(broadcast.mode);
-  });
+  onDial('campaign:catalog-shopping', (broadcast: CatalogShoppingBroadcast) =>
+    useCompendiumStore.getState().applyCatalogShopping(broadcast.mode),
+  );
   // One entry moved by the GM for this campaign (naprawa 3b) — same reasoning.
-  onPresented('shop:entry-tier', (broadcast: ShopEntryTierBroadcast) => {
-    if (chat().applySeq(broadcast.seq)) {
-      socket?.emit('state:request');
-      return;
-    }
-    useCompendiumStore.getState().applyShopEntryTier(broadcast.entryId, broadcast.tier);
-  });
+  onDial('shop:entry-tier', (broadcast: ShopEntryTierBroadcast) =>
+    useCompendiumStore.getState().applyShopEntryTier(broadcast.entryId, broadcast.tier),
+  );
   // Kadr portretu na mapie (12.09). Rozgłoszenie do całego stołu, bo kadr jest
   // cechą obrazka: poprawione ujęcie ma trafić na każdą figurę, która ten plik
   // nosi, u wszystkich naraz.
-  onPresented('portrait:crop', (broadcast: PortraitCropBroadcast) => {
-    if (chat().applySeq(broadcast.seq)) {
-      socket?.emit('state:request');
-      return;
-    }
-    applyPortraitBroadcast(broadcast);
-  });
+  onDial('portrait:crop', (broadcast: PortraitCropBroadcast) => applyPortraitBroadcast(broadcast));
   // MG przeniósł portret między pulą graczy a portretami NPC (23.09).
-  onPresented('portrait:visibility', (broadcast: PortraitCropBroadcast) => {
-    if (chat().applySeq(broadcast.seq)) {
-      socket?.emit('state:request');
-      return;
-    }
-    applyPortraitBroadcast(broadcast);
-  });
+  onDial('portrait:visibility', (broadcast: PortraitCropBroadcast) =>
+    applyPortraitBroadcast(broadcast),
+  );
   // Zegar świata (etap 37): rozgłoszenie, nie resynchronizacja — data w pasku
   // ma zmienić się u wszystkich w chwili, w której MG kliknął „+1 dzień".
   onPresented('time:set', (broadcast: GameTimeBroadcast) => {
@@ -4697,6 +4685,7 @@ export async function craftPharmaceutical(
   characterId: string,
   pharmaId: string,
   gesture?: RollGesture,
+  luck = 0,
 ): Promise<void> {
   // G40: punkt Farmaceutyków dołożony przed chwilą musi być w bazie, zanim
   // serwer zapyta, do których środków Medyk sięga.
@@ -4704,6 +4693,7 @@ export async function craftPharmaceutical(
   const ack = await emitSceneAck<{ doses: number; balance: number }>('character:craft-pharma', {
     characterId,
     pharmaId,
+    ...(luck > 0 ? { luckSpent: luck } : {}),
     ...(gesture ? { gesture } : {}),
   });
   noteAck('character', ack, recoveryErrorText);
@@ -4942,13 +4932,19 @@ export function teamErrorText(code: string): string {
 export async function strikeHaggle(
   characterId: string,
   dealId: string | null,
-  options: { opponentBonus?: number; merchantId?: string; gesture?: RollGesture } = {},
+  options: {
+    opponentBonus?: number;
+    merchantId?: string;
+    gesture?: RollGesture;
+    luck?: number;
+  } = {},
 ): Promise<{ ok: boolean; won?: boolean }> {
   const ack = await emitSceneAck<{ won: boolean; dealId: string | null }>('character:haggle', {
     characterId,
     ...(dealId !== null ? { dealId } : {}),
     ...(options.opponentBonus !== undefined ? { opponentBonus: options.opponentBonus } : {}),
     ...(options.merchantId ? { merchantId: options.merchantId } : {}),
+    ...(options.luck ? { luckSpent: options.luck } : {}),
     ...(options.gesture ? { gesture: options.gesture } : {}),
   });
   if (!noteAck('exchange', ack, haggleErrorText)) {

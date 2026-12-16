@@ -9,6 +9,16 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Kubek dla targu i leków, kwatera Korpo (decyzje MG z 16.12.2026)
+
+- **Targ Fixera i partia farmaceutyków rzuca się kubkiem i przyjmuje Szczęście**, jak prace Technika — przy
+  ladzie, u Medyka i z karty (suma od MG), także gdy rzuca MG. Druga strona targu rzuca od serwera i Szczęścia
+  nie wydaje.
+- **Firma nie przeprowadza Korpo sama**: karta podpowiada najwyższą kwaterę rangi z przyciskiem „Przeprowadź się”,
+  a czynsz starej schodzi, dopóki gracz go nie kliknie. Kto świadomie mieszka gdzie indziej, widzi podpowiedź dalej.
+- **W schowanej karcie przeglądarki kości 3D nie lecą** (rozstrzygnięcie bez pytania): wynik wychodzi od razu
+  kartą, bo inaczej stan stołu czekałby na animację, której nikt nie ogląda.
+
 ## Ulepszanie i Wytwarzanie Technika (przegląd i decyzje MG z 16.12.2026)
 
 - **Ulepsza się przedmiot, nie wiersz**: ze stosu jedną sztukę, a wszczep raz na zawsze — także po montażu,

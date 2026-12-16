@@ -37,7 +37,7 @@ import type { CompendiumEntry, CostCategory, ProgramEntry } from './compendium.j
 // The team's deck copies Programs with the very function the sheet uses.
 import { netProgramProfileOf, netProgramSlots } from './netrunning.js';
 import { CPRED_PRICE_SCALE_DURABLE } from './pricing.js';
-import { HOUSING_DEFINITIONS, type HousingOption } from './economy.js';
+import { HOUSING_DEFINITIONS, HOUSING_OPTIONS, type HousingOption } from './economy.js';
 
 /**
  * The Solo's Special Ability, matched by name for the reason described above.
@@ -1613,6 +1613,27 @@ export function cpredHousingAllowed(
   const need = HOUSING_DEFINITIONS[option].teamworkRank;
   if (need === undefined) return true;
   return (cpredRoleAbilityRank(data, registry, CPRED_TEAMWORK_ABILITY) ?? 0) >= need;
+}
+
+/**
+ * Kwatery, które firma daje tej karcie, a w których postać jeszcze nie mieszka
+ * (decyzja MG z 16.12): tylko najwyższy próg, do którego sięga ranga — na
+ * randze 10 są dwie do wyboru. Pusta lista = nie ma czego podpowiadać. Sama
+ * przeprowadzka to dalej decyzja gracza, zwykłą łatą karty.
+ */
+export function cpredHousingOffers(
+  current: HousingOption,
+  data: CpredRoleSheet,
+  registry: CpredRegistry,
+): HousingOption[] {
+  const given = HOUSING_OPTIONS.filter(
+    (option) =>
+      HOUSING_DEFINITIONS[option].teamworkRank !== undefined &&
+      cpredHousingAllowed(option, data, registry),
+  );
+  const top = Math.max(...given.map((option) => HOUSING_DEFINITIONS[option].teamworkRank!));
+  const offers = given.filter((option) => HOUSING_DEFINITIONS[option].teamworkRank === top);
+  return offers.includes(current) ? [] : offers;
 }
 
 /** Perks this rank has already unlocked, lowest first. */

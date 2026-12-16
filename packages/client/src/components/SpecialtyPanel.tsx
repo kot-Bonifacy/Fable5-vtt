@@ -31,7 +31,8 @@ import {
   cpredPickPharma,
   ROLE_GM,
 } from '@vtt/shared';
-import { craftPharmaceutical, pickPharmaceutical, queueCharacterSave } from '../socket.js';
+import { loadPharmaCup } from '../own-check-cup.js';
+import { pickPharmaceutical, queueCharacterSave } from '../socket.js';
 import { useAuthStore } from '../stores/authStore.js';
 import { TeamWorkshop } from './RepairWork.js';
 import { CryoGrantButton } from './CryoPump.js';
@@ -263,7 +264,7 @@ function MedicineExtras({
                     <button
                       type="button"
                       title={`Test Technologii Medycznej PT ${CPRED_PHARMA_CRAFT_DV}. Surowce za ${CPRED_PHARMA_BATCH_COST} ed przepadają także po porażce. Udany Test daje ${plural(effects.medtechSkill, 'dawkę', 'dawki', 'dawek')}.`}
-                      onClick={() => void craftPharmaceutical(characterId, drug.id)}
+                      onClick={() => loadPharmaCup(characterId, drug)}
                     >
                       Wytwórz ({plural(effects.medtechSkill, 'dawkę', 'dawki', 'dawek')})
                     </button>

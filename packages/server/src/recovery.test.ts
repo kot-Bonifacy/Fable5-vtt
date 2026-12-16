@@ -477,6 +477,37 @@ describe('naturalne leczenie i farmaceutyki', () => {
     expect(result.doses === 0 || result.doses === 3).toBe(true);
   });
 
+  it('Szczęście z kubka wchodzi do partii i schodzi z puli; bez puli nic nie kosztuje (16.12)', async () => {
+    await emitAck(gm, 'economy:adjust', {
+      characterId: medicId,
+      balance: 5000,
+      reason: 'Zaliczka',
+    });
+    data(
+      await emitAck(gm, 'character:update', {
+        characterId: medicId,
+        patch: { data: { luckCurrent: 3 } },
+      }),
+      'character:update',
+    );
+    const before = await sheetOf(medicId);
+    const craft = (luckSpent: number) =>
+      emitAck<{ doses: number; balance: number }>(gm, 'character:craft-pharma', {
+        characterId: medicId,
+        pharmaId: 'pharma.antybiotyk',
+        luckSpent,
+      });
+    expect(await craft(4)).toMatchObject({ ok: false, error: 'NOT_ENOUGH_LUCK' });
+    expect(await sheetOf(medicId)).toMatchObject({ eddies: before.eddies, luckCurrent: 3 });
+
+    data(await craft(2), 'character:craft-pharma');
+    const after = await sheetOf(medicId);
+    expect(after.luckCurrent).toBe(1);
+    expect(after.eddies).toBe(before.eddies - CPRED_PHARMA_BATCH_COST);
+    const card = (await sync()).messages.filter((m) => m.roll).at(-1)!.roll!;
+    expect(card.breakdown).toContainEqual({ label: 'Szczęście (2 pkt)', value: 2, kind: 'luck' });
+  });
+
   it('udana partia kładzie dawki na wierszu ekwipunku z licznikiem', async () => {
     let doses = 0;
     for (let attempt = 0; attempt < 10 && doses === 0; attempt += 1) {

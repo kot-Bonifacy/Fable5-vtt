@@ -9,7 +9,7 @@ import { queryOne, seat, startFromPoT6 } from '../../fixtures/regresja.ts';
 import { centreCamera, clickOnMap } from '../../fixtures/scene.ts';
 import { DEAD_GATEWAY, rawSocket } from '../../fixtures/security.ts';
 import { emitAck } from '../../fixtures/socket.ts';
-import { closeNotices } from '../../fixtures/table.ts';
+import { closeNotices, throwLoadedCup } from '../../fixtures/table.ts';
 import { closeSheet, openSheet } from '../../fixtures/walka.ts';
 import { pendingDice, scriptDice } from '../../instance/instance.ts';
 
@@ -883,6 +883,7 @@ test.describe.serial('t84 zakupy cyborgizacji: sklep, Kompendium, Medyk i plecak
     // Rzut sporny: Iskra (CHA 8 + Handel 6 + Znajomości 9 + 9 = 32) vs Kostka (5 + 7 + 2 = 14).
     scriptDice([9, 2]);
     await haggleBar.getByRole('button', { name: 'Targuj się' }).click();
+    await throwLoadedCup(ola.page);
     await expect(olaClinic.getByTestId('counter-haggle-result')).toContainText('wygrane', {
       timeout: 20_000,
     });

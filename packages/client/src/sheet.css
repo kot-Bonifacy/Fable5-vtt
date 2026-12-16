@@ -2487,6 +2487,14 @@
   grid-column: 1 / -1;
 }
 
+/* Podpowiedź kwatery firmy (16.12): na randze 10 stoją dwa guziki obok siebie. */
+.cp-housing-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 .cp-readout {
   flex: 1;
   text-align: right;

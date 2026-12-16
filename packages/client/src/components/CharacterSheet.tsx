@@ -96,6 +96,7 @@ import {
   HOUSING_DEFINITIONS,
   HOUSING_OPTIONS,
   cpredHousingAllowed,
+  cpredHousingOffers,
   HUMANITY_MIN,
   HUMANITY_THERAPIES,
   HUMANITY_THERAPY_DEFINITIONS,
@@ -5372,6 +5373,9 @@ function LifestyleFields({ data, saveData }: TabProps) {
       isGm || option === lifestyle?.housing || cpredHousingAllowed(option, data, registry),
   );
   const mayStopBilling = isGm || lifestyle === null;
+  // Decyzja MG z 16.12: darmowa kwatera firmy sama się nie wybiera, a kto o niej
+  // nie wiedział, płacił czynsz kontenera. Podpowiedź z przyciskiem, nie automat.
+  const offers = lifestyle ? cpredHousingOffers(lifestyle.housing, data, registry) : [];
 
   return (
     <>
@@ -5448,6 +5452,25 @@ function LifestyleFields({ data, saveData }: TabProps) {
           </select>
         </div>
       </div>
+      {lifestyle && offers.length > 0 && (
+        <p className="sheet-hint cp-housing-offer" data-testid="housing-offer">
+          Firma daje ci kwaterę bez czynszu:{' '}
+          {offers.map((option) => (
+            <button
+              key={option}
+              type="button"
+              className="cp-add"
+              disabled={locked}
+              title={locked ? COMBAT_LOCKED_HINT : HOUSING_DEFINITIONS[option].note}
+              onClick={() =>
+                saveData({ lifestyle: { ...lifestyle, housing: option } }, 'lifestyle')
+              }
+            >
+              Przeprowadź się: {HOUSING_DEFINITIONS[option].label}
+            </button>
+          ))}
+        </p>
+      )}
       {monthly ? (
         <p className="sheet-hint">
           Pierwszego dnia miesiąca: {formatEddies(monthly.total)} ed (jedzenie{' '}

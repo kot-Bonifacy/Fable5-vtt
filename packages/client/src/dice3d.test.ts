@@ -35,6 +35,16 @@ vi.mock('@3d-dice/dice-box-threejs', () => ({
   },
 }));
 
+/** The tab's visibility — `hide()` is the viewer switching to another one. */
+const tab = {
+  hidden: false,
+  listeners: new Set<() => void>(),
+  hide() {
+    tab.hidden = true;
+    for (const listener of [...tab.listeners]) listener();
+  },
+};
+
 const roll = {
   terms: [{ kind: 'dice', sign: 1, count: 1, sides: 10, rolls: [7] }],
   total: 7,
@@ -56,7 +66,14 @@ beforeEach(() => {
   mock.shared.dispose.mockReset();
   mock.clones.length = 0;
   vi.stubGlobal('window', globalThis);
+  tab.hidden = false;
+  tab.listeners.clear();
   vi.stubGlobal('document', {
+    get hidden() {
+      return tab.hidden;
+    },
+    addEventListener: (_type: string, listener: () => void) => tab.listeners.add(listener),
+    removeEventListener: (_type: string, listener: () => void) => tab.listeners.delete(listener),
     createElement: () => ({ classList: { add() {}, remove() {}, toggle() {} }, appendChild() {} }),
     body: { appendChild() {} },
   });
@@ -147,6 +164,55 @@ describe('dice completion', () => {
     await vi.advanceTimersByTimeAsync(5_000);
     await result;
     expect(finished).toHaveBeenCalledWith(false);
+  });
+
+  it('gives each wave of an exploding check its own ten seconds', async () => {
+    const dice = await import('./dice3d.js');
+    const first = deferred();
+    const extra = deferred();
+    mock.roll.mockReturnValue(first.promise);
+    mock.add.mockReturnValue(extra.promise);
+    const finished = vi.fn();
+    const result = dice
+      .playRollAnimation({ ...roll, critical: { type: 'crit', extraRoll: 4 } })
+      .then(finished);
+    await vi.dynamicImportSettled();
+    await vi.advanceTimersByTimeAsync(7_000);
+    first.resolve();
+    await vi.advanceTimersByTimeAsync(7_000);
+    expect(mock.add).toHaveBeenCalled();
+    expect(finished).not.toHaveBeenCalled();
+    extra.resolve();
+    await result;
+    expect(finished).toHaveBeenCalledWith(true);
+  });
+
+  it('does not throw dice in a hidden tab', async () => {
+    const dice = await import('./dice3d.js');
+    tab.hidden = true;
+    expect(await dice.playRollAnimation(roll)).toBe(false);
+    expect(mock.roll).not.toHaveBeenCalled();
+  });
+
+  it('lets go of a roll when the tab is hidden half way through it', async () => {
+    const dice = await import('./dice3d.js');
+    mock.roll.mockReturnValue(new Promise(() => {}));
+    const result = dice.playRollAnimation(roll);
+    await vi.dynamicImportSettled();
+    await vi.advanceTimersByTimeAsync(1_000);
+    tab.hide();
+    expect(await result).toBe(false);
+    expect(mock.clearDice).toHaveBeenCalled();
+    expect(tab.listeners.size).toBe(0);
+  });
+
+  it('loads the box ahead of the first roll, without throwing anything', async () => {
+    const dice = await import('./dice3d.js');
+    dice.warmDice();
+    await vi.dynamicImportSettled();
+    expect(mock.roll).not.toHaveBeenCalled();
+    mock.roll.mockResolvedValue(undefined);
+    expect(await dice.playRollAnimation(roll)).toBe(true);
   });
 });
 

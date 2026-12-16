@@ -18,7 +18,8 @@ import {
   type CpredHaggleDeal,
 } from '@vtt/shared';
 import { clearNotices, notifyInfo } from '../notices.js';
-import { dropHaggle, setHaggleOpponent, settleDebt, strikeHaggle } from '../socket.js';
+import { loadHaggleCup } from '../own-check-cup.js';
+import { dropHaggle, setHaggleOpponent, settleDebt } from '../socket.js';
 import { useAuthStore } from '../stores/authStore.js';
 import { useCharacterStore } from '../stores/characterStore.js';
 import { COMBAT_LOCKED_HINT, useCombatLocked } from '../stores/combatStore.js';
@@ -72,18 +73,25 @@ export function OperatorPanel({ characterId }: { characterId: string }) {
   // Gracz rzuca przeciw sumie od MG; MG rzuca od ręki z liczbą z pola.
   const canRoll = isGm || given !== null;
 
-  async function haggle(dealId: string): Promise<void> {
-    setBusy(dealId);
+  // Kubek, nie rzut od razu (decyzja MG z 16.12) — gracz może dorzucić Szczęście.
+  function haggle(dealId: string): void {
     clearNotices('character');
-    const result = await strikeHaggle(characterId, dealId, isGm ? { opponentBonus: opponent } : {});
-    setBusy(null);
-    if (!result.ok) return;
-    notifyInfo(
-      result.won
-        ? 'Targ dobity — zadziała przy najbliższej transakcji.'
-        : 'Druga strona nie ustąpiła. Remis też przegrywa.',
-      { title: 'Znajomości', topic: 'character' },
-    );
+    loadHaggleCup({
+      characterId,
+      dealId,
+      ...(isGm ? { opponentBonus: opponent } : {}),
+      onThrown: () => setBusy(dealId),
+      onSettled: (result) => {
+        setBusy(null);
+        if (!result.ok) return;
+        notifyInfo(
+          result.won
+            ? 'Targ dobity — zadziała przy najbliższej transakcji.'
+            : 'Druga strona nie ustąpiła. Remis też przegrywa.',
+          { title: 'Znajomości', topic: 'character' },
+        );
+      },
+    });
   }
 
   return (
@@ -190,7 +198,7 @@ export function OperatorPanel({ characterId }: { characterId: string }) {
                         : `Targuj się o: ${deal.name}`
                   }
                   aria-label={`Targuj się: ${deal.name}`}
-                  onClick={() => void haggle(deal.id)}
+                  onClick={() => haggle(deal.id)}
                 >
                   {busy === deal.id ? '…' : 'Targuj'}
                 </button>

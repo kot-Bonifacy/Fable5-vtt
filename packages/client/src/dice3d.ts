@@ -28,10 +28,11 @@ const FADE_OUT_DELAY_MS = 3200;
  */
 const EXTRA_DIE_DELAY_MS = 550;
 /**
- * A failed or hidden renderer must be stopped before any result is released.
- * 10 s (decyzja MG z 24.09, było 30 s): a real throw settles well inside it,
- * and a tab in the background — where the dice never land — held every later
- * result, the creator's answers included, for half a minute.
+ * A failed renderer must be stopped before any result is released. 10 s
+ * (decyzja MG z 24.09, było 30 s), counted **per wave** since 16.12: one wave
+ * settles in 3–6 s, but a crit's two waves took up to 10.7 s in Firefox, and
+ * with the box still loading the limit cut the extra die off in mid-air. A
+ * hidden tab, where the dice never land, does not wait at all (`pump`).
  */
 const MAX_ROLL_MS = 10_000;
 
@@ -91,6 +92,8 @@ let rollGeneration = 0;
 const jobs: DiceJob[] = [];
 let pumping = false;
 let cancelCurrent: (() => void) | null = null;
+/** Restarts the `MAX_ROLL_MS` limit — called as each wave leaves the hand. */
+let rearmLimit: (() => void) | null = null;
 
 interface PendingThrow {
   toss: RollToss;
@@ -285,6 +288,7 @@ async function play(job: DiceJob): Promise<void> {
     await applyColorset(dice, skin.colorset);
     if (generation !== rollGeneration) return;
     pendingThrow = job.toss ? { toss: job.toss, strength: job.strength } : null;
+    rearmLimit?.();
     await dice.roll(job.notation);
     if (job.extra && generation === rollGeneration) {
       await new Promise((wait) => window.setTimeout(wait, EXTRA_DIE_DELAY_MS));
@@ -296,6 +300,7 @@ async function play(job: DiceJob): Promise<void> {
         // `add` throws onto the table instead of sweeping it, so the first
         // wave stays where it landed and the extra die drops among it.
         // No `pendingThrow`: this die falls out of a hand that already threw.
+        rearmLimit?.();
         await dice.add(job.extra.notation);
       }
     }
@@ -319,6 +324,14 @@ async function play(job: DiceJob): Promise<void> {
   }, FADE_OUT_DELAY_MS);
 }
 
+/**
+ * Loads the dice box before anybody throws (16.12). The first roll used to pay
+ * for it — 2 s in Firefox — while the whole table's state waited behind it.
+ */
+export function warmDice(): void {
+  void ensureBox();
+}
+
 function enqueue(job: Omit<DiceJob, 'resolve'>): Promise<boolean> {
   return new Promise((resolve) => {
     jobs.push({ ...job, resolve });
@@ -332,6 +345,12 @@ async function pump(): Promise<void> {
   try {
     while (jobs.length) {
       const job = jobs.shift()!;
+      // Nobody is watching, and a hidden tab draws no frames: the dice would
+      // hang in the air until the limit, with every later state behind them.
+      if (document.hidden) {
+        job.resolve(false);
+        continue;
+      }
       current = job;
       await new Promise<void>((done) => {
         const resolve = job.resolve;
@@ -340,7 +359,9 @@ async function pump(): Promise<void> {
           if (finished) return;
           finished = true;
           window.clearTimeout(timeout);
+          document.removeEventListener('visibilitychange', onVisibility);
           cancelCurrent = null;
+          rearmLimit = null;
           current = null;
           resolve(played);
           done();
@@ -350,7 +371,15 @@ async function pump(): Promise<void> {
           clearTable();
           finish(false);
         };
-        const timeout = window.setTimeout(cancel, MAX_ROLL_MS);
+        const onVisibility = () => {
+          if (document.hidden) cancel();
+        };
+        let timeout = window.setTimeout(cancel, MAX_ROLL_MS);
+        rearmLimit = () => {
+          window.clearTimeout(timeout);
+          timeout = window.setTimeout(cancel, MAX_ROLL_MS);
+        };
+        document.addEventListener('visibilitychange', onVisibility);
         cancelCurrent = cancel;
         void play({ ...job, resolve: finish }).catch(cancel);
       });

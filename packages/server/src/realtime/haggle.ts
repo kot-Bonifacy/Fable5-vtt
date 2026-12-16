@@ -6,11 +6,9 @@ import type {
   RollResult,
 } from '@vtt/shared';
 import {
-  cpredEffectiveStats,
-  cpredSkillLevel,
-  CPRED_HAGGLE_SKILL_ID,
   CPRED_OPERATOR_ABILITY,
   ROLE_GM,
+  cpredHaggleCheck,
   cpredHaggleDeal,
   cpredHaggleProblem,
   cpredRoleAbilityRank,
@@ -18,8 +16,6 @@ import {
   parseCharacterData,
   readCpredHaggleOpponent,
   rollFormula,
-  cpredSheetWoundCondition,
-  cpredWoundPenaltyRows,
 } from '@vtt/shared';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { refuseInCombat } from './combat-lock.js';
@@ -28,6 +24,8 @@ import { INCLUDE_CHAT_NAMES, deliverRollMessage, toChatMessageView } from './cha
 import { sanitizeGesture } from './chat.js';
 import { createMixedRng } from './dice-rng.js';
 import { merchantCounterBonus, requireHaggleCounter } from './merchant.js';
+import { spendCharacterLuck } from './character-rolls.js';
+import { luckOf, luckRows, requireLuck } from './roll-luck.js';
 
 /**
  * Targowanie się — the Fixer's Znajomości in the one place they touch money
@@ -156,16 +154,15 @@ export const characterHaggleEvent = defineEvent<
     }
     if (deal?.id === 'halfLater' && data.halfLaterClosed) throw new RealtimeError('DEAL_CLOSED');
 
-    // CHA is the effective one (stage 23a) — a Fixer who sold Empathy to a
-    // ripperdoc haggles with what is left, the same as on every other Check.
-    const cool = cpredEffectiveStats(data).cool;
-    const trading = cpredSkillLevel(data, CPRED_HAGGLE_SKILL_ID);
-    // „poziom Znajomości (jeśli masz)” — nie-Fixer rzuca bez niego (FAQ).
-    const operator = rank ?? 0;
-    // Kara za rany razem ze Stymem i Edytorem bólu — te same wiersze co w Teście.
-    const woundRows = cpredWoundPenaltyRows(cpredSheetWoundCondition(data));
-    const wound = woundRows.reduce((sum, row) => sum + row.value, 0);
-    const bonus = cool + trading + operator + wound;
+    // Szczęście z kubka (decyzja MG z 16.12): po wszystkich odmowach, przed kośćmi.
+    const luck = luckOf(payload?.luckSpent);
+    await requireLuck(deps, character.id, luck);
+    await spendCharacterLuck(deps, campaign.id, character.id, luck);
+    // Karta zapisana niżej wychodzi z `data`, więc musi już nie mieć tych punktów.
+    const sheet = luck > 0 ? { ...data, luckCurrent: data.luckCurrent - luck } : data;
+
+    const check = cpredHaggleCheck(data, deps.ctx.cpred);
+    const bonus = check.bonus + luck;
 
     const gesture = sanitizeGesture(payload?.gesture);
     const rng = createMixedRng(gesture?.entropy);
@@ -207,14 +204,7 @@ export const characterHaggleEvent = defineEvent<
     const versus = `${mine.total} vs ${theirs.total}`;
     mine.title = title;
     mine.actor = character.name;
-    mine.breakdown = [
-      { label: 'CHA', value: cool, kind: 'stat' },
-      { label: trading > 0 ? 'Handel' : 'Handel (nietrenowany)', value: trading, kind: 'skill' },
-      ...(rank !== null
-        ? [{ label: `${CPRED_OPERATOR_ABILITY} ${rank}`, value: rank, kind: 'skill' as const }]
-        : []),
-      ...woundRows,
-    ];
+    mine.breakdown = [...check.rows, ...luckRows(luck)];
     const system: HaggleCardSystem = {
       dealId: deal?.id ?? '',
       dealName: deal?.name ?? '',
@@ -270,7 +260,7 @@ export const characterHaggleEvent = defineEvent<
       ...(merchant ? { counterHaggle: { merchantId: merchant.row.id, won, note: versus } } : {}),
       ...(spendsOpponent ? { haggleOpponent: null } : {}),
     };
-    const view = await saveSheet(deps, campaign.id, character.id, data, patch);
+    const view = await saveSheet(deps, campaign.id, character.id, sheet, patch);
     return { won, dealId: struck ? deal!.id : null, character: view };
   },
 });

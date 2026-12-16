@@ -54,7 +54,7 @@ import {
 import type { Scene, Token } from '../generated/prisma/client.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { spendCharacterLuck } from './character-rolls.js';
-import { netLuckBonus, netLuckOf, requireNetLuck } from './net-luck.js';
+import { luckRows, luckOf, requireLuck } from './roll-luck.js';
 import { requireCampaignToken } from './tokens.js';
 import { emitTokensById } from './tokens.js';
 import { requireTurnSpend } from './combat-actions.js';
@@ -326,7 +326,7 @@ export function rollExchange(
 ): { roll: RollResult; attackTotal: number; defenceTotal: number; won: boolean } {
   const gesture = sanitizeGesture(input.gesture);
   const attack = rollSide(
-    [...plan.attack, ...netLuckBonus(input.luck ?? 0)],
+    [...plan.attack, ...luckRows(input.luck ?? 0)],
     gesture?.entropy,
     input.attackerIsHuman,
   );
@@ -563,8 +563,8 @@ export const netAttackEvent = defineEvent<NetRunAttackPayload, NetRunAbilityResu
     const { rank } = await netActionsForRun(deps.ctx.prisma, deps.ctx.cpred, row.characterId);
 
     const rowId = typeof payload?.rowId === 'string' ? payload.rowId : null;
-    const luck = netLuckOf(payload?.luckSpent);
-    await requireNetLuck(deps, row.characterId, luck);
+    const luck = luckOf(payload?.luckSpent);
+    await requireLuck(deps, row.characterId, luck);
     let plan;
     let label: string;
     let spentRow: string | null = null;
@@ -712,8 +712,8 @@ export const netSlideEvent = defineEvent<NetRunSlidePayload, NetRunAbilityResult
         : destinations[0]!;
 
     const { rank } = await netActionsForRun(deps.ctx.prisma, deps.ctx.cpred, row.characterId);
-    const luck = netLuckOf(payload?.luckSpent);
-    await requireNetLuck(deps, row.characterId, luck);
+    const luck = luckOf(payload?.luckSpent);
+    await requireLuck(deps, row.characterId, luck);
     let next = await spendNetAction(deps, {
       campaignId,
       scene,

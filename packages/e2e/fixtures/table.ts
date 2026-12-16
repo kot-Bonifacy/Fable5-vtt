@@ -43,6 +43,15 @@ export async function shakeCup(page: Page): Promise<void> {
 }
 
 /**
+ * Rzut, który najpierw ładuje kubek (Sieć 14.11, targ i leki 16.12): czekamy,
+ * aż się zapali, i rzucamy.
+ */
+export async function throwLoadedCup(page: Page): Promise<void> {
+  await expect(page.locator('.dice-cup')).toHaveClass(/dice-cup--sheet/);
+  await shakeCup(page);
+}
+
+/**
  * Wyniki kart rzutów na czacie, od najstarszej. Suma jedzie w `data-total`,
  * bo od 03.11 karta nie ma już jednej dużej liczby: Test podaje ją w plakietce
  * wyniku, reszta pisze „= N” za kośćmi.

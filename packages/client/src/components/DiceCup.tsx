@@ -12,7 +12,7 @@ import {
   parseChatInput,
   planCpredRoll,
 } from '@vtt/shared';
-import { playFunRoll, sweepDice } from '../dice3d.js';
+import { playFunRoll, sweepDice, warmDice } from '../dice3d.js';
 import { useCupNotification } from '../cup-notification.js';
 import {
   sendAttackEvade,
@@ -38,7 +38,7 @@ import {
   type PendingFacedown,
   type PendingGrapple,
   type PendingInitiative,
-  type PendingNet,
+  type PendingDirect,
   type PendingRoll,
 } from '../stores/rollStore.js';
 import { useBetweenSessions } from '../session-view.js';
@@ -179,8 +179,8 @@ type CupMode =
   | { kind: 'grapple'; pending: PendingGrapple }
   | { kind: 'facedown'; pending: PendingFacedown }
   | { kind: 'creation'; pending: PendingCreation }
-  /** Rzut Interfejsu w Sieci (14.11, MG): zdolność, atak, Ślizg, Skaner. */
-  | { kind: 'net'; pending: PendingNet }
+  /** Rzut z własnym zdarzeniem (`PendingDirect`): Sieć, targ, farmaceutyki. */
+  | { kind: 'direct'; pending: PendingDirect }
   /**
    * Wezwanie MG czekające na tego gracza (etap 32). Od 25.11 (MG) bez okna
    * rzutu: chwyt od razu potrząsa, Szczęście nastawia się w menu kubka przed
@@ -221,7 +221,7 @@ function luckSheetOf(mode: CupMode): string | null {
     case 'evasion':
     case 'grapple':
     case 'facedown':
-    case 'net':
+    case 'direct':
       return mode.pending.characterId;
     case 'dodge':
       return mode.call.pending.characterId;
@@ -272,6 +272,13 @@ function sheetLabel(pending: PendingRoll, luck: number): string {
   if (pending.kind === 'stabilize') return pending.title;
   const sign = total < 0 ? '−' : '+';
   return `${pending.title} ${sign}${Math.abs(total)}`;
+}
+
+/** Napis rzutu z własnym zdarzeniem; z sumą, gdy wołający ją podał (nie Sieć). */
+function directLabel(pending: PendingDirect, luck: number): string {
+  if (pending.modifierTotal === undefined) return pending.title;
+  const total = pending.modifierTotal + luck;
+  return `${pending.title} ${total < 0 ? '−' : '+'}${Math.abs(total)}`;
 }
 
 /**
@@ -407,7 +414,7 @@ export function DiceCup() {
   const grapple = useRollStore((s) => s.grapple);
   const facedown = useRollStore((s) => s.facedown);
   const creation = useRollStore((s) => s.creation);
-  const net = useRollStore((s) => s.net);
+  const direct = useRollStore((s) => s.direct);
   const items = useChatStore((s) => s.items);
   const user = useAuthStore((s) => s.user);
   const myUserId = user?.id ?? '';
@@ -462,7 +469,7 @@ export function DiceCup() {
     if (grapple) return { kind: 'grapple', pending: grapple };
     if (facedown) return { kind: 'facedown', pending: facedown };
     if (creation) return { kind: 'creation', pending: creation };
-    if (net) return { kind: 'net', pending: net };
+    if (direct) return { kind: 'direct', pending: direct };
     // Unik przed obrażeniami: póki obrońca nie zdecyduje, strzelec i tak nie
     // rzuci, więc decyzja obrońcy wygrywa z każdym wezwaniem.
     const dodge = openEvasionCallsFor(items, user, characters, tokens).find(
@@ -500,7 +507,7 @@ export function DiceCup() {
     grapple,
     facedown,
     creation,
-    net,
+    direct,
     items,
     myUserId,
     isGm,
@@ -527,8 +534,8 @@ export function DiceCup() {
             ? `call:${mode.pending.call.messageId}`
             : mode.kind === 'creation' && mode.pending.quiet
               ? null
-              : mode.kind === 'net'
-                ? `net:${mode.pending.key}`
+              : mode.kind === 'direct'
+                ? `direct:${mode.pending.key}`
                 : 'pending' in mode
                   ? `${mode.kind}:${JSON.stringify(mode.pending)}`
                   : mode.kind === 'roll' || mode.kind === 'randtable'
@@ -577,7 +584,7 @@ export function DiceCup() {
         !grapple &&
         !facedown &&
         !creation &&
-        !net) ||
+        !direct) ||
       shaking ||
       // Unik i obrażenia przed Inicjatywą (etap 82): Esc odkłada tylko je.
       dodgeCallKey !== null ||
@@ -597,7 +604,7 @@ export function DiceCup() {
     grapple,
     facedown,
     creation,
-    net,
+    direct,
     shaking,
     dodgeCallKey,
     damageCallId,
@@ -610,6 +617,15 @@ export function DiceCup() {
     useRollStore.getState().setCupHeld(shaking || moving);
     return () => useRollStore.getState().setCupHeld(false);
   }, [shaking, moving]);
+
+  // Kości wczytują się w wolnej chwili po wejściu do stołu (16.12), a nie przy
+  // pierwszym rzucie, za którym czeka stan całej sceny.
+  const atTable = synced && campaign !== null;
+  useEffect(() => {
+    if (!atTable) return;
+    const idle = window.requestIdleCallback(warmDice, { timeout: 5_000 });
+    return () => window.cancelIdleCallback(idle);
+  }, [atTable]);
 
   // Sesja zamknięta przy otwartym menu nie może go wskrzesić przy następnej.
   useEffect(() => {
@@ -844,7 +860,7 @@ export function DiceCup() {
             );
           }
         });
-      } else if (current.kind === 'net') {
+      } else if (current.kind === 'direct') {
         const { pending: loaded } = current;
         lastFunNotation = '1d10';
         useRollStore.getState().clearCup();
@@ -956,7 +972,7 @@ export function DiceCup() {
             : mode.kind === 'evasion' ||
                 mode.kind === 'grapple' ||
                 mode.kind === 'facedown' ||
-                mode.kind === 'net'
+                mode.kind === 'direct'
               ? ' dice-cup--sheet'
               : mode.kind === 'initiative'
                 ? ' dice-cup--sheet'
@@ -991,21 +1007,23 @@ export function DiceCup() {
               ? `Potrząśnij i strzel: ${mode.pending.title} · Esc odkłada atak`
               : mode.kind === 'evasion'
                 ? `Potrząśnij i rzuć: ${mode.pending.title} · Esc odkłada rzut`
-                : mode.kind === 'grapple' || mode.kind === 'facedown' || mode.kind === 'net'
+                : mode.kind === 'grapple' || mode.kind === 'facedown'
                   ? `Potrząśnij i rzuć: ${mode.pending.title} · Esc odkłada rzut`
-                  : mode.kind === 'initiative'
-                    ? `Potrząśnij i rzuć inicjatywę: ${mode.pending.name} — ${initiativeLabel(
-                        initiativeCupModifier(mode.pending, tokens, characters, registry),
-                      )} · Esc odkłada rzut`
-                    : mode.kind === 'sheet'
-                      ? `Potrząśnij i rzuć: ${mode.pending.characterName} — ${sheetLabel(mode.pending, luck)}${
-                          mode.pending.visibility === 'gm' ? ' (do MG)' : ''
-                        } · Esc odkłada rzut`
-                      : mode.kind === 'roll'
-                        ? `Potrząśnij i rzuć: ${displayDiceNotation(mode.notation)}${mode.visibility === 'gm' ? ' (do MG)' : ''} — wynik liczy się w grze`
-                        : mode.kind === 'randtable'
-                          ? `Potrząśnij i losuj z tabeli: ${mode.tableName}`
-                          : 'Potrząśnij i rzuć na niby (wpisz /r <formuła>, by rzut się liczył)';
+                  : mode.kind === 'direct'
+                    ? `Potrząśnij i rzuć: ${directLabel(mode.pending, luck)} · Esc odkłada rzut`
+                    : mode.kind === 'initiative'
+                      ? `Potrząśnij i rzuć inicjatywę: ${mode.pending.name} — ${initiativeLabel(
+                          initiativeCupModifier(mode.pending, tokens, characters, registry),
+                        )} · Esc odkłada rzut`
+                      : mode.kind === 'sheet'
+                        ? `Potrząśnij i rzuć: ${mode.pending.characterName} — ${sheetLabel(mode.pending, luck)}${
+                            mode.pending.visibility === 'gm' ? ' (do MG)' : ''
+                          } · Esc odkłada rzut`
+                        : mode.kind === 'roll'
+                          ? `Potrząśnij i rzuć: ${displayDiceNotation(mode.notation)}${mode.visibility === 'gm' ? ' (do MG)' : ''} — wynik liczy się w grze`
+                          : mode.kind === 'randtable'
+                            ? `Potrząśnij i losuj z tabeli: ${mode.tableName}`
+                            : 'Potrząśnij i rzuć na niby (wpisz /r <formuła>, by rzut się liczył)';
   const title = unlocked
     ? 'Kubek odblokowany: przeciągnij go lewym przyciskiem. Prawy przycisk: zablokuj, żeby znów rzucać.'
     : `${modeTitle}${luck > 0 ? ` · Szczęście +${luck}` : ''} · prawy przycisk: Szczęście i przenoszenie`;
@@ -1065,8 +1083,10 @@ export function DiceCup() {
         {(mode.kind === 'attack' ||
           mode.kind === 'evasion' ||
           mode.kind === 'grapple' ||
-          mode.kind === 'facedown' ||
-          mode.kind === 'net') && <span className="dice-cup-label">{mode.pending.title}</span>}
+          mode.kind === 'facedown') && <span className="dice-cup-label">{mode.pending.title}</span>}
+        {mode.kind === 'direct' && (
+          <span className="dice-cup-label">{directLabel(mode.pending, luck)}</span>
+        )}
         {mode.kind === 'creation' && <span className="dice-cup-label">{mode.pending.title}</span>}
         {mode.kind === 'sheet' && (
           <span className="dice-cup-label">{sheetLabel(mode.pending, luck)}</span>

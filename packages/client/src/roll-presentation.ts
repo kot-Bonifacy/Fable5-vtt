@@ -43,6 +43,11 @@ export class RollPresentation {
     return this.deliveringAt === null ? 0 : this.now() - this.deliveringAt;
   }
 
+  /** True while anything delivered now would have to wait behind the dice. */
+  get waiting(): boolean {
+    return this.holds > 0 || this.pending.length > 0;
+  }
+
   /** Resolves once a live roll queues behind the current one (at once if one does). */
   untilRollWaiting(): Promise<void> {
     if (this.pending.some((item) => item.roll)) return Promise.resolve();

@@ -122,7 +122,10 @@ test.describe.serial('@szybkie T71 Korpo — Praca Zespołowa', () => {
   test('KOR-02 od poziomu 2 korporacyjny konap w Zakwaterowaniu', async () => {
     card = await openSheet(filip, EXEC.card);
     await card.getByRole('button', { name: 'Ekwipunek', exact: true }).click();
-    await card.getByLabel('Zakwaterowanie').selectOption('corpoConapt');
+    // 16.12: podpowiedź z przyciskiem zamiast szukania na liście; po przeprowadzce znika.
+    const offer = card.getByTestId('housing-offer');
+    await offer.getByRole('button', { name: 'Przeprowadź się: Korporacyjny konap' }).click();
+    await expect(offer).toHaveCount(0);
     await expect.poll(() => sheet().lifestyle?.housing).toBe('corpoConapt');
     for (const actor of [mg, filip]) expect(actor.unexpectedErrors(), actor.name).toEqual([]);
   });

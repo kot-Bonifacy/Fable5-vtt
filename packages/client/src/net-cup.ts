@@ -28,7 +28,7 @@ export function loadNetRoll(input: {
   /** Co jeszcze zrobić po udanym wysłaniu (np. kadr na przejętych urządzeniach). */
   onDone?: (result: NetRunAbilityResult | undefined) => void;
 }): void {
-  useRollStore.getState().loadNetCup({
+  useRollStore.getState().loadDirectCup({
     characterId: input.characterId,
     characterName: input.characterName,
     title: input.title,

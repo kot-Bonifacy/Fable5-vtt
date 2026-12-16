@@ -6,16 +6,6 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
-**13.12.2026 — `t84-chrom-zakupy` krok 4 padł dwa razy na siedem przebiegów, przyczyna częściowo znana.**
-Po `shop:tier 1` od MG panel Kompendium Marka przez 10 s dalej pokazuje „Sklep: Zawodowe” (poziom 2).
-Artefakty drugiego razu: `.e2e/zachowane/t84-krok4-1312`. **Obalone:** katalog nie nadpisuje poziomu — ramka
-`tier:1` doszła (16:40:00.456) i do końca testu nic po niej nie przyszło. **Nowe przypuszczenie, niesprawdzone:**
-32 ms wcześniej doszedł rzut Percepcji Kowala (test przestawia go tam, skąd zauważa wieżyczkę), a `shop:tier`
-idzie przez `onPresented`, więc czeka, aż skończy się animacja kości (`roll-presentation.ts`). Nie wiadomo,
-dlaczego czekał ponad 10 s. (16.12: w `t79-k19b` karta Firefoksa czekała 12 s za trzema rzutami, po czym ruszyła
-sama — limit 10 s liczy się na rzut, więc kilka rzutów z rzędu sumuje czekanie.) Jeśli kolejka potrafi tak stanąć, gracz przy stole widzi wtedy stary stan wszystkiego,
-co przez nią idzie — zacznij od zmierzenia `hold()` w Firefoksie.
-
 **04.12.2026 — punkty `po-T6a` i `po-T6` sprzed etapu 77 (decyzja MG z 77d).**
 T6a 6.3 idzie od 77d nową drogą (Cyberoko z Kompendium, montaż z plecaka u Iskry w prawe oko za
 robociznę 5000 ed) i przeszło od `po-T5` 13/13 (6.2 `@llm` pominięte bez bramy AI), ale punkty
@@ -70,10 +60,11 @@ w `roleability.ts` stoją jeszcze w komentarzach `rolls.ts`, `initiative.ts`, `d
 Chirurgii ani Leczenia na Ranie Krytycznej postaci innego gracza — tylko MG
 (`testy-rejestr.md`). Drobiazgi (żaden nie zmienia liczb): druga karta obrażeń w Rundzie nie
 mówi, że Redukcja Solo już poszła; ~~w walce Prowizorki nie ma na belce~~ (zamknięte 12.12, zaległości);
-„Roboty drużyny” podsuwają do Ulepszania przedmiot fabularny bez ceny (od 16.12 już tylko pancerz wpisany ręką); partia farmaceutyków
-i targ przy ladzie rzucają bez kubka (bez Szczęścia), choć prace Technika idą kubkiem; ~~„Komu:”
-przy dawce ma „sobie” i własną postać~~ (zamknięte 18.11, zaległości); „HR szuka…” ok. 10 s; kwaterunek Korpo nie przestawia
-Zakwaterowania (rozliczenie liczy czynsz kontenera); odliczanie Wsparcia „w drodze” gracz widzi
+„Roboty drużyny” podsuwają do Ulepszania przedmiot fabularny bez ceny (od 16.12 już tylko pancerz wpisany ręką); ~~partia farmaceutyków
+i targ przy ladzie rzucają bez kubka~~ (zamknięte 16.12, zaległości); ~~„Komu:”
+przy dawce ma „sobie” i własną postać~~ (zamknięte 18.11, zaległości); ~~„HR szuka…” ok. 10 s~~ (wyjaśnione 16.12: napis czeka
+na własną kość, 5–7 s, od 16.12 bez 2 s wczytywania kości); ~~kwaterunek Korpo nie przestawia
+Zakwaterowania~~ (zamknięte 16.12, zaległości); odliczanie Wsparcia „w drodze” gracz widzi
 tylko w powiadomieniu; karta prośby Rockera nie niesie „O co prosisz”. Spoza Ról: belka po
 przełączeniu konta w tym samym profilu przeglądarki zostaje na figurze poprzedniego gracza
 (`vtt.hudFocus`) — przy stole jeden gracz to jedna przeglądarka, więc najpewniej bez znaczenia.

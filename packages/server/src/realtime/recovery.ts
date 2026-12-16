@@ -25,7 +25,6 @@ import type {
   SessionUser,
 } from '@vtt/shared';
 import {
-  cpredEffectiveStats,
   CPRED_ACTION_DOSE,
   CPRED_AIRHYPO_NAME,
   CPRED_EVASION_SKILL_ID,
@@ -46,6 +45,7 @@ import {
   cpredHealRate,
   cpredDrugOfRow,
   cpredPharmaOfRow,
+  cpredPharmaCraftCheck,
   cpredPharmaceutical,
   cpredRestDay,
   cpredSheetMedicine,
@@ -85,6 +85,8 @@ import {
 } from './chat-io.js';
 import { sanitizeGesture } from './chat.js';
 import { createMixedRng } from './dice-rng.js';
+import { spendCharacterLuck } from './character-rolls.js';
+import { luckOf, luckRows, requireLuck } from './roll-luck.js';
 import { applyWoundSuspension, effectClockForCharacter } from './stat-effects.js';
 import { readTokenStatuses } from './combat.js';
 import {
@@ -303,12 +305,16 @@ export const characterCraftPharmaEvent = defineEvent<
 
     const gesture = sanitizeGesture(payload?.gesture);
     const rng = createMixedRng(gesture?.entropy);
-    // Test Umiejętności jak każdy inny: TECHNIKA + Technologia Medyczna + 1k10,
-    // z wybuchającą dziesiątką. Kar za rany tu nie ma świadomie — partię robi
-    // się przez godzinę w pracowni, a nie w ramach Akcji w cudzej turze.
-    // Etap 39: TECHNIKA **jak teraz**, jak w każdym innym Teście.
-    const tech = cpredEffectiveStats(data).tech;
-    const bonus = tech + medicine.medtechSkill;
+    // Szczęście z kubka (decyzja MG z 16.12): po wszystkich odmowach, przed kośćmi.
+    const luck = luckOf(payload?.luckSpent);
+    await requireLuck(deps, character.id, luck);
+    await spendCharacterLuck(deps, campaignId, character.id, luck);
+    // Karta zapisana niżej wychodzi z `data`, więc musi już nie mieć tych punktów.
+    const sheet = luck > 0 ? { ...data, luckCurrent: data.luckCurrent - luck } : data;
+    // Test Umiejętności jak każdy inny: rachunek z `shared` + 1k10, z wybuchającą
+    // dziesiątką.
+    const check = cpredPharmaCraftCheck(data, deps.ctx.cpred);
+    const bonus = check.bonus + luck;
     const roll = rollFormula(
       {
         terms: [
@@ -321,10 +327,7 @@ export const characterCraftPharmaEvent = defineEvent<
     );
     roll.title = `Technologia Medyczna — ${drug.name}`;
     roll.actor = character.name;
-    roll.breakdown = [
-      { label: 'TECHNIKA', value: tech, kind: 'stat' },
-      { label: 'Technologia Medyczna', value: medicine.medtechSkill, kind: 'skill' },
-    ];
+    roll.breakdown = [...check.rows, ...luckRows(luck)];
     const success = roll.total > CPRED_PHARMA_CRAFT_DV;
     const doses = success ? medicine.medtechSkill : 0;
     roll.outcome = {
@@ -348,7 +351,7 @@ export const characterCraftPharmaEvent = defineEvent<
       deps,
       campaignId,
       character,
-      data,
+      sheet,
       {
         kind: 'purchase',
         amount: -CPRED_PHARMA_BATCH_COST,

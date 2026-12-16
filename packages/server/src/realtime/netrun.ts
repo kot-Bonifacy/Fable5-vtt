@@ -74,7 +74,7 @@ import type { Character, Token } from '../generated/prisma/client.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { refuseAnimal } from './animal-guard.js';
 import { spendCharacterLuck } from './character-rolls.js';
-import { netLuckBonus, netLuckOf, requireNetLuck } from './net-luck.js';
+import { luckRows, luckOf, requireLuck } from './roll-luck.js';
 import { rememberDeletion, scalarRow } from './undo-buffer.js';
 import { emitTokensById, requireCampaignToken } from './tokens.js';
 import { requireCampaignScene, toSceneView } from './scenes.js';
@@ -635,8 +635,8 @@ export const netRunAbilityEvent = defineEvent<NetRunAbilityPayload, NetRunAbilit
     }
 
     const rank = readInterfaceRank(deps, character);
-    const luck = netLuckOf(payload?.luckSpent);
-    await requireNetLuck(deps, character.id, luck);
+    const luck = luckOf(payload?.luckSpent);
+    await requireLuck(deps, character.id, luck);
     const { actions } = await netActionsForRun(
       deps.ctx.prisma,
       deps.ctx.cpred,
@@ -740,7 +740,7 @@ export const netRunAbilityEvent = defineEvent<NetRunAbilityPayload, NetRunAbilit
       ability.name,
       dv,
       payload?.gesture,
-      [...netAbilityBonuses(state, ability.id), ...netLuckBonus(luck)],
+      [...netAbilityBonuses(state, ability.id), ...luckRows(luck)],
     );
     const success = dv === null ? true : roll.total > dv;
 
@@ -829,8 +829,8 @@ export const netScanEvent = defineEvent<NetScanPayload, NetRunAbilityResult>({
     if (user.role !== ROLE_GM && token.ownerId !== user.id) throw new RealtimeError('FORBIDDEN');
     const character = await requireNetrunner(deps, token);
     const rank = readInterfaceRank(deps, character);
-    const luck = netLuckOf(payload?.luckSpent);
-    await requireNetLuck(deps, character.id, luck);
+    const luck = luckOf(payload?.luckSpent);
+    await requireLuck(deps, character.id, luck);
 
     await requireTurnSpend(
       deps,
@@ -852,7 +852,7 @@ export const netScanEvent = defineEvent<NetScanPayload, NetRunAbilityResult>({
       'Skaner',
       null,
       payload?.gesture,
-      netLuckBonus(luck),
+      luckRows(luck),
     );
     const view = toSceneView(scene);
     const centre = tokenCentre({ x: token.x, y: token.y, size: token.size }, view);
@@ -1154,7 +1154,7 @@ async function cloakFloor(
       'Maskowanie',
       dv,
       input.gesture,
-      [...bonuses, ...netLuckBonus(input.luck)],
+      [...bonuses, ...luckRows(input.luck)],
     );
     success = roll.total > dv;
     total = roll.total;

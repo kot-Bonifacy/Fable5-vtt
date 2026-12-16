@@ -163,5 +163,26 @@ describe('live socket roll presentation', () => {
       expect(isHeld(2) || isHeld(3)).toBe(false);
       socket.disconnectSocket();
     });
+
+    it('ustawienie MG dochodzi podczas rzutu i nie gubi miejsca w numeracji', async () => {
+      const { socket, finishes } = await setup();
+      const { useCompendiumStore } = await import('./stores/compendiumStore.js');
+      const { useChatStore } = await import('./stores/chatStore.js');
+      const tier = () => useCompendiumStore.getState().shopTier;
+      mock.handlers.get('shop:tier')!({ seq: 1, tier: 3 });
+      expect(tier()).toBe(3);
+      mock.handlers.get('chat:message')!(rollMessage(2));
+      mock.handlers.get('shop:tier')!({ seq: 3, tier: 2 });
+      mock.handlers.get('shop:tier')!({ seq: 4, tier: 1 });
+      // Kości jeszcze lecą, a gracz już widzi nowy poziom; numery czekają w kolejce.
+      expect(tier()).toBe(1);
+      expect(useChatStore.getState().seq).toBe(2);
+      finishes[0]!(true);
+      await vi.advanceTimersByTimeAsync(2500);
+      expect(tier()).toBe(1);
+      expect(useChatStore.getState().seq).toBe(4);
+      expect(mock.emit).not.toHaveBeenCalledWith('state:request');
+      socket.disconnectSocket();
+    });
   });
 });

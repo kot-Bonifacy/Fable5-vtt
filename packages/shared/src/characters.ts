@@ -297,6 +297,8 @@ export interface CharacterHagglePayload {
    * (`haggleOpponent` na karcie); `null` ją zdejmuje. Nic nie rzuca.
    */
   opponent?: { bonus: number; label?: string } | null;
+  /** Punkty Szczęścia z menu kubka (16.12); 0 albo brak — bez Szczęścia. */
+  luckSpent?: number;
   /** Dice gesture, so the roll lands on chat like any other (stage 08). */
   gesture?: RollGesture;
   /** Drop the bargain waiting on the sheet; no roll, no card. */
@@ -389,6 +391,8 @@ export interface CharacterCraftPharmaPayload {
   characterId: string;
   /** Id środka z `CPRED_PHARMACEUTICALS`. */
   pharmaId: string;
+  /** Punkty Szczęścia z menu kubka (16.12); 0 albo brak — bez Szczęścia. */
+  luckSpent?: number;
   gesture?: RollGesture;
 }
 

@@ -53,6 +53,8 @@ import {
 } from './locations.js';
 import { CPRED_STAT_LABELS, isCpredStatId, type CpredStatId, type CpredStats } from './stats.js';
 import {
+  CPRED_HAGGLE_SKILL_ID,
+  CPRED_OPERATOR_ABILITY,
   cpredCharismaEffect,
   cpredCharismaProblem,
   cpredMedicineSkillLevel,
@@ -60,6 +62,7 @@ import {
   cpredRoleAbilityRank,
   cpredSheetCombatAwareness,
   cpredSheetFabrication,
+  cpredSheetMedicine,
   cpredSheetMoto,
   isCpredMedicineSkillId,
   CPRED_CHARISMA_ABILITY,
@@ -193,6 +196,54 @@ export function cpredSheetWoundCheckPenalty(sheet: CpredWoundSheet): number {
     (sum, row) => sum + row.value,
     0,
   );
+}
+
+/** Rachunek rzutu z własnym zdarzeniem: suma na kubek i wiersze na kartę. */
+export interface CpredOwnCheck {
+  bonus: number;
+  rows: RollBreakdownEntry[];
+}
+
+const ownCheck = (rows: RollBreakdownEntry[]): CpredOwnCheck => ({
+  bonus: rows.reduce((sum, row) => sum + row.value, 0),
+  rows,
+});
+
+/**
+ * Targowanie się (s. 159): CHA + Handel + Znajomości + kary za rany. CHA jest
+ * efektywna (etap 23a), a kto nie jest Fixerem, rzuca bez wiersza Znajomości (FAQ).
+ * Jeden rachunek dla serwera i etykiety kubka.
+ */
+export function cpredHaggleCheck(data: CpredCharacterData, registry: CpredRegistry): CpredOwnCheck {
+  const rank = cpredRoleAbilityRank(data, registry, CPRED_OPERATOR_ABILITY);
+  const trading = cpredSkillLevel(data, CPRED_HAGGLE_SKILL_ID);
+  return ownCheck([
+    { label: 'CHA', value: cpredEffectiveStats(data).cool, kind: 'stat' },
+    { label: trading > 0 ? 'Handel' : 'Handel (nietrenowany)', value: trading, kind: 'skill' },
+    ...(rank !== null
+      ? [{ label: `${CPRED_OPERATOR_ABILITY} ${rank}`, value: rank, kind: 'skill' as const }]
+      : []),
+    ...cpredWoundPenaltyRows(cpredSheetWoundCondition(data)),
+  ]);
+}
+
+/**
+ * Partia farmaceutyków (s. 150): TECHNIKA + Technologia Medyczna. Kar za rany
+ * tu nie ma świadomie — partię robi się przez godzinę w pracowni, a nie
+ * w ramach Akcji. TECHNIKA **jak teraz** (etap 39), jak w każdym innym Teście.
+ */
+export function cpredPharmaCraftCheck(
+  data: CpredCharacterData,
+  registry: CpredRegistry,
+): CpredOwnCheck {
+  return ownCheck([
+    { label: 'TECHNIKA', value: cpredEffectiveStats(data).tech, kind: 'stat' },
+    {
+      label: 'Technologia Medyczna',
+      value: cpredSheetMedicine(data, registry).medtechSkill,
+      kind: 'skill',
+    },
+  ]);
 }
 
 /** MOVE penalty of the wound state (−6 when mortally wounded). */

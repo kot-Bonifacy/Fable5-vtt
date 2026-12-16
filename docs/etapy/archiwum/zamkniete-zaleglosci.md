@@ -9,6 +9,29 @@ go czytać.
 albo gdy chcesz sprawdzić, czy pozycja, która wygląda na nową, nie jest wracającą starą.
 Treść wpisów jest niezmieniona — łącznie z datami i odsyłaczami do notatek sesji.
 
+## Zamknięte 2026-12-16 (zaległości)
+
+**Diagnoza `t84` krok 4 (zmierzone w Firefoksie i Chromium):** kolejka się nie zacinała. Percepcja Kowala wypadała
+czasem z dorzutem, a dorzut to dwie fale kości i pauza — 9–13 s, w których czekało wszystko, co przyszło po rzucie.
+Pierwszy rzut w Firefoksie tracił jeszcze ~2 s na wczytanie kości, a wspólny limit 10 s potrafił uciąć drugą falę.
+**Naprawa:** ustawienia MG omijają kolejkę (`onDial`, poziom sklepu u gracza po ~10 ms zamiast 5–13 s), kości
+wczytują się zawczasu, limit liczy się na falę, schowana karta nie czeka. Umowy na górze `kosci`.
+
+**13.12.2026 — `t84-chrom-zakupy` krok 4 padł dwa razy na siedem przebiegów, przyczyna częściowo znana.**
+Po `shop:tier 1` od MG panel Kompendium Marka przez 10 s dalej pokazuje „Sklep: Zawodowe” (poziom 2).
+Artefakty drugiego razu: `.e2e/zachowane/t84-krok4-1312`. **Obalone:** katalog nie nadpisuje poziomu — ramka
+`tier:1` doszła (16:40:00.456) i do końca testu nic po niej nie przyszło. **Nowe przypuszczenie, niesprawdzone:**
+32 ms wcześniej doszedł rzut Percepcji Kowala (test przestawia go tam, skąd zauważa wieżyczkę), a `shop:tier`
+idzie przez `onPresented`, więc czeka, aż skończy się animacja kości (`roll-presentation.ts`). Nie wiadomo,
+dlaczego czekał ponad 10 s. (16.12: w `t79-k19b` karta Firefoksa czekała 12 s za trzema rzutami, po czym ruszyła
+sama — limit 10 s liczy się na rzut, więc kilka rzutów z rzędu sumuje czekanie.) Jeśli kolejka potrafi tak stanąć, gracz przy stole widzi wtedy stary stan wszystkiego,
+co przez nią idzie — zacznij od zmierzenia `hold()` w Firefoksie.
+
+**18.11.2026 — z drugiego rozegrania Ról (71h), trzy drobiazgi.** (1) Partia farmaceutyków i targ rzucały bez kubka,
+więc bez Szczęścia — decyzja MG: oba kubkiem (`own-check-cup.ts`). (2) Kwaterunek Korpo nie przestawiał
+Zakwaterowania — decyzja MG: podpowiedź z przyciskiem, bez automatu (`cpredHousingOffers`). (3) „HR szuka…” ok. 10 s —
+to czas własnej kości tego rzutu, nie serwera; skrócił się o wczytywanie kości.
+
 ## Zamknięte 2026-12-16, decyzją MG
 
 MG: ma iść Cyberinżynierią. Zmienione we wszystkich trzech miejscach — wybór robi `cpredArmorRepairSkillId` (`repair.ts`).

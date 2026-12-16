@@ -12,6 +12,8 @@ import {
   CPRED_SITUATIONAL_MODIFIER_LIMIT,
   cpredCheckOutcome,
   cpredDifficultyRungAt,
+  cpredHaggleCheck,
+  cpredPharmaCraftCheck,
   cpredRollTakesLuck,
   effectiveMove,
   planCpredRoll,
@@ -643,5 +645,45 @@ describe('modyfikator pancerza w Testach (s. 185)', () => {
       'Refleks (REF)',
       'Broń krótka',
     ]);
+  });
+});
+
+describe('rzuty z własnym zdarzeniem: targ i partia leków (16.12)', () => {
+  const trade = buildCpredRegistry(
+    { skills: [{ id: 'trading', name: 'Handel', stat: 'cool' }] },
+    {
+      roles: [
+        { id: 'fixer', name: 'Fixer', ability: 'Znajomości' },
+        { id: 'medtech', name: 'Medyk', ability: 'Medycyna' },
+      ],
+    },
+  );
+  const labels = (rows: { label: string }[]) => rows.map((row) => row.label);
+
+  it('targ Fixera: CHA + Handel + Znajomości + kara za rany', () => {
+    const fixer = sheet({ roleId: 'fixer', roleAbilityRank: 4, skills: { trading: 3 } });
+    expect(cpredHaggleCheck(fixer, trade)).toMatchObject({ bonus: 12 });
+    const hurt = cpredHaggleCheck({ ...fixer, hpCurrent: 10 }, trade);
+    expect(hurt.bonus).toBe(10);
+    expect(labels(hurt.rows).slice(0, 3)).toEqual(['CHA', 'Handel', 'Znajomości 4']);
+  });
+
+  it('kto nie jest Fixerem, targuje się bez wiersza Znajomości', () => {
+    const check = cpredHaggleCheck(sheet({ roleId: 'medtech', roleAbilityRank: 4 }), trade);
+    expect(check.bonus).toBe(5);
+    expect(labels(check.rows)).toEqual(['CHA', 'Handel (nietrenowany)']);
+  });
+
+  it('partia leków nie liczy kary za rany', () => {
+    const medic = sheet({
+      roleId: 'medtech',
+      roleAbilityRank: 4,
+      medicine: { surgery: 0, pharma: 2, cryo: 2 },
+      hpCurrent: 10,
+    });
+    const check = cpredPharmaCraftCheck(medic, trade);
+    expect(labels(check.rows)).toEqual(['TECHNIKA', 'Technologia Medyczna']);
+    expect(check.bonus).toBe(5 + check.rows[1]!.value);
+    expect(check.rows[1]!.value).toBeGreaterThan(0);
   });
 });

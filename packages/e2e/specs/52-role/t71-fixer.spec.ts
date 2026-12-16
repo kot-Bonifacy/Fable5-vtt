@@ -16,6 +16,7 @@ import {
 } from '../../fixtures/role.ts';
 import { closeSheet, openSheet } from '../../fixtures/walka.ts';
 import { emitAck } from '../../fixtures/socket.ts';
+import { throwLoadedCup } from '../../fixtures/table.ts';
 import { pendingDice, scriptDice } from '../../instance/instance.ts';
 
 /**
@@ -91,6 +92,7 @@ test.describe.serial('@szybkie T71 Fixer — Znajomości', () => {
       .getByRole('button', { name: /^Targuj się: / })
       .first()
       .click();
+    await throwLoadedCup(ewa.page);
     await expect(ewa.page.locator('.notice', { hasText: 'Targ dobity' })).toBeVisible({
       timeout: 20_000,
     });
@@ -145,7 +147,10 @@ test.describe.serial('@szybkie T71 Fixer — Znajomości', () => {
     const since = lastMessageId();
     scriptDice([9, 1]);
     await haggle.getByRole('button', { name: 'Targuj się' }).click();
-    await expect(window.getByTestId('counter-haggle-result')).toContainText('wygrane');
+    await throwLoadedCup(ewa.page);
+    await expect(window.getByTestId('counter-haggle-result')).toContainText('wygrane', {
+      timeout: 20_000,
+    });
     expect(pendingDice()).toBe('');
     // Lada 71: CHA 6 + Handel 4, bez Znajomości — liczy serwer, gracz nic nie wpisuje.
     test.info().annotations.push({
@@ -192,7 +197,10 @@ test.describe.serial('@szybkie T71 Fixer — Znajomości', () => {
     await haggle.getByLabel('Targ').selectOption({ label: 'Szósta sztuka gratis' });
     scriptDice([9, 1]);
     await haggle.getByRole('button', { name: 'Targuj się' }).click();
-    await expect(window.getByTestId('counter-haggle-result')).toContainText('wygrane');
+    await throwLoadedCup(ewa.page);
+    await expect(window.getByTestId('counter-haggle-result')).toContainText('wygrane', {
+      timeout: 20_000,
+    });
     const shelf = window.locator('.trade-zone', { hasText: `Towar: ${MERCHANT}` });
     await shelf.locator('.item-tile[data-item-name="Latarka"]').dblclick();
     const basket = window.locator('[data-exchange-drop="basket"]');

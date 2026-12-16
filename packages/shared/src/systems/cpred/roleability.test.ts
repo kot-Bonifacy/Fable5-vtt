@@ -9,6 +9,7 @@ import {
   cpredCombatAwarenessValue,
   cpredHasRole,
   cpredHousingAllowed,
+  cpredHousingOffers,
   cpredRoleAbilityName,
   cpredRoleAbilityRank,
   cpredRoleRanks,
@@ -336,5 +337,18 @@ describe('Zakwaterowanie od Korporacji (etap 48a, s. 153)', () => {
       formerRoles: [{ roleId: 'exec', rank: 4 }],
     };
     expect(cpredHousingAllowed('corpoConapt', former, withExec)).toBe(true);
+  });
+
+  it('podpowiada tylko najwyższą kwaterę rangi i milknie, gdy postać w niej mieszka', () => {
+    expect(cpredHousingOffers('container', createDefaultCharacterData(), withExec)).toEqual([]);
+    expect(cpredHousingOffers('container', exec(1), withExec)).toEqual([]);
+    expect(cpredHousingOffers('container', exec(2), withExec)).toEqual(['corpoConapt']);
+    expect(cpredHousingOffers('corpoConapt', exec(6), withExec)).toEqual([]);
+    expect(cpredHousingOffers('corpoConapt', exec(7), withExec)).toEqual(['corpoHouse']);
+    expect(cpredHousingOffers('street', exec(10), withExec)).toEqual([
+      'corpoMansion',
+      'corpoPenthouse',
+    ]);
+    expect(cpredHousingOffers('corpoPenthouse', exec(10), withExec)).toEqual([]);
   });
 });

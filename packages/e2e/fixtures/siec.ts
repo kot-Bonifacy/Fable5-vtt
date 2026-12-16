@@ -6,7 +6,7 @@ import { characterId, userId } from './nocna-zmiana.ts';
 import { query } from './db.ts';
 import { centreCamera, clickOnMap } from './scene.ts';
 import { emitAck } from './socket.ts';
-import { shakeCup } from './table.ts';
+import { throwLoadedCup } from './table.ts';
 import type { WorldPoint } from './canvas.ts';
 
 /**
@@ -43,8 +43,7 @@ export const abilityButton = (actor: Actor, name: string): Locator =>
  * ładują kubek, a rzuca dopiero gest — czekamy, aż kubek się zapali, i rzucamy.
  */
 export async function throwNetRoll(page: Page): Promise<void> {
-  await expect(page.locator('.dice-cup')).toHaveClass(/dice-cup--sheet/);
-  await shakeCup(page);
+  await throwLoadedCup(page);
 }
 /** Wiersze „Planu Architektury” — tylko okno MG. */
 export const planFloors = (actor: Actor): Locator =>

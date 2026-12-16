@@ -329,6 +329,32 @@ describe('etap 30d: Znajomości, Moto, Efekt Charyzmy i Wiarygodność', () => {
     expect(struck).toMatchObject({ dealId: 'percent10', discount: 10 });
   });
 
+  it('Szczęście z kubka wchodzi do targu i schodzi z puli; bez puli suma od MG zostaje (16.12)', async () => {
+    await giveOpponent(0);
+    data(
+      await emitAck(gm, 'character:update', {
+        characterId: fixerId,
+        patch: { data: { luckCurrent: 3 } },
+      }),
+      'character:update',
+    );
+    const haggle = (luckSpent: number) =>
+      emitAck(player, 'character:haggle', { characterId: fixerId, dealId: 'percent10', luckSpent });
+    expect(await haggle(4)).toEqual({ ok: false, error: 'NOT_ENOUGH_LUCK' });
+    expect((await sheetOf(player, fixerId)).haggleOpponent).not.toBeNull();
+
+    const card = waitForRoll(player, 'Targowanie się');
+    data(await haggle(2), 'character:haggle');
+    expect((await card).message.roll?.breakdown).toContainEqual({
+      label: 'Szczęście (2 pkt)',
+      value: 2,
+      kind: 'luck',
+    });
+    const after = await sheetOf(player, fixerId);
+    expect(after.luckCurrent).toBe(1);
+    expect(after.haggleOpponent).toBeNull();
+  });
+
   it('targ powyżej rangi i targ bez Zdolności są odrzucane', async () => {
     expect(
       await emitAck(player, 'character:haggle', {
