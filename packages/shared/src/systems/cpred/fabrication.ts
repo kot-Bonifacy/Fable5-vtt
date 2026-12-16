@@ -25,8 +25,15 @@
  */
 
 import type { CpredArmorRow } from './character.js';
-import type { CompendiumEntry, CostCategory, ResolvedWeapon } from './compendium.js';
-import { cpredIsChemEntry } from './drugs.js';
+import { cpredIsChromePlatingRow } from './chromeplating.js';
+import {
+  isElectronicsGear,
+  type CompendiumEntry,
+  type CostCategory,
+  type GearEntry,
+  type ResolvedWeapon,
+} from './compendium.js';
+import { cpredBladeToxinOfRow, cpredIsChemEntry } from './drugs.js';
 import { COST_CATEGORY_PRICE, entryPrice } from './economy.js';
 import { cpredCatalogPriceScale } from './pricing.js';
 import { cpredItemUpgrade } from './roleability.js';
@@ -130,18 +137,20 @@ export function cpredFabricateMaterialsCost(entry: CpredMaterialsEntry | undefin
 const WEAPONSTECH = 'weaponstech';
 /** Cyberinżynieria — wszczepy, także te leżące w plecaku. */
 const CYBERTECH = 'cybertech';
-/** Elektronika i zabezpieczenia — cyberdeki. */
+/** Elektronika i zabezpieczenia — komputery, cyberdeki, elektronika osobista (s. 140), programy (FAQ). */
 const ELECTRONICS = 'electronics-security';
 /** Podstawowe naprawy — „zawsze naprawia się nimi przedmioty nieuwzględnione przez pozostałe” (FAQ). */
 const BASIC_TECH = 'basic-tech';
 
-type SkillEntry = Partial<Pick<CompendiumEntry, 'category'>> & { deckSlots?: number };
+type SkillEntry = Partial<Pick<CompendiumEntry, 'category'>> &
+  Partial<Pick<GearEntry, 'deckSlots' | 'deckSlotCost' | 'electronics'>>;
 
 /**
  * Umiejętność Techniczna, „za pomocą której zwykle naprawia się taki
- * przedmiot” (s. 148), dla wpisu Kompendium. Zasada domowa 71d2: broń
- * i dodatki — Naprawa broni, wszczep — Cyberinżynieria, cyberdek —
- * Elektronika i zabezpieczenia, reszta — Podstawowe naprawy (FAQ).
+ * przedmiot” (s. 148), dla wpisu Kompendium: broń i dodatki — Naprawa broni,
+ * wszczep — Cyberinżynieria, elektronika (ta sama półka, co w kreatorze),
+ * cyberdek, jego ulepszenia i programy — Elektronika i zabezpieczenia
+ * (s. 140, FAQ), reszta — Podstawowe naprawy (FAQ).
  */
 export function cpredEntryTechSkillId(entry: SkillEntry | undefined): string {
   switch (entry?.category) {
@@ -150,8 +159,10 @@ export function cpredEntryTechSkillId(entry: SkillEntry | undefined): string {
       return WEAPONSTECH;
     case 'cyberware':
       return CYBERTECH;
+    case 'program':
+      return ELECTRONICS;
     case 'gear':
-      return (entry.deckSlots ?? 0) > 0 ? ELECTRONICS : BASIC_TECH;
+      return isElectronicsGear(entry as GearEntry) ? ELECTRONICS : BASIC_TECH;
     default:
       return BASIC_TECH;
   }
@@ -163,7 +174,8 @@ export function cpredItemTechSkillId(subject: CpredUpgradeSubject): string {
     case 'weapon':
       return WEAPONSTECH;
     case 'armor':
-      return BASIC_TECH;
+      // Pancerz podskórny i Splot skórny to wszczepy, choć stoją na liście pancerza.
+      return cpredIsChromePlatingRow(subject.row) ? CYBERTECH : BASIC_TECH;
     case 'cyberware':
       return CYBERTECH;
     case 'gear':
@@ -181,6 +193,8 @@ export type CpredFabricationProblem =
   | 'NO_PRICE_BAND'
   /** Wynalazek i ulepszenie pojazdu nie idą tą drogą. */
   | 'UPGRADE_BY_GM'
+  /** Tylko pancerz ma w VTT stan, który się naprawia. */
+  | 'FAST_REPAIR_ARMOR_ONLY'
   | 'NOT_FABRICABLE';
 
 export const CPRED_FABRICATION_PROBLEMS: Record<CpredFabricationProblem, string> = {
@@ -191,19 +205,28 @@ export const CPRED_FABRICATION_PROBLEMS: Record<CpredFabricationProblem, string>
     'Ta rzecz nie ma kategorii cenowej w Kompendium — bez niej nie ma PT, czasu ani surowców. Ulepszenie wpisuje MG.',
   UPGRADE_BY_GM:
     'Montaż wynalazku wpisuje MG (zasady wynalazku pisze MG), a ulepszenie auta montuje się przy aucie.',
+  FAST_REPAIR_ARMOR_ONLY:
+    'Szybsza naprawa ma skutek tylko na pancerzu — broń i sprzęt się w VTT nie psują. Wpisać może ją MG.',
   NOT_FABRICABLE:
-    'Tego nie da się wytworzyć Testem Technika — broń, dodatki, pancerz, sprzęt i wszczepy tak, amunicja, programy i pojazdy nie.',
+    'Tego nie da się wytworzyć Testem Technika — broń, dodatki, pancerz, sprzęt, wszczepy, programy i fiolki trucizny tak, amunicja, narkotyki i pojazdy nie.',
 };
 
 /**
  * Sposoby Ulepszania, które Technik daje rzeczy **Testem**: wszystkie z menu MG
- * poza montażem wynalazku (kategorię i zasady ustala MG, TEC-21) i ulepszeniem
- * pojazdu (montaż w aucie, 71c2).
+ * poza montażem wynalazku (kategorię i zasady ustala MG, TEC-21), ulepszeniem
+ * pojazdu (montaż w aucie, 71c2) i „Szybszą naprawą” rzeczy, która się w VTT
+ * nie psuje (decyzja MG z 16.12.2026 — surowce schodziły za nic).
  */
 const GM_ONLY_UPGRADES: ReadonlySet<string> = new Set(['invention', 'vehicleMod']);
 
+function uselessFastRepair(upgradeId: string, subject: CpredUpgradeSubject): boolean {
+  return upgradeId === 'fastRepair' && subject.kind !== 'armor';
+}
+
 export function cpredTechUpgradesForTarget(subject: CpredUpgradeSubject): string[] {
-  return cpredUpgradesForTarget(subject).filter((id) => !GM_ONLY_UPGRADES.has(id));
+  return cpredUpgradesForTarget(subject).filter(
+    (id) => !GM_ONLY_UPGRADES.has(id) && !uselessFastRepair(id, subject),
+  );
 }
 
 /**
@@ -221,16 +244,16 @@ export function cpredTechItemUpgradeProblem(
   if (GM_ONLY_UPGRADES.has(upgradeId) && cpredItemUpgrade(upgradeId)) return 'UPGRADE_BY_GM';
   const problem = cpredItemUpgradeProblem(upgradeId, subject);
   if (problem) return problem;
+  if (uselessFastRepair(upgradeId, subject)) return 'FAST_REPAIR_ARMOR_ONLY';
   if (!entry?.costCategory) return 'NO_PRICE_BAND';
   return null;
 }
 
 /**
  * Co da się wytworzyć: broń, dodatki, pancerz, sprzęt i wszczepy (leżą potem
- * w plecaku jak znaleziony chrom). Amunicja (pudełka i kalibry), programy
- * (Netrunner poza etapem 71), pojazdy i używki — nie: farmaceutyki robi Medyk
- * (s. 150), a narkotyków ulicznych nie wytwarza się nawet Farmaceutykami.
- * Zasada domowa 71d2.
+ * w plecaku jak znaleziony chrom), a od 16.12.2026 także programy i fiolki
+ * trucizny (FAQ, decyzja MG). Amunicja (pudełka i kalibry), pojazdy i narkotyki
+ * uliczne — nie, choć FAQ na nie pozwala; farmaceutyki robi Medyk (s. 150).
  */
 const FABRICABLE: ReadonlySet<string> = new Set([
   'weapon',
@@ -238,6 +261,7 @@ const FABRICABLE: ReadonlySet<string> = new Set([
   'armor',
   'gear',
   'cyberware',
+  'program',
 ]);
 
 /** Wpis oczami Wytwarzania — pasmo, rodzaj, a do rozpoznania używek id i nazwa. */
@@ -245,7 +269,10 @@ export type CpredFabricableEntry = CpredMaterialsEntry & Partial<Pick<Compendium
 
 function fabricableKind(entry: CpredFabricableEntry): boolean {
   if (!FABRICABLE.has(entry.category ?? '')) return false;
-  return !(entry.id && cpredIsChemEntry({ id: entry.id, name: entry.name ?? '' }));
+  if (!entry.id) return true;
+  const name = entry.name ?? '';
+  if (cpredBladeToxinOfRow({ name, compendiumId: entry.id })) return true;
+  return !cpredIsChemEntry({ id: entry.id, name });
 }
 
 export function cpredFabricateProblem(
@@ -288,6 +315,8 @@ export interface CpredItemUpgradeTargetView {
   skillId: string;
   /** Sposoby Ulepszania, które tej rzeczy pasują. */
   upgradeIds: string[];
+  /** Przy `exoticAmmo` w `upgradeIds`: rodzaje amunicji do wyboru. */
+  ammoChoices?: { id: string; name: string }[];
   /** PT i czas z pasma; `null` — rzecz bez pasma (ulepsza MG). */
   task: CpredWorkTask | null;
   /** Surowce w ed; `null` — rzecz bez pasma. */

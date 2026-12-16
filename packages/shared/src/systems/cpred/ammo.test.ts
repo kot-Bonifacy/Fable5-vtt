@@ -6,13 +6,13 @@ import {
   ammoDealsDamage,
   ammoFitsWeapon,
   ammoOffersSecondRoll,
-  ammoOptionsFor,
   cpredAmmoCheckOutcome,
   cpredEmpDisabled,
   describeAmmoFailure,
   loadedAmmoFor,
   type CpredAmmoProfile,
 } from './ammo.js';
+import { ammoOptionsFor } from './ammostock.js';
 import {
   buildCompendium,
   resolveWeapon,

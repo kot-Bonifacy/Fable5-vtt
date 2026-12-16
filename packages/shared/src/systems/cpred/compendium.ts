@@ -2366,13 +2366,41 @@ export interface ResolvedWeapon {
    * montuje się w ręce razem z nimi); `weapon:attachment` odmawia `ATTACHMENT_FIXED`.
    */
   attachmentsFixed?: true;
+  /**
+   * Broń egzotyczna (s. 347): dystansowa, nierzucana, z zerem gniazd w katalogu.
+   * Znacznik, a nie samo zero gniazd, bo granatnik podwieszany też ma ich zero,
+   * a „Gniazdo w broni egzotycznej” (s. 148) daje egzotykowi jedno.
+   */
+  exotic?: true;
+  /**
+   * Wyjątek od „strzela tylko zwykłą amunicją” (s. 347): `any` — opis pozwala
+   * na każdą, `battery` — broń na akumulatory, naboju nie wybiera się wcale.
+   */
+  exoticAmmo?: 'any' | 'battery';
+  /** Nabój niestandardowy, na który przebudował ją Technik (s. 148). */
+  exoticAmmoId?: string;
 }
+
+/**
+ * Bronie egzotyczne, których opis mówi o amunicji coś innego niż s. 347 —
+ * po id z importera, jak wyjątki cennika (`pricing.ts`).
+ */
+const EXOTIC_AMMO_BY_ID: ReadonlyMap<string, 'any' | 'battery'> = new Map([
+  ['weapon.granatnik-militech-cowboy-u-56', 'any'],
+  ['weapon.pistolet-mikrofalowy', 'battery'],
+  ['weapon.wrzaskun', 'battery'],
+  ['weapon.pistolet-ogluszajacy', 'battery'],
+]);
 
 export function resolveWeapon(
   weapon: WeaponEntry,
   registry: Pick<CompendiumRegistry, 'weaponTypeById'>,
 ): ResolvedWeapon {
   const type = weapon.weaponTypeId ? registry.weaponTypeById.get(weapon.weaponTypeId) : undefined;
+  // Broń bez żadnej wzmianki o gniazdach (własny typ MG) egzotyczna nie jest.
+  const exotic =
+    !!type && !type.melee && !type.thrown && (weapon.attachmentSlots ?? type.attachmentSlots) === 0;
+  const exoticAmmo = exotic ? EXOTIC_AMMO_BY_ID.get(weapon.id) : undefined;
   return {
     damage: weapon.damage ?? type?.damage ?? '1k6',
     magazine: weapon.magazine !== undefined ? weapon.magazine : (type?.magazine ?? null),
@@ -2403,6 +2431,8 @@ export function resolveWeapon(
     ...(weapon.builtInAttachmentIds && weapon.builtInAttachmentIds.length > 0
       ? { builtInAttachmentIds: [...weapon.builtInAttachmentIds] }
       : {}),
+    ...(exotic ? { exotic: true as const } : {}),
+    ...(exoticAmmo ? { exoticAmmo } : {}),
   };
 }
 

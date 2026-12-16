@@ -1928,6 +1928,8 @@ function rollAckErrorText(code: string): string {
     case 'UPGRADE_BY_GM':
     case 'ALREADY_UPGRADED':
     case 'UPGRADE_NOT_FOR_ITEM':
+    case 'PICK_UPGRADE_AMMO':
+    case 'FAST_REPAIR_ARMOR_ONLY':
     case 'UNKNOWN_ITEM':
     case 'ENTRY_NOT_FOUND':
       return repairWorkErrorText(code);
@@ -2564,6 +2566,8 @@ function attackAckErrorText(code: string): string {
       return 'Nie masz amunicji do tej broni — kup ją, weź od kogoś albo zmień rodzaj naboju.';
     case 'AMMO_MISMATCH':
       return 'Ten nabój nie pasuje do tej broni.';
+    case 'EXOTIC_AMMO_ONLY':
+      return 'Broń egzotyczna strzela tylko zwykłą amunicją — inny rodzaj wpuści do niej Technik (Ulepszanie).';
     case 'TOKEN_HAS_NO_PROFILE':
       return 'Ten token nie ma profilu bojowego — uzupełnij go w „Edytuj…” w menu tokenu.';
     // Trzy powody, dla których Unik nie dochodzi do skutku. Wszystkie jadą

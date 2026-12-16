@@ -119,6 +119,8 @@ import {
   SKILL_LEVEL_MAX,
   SKILL_LEVEL_MIN,
   ammoOptionsFor,
+  cpredItemUpgradeProblem,
+  cpredStampItemRow,
   cpredAmmoHasEffects,
   cpredAmmoStockByKind,
   cpredAmmoStockCount,
@@ -271,6 +273,7 @@ import { PortraitCropButton } from './PortraitCropEditor.js';
 import { useAttackStore } from '../stores/attackStore.js';
 import { useCompendiumStore } from '../stores/compendiumStore.js';
 import { ItemUpgrade } from './ItemUpgrade.js';
+import { newRowId } from '../row-id.js';
 import { CryoPatientNote, CryoPumpSection } from './CryoPump.js';
 import { MerchantSection } from './exchange/MerchantSection.js';
 import { sheetWindowKey, useWindowLayer } from '../stores/windowStackStore.js';
@@ -321,11 +324,6 @@ const TABS: { id: SheetTab; label: string }[] = [
   { id: 'chrome', label: 'Cyborgizacje' },
   { id: 'gear', label: 'Ekwipunek' },
 ];
-
-/** Short row id (validation caps ids at 32 chars — crypto UUIDs are longer). */
-function newRowId(): string {
-  return Math.random().toString(36).slice(2, 10);
-}
 
 /** Parses a number input; returns undefined for the transient empty state. */
 function parseNumberInput(event: ChangeEvent<HTMLInputElement>): number | undefined {
@@ -2137,6 +2135,7 @@ function AmmoPicker({
 }) {
   const entries = useCompendiumStore((s) => s.entries);
   const order = useCompendiumStore((s) => s.order);
+  const current = attachment ? row.attachmentAmmoId?.[attachment.id] : row.ammoId;
   const options = useMemo(() => {
     const catalogue = order
       .map((id) => entries[id])
@@ -2145,8 +2144,14 @@ function AmmoPicker({
       .map(toAmmoProfile);
     // Wpis bez efektów to „Zwykła” (46c) — drugi wiersz o tej samej treści
     // byłby drugim zapasem tej samej amunicji.
-    return ammoOptionsFor(catalogue, resolved).filter(cpredAmmoHasEffects);
-  }, [entries, order, resolved]);
+    const loadable = ammoOptionsFor(catalogue, resolved).filter(cpredAmmoHasEffects);
+    // Broń egzotyczna z nabojami sprzed s. 347: lista mówi, co siedzi
+    // w magazynku, choć drugi raz tego nie załaduje.
+    const leftover = catalogue.find((ammo) => ammo.id === current);
+    return leftover && cpredAmmoHasEffects(leftover) && !loadable.includes(leftover)
+      ? [...loadable, leftover]
+      : loadable;
+  }, [entries, order, resolved, current]);
   const calibre = resolved?.ammoType ?? '';
   const counts =
     stockGear && calibre && cpredWeaponAmmoCounted(resolved)
@@ -2162,7 +2167,6 @@ function AmmoPicker({
   // weapon — has no rounds to choose between, and an empty dropdown next to it
   // would be one more thing to explain.
   if (options.length === 0) return null;
-  const current = attachment ? row.attachmentAmmoId?.[attachment.id] : row.ammoId;
   const loaded = current && options.some((ammo) => ammo.id === current) ? current : '';
   const forced = resolved?.ammoIds?.length === 1;
 
@@ -2738,13 +2742,9 @@ function WeaponStrip({
                     {!innate && (
                       <ItemUpgrade<CpredWeaponRow>
                         subject={{ kind: 'weapon', row, resolved }}
-                        onStamp={(next) =>
+                        onStamp={(stamp) =>
                           saveData(
-                            {
-                              weapons: latestData(character.id, data).weapons.map((entry) =>
-                                entry.id === next.id ? next : entry,
-                              ),
-                            },
+                            { weapons: stamp(latestData(character.id, data).weapons) },
                             'weapons',
                           )
                         }
@@ -3215,24 +3215,9 @@ function ArmorStrip({
     saveData({ armor: rows }, 'armor');
   }
 
-  /**
-   * „Zwiększasz OB przedmiotu o 1" (s. 148) — jedyny z jedenastu skutków
-   * Ulepszania, który VTT umie policzyć samo. Reszta stoi wypisana w panelu
-   * Twórcy i rozgrywa się przy stole (`decyzje-i-uproszczenia.md`).
-   */
+  /** „Zwiększasz OB przedmiotu o 1" (s. 148) ręką MG — Test Technika robi to samo na serwerze. */
   function upgradeSp(row: CpredArmorRow) {
-    write(
-      data.armor.map((entry) =>
-        entry.id === row.id
-          ? {
-              ...entry,
-              sp: entry.sp + 1,
-              spCurrent: entry.spCurrent + 1,
-              upgrade: 'armorSp',
-            }
-          : entry,
-      ),
-    );
+    write(cpredStampItemRow(data.armor, row.id, 'armorSp', newRowId));
   }
 
   function update(rowId: string, patch: Partial<CpredArmorRow>) {
@@ -3396,7 +3381,7 @@ function ArmorStrip({
                       {/* Etap 71c2: zwykła naprawa Testem — każda postać, poza walką. */}
                       <ArmorRepairButton character={character} data={data} row={row} />
                       {/* Etap 48c: OB zmienia MG — także po Ulepszaniu Technika. */}
-                      {!row.upgrade && isGm && (
+                      {isGm && !cpredItemUpgradeProblem('armorSp', { kind: 'armor', row }) && (
                         <button
                           type="button"
                           className="small-button"
@@ -4736,15 +4721,8 @@ function GearTab({ character, data, saveData }: TabProps & { character: Characte
                   row,
                   entry: row.compendiumId ? compendiumEntries[row.compendiumId] : undefined,
                 }}
-                onStamp={(next) =>
-                  saveData(
-                    {
-                      gear: latestData(character.id, data).gear.map((entry) =>
-                        entry.id === next.id ? next : entry,
-                      ),
-                    },
-                    'gear',
-                  )
+                onStamp={(stamp) =>
+                  saveData({ gear: stamp(latestData(character.id, data).gear) }, 'gear')
                 }
               />
             </>

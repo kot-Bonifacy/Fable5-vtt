@@ -34,8 +34,8 @@ import { pendingDice, scriptDice } from '../../instance/instance.ts';
  *
  * „Lutownica” (Olek, Firefox; Technik R4, TECH 8, Cyberinżynieria 6) wytwarza
  * Cyberrękę Testem z panelu Twórcy, ulepsza ją „Łagodniejszą cyborgizacją”
- * (UC 2k6 → 1k6), wszczepia u Doktor Wróbel z plecaka za robociznę, a na koniec
- * dokłada wszczepionej ręce gniazdo („Dodatkowe gniazdo”). MG w Chromium tylko
+ * (UC 2k6 → 1k6) i wszczepia u Doktor Wróbel z plecaka za robociznę. Drugiego
+ * ulepszenia tej samej ręki nie ma (od 16.12; gniazdo: `t79-k19b`). MG w Chromium tylko
  * rozdziela punkty Twórcy (to nie jest przedmiot konfiguracji — zrobił to T71).
  */
 
@@ -168,33 +168,31 @@ test.describe.serial('t79 K19 Technik: Wytwarzanie i Ulepszanie wszczepu', () =>
     await closeClinic(olek.page);
   });
 
-  test('K19 PRZ-16 Ulepszanie wszczepionej ręki: „Dodatkowe gniazdo” — 5 zamiast 4', async () => {
-    const shop = await openWorkshop();
-    await shop
-      .getByRole('button', { name: 'Odśwież listę' })
-      .click()
-      .catch(() => undefined);
+  test('K19 PRZ-16 ręka ulepszona przed montażem nie ulepsza się drugi raz w ciele (s. 148)', async () => {
     const armRow = rowsOf(lutownica(), 'cyberreka')[0]!;
-    const row = shop.locator(
-      `[data-upgrade-target="${characterId(LUTOWNICA)}:cyberware:${armRow.id}"]`,
-    );
-    await expect(row).toBeVisible();
-    const select = row.getByRole('combobox', {
-      name: `Sposób Ulepszania: ${ARM.name} (${LUTOWNICA})`,
+    expect(armRow.upgrade).toBe('humanity');
+    expect(armRow.slots).toBe(4);
+    const shop = await openWorkshop();
+    await shop.getByRole('button', { name: 'Odśwież listę' }).click();
+    await expect(
+      shop.locator(`[data-upgrade-target="${characterId(LUTOWNICA)}:cyberware:${armRow.id}"]`),
+    ).toHaveCount(0);
+    const forged = await emitAck(await olek.socket(), 'character:roll', {
+      characterId: characterId(LUTOWNICA),
+      request: {
+        kind: 'itemUpgrade',
+        repairTarget: {
+          kind: 'item',
+          characterId: characterId(LUTOWNICA),
+          list: 'cyberware',
+          rowId: armRow.id,
+        },
+        itemUpgradeId: 'slot',
+      },
+      visibility: 'public',
     });
-    await select.selectOption('slot');
-    const since = lastChatId();
-    scriptDice([PASS]);
-    await row.getByRole('button', { name: `Ulepsz: ${ARM.name} (${LUTOWNICA})` }).click();
-    await shakeCup(olek.page);
-    const roll = await rollCardAfter(since, 'Ulepszanie');
-    expect(roll.outcome?.label, JSON.stringify(roll.outcome)).toBe('Ulepszone');
-    expect(pendingDice()).toBe('');
-    await expect.poll(() => rowsOf(lutownica(), 'cyberreka')[0]!.upgrade).toBe('slot');
+    expect(forged).toEqual({ ok: false, error: 'ALREADY_UPGRADED' });
     await closeSheet(olek.page);
-
-    // Stempel zmienia raz liczbę gniazd zapisaną w wierszu (`cpredApplyItemUpgrade`).
-    expect(rowsOf(lutownica(), 'cyberreka')[0]!.slots).toBe(5);
     for (const actor of [mg, olek]) expect(actor.unexpectedErrors(), actor.name).toEqual([]);
   });
 });

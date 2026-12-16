@@ -278,20 +278,15 @@ export function weaponAmmoPatterns(
  */
 export function ammoFitsWeapon(
   ammo: Pick<CpredAmmoProfile, 'id' | 'patterns'>,
-  resolved: Pick<ResolvedWeapon, 'ammoPatterns' | 'ammoIds' | 'melee'> | null | undefined,
+  resolved:
+    Pick<ResolvedWeapon, 'ammoPatterns' | 'ammoIds' | 'melee' | 'exoticAmmoId'> | null | undefined,
 ): boolean {
   if (!resolved || resolved.melee) return false;
+  // Nabój wybrany Ulepszaniem (s. 148) pasuje także do miotacza ognia.
+  if (resolved.exoticAmmoId !== undefined && resolved.exoticAmmoId === ammo.id) return true;
   if (resolved.ammoIds && resolved.ammoIds.length > 0) return resolved.ammoIds.includes(ammo.id);
   const patterns = weaponAmmoPatterns(resolved);
   return patterns.some((pattern) => ammo.patterns.includes(pattern));
-}
-
-/** The rounds in a catalogue that fit this weapon — the sheet's dropdown. */
-export function ammoOptionsFor<T extends Pick<CpredAmmoProfile, 'id' | 'patterns'>>(
-  catalogue: readonly T[],
-  resolved: Pick<ResolvedWeapon, 'ammoPatterns' | 'ammoIds' | 'melee'> | null | undefined,
-): T[] {
-  return catalogue.filter((ammo) => ammoFitsWeapon(ammo, resolved));
 }
 
 /**

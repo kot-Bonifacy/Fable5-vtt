@@ -9,6 +9,26 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Ulepszanie i Wytwarzanie Technika (przegląd i decyzje MG z 16.12.2026)
+
+- **Ulepsza się przedmiot, nie wiersz**: ze stosu jedną sztukę, a wszczep raz na zawsze — także po montażu,
+  wyjęciu i ponownym montażu. Kupione gniazdo i jakość wracają razem z nim. Ulepszeń zrobionych dwa razy przed
+  16.12 nikt nie cofa.
+- **Pancerz podskórny i Splot skórny to jedna rzecz**: jeden Test Cyberinżynierii daje +1 OB na głowie i korpusie.
+- **Tarcza nie dostaje „+1 OB”**, bo ma PW (s. 350). Tarczy z ręki nie ulepsza się wcale (rozstrzygnięcie bez
+  pytania: jej wiersz znika z wszczepem) — „Szybszą naprawę” daje się zwykłej, przed wymianą.
+- **„Szybsza naprawa” Testem tylko na pancerzu**, bo broń i sprzęt się w VTT nie psują. MG może ją wpisać ręką.
+- **Granat nie dostaje jakości Doskonałej** (rozstrzygnięcie bez pytania): to amunicja, a jego wiersz rzuca
+  każdym następnym.
+- **Broń egzotyczna ładuje tylko zwykłą amunicję** (s. 347); śrut zwykły nie jest. Wyjątki: „Kowboj” bierze każdy
+  granat, miotacz ognia swój nabój, broń na akumulatory niczego nie wybiera. „Amunicja niestandardowa” dokłada
+  jeden rodzaj wybrany przy Teście. Naboje załadowane wcześniej wolno wystrzelać, a egzotyk ulepszony przed 16.12
+  strzela wszystkim. Uchyla „zostaje prozą” z 71d1.
+- **Wytwarza się też programy i fiolki trucizny** (FAQ); narkotyków ulicznych i amunicji dalej nie, choć FAQ na
+  narkotyki i materiały wybuchowe pozwala. Poziom sklepu ogranicza gracza jak dotąd. Uchyla listę z 71d2.
+- **Elektronika osobista, ulepszenia cyberdeku i programy idą Elektroniką i zabezpieczeniami** (s. 140, FAQ) —
+  rozpoznaje je ta sama półka „Elektronika”, co w kreatorze.
+
 ## Odgłosy i mowa ciała psa (decyzje MG z 13.12.2026)
 
 - **Gracz nie wybiera odgłosów ani gestów psa i nie widzi ich na belce**; rządek zachowuje MG, także dla psa

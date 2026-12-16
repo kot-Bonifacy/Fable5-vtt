@@ -1,5 +1,17 @@
 # Dziennik sesji — archiwum
 
+### Sesja 13.12 (szósta) — poprawka: gracz nie steruje odgłosami ani mową ciała psa
+
+**Zrobione (`shared`, serwer, klient, bez migracji, wdrożone 13.12; zlecenie MG).** Rządek „Głos” przy figurze psa
+widzi tylko MG, a `animal:voice` od gracza serwer odrzuca (`FORBIDDEN`). Pies prowadzony ręką odzywa się sam:
+warczy przy ugryzieniu i skowyczy po ranie, gest według charakteru. Dwie decyzje MG na górze
+`decyzje-i-uproszczenia.md`, umowa na górze `czat`.
+
+- **Bez zmian:** pies w trybie „Samodzielnie” odzywa się w swojej turze i przy obcych, po ranie nie skowyczy.
+- Testy: `shared` 3856, serwer 2129, klient 614, ESLint; E2E `55-towarzysze/t83-pies-*` 11/11 w Chromium
+  (bez `@llm`). Serwer szedł w całości trzy razy: w pierwszym przebiegu padł `animal-brain` „mebel przed celem”,
+  dwa następne i cztery osobne były zielone — przyczyny nie ustalono.
+
 ### Sesja 13.12 (piąta) — poprawka: zapomniane starcie blokowało zakup psa
 
 **Zrobione (serwer, bez migracji, niewdrożone; zgłoszenie MG z VPS).** Zakup psa w klinice odmawiał „W trakcie

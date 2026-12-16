@@ -320,7 +320,9 @@ function DetailsBody({
       <div className="cw-details-upgrade">
         <ItemUpgrade<CpredCyberwareRow>
           subject={{ kind: 'cyberware', row }}
-          onStamp={(next) => patchRow(() => next)}
+          onStamp={(stamp) =>
+            saveData({ cyberware: stamp(latestRows(characterId, data)) }, 'cyberware')
+          }
         />
       </div>
 

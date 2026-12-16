@@ -46,6 +46,7 @@
 
 import type { ResolvedWeapon } from './compendium.js';
 import { cpredIsMountRowId } from './mountrows.js';
+import { cpredUpgradeStampOf, type CpredUpgradeStamp } from './upgradestamp.js';
 
 /** Gdzie siedzi cyberbroń — decyduje, czy potrzebuje wolnej dłoni. */
 export type CpredChromeWeaponSite = 'arm' | 'leg' | 'mouth' | 'throat' | 'eye';
@@ -332,14 +333,14 @@ export function cpredChromeWeaponResolved(
     // bronią egzotyczną, jak mówi opis — `cpredWeaponIsExotic`). Granatnik
     // z ręki (79e2) przyjmuje tylko to, co wymienia `attachmentsOnly`.
     attachmentSlots: only ? resolved.attachmentSlots : 0,
-    ...(only ? { attachmentsOnly: only } : {}),
+    ...(only ? { attachmentsOnly: only } : resolved.melee ? {} : { exotic: true as const }),
     ...(spec.quality ? { quality: spec.quality } : {}),
     ...(spec.magazine !== undefined ? { magazine: spec.magazine } : {}),
   };
 }
 
 /** Wiersz wszczepu w kształcie, którego ten moduł potrzebuje. */
-interface ChromePiece {
+interface ChromePiece extends CpredUpgradeStamp {
   id: string;
   name: string;
   compendiumId?: string;
@@ -352,6 +353,7 @@ export interface CpredChromeWeaponRowShape {
   notes: string;
   compendiumId?: string;
   upgrade?: string;
+  upgradeAmmoId?: string;
   damage: string;
   ammoCurrent: number;
   ammoMax: number;
@@ -381,7 +383,8 @@ function chromeWeaponRow<W extends CpredChromeWeaponRowShape>(
     ammoType: spec.ammoType ?? '',
     rof: String(spec.rof),
     chromeWeapon: spec.key,
-    ...(old?.upgrade ? { upgrade: old.upgrade } : {}),
+    // Stempel należy do wszczepu (16.12): wyjęty i wszczepiony wraca z bronią.
+    ...cpredUpgradeStampOf(piece),
     ...(old?.ammoId && magazine > 0 ? { ammoId: old.ammoId } : {}),
     ...(old?.jammed === true ? { jammed: true } : {}),
   };

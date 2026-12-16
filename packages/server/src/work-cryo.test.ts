@@ -256,7 +256,8 @@ describe('etap 71d2: Praca Twórcy i kriopompa', () => {
       task: { dv: 13, minutes: 360 },
       cost: 500,
     });
-    expect(gun?.upgradeIds).toEqual(expect.arrayContaining(['slot', 'excellent', 'fastRepair']));
+    expect(gun?.upgradeIds).toEqual(expect.arrayContaining(['slot', 'excellent']));
+    expect(gun?.upgradeIds).not.toContain('fastRepair');
     expect(gun?.upgradeIds).not.toContain('invention');
     // Solo bez Ulepszania — lista bez rzeczy do ulepszenia.
     const solo = data(
@@ -342,6 +343,104 @@ describe('etap 71d2: Praca Twórcy i kriopompa', () => {
     expect(tech.gear.at(-1)).toMatchObject({
       name: 'Latarka taktyczna',
       compendiumId: 'gear.latarka-taktyczna',
+    });
+  });
+
+  it('„tylko raz” (s. 148): sztuka ze stosu, wszczep przez montaż, broń egzotyczna z jednym nabojem', async () => {
+    const eye = 'cyberware.oko-przykladowe';
+    const arm = 'cyberware.reka-przykladowa';
+    const flamer = {
+      ...pistol,
+      id: 'w-zapal',
+      name: 'Zapalarka',
+      compendiumId: 'weapon.zapalarka',
+      ammoCurrent: 0,
+      ammoMax: 4,
+    };
+    const gear = (id: string, compendiumId: string, qty: number, extra = {}) => ({
+      id,
+      name: id,
+      notes: '',
+      compendiumId,
+      qty,
+      ...extra,
+    });
+    await emitAck(gm, 'character:update', {
+      characterId: techId,
+      patch: {
+        data: {
+          eddies: 50_000,
+          skills: { 'basic-tech': 6, weaponstech: 6, cybertech: 6 },
+          weapons: [flamer],
+          gear: [gear('oczy', eye, 3), gear('reka', arm, 1, { upgrade: 'slot' })],
+        },
+      },
+    });
+    const upgrade = (list: string, rowId: string, itemUpgradeId: string, extra = {}) =>
+      roll(techId, {
+        kind: 'itemUpgrade',
+        repairTarget: { kind: 'item', characterId: techId, list, rowId },
+        itemUpgradeId,
+        modifier: 20,
+        ...extra,
+      });
+    const gearOf = async (entryId: string) =>
+      (await sheetOf(techId)).gear
+        .filter((row) => row.compendiumId === entryId)
+        .map((row) => [row.qty, row.upgrade]);
+
+    expect((await upgrade('gear', 'oczy', 'humanity')).ok).toBe(true);
+    expect(await gearOf(eye)).toEqual([
+      [2, undefined],
+      [1, 'humanity'],
+    ]);
+
+    const install = (entryId: string) =>
+      emitAck(gm, 'character:cyberware', {
+        characterId: techId,
+        action: 'install',
+        entryId,
+        payment: 'installOnly',
+      });
+    for (const entryId of [eye, arm]) {
+      expect(await install(entryId)).toMatchObject({ ok: true });
+    }
+    expect(await gearOf(eye)).toEqual([[2, undefined]]);
+    const body = (await sheetOf(techId)).cyberware;
+    const eyeRow = body.find((row) => row.compendiumId === eye)!;
+    expect(eyeRow.upgrade).toBe('humanity');
+    expect(await upgrade('cyberware', eyeRow.id, 'slot')).toEqual({
+      ok: false,
+      error: 'ALREADY_UPGRADED',
+    });
+    // Kupione gniazdo wraca razem z ręką: wpis próbki mówi o 4.
+    expect(body.find((row) => row.compendiumId === arm)).toMatchObject({
+      upgrade: 'slot',
+      slots: 5,
+    });
+
+    expect(await upgrade('weapons', 'w-zapal', 'fastRepair')).toEqual({
+      ok: false,
+      error: 'FAST_REPAIR_ARMOR_ONLY',
+    });
+    const load = () =>
+      emitAck(player, 'weapon:reload', {
+        characterId: techId,
+        weaponRowId: 'w-zapal',
+        ammoId: 'ammo.sample-blunt',
+      });
+    expect((await load()).ok).toBe(false);
+    expect(await upgrade('weapons', 'w-zapal', 'exoticAmmo')).toEqual({
+      ok: false,
+      error: 'PICK_UPGRADE_AMMO',
+    });
+    const pick = { itemUpgradeAmmoId: 'ammo.sample-blunt' };
+    expect((await upgrade('weapons', 'w-zapal', 'exoticAmmo', pick)).ok).toBe(true);
+    expect(await load()).toMatchObject({ ok: true });
+    expect((await sheetOf(techId)).weapons.find((row) => row.id === 'w-zapal')).toMatchObject({
+      upgrade: 'exoticAmmo',
+      upgradeAmmoId: 'ammo.sample-blunt',
+      ammoId: 'ammo.sample-blunt',
     });
   });
 

@@ -1,5 +1,10 @@
 # Pomysły poza zakresem etapów
 
+**16.12.2026 (przegląd Ulepszania) — do oceny MG.** (1) **Lista robót drużyny jest długa**: przy dziewięciu
+postaciach to kilkadziesiąt wierszy bez filtra; przydałby się wybór postaci albo rodzaju rzeczy. (2) **„Wytwórz”
+nie pokazuje blokady poziomu sklepu** — odmowa przychodzi dopiero po rzuceniu kubkiem, a Kompendium pokazuje
+ją od razu. (3) **Jakość Doskonała i gniazdo na wszczepie w plecaku**: dziś daje się je dopiero w ciele.
+
 **13.12.2026 (bieg psa w walce) — do oceny MG.** **Bot NPC w walce też przeskakuje na miejsce**:
 `walkTowards` w `bot-combat.ts` wysyła samo lądowanie, tak jak pies przed poprawką. Może iść klatkami
 tą samą pętlą (`animal-walk.ts`), z prędkością marszu gracza (3 m/s).

@@ -674,6 +674,8 @@ export function loadWorkCup(
     vehicleUpgradeId?: string;
     /** Etap 71d2: sposób Ulepszania przedmiotu (s. 148). */
     itemUpgradeId?: string;
+    /** Przy amunicji niestandardowej: wybrany nabój. */
+    itemUpgradeAmmoId?: string;
   },
   data: CpredCharacterData,
   registry: CpredRegistry,
@@ -685,6 +687,7 @@ export function loadWorkCup(
     repairSkillId: work.skillId,
     ...(work.vehicleUpgradeId ? { vehicleUpgradeId: work.vehicleUpgradeId } : {}),
     ...(work.itemUpgradeId ? { itemUpgradeId: work.itemUpgradeId } : {}),
+    ...(work.itemUpgradeAmmoId ? { itemUpgradeAmmoId: work.itemUpgradeAmmoId } : {}),
     modifier: 0,
     luckSpent: 0,
   };

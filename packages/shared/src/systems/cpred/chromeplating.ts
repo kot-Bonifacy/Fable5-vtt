@@ -25,6 +25,7 @@
 import type { CpredArmorRow } from './character.js';
 import { CPRED_CHROME_WEAPON_ROW_PREFIX } from './cyberweapons.js';
 import type { ArmorLocation } from './locations.js';
+import { cpredUpgradeStampOf, type CpredUpgradeStamp } from './upgradestamp.js';
 
 /** Jeden wszczep-pancerz: wpis katalogu i OB, którą daje głowie i korpusowi. */
 export interface CpredChromePlatingSpec {
@@ -74,7 +75,7 @@ export function cpredIsChromePlatingRow(row: Pick<CpredArmorRow, 'id' | 'locatio
   return row.id.startsWith(CPRED_CHROME_WEAPON_ROW_PREFIX) && row.location !== 'shield';
 }
 
-interface PlatingPiece {
+interface PlatingPiece extends CpredUpgradeStamp {
   id: string;
   name: string;
   compendiumId?: string;
@@ -86,6 +87,12 @@ function platingRow<A extends CpredArmorRow>(
   location: 'head' | 'body',
   old: A | undefined,
 ): A {
+  // „+1 OB” to ulepszenie wszczepu, więc podnosi głowę i korpus naraz (16.12).
+  const upgraded = piece.upgrade === 'armorSp';
+  const full = spec.sp + (upgraded ? 1 : 0);
+  const sp = old ? Math.max(old.sp, full) : full;
+  // Wiersz, którego Test nie dotknął, dostaje swój punkt razem ze stemplem.
+  const lift = upgraded && old && old.upgrade !== 'armorSp' ? 1 : 0;
   const row: CpredArmorRow = {
     id: cpredChromePlatingRowId(piece.id, location),
     // Nazwa idzie za wszczepem — przemianowany przez MG wiersz chromu
@@ -93,11 +100,10 @@ function platingRow<A extends CpredArmorRow>(
     name: piece.name,
     notes: old?.notes ?? '',
     ...(piece.compendiumId ? { compendiumId: piece.compendiumId } : {}),
-    // OB z tabeli; Ulepszanie (+1 OB) zostaje na wierszu.
-    sp: old ? Math.max(old.sp, spec.sp) : spec.sp,
-    spCurrent: old ? Math.max(0, Math.min(old.spCurrent, Math.max(old.sp, spec.sp))) : spec.sp,
+    sp,
+    spCurrent: old ? Math.max(0, Math.min(old.spCurrent + lift, sp)) : sp,
     location,
-    ...(old?.upgrade ? { upgrade: old.upgrade } : {}),
+    ...cpredUpgradeStampOf(piece),
     ...(old?.fieldRepair ? { fieldRepair: old.fieldRepair } : {}),
     ...(old?.fieldRepairSpent ? { fieldRepairSpent: true as const } : {}),
   };

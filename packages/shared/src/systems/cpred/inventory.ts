@@ -260,6 +260,7 @@ function stacksWith(a: CpredGearRow, b: CpredGearRow): boolean {
     a.notes === b.notes &&
     a.consumable === b.consumable &&
     a.upgrade === b.upgrade &&
+    a.upgradeAmmoId === b.upgradeAmmoId &&
     // Etap 79d1: czipy nagrane na różne Umiejętności to różne czipy.
     a.skillId === b.skillId &&
     // Etap 79h2: sztuka w schowku nie wsiąka w stos z plecaka.

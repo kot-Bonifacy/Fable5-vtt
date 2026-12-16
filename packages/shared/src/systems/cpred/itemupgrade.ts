@@ -11,6 +11,7 @@
  *    w menu MG, a od 71d2 w Teście Technika);
  *  - **stempel** — `cpredApplyItemUpgrade`: zapisuje `upgrade` i to, co zmienia
  *    się raz na zawsze w liczbach wiersza (OB pancerza, gniazda opcji wszczepu);
+ *    ze stosu ulepsza się jedną sztukę (`cpredStampItemRow`);
  *  - **odczyt** — broń po ulepszeniu (`cpredUpgradedWeapon`: gniazdo, gniazdo
  *    w broni egzotycznej, jakość Doskonała, broń do ukrycia), gniazda deku
  *    (`cpredUpgradedDeckSlots`) i UC wszczepu przy montażu
@@ -32,6 +33,8 @@ import { CPRED_WEAPON_SLOTS_CEILING } from './attachments.js';
 import { cpredItemUpgrade, CPRED_ITEM_UPGRADES } from './roleability.js';
 import { cpredChromeWeaponResolved } from './cyberweapons.js';
 import { cpredNaturalWeaponResolved } from './animals.js';
+import { cpredIsChromeArmorRow } from './chromeshield.js';
+import { cpredUpgradeStampOf } from './upgradestamp.js';
 
 /** Wiersz, który Technik ulepsza, z tym, co trzeba o nim wiedzieć. */
 export type CpredUpgradeSubject =
@@ -41,12 +44,13 @@ export type CpredUpgradeSubject =
   | { kind: 'cyberware'; row: CpredCyberwareRow };
 
 export type CpredItemUpgradeProblem =
-  'UNKNOWN_UPGRADE' | 'ALREADY_UPGRADED' | 'UPGRADE_NOT_FOR_ITEM';
+  'UNKNOWN_UPGRADE' | 'ALREADY_UPGRADED' | 'UPGRADE_NOT_FOR_ITEM' | 'PICK_UPGRADE_AMMO';
 
 export const CPRED_ITEM_UPGRADE_PROBLEMS: Record<CpredItemUpgradeProblem, string> = {
   UNKNOWN_UPGRADE: 'Nie ma takiego sposobu Ulepszania.',
   ALREADY_UPGRADED: 'Ten przedmiot był już ulepszony — Ulepszanie działa na rzecz tylko raz.',
   UPGRADE_NOT_FOR_ITEM: 'Tego sposobu Ulepszania nie da się użyć na tej rzeczy.',
+  PICK_UPGRADE_AMMO: 'Wybierz rodzaj amunicji, na który przebudowujesz tę broń.',
 };
 
 /**
@@ -57,13 +61,13 @@ export const CPRED_ITEM_UPGRADE_PROBLEMS: Record<CpredItemUpgradeProblem, string
  * (miotacz ognia). Granat i broń biała gniazd nie mają z innego powodu.
  */
 export function cpredWeaponIsExotic(
-  resolved: Pick<ResolvedWeapon, 'melee' | 'thrown' | 'attachmentSlots'> | null | undefined,
+  resolved:
+    Pick<ResolvedWeapon, 'melee' | 'thrown' | 'attachmentSlots' | 'exotic'> | null | undefined,
 ): boolean {
   return (
     !!resolved &&
-    !resolved.melee &&
-    resolved.thrown !== true &&
-    (resolved.attachmentSlots ?? 0) <= 0
+    (resolved.exotic === true ||
+      (!resolved.melee && resolved.thrown !== true && (resolved.attachmentSlots ?? 0) <= 0))
   );
 }
 
@@ -86,9 +90,15 @@ export function cpredHumanityUpgradeFits(
 function fits(upgradeId: string, target: CpredUpgradeSubject): boolean {
   switch (upgradeId) {
     case 'armorSp':
-      return target.kind === 'armor' && target.row.sp > 0;
+      // „Tylko jeśli przedmiot ma jakąś OB” — tarcza ma PW (s. 350), choć wiersz
+      // trzyma je w polu `sp`.
+      return target.kind === 'armor' && target.row.sp > 0 && target.row.location !== 'shield';
     case 'fastRepair':
-      return target.kind === 'weapon' || target.kind === 'armor' || target.kind === 'gear';
+      if (target.kind === 'armor') {
+        // Tarcza z ręki żyje tyle, co wszczep — ulepsza się zwykłą, przed wymianą.
+        return !(target.row.location === 'shield' && cpredIsChromeArmorRow(target.row));
+      }
+      return target.kind === 'weapon' || target.kind === 'gear';
     case 'invention':
       return true;
     case 'humanity':
@@ -118,10 +128,22 @@ function fits(upgradeId: string, target: CpredUpgradeSubject): boolean {
       );
     case 'excellent':
       // „ze Zwykłej na Doskonałą” — niska jakość nie przeskakuje dwóch szczebli.
-      return target.kind === 'weapon' && !!target.resolved && target.resolved.quality === undefined;
+      // Granat to amunicja (s. 345), a jego wiersz rzuca każdym następnym.
+      return (
+        target.kind === 'weapon' &&
+        !!target.resolved &&
+        target.resolved.thrown !== true &&
+        target.resolved.quality === undefined
+      );
     case 'exoticSlot':
-    case 'exoticAmmo':
       return target.kind === 'weapon' && cpredWeaponIsExotic(target.resolved);
+    case 'exoticAmmo':
+      // Broń na akumulatory naboju nie wybiera, a „Kowboj” bierze każdy granat.
+      return (
+        target.kind === 'weapon' &&
+        target.resolved?.exotic === true &&
+        target.resolved.exoticAmmo === undefined
+      );
     default:
       // `vehicleMod` jedzie montażem w aucie (71c2), nie wierszem karty.
       return false;
@@ -150,8 +172,16 @@ export function cpredUpgradesForTarget(target: CpredUpgradeSubject): string[] {
  * czyta z katalogu (gniazda i jakość broni, gniazda deku, UC), czyta się
  * funkcjami niżej. Wołający sprawdza `cpredItemUpgradeProblem` przed stemplem.
  */
-export function cpredApplyItemUpgrade<T extends CpredItemRow>(row: T, upgradeId: string): T {
-  const next = { ...row, upgrade: upgradeId } as T;
+export function cpredApplyItemUpgrade<T extends CpredItemRow>(
+  row: T,
+  upgradeId: string,
+  /** Przy `exoticAmmo`: wybrany rodzaj amunicji. */
+  ammoId?: string,
+): T {
+  const next = {
+    ...row,
+    ...cpredUpgradeStampOf({ upgrade: upgradeId, ...(ammoId ? { upgradeAmmoId: ammoId } : {}) }),
+  } as T;
   if (upgradeId === 'armorSp' && 'sp' in next) {
     const armor = next as unknown as CpredArmorRow;
     return { ...next, sp: armor.sp + 1, spCurrent: armor.spCurrent + 1 };
@@ -164,6 +194,29 @@ export function cpredApplyItemUpgrade<T extends CpredItemRow>(row: T, upgradeId:
 }
 
 /**
+ * Lista wierszy po ulepszeniu jednego z nich. „Przedmiot” to jedna sztuka, więc
+ * ze stosu wychodzi osobny wiersz `qty: 1`, a reszta zostaje, jaka była —
+ * inaczej trzy Cyberoka ulepszały się za cenę jednego. Wołają to Test Technika
+ * i menu MG; limit wierszy listy sprawdza wołający.
+ */
+export function cpredStampItemRow<T extends CpredItemRow>(
+  rows: readonly T[],
+  rowId: string,
+  upgradeId: string,
+  makeId: () => string,
+  ammoId?: string,
+): T[] {
+  return rows.flatMap((row): T[] => {
+    if (row.id !== rowId) return [row];
+    const qty = (row as Partial<CpredGearRow>).qty ?? 1;
+    if (qty <= 1) return [cpredApplyItemUpgrade(row, upgradeId, ammoId)];
+    const { connected: _connected, lit: _lit, ...piece } = row as T & Partial<CpredGearRow>;
+    const one = { ...piece, id: makeId(), qty: 1 } as unknown as T;
+    return [{ ...row, qty: qty - 1 } as T, cpredApplyItemUpgrade(one, upgradeId, ammoId)];
+  });
+}
+
+/**
  * Broń tak, jak ją widzi stół po Ulepszaniu: katalog plus stempel wiersza.
  *
  * Każde miejsce, które czyta gniazda, jakość albo „do ukrycia” broni z karty,
@@ -173,6 +226,7 @@ export function cpredApplyItemUpgrade<T extends CpredItemRow>(row: T, upgradeId:
 export function cpredUpgradedWeapon(
   resolved: ResolvedWeapon,
   upgrade: string | undefined,
+  upgradeAmmoId?: string,
 ): ResolvedWeapon {
   switch (upgrade) {
     case 'slot':
@@ -188,6 +242,13 @@ export function cpredUpgradedWeapon(
       return resolved.quality === undefined ? { ...resolved, quality: 'excellent' } : resolved;
     case 'concealable':
       return resolved.hands === 1 ? { ...resolved, concealable: true } : resolved;
+    case 'exoticAmmo':
+      // Stempel sprzed 16.12 nie pamięta naboju — zapłacona broń strzela jak
+      // dotąd każdym, zamiast stracić ulepszenie.
+      if (!resolved.exotic) return resolved;
+      return upgradeAmmoId
+        ? { ...resolved, exoticAmmoId: upgradeAmmoId }
+        : { ...resolved, exoticAmmo: 'any' };
     default:
       return resolved;
   }
@@ -200,12 +261,13 @@ export function cpredUpgradedWeapon(
  */
 export function cpredRowWeapon(
   resolved: ResolvedWeapon,
-  row: Pick<CpredWeaponRow, 'upgrade' | 'chromeWeapon'> & { id?: string },
+  row: Pick<CpredWeaponRow, 'upgrade' | 'upgradeAmmoId' | 'chromeWeapon'> & { id?: string },
 ): ResolvedWeapon {
   // Etap 83b: Kły psa — Bijatyka z ROF 1, stałym 2k6 i pominięciem pancerza.
   return cpredUpgradedWeapon(
     cpredNaturalWeaponResolved(cpredChromeWeaponResolved(resolved, row), row),
     row.upgrade,
+    row.upgradeAmmoId,
   );
 }
 

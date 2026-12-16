@@ -34,7 +34,10 @@ import {
   cpredEffectiveStats,
   cpredGearRowOfEntry,
   cpredLandInGear,
+  cpredApplyItemUpgrade,
   cpredUpgradedHumanityLoss,
+  cpredUpgradeStampOf,
+  type CpredUpgradeStamp,
   cpredTakeOneGear,
   CYBERWARE_INSTALL_COST,
   CYBERWARE_INSTALL_DV,
@@ -783,7 +786,10 @@ function chipGearRow(
         ...rows.filter((row) => row.skillId === undefined),
       ]
     : rows;
-  return pool.find((row) => row.upgrade === 'humanity') ?? pool[0];
+  // Ulepszona sztuka idzie przed zwykłą, a najpierw ta, która obniża UC.
+  return (
+    pool.find((row) => row.upgrade === 'humanity') ?? pool.find((row) => row.upgrade) ?? pool[0]
+  );
 }
 
 /**
@@ -837,15 +843,15 @@ export async function performInstall(
   const { entry, surgeon, bill, gesture, refusal, extraNote } = input;
   const hasSheetPatch = input.sheetPatch !== undefined && Object.keys(input.sheetPatch).length > 0;
   if (hasSheetPatch) data = mergeCharacterData(data, input.sheetPatch!);
-  /** Stempel Ulepszania ze znalezionej sztuki (etap 71d1) — czytany przy UC. */
-  let upgrade: string | undefined;
+  /** Stempel Ulepszania ze znalezionej sztuki — czytany przy UC i jadący do ciała. */
+  let stamp: CpredUpgradeStamp = {};
   let skillId = input.skillId;
   if (input.fromGear) {
     const found = chipGearRow(data, entry, input.skillId, input.fittingPaid);
     const taken = found ? cpredTakeOneGear(data, found.id) : null;
     if (!taken) throw new RealtimeError('CYBERWARE_NOT_IN_GEAR');
     data = taken.data;
-    upgrade = found?.upgrade;
+    stamp = cpredUpgradeStampOf(found);
     if (found?.skillId) skillId = found.skillId;
   }
   if (surgeon) {
@@ -881,8 +887,8 @@ export async function performInstall(
         { ...entry, humanityLoss: undefined, humanityLossFixed: 0 },
         gesture?.entropy,
       )
-    : rollHumanityLoss(entry, gesture?.entropy, upgrade);
-  const row: CpredCyberwareRow = {
+    : rollHumanityLoss(entry, gesture?.entropy, stamp.upgrade);
+  const fitted: CpredCyberwareRow = {
     id: nextRowId(),
     name: entry.name,
     notes: '',
@@ -893,6 +899,11 @@ export async function performInstall(
     ...(skillId ? { skillId } : {}),
     humanityLoss: loss,
   };
+  // 16.12: „tylko raz” (s. 148) dotyczy wszczepu, nie wiersza — stempel wchodzi
+  // z nim do ciała, a „Dodatkowe gniazdo” wraca po wyjęciu i ponownym montażu.
+  const row = stamp.upgrade
+    ? cpredApplyItemUpgrade(fitted, stamp.upgrade, stamp.upgradeAmmoId)
+    : fitted;
   // The patch carries both halves at once on purpose: `mergeCharacterData`
   // clamps the pool against the ceiling, and the ceiling has just moved.
   let withRow = mergeCharacterData(data, {
@@ -1024,7 +1035,7 @@ export async function performRemoval(
           notes: '',
           qty: 1,
           ...(row.compendiumId ? { compendiumId: row.compendiumId } : {}),
-          ...(row.upgrade ? { upgrade: row.upgrade } : {}),
+          ...cpredUpgradeStampOf(row),
           // Etap 79d1 (B4): Czip Umiejętności pamięta, na co go nagrano.
           ...(row.skillId ? { skillId: row.skillId } : {}),
         },
@@ -1280,7 +1291,7 @@ export async function performHarvest(
           notes: '',
           qty: 1,
           ...(row.compendiumId ? { compendiumId: row.compendiumId } : {}),
-          ...(row.upgrade ? { upgrade: row.upgrade } : {}),
+          ...cpredUpgradeStampOf(row),
           ...(row.skillId ? { skillId: row.skillId } : {}),
         },
       ],

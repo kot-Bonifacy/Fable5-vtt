@@ -13,7 +13,6 @@ import {
   cpredFabricateMaterialsCost,
   cpredFabricationWorkTask,
   cpredIsFabricableEntry,
-  cpredItemUpgrade,
   cpredWorkTargetKey,
   entryPrice,
   formatEddies,
@@ -32,6 +31,7 @@ import { useCharacterStore } from '../stores/characterStore.js';
 import { COMBAT_LOCKED_HINT, useCombatLocked } from '../stores/combatStore.js';
 import { useCompendiumStore } from '../stores/compendiumStore.js';
 import { loadWorkCup } from '../stores/rollStore.js';
+import { upgradeChoices, type UpgradeChoice } from '../upgrade-choices.js';
 
 /**
  * Zwykła naprawa i montaż ulepszenia auta Technikiem (etap 71c2, s. 140,
@@ -165,7 +165,7 @@ function ItemUpgradeWork({
 }: {
   items: CpredItemUpgradeTargetView[];
   locked: boolean;
-  onLoad: (row: CpredItemUpgradeTargetView, upgradeId: string) => void;
+  onLoad: (row: CpredItemUpgradeTargetView, choice: UpgradeChoice) => void;
 }) {
   const [picked, setPicked] = useState<Record<string, string>>({});
   if (items.length === 0) return <p>Drużyna nie ma rzeczy, które da się ulepszyć.</p>;
@@ -173,7 +173,8 @@ function ItemUpgradeWork({
     <ul className="team-workshop-list">
       {items.map((row) => {
         const key = cpredWorkTargetKey(row.target);
-        const choice = picked[key] ?? '';
+        const choices = upgradeChoices(row.upgradeIds, row.ammoChoices ?? []);
+        const choice = choices.find((option) => option.value === picked[key]);
         const hint = row.task
           ? `Ulepszanie (s. 148): TECH + ${row.skillId === 'weaponstech' ? 'Naprawa broni' : row.skillId === 'cybertech' ? 'Cyberinżynieria' : row.skillId === 'electronics-security' ? 'Elektronika i zabezpieczenia' : 'Podstawowe naprawy'} + Ulepszanie — ${workHint(row.task.dv, row.task.minutes)}. Surowce ${formatEddies(row.cost ?? 0)} ed schodzą przy sukcesie; rzecz ulepsza się tylko raz.`
           : CPRED_FABRICATION_PROBLEMS.NO_PRICE_BAND;
@@ -185,20 +186,17 @@ function ItemUpgradeWork({
             </span>
             <span className="fleet-upgrade">
               <select
-                value={choice}
+                value={choice?.value ?? ''}
                 aria-label={`Sposób Ulepszania: ${row.name} (${row.ownerName})`}
                 disabled={!row.task}
                 onChange={(event) => setPicked((prev) => ({ ...prev, [key]: event.target.value }))}
               >
                 <option value="">— sposób —</option>
-                {row.upgradeIds.map((id) => {
-                  const definition = cpredItemUpgrade(id);
-                  return (
-                    <option key={id} value={id} title={definition?.text}>
-                      {definition?.name ?? id}
-                    </option>
-                  );
-                })}
+                {choices.map((option) => (
+                  <option key={option.value} value={option.value} title={option.title}>
+                    {option.label}
+                  </option>
+                ))}
               </select>
               <button
                 type="button"
@@ -320,16 +318,16 @@ export function TeamWorkshop({ characterId }: { characterId: string }) {
     }
   }
 
-  function loadUpgradeCup(row: CpredItemUpgradeTargetView, upgradeId: string) {
-    const name = cpredItemUpgrade(upgradeId)?.name ?? upgradeId;
+  function loadUpgradeCup(row: CpredItemUpgradeTargetView, choice: UpgradeChoice) {
     const loaded = loadWorkCup(
       { characterId: sheet.id, characterName: sheet.name },
       {
         kind: 'itemUpgrade',
         target: row.target,
         skillId: row.skillId,
-        targetName: `${row.name} (${row.ownerName}) — ${name}`,
-        itemUpgradeId: upgradeId,
+        targetName: `${row.name} (${row.ownerName}) — ${choice.label}`,
+        itemUpgradeId: choice.upgradeId,
+        itemUpgradeAmmoId: choice.ammoId,
       },
       sheet.data,
       registry,

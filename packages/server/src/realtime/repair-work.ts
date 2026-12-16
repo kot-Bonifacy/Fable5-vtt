@@ -1,7 +1,9 @@
 import type {
   ChatMessageView,
   CompendiumEntry,
+  CpredArmorRow,
   CpredCharacterData,
+  CpredItemRow,
   CpredItemUpgradeTargetView,
   CpredUpgradeSubject,
   CpredWorkItemList,
@@ -18,13 +20,13 @@ import type {
   SessionUser,
 } from '@vtt/shared';
 import {
+  ammoProfilesOf,
   CPRED_ARMOR_REPAIR_SKILL_ID,
   CPRED_TECH_VEHICLE_UPGRADE_TASK,
   CPRED_VEHICLE_DAMAGE,
   CPRED_WORK_ITEM_LISTS,
   ROLE_GM,
   ITEM_ROWS_MAX,
-  cpredApplyItemUpgrade,
   cpredArmorNeedsRepair,
   cpredArmorRepaired,
   cpredArmorRepairTask,
@@ -36,8 +38,11 @@ import {
   cpredFailedWorkMinutes,
   cpredIsBareHandsRow,
   cpredChromeCarrierSpec,
+  cpredChromePlatingSourceId,
   cpredChromeWeaponSourceId,
+  cpredExoticAmmoChoices,
   cpredRowWeapon,
+  cpredStampItemRow,
   cpredItemTechSkillId,
   cpredItemUpgrade,
   cpredTechItemUpgradeProblem,
@@ -72,7 +77,7 @@ import { vehicleSeatColumns } from '../vehicles.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { INCLUDE_CHAT_NAMES, broadcastRedactedChatMessage, toChatMessageView } from './chat-io.js';
 import { refuseInCombat } from './combat-lock.js';
-import { campaignEntry } from './compendium.js';
+import { buildCompendiumSync, campaignEntry } from './compendium.js';
 import { applyBalance, nextRowId } from './economy.js';
 import { moveGameClock } from './gametime.js';
 import { withCampaignLock } from './merchant.js';
@@ -189,8 +194,28 @@ async function itemSubject(
 }
 
 /** „Zgrzyt 9 (Kord) — Dodatkowe gniazdo” — nazwa celu Ulepszania na karcie rzutu. */
-function itemUpgradeName(rowName: string, ownerName: string, upgradeId: string): string {
-  return `${rowName} (${ownerName}) — ${cpredItemUpgrade(upgradeId)?.name ?? upgradeId}`;
+function itemUpgradeName(
+  rowName: string,
+  ownerName: string,
+  upgradeId: string,
+  ammoName?: string,
+): string {
+  const upgrade = cpredItemUpgrade(upgradeId)?.name ?? upgradeId;
+  return `${rowName} (${ownerName}) — ${upgrade}${ammoName ? `: ${ammoName}` : ''}`;
+}
+
+/** Amunicja kampanii, na którą Technik może przebudować tę broń egzotyczną (s. 148). */
+async function exoticAmmoChoices(
+  deps: RealtimeDeps,
+  campaignId: string,
+  subject: CpredUpgradeSubject,
+): Promise<{ id: string; name: string }[]> {
+  if (subject.kind !== 'weapon') return [];
+  const { entries } = await buildCompendiumSync(deps, campaignId);
+  return cpredExoticAmmoChoices(ammoProfilesOf(entries), subject.resolved).map(({ id, name }) => ({
+    id,
+    name,
+  }));
 }
 
 /**
@@ -227,16 +252,24 @@ export async function resolveWorkRequest(
       found.entry,
     );
     if (problem) throw new RealtimeError(problem);
+    const ammo =
+      upgradeId === 'exoticAmmo'
+        ? (await exoticAmmoChoices(deps, campaignId, found.subject)).find(
+            (choice) => choice.id === request.itemUpgradeAmmoId,
+          )
+        : undefined;
+    if (upgradeId === 'exoticAmmo' && !ammo) throw new RealtimeError('PICK_UPGRADE_AMMO');
     const entry = found.entry!;
     const work: CpredWorkTerms = {
       ...cpredFabricationWorkTask(entry.costCategory!, entryPrice(entry)),
-      targetName: itemUpgradeName(found.subject.row.name, card.name, upgradeId),
+      targetName: itemUpgradeName(found.subject.row.name, card.name, upgradeId, ammo?.name),
       cost: cpredUpgradeMaterialsCost(entry) ?? 0,
     };
     return {
       ...request,
       repairSkillId: cpredItemTechSkillId(found.subject),
       itemUpgradeId: upgradeId,
+      itemUpgradeAmmoId: ammo?.id,
       work,
     };
   }
@@ -493,8 +526,9 @@ const WORK_CLOCK_LABELS: Record<CpredWorkPlan['task'], string> = {
 type WorkSettled = 'done' | 'NOT_ENOUGH_EDDIES' | 'TOO_MANY_ROWS' | 'GONE';
 
 /**
- * Udane Ulepszanie (etap 71d2): stempel `cpredApplyItemUpgrade` na wierszu
- * karty drużyny, surowce z portfela Technika. Pod zamkiem kampanii warunki
+ * Udane Ulepszanie (etap 71d2): stempel `cpredStampItemRow` na wierszu karty
+ * drużyny (ze stosu — na jednej sztuce), surowce z portfela Technika. Pod
+ * zamkiem kampanii warunki
  * sprawdza się jeszcze raz — między kubkiem a kośćmi ktoś mógł rzecz oddać.
  */
 async function upgradeItem(
@@ -504,6 +538,7 @@ async function upgradeItem(
   repairerId: string,
   target: { characterId: string; list: CpredWorkItemList; rowId: string },
   upgradeId: string,
+  ammoId: string | undefined,
   cost: number,
   label: string,
 ): Promise<WorkSettled> {
@@ -519,13 +554,16 @@ async function upgradeItem(
     const level = cpredSheetFabrication(repairerData, deps.ctx.cpred).upgrade;
     if (cpredTechItemUpgradeProblem(level, upgradeId, found.subject, found.entry)) return 'GONE';
     if (repairerData.eddies < cost) return 'NOT_ENOUGH_EDDIES';
-    const rows = data[target.list] as readonly { id: string }[];
+    const rows = cpredStampItemRow<CpredItemRow>(
+      data[target.list],
+      target.rowId,
+      upgradeId,
+      nextRowId,
+      ammoId,
+    );
+    if (rows.length > ITEM_ROWS_MAX) return 'TOO_MANY_ROWS';
     const stamped = mergeCharacterData(data, {
-      [target.list]: rows.map((row) =>
-        row.id === target.rowId
-          ? cpredApplyItemUpgrade(row as Parameters<typeof cpredApplyItemUpgrade>[0], upgradeId)
-          : row,
-      ),
+      [target.list]: rows,
     } as Partial<CpredCharacterData>);
     await payAndSave(
       deps,
@@ -632,6 +670,7 @@ export async function settleWork(
             repairer.id,
             work.target,
             work.itemUpgradeId ?? '',
+            work.itemUpgradeAmmoId,
             cost,
             materials,
           )
@@ -707,6 +746,12 @@ export async function settleWork(
 
 // ───────────────────────── Lista robót drużyny ─────────────────────────
 
+/** Wiersz głowy pancerza z chromu — ta sama rzecz, co jego wiersz korpusu. */
+function platingHeadRow(row: CpredItemRow): boolean {
+  const armor = row as CpredArmorRow;
+  return armor.location === 'head' && cpredChromePlatingSourceId(armor) !== null;
+}
+
 /**
  * Co drużyna ma do naprawy i — dla karty z Ulepszaniem — co da się
  * zamontować w jej autach (`repair:targets`). Gracz widzi tylko karty
@@ -759,19 +804,27 @@ export const repairTargetsEvent = defineEvent<CpredRepairTargetsPayload, CpredRe
       for (const card of cards) {
         const data = parseCharacterData(card.data, deps.ctx.cpred);
         for (const list of CPRED_WORK_ITEM_LISTS) {
-          for (const row of data[list] as readonly { id: string; name: string }[]) {
+          for (const row of data[list] as readonly CpredItemRow[]) {
             if (list === 'weapons' && cpredIsBareHandsRow(row)) continue;
+            // Pancerz z chromu ma dwa wiersze, a jest jedną rzeczą — wystarczy korpus.
+            if (list === 'armor' && platingHeadRow(row)) continue;
             const found = await itemSubject(deps, campaignId, data, list, row.id);
             if (!found) continue;
             const upgradeIds = cpredTechUpgradesForTarget(found.subject);
             if (upgradeIds.length === 0) continue;
             const band = found.entry?.costCategory;
+            const ammoChoices = upgradeIds.includes('exoticAmmo')
+              ? await exoticAmmoChoices(deps, campaignId, found.subject)
+              : [];
             items.push({
               target: { kind: 'item', characterId: card.id, list, rowId: row.id },
               name: row.name,
               ownerName: card.name,
               skillId: cpredItemTechSkillId(found.subject),
-              upgradeIds,
+              upgradeIds: ammoChoices.length
+                ? upgradeIds
+                : upgradeIds.filter((id) => id !== 'exoticAmmo'),
+              ...(ammoChoices.length ? { ammoChoices } : {}),
               task: band ? cpredFabricationWorkTask(band, entryPrice(found.entry!)) : null,
               cost: cpredUpgradeMaterialsCost(found.entry),
             });

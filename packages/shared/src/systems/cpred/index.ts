@@ -72,6 +72,8 @@ export * from './pharma.js';
 export * from './roleability.js';
 export * from './repair.js';
 export * from './vehiclework.js';
+export * from './upgradestamp.js';
+export * from './chromestamps.js';
 export * from './itemupgrade.js';
 export * from './fabrication.js';
 export * from './cryo.js';

@@ -14,16 +14,11 @@
  * rules questions. The UI's job is to draw nine boxes.
  */
 
-import { cpredNaturalWeaponResolved } from './animals.js';
 import { CPRED_EMP_ARM_REFUSAL, CPRED_EMP_OFF_REFUSAL } from './chromeemp.js';
-import {
-  ammoFitsWeapon,
-  cpredWeaponAmmoCounted,
-  loadedAmmoFor,
-  type CpredAmmoProfile,
-} from './ammo.js';
+import { cpredWeaponAmmoCounted, loadedAmmoFor, type CpredAmmoProfile } from './ammo.js';
 import {
   CPRED_ORDINARY_AMMO_LABEL,
+  cpredAmmoLoadable,
   cpredAmmoStockByKind,
   cpredAmmoStockCount,
   cpredGrenadesOutsideHands,
@@ -79,11 +74,8 @@ import {
   type CpredAttackMode,
 } from './attacks.js';
 import { cpredBareHandsIcon, unarmedDamage } from './barehands.js';
-import {
-  CPRED_CHROME_HANDS_BUSY_REFUSAL,
-  cpredChromeWeaponResolved,
-  cpredIsChromeWeaponRow,
-} from './cyberweapons.js';
+import { CPRED_CHROME_HANDS_BUSY_REFUSAL, cpredIsChromeWeaponRow } from './cyberweapons.js';
+import { cpredRowWeapon } from './itemupgrade.js';
 import { cpredActionBlock, cpredMovementBlock } from './statuses.js';
 import type { TurnBudgetView } from '../../combat.js';
 import { JUMP_COST_M } from '../../jump.js';
@@ -279,7 +271,7 @@ function stockSwapFor(
       continue;
     }
     const profile = resolveAmmo?.(ammoId) ?? null;
-    if (!profile || !ammoFitsWeapon(profile, option.resolved)) continue;
+    if (!profile || !cpredAmmoLoadable(profile, option.resolved)) continue;
     best = { ammoId, name: profile.name, count };
   }
   return best;
@@ -302,10 +294,8 @@ function weaponOptionsOf(
     return sheet.weapons.flatMap((row: CpredWeaponRow) => {
       // Etap 79e1: cyberbroń jest jednoręczna i w swojej jakości — jak w planerze.
       const catalogue = resolve(row.compendiumId);
-      // Etap 83b: Kły psa — ten sam wierzch co `cpredRowWeapon`.
-      const resolved = catalogue
-        ? cpredNaturalWeaponResolved(cpredChromeWeaponResolved(catalogue, row), row)
-        : null;
+      // Etap 83b i 16.12: Kły psa i Ulepszanie — ten sam wierzch, co na serwerze.
+      const resolved = catalogue ? cpredRowWeapon(catalogue, row) : null;
       const inHands = cpredWeaponInHands(sheet, row.id, outside);
       // Etap 79g2 (G2): ta sama odmowa co w planerze — cyberręka wyłączona EMP
       // zajmuje dłoń jak tarcza, a cyberbroń z wyłączonego wszczepu nie działa.

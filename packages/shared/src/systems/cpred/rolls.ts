@@ -478,6 +478,8 @@ export interface CpredRollRequest {
   vehicleUpgradeId?: string;
   /** `kind: 'itemUpgrade'` (etap 71d2) — który z dziesięciu sposobów Ulepszania (s. 148). */
   itemUpgradeId?: string;
+  /** Przy `itemUpgradeId: 'exoticAmmo'` — wybrany rodzaj amunicji niestandardowej (s. 148). */
+  itemUpgradeAmmoId?: string;
   /**
    * Server-filled (etap 71c2): PT i czas pracy z celu (pasmo ceny, stopień
    * uszkodzeń, s. 148 dla ulepszenia), nazwa celu na karcie i — przy
@@ -781,6 +783,7 @@ export interface CpredWorkPlan {
   terms: CpredWorkTerms | null;
   vehicleUpgradeId?: string;
   itemUpgradeId?: string;
+  itemUpgradeAmmoId?: string;
 }
 
 /** What „Ustabilizowanie" needs to judge itself and explain the verdict. */
@@ -1269,6 +1272,9 @@ function planWorkRoll(
         terms: terms ?? null,
         ...(task === 'vehicleUpgrade' ? { vehicleUpgradeId: request.vehicleUpgradeId } : {}),
         ...(task === 'itemUpgrade' ? { itemUpgradeId: request.itemUpgradeId } : {}),
+        ...(task === 'itemUpgrade' && typeof request.itemUpgradeAmmoId === 'string'
+          ? { itemUpgradeAmmoId: request.itemUpgradeAmmoId }
+          : {}),
       },
     },
     context,

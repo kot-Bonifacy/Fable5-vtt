@@ -853,6 +853,8 @@ a `50-przegladarki/t8c-zdolnosci` pilnuje **wieloklasowości** (siedem paneli z 
 jednej karcie, próg Moto z rangi dawnej Roli, siatka paneli #76 / #77) oraz Reputacji i stylu
 życia. Dwa rozegrania dziewięciu scenek w Firefoksie (71b 15.11, 71h 18.11) — tabele
 „Rozegrania” w `role-macierz.md`; błąd #88 z drugiego naprawia podetap 71h2 (decyzja MG 18.11).
+Od 16.12 Ulepszanie wg s. 148 (tabela pasm, remis, stos, tarcza, egzotyki, FAQ) sprawdza osobno
+`t71-technik-ulepszanie`, a wszczepy — `54-cyborgizacje/t79-k19b-ulepszenia`.
 
 ## 7. Bramka bety
 

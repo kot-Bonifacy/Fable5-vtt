@@ -1059,7 +1059,7 @@ export const CPRED_ITEM_UPGRADES: readonly CpredItemUpgradeDefinition[] = [
     name: 'Szybsza naprawa',
     text: 'Po przeróbce każda kolejna naprawa tej rzeczy trwa o połowę krócej.',
     targets: ['weapon', 'armor', 'gear'],
-    vtt: 'połowa czasu zwykłej naprawy',
+    vtt: 'połowa czasu zwykłej naprawy pancerza — broń i sprzęt się w VTT nie psują',
   },
   {
     id: 'concealable',
@@ -1089,13 +1089,14 @@ export const CPRED_ITEM_UPGRADES: readonly CpredItemUpgradeDefinition[] = [
       'Broń egzotyczna przyjmuje jeden wybrany rodzaj amunicji niestandardowej — w typie, ' +
       'którego i tak używa.',
     targets: ['weapon'],
+    vtt: 'broń egzotyczna ładuje poza zwykłą także wybraną amunicję',
   },
   {
     id: 'armorSp',
     name: '+1 OB',
     text: 'OB rzeczy, która w ogóle ma OB, rośnie o 1.',
     targets: ['armor'],
-    vtt: '+1 OB na wierszu pancerza',
+    vtt: '+1 OB pancerza (tarcza ma PW, nie OB)',
   },
   {
     id: 'vehicleMod',

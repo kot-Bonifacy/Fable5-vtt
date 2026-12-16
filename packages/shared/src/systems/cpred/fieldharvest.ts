@@ -40,6 +40,7 @@ import {
   type CyberwareInstall,
 } from './cyberware.js';
 import { cpredLandInGear } from './inventory.js';
+import { cpredUpgradeStampOf } from './upgradestamp.js';
 
 /** Umiejętność Testu brutalności (WOLA). */
 export const CPRED_FIELD_CUT_SKILL_ID = 'concentration';
@@ -188,7 +189,7 @@ export function cpredFieldCutApply(
     notes: '',
     qty: 1,
     ...(row.compendiumId ? { compendiumId: row.compendiumId, dirty: true as const } : {}),
-    ...(row.upgrade ? { upgrade: row.upgrade } : {}),
+    ...cpredUpgradeStampOf(row),
     ...(row.skillId ? { skillId: row.skillId } : {}),
   };
   const landed = cpredLandInGear(cutter, [piece], makeId);

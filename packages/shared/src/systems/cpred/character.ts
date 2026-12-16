@@ -114,6 +114,7 @@ import {
 } from './cyberweapons.js';
 import { cpredWithChromeShields } from './chromeshield.js';
 import { cpredWithChromePlating } from './chromeplating.js';
+import { cpredChromeWithStamps } from './chromestamps.js';
 import { cpredWithSettledStashes } from './chromestash.js';
 import {
   cpredEmpDeadArms,
@@ -440,6 +441,12 @@ export interface CpredItemRow {
    * property of the *object*, not of the column it happens to sit in.
    */
   upgrade?: string;
+  /**
+   * Przy `exoticAmmo` — rodzaj amunicji niestandardowej, na który Technik
+   * przebudował broń egzotyczną (wpis Kompendium). Jedzie z `upgrade`, także
+   * przez wyjęcie wszczepu z bronią (`upgradestamp.ts`).
+   */
+  upgradeAmmoId?: string;
 }
 
 export interface CpredGearRow extends CpredItemRow {
@@ -2096,6 +2103,11 @@ function validateRowBase(
     ...(typeof input.upgrade === 'string' && cpredItemUpgrade(input.upgrade)
       ? { upgrade: input.upgrade }
       : {}),
+    ...(input.upgrade === 'exoticAmmo' &&
+    typeof input.upgradeAmmoId === 'string' &&
+    isValidCompendiumId(input.upgradeAmmoId)
+      ? { upgradeAmmoId: input.upgradeAmmoId }
+      : {}),
   };
 }
 
@@ -3173,7 +3185,9 @@ export function cpredSettledArmorRow(row: CpredArmorRow): CpredArmorRow {
 export function normalizeCharacterData(input: CpredCharacterData): CpredCharacterData {
   // Etap 83b: zwierzę ma tylko Kły — pancerz, chrom, Wyposażenie i dek znikają
   // przed resztą normalizacji, a Kły dokłada `cpredWithBareHands` niżej.
-  const data = input.creature ? { ...input, ...cpredAnimalBody() } : input;
+  const body = input.creature ? { ...input, ...cpredAnimalBody() } : input;
+  // Stempel Ulepszania cyberbroni i pancerza z chromu mieszka na wszczepie (16.12).
+  const data = { ...body, cyberware: cpredChromeWithStamps(body) };
   // Etap 38a: sufitem jest maksimum **tej karty**, a nie liczba z BC i SW.
   // Funkcjonariusz Wsparcia z wydrukowanymi PW 35 przy BC 4 tracił tu
   // piętnaście punktów przy pierwszym zapisie.

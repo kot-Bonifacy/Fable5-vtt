@@ -109,6 +109,57 @@ export function cpredStockAmmoId(ammo: CpredAmmoProfile | null | undefined): str
   return ammo && cpredAmmoHasEffects(ammo) ? ammo.id : null;
 }
 
+/** Pola broni, które decydują o tym, co wolno do niej załadować. */
+export type CpredAmmoChamber = Pick<
+  ResolvedWeapon,
+  'ammoPatterns' | 'ammoIds' | 'melee' | 'exotic' | 'exoticAmmo' | 'exoticAmmoId'
+>;
+
+/**
+ * Czy ten nabój wolno **załadować** do tej broni.
+ *
+ * `ammoFitsWeapon` pyta o kształt i tym samym pytaniem planer puszcza strzał;
+ * tu dochodzi s. 347: broń egzotyczna bierze tylko zwykłą amunicję, o ile opis
+ * nie mówi inaczej albo Technik jej nie przebudował (s. 148). Osobno, bo naboje
+ * załadowane wcześniej wolno wystrzelać (decyzja MG z 16.12.2026).
+ */
+export function cpredAmmoLoadable(
+  ammo: CpredAmmoProfile,
+  resolved: CpredAmmoChamber | null | undefined,
+): boolean {
+  if (!ammoFitsWeapon(ammo, resolved)) return false;
+  if (!resolved?.exotic || resolved.exoticAmmo === 'any') return true;
+  if (resolved.exoticAmmoId === ammo.id || resolved.ammoIds?.includes(ammo.id)) return true;
+  return !cpredAmmoHasEffects(ammo);
+}
+
+/** Naboje katalogu, które wolno załadować do tej broni — lista wyboru na karcie. */
+export function ammoOptionsFor<T extends CpredAmmoProfile>(
+  catalogue: readonly T[],
+  resolved: CpredAmmoChamber | null | undefined,
+): T[] {
+  return catalogue.filter((ammo) => cpredAmmoLoadable(ammo, resolved));
+}
+
+/**
+ * Rodzaje, na które Technik może przebudować tę broń egzotyczną (s. 148): ten
+ * sam typ amunicji, inny niż zwykła i niż ten, którym broń i tak strzela.
+ * Pusta lista — ulepszenie nie ma tu czego zmienić.
+ */
+export function cpredExoticAmmoChoices<T extends CpredAmmoProfile>(
+  catalogue: readonly T[],
+  resolved: CpredAmmoChamber | null | undefined,
+): T[] {
+  if (!resolved?.exotic || resolved.exoticAmmo !== undefined) return [];
+  const patterns = resolved.ammoPatterns ?? [];
+  return catalogue.filter(
+    (ammo) =>
+      cpredAmmoHasEffects(ammo) &&
+      !resolved.ammoIds?.includes(ammo.id) &&
+      ammo.patterns.some((pattern) => patterns.includes(pattern)),
+  );
+}
+
 /** Co wolno włożyć do tej broni: kaliber i rodzaj. */
 export interface CpredAmmoStockKey {
   calibre: string;

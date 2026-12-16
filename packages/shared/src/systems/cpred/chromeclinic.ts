@@ -69,6 +69,7 @@ import { cpredOffersMedicalService } from './clinic.js';
 import { cpredIsSkillChip } from './chromestats.js';
 import { cpredHaggleDiscountAt } from './haggling.js';
 import { cpredHaggleDeal, cpredHaggledPrice, cpredMedicineSkillLevel } from './roleability.js';
+import { cpredUpgradeStampOf } from './upgradestamp.js';
 
 /* ------------------------------------------------------------------ *
  * Kto jest Medykiem-chirurgiem
@@ -1089,7 +1090,7 @@ export function cpredPullBodyChips(
       notes: '',
       qty: 1,
       ...(row.compendiumId ? { compendiumId: row.compendiumId } : {}),
-      ...(row.upgrade ? { upgrade: row.upgrade } : {}),
+      ...cpredUpgradeStampOf(row),
       ...(row.skillId ? { skillId: row.skillId } : {}),
     });
   }

@@ -19,6 +19,7 @@ import {
   cpredUpgradeMaterialsCost,
 } from './fabrication.js';
 import { CPRED_FABRICATION_TASK } from './roleability.js';
+import { cpredUpgradesForTarget } from './itemupgrade.js';
 import { planCpredRoll } from './rolls.js';
 import { cpredWorkTargetKey, isCpredRepairTarget } from './repair.js';
 
@@ -136,7 +137,18 @@ describe('Umiejętność, którą zwykle naprawia się rzecz', () => {
     expect(cpredEntryTechSkillId({ category: 'cyberware' })).toBe('cybertech');
     expect(cpredEntryTechSkillId({ category: 'gear', deckSlots: 7 })).toBe('electronics-security');
     expect(cpredEntryTechSkillId({ category: 'gear' })).toBe('basic-tech');
+    // s. 140 i FAQ: elektronika osobista, ulepszenia deku i programy.
+    expect(cpredEntryTechSkillId({ category: 'gear', electronics: true })).toBe(
+      'electronics-security',
+    );
+    expect(cpredEntryTechSkillId({ category: 'gear', deckSlotCost: 1 })).toBe(
+      'electronics-security',
+    );
+    expect(cpredEntryTechSkillId({ category: 'program' })).toBe('electronics-security');
     expect(cpredItemTechSkillId({ kind: 'armor', row: jacket })).toBe('basic-tech');
+    expect(
+      cpredItemTechSkillId({ kind: 'armor', row: { ...jacket, id: 'chrome:cw-1/body' } }),
+    ).toBe('cybertech');
     expect(cpredItemTechSkillId({ kind: 'weapon', row: weaponRow, resolved: pistol })).toBe(
       'weaponstech',
     );
@@ -150,9 +162,20 @@ describe('Ulepszanie Testem — co wolno', () => {
   it('bez wynalazku i ulepszenia pojazdu — te są u MG i przy aucie', () => {
     const options = cpredTechUpgradesForTarget(subject);
     expect(options).toContain('slot');
-    expect(options).toContain('fastRepair');
     expect(options).not.toContain('invention');
     expect(cpredTechItemUpgradeProblem(2, 'invention', subject, entry)).toBe('UPGRADE_BY_GM');
+  });
+
+  it('TEC-15: „Szybsza naprawa” Testem tylko na pancerzu — reszta się w VTT nie psuje', () => {
+    const ration = { id: 'g1', name: 'Racja', notes: '', qty: 3 };
+    expect(cpredTechUpgradesForTarget(subject)).not.toContain('fastRepair');
+    expect(cpredTechUpgradesForTarget({ kind: 'gear', row: ration, entry: undefined })).toEqual([]);
+    expect(cpredTechUpgradesForTarget({ kind: 'armor', row: jacket })).toContain('fastRepair');
+    expect(cpredTechItemUpgradeProblem(2, 'fastRepair', subject, entry)).toBe(
+      'FAST_REPAIR_ARMOR_ONLY',
+    );
+    // MG dalej ma ją w swoim menu (decyzja z 16.12.2026).
+    expect(cpredUpgradesForTarget(subject)).toContain('fastRepair');
   });
 
   it('odmowy: bez Ulepszania, rzecz już ulepszona, sposób nie pasuje, rzecz bez pasma', () => {
@@ -187,12 +210,19 @@ describe('Ulepszanie Testem — co wolno', () => {
 });
 
 describe('Wytwarzanie — co wolno', () => {
-  it('broń, dodatki, pancerz, sprzęt, wszczep tak; amunicja, program, pojazd nie', () => {
+  it('broń, dodatki, pancerz, sprzęt, wszczep, program tak; amunicja i pojazd nie', () => {
     const band = { cost: 100, costCategory: 'premium' as const };
-    for (const category of ['weapon', 'attachment', 'armor', 'gear', 'cyberware'] as const) {
+    for (const category of [
+      'weapon',
+      'attachment',
+      'armor',
+      'gear',
+      'cyberware',
+      'program',
+    ] as const) {
       expect(cpredIsFabricableEntry({ ...band, category })).toBe(true);
     }
-    for (const category of ['ammo', 'program', 'vehicle'] as const) {
+    for (const category of ['ammo', 'vehicle'] as const) {
       expect(cpredIsFabricableEntry({ ...band, category })).toBe(false);
       expect(cpredFabricateProblem(2, { ...band, category })).toBe('NOT_FABRICABLE');
     }
@@ -200,6 +230,16 @@ describe('Wytwarzanie — co wolno', () => {
     expect(cpredFabricateProblem(2, { cost: 100, costCategory: undefined, category: 'gear' })).toBe(
       'NO_PRICE_BAND',
     );
+  });
+
+  it('FAQ: fiolki trucizny i biotoksyny tak, narkotyki uliczne i farmaceutyki nie', () => {
+    const band = { cost: 100, costCategory: 'premium' as const, category: 'gear' as const };
+    for (const id of ['gear.fiolka-trucizny', 'gear.fiolka-biotoksyny']) {
+      expect(cpredIsFabricableEntry({ ...band, id, name: id })).toBe(true);
+    }
+    for (const id of ['gear.syntkoka', 'gear.czarna-szpryca', 'gear.stym']) {
+      expect(cpredIsFabricableEntry({ ...band, id, name: id })).toBe(false);
+    }
   });
 });
 

@@ -68,6 +68,7 @@ import {
   ROLE_GM,
   ammoDealsDamage,
   ammoFitsWeapon,
+  cpredAmmoLoadable,
   ammoOffersSecondRoll,
   ammoProfilesOf,
   attachmentMountProblem,
@@ -2892,7 +2893,18 @@ export async function performWeaponReload(
 
     // What is being loaded: an id, „ordinary" (null), or „leave it alone".
     const requested = await requireLoadableAmmo(deps, campaignId, row, payload?.ammoId);
-    const nextAmmoId = requested === undefined ? row.ammoId : (requested?.id ?? undefined);
+    // Zwykłe przeładowanie niepełnego magazynka broni egzotycznej: niestandardowe
+    // naboje sprzed 16.12 wolno dostrzelać, ale nowych już nie ma (s. 347).
+    const spent =
+      requested === undefined && row.ammoCurrent < row.ammoMax
+        ? await resolveWeaponRow(deps, campaignId, data, row.id)
+        : null;
+    const runOut =
+      spent?.resolved?.exotic === true &&
+      spent.ammo !== null &&
+      !cpredAmmoLoadable(spent.ammo, spent.resolved);
+    const kept = runOut ? undefined : row.ammoId;
+    const nextAmmoId = requested === undefined ? kept : (requested?.id ?? undefined);
     const changing = nextAmmoId !== row.ammoId;
 
     if (row.ammoMax <= 0) {
@@ -3286,11 +3298,15 @@ async function requireLoadableAmmo(
       ? compendium.entries.find((candidate) => candidate.id === row.compendiumId)
       : undefined;
     const weaponTypeById = new Map(compendium.weaponTypes.map((type) => [type.id, type]));
-    resolved = entry && isWeaponEntry(entry) ? resolveWeapon(entry, { weaponTypeById }) : null;
+    resolved =
+      entry && isWeaponEntry(entry)
+        ? cpredRowWeapon(resolveWeapon(entry, { weaponTypeById }), row)
+        : null;
   }
   // The same test the planner would apply — said now, so nobody discovers it
   // with a target already picked out.
   if (!ammoFitsWeapon(ammo, resolved)) throw new RealtimeError('AMMO_MISMATCH');
+  if (!cpredAmmoLoadable(ammo, resolved)) throw new RealtimeError('EXOTIC_AMMO_ONLY');
   return ammo;
 }
 

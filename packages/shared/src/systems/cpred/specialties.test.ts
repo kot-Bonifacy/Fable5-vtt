@@ -162,11 +162,11 @@ describe('Ulepszanie i Prowizorka', () => {
   it('podręcznik drukuje dziesięć skutków Ulepszania', () => {
     // Dziesięć punktorów, policzonych na stronie — opis etapu mówił jedenaście.
     expect(CPRED_ITEM_UPGRADES).toHaveLength(10);
-    // Od 71d1 VTT liczy siedem z nich sam (`vtt`); Ulepszenie pojazdu jedzie
-    // montażem w aucie (71c2), amunicja egzotyczna i wynalazek zostają prozą.
+    // VTT liczy osiem z nich sam (`vtt`; amunicję egzotyczną od 16.12);
+    // Ulepszenie pojazdu jedzie montażem w aucie (71c2), wynalazek zostaje prozą.
     expect(
       CPRED_ITEM_UPGRADES.filter((entry) => entry.vtt === undefined).map((entry) => entry.id),
-    ).toEqual(['exoticAmmo', 'vehicleMod', 'invention']);
+    ).toEqual(['vehicleMod', 'invention']);
   });
 
   it('każdy skutek trafia tylko na pasujące wiersze karty', () => {

@@ -6,6 +6,11 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**16.12.2026 — naprawa Pancerza podskórnego i Splotu skórnego idzie Podstawowymi naprawami, a Ulepszanie już
+Cyberinżynierią.** Podręcznik daje naprawę cyborgizacji Cyberinżynierii (s. 140). Zmiana dotyka zwykłej naprawy,
+Prowizorki i płatnej naprawy u NPC-a (`CPRED_ARMOR_REPAIR_SKILL_ID` w `repair-work.ts`, `rolls.ts`,
+`repairshop.ts`, `RepairWork.tsx`) — do słowa MG, bo przegląd z 16.12 obejmował samo Ulepszanie.
+
 **13.12.2026 — `t84-chrom-zakupy` krok 4 padł dwa razy na siedem przebiegów, przyczyna częściowo znana.**
 Po `shop:tier 1` od MG panel Kompendium Marka przez 10 s dalej pokazuje „Sklep: Zawodowe” (poziom 2).
 Artefakty drugiego razu: `.e2e/zachowane/t84-krok4-1312`. **Obalone:** katalog nie nadpisuje poziomu — ramka
@@ -69,7 +74,7 @@ w `roleability.ts` stoją jeszcze w komentarzach `rolls.ts`, `initiative.ts`, `d
 Chirurgii ani Leczenia na Ranie Krytycznej postaci innego gracza — tylko MG
 (`testy-rejestr.md`). Drobiazgi (żaden nie zmienia liczb): druga karta obrażeń w Rundzie nie
 mówi, że Redukcja Solo już poszła; ~~w walce Prowizorki nie ma na belce~~ (zamknięte 12.12, zaległości);
-„Roboty drużyny” podsuwają do Ulepszania przedmiot fabularny bez ceny; partia farmaceutyków
+„Roboty drużyny” podsuwają do Ulepszania przedmiot fabularny bez ceny (od 16.12 już tylko pancerz wpisany ręką); partia farmaceutyków
 i targ przy ladzie rzucają bez kubka (bez Szczęścia), choć prace Technika idą kubkiem; ~~„Komu:”
 przy dawce ma „sobie” i własną postać~~ (zamknięte 18.11, zaległości); „HR szuka…” ok. 10 s; kwaterunek Korpo nie przestawia
 Zakwaterowania (rozliczenie liczy czynsz kontenera); odliczanie Wsparcia „w drodze” gracz widzi
