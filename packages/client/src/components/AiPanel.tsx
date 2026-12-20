@@ -2,25 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { AiStatus } from '@vtt/shared';
 import { askAi, refreshAiStatus } from '../socket.js';
 import { useAiStore, type AiExchange } from '../stores/aiStore.js';
-import { aiBadgeText, aiReasonLine } from '../ai-status.js';
-
-/** Human-readable llama-server state for the GM diagnostics line. */
-function llamaLabel(status: AiStatus): string {
-  switch (status.llama) {
-    case 'ready':
-      return 'model gotowy';
-    case 'external':
-      return 'model gotowy (proces zewnętrzny)';
-    case 'starting':
-      return 'model się wczytuje…';
-    case 'unhealthy':
-      return 'model nie odpowiada';
-    case 'stopped':
-      return 'model zatrzymany';
-    case 'unreachable':
-      return 'brak połączenia z gatewayem';
-  }
-}
+import { aiBadgeText, aiReasonLine, llamaLabel } from '../ai-status.js';
 
 function StatusLine({ status }: { status: AiStatus }) {
   const [checking, setChecking] = useState(false);

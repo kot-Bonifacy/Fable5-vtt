@@ -40,3 +40,40 @@ export function aiReasonLine(status: AiStatus): string | null {
   if (status.available || !status.reason || status.reason === 'offline') return null;
   return aiAccessReasonText(status.reason);
 }
+
+/** Stan silnika LLM po ludzku — linia diagnostyki w Panelu AI i podpowiedź lampki „Model”. */
+export function llamaLabel(status: AiStatus): string {
+  switch (status.llama) {
+    case 'ready':
+      return 'model gotowy';
+    case 'external':
+      return 'model gotowy (proces zewnętrzny)';
+    case 'starting':
+      return 'model się wczytuje…';
+    case 'unhealthy':
+      return 'model nie odpowiada';
+    case 'stopped':
+      return 'model zatrzymany';
+    case 'unreachable':
+      return 'brak połączenia z gatewayem';
+  }
+}
+
+/**
+ * Lampka „Model” w górnej belce MG: zielona, gdy boty i mózg psa mają model,
+ * pusty pierścień, gdy model się wczytuje, szara, gdy go nie ma (pies gra wtedy
+ * odruchem — to zwykły stan, nie awaria, więc bez czerwieni).
+ */
+export function aiLampState(status: AiStatus, connected: boolean): 'on' | 'loading' | 'off' {
+  if (!connected) return 'off';
+  if (status.available) return 'on';
+  return status.llama === 'starting' ? 'loading' : 'off';
+}
+
+/** Podpowiedź lampki — co z modelem i dlaczego, jednym zdaniem. */
+export function aiLampTip(status: AiStatus, connected: boolean): string {
+  if (!connected) return 'Model językowy: stan nieznany — brak połączenia z serwerem.';
+  if (status.available) return `Model językowy podłączony: ${llamaLabel(status)}.`;
+  const why = aiReasonLine(status) ?? `${llamaLabel(status)}.`;
+  return `Model językowy niedostępny: ${why} Boty milczą, zwierzęta działają odruchowo.`;
+}

@@ -247,6 +247,13 @@ body {
   box-shadow: inset 0 0 0 1.5px var(--ok);
 }
 
+/* Model językowy odłączony (20.12) — zwykły stan, nie awaria: zgaszona, bez
+   poświaty. Bez przezroczystości — na czerwonej belce wychodziła różowa. */
+.status-dot--idle {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--text-dim);
+}
+
 .status-dot--disconnected {
   background: var(--err);
   box-shadow: 0 0 6px var(--err);
