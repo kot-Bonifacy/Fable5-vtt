@@ -3,7 +3,9 @@ import {
   availableCreatureActions,
   buildCreatureSchema,
   compileAnimalPrompt,
+  creatureCompelledAction,
   creatureOrderedAction,
+  creatureReflex,
   describeCreatureDecision,
   parseCreatureDecision,
   type CreatureBrainFigure,
@@ -202,5 +204,96 @@ describe('rozkaz wykonuje kod', () => {
     expect(describeCreatureDecision({ action: 'guard', target: 'owner' }, label)).toBe(
       'Pilnuje właściciela',
     );
+  });
+});
+
+/** Etap 88a (decyzje MG z 20.12.2026): agresywny i Wróg, zemsta za pana. */
+describe('agresywny gryzie Wroga, każdy goni tego, kto zranił pana', () => {
+  const foe = { ...ganger, foe: true };
+  const base = { quiet: false, owner: { distanceM: 3 }, order: null };
+
+  it('tylko agresywny dostaje „bite” na Wroga, który go nie zaatakował', () => {
+    expect(availableCreatureActions(state({ figures: [foe] }))).not.toContain('bite');
+    expect(
+      availableCreatureActions(state({ temperament: 'aggressive', figures: [foe] })),
+    ).toContain('bite');
+    expect(
+      parseCreatureDecision(
+        answer({ action: 'bite', target: 'f1' }),
+        state({ temperament: 'aggressive', figures: [foe] }),
+      ),
+    ).toMatchObject({ ok: true, decision: { action: 'bite', target: foe.id } });
+    expect(
+      parseCreatureDecision(answer({ action: 'bite', target: 'f1' }), state({ figures: [foe] })),
+    ).toEqual({ ok: false, error: 'CREATURE_BITE_NOT_ALLOWED' });
+  });
+
+  it('odruch agresywnego gryzie Wroga obok, innego charakteru — nie', () => {
+    const figures = [foe];
+    expect(creatureReflex({ ...base, temperament: 'aggressive', figures })).toMatchObject({
+      action: 'bite',
+      target: foe.id,
+    });
+    expect(creatureReflex({ ...base, temperament: 'alert', figures }).action).toBe('stay');
+    // Daleki Wróg: odruch nie biegnie, tylko pilnuje pana.
+    expect(
+      creatureReflex({
+        ...base,
+        temperament: 'aggressive',
+        figures: [{ ...foe, adjacent: false, distanceM: 9 }],
+      }).action,
+    ).toBe('guard');
+  });
+
+  it('sprawca rany pana: każdy charakter biegnie i gryzie, zdany rozkaz wygrywa', () => {
+    const wounder = { ...ganger, adjacent: false, distanceM: 7, woundedOwner: true };
+    const figures = [wounder];
+    for (const temperament of ['fearful', 'clingy', 'alert', 'aggressive'] as const) {
+      expect(creatureCompelledAction({ ...base, temperament, figures })).toEqual({
+        action: 'approach',
+        target: wounder.id,
+      });
+      expect(creatureReflex({ ...base, temperament, figures })).toMatchObject({
+        action: 'approach',
+        target: wounder.id,
+      });
+    }
+    expect(
+      creatureCompelledAction({
+        ...base,
+        temperament: 'fearful',
+        figures: [{ ...wounder, adjacent: true }],
+      }),
+    ).toEqual({ action: 'bite', target: wounder.id });
+    // Zdany „Zostań” trzyma psa, niezdany i „Wolny” — nie.
+    const at = { ...base, temperament: 'alert' as const, figures };
+    expect(creatureCompelledAction({ ...at, order: { kind: 'stay', obeys: true } })).toEqual({
+      action: 'stay',
+      target: 'none',
+    });
+    expect(creatureCompelledAction({ ...at, order: { kind: 'stay', obeys: false } })?.target).toBe(
+      wounder.id,
+    );
+    expect(
+      creatureCompelledAction({ ...at, order: { kind: 'release', obeys: true } })?.target,
+    ).toBe(wounder.id);
+    expect(creatureReflex({ ...at, order: { kind: 'release', obeys: true } }).target).toBe(
+      wounder.id,
+    );
+  });
+
+  it('prompt zna Wroga, sprawcę rany i huki od ostatniej tury', () => {
+    const prompt = compileAnimalPrompt(
+      state({
+        temperament: 'aggressive',
+        figures: [foe, { ...ganger, id: 'tok-b', label: 'Bolec', woundedOwner: true }],
+        heard: ['strzał 6 m od psa, strzelał Bolec'],
+      }),
+    );
+    expect(prompt.system).toContain('i każdego WROGA');
+    expect(prompt.user).toContain('f1: Ganger, obcy, tuż obok, WRÓG');
+    expect(prompt.user).toContain('f2: Bolec, obcy, tuż obok, ZRANIŁ właściciela');
+    expect(prompt.user).toContain('Od ostatniej tury: strzał 6 m od psa, strzelał Bolec.');
+    expect(compileAnimalPrompt(state()).system).toContain('tylko tego, kto zaatakował');
   });
 });

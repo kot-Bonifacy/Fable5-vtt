@@ -242,6 +242,7 @@ import {
 import { vehicleBuyEvent, vehicleRepairEvent, vehicleUpgradeBuyEvent } from './vehicle-shop.js';
 // Nos i oczy psa (83e) wpinają się w `checkSighting` szwem `animal-hooks.ts`.
 import './animal-alert.js';
+import './animal-noise.js';
 import { animalCommandEvent, animalModeEvent } from './animal-orders.js';
 import { animalTurnEvent } from './animal-turn.js';
 import { animalBuyEvent, animalTemperamentEvent, animalVoiceEvent } from './animals.js';

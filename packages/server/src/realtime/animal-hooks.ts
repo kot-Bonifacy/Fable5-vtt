@@ -1,4 +1,4 @@
-import type { BotPlayTurnResult } from '@vtt/shared';
+import type { BotPlayTurnResult, ScenePoint } from '@vtt/shared';
 import type { Character, Scene, Token } from '../generated/prisma/client.js';
 import type { CombatRow, FiguredCombatantRow } from './combat.js';
 import type { LivePosition } from './foe-sighting.js';
@@ -139,5 +139,38 @@ export async function animalAlert(...args: Parameters<AnimalAlert>): Promise<voi
     await alert?.(...args);
   } catch (error) {
     args[0].log.warn({ err: error, sceneId: args[2].id }, 'animal alert failed');
+  }
+}
+
+/** Huk na scenie (etap 88a): `attacks.ts` po karcie ataku, `animal-noise.ts` słucha. */
+export interface AnimalNoiseEvent {
+  attacker: Token;
+  /** Skąd strzał poszedł i dokąd — pies słyszy bliższy koniec. */
+  origin: ScenePoint;
+  aim: ScenePoint;
+  blast: boolean;
+  /** Figury, w które celowano — pies wie, czy strzelano w niego albo w pana. */
+  targetTokenIds: string[];
+}
+
+type AnimalNoise = (
+  deps: RealtimeDeps,
+  campaignId: string,
+  scene: Scene,
+  event: AnimalNoiseEvent,
+) => Promise<void>;
+
+let noise: AnimalNoise | null = null;
+
+export function provideAnimalNoise(next: AnimalNoise): void {
+  noise = next;
+}
+
+/** Błąd psa nie cofa strzału; model pytany jest w tle, atak na niego nie czeka. */
+export async function animalHearsNoise(...args: Parameters<AnimalNoise>): Promise<void> {
+  try {
+    await noise?.(...args);
+  } catch (error) {
+    args[0].log.warn({ err: error, sceneId: args[2].id }, 'animal noise failed');
   }
 }

@@ -12,8 +12,10 @@
  *    potrafił odpowiedzieć „guard”). Wołający podaje wtedy `forced`, a enum akcji
  *    i celu ma jedną pozycję — modelowi zostaje dźwięk i mowa ciała.
  * 3. **Z własnej woli pies gryzie tylko napastnika** psa albo właściciela
- *    (decyzja MG 12.12.2026), nigdy stada. Akcja, której nie wolno, nie stoi
- *    w enumie, a parser sprawdza to drugi raz — gramatyka bywa nieobsługiwana.
+ *    (decyzja MG 12.12.2026), agresywny także Wroga (20.12), nigdy stada.
+ *    Kto zranił pana, tego pies goni z przymusu, jak przy zdanym rozkazie
+ *    (`creatureCompelledAction`). Akcja, której nie wolno, nie stoi w enumie,
+ *    a parser sprawdza to drugi raz — gramatyka bywa nieobsługiwana.
  * 4. **Zła odpowiedź nie zatrzymuje stołu**: jedna poprawka, potem odruch
  *    (`reflex.ts`).
  */
@@ -35,7 +37,12 @@ import {
   type CreatureSpecies,
   type CreatureTemperament,
 } from './species.js';
-import { creatureReflex, type CreatureSituation, type CreatureSituationFigure } from './reflex.js';
+import {
+  creatureReflex,
+  creatureVengeance,
+  type CreatureSituation,
+  type CreatureSituationFigure,
+} from './reflex.js';
 import { creatureQuietSound, defaultCreatureExpression } from './voice.js';
 
 /** Ile figur wchodzi do enuma — najbliższe; reszty pies „nie zauważa”. */
@@ -55,6 +62,9 @@ export interface CreatureBrainFigure extends CreatureSituationFigure {
   statuses: string[];
 }
 
+/** Jak figurę opisuje prompt: postawa, którą stół i tak widzi w kolorze (83e). */
+const FOE_WORD = 'WRÓG';
+
 export interface CreatureBrainState {
   name: string;
   species: CreatureSpecies;
@@ -72,8 +82,10 @@ export interface CreatureBrainState {
   canAct: boolean;
   /** Lekcje MG z profilu. */
   lessons: string[];
-  /** Rozkaz zdany w Teście — akcję i cel wybrał kod. */
+  /** Rozkaz zdany w Teście albo zemsta za pana — akcję i cel wybrał kod. */
   forced: { action: CreatureAction; target: string } | null;
+  /** Co pies usłyszał od swojej ostatniej tury — zdania do promptu (etap 88a). */
+  heard?: string[];
   /** „Bierz go” bez wskazanej figury — model wybiera spośród obcych. */
   pickTarget: boolean;
 }
@@ -104,9 +116,21 @@ function keyOf(state: CreatureBrainState, id: string): string {
   return index < 0 ? CREATURE_TARGET_NONE : `f${index + 1}`;
 }
 
-/** Kogo w tym stanie wolno ugryźć: napastnika, a przy „Bierz go” bez celu — obcego. */
+/**
+ * Kogo w tym stanie wolno ugryźć: napastnika i tego, kto zranił pana,
+ * agresywnemu — Wroga (20.12), a przy „Bierz go” bez celu — obcego.
+ */
 function mayBite(state: CreatureBrainState, figure: CreatureBrainFigure): boolean {
-  return !figure.pack && (figure.hostile || state.pickTarget);
+  if (figure.pack) return false;
+  if (figure.hostile || figure.woundedOwner === true || state.pickTarget) return true;
+  return state.temperament === 'aggressive' && figure.foe === true;
+}
+
+/** Zdanie promptu o tym, kogo pies gryzie sam z siebie — zależy od charakteru. */
+function biteRule(temperament: CreatureTemperament): string {
+  return temperament === 'aggressive'
+    ? 'Gryzie sam z siebie tego, kto zaatakował jego albo właściciela, i każdego WROGA. Stada nie gryzie nigdy.'
+    : 'Gryzie sam z siebie tylko tego, kto zaatakował jego albo właściciela. Stada nie gryzie nigdy.';
 }
 
 /** Akcje, na które psa dziś stać — to wchodzi do enuma. */
@@ -178,9 +202,9 @@ function metres(value: number): string {
 
 /**
  * Prompt zwierzęcia — `compileAnimalPrompt` zamiast persony mówiącej: gatunek,
- * imię, charakter, lekcje MG i sytuacja. Pies nie zna zasad, punktów ani postaw
- * figur (Wrogi / Neutralny zdradzałby tajemnicę MG) — widzi odległość i to, kto
- * go zaatakował.
+ * imię, charakter, lekcje MG i sytuacja. Pies nie zna zasad ani punktów — widzi
+ * odległość, kto go zaatakował, kto zranił pana, Wroga (postawę stół widzi
+ * w kolorze od 26.11) i co usłyszał od ostatniej tury.
  */
 export function compileAnimalPrompt(state: CreatureBrainState): { system: string; user: string } {
   const figures = menu(state);
@@ -195,7 +219,7 @@ export function compileAnimalPrompt(state: CreatureBrainState): { system: string
       CREATURE_TEMPERAMENT_LABELS[state.temperament]
     }. ${CREATURE_TEMPERAMENT_HINTS[state.temperament]}`,
     `${state.name} jest zwierzęciem: nie mówi, nie rozumie zdań, rozpoznaje proste komendy, ton głosu, zapachy i ruch.`,
-    'Gryzie sam z siebie tylko tego, kto zaatakował jego albo właściciela. Stada nie gryzie nigdy.',
+    biteRule(state.temperament),
     'Odpowiadasz WYŁĄCZNIE obiektem JSON. Pola: action (co robi teraz), target (kogo dotyczy:',
     'owner = właściciel, f1, f2… = figury z listy, none = nikt), sound (dźwięk), body (mowa ciała).',
     'Dźwięki: bark szczeknięcie, bark_loud ujadanie, growl warknięcie, growl_low niski warkot,',
@@ -214,6 +238,9 @@ export function compileAnimalPrompt(state: CreatureBrainState): { system: string
       ? `Właściciel: ${metres(state.owner.distanceM)}${state.owner.adjacent ? ' (tuż obok)' : ''}.`
       : 'Właściciela nie widać.',
     orderLine,
+    ...(state.heard && state.heard.length > 0
+      ? [`Od ostatniej tury: ${state.heard.join('; ')}.`]
+      : []),
     'Figury:',
     ...(figures.length > 0
       ? figures.map((figure, index) =>
@@ -221,7 +248,12 @@ export function compileAnimalPrompt(state: CreatureBrainState): { system: string
             `f${index + 1}: ${figure.label}`,
             figure.pack ? 'stado' : 'obcy',
             figure.adjacent ? 'tuż obok' : metres(figure.distanceM),
-            ...(figure.hostile && !figure.pack ? ['ZAATAKOWAŁ psa albo właściciela'] : []),
+            ...(figure.foe && !figure.pack ? [FOE_WORD] : []),
+            ...(figure.woundedOwner && !figure.pack
+              ? ['ZRANIŁ właściciela']
+              : figure.hostile && !figure.pack
+                ? ['ZAATAKOWAŁ psa albo właściciela']
+                : []),
             ...figure.statuses,
           ].join(', '),
         )
@@ -348,4 +380,20 @@ export function describeCreatureDecision(
     return `${words}: ${labelOf(decision.target) ?? 'figura'}`;
   const guarded = decision.action === 'guard' ? labelOf(decision.target) : undefined;
   return guarded ? `Pilnuje: ${guarded}` : words;
+}
+
+/**
+ * Co pies musi zrobić, zanim zapyta się modelu (etap 88a): zdany rozkaz,
+ * a bez niego — zemsta na tym, kto zranił pana (decyzja MG z 20.12.2026,
+ * bez względu na charakter). `null` — wolna wola, decyduje model.
+ */
+export function creatureCompelledAction(
+  situation: CreatureSituation,
+): { action: CreatureAction; target: string } | null {
+  const ordered = creatureOrderedAction(situation);
+  // „Wolny” zdejmuje smycz, nie zemstę.
+  if (ordered && situation.order?.kind !== 'release') return ordered;
+  // „Bierz go” bez celu zostaje wyborem modelu — wśród obcych jest sprawca.
+  if (situation.order?.obeys && situation.order.kind === 'attack') return null;
+  return creatureVengeance(situation);
 }

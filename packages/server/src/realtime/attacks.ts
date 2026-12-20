@@ -156,7 +156,7 @@ import {
   withMountedShot,
   type MountedShot,
 } from './vehicle-mounts.js';
-import { animalFightVoice } from './animal-hooks.js';
+import { animalFightVoice, animalHearsNoise } from './animal-hooks.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { containerTokenIds, isContainerToken } from './containers.js';
 import { grappleStateForToken, readTokenStatuses } from './combat.js';
@@ -1601,6 +1601,21 @@ export async function performAttackRoll(
           attackMapFx(meta, result.attack, weapon.resolved, origin, aimPoint),
           view.id,
         );
+        // Huk słyszą psy „Samodzielnie” w pobliżu (etap 88a): palna albo wybuch.
+        if (cpredShotHeatsShooter(weapon.secondary ?? weapon.resolved) || result.attack.area) {
+          await animalHearsNoise(deps, campaignId, scene, {
+            attacker,
+            origin,
+            aim: aimPoint,
+            blast: result.attack.area !== undefined,
+            targetTokenIds: [
+              ...(target ? [target.id] : []),
+              ...(result.attack.area?.targets ?? []).flatMap((row) =>
+                row.tokenId ? [row.tokenId] : [],
+              ),
+            ],
+          });
+        }
         // Pies prowadzony ręką warczy przy ugryzieniu sam (13.12); ten, który
         // gra turę modelem, odezwał się już przed ruchem.
         if (character && !options.autoDamage) {

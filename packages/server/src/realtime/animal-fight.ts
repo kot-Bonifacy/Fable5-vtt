@@ -1,4 +1,4 @@
-import type { CpredAttackMeta, RollResult } from '@vtt/shared';
+import type { CpredAttackMeta, DamageLogEntry, RollResult } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import { readCombatSighting, type CombatRow } from './combat.js';
 
@@ -59,4 +59,66 @@ export async function fightAttacks(
     });
   }
   return attacks;
+}
+
+function parsed<T>(payload: string | null): T | null {
+  try {
+    return JSON.parse(payload ?? '') as T;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Kto w tej walce zabrał tej figurze PW (etap 88a, decyzja MG z 20.12.2026:
+ * pies rusza na tego, kto zranił pana). Z czatu, jak `fightAttacks`: wpis
+ * obrażeń → rzut obrażeń (`damage.attackMessageId`) albo wprost karta ataku
+ * (gaz, EMP) → `attackerTokenId`. Pudło i obrażenia, które zjadł pancerz, się
+ * nie liczą; obrażenia bez karty ataku (strefa, ogień) nie mają sprawcy.
+ */
+export async function fightWounders(
+  prisma: PrismaClient,
+  campaignId: string,
+  combat: CombatRow,
+  tokenId: string,
+): Promise<Set<string>> {
+  const hurts = await prisma.chatMessage.findMany({
+    where: {
+      campaignId,
+      kind: 'damage',
+      createdAt: { gte: new Date(combat.createdAt.getTime() - FOUNDING_ATTACK_MS) },
+      payload: { contains: JSON.stringify({ targetTokenId: tokenId }).slice(1, -1) },
+    },
+    select: { payload: true },
+  });
+  const rollIds = new Set<number>();
+  const attackIds = new Set<number>();
+  for (const row of hurts) {
+    const entry = parsed<DamageLogEntry>(row.payload);
+    if (!entry || entry.targetTokenId !== tokenId || !(entry.hpLost > 0)) continue;
+    if (entry.attackMessageId !== undefined) attackIds.add(entry.attackMessageId);
+    else if (entry.sourceMessageId !== undefined) rollIds.add(entry.sourceMessageId);
+  }
+  if (rollIds.size > 0) {
+    const rolls = await prisma.chatMessage.findMany({
+      where: { campaignId, id: { in: [...rollIds] } },
+      select: { payload: true },
+    });
+    for (const row of rolls) {
+      const id = parsed<RollResult>(row.payload)?.damage?.attackMessageId;
+      if (id !== undefined) attackIds.add(id);
+    }
+  }
+  const wounders = new Set<string>();
+  if (attackIds.size === 0) return wounders;
+  const cards = await prisma.chatMessage.findMany({
+    where: { campaignId, id: { in: [...attackIds] } },
+    select: { payload: true },
+  });
+  for (const row of cards) {
+    const meta = parsed<RollResult>(row.payload)?.attack?.system as
+      Partial<CpredAttackMeta> | undefined;
+    if (meta?.attackerTokenId) wounders.add(meta.attackerTokenId);
+  }
+  return wounders;
 }

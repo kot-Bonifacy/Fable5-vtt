@@ -31,6 +31,7 @@ import {
   syncAnimalBrain,
   updateCreature,
 } from './animal-brain.js';
+import { forgetHeard } from './animal-heard.js';
 import { provideAnimalPlay, provideAnimalTurnStart } from './animal-hooks.js';
 import { askAnimal } from './animal-mind.js';
 import {
@@ -60,7 +61,8 @@ import { campaignRoom, gmRoom } from './state.js';
  * 1. **Tura rusza sama i sama się kończy.** Po `ANIMAL_TURN_DELAY_MS` na
  *    „Wstrzymaj” pies gra i oddaje turę. Wstrzymana czeka na rękę właściciela
  *    albo na „Dalej”. Stół nie czeka na model: bez odpowiedzi pies gra odruchem.
- * 2. **Rozkaz zdany wykonuje kod** (`creatureOrderedAction`), model dokłada głos
+ * 2. **Rozkaz zdany wykonuje kod** (`creatureCompelledAction`, od 88a także zemsta
+ *    za pana), model dokłada głos
  *    i gest. Wolną wolę ma pies bez rozkazu, po niezdanym Teście i wtedy, gdy
  *    „Bierz go” nie wskazało figury.
  * 3. Właściciel poza stołem — psa prowadzi MG, tura nie rusza.
@@ -413,6 +415,7 @@ async function playTurn(deps: RealtimeDeps, turn: AnimalTurn): Promise<PlayedTur
     turn.phase = 'playing';
     emitTurn(deps, turn, stateOf(turn));
     played = await playSteps(deps, turn, owner, brain);
+    forgetHeard(turn.tokenId);
     // „Wstrzymaj” w trakcie: co się stało, to się stało, resztę gra właściciel.
     if (turn.controller.signal.aborted) return played;
     finishTurn(deps, turn, played);

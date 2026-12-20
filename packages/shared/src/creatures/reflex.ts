@@ -6,7 +6,9 @@
  *
  *  - z rozkazem „bierz go” gryzie cel, gdy stoi obok, a podchodzi, gdy nie,
  *  - bez rozkazu zostaje i warczy, a gryzie **tylko** tego, kto zaatakował
- *    jego albo właściciela i stoi obok,
+ *    jego albo właściciela i stoi obok — agresywny także Wroga obok (etap 88a),
+ *  - kto zranił właściciela, tego pies goni i gryzie bez względu na charakter
+ *    (decyzja MG z 20.12.2026); zdany rozkaz wygrywa,
  *  - rozkaz przegrany w Teście (`obeys: false`) liczy się jak brak rozkazu —
  *    pies „robi po swojemu”.
  *
@@ -34,6 +36,10 @@ export interface CreatureSituationFigure {
   adjacent: boolean;
   /** Zaatakowała w tej walce zwierzę albo jego właściciela. */
   hostile: boolean;
+  /** Postawa Wróg — agresywny pies gryzie ją w walce sam (etap 88a). */
+  foe?: boolean;
+  /** Zabrała w tej walce właścicielowi PW — pies rusza na nią sam (etap 88a). */
+  woundedOwner?: boolean;
 }
 
 export interface CreatureSituation {
@@ -70,11 +76,33 @@ function ownerFar(situation: CreatureSituation): boolean {
   return situation.owner !== null && situation.owner.distanceM > CREATURE_FOLLOW_DISTANCE_M;
 }
 
-/** Bez rozkazu: gryzie sąsiada, który zaatakował stado, inaczej stoi i warczy. */
+/**
+ * Kto zranił właściciela, tego pies goni — bez względu na charakter (decyzja MG
+ * z 20.12.2026). Z kilku — najbliższego. `null`: nikt panu PW nie zabrał.
+ */
+export function creatureVengeance(
+  situation: Pick<CreatureSituation, 'figures'>,
+): { action: 'bite' | 'approach'; target: string } | null {
+  const wounder = nearest(situation.figures.filter((row) => row.woundedOwner === true));
+  if (!wounder) return null;
+  return { action: wounder.adjacent ? 'bite' : 'approach', target: wounder.id };
+}
+
+/**
+ * Bez rozkazu: goni tego, kto zranił pana, gryzie sąsiada, który zaatakował
+ * stado (agresywny — także Wroga obok), inaczej stoi i warczy.
+ */
 function onItsOwn(situation: CreatureSituation): CreatureDecision {
+  const vengeance = creatureVengeance(situation);
+  if (vengeance) return decide(situation, vengeance.action, vengeance.target);
   const attacker = nearest(situation.figures.filter((row) => row.hostile && row.adjacent));
   if (attacker) return decide(situation, 'bite', attacker.id);
-  const threat = situation.figures.some((row) => row.hostile);
+  const fierce = situation.temperament === 'aggressive';
+  const foe = fierce
+    ? nearest(situation.figures.filter((row) => row.foe === true && row.adjacent))
+    : undefined;
+  if (foe) return decide(situation, 'bite', foe.id);
+  const threat = situation.figures.some((row) => row.hostile || (fierce && row.foe === true));
   if (threat) return decide(situation, 'guard', CREATURE_TARGET_OWNER);
   return { ...decide(situation, 'stay', CREATURE_TARGET_NONE), sound: 'none' };
 }
@@ -96,8 +124,15 @@ export function creatureReflex(situation: CreatureSituation): CreatureDecision {
       if (intruder) return decide(situation, 'bite', intruder.id);
       return decide(situation, 'guard', order.targetId ?? CREATURE_TARGET_OWNER);
     }
+    case 'release': {
+      // „Wolny” zdejmuje smycz, nie zemstę za pana.
+      const vengeance = creatureVengeance(situation);
+      if (vengeance) return decide(situation, vengeance.action, vengeance.target);
+      return ownerFar(situation)
+        ? decide(situation, 'follow', CREATURE_TARGET_OWNER)
+        : decide(situation, 'stay', CREATURE_TARGET_NONE);
+    }
     case 'heel':
-    case 'release':
       return ownerFar(situation)
         ? decide(situation, 'follow', CREATURE_TARGET_OWNER)
         : decide(situation, 'stay', CREATURE_TARGET_NONE);

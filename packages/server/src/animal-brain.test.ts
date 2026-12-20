@@ -27,6 +27,9 @@ import type { ServerConfig } from './config.js';
 import { buildApp, type BuiltApp } from './app.js';
 import { dogForSale } from './test-animals.js';
 import { applyDamageToFigure } from './realtime/damage.js';
+import { forgetHeard, heardBy } from './realtime/animal-heard.js';
+import { animalHearsNoise } from './realtime/animal-hooks.js';
+import { animalNoiseSettled, forgetNoiseCooldown } from './realtime/animal-noise.js';
 import { joinUrl } from './test-join.js';
 
 /**
@@ -368,6 +371,9 @@ beforeEach(async () => {
   await ok(gm, 'ai:refresh');
   if (await combatRow()) await ok(gm, 'combat:end', { sceneId });
   await setCreature({ mode: 'auto', order: null, quiet: false });
+  await built.prisma.token.updateMany({ where: { sceneId }, data: { disposition: null } });
+  forgetNoiseCooldown();
+  forgetHeard();
   // Dług czasu: spóźnione karty poprzedniego testu nie mogą wejść do tego.
   await sleep(60);
   messages.length = 0;
@@ -824,5 +830,166 @@ describe('tura psa', () => {
     await sleep(DELAY_MS * 2);
     expect(await activeToken()).toBe(dogToken);
     player = await connect(playerCookie);
+  });
+});
+
+/** Etap 88a (decyzje MG z 20.12.2026): Wróg, rana pana i huk. */
+describe('pies ciekawszy z modelem', () => {
+  // Rana z poprzedniego testu mieści się w oknie ataku, który założył walkę.
+  beforeEach(async () => {
+    await built.prisma.chatMessage.deleteMany({
+      where: {
+        OR: [{ kind: 'damage' }, { payload: { contains: '"attackerTokenId"' } }],
+      },
+    });
+  });
+
+  /** Ślad ataku Gangera na Iskrę na czacie: karta ataku → rzut obrażeń → wpis obrażeń. */
+  async function gangerWoundsHero(hpLost: number): Promise<void> {
+    const scene = await built.prisma.scene.findUniqueOrThrow({ where: { id: sceneId } });
+    const post = (kind: string, payload: unknown) =>
+      built.prisma.chatMessage.create({
+        data: {
+          campaignId: scene.campaignId,
+          authorId: playerId,
+          kind,
+          text: kind,
+          payload: JSON.stringify(payload),
+        },
+      });
+    const card = await post('roll', {
+      attack: {
+        label: 'Pięść',
+        system: { attackerTokenId: gangerToken, targetTokenId: heroToken },
+      },
+    });
+    const roll = await post('roll', { damage: { attackMessageId: card.id } });
+    await post('damage', { targetTokenId: heroToken, sourceMessageId: roll.id, hpLost });
+  }
+
+  it('lękliwy bez rozkazu gryzie tego, kto zranił pana — o akcji decyduje kod', async () => {
+    await setCreature({ temperament: 'fearful' });
+    await fight([gangerToken, dogToken, heroToken], { [heroToken]: [700, 600] });
+    await gangerWoundsHero(4);
+    gateway.answers = [answer({ action: 'retreat', target: 'f1', sound: 'whine', body: 'crouch' })];
+    dice(9);
+    await ok(gm, 'combat:next');
+    await until('bite', bite);
+    expect(gateway.bodies[0]!.json_schema!.properties.action!.enum).toEqual(['bite']);
+    expect(gateway.bodies[0]!.messages[1]!.content).toContain('ZRANIŁ właściciela');
+    expect(traces[0]).toMatchObject({ decision: 'bite', outcome: 'executed' });
+    await setCreature({ temperament: 'alert' });
+  });
+
+  it('pudło i pancerz, który zjadł cios, nie są raną pana', async () => {
+    await setCreature({ temperament: 'fearful' });
+    await fight([gangerToken, dogToken, heroToken], { [heroToken]: [700, 600] });
+    await gangerWoundsHero(0);
+    await ok(gm, 'combat:next');
+    await dogTurnOver();
+    expect(gateway.bodies[0]!.json_schema!.properties.action!.enum.length).toBeGreaterThan(1);
+    expect(gateway.bodies[0]!.messages[1]!.content).not.toContain('ZRANIŁ');
+    await setCreature({ temperament: 'alert' });
+  });
+
+  it('czujny Wroga, który nikogo nie zaatakował, tylko obwarkuje', async () => {
+    await built.prisma.token.update({
+      where: { id: gangerToken },
+      data: { disposition: 'hostile' },
+    });
+    await fight([dogToken, heroToken, gangerToken]);
+    await dogTurnOver();
+    expect(gateway.bodies[0]!.json_schema!.properties.action!.enum).not.toContain('bite');
+    expect(gateway.bodies[0]!.messages[1]!.content).toContain('Ganger, obcy, tuż obok, WRÓG');
+  });
+
+  it('agresywny gryzie Wroga, który nikogo nie zaatakował', async () => {
+    await built.prisma.token.update({
+      where: { id: gangerToken },
+      data: { disposition: 'hostile' },
+    });
+    await setCreature({ temperament: 'aggressive' });
+    gateway.answers = [answer({ action: 'bite', target: 'f1', sound: 'growl', body: 'teeth' })];
+    dice(9);
+    await fight([dogToken, heroToken, gangerToken]);
+    await until('bite', bite);
+    expect(gateway.bodies[0]!.messages[0]!.content).toContain('i każdego WROGA');
+    expect(traces[0]).toMatchObject({
+      decision: 'bite',
+      outcome: 'executed',
+      reason: 'Bez rozkazu',
+    });
+    await setCreature({ temperament: 'alert' });
+  });
+
+  it('huk: pies odzywa się od razu, a zdanie czeka na jego turę', async () => {
+    const scene = await built.prisma.scene.findUniqueOrThrow({ where: { id: sceneId } });
+    await built.prisma.token.update({ where: { id: dogToken }, data: { x: 600, y: 500 } });
+    const ganger = await built.prisma.token.update({
+      where: { id: gangerToken },
+      data: { x: 700, y: 500 },
+    });
+    const deps = built.realtime.deps;
+    const shot = (aim = { x: 550, y: 550 }) =>
+      animalHearsNoise(deps, scene.campaignId, scene, {
+        attacker: ganger,
+        origin: { x: 750, y: 550 },
+        aim,
+        blast: false,
+        targetTokenIds: [heroToken],
+      });
+    gateway.answers = [JSON.stringify({ sound: 'howl', body: 'crouch' })];
+    await shot();
+    await animalNoiseSettled();
+    const line = await until('dog line', dogLine);
+    expect(line.animal).toMatchObject({ tokenId: dogToken, sound: 'howl', body: 'crouch' });
+    const schema = gateway.bodies[0]!.json_schema!;
+    expect(Object.keys(schema.properties)).toEqual(['sound', 'body']);
+    expect(gateway.bodies[0]!.messages[1]!.content).toContain(
+      'strzelał Ganger, w psa albo właściciela',
+    );
+
+    // Seria: przerwa 5 s — bez drugiego pytania, ale pies pamięta oba huki.
+    await shot();
+    await animalNoiseSettled();
+    expect(gateway.bodies).toHaveLength(1);
+    expect(heardBy(dogToken)).toHaveLength(2);
+
+    // Tura psa: huki w prompcie, potem zapomniane.
+    gateway.bodies = [];
+    await fight([dogToken, heroToken, gangerToken]);
+    await dogTurnOver();
+    expect(gateway.bodies[0]!.messages[1]!.content).toContain('Od ostatniej tury: strzał');
+    expect(heardBy(dogToken)).toEqual([]);
+  });
+
+  it('huku daleko i psa „Ręcznie” huk nie rusza; bez modelu — odruch charakteru', async () => {
+    const scene = await built.prisma.scene.findUniqueOrThrow({ where: { id: sceneId } });
+    await built.prisma.token.update({ where: { id: dogToken }, data: { x: 600, y: 500 } });
+    const ganger = await built.prisma.token.findUniqueOrThrow({ where: { id: gangerToken } });
+    const deps = built.realtime.deps;
+    const shot = (origin: { x: number; y: number }) =>
+      animalHearsNoise(deps, scene.campaignId, scene, {
+        attacker: ganger,
+        origin,
+        aim: origin,
+        blast: true,
+        targetTokenIds: [],
+      });
+    await shot({ x: 600 + 1200, y: 500 }); // 24 m
+    await setCreature({ mode: 'manual' });
+    await shot({ x: 700, y: 500 });
+    await animalNoiseSettled();
+    expect(gateway.bodies).toHaveLength(0);
+    expect(heardBy(dogToken)).toEqual([]);
+
+    await setCreature({ mode: 'auto', temperament: 'fearful' });
+    gateway.up = false;
+    await ok(gm, 'ai:refresh');
+    await shot({ x: 700, y: 500 });
+    await animalNoiseSettled();
+    const line = await until('dog line', dogLine);
+    expect(line.animal).toMatchObject({ sound: 'whine', body: 'crouch' });
+    await setCreature({ temperament: 'alert' });
   });
 });

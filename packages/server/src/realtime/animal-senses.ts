@@ -21,7 +21,7 @@ import {
   coverMovementSegments,
   distanceToWall,
   cpredSheetWoundState,
-  creatureOrderedAction,
+  creatureCompelledAction,
   fogFloorPassable,
   isPointInRect,
   isSegmentClear,
@@ -39,12 +39,14 @@ import {
   reachMetresBetweenTokens,
   thinWalk,
   tokenCentre,
+  tokenDisposition,
   walkGridForScene,
 } from '@vtt/shared';
 import type { Character, Scene, Token } from '../generated/prisma/client.js';
 import { sheetActionBlock, sheetTurnForfeit } from '../sheets.js';
 import { statusName } from '../statuses.js';
-import { fightAttacks } from './animal-fight.js';
+import { fightAttacks, fightWounders } from './animal-fight.js';
+import { heardBy } from './animal-heard.js';
 import { walkDogRoute } from './animal-walk.js';
 import { performAttackRoll } from './attacks.js';
 import { budgetOf, normalizeOffset } from './bot-combat.js';
@@ -139,6 +141,11 @@ export async function lookAround(
       ? null
       : (seen.find((row) => row.characterId === creature.ownerCharacterId) ?? null);
   const herd = new Set([token.id, ...(ownerToken ? [ownerToken.id] : [])]);
+  // Kto zranił pana (88a) — tylko w walce; poza nią atak i tak zakłada starcie.
+  const wounders =
+    at.fight && ownerToken
+      ? await fightWounders(prisma, at.campaignId, at.fight.combat, ownerToken.id)
+      : new Set<string>();
   const attackers = new Set(
     attacks
       .filter((attack) => attack.targetTokenIds.some((id) => herd.has(id)))
@@ -182,6 +189,10 @@ export async function lookAround(
       adjacent: near && reaches(view, other),
       // Stada pies nie gryzie, nawet gdy ktoś z niego trafił psa albo pana.
       hostile: !pack && attackers.has(other.id),
+      foe:
+        !pack &&
+        tokenDisposition({ disposition: other.disposition, playerControlled: false }) === 'hostile',
+      woundedOwner: !pack && wounders.has(other.id),
       pack,
       statuses: other.statuses.map((id) => statusName(deps.ctx.statuses, id)),
     });
@@ -256,7 +267,8 @@ export function brainStateOf(
     canMove: dog.budget !== null && !dog.budget.moveSpent && (dog.budget.metresLeft ?? 1) > 0,
     canAct: dog.budget !== null && !dog.budget.actionSpent,
     lessons: brain.lessons.filter((lesson) => lesson.enabled).map((lesson) => lesson.text),
-    forced: creatureOrderedAction(situation),
+    forced: creatureCompelledAction(situation),
+    heard: heardBy(dog.token.id),
     pickTarget: order?.kind === 'attack' && order.obeys && order.targetId === undefined,
   };
 }

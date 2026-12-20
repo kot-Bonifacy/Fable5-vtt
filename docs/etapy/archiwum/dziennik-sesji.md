@@ -1,5 +1,21 @@
 # Dziennik sesji — archiwum
 
+### Sesja 20.12 (trzecia) — klik w drzwi z daleka rusza tylko zaznaczoną postać
+
+**Zrobione (sam klient, bez migracji, niewdrożone; zlecenie MG „zweryfikuj w E2E ruch niezaznaczonymi”).**
+Weryfikacja potwierdziła błąd sesji drugiej: bez zaznaczenia klik w drzwi wysyłał najbliższą figurę gracza, a więc
+także psa, i to wbrew umowie z 01.08 (figura tylko pokazana w belce nie chodzi). Teraz idzie wyłącznie zaznaczona
+postać. Bez zaznaczenia gracz dostaje notkę „Zaznacz postać, która ma tam podejść.” i nikt się nie rusza. Zaznaczony
+pies też nie idzie, a zaznaczona postać idzie nawet wtedy, gdy przy drzwiach stoi już inna figura gracza. Drzwi,
+do których któraś figura już sięga, otwierają się bez zaznaczenia. Decyzje MG na górze `decyzje-i-uproszczenia.md`,
+umowa `mapa` poprawiona w miejscu.
+
+- Testy: klient 629, `tsc`, ESLint.
+- Tymczasowy spec E2E (skasowany; „Podwórze 83” z psem i drzwiami, Marek w **Firefoksie**): pięć przypadków
+  zielonych na nowym kodzie. Na kodzie sesji drugiej przypadek „bez zaznaczenia, wszyscy daleko” oblał na „nikt nie
+  poszedł”: Kowal ruszył sam.
+- **Następne:** wdrożenie razem z sesjami z 16.12 i 20.12.
+
 ### Sesja 20.12 (druga) — klik w drzwi z daleka: postać sama podchodzi
 
 **Zrobione (`shared` + klient, bez migracji, serwer bez zmian, niewdrożone; zlecenie MG ze zrzutu odmowy „Za daleko —
