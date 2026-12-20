@@ -25,6 +25,14 @@ przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — ni
   wyliczałaby każdą figurę sceny. W pościgu dalszych nie ma (figury siedzą w autach).
 - **Podwójny klik nie podchodzi** (rozstrzygnięcie bez pytania, do potwierdzenia przy stole): dwuklik w handlarza,
   ciało albo pojemnik dalej otwiera okno tylko z bliska — MG wybrał pozycję menu.
+- **Zamkniętych drzwi po drodze postać nie otwiera** (decyzja MG): cel za zamkniętymi drzwiami gracz zwykle i tak
+  nie widzi, więc najpierw otwiera je sam. Bez pełnej trasy marsz idzie, dokąd zdoła, i kończy się notką „Postać
+  nie doszła na wyciągnięcie ręki.”.
+- **Duże figury sięgają od krawędzi** (decyzja MG): `reachMetresBetweenTokens` odejmuje od odstępu środków to, co
+  ciała wystają poza jedno pole (`(rozmiar A + rozmiar B) / 2 − 1`, nie mniej niż 0). Figura 1×1 tuż przy 2×2 jest
+  2 m od niej, nie 3 m. Do 20.12 z handlarzem, pojemnikiem albo ciałem 2×2 nie dało się nic zrobić z sąsiedniego
+  pola, a w walce dużej figury nie dało się uderzyć wręcz ani pochwycić (ta sama miara). Figury 1×1 liczą się bez
+  zmian. Drzwi i strefy dalej mierzą od środka figury gracza (w praktyce 1×1).
 
 ## Klik w drzwi z daleka rusza tylko zaznaczoną postać (20.12.2026)
 

@@ -76,4 +76,12 @@ describe('approachCandidates', () => {
       expect(inside).toBe(false);
     }
   });
+
+  it('walks up to the edge of a big target (decyzja MG z 20.12)', () => {
+    const target: ApproachTarget = { kind: 'token', token: { x: 500, y: 500, size: 2 } };
+    const all = approachCandidates({ x: 100, y: 500, size: 1 }, target, REACH_M, scene);
+    expect(all[0]).toEqual({ x: 450, y: 500 });
+    // Pierścień pól wokół 2×2: 12, żadne na samej figurze.
+    expect(all).toHaveLength(12);
+  });
 });

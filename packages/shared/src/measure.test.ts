@@ -102,6 +102,24 @@ describe('reachMetresBetweenTokens', () => {
       }),
     ).toBe(2.6);
   });
+
+  it('a big figure reaches from its edge (decyzja MG z 20.12)', () => {
+    const big = { x: 1000, y: 1000, size: 2 };
+    // 1×1 tuż przy krawędzi 2×2 — z boku i po skosie — sięga.
+    expect(reachMetresBetweenTokens({ x: 900, y: 1000, size: 1 }, big, scene)).toBe(2);
+    expect(reachMetresBetweenTokens({ x: 1200, y: 1100, size: 1 }, big, scene)).toBe(2);
+    expect(reachMetresBetweenTokens({ x: 1200, y: 1200, size: 1 }, big, scene)).toBe(2);
+    // Pole dalej — za daleko, jak przy zwykłych figurach.
+    expect(reachMetresBetweenTokens({ x: 800, y: 1000, size: 1 }, big, scene)).toBe(4);
+    // Dwie figury 2×2 obok siebie.
+    expect(reachMetresBetweenTokens({ x: 1200, y: 1000, size: 2 }, big, scene)).toBe(2);
+    // Na samej figurze — zero, nie mniej.
+    expect(reachMetresBetweenTokens({ x: 1000, y: 1000, size: 1 }, big, scene)).toBe(0);
+    // Bez siatki tak samo: krawędź, nie środek.
+    const gridless = { ...scene, gridMode: 'gridless' as const };
+    expect(reachMetresBetweenTokens({ x: 900, y: 1000, size: 1 }, big, gridless)).toBe(2);
+    expect(reachMetresBetweenTokens({ x: 800, y: 1000, size: 1 }, big, gridless)).toBe(4);
+  });
 });
 
 describe('polylineMetres', () => {

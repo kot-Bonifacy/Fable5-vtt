@@ -6,15 +6,12 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
-**20.12.2026 — „podejdź sam”: czego nie obejrzano w przeglądarce i jedna osobliwość zasięgu.** Pojemnik,
+**20.12.2026 — „podejdź sam”: czego nie obejrzano w przeglądarce.** Pojemnik,
 „Wymiana” u handlarza, Leczenie i Ustabilizowanie obejrzane w Firefoksie (tymczasowy spec, skasowany). **Nie
 obejrzane na żywo:** marsz w turze walki (drugi wybór pozycji przy bursztynie, koszt ruchu — ta sama ścieżka co
 klik w podłogę i drzwi), „Podaj” z karty, „🛠 Rozbrój” z okienka strefy, „🔧 Naprawa…” i marsz do „🦾
 Cyborgizacje…” (w `t77` tylko notka bez zaznaczenia); geometria podejścia ma testy klienta (`map/approach.test.ts`).
-**Osobliwość sprzed zmiany (serwer):** figura rozmiaru 2 nie sięga ręką żadnej figury z sąsiedniego pola —
-`reachMetresBetweenTokens` liczy odstęp środków (1,5 pola = 3 m > 2 m), więc z handlarzem albo pojemnikiem 2×2
-nie da się handlować; „podejdź sam” wtedy nie znajdzie pola i powie „Postać nie widzi drogi do celu.”. Do decyzji
-MG, czy duże figury mają liczyć zasięg od krawędzi. Do potwierdzenia przy stole: dwuklik z daleka nie podchodzi
+Figury 2×2 sięgają od 20.12 od krawędzi (decyzja MG, `decyzje-i-uproszczenia.md`). Do potwierdzenia przy stole: dwuklik z daleka nie podchodzi
 (`decyzje-i-uproszczenia.md`).
 
 **04.12.2026 — punkty `po-T6a` i `po-T6` sprzed etapu 77 (decyzja MG z 77d).**

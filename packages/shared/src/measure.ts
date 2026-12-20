@@ -103,6 +103,13 @@ export function metresBetweenTokens(
  * used to round up to 3. „Tuż obok” is a question about neighbouring squares, not
  * about the ruler, which is why this is kept apart from `metresBetweenTokens`:
  * range bands still read the straight line. Rounded like `metresBetween`.
+ *
+ * Big figures reach from their edge (decyzja MG z 20.12.2026). Centre to centre
+ * a 1×1 figure on the square next to a 2×2 one is 1,5 squares — 3 m, past an
+ * arm — so nobody could trade with, search or hit a big figure from beside it.
+ * The gap per axis loses whatever the two bodies stick out past one square
+ * between them: `(aSize + bSize) / 2 - 1`, never below 0. Two 1×1 figures lose
+ * nothing, so every measure between ordinary figures stays what it was.
  */
 export function reachMetresBetweenTokens(
   from: Pick<TokenView, 'x' | 'y' | 'size'>,
@@ -110,10 +117,12 @@ export function reachMetresBetweenTokens(
   scene: Pick<SceneView, 'grid' | 'metersPerSquare'> & Partial<Pick<SceneView, 'gridMode'>>,
 ): number {
   const size = scene.grid.sizePx;
+  const bulk = Math.max(0, (from.size + to.size) / 2 - 1);
   if (scene.gridMode === 'gridless' || !(size > 0)) {
     const a = tokenCentre(from, scene);
     const b = tokenCentre(to, scene);
-    const px = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+    const gap = (delta: number) => Math.max(0, Math.abs(delta) - bulk * size);
+    const px = Math.max(gap(a.x - b.x), gap(a.y - b.y));
     return Math.round(px * metresPerPixel(scene) * 10) / 10;
   }
   // A figure off the grid stands on every square it overlaps (66e pkt 15,
@@ -122,7 +131,8 @@ export function reachMetresBetweenTokens(
   // On-grid figures have one square per axis, so for them nothing changes.
   const dx = axisGap(from.x, from.size, to.x, to.size, scene.grid.offsetX, size);
   const dy = axisGap(from.y, from.size, to.y, to.size, scene.grid.offsetY, size);
-  return Math.round(Math.max(dx, dy) * size * metresPerPixel(scene) * 10) / 10;
+  const squares = Math.max(Math.max(0, dx - bulk), Math.max(0, dy - bulk));
+  return Math.round(squares * size * metresPerPixel(scene) * 10) / 10;
 }
 
 /**

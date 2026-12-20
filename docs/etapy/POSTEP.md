@@ -278,7 +278,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
 - Liczby testów — w notatce ostatniej sesji niżej (16.12: `shared` 3877, serwer 2135,
-  klient 619; 20.12: `shared` 3884, klient 636; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
+  klient 619; 20.12: `shared` 3885, klient 637; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
 
@@ -330,13 +330,17 @@ z tej sesji: w walce jak przy drzwiach, ta sama pozycja menu).** Pozycje menu gr
 Ustabilizowania (dalszy z widocznymi ranami, „· podejdzie”) działają z daleka. Zaznaczona postać podchodzi na
 wyciągnięcie ręki i dopiero wtedy otwiera okno albo ładuje kubek. Bez zaznaczenia nikt nie idzie, a zwierzę nie
 idzie nigdy (jak przy drzwiach). Klamka przeszła na wspólny zamiar marszu. Umowa na górze `mapa`, decyzje na górze
-`decyzje-i-uproszczenia.md`, pułapka na górze `testy`, resztki (czego nie widziano, figury 2×2) w `zaleglosci.md`.
+`decyzje-i-uproszczenia.md`, pułapka na górze `testy`, resztki (czego nie widziano) w `zaleglosci.md`. Po decyzjach MG
+z tej sesji **duże figury sięgają od krawędzi** (`reachMetresBetweenTokens`, `shared` — także atak wręcz i Pochwycenie
+przy figurze 2×2; 1×1 bez zmian), a zamkniętych drzwi po drodze postać nie otwiera.
 
-- Testy: klient 636 (nowy `map/approach.test.ts`), `tsc`, ESLint.
+- Testy: `shared` 3885, serwer 2135, klient 637 (nowe `map/approach.test.ts`, test dużych figur w `measure.test.ts`),
+  `tsc` we wszystkich trzech, ESLint.
 - E2E: tymczasowy spec (skasowany; „Klinika weterynaryjna”, Iskra — Ola w **Firefoksie**): bez zaznaczenia notka
   i nikt nie idzie, depozyt, Leczenie, „Wymiana” u Doktor Wróbel i Ustabilizowanie Kolca z marszem — 5/5.
   `t77-chrom-u-medyka` przepięty (krok „z daleka”: notka zamiast okna, czekanie na pole w kliencie gracza) — 9/9;
-  `46-wymiana`, `99-klinika`, `55-towarzysze/t83-pies-reka` zielone; cały `54-cyborgizacje` 286/286.
+  `46-wymiana`, `99-klinika`, `55-towarzysze/t83-pies-reka` zielone; cały `54-cyborgizacje` 286/286. Depozyt
+  powiększony do 2×2: Iskra podchodzi do krawędzi i go otwiera („· 2 m”) — tymczasowy spec, Firefox, skasowany.
 - **Następne:** wdrożenie razem z sesjami z 16.12 i 20.12.
 
 ### Sesja 20.12 (trzecia) — klik w drzwi z daleka rusza tylko zaznaczoną postać
