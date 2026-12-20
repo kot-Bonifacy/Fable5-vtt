@@ -87,8 +87,12 @@ import {
   firstClosedFloorStep,
   formatMetres,
   formatSquares,
+  distanceToWall,
   isOpening,
+  isWallWithinReach,
   metresPerPixel,
+  openingApproachPoint,
+  WALL_REACH_M,
   NET_ACCESS_RANGE_M,
   pickSceneHandle,
   pickSceneObject,
@@ -937,6 +941,11 @@ interface MarchState {
    * zaksięgowanym.
    */
   overFrom: number | null;
+  /**
+   * Otwór, do którego figura idzie, bo gracz kliknął w niego z daleka
+   * (20.12.2026) — po dojściu na wyciągnięcie ręki klient go przełącza.
+   */
+  openingId: number | null;
 }
 
 /**
@@ -1053,9 +1062,14 @@ class FootprintPool {
  * Klik w podłoże (etap 70d): `screen` — gdzie kliknięto (okienko strefy staje
  * przy kursorze), `zoneWaived` — „Wejdź mimo to” z tego okienka.
  */
+const OPENING_NO_ROUTE_NOTE = 'Postać nie widzi drogi do tego przejścia.';
+const OPENING_SHORT_NOTE = 'Postać nie doszła na wyciągnięcie ręki.';
+
 interface WalkClickOptions {
   screen?: ScenePoint;
   zoneWaived?: boolean;
+  /** Klik w otwór z daleka (20.12.2026): marsz kończy się jego przełączeniem. */
+  openingId?: number;
 }
 
 export class MapRenderer {
@@ -1939,6 +1953,8 @@ export class MapRenderer {
    */
   private walkHover: (WalkPlan & { key: string }) | null = null;
   private march: MarchState | null = null;
+  /** Otwór do przełączenia, gdy serwer przyjmie lądowanie marszu (20.12.2026). */
+  private landingOpening: { tokenId: string; wallId: number } | null = null;
   /** Cursor the route preview asks for; '' leaves the tool cursors alone. */
   private walkCursor = '';
   /**
@@ -6227,6 +6243,7 @@ export class MapRenderer {
     const plan = this.planWalkRoute(goal);
     if (!plan) {
       this.cancelWalkTarget();
+      if (options?.openingId !== undefined) this.onWalkNote?.(OPENING_NO_ROUTE_NOTE);
       return;
     }
     const band = this.walkPlanBand(plan);
@@ -6241,7 +6258,102 @@ export class MapRenderer {
     const lane = band === 'extra' ? plan.extraWalk?.points : plan.walkable;
     if (askZone(lane ?? plan.walkable)) return;
     this.walkTarget = null;
-    this.startWalk(node, plan, { extra: band === 'extra' });
+    this.startWalk(node, plan, {
+      extra: band === 'extra',
+      openingId: options?.openingId ?? null,
+    });
+  }
+
+  /** Środki figur, którymi ten gracz sięga do klamki — miara serwera (`isWallInReach`). */
+  private ownHandNodes(): TokenNode[] {
+    if (this.viewerId === null) return [];
+    return [...this.tokenNodes.values()].filter(
+      (node) => !node.destroyed && !node.token.container && node.token.ownerId === this.viewerId,
+    );
+  }
+
+  private nodeCentre(node: TokenNode, cell: number): ScenePoint {
+    const half = (node.token.size * cell) / 2;
+    return { x: node.x + half, y: node.y + half };
+  }
+
+  private wallReachPx(): number {
+    const perPixel = this.scene ? metresPerPixel(this.scene) : 0;
+    return perPixel > 0 ? WALL_REACH_M / perPixel : Number.POSITIVE_INFINITY;
+  }
+
+  /**
+   * Klik w klamkę (20.12.2026, decyzja MG). Na wyciągnięcie ręki — od razu
+   * `onOpeningToggle`, jak dotąd. Z daleka postać gracza sama podchodzi:
+   * zaznaczona (gdy jest jego), inaczej najbliższa jego figura; ten sam marsz
+   * co klik w podłogę, więc w turze bursztyn i szary chcą drugiego kliku,
+   * a ruch kosztuje jak zawsze. Samo przełączenie po dojściu jest darmowe —
+   * idzie przez `takeLandingOpening` po zatwierdzonym lądowaniu, bo serwer
+   * mierzy zasięg od figury, którą już ma u siebie.
+   */
+  private clickOpening(wallId: number): void {
+    const opening = this.lastOpenings.find((wall) => wall.id === wallId);
+    const scene = this.scene;
+    if (!opening || !scene || this.viewerIsGm) {
+      this.onOpeningToggle?.(wallId);
+      return;
+    }
+    const cell = scene.grid.sizePx || 1;
+    const reachPx = this.wallReachPx();
+    const hands = this.ownHandNodes();
+    // Bez własnej figury nie ma kim podejść — odmowę mówi serwer, jak dotąd.
+    if (
+      hands.length === 0 ||
+      isWallWithinReach(
+        opening,
+        hands.map((node) => this.nodeCentre(node, cell)),
+        reachPx,
+      )
+    ) {
+      this.onOpeningToggle?.(wallId);
+      return;
+    }
+    const selected = this.selectedTokenId
+      ? hands.find((node) => node.tokenId === this.selectedTokenId)
+      : undefined;
+    const walker =
+      selected ??
+      hands.reduce((best, node) =>
+        distanceToWall(this.nodeCentre(node, cell), opening) <
+        distanceToWall(this.nodeCentre(best, cell), opening)
+          ? node
+          : best,
+      );
+    if (walker.tokenId !== this.selectedTokenId) this.setSelection(walker.tokenId, 'pick');
+    const standOff = Math.min((walker.token.size * cell) / 2, reachPx * 0.9);
+    const goal = openingApproachPoint(opening, this.nodeCentre(walker, cell), standOff);
+    this.walkTo(goal.x, goal.y, { openingId: wallId });
+  }
+
+  /** Marsz do klamki doszedł: czy ręka sięga, i jeśli tak — przełącz po lądowaniu. */
+  private armLandingOpening(node: TokenNode, wallId: number, clipped: boolean): void {
+    const opening = this.lastOpenings.find((wall) => wall.id === wallId);
+    const scene = this.scene;
+    if (!opening || !scene || node.destroyed) return;
+    const centre = this.nodeCentre(node, scene.grid.sizePx || 1);
+    if (!isWallWithinReach(opening, [centre], this.wallReachPx())) {
+      // Uciętą przez Turę mówi już „Koniec ruchu w tej turze”.
+      if (!clipped) this.onWalkNote?.(OPENING_SHORT_NOTE, 'warn', true);
+      return;
+    }
+    this.landingOpening = { tokenId: node.token.id, wallId };
+  }
+
+  /**
+   * Otwór czekający na zatwierdzone lądowanie tej figury — jednorazowo.
+   * Wołane z odpowiedzi serwera na lądowanie: przy zgodzie klient przełącza
+   * otwór, przy odmowie tylko kasuje zamiar.
+   */
+  takeLandingOpening(tokenId: string): number | null {
+    const pending = this.landingOpening;
+    if (!pending || pending.tokenId !== tokenId) return null;
+    this.landingOpening = null;
+    return pending.wallId;
   }
 
   /** „Wejdź mimo to” z okienka strefy (70d): ten sam klik, bez pytania o strefę. */
@@ -6266,7 +6378,11 @@ export class MapRenderer {
    * drugi pas, więc idzie trasą przyciętą razem z nim, a lądowanie prosi
    * serwer o handel.
    */
-  private startWalk(node: TokenNode, plan: WalkPlan, options: { extra?: boolean }): void {
+  private startWalk(
+    node: TokenNode,
+    plan: WalkPlan,
+    options: { extra?: boolean; openingId?: number | null },
+  ): void {
     const budget = this.walkBudget();
     if (plan.points.length < 2) return;
     const lane = options.extra === true ? plan.extraWalk : null;
@@ -6291,7 +6407,17 @@ export class MapRenderer {
     // (`IN_VEHICLE`, „przeciągnij ją na jezdnię”) zamiast wyprowadzić ją z auta.
     const approve = this.viewerIsGm && !node.token.vehicleSeat ? null : this.onWalkApprove;
     if (!approve) {
-      this.beginMarch(node, start, route, clipped, budget, extra, previewed, plan.truncated);
+      this.beginMarch(
+        node,
+        start,
+        route,
+        clipped,
+        budget,
+        extra,
+        previewed,
+        plan.truncated,
+        options.openingId ?? null,
+      );
       return;
     }
     this.walkPending = true;
@@ -6314,6 +6440,7 @@ export class MapRenderer {
           extra,
           previewed,
           plan.truncated,
+          options.openingId ?? null,
         );
       })
       .finally(() => {
@@ -6331,6 +6458,7 @@ export class MapRenderer {
     extra = false,
     previewed = false,
     blind = false,
+    openingId: number | null = null,
   ): void {
     const scene = this.scene;
     if (!scene || route.length === 0) return;
@@ -6339,6 +6467,8 @@ export class MapRenderer {
       budget && extra ? { ...budget, metresLeft: budget.metresLeft + budget.extraMetres } : budget;
     // Figura idzie: odmowa i „kliknij jeszcze raz” z poprzedniej próby nie obowiązują.
     this.onWalkNote?.(null);
+    // Nowy marsz to nowy zamiar: klamka sprzed niego już nie czeka.
+    this.landingOpening = null;
     const perPixel = metresPerPixel(scene);
     const distances: number[] = [];
     let running = 0;
@@ -6369,6 +6499,7 @@ export class MapRenderer {
       budget: reach?.enforced ? reach : null,
       extra,
       overFrom: this.trailOverFrom(reach),
+      openingId,
     };
     // The corners were an instruction for *this* walk; the next click starts
     // from the automatic route again.
@@ -6483,6 +6614,9 @@ export class MapRenderer {
             ? WALK_BLIND_STOP_NOTE
             : null,
       );
+      if (march.openingId !== null) {
+        this.armLandingOpening(march.node, march.openingId, march.clipped);
+      }
     }
   };
 
@@ -7755,7 +7889,7 @@ export class MapRenderer {
           // działa wtedy, gdy narzędzie jest odłożone — tak jak przy stole.
           if (this.wall.armed) return;
           event.stopPropagation();
-          this.onOpeningToggle?.(opening.id);
+          this.clickOpening(opening.id);
         });
         this.openingNodes.set(opening.id, node);
         this.wallLayer.addChild(node);

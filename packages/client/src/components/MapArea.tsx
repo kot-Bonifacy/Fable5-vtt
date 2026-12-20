@@ -1183,9 +1183,13 @@ export function MapArea() {
     renderer.onTokenMove = (tokenId, x, y, final, path, extra, dragged) => {
       const ack = sendTokenMove(tokenId, x, y, final, path, extra, dragged);
       void ack?.then((result) => {
+        // Marsz do klamki (20.12.2026): drzwi przełączają się dopiero po
+        // lądowaniu, które serwer już ma — on mierzy zasięg od swojej pozycji.
+        const openingId = renderer.takeLandingOpening(tokenId);
         if (result.ok) {
           const landed = result.data;
           if (landed) useTokenStore.getState().applyMove(tokenId, landed.x, landed.y);
+          if (openingId !== null) toggleOpeningAt(openingId);
           return;
         }
         // Refused (stage 14c): the token goes back where the server still has
@@ -1385,7 +1389,8 @@ export function MapArea() {
         noteAck('scene', ack, wallErrorText);
       });
     };
-    renderer.onOpeningToggle = (wallId) => {
+    renderer.onOpeningToggle = (wallId) => toggleOpeningAt(wallId);
+    function toggleOpeningAt(wallId: number): void {
       const state = useWallStore.getState();
       const kind = [...state.walls, ...state.openings].find((wall) => wall.id === wallId)?.kind;
       void toggleOpening(wallId).then((ack) => {
@@ -1397,7 +1402,7 @@ export function MapArea() {
         }
         noteAck('scene', ack, (code) => openingErrorText(code, kind));
       });
-    };
+    }
     // Cover (stage 16c). The rectangle is the whole gesture; the body points
     // and the visibility are what the palette is set to (21.10.2026).
     renderer.onCoverRect = (rect) => {

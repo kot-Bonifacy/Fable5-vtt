@@ -6,6 +6,15 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**20.12.2026 — „podejdź sam” dla reszty rzeczy na wyciągnięcie ręki (decyzja MG).** Od 20.12 klik w drzwi,
+okno albo bramę z daleka prowadzi postać pod otwór i dopiero wtedy go otwiera (umowa na górze `mapa`).
+Reszta dalej odmawia i każe podejść: **pojemnik** (otwarcie i zamek), **handlarz** i „Wymiana” z postacią
+(`OUT_OF_REACH`, „Podejdź bliżej”), **lekarz-NPC** (`CLINIC_OUT_OF_REACH`), **Medyk z Chirurgią**
+(`CHROME_OUT_OF_REACH`, „🦾 Cyborgizacje…”), **technik / warsztat** (`REPAIR_SHOP_OUT_OF_REACH`), **dawka
+narkotyku dla kogoś** (`DOSE_OUT_OF_REACH`), **Ustabilizowanie** (`STABILIZE_OUT_OF_REACH`) i **krawędź strefy**
+przy rozbrajaniu. Każde ma przejść na ten sam wzór: cel przy figurze lub obiekcie, marsz `walkTo`, akcja po
+zatwierdzonym lądowaniu. Do ustalenia z MG przy każdym: co w turze walki (koszt ruchu jak przy drzwiach?).
+
 **04.12.2026 — punkty `po-T6a` i `po-T6` sprzed etapu 77 (decyzja MG z 77d).**
 T6a 6.3 idzie od 77d nową drogą (Cyberoko z Kompendium, montaż z plecaka u Iskry w prawe oko za
 robociznę 5000 ed) i przeszło od `po-T5` 13/13 (6.2 `@llm` pominięte bez bramy AI), ale punkty

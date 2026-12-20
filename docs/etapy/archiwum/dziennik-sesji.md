@@ -1,5 +1,21 @@
 # Dziennik sesji — archiwum
 
+### Sesja 16.12 (czwarta) — zaległości: suma na kubku ataku, szyba, drobiazgi Ról
+
+**Zrobione (`shared`, serwer, klient, bez migracji, niewdrożone; zakres i decyzje MG).** Kubek ataku pokazuje PT i sumę
+rzutu z karą za ciemność przy celu („PT 13 · +10 (cel w półmroku −1)”), a broń, cel i odległość tylko w dymku. O szybę kuloodporną pyta przed rzutem,
+a pytanie gaśnie z końcem tury. Karta Rockera mówi, o co prosił, druga karta obrażeń — że Redukcja Solo już poszła,
+a pas kolejki odlicza Wsparcie. Umowy na górze `atak` i `tura`, decyzje na górze `decyzje-i-uproszczenia.md`.
+
+- **Zmiana zachowania przy stole:** cios zatrzymany przez pancerz nie zużywa Redukcji Solo (do dziś zużywał).
+- **Nieodtworzone:** smuga strzału z furgonu z 21.11 — w trzech strzałach klatka po klatce leci do celu.
+- **Naprawiony chwiejny test** `chems` „cios zatrutym nożem” (pułapka na górze `testy`).
+- Testy: `shared` 3881, serwer 2135, klient 626, `tsc`, ESLint; E2E `01-dym`, `48-poscig/t72g*`, `52-role` (Stróż,
+  Rocker, Solo), `53-wzrok`, `t4a` i `t4b` bez `@llm`, `t8a`, `t70b`, `t70c`, `t83-pies-reka` i trzy z `99-*` zielone. `t5b`
+  nie ruszył, bo wymaga bramy AI (była wyłączona). Kubek i pas Wsparcia obejrzane na zrzutach z **Firefoksa** gracza.
+- **Następne:** wdrożenie na VPS razem z trzema wcześniejszymi sesjami z 16.12 (sam kod). Z listy zostały oględziny
+  przy stole, stare punkty `po-T6` i etap 73 (parafraza zdań podręcznika).
+
 ### Sesja 16.12 (trzecia) — zaległości: stan za kośćmi, kubek dla targu i leków, kwatera Korpo
 
 **Zrobione (`shared`, serwer, klient, bez migracji, niewdrożone; zakres i decyzje MG).** Zmiany od MG, np. poziom

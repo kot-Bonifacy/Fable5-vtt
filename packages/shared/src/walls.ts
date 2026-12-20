@@ -824,6 +824,42 @@ export function distanceToWall(point: ScenePoint, wall: Segment): number {
   return Math.hypot(point.x - (wall.x1 + t * dx), point.y - (wall.y1 + t * dy));
 }
 
+/**
+ * Where a figure walks to work an opening it was clicked on from afar
+ * (20.12.2026, decision of the GM: „the character walks up by itself").
+ *
+ * The point of the door nearest to the figure — not its middle, so a long gate
+ * is not crossed lengthways for nothing — pushed `standOffPx` out of the line
+ * on the figure's own side. A figure exactly on the line takes the left-hand
+ * normal. The result is a figure **centre**; the caller keeps the planner's
+ * snapping and the `isWallWithinReach` check after landing, because a snap or
+ * an occupied square may still leave the hand short.
+ */
+export function openingApproachPoint(
+  wall: Segment,
+  from: ScenePoint,
+  standOffPx: number,
+): ScenePoint {
+  const dx = wall.x2 - wall.x1;
+  const dy = wall.y2 - wall.y1;
+  const length = Math.hypot(dx, dy);
+  if (length === 0) return { x: wall.x1, y: wall.y1 };
+  const t = Math.min(
+    1,
+    Math.max(0, ((from.x - wall.x1) * dx + (from.y - wall.y1) * dy) / (length * length)),
+  );
+  // Odsuń punkt od zawiasów na pół odsunięcia: przy samym końcu otworu stoi
+  // ściana, a cel w ścianie kończy trasę w przypadkowym miejscu.
+  const margin = Math.min(0.5, standOffPx / 2 / length);
+  const along = Math.min(1 - margin, Math.max(margin, t));
+  const foot = { x: wall.x1 + along * dx, y: wall.y1 + along * dy };
+  const side = dx * (from.y - wall.y1) - dy * (from.x - wall.x1) < 0 ? -1 : 1;
+  return {
+    x: foot.x - (dy / length) * standOffPx * side,
+    y: foot.y + (dx / length) * standOffPx * side,
+  };
+}
+
 /** Midpoint of a wall — where the door glyph sits and what „is it visible?" asks. */
 export function wallMidpoint(wall: Segment): ScenePoint {
   return { x: (wall.x1 + wall.x2) / 2, y: (wall.y1 + wall.y2) / 2 };

@@ -4,6 +4,7 @@ import {
   fireSegmentsFor,
   isOpening,
   isWallWithinReach,
+  openingApproachPoint,
   sightSegmentsFor,
   tollingWindows,
   type WallView,
@@ -263,5 +264,24 @@ describe('isWallWithinReach — arm’s reach', () => {
 
   it('is false for a viewer with no tokens at all', () => {
     expect(isWallWithinReach(door, [], REACH_PX)).toBe(false);
+  });
+});
+
+describe('openingApproachPoint — where a figure walks to work a door', () => {
+  const door = { x1: 400, y1: 100, x2: 400, y2: 300 };
+
+  it('stands on the figure’s own side, opposite the nearest part of the door', () => {
+    expect(openingApproachPoint(door, { x: 100, y: 200 }, 50)).toEqual({ x: 350, y: 200 });
+    expect(openingApproachPoint(door, { x: 700, y: 150 }, 50)).toEqual({ x: 450, y: 150 });
+  });
+
+  it('keeps off the hinges, so the goal is never inside the wall beside the door', () => {
+    const goal = openingApproachPoint(door, { x: 100, y: -500 }, 50);
+    expect(goal).toEqual({ x: 350, y: 125 });
+  });
+
+  it('lands within arm’s reach of the door it walks to', () => {
+    const goal = openingApproachPoint(door, { x: 900, y: 900 }, 50);
+    expect(isWallWithinReach(door, [goal], REACH_PX)).toBe(true);
   });
 });
