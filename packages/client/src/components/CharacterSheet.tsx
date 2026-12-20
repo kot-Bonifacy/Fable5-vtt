@@ -284,6 +284,7 @@ import { openExchangeForCard } from './exchange/open.js';
 import { MapDropHandle } from './exchange/map-drop-item.js';
 import { ContainerSheet } from './exchange/ContainerSheet.js';
 import { useTokenStore } from '../stores/tokenStore.js';
+import { approachThen } from '../map/map-approach.js';
 import {
   ensureCpredDataLoaded,
   useCharacterStore,
@@ -4882,8 +4883,26 @@ function DosesSection({
   const mayForce = cpredHasAirhypo(data.gear) && !toSelf;
 
   function give(rowId: string, hostile: boolean) {
-    setBusy(true);
-    void useDose(character.id, rowId, targetId || undefined, hostile).finally(() => setBusy(false));
+    const to = targetId || undefined;
+    const send = () => {
+      setBusy(true);
+      void useDose(character.id, rowId, to, hostile).finally(() => setBusy(false));
+    };
+    // „Podejdź sam” (20.12.2026): dawka dla kogoś z daleka — figura tej karty
+    // najpierw podchodzi na wyciągnięcie ręki (w walce ruch kosztuje jak klik
+    // w podłogę, sama dawka — Akcję jak dotąd). Bez figury na tej scenie
+    // zasięg rozstrzyga serwer, jak dotąd.
+    const patient = to ? tokens[to] : undefined;
+    const injector = patient
+      ? Object.values(tokens).find(
+          (token) => token.characterId === character.id && token.sceneId === patient.sceneId,
+        )
+      : undefined;
+    if (!patient || !injector) {
+      send();
+      return;
+    }
+    approachThen({ tokenId: patient.id }, send, injector.id);
   }
 
   function coat(rowId: string) {

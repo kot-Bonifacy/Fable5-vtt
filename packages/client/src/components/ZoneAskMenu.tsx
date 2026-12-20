@@ -12,6 +12,7 @@ import { useZoneAskStore } from '../stores/zoneAskStore.js';
 import { useZoneStore } from '../stores/zoneStore.js';
 import { zoneGuardNote, zoneNetSwitch } from '../zone-ask.js';
 import { startDisarm, zonesWithinReach } from '../zone-disarm.js';
+import { approachThen } from '../map/map-approach.js';
 
 const OFFSET = 14;
 const ESTIMATED_WIDTH = 240;
@@ -24,7 +25,8 @@ interface Props {
 /**
  * Okienko strefy przy kursorze (etap 70d; zaległość 🔴 66e pkt 3) — klik
  * w zauważoną strefę albo marsz przez nią nie idzie od razu. Gracz wybiera:
- * „Wejdź mimo to”, „Rozbrój” (w zasięgu ręki, Test jak z menu figury), a gdy
+ * „Wejdź mimo to”, „Rozbrój” (Test jak z menu figury; z daleka postać najpierw
+ * podchodzi do krawędzi — 20.12.2026), a gdy
  * jego run trzyma węzeł strefy — „Wyłącz” / „Włącz” (Akcja Sieciowa w walce,
  * decyzja MG nr 3 z 11.11). `Esc` albo klik obok — nic się nie dzieje.
  */
@@ -105,14 +107,28 @@ export function ZoneAskMenu({ onProceed }: Props) {
           <div key={zone.id} className="zone-ask-zone" data-zone-id={zone.id}>
             <div className="target-pick-title">{zone.name}</div>
             {guard && <p className="zone-ask-note">{guard}</p>}
-            {characterId && inReach.has(zone.id) && (
+            {/* „Podejdź sam” (20.12.2026): z daleka postać najpierw podchodzi
+                do krawędzi strefy (nie wchodzi w nią), potem Test. */}
+            {characterId && (
               <button
                 type="button"
                 className="target-pick-item"
-                title="Test Elektroniki i zabezpieczeń z PT systemu; jedna próba na postać, a duża porażka go odpala"
+                title={
+                  inReach.has(zone.id)
+                    ? 'Test Elektroniki i zabezpieczeń z PT systemu; jedna próba na postać, a duża porażka go odpala'
+                    : 'Postać podejdzie do krawędzi strefy, potem Test Elektroniki i zabezpieczeń; jedna próba na postać, a duża porażka go odpala'
+                }
                 onClick={() => {
                   close();
-                  void startDisarm(zone, characterId);
+                  if (inReach.has(zone.id)) {
+                    void startDisarm(zone, characterId);
+                    return;
+                  }
+                  approachThen(
+                    { rect: { x: zone.x, y: zone.y, width: zone.width, height: zone.height } },
+                    () => void startDisarm(zone, characterId),
+                    token.id,
+                  );
                 }}
               >
                 🛠 Rozbrój

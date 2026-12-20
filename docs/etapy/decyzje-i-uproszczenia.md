@@ -9,6 +9,23 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## „Podejdź sam” przy wszystkim na wyciągnięcie ręki (20.12.2026)
+
+- **Pozycja menu jest czynna także z daleka** (decyzja MG): „📦 Otwórz…”, „🤝 Wymiana…”, „🩺 Leczenie…”,
+  „🦾 Cyborgizacje…”, „🔧 Naprawa…”, „🛠 Rozbrój”, „Podaj” z karty i pacjent Ustabilizowania prowadzą postać na
+  wyciągnięcie ręki, a okno albo kubek otwierają się dopiero po dojściu. Osobnej pozycji „Podejdź i …” nie ma.
+- **W turze walki jak przy drzwiach** (decyzja MG): marsz jak klik w podłogę (bursztyn i szary po drugim wyborze
+  tej samej pozycji), ruch kosztuje, a sama czynność po dojściu kosztuje tyle co dotąd (dawka i Ustabilizowanie —
+  Akcję). Sklep, lekarz, Medyk i warsztat w walce dalej odmawiają.
+- **Idzie zaznaczona postać, nigdy zwierzę** — te same reguły co przy drzwiach (wpis niżej). Wyjątek z natury
+  rzeczy: dawkę z karty podaje figura tej karty, a Ustabilizowanie z belki — figura z belki; to wybór gracza tak
+  samo jak zaznaczenie.
+- **Dalszy pacjent Ustabilizowania tylko z widocznymi ranami** (rozstrzygnięcie bez pytania): cudze PW nie
+  opuszczają serwera, więc „nie wiadomo” zostaje na liście tylko na wyciągnięcie ręki — inaczej lista
+  wyliczałaby każdą figurę sceny. W pościgu dalszych nie ma (figury siedzą w autach).
+- **Podwójny klik nie podchodzi** (rozstrzygnięcie bez pytania, do potwierdzenia przy stole): dwuklik w handlarza,
+  ciało albo pojemnik dalej otwiera okno tylko z bliska — MG wybrał pozycję menu.
+
 ## Klik w drzwi z daleka rusza tylko zaznaczoną postać (20.12.2026)
 
 - **Bez zaznaczenia nikt nie idzie** (decyzja MG po weryfikacji E2E): notka „Zaznacz postać, która ma tam

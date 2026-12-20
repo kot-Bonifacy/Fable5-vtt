@@ -9,6 +9,22 @@ go czytać.
 albo gdy chcesz sprawdzić, czy pozycja, która wygląda na nową, nie jest wracającą starą.
 Treść wpisów jest niezmieniona — łącznie z datami i odsyłaczami do notatek sesji.
 
+## Zamknięte 2026-12-20 (zaległości, sesja czwarta)
+
+**20.12.2026 — „podejdź sam” dla reszty rzeczy na wyciągnięcie ręki (decyzja MG).** Od 20.12 klik w drzwi,
+okno albo bramę z daleka prowadzi postać pod otwór i dopiero wtedy go otwiera (umowa na górze `mapa`).
+Reszta dalej odmawia i każe podejść: **pojemnik** (otwarcie i zamek), **handlarz** i „Wymiana” z postacią
+(`OUT_OF_REACH`, „Podejdź bliżej”), **lekarz-NPC** (`CLINIC_OUT_OF_REACH`), **Medyk z Chirurgią**
+(`CHROME_OUT_OF_REACH`, „🦾 Cyborgizacje…”), **technik / warsztat** (`REPAIR_SHOP_OUT_OF_REACH`), **dawka
+narkotyku dla kogoś** (`DOSE_OUT_OF_REACH`), **Ustabilizowanie** (`STABILIZE_OUT_OF_REACH`) i **krawędź strefy**
+przy rozbrajaniu. Każde ma przejść na ten sam wzór: cel przy figurze lub obiekcie, marsz `walkTo`, akcja po
+zatwierdzonym lądowaniu; idzie **tylko zaznaczona postać**, nigdy zwierzę (decyzje MG z 20.12). Do ustalenia z MG przy każdym: co w turze walki (koszt ruchu jak przy drzwiach?).
+**Zamknięte 20.12 (sesja czwarta):** wspólny zamiar marszu `LandingIntent` (klamka przeszła na niego) i
+`MapRenderer.approachThen` z mostem `map/map-approach.ts`; podpięte menu gracza (pojemnik, „Wymiana”, Leczenie,
+Cyborgizacje, Naprawa), „🛠 Rozbrój” w okienku strefy, dawka z karty i lista Ustabilizowania. W walce jak przy
+drzwiach (decyzja MG z 20.12), pozycja menu ta sama (decyzja MG z 20.12). Umowa na górze `mapa`, decyzje na górze
+`decyzje-i-uproszczenia.md`, resztki w `zaleglosci.md` (20.12).
+
 ## Zamknięte 2026-12-16 (zaległości, sesja czwarta)
 
 **Smuga strzału z furgonu — nie do odtworzenia.** Trzy strzały Kamienia z furgonu w Koleinę w kombi na instancji E2E

@@ -6,14 +6,16 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
-**20.12.2026 — „podejdź sam” dla reszty rzeczy na wyciągnięcie ręki (decyzja MG).** Od 20.12 klik w drzwi,
-okno albo bramę z daleka prowadzi postać pod otwór i dopiero wtedy go otwiera (umowa na górze `mapa`).
-Reszta dalej odmawia i każe podejść: **pojemnik** (otwarcie i zamek), **handlarz** i „Wymiana” z postacią
-(`OUT_OF_REACH`, „Podejdź bliżej”), **lekarz-NPC** (`CLINIC_OUT_OF_REACH`), **Medyk z Chirurgią**
-(`CHROME_OUT_OF_REACH`, „🦾 Cyborgizacje…”), **technik / warsztat** (`REPAIR_SHOP_OUT_OF_REACH`), **dawka
-narkotyku dla kogoś** (`DOSE_OUT_OF_REACH`), **Ustabilizowanie** (`STABILIZE_OUT_OF_REACH`) i **krawędź strefy**
-przy rozbrajaniu. Każde ma przejść na ten sam wzór: cel przy figurze lub obiekcie, marsz `walkTo`, akcja po
-zatwierdzonym lądowaniu; idzie **tylko zaznaczona postać**, nigdy zwierzę (decyzje MG z 20.12). Do ustalenia z MG przy każdym: co w turze walki (koszt ruchu jak przy drzwiach?).
+**20.12.2026 — „podejdź sam”: czego nie obejrzano w przeglądarce i jedna osobliwość zasięgu.** Pojemnik,
+„Wymiana” u handlarza, Leczenie i Ustabilizowanie obejrzane w Firefoksie (tymczasowy spec, skasowany). **Nie
+obejrzane na żywo:** marsz w turze walki (drugi wybór pozycji przy bursztynie, koszt ruchu — ta sama ścieżka co
+klik w podłogę i drzwi), „Podaj” z karty, „🛠 Rozbrój” z okienka strefy, „🔧 Naprawa…” i marsz do „🦾
+Cyborgizacje…” (w `t77` tylko notka bez zaznaczenia); geometria podejścia ma testy klienta (`map/approach.test.ts`).
+**Osobliwość sprzed zmiany (serwer):** figura rozmiaru 2 nie sięga ręką żadnej figury z sąsiedniego pola —
+`reachMetresBetweenTokens` liczy odstęp środków (1,5 pola = 3 m > 2 m), więc z handlarzem albo pojemnikiem 2×2
+nie da się handlować; „podejdź sam” wtedy nie znajdzie pola i powie „Postać nie widzi drogi do celu.”. Do decyzji
+MG, czy duże figury mają liczyć zasięg od krawędzi. Do potwierdzenia przy stole: dwuklik z daleka nie podchodzi
+(`decyzje-i-uproszczenia.md`).
 
 **04.12.2026 — punkty `po-T6a` i `po-T6` sprzed etapu 77 (decyzja MG z 77d).**
 T6a 6.3 idzie od 77d nową drogą (Cyberoko z Kompendium, montaż z plecaka u Iskry w prawe oko za

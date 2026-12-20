@@ -51,6 +51,7 @@ import { partyStart } from '../map/camera.js';
 import { sightStepTest, walkFloorFor } from '../map/walk-sight.js';
 import { isTokenDrag, readTokenDrag } from '../map/token-drag.js';
 import { setMapDropTarget } from '../map/map-drop.js';
+import { setMapApproacher } from '../map/map-approach.js';
 import { CreateCampaignForm } from './CreateCampaignForm.js';
 import { loadWelcomeScene } from '../map/welcome-map.js';
 import { useSceneStore } from '../stores/sceneStore.js';
@@ -1183,13 +1184,13 @@ export function MapArea() {
     renderer.onTokenMove = (tokenId, x, y, final, path, extra, dragged) => {
       const ack = sendTokenMove(tokenId, x, y, final, path, extra, dragged);
       void ack?.then((result) => {
-        // Marsz do klamki (20.12.2026): drzwi przełączają się dopiero po
+        // „Podejdź sam” (20.12.2026): drzwi, handlarz, lekarz… dopiero po
         // lądowaniu, które serwer już ma — on mierzy zasięg od swojej pozycji.
-        const openingId = renderer.takeLandingOpening(tokenId);
+        const landingAction = renderer.takeLandingAction(tokenId);
         if (result.ok) {
           const landed = result.data;
           if (landed) useTokenStore.getState().applyMove(tokenId, landed.x, landed.y);
-          if (openingId !== null) toggleOpeningAt(openingId);
+          landingAction?.();
           return;
         }
         // Refused (stage 14c): the token goes back where the server still has
@@ -1538,6 +1539,8 @@ export function MapArea() {
     exposeMapToE2E(renderer);
     // Etap 46b2: wiersz ekwipunku upuszczony na płótno pyta tędy o punkt sceny.
     setMapDropTarget(renderer);
+    // „Podejdź sam” (20.12.2026): menu, okna i karta proszą tędy o marsz.
+    setMapApproacher(renderer);
     let cancelled = false;
     void renderer.init(host).then(() => {
       if (!cancelled) setReady(true);
@@ -1549,6 +1552,7 @@ export function MapArea() {
       setTokenLocator(null);
       exposeMapToE2E(null);
       setMapDropTarget(null);
+      setMapApproacher(null);
       renderer.destroy();
       rendererRef.current = null;
     };

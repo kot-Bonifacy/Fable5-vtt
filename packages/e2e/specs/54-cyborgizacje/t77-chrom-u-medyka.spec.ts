@@ -310,7 +310,7 @@ test.describe.serial('t77 chrom u Medyka @szybkie', () => {
     await closeClinic(marek.page);
   });
 
-  test('z daleka: okno każe podejść, serwer odmawia, gracz nie montuje sam', async () => {
+  test('z daleka: bez zaznaczenia nikt nie idzie, serwer odmawia, gracz nie montuje sam', async () => {
     const kowalToken = queryOne<{ id: string }>(
       'SELECT t.id FROM Token t JOIN Scene s ON s.id = t.sceneId WHERE s.name = ? AND t.name = ?',
       SCENE,
@@ -327,11 +327,29 @@ test.describe.serial('t77 chrom u Medyka @szybkie', () => {
       'token:move (Kowal daleko)',
     );
     await expect.poll(() => tokenRow('Kowal').y).toBe(doctorAt.y + 3 * G);
-    const window = await openClinic(marek, DOCTOR);
-    await expect(window).toContainText(
-      'Podejdź do Medyka — pacjent musi stać na wyciągnięcie ręki.',
-    );
-    await closeClinic(marek.page);
+    // „Podejdź sam” (20.12.2026): z daleka podchodzi tylko zaznaczona postać.
+    // Bez zaznaczenia gracz dostaje notkę, a okno się nie otwiera.
+    const page = marek.page;
+    // Klient Marka musi już mieć Kowala w nowym miejscu.
+    await expect
+      .poll(async () => {
+        const tokens = (await marek.store<{ tokens: Record<string, { y: number }> }>('token'))
+          ?.tokens;
+        return tokens?.[kowalToken.id]?.y;
+      })
+      .toBe(doctorAt.y + 3 * G);
+    await page.keyboard.press('Escape');
+    await centreCamera(page, centreOf(DOCTOR));
+    await page.waitForTimeout(500);
+    await clickOnMap(page, centreOf(DOCTOR), 'right');
+    await page
+      .locator('.context-menu')
+      .getByRole('button', { name: /Cyborgizacje…/ })
+      .click();
+    await expect(page.getByText('Zaznacz postać, która ma tam podejść.')).toBeVisible();
+    await expect(page.getByRole('region', { name: `Cyborgizacje: ${DOCTOR}` })).toHaveCount(0);
+    expect(tokenRow('Kowal').y).toBe(doctorAt.y + 3 * G);
+    await closeNotices(page);
 
     const socket = await marek.socket();
     const payload = { surgeonTokenId: tokenRow(DOCTOR).id, characterId: characterId('Kowal') };

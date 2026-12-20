@@ -69,6 +69,7 @@ import { useClinicStore } from '../stores/clinicStore.js';
 import { useRepairShopStore } from '../stores/repairShopStore.js';
 import { useExchangeStore } from '../stores/exchangeStore.js';
 import { openExchangeAtToken } from './exchange/open.js';
+import { approachThen } from '../map/map-approach.js';
 import { useCombatStore } from '../stores/combatStore.js';
 import { useSelectionStore } from '../stores/selectionStore.js';
 import { encounterState, toggleEncounter } from '../combat-encounter.js';
@@ -1162,32 +1163,48 @@ export function TokenContextMenu({ menu, onClose }: { menu: TokenMenuState; onCl
     onClose();
   }
 
+  /*
+   * „Podejdź sam” (20.12.2026, decyzje MG): u gracza te pozycje są czynne
+   * także z daleka — zaznaczona postać podchodzi na wyciągnięcie ręki
+   * i dopiero wtedy otwiera okno (`approachThen`). MG nie podchodzi.
+   */
+
   /** Etap 66h2: okno płatnego leczenia u tej figury. */
   function openClinic() {
     if (!token) return;
-    useClinicStore.getState().open(token.id);
+    const doctorId = token.id;
     onClose();
+    approachThen({ tokenId: doctorId }, () => useClinicStore.getState().open(doctorId));
   }
 
   /** Etap 77c: okno chromu u Medyka z Chirurgią przy tej figurze. */
   function openChromeClinic() {
     if (!token) return;
-    useChromeClinicStore.getState().open(token.id);
+    const surgeonId = token.id;
     onClose();
+    approachThen({ tokenId: surgeonId }, (characterId) =>
+      useChromeClinicStore.getState().open(surgeonId, characterId ? { characterId } : undefined),
+    );
   }
 
   /** 29.11: okno płatnej naprawy u tej figury. */
   function openRepairShop() {
     if (!token) return;
-    useRepairShopStore.getState().open(token.id);
+    const techId = token.id;
     onClose();
+    approachThen({ tokenId: techId }, () => useRepairShopStore.getState().open(techId));
   }
 
   /** Etap 46a: jedno wejście do okna „Wymiana” — handel, łup, sklep, tryb MG. */
   function openExchange() {
     if (!token) return;
+    const target = token;
     onClose();
-    void openExchangeAtToken(token, 'menu');
+    approachThen({ tokenId: target.id }, (characterId) => {
+      // Po marszu figura stoi gdzie indziej — świeży stan z mapy.
+      const fresh = useTokenStore.getState().tokens[target.id] ?? target;
+      void openExchangeAtToken(fresh, 'menu', characterId);
+    });
   }
 
   /*

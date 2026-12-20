@@ -45,6 +45,7 @@ import type {
   LightMask,
   MapFxEffect,
   MapNoteView,
+  Rect,
   SceneHandleId,
   SceneObjectKind,
   SceneObjectRef,
@@ -121,6 +122,7 @@ import {
   mapPreviewUrl,
 } from '@vtt/shared';
 import { TokenNode, type TokenNodeCtx } from './TokenNode.js';
+import { approachCandidates, reachesTarget, type ApproachTarget } from './approach.js';
 import { fetchWithProgress, type BackgroundLoad } from './background-load.js';
 import { marchStopPoint, type MarchLanding } from './march-landing.js';
 import { placeFootprints, trailFadeStrength } from './footprints.js';
@@ -941,10 +943,22 @@ interface MarchState {
    */
   overFrom: number | null;
   /**
-   * Otwór, do którego figura idzie, bo gracz kliknął w niego z daleka
-   * (20.12.2026) — po dojściu na wyciągnięcie ręki klient go przełącza.
+   * Po co figura idzie (20.12.2026, „podejdź sam”): klamka, handlarz, lekarz,
+   * pojemnik, pacjent, strefa. Po dojściu na wyciągnięcie ręki klient robi
+   * to, po co szła — dopiero po zatwierdzonym lądowaniu.
    */
-  openingId: number | null;
+  landing: LandingIntent | null;
+}
+
+/**
+ * Zamiar marszu „podejdź i zrób” (20.12.2026). `reaches` pyta na mecie, czy
+ * figura sięga celu tą samą miarą co serwer; `run` idzie po zatwierdzonym
+ * lądowaniu (`takeLandingAction`), bo serwer mierzy zasięg od pozycji, którą
+ * już ma u siebie.
+ */
+interface LandingIntent {
+  reaches: (node: TokenNode) => boolean;
+  run: () => void;
 }
 
 /**
@@ -1057,12 +1071,16 @@ class FootprintPool {
  * Layer order (stage 04): background → grid. Later stages append containers:
  * drawings → tokens → lighting → fog → UI overlay.
  */
-const OPENING_NO_ROUTE_NOTE = 'Postać nie widzi drogi do tego przejścia.';
-const OPENING_SHORT_NOTE = 'Postać nie doszła na wyciągnięcie ręki.';
+const APPROACH_NO_ROUTE_NOTE = 'Postać nie widzi drogi do celu.';
+const APPROACH_SHORT_NOTE = 'Postać nie doszła na wyciągnięcie ręki.';
 /** Klik w otwór z daleka bez zaznaczonej postaci (20.12.2026, decyzja MG). */
 const OPENING_PICK_NOTE = 'Zaznacz postać, która ma tam podejść.';
 /** Zaznaczone zwierzę nie idzie do klamki (20.12.2026, decyzja MG). */
 const OPENING_ANIMAL_NOTE = 'Zwierzę nie podejdzie do klamki — zaznacz postać.';
+/** Zaznaczone zwierzę nie idzie handlować, leczyć ani rozbrajać (20.12.2026, decyzja MG). */
+const APPROACH_ANIMAL_NOTE = 'Zwierzę tego nie zrobi — zaznacz postać.';
+/** Ilu najbliższym polom „podejdź sam” liczy trasę, zanim wybierze. */
+const APPROACH_CANDIDATES_TRIED = 8;
 
 /**
  * Klik w podłoże (etap 70d): `screen` — gdzie kliknięto (okienko strefy staje
@@ -1071,8 +1089,8 @@ const OPENING_ANIMAL_NOTE = 'Zwierzę nie podejdzie do klamki — zaznacz posta�
 interface WalkClickOptions {
   screen?: ScenePoint;
   zoneWaived?: boolean;
-  /** Klik w otwór z daleka (20.12.2026): marsz kończy się jego przełączeniem. */
-  openingId?: number;
+  /** „Podejdź sam” (20.12.2026): marsz kończy się akcją, po którą figura szła. */
+  landing?: LandingIntent;
 }
 
 export class MapRenderer {
@@ -1961,8 +1979,8 @@ export class MapRenderer {
    */
   private walkHover: (WalkPlan & { key: string }) | null = null;
   private march: MarchState | null = null;
-  /** Otwór do przełączenia, gdy serwer przyjmie lądowanie marszu (20.12.2026). */
-  private landingOpening: { tokenId: string; wallId: number } | null = null;
+  /** Akcja „podejdź sam” czekająca, aż serwer przyjmie lądowanie marszu (20.12.2026). */
+  private landingAction: { tokenId: string; run: () => void } | null = null;
   /** Cursor the route preview asks for; '' leaves the tool cursors alone. */
   private walkCursor = '';
   /**
@@ -6251,7 +6269,7 @@ export class MapRenderer {
     const plan = this.planWalkRoute(goal);
     if (!plan) {
       this.cancelWalkTarget();
-      if (options?.openingId !== undefined) this.onWalkNote?.(OPENING_NO_ROUTE_NOTE);
+      if (options?.landing !== undefined) this.onWalkNote?.(APPROACH_NO_ROUTE_NOTE);
       return;
     }
     const band = this.walkPlanBand(plan);
@@ -6268,7 +6286,7 @@ export class MapRenderer {
     this.walkTarget = null;
     this.startWalk(node, plan, {
       extra: band === 'extra',
-      openingId: options?.openingId ?? null,
+      landing: options?.landing ?? null,
     });
   }
 
@@ -6299,7 +6317,7 @@ export class MapRenderer {
    * kosztuje jak zawsze. Bez zaznaczenia przełącza tylko, gdy którakolwiek
    * figura gracza już sięga (miara serwera), inaczej notka i nikt nie idzie.
    * Zaznaczone zwierzę do klamki nie podchodzi. Samo przełączenie po dojściu
-   * jest darmowe — idzie przez `takeLandingOpening` po zatwierdzonym
+   * jest darmowe — idzie przez `takeLandingAction` po zatwierdzonym
    * lądowaniu, bo serwer mierzy zasięg od figury, którą już ma u siebie.
    */
   private clickOpening(wallId: number): void {
@@ -6339,33 +6357,165 @@ export class MapRenderer {
     }
     const standOff = Math.min((walker.token.size * cell) / 2, reachPx * 0.9);
     const goal = openingApproachPoint(opening, this.nodeCentre(walker, cell), standOff);
-    this.walkTo(goal.x, goal.y, { openingId: wallId });
-  }
-
-  /** Marsz do klamki doszedł: czy ręka sięga, i jeśli tak — przełącz po lądowaniu. */
-  private armLandingOpening(node: TokenNode, wallId: number, clipped: boolean): void {
-    const opening = this.lastOpenings.find((wall) => wall.id === wallId);
-    const scene = this.scene;
-    if (!opening || !scene || node.destroyed) return;
-    const centre = this.nodeCentre(node, scene.grid.sizePx || 1);
-    if (!isWallWithinReach(opening, [centre], this.wallReachPx())) {
-      // Uciętą przez Turę mówi już „Koniec ruchu w tej turze”.
-      if (!clipped) this.onWalkNote?.(OPENING_SHORT_NOTE, 'warn', true);
-      return;
-    }
-    this.landingOpening = { tokenId: node.token.id, wallId };
+    this.walkTo(goal.x, goal.y, {
+      landing: {
+        reaches: (node) => {
+          const current = this.lastOpenings.find((wall) => wall.id === wallId);
+          const at = this.scene;
+          if (!current || !at) return false;
+          const centre = this.nodeCentre(node, at.grid.sizePx || 1);
+          return isWallWithinReach(current, [centre], this.wallReachPx());
+        },
+        run: () => this.onOpeningToggle?.(wallId),
+      },
+    });
   }
 
   /**
-   * Otwór czekający na zatwierdzone lądowanie tej figury — jednorazowo.
-   * Wołane z odpowiedzi serwera na lądowanie: przy zgodzie klient przełącza
-   * otwór, przy odmowie tylko kasuje zamiar.
+   * „Podejdź sam” poza klamką (20.12.2026, zaległość; decyzje MG): pojemnik,
+   * handlarz i „Wymiana”, lekarz, Medyk, technik, dawka, Ustabilizowanie,
+   * krawędź strefy. Ten sam wzór co `clickOpening`:
+   *
+   * - MG nie podchodzi — `run()` od razu, zasięg mierzy serwer, jak dotąd.
+   * - `walkerTokenId` podany (karta z dawką, pasek akcji medyka) — idzie ta
+   *   figura; to wybór gracza tak samo jak zaznaczenie.
+   * - Bez niego idzie wyłącznie **zaznaczona** postać gracza. Zaznaczona sięga
+   *   albo — bez zaznaczenia — sięga którakolwiek jego figura (zwierzęta poza)
+   *   → `run()` od razu. Bez zaznaczenia i bez zasięgu — notka, nikt nie idzie;
+   *   zaznaczone zwierzę też nie idzie.
+   * - Z daleka: najbliższe pole, z którego ręka sięga celu, wybrane trasą
+   *   (do kilku kandydatów z `approachCandidates`), i **zwykły** `walkTo` —
+   *   w turze bursztyn i szary chcą drugiego wyboru tej samej pozycji, a ruch
+   *   kosztuje jak klik w podłogę. Akcja po zatwierdzonym lądowaniu.
+   *
+   * `run` dostaje id karty figury, która sięga (zaznaczonej albo idącej) —
+   * `undefined`, gdy sięga którakolwiek bez zaznaczenia.
    */
-  takeLandingOpening(tokenId: string): number | null {
-    const pending = this.landingOpening;
+  approachThen(
+    target: { tokenId: string } | { rect: Rect },
+    reachM: number,
+    run: (characterId: string | undefined) => void,
+    walkerTokenId?: string,
+  ): void {
+    const scene = this.scene;
+    if (!scene || this.viewerIsGm) {
+      run(undefined);
+      return;
+    }
+    let goalTarget: ApproachTarget;
+    if ('tokenId' in target) {
+      const node = this.tokenNodes.get(target.tokenId);
+      // Figury nie ma na mapie (inna scena, ukryta) — odmowę mówi serwer.
+      if (!node || node.destroyed) {
+        run(undefined);
+        return;
+      }
+      goalTarget = { kind: 'token', token: node.token };
+    } else {
+      goalTarget = { kind: 'rect', rect: target.rect };
+    }
+    // Przed marszem — pozycja ze stanu, którą zna serwer (rysunek figury
+    // przestawionej przez MG może jeszcze dojeżdżać); na mecie — narysowana,
+    // bo stan dostanie lądowanie dopiero z odpowiedzią serwera.
+    const reachesAt = (node: TokenNode, corner: ScenePoint) =>
+      reachesTarget(corner, node.token.size, goalTarget, reachM, scene);
+    const reachesNow = (node: TokenNode) => reachesAt(node, { x: node.token.x, y: node.token.y });
+    const explicit = walkerTokenId ? this.tokenNodes.get(walkerTokenId) : undefined;
+    const selectedNode = this.selectedTokenId
+      ? this.ownHandNodes().find((node) => node.tokenId === this.selectedTokenId)
+      : undefined;
+    const walker = explicit && !explicit.destroyed ? explicit : selectedNode;
+    if (walkerTokenId === undefined && !walker) {
+      const hands = this.ownHandNodes().filter((node) => this.isAnimalToken?.(node.token) !== true);
+      // Bez własnej figury nie ma kim podejść — odmowę mówi serwer, jak dotąd.
+      if (hands.length === 0 || hands.some(reachesNow)) {
+        run(undefined);
+        return;
+      }
+      this.onWalkNote?.(OPENING_PICK_NOTE);
+      return;
+    }
+    if (!walker) {
+      run(undefined);
+      return;
+    }
+    const characterId = walker.token.characterId ?? undefined;
+    if (reachesNow(walker)) {
+      run(characterId);
+      return;
+    }
+    if (this.isAnimalToken?.(walker.token) === true) {
+      this.onWalkNote?.(APPROACH_ANIMAL_NOTE);
+      return;
+    }
+    if (walker.tokenId !== this.selectedTokenId) this.setSelection(walker.tokenId, 'pick');
+    const goal = this.approachGoal(walker, goalTarget, reachM);
+    if (!goal) {
+      this.onWalkNote?.(APPROACH_NO_ROUTE_NOTE);
+      return;
+    }
+    this.walkTo(goal.x, goal.y, {
+      landing: {
+        reaches: (node) => reachesAt(node, { x: node.x, y: node.y }),
+        run: () => run(characterId),
+      },
+    });
+  }
+
+  /**
+   * Środek pola, na które figura ma dojść, żeby sięgnąć celu — z kilku
+   * najbliższych kandydatów ten z najkrótszą pełną trasą. Żaden nie ma trasy
+   * do końca (mgła, ciemność) — najbliższy, a marsz pójdzie, dokąd zdoła.
+   */
+  private approachGoal(
+    walker: TokenNode,
+    target: ApproachTarget,
+    reachM: number,
+  ): ScenePoint | null {
+    const scene = this.scene;
+    if (!scene) return null;
+    const half = (walker.token.size * (scene.grid.sizePx || 1)) / 2;
+    const candidates = approachCandidates(
+      { x: walker.x, y: walker.y, size: walker.token.size },
+      target,
+      reachM,
+      scene,
+    )
+      .filter((corner) => this.canStandAt(walker, corner))
+      .slice(0, APPROACH_CANDIDATES_TRIED);
+    let best: { goal: ScenePoint; metres: number } | null = null;
+    for (const corner of candidates) {
+      const goal = { x: corner.x + half, y: corner.y + half };
+      const plan = this.planWalkRoute(goal);
+      if (!plan || plan.truncated) continue;
+      if (!best || plan.fullMetres < best.metres) best = { goal, metres: plan.fullMetres };
+    }
+    if (best) return best.goal;
+    const nearest = candidates[0];
+    return nearest ? { x: nearest.x + half, y: nearest.y + half } : null;
+  }
+
+  /** Marsz „podejdź sam” doszedł: czy ręka sięga, i jeśli tak — akcja po lądowaniu. */
+  private armLanding(node: TokenNode, landing: LandingIntent, clipped: boolean): void {
+    if (!this.scene || node.destroyed) return;
+    if (!landing.reaches(node)) {
+      // Uciętą przez Turę mówi już „Koniec ruchu w tej turze”.
+      if (!clipped) this.onWalkNote?.(APPROACH_SHORT_NOTE, 'warn', true);
+      return;
+    }
+    this.landingAction = { tokenId: node.token.id, run: landing.run };
+  }
+
+  /**
+   * Akcja czekająca na zatwierdzone lądowanie tej figury — jednorazowo.
+   * Wołane z odpowiedzi serwera na lądowanie: przy zgodzie klient ją robi,
+   * przy odmowie tylko kasuje zamiar.
+   */
+  takeLandingAction(tokenId: string): (() => void) | null {
+    const pending = this.landingAction;
     if (!pending || pending.tokenId !== tokenId) return null;
-    this.landingOpening = null;
-    return pending.wallId;
+    this.landingAction = null;
+    return pending.run;
   }
 
   /** „Wejdź mimo to” z okienka strefy (70d): ten sam klik, bez pytania o strefę. */
@@ -6393,7 +6543,7 @@ export class MapRenderer {
   private startWalk(
     node: TokenNode,
     plan: WalkPlan,
-    options: { extra?: boolean; openingId?: number | null },
+    options: { extra?: boolean; landing?: LandingIntent | null },
   ): void {
     const budget = this.walkBudget();
     if (plan.points.length < 2) return;
@@ -6428,7 +6578,7 @@ export class MapRenderer {
         extra,
         previewed,
         plan.truncated,
-        options.openingId ?? null,
+        options.landing ?? null,
       );
       return;
     }
@@ -6452,7 +6602,7 @@ export class MapRenderer {
           extra,
           previewed,
           plan.truncated,
-          options.openingId ?? null,
+          options.landing ?? null,
         );
       })
       .finally(() => {
@@ -6470,7 +6620,7 @@ export class MapRenderer {
     extra = false,
     previewed = false,
     blind = false,
-    openingId: number | null = null,
+    landing: LandingIntent | null = null,
   ): void {
     const scene = this.scene;
     if (!scene || route.length === 0) return;
@@ -6479,8 +6629,8 @@ export class MapRenderer {
       budget && extra ? { ...budget, metresLeft: budget.metresLeft + budget.extraMetres } : budget;
     // Figura idzie: odmowa i „kliknij jeszcze raz” z poprzedniej próby nie obowiązują.
     this.onWalkNote?.(null);
-    // Nowy marsz to nowy zamiar: klamka sprzed niego już nie czeka.
-    this.landingOpening = null;
+    // Nowy marsz to nowy zamiar: akcja sprzed niego już nie czeka.
+    this.landingAction = null;
     const perPixel = metresPerPixel(scene);
     const distances: number[] = [];
     let running = 0;
@@ -6511,7 +6661,7 @@ export class MapRenderer {
       budget: reach?.enforced ? reach : null,
       extra,
       overFrom: this.trailOverFrom(reach),
-      openingId,
+      landing,
     };
     // The corners were an instruction for *this* walk; the next click starts
     // from the automatic route again.
@@ -6626,9 +6776,7 @@ export class MapRenderer {
             ? WALK_BLIND_STOP_NOTE
             : null,
       );
-      if (march.openingId !== null) {
-        this.armLandingOpening(march.node, march.openingId, march.clipped);
-      }
+      if (march.landing !== null) this.armLanding(march.node, march.landing, march.clipped);
     }
   };
 

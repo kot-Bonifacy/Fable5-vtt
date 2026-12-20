@@ -278,7 +278,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
 - Liczby testów — w notatce ostatniej sesji niżej (16.12: `shared` 3877, serwer 2135,
-  klient 619; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
+  klient 619; 20.12: `shared` 3884, klient 636; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
 
@@ -298,7 +298,7 @@ a nie do tego pliku.
 
 | obszar      | co obejmuje                                                    | umów | pułapek |
 | ----------- | -------------------------------------------------------------- | ---- | ------- |
-| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), reset sceny ze wzorca (`scene:reset`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu, marsz przerywa tylko druga strona, miara drogi pościgu (`CHASE_MOVE_PER_SQUARE`), zderzenie zrzuca jadących motocyklem, Medycyna, PW i Rany NPC-a we wzorcu, drużyna za aktywną sceną (`bringPartyToScene`), zmysły figury i noktowizja (`FigureSenses`), termowizja (`Token.heat`, `thermal.ts`, `thermal:sync`), gorące ślady i pasek wykrytych (`heat.ts`, `DetectedBar.tsx`), „Stoisz w świetle” (`standingLight`), stożek noktowizji i termowizji (`SENSE_CONE_DEG`), Radar/Sonar (`realtime/radar.ts`, `markRadarMoved`, `radar:ping`), kopia osłon dla graczy przy ukrytej (`gmCopyFollows`), optyka NPC-ów i urządzeń (`figureObserves`, `dark-watch.ts`, `scope-sights.ts`) | 132  | 34      |
+| `mapa`      | figury, zaznaczanie, narzędzia, obiekty sceny, ściany, efekty, zamek drzwi, ukryta figura zauważona, ikony urządzeń, wspólny widok drużyny, okienko strefy przy marszu gracza, scena pościgu, jazda kierowcy i dryf, Manewr i taranowanie, przeszkody pościgu, sceny przykładowe, wzorzec zwykłej mapy, ulepszenia pojazdu, stojące auto na drodze, kreator pościgu i wbudowane drogi, załoga auta poza pościgiem, rama pościgu i pęd auta bez kierowcy, długa pętla drogi, ucieczka auta ręką MG, otarcie brył, wrak za autem, podpis w fotelu, furgon z wyglądu (`van-6`), przesadzanie foteli przy starcie, skręt z menu przed przeszkodą, wysiadka z jadącego tylko przeciągnięciem MG, światła, zamki, strefy i pojemniki we wzorcu, obszar straży we wzorcu, model jazdy etapu 72 (`chase-drive.ts`), jazda 72 na serwerze (`realtime/chase-drive.ts`) i sonda styku, widok sceny po rundzie pościgu (`emitSceneView`), Wyścig rundy (`realtime/chase-race.ts`), auto o prędkości 0 i skręt o dwa pasy, mapa kokpitu (duch, dopiski, dojazd), autopilot aut NPC-ów (`chase-autopilot.ts`), pasy, rola i prędkość startowa w kreatorze (`chaseEffectiveLanes`), okno „Pościg” MG (`ChaseWindow.tsx`, `startSpeed`, posiłki, przeszkoda na pas), plan rund pościgu (`chase-plan.ts`, karta `chaseplan`), portret figury wzorca (`figures[].portrait`), „Mistrz prostej” (`vehicle:straight`), zatrzymane auto zostające w tyle poza walką (`chase-coast.ts`), wysiadka gracza ze stojącego auta (`vehicle:exit`), sklep na karcie figury wzorca (`figures[].merchant`), reset sceny ze wzorca (`scene:reset`), przydział Twórcy i rzeczy handlarza poza półką we wzorcu, marsz przerywa tylko druga strona, miara drogi pościgu (`CHASE_MOVE_PER_SQUARE`), zderzenie zrzuca jadących motocyklem, Medycyna, PW i Rany NPC-a we wzorcu, drużyna za aktywną sceną (`bringPartyToScene`), zmysły figury i noktowizja (`FigureSenses`), termowizja (`Token.heat`, `thermal.ts`, `thermal:sync`), gorące ślady i pasek wykrytych (`heat.ts`, `DetectedBar.tsx`), „Stoisz w świetle” (`standingLight`), stożek noktowizji i termowizji (`SENSE_CONE_DEG`), Radar/Sonar (`realtime/radar.ts`, `markRadarMoved`, `radar:ping`), kopia osłon dla graczy przy ukrytej (`gmCopyFollows`), optyka NPC-ów i urządzeń (`figureObserves`, `dark-watch.ts`, `scope-sights.ts`), „podejdź sam” (`approachThen`, `map/approach.ts`) | 133  | 34      |
 | `czat`      | rodzaje wierszy, `visibleTo`, filtr, `seq`, `gmrecovery`, „to dotyczy mnie”, grupy kart, kolor gracza, czyszczenie, gęsta karta rzutu, przebieg ataku, `/jako` za NPC-a, karta rzutu bez konta, karta Wyścigu (`chaserace`), karta planu rund tylko dla MG (`chaseplan`) | 23   | 3       |
 | `serwer`    | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, przykładowe portrety, tablica nowego MG (`introSeenAt`), zgłoszenia (`Report`, zrzut poza `/uploads/`) | 29   | 21      |
 | `ui`       | okna pływające, `z-index`, motyw, skróty, dostępność, wejście, panel decyzji MG, kubek przestawiany i jego menu (Szczęście jako żetony), lewa belka bez ramek i dymek `HudTip`, grupa „Pojazd” w belce (`HudVehicle.tsx`) i jej decyzje kierowcy, portret za kierownicą, NPC-e sceny w „Postaciach”, Panel MG z „Kopiuj link”, tablica „Jak działa VTT” i okno „Zgłoś”, kolejka „kto na wierzchu” (`windowStackStore`), sprawa panelu decyzji z karty postaci (`characterId`), odsyłacz do Kompendium (`reveal`), Poradnik pod „?” (`HelpWindow.tsx`, `ChromeGuide.tsx`), most „Wymiana” ↔ „🦾 Cyborgizacje…” i odnowione okno Medyka (84b), „Sterowanie” i „Rozkaz” psa w belce (`HudAnimalOrders.tsx`, 83d) | 56   | 18      |
@@ -315,12 +315,29 @@ a nie do tego pliku.
 | `dane`      | `parse-manual.py`, kompendium poza repo, tabele z podręcznika  | 10    | 12      |
 | `kopie`     | `snapshot`, `archive`, paczki ZIP, wczytanie kampanii, „czeka na gracza”, kopie kampanii i cofnięcie, sklep i bot w paczce, zgłoszenie karty gracza, pojazdy w paczce, auta na scenie pościgu, przeszkody poza paczką, pasy i zamiary aut w paczce, ciepło figury we wzorcu i paczce | 24   | 6       |
 | `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 0    | 133     |
-| `testy`     | vitest, migotanie, `tsc --noEmit`, środowisko dev                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | 0    | 189     |
+| `testy`     | vitest, migotanie, `tsc --noEmit`, środowisko dev                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | 0    | 190     |
 
 
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 20.12 (czwarta) — zaległości: „podejdź sam” przy wszystkim na wyciągnięcie ręki
+
+**Zrobione (sam klient, bez migracji, serwer bez zmian, niewdrożone; zlecenie MG „zrób kilka zaległości”, decyzje MG
+z tej sesji: w walce jak przy drzwiach, ta sama pozycja menu).** Pozycje menu gracza „📦 Otwórz…”, „🤝 Wymiana…”,
+„🩺 Leczenie…”, „🦾 Cyborgizacje…” i „🔧 Naprawa…”, „🛠 Rozbrój” w okienku strefy, „Podaj” z karty i pacjent
+Ustabilizowania (dalszy z widocznymi ranami, „· podejdzie”) działają z daleka. Zaznaczona postać podchodzi na
+wyciągnięcie ręki i dopiero wtedy otwiera okno albo ładuje kubek. Bez zaznaczenia nikt nie idzie, a zwierzę nie
+idzie nigdy (jak przy drzwiach). Klamka przeszła na wspólny zamiar marszu. Umowa na górze `mapa`, decyzje na górze
+`decyzje-i-uproszczenia.md`, pułapka na górze `testy`, resztki (czego nie widziano, figury 2×2) w `zaleglosci.md`.
+
+- Testy: klient 636 (nowy `map/approach.test.ts`), `tsc`, ESLint.
+- E2E: tymczasowy spec (skasowany; „Klinika weterynaryjna”, Iskra — Ola w **Firefoksie**): bez zaznaczenia notka
+  i nikt nie idzie, depozyt, Leczenie, „Wymiana” u Doktor Wróbel i Ustabilizowanie Kolca z marszem — 5/5.
+  `t77-chrom-u-medyka` przepięty (krok „z daleka”: notka zamiast okna, czekanie na pole w kliencie gracza) — 9/9;
+  `46-wymiana`, `99-klinika`, `55-towarzysze/t83-pies-reka` zielone; cały `54-cyborgizacje` 286/286.
+- **Następne:** wdrożenie razem z sesjami z 16.12 i 20.12.
 
 ### Sesja 20.12 (trzecia) — klik w drzwi z daleka rusza tylko zaznaczoną postać
 
@@ -338,18 +355,3 @@ umowa `mapa` poprawiona w miejscu.
   poszedł”: Kowal ruszył sam.
 - **Następne:** wdrożenie razem z sesjami z 16.12 i 20.12.
 
-### Sesja 20.12 (druga) — klik w drzwi z daleka: postać sama podchodzi
-
-**Zrobione (`shared` + klient, bez migracji, serwer bez zmian, niewdrożone; zlecenie MG ze zrzutu odmowy „Za daleko —
-stań tuż przy drzwiach”).** Klik gracza w drzwi, okno albo bramę poza zasięgiem ręki prowadzi postać pod otwór
-i dopiero wtedy go otwiera. Idzie zaznaczona postać gracza (bez zaznaczenia od sesji trzeciej — nikt). W turze walki zachowuje się
-jak klik w podłogę: zielony pas od razu, bursztyn i szary po drugim kliku, ruch kosztuje jak zwykle, a samo otwarcie
-nic (decyzje MG z tej sesji). Rygiel po dojściu daje to samo okienko wytrycha co dotąd. Umowa na górze `mapa`,
-reszta rzeczy „podejdź” (pojemnik, handlarz, Medyk, warsztat…) w `zaleglosci.md`.
-
-- Testy: `shared` 3884 (nowy `openingApproachPoint` w `walls.test.ts`), klient 629, `tsc`, ESLint. Stałe E2E nie
-  ruszane (żaden spec nie liczy na starą odmowę).
-- Oglądane tymczasowym specem E2E (skasowany) z graczem w **Firefoksie**: podejście i otwarcie, zamknięcie z bliska
-  bez ruchu, rygiel → okienko wytrycha, w turze walki jeden klik z bliska oraz „wskaż, potwierdź, marsz ucięty na
-  granicy Tury” z daleka.
-- **Następne:** wdrożenie razem z sesjami z 16.12 i 20.12.

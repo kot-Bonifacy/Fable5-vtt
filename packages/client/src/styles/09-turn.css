@@ -717,6 +717,11 @@
   white-space: nowrap;
 }
 
+/* „Podejdź sam” (20.12.2026): pacjent poza zasięgiem ręki. */
+.combat-picker-note {
+  color: var(--text-dim);
+}
+
 .combat-tag {
   flex: none;
   padding: 0 0.3rem;

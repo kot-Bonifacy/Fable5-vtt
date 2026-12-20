@@ -127,7 +127,8 @@ export function openMerchantAtToken(
  * MG: okno na karcie tej figury (jej ekwipunek po lewej, jak dawne
  * „Przeszukaj”), w trybie MG — handel jako NPC i sklep wybiera z listy.
  *
- * Gracz: kartą, która stoi najbliżej; serwer mówi, czym jest figura (handel,
+ * Gracz: kartą, która podeszła (`anchorCharacterId`), inaczej tą, która stoi
+ * najbliżej; serwer mówi, czym jest figura (handel,
  * łup, sklep — gracz nie zna karty cudzego żetonu). Podwójny klik otwiera
  * okno **tylko** dla sklepu, ciała i pojemnika (decyzje MG z 08.10 i 46b), żeby przypadkowy
  * klik w kolegę nie wysłał mu zaproszenia; zwraca wtedy `false` i wołający
@@ -136,6 +137,11 @@ export function openMerchantAtToken(
 export async function openExchangeAtToken(
   token: TokenView,
   via: 'menu' | 'activate',
+  /**
+   * Karta, która podeszła albo jest zaznaczona („podejdź sam”, 20.12.2026) —
+   * ona jest stroną wymiany zamiast najbliższej.
+   */
+  anchorCharacterId?: string,
 ): Promise<boolean> {
   if (isGm()) {
     if (!token.characterId) return false;
@@ -144,7 +150,11 @@ export async function openExchangeAtToken(
       .openWindow(token.characterId, { tokenId: token.id, selected: GM_ANY_KEY });
     return true;
   }
-  const anchorId = anchorNear(token);
+  const chosen =
+    anchorCharacterId && ownCards().some((card) => card.id === anchorCharacterId)
+      ? anchorCharacterId
+      : null;
+  const anchorId = chosen ?? anchorNear(token);
   if (!anchorId) {
     if (via === 'menu') {
       notifyRefusal('exchange', 'Nie prowadzisz żadnej postaci, którą dałoby się wymieniać.');

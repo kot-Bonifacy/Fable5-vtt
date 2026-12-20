@@ -1,5 +1,21 @@
 # Dziennik sesji — archiwum
 
+### Sesja 20.12 (druga) — klik w drzwi z daleka: postać sama podchodzi
+
+**Zrobione (`shared` + klient, bez migracji, serwer bez zmian, niewdrożone; zlecenie MG ze zrzutu odmowy „Za daleko —
+stań tuż przy drzwiach”).** Klik gracza w drzwi, okno albo bramę poza zasięgiem ręki prowadzi postać pod otwór
+i dopiero wtedy go otwiera. Idzie zaznaczona postać gracza (bez zaznaczenia od sesji trzeciej — nikt). W turze walki zachowuje się
+jak klik w podłogę: zielony pas od razu, bursztyn i szary po drugim kliku, ruch kosztuje jak zwykle, a samo otwarcie
+nic (decyzje MG z tej sesji). Rygiel po dojściu daje to samo okienko wytrycha co dotąd. Umowa na górze `mapa`,
+reszta rzeczy „podejdź” (pojemnik, handlarz, Medyk, warsztat…) w `zaleglosci.md`.
+
+- Testy: `shared` 3884 (nowy `openingApproachPoint` w `walls.test.ts`), klient 629, `tsc`, ESLint. Stałe E2E nie
+  ruszane (żaden spec nie liczy na starą odmowę).
+- Oglądane tymczasowym specem E2E (skasowany) z graczem w **Firefoksie**: podejście i otwarcie, zamknięcie z bliska
+  bez ruchu, rygiel → okienko wytrycha, w turze walki jeden klik z bliska oraz „wskaż, potwierdź, marsz ucięty na
+  granicy Tury” z daleka.
+- **Następne:** wdrożenie razem z sesjami z 16.12 i 20.12.
+
 ### Sesja 20.12 — pies przy postaci właściciela, nie do wyboru przed sesją
 
 **Zrobione (sam klient, bez migracji, niewdrożone; zlecenie MG ze zrzutu „Między sesjami”).** Ekran „Między sesjami”

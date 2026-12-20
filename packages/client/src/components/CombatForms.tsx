@@ -18,6 +18,7 @@ import { useCharacterStore } from '../stores/characterStore.js';
 import { useSceneStore } from '../stores/sceneStore.js';
 import { useTokenStore } from '../stores/tokenStore.js';
 import { loadStabilizeCup, useRollStore } from '../stores/rollStore.js';
+import { approachThen } from '../map/map-approach.js';
 
 /**
  * The three actions that need words or a target before anything can be booked
@@ -191,15 +192,20 @@ export function StabilizePicker({
     // Akcji — Ustabilizowanie, Pochwycenie i reszta dotyczą ciał. Od 05.11
     // tylko na wyciągnięcie ręki, jak poza walką: serwer i tak odrzuca dalszych
     // (`requireStabilizeReach`), a w pościgu lista wyliczała wrogów z innych aut.
+    // „Podejdź sam” (20.12.2026): dalsi pacjenci tej samej sceny wchodzą na
+    // listę, jeśli rany widać (`wounded`) — medyk najpierw podchodzi. Nie
+    // w pościgu: tam figury siedzą w autach, a marszu po jezdni nie ma.
+    const walkable = scene !== null && scene.kind !== 'chase';
     return combat.combatants
       .filter(hasFigureRow)
-      .filter((row) => {
-        const token = tokens[row.tokenId];
-        if (row.tokenId === combatant.tokenId || !medic || !token || !scene) return true;
-        return metresForRules(reachMetresBetweenTokens(medic, token, scene)) <= CPRED_MELEE_REACH_M;
-      })
       .map((row) => {
         const token = tokens[row.tokenId];
+        const near =
+          row.tokenId === combatant.tokenId ||
+          !medic ||
+          !token ||
+          !scene ||
+          metresForRules(reachMetresBetweenTokens(medic, token, scene)) <= CPRED_MELEE_REACH_M;
         return {
           tokenId: row.tokenId,
           name: row.name,
@@ -208,11 +214,22 @@ export function StabilizePicker({
           // „bez ran" — inaczej lista, która istnieje po to, żeby wybrać
           // konającego, ogłasza, że nikt nie jest ranny.
           wounds: observedWoundState({ hp: token?.hp, statuses: token?.statuses }),
+          far: !near,
+          sameScene: token !== undefined && token.sceneId === medic?.sceneId,
         };
-      });
+      })
+      .filter((row) => !row.far || (walkable && row.sameScene && row.wounds === 'wounded'))
+      .map(({ sameScene: _sameScene, ...row }) => row);
   }, [combat.combatants, combatant.tokenId, scene, tokens]);
 
-  return <StabilizeTargetList acting={acting} targets={targets} onDone={onDone} />;
+  return (
+    <StabilizeTargetList
+      acting={acting}
+      targets={targets}
+      medicTokenId={combatant.tokenId ?? undefined}
+      onDone={onDone}
+    />
+  );
 }
 
 /**
@@ -242,33 +259,51 @@ export function StabilizeNearbyPicker({
 
   const targets = useMemo(() => {
     if (!medic || !scene) return [];
+    // „Podejdź sam” (20.12.2026): dalsze figury tej sceny z widocznymi ranami
+    // też są na liście — medyk najpierw podchodzi (poza pościgiem).
+    const walkable = scene.kind !== 'chase';
     return Object.values(tokens)
-      .filter((token) => token.sceneId === medic.sceneId)
-      .filter(
-        (token) =>
-          token.id === medic.id ||
-          metresForRules(reachMetresBetweenTokens(medic, token, scene)) <= CPRED_MELEE_REACH_M,
-      )
+      .filter((token) => token.sceneId === medic.sceneId && !token.container)
       .map((token) => ({
         tokenId: token.id,
         name: token.name.length > 0 ? token.name : TOKEN_UNLABELLED_TABLE_NAME,
         wounds: observedWoundState({ hp: token.hp, statuses: token.statuses }),
         self: token.id === medic.id,
+        far:
+          token.id !== medic.id &&
+          metresForRules(reachMetresBetweenTokens(medic, token, scene)) > CPRED_MELEE_REACH_M,
       }))
-      .sort((a, b) => Number(b.self) - Number(a.self) || a.name.localeCompare(b.name, 'pl'));
+      .filter((row) => !row.far || (walkable && row.wounds === 'wounded'))
+      .sort(
+        (a, b) =>
+          Number(b.self) - Number(a.self) ||
+          Number(a.far) - Number(b.far) ||
+          a.name.localeCompare(b.name, 'pl'),
+      );
   }, [medic, scene, tokens]);
 
-  return <StabilizeTargetList acting={acting} targets={targets} onDone={onDone} />;
+  return (
+    <StabilizeTargetList acting={acting} targets={targets} medicTokenId={tokenId} onDone={onDone} />
+  );
 }
 
 /** Lista pacjentów i kubek — wspólna dla walki i dla czasu poza nią. */
 function StabilizeTargetList({
   acting,
   targets,
+  medicTokenId,
   onDone,
 }: {
   acting: { id: string; name: string; data: CpredCharacterData } | null;
-  targets: { tokenId: string; name: string; wounds: ReturnType<typeof observedWoundState> }[];
+  targets: {
+    tokenId: string;
+    name: string;
+    wounds: ReturnType<typeof observedWoundState>;
+    /** Poza zasięgiem ręki — medyk najpierw podejdzie (20.12.2026). */
+    far?: boolean;
+  }[];
+  /** Figura medyka — ta podchodzi do dalszego pacjenta. */
+  medicTokenId?: string;
   onDone: () => void;
 }) {
   const registry = useCharacterStore((s) => s.registry);
@@ -288,18 +323,25 @@ function StabilizeTargetList({
     );
   }
 
-  function stabilize(target: { tokenId: string; name: string }) {
+  function stabilize(target: { tokenId: string; name: string; far?: boolean }) {
     if (!acting) {
       setError('Ten uczestnik nie ma karty postaci — rzut wykonaj z karty medyka.');
       return;
     }
-    loadStabilizeCup(
-      { characterId: acting.id, characterName: acting.name },
-      target,
-      acting.data,
-      registry,
-    );
+    const patient = { tokenId: target.tokenId, name: target.name };
+    const load = () =>
+      loadStabilizeCup(
+        { characterId: acting.id, characterName: acting.name },
+        patient,
+        acting.data,
+        registry,
+      );
     onDone();
+    // Kubek dopiero przy pacjencie: w walce ruch kosztuje jak klik w podłogę,
+    // a Akcję serwer liczy, gdy kości polecą — jak dotąd.
+    if (target.far === true && medicTokenId)
+      approachThen({ tokenId: target.tokenId }, load, medicTokenId);
+    else load();
   }
 
   return (
@@ -307,12 +349,19 @@ function StabilizeTargetList({
       <ul className="combat-picker">
         {patients.map((target) => (
           <li key={target.tokenId} className="combat-picker-row">
-            <span className="combat-picker-name">{target.name}</span>
+            <span className="combat-picker-name">
+              {target.name}
+              {target.far === true && <span className="combat-picker-note"> · podejdzie</span>}
+            </span>
             <button
               type="button"
               className="small-button"
               onClick={() => stabilize(target)}
-              title="Ładuje kubek — PT wylicza serwer z progu ran celu"
+              title={
+                target.far === true
+                  ? 'Postać najpierw podejdzie do pacjenta, potem kubek — PT wylicza serwer z progu ran celu'
+                  : 'Ładuje kubek — PT wylicza serwer z progu ran celu'
+              }
             >
               Ustabilizuj
             </button>
