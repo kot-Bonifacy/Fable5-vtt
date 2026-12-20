@@ -15,11 +15,13 @@ import {
   cellsBetween,
   centreOf,
   dogLines,
+  dogMemory,
   dogSheet,
   endFight,
   figure,
   fromDictionary,
   hpOf,
+  openDogMemory,
   orderOf,
   place,
   startFight,
@@ -329,6 +331,34 @@ test.describe.serial('@szybkie T83 pies samodzielny: rozkazy, Test i tura bez mo
     await expect.poll(() => reflexOf(marek)).toBe(`${DOG} działa odruchowo.`);
     await expect.poll(() => reflexOf(mg)).toContain('Model');
     await endFight(yard);
+  });
+
+  test('pamięć osób: MG dopisuje znajomego z karty i go kasuje; gracz jej nie widzi', async () => {
+    const vet = 'Weterynarz 83';
+    dataOf(await emitAck(yard.gm, 'character:create', { name: vet }), 'character:create');
+    const editor = await openDogMemory(mg, DOG);
+    const person = editor.getByLabel('Osoba', { exact: true });
+    // Ani pies, ani jego pan nie stoją na liście osób.
+    await expect(person.locator('option', { hasText: OWNER })).toHaveCount(0);
+    await expect(person.locator('option', { hasText: DOG })).toHaveCount(0);
+    await person.selectOption({ label: vet });
+    await editor.getByLabel('Uczucie', { exact: true }).selectOption({ label: 'boi się' });
+    await editor.getByRole('button', { name: 'Zapamiętaj' }).click();
+    const row = editor
+      .getByRole('list', { name: 'Pamięć psa' })
+      .getByRole('listitem')
+      .filter({ hasText: vet });
+    await expect(row).toContainText('boi się');
+    await expect(row).toContainText('wpis MG');
+    await expect
+      .poll(() => dogMemory(DOG).find((entry) => entry.label === vet))
+      .toMatchObject({ feeling: 'fears', cause: 'gm' });
+    // Gracz nie ma panelu botów, a karta psa (jedzie do niego) pamięci nie niesie.
+    await expect(marek.page.getByRole('button', { name: 'Boty', exact: true })).toHaveCount(0);
+    expect(JSON.stringify(dogSheet(DOG))).not.toContain(vet);
+    await row.getByRole('button', { name: `Zapomnij: ${vet}` }).click();
+    await expect.poll(() => dogMemory(DOG).some((entry) => entry.label === vet)).toBe(false);
+    await editor.getByRole('button', { name: 'Zamknij edytor' }).click();
   });
 });
 

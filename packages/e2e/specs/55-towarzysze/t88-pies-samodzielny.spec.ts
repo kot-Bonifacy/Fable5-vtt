@@ -9,11 +9,13 @@ import {
   buyDog,
   buildYard,
   dogLines,
+  dogMemory,
   dogSheet,
   endFight,
   figure,
   fromDictionary,
   hpOf,
+  openDogMemory,
   place,
   startFight,
   takeDog,
@@ -82,7 +84,10 @@ async function newRows(kind: string, count: number, atLeast = 1, timeout = 60_00
   await expect
     .poll(() => logRows(kind).length - count, { timeout, message: `dziennik psa: ${kind}` })
     .toBeGreaterThanOrEqual(atLeast);
-  return logRows(kind).slice(count);
+  // Dziennik pisze się w tle: krok 2 tury bywa zapisany przed krokiem 1.
+  return logRows(kind)
+    .slice(count)
+    .sort((a, b) => (a.round ?? 0) - (b.round ?? 0) || (a.step ?? 0) - (b.step ?? 0));
 }
 
 /** Model odpowiedział sam: bez odruchu, bez błędu, a surowa odpowiedź to JSON z enumów. */
@@ -405,8 +410,10 @@ test.describe.serial('@llm T88 pies „Samodzielnie” z podpiętym modelem', ()
       expect(row.decision?.action, JSON.stringify(row)).toBe(row.forced?.action);
     }
     expect(revenge.some((row) => row.decision?.action === 'bite')).toBe(true);
-    answeredByModel(revenge[0]!);
-    expect(revenge[0]!.heard?.join(' '), 'strzał Zbira w turze psa').toMatch(/Zbir/);
+    // Dziennik pisze się w tle — krok 2 bywa zapisany przed krokiem 1.
+    const first = revenge.find((row) => row.step === 1) ?? revenge[0]!;
+    answeredByModel(first);
+    expect(first.heard?.join(' '), 'strzał Zbira w turze psa').toMatch(/Zbir/);
     note('zemsta lękliwego (głos z modelu)', revenge.map(describe).join(' → '));
 
     // Runda 3: Kowal każe zostać i zdaje Test — rozkaz wygrywa z zemstą.
@@ -433,5 +440,59 @@ test.describe.serial('@llm T88 pies „Samodzielnie” z podpiętym modelem', ()
     note('„Zostań” zdany (głos z modelu)', describe(stay!));
     note('głos psa w walce', voiceFromDictionary(since).join(' | ') || '(milczał)');
     await endFight(yard);
+  });
+
+  test('pamięć osób (88b): Zbir, który zranił pana, w pamięci psa; znajomego z pamięci ocenia model', async () => {
+    test.setTimeout(4 * 60_000);
+    await requireGateway();
+    // Z poprzedniego testu: Zbir (statysta — `token:stat` daje mu kartę) zranił Kowala;
+    // lękliwy pies się go boi i pamięta go po karcie, więc także na innej scenie.
+    const thug = figure(THUG);
+    expect(dogMemory(DOG).find((row) => row.label === THUG)).toMatchObject({
+      who: thug.characterId ? `c:${thug.characterId}` : `t:${thug.id}`,
+      feeling: 'fears',
+      cause: 'hurt-owner',
+    });
+    const editor = await openDogMemory(mg, DOG);
+    await expect(editor.getByRole('listitem').filter({ hasText: THUG })).toContainText('boi się');
+
+    // MG dopisuje znajomego z karty kampanii: pies go lubi.
+    const vet = 'Weterynarz 88';
+    const vetCard = dataOf<{ id: string }>(
+      await emitAck(yard.gm, 'character:create', { name: vet }),
+      'character:create',
+    ).id;
+    await editor.getByLabel('Osoba', { exact: true }).selectOption({ label: vet });
+    await editor.getByLabel('Uczucie', { exact: true }).selectOption({ label: 'lubi' });
+    await editor.getByRole('button', { name: 'Zapamiętaj' }).click();
+    await expect.poll(() => dogMemory(DOG).find((row) => row.label === vet)?.feeling).toBe('likes');
+    await editor.getByRole('button', { name: 'Zamknij edytor' }).click();
+
+    // Weterynarz wchodzi na podwórze (po przerwie spotkań) — kogoś z pamięci ocenia model.
+    await mg.page.waitForTimeout(31_000);
+    const since = lastMessageId();
+    const meetings = logRows('animal-meeting').length;
+    const vetToken = dataOf<{ id: string }>(
+      await emitAck(yard.gm, 'token:create', {
+        sceneId: yard.sceneId,
+        name: vet,
+        characterId: vetCard,
+        x: 8 * 100,
+        y: 8 * 100,
+        hidden: true,
+      }),
+      `token:create ${vet}`,
+    ).id;
+    dataOf(
+      await emitAck(yard.gm, 'token:update', { tokenId: vetToken, patch: { hidden: false } }),
+      `odsłonięcie ${vet}`,
+    );
+    const [met] = await newRows('animal-meeting', meetings);
+    answeredByModel(met!);
+    expect(met!.strangers?.join(' '), 'znajomy w spotkaniu').toContain(`${vet} (neutral, likes)`);
+    expect(['stay', 'approach', 'retreat', 'follow']).toContain(met!.decision?.action);
+    note('spotkanie: znajomy, którego pies lubi (model)', `${describe(met!)} · ${met!.tookMs} ms`);
+    await marek.page.waitForTimeout(3_000);
+    note('głos psa przy znajomym', voiceFromDictionary(since).join(' | ') || '(milczał)');
   });
 });

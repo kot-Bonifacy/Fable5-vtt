@@ -1,5 +1,24 @@
 # Dziennik sesji — archiwum
 
+### Sesja 20.12 (piąta) — etap 88a: pies „Samodzielnie” gryzie Wroga, mści pana, słyszy huk
+
+**Zrobione (`shared` + serwer, bez migracji, klient bez zmian, niewdrożone; zlecenie MG „różnica między psem
+z modelem a bez jest niewielka”, decyzje MG na górze `etap-88-pies-ciekawszy-kompan.md`).** Diagnoza: model
+wybierał z tych samych enumów co odruch, a słownik głosu jest wspólny — sam dodatek bodźców różnicy nie zrobi;
+etap 88 dzieli się na 88a (bodźce i gryzienie), 88b (pamięć osób), 88c (inicjatywa w spokoju). W 88a: agresywny
+pies w walce gryzie każdego Wroga (model może podejść, odruch tylko obok), każdy pies goni tego, kto zabrał panu
+PW (przymus kodu jak zdany rozkaz; zdany rozkaz wygrywa, „Wolny” nie), strzał palną albo wybuch w 20 m —
+samodzielny pies od razu dźwiękiem i gestem (model, przerwa 5 s), a huk wchodzi do promptu jego tury. Umowa
+i pułapka na górze `boty`.
+
+- Testy: `shared` 3892 (+7: `brain.test.ts`, nowy `noise.test.ts`), serwer 2141 (+5 w `animal-brain.test.ts`),
+  `tsc` serwera i klienta, ESLint. E2E `55-towarzysze` bez `@llm` 14/14 (bez zmian w specach).
+- Model na żywo (Basalt uruchomiony w tej sesji): tura 16/16 zgodna z zamysłem; huk w pierwszej wersji dawał
+  „skowyt z bólu” na wszystko — `yelp` wyjęty z enumu huku, po poprawce 32/32 i charaktery się różnią.
+- Nie oglądane w przeglądarce (zmiana bez UI). **Hak huku w `attacks.ts` bez testu strzałem palną** — test woła
+  hak wprost; sprawdzić przy stole.
+- **Następne:** wdrożenie razem z sesjami z 16.12 i 20.12; potem projekt 88b (pamięć osób) i 88c (inicjatywa).
+
 ### Sesja 20.12 (czwarta) — zaległości: „podejdź sam” przy wszystkim na wyciągnięcie ręki
 
 **Zrobione (sam klient, bez migracji, serwer bez zmian, niewdrożone; zlecenie MG „zrób kilka zaległości”, decyzje MG

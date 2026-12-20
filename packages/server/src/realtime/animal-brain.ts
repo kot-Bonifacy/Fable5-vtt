@@ -52,7 +52,12 @@ export async function syncAnimalBrain(
     type: 'companion',
     autonomy: creature.mode === 'auto' ? 'auto' : 'controlled',
     controllerUserId: card.ownerId,
-    animal: { species: creature.species, temperament: creature.temperament },
+    animal: {
+      species: creature.species,
+      temperament: creature.temperament,
+      // Pamięć osób (88b) należy do MG, jak lekcje — karta jej nie zna.
+      ...(base.animal?.memory?.length ? { memory: base.animal.memory } : {}),
+    },
   };
   if (!found) {
     const row = await deps.ctx.prisma.botProfile.create({

@@ -334,3 +334,32 @@ export function activeFigure(): string | null {
 export async function endFight(yard: Yard): Promise<void> {
   dataOf(await emitAck(yard.gm, 'combat:end', { sceneId: yard.sceneId }), 'combat:end');
 }
+
+/** Wpis pamięci psa (etap 88b) z jego profilu mózgu — tak, jak go trzyma serwer. */
+export interface DogMemoryRow {
+  who: string;
+  label: string;
+  feeling: 'likes' | 'fears' | 'hates';
+  cause: string;
+}
+
+export function dogMemory(name: string): DogMemoryRow[] {
+  const row = queryOne<{ data: string }>(
+    `SELECT b.data FROM BotProfile b JOIN Character c ON c.id = b.characterId WHERE c.name = ?`,
+    name,
+  );
+  return row
+    ? ((JSON.parse(row.data) as { animal?: { memory?: DogMemoryRow[] } }).animal?.memory ?? [])
+    : [];
+}
+
+/** MG otwiera mózg psa z panelu „Boty” i przechodzi na zakładkę „Pamięć”. */
+export async function openDogMemory(mg: Actor, name: string) {
+  const page = mg.page;
+  await page.getByRole('button', { name: 'Boty', exact: true }).click();
+  await page.locator('.bot-open', { hasText: name }).click();
+  const editor = page.getByLabel(`Edytor bota: ${name}`);
+  await expect(editor).toBeVisible();
+  await editor.getByRole('button', { name: 'Pamięć', exact: true }).click();
+  return editor;
+}

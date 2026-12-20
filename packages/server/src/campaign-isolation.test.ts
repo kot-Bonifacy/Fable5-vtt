@@ -959,6 +959,7 @@ const CASES: Record<string, Case> = {
   })),
   'animal:voice': foreign((a) => ({ characterId: a.characterId, sound: 'bark', body: 'none' })),
   'animal:temperament': foreign((a) => ({ characterId: a.npcId, temperament: 'clingy' })),
+  'animal:memory': foreign((a) => ({ characterId: a.npcId, op: 'forget', who: 'c:x' })),
   // mózg psa (etap 83d): cudza karta psa
   'animal:mode': foreign((a) => ({ characterId: a.characterId, mode: 'auto' })),
   'animal:command': foreign((a) => ({ characterId: a.characterId, command: 'heel' })),

@@ -12,7 +12,8 @@
  *    potrafił odpowiedzieć „guard”). Wołający podaje wtedy `forced`, a enum akcji
  *    i celu ma jedną pozycję — modelowi zostaje dźwięk i mowa ciała.
  * 3. **Z własnej woli pies gryzie tylko napastnika** psa albo właściciela
- *    (decyzja MG 12.12.2026), agresywny także Wroga (20.12), nigdy stada.
+ *    (decyzja MG 12.12.2026), agresywny także Wroga (20.12), każdy także tego,
+ *    kogo nienawidzi (pamięć osób, 88b), nigdy stada.
  *    Kto zranił pana, tego pies goni z przymusu, jak przy zdanym rozkazie
  *    (`creatureCompelledAction`). Akcja, której nie wolno, nie stoi w enumie,
  *    a parser sprawdza to drugi raz — gramatyka bywa nieobsługiwana.
@@ -44,6 +45,7 @@ import {
   type CreatureSituationFigure,
 } from './reflex.js';
 import { creatureQuietSound, defaultCreatureExpression } from './voice.js';
+import { creatureRecollectionPhrase } from './memory.js';
 
 /** Ile figur wchodzi do enuma — najbliższe; reszty pies „nie zauważa”. */
 export const CREATURE_BRAIN_FIGURES_MAX = 12;
@@ -123,14 +125,16 @@ function keyOf(state: CreatureBrainState, id: string): string {
 function mayBite(state: CreatureBrainState, figure: CreatureBrainFigure): boolean {
   if (figure.pack) return false;
   if (figure.hostile || figure.woundedOwner === true || state.pickTarget) return true;
+  // Kogo nienawidzi (88b), tego gryzie sam — każdy charakter.
+  if (figure.memory?.feeling === 'hates') return true;
   return state.temperament === 'aggressive' && figure.foe === true;
 }
 
 /** Zdanie promptu o tym, kogo pies gryzie sam z siebie — zależy od charakteru. */
 function biteRule(temperament: CreatureTemperament): string {
   return temperament === 'aggressive'
-    ? 'Gryzie sam z siebie tego, kto zaatakował jego albo właściciela, i każdego WROGA. Stada nie gryzie nigdy.'
-    : 'Gryzie sam z siebie tylko tego, kto zaatakował jego albo właściciela. Stada nie gryzie nigdy.';
+    ? 'Gryzie sam z siebie tego, kto zaatakował jego albo właściciela, każdego WROGA i tego, kogo NIENAWIDZI. Stada nie gryzie nigdy.'
+    : 'Gryzie sam z siebie tylko tego, kto zaatakował jego albo właściciela, i tego, kogo NIENAWIDZI. Stada nie gryzie nigdy.';
 }
 
 /** Akcje, na które psa dziś stać — to wchodzi do enuma. */
@@ -254,6 +258,7 @@ export function compileAnimalPrompt(state: CreatureBrainState): { system: string
               : figure.hostile && !figure.pack
                 ? ['ZAATAKOWAŁ psa albo właściciela']
                 : []),
+            ...(figure.memory ? [creatureRecollectionPhrase(figure.memory)] : []),
             ...figure.statuses,
           ].join(', '),
         )

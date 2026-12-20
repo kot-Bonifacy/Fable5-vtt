@@ -63,13 +63,52 @@ agresywny przy Neutralnym obcym 5/5 `stay/growl_low/hackles` (dokładnie odruch)
 `whine` + `tail_tucked` albo `crouch` (odruch: `whine/tail_tucked`), w turze po huku lękliwy `retreat`
 albo `follow` pana. To potwierdza diagnozę: różnicę zrobią dopiero 88b i 88c, nie nowe bodźce.
 
-### 88b — Pamięć osób
+### 88b — Pamięć osób — ✅ 20.12
 
-Kilka wpisów „lubi / boi się / nienawidzi X” na karcie psa, dopisywanych po zdarzeniach (zranił
-psa albo pana, nakarmił…), w promptach spotkania i tury; MG widzi je i kasuje. Do zaprojektowania.
-Uwaga z E2E 20.12: pies ocenia obcego raz, w chwili pojawienia się figury (`meetStrangers` → `known`),
-więc figura postawiona jako Neutralna i chwilę potem przestawiona na Wroga zostaje dla niego „poznaną”
-Neutralną — pamięć osób powinna reagować też na zmianę postawy.
+**Decyzje MG (pytania na starcie 88b, 20.12):** wpis dopisują cztery zdarzenia — **zranił psa albo pana**,
+**leczył psa**, **walczył u boku pana** i **ręka MG**; pamięć jest krótka jako **limit wpisów** (6, bez
+upływu czasu); pamięć zmienia **także zęby i odruch**, nie tylko prompt; widzi ją **tylko MG**.
+
+Jak działa (założenia przyjęte bez pytań — do słowa MG):
+
+- **Wpis:** osoba + uczucie (`lubi` / `boi się` / `nienawidzi`) + powód. Najwyżej 6 osób, nowe zdarzenie
+  idzie na górę i wypycha najstarszy wpis; zdarzenie z tą samą osobą odświeża jej wpis (ostatnie wygrywa),
+  z wyjątkiem „walczył u boku” — ten nie zmazuje lęku ani nienawiści. Pana pies nie „pamięta”.
+- **Uczucie z charakteru:** rana psa albo pana — agresywny i czujny **nienawidzą**, lękliwy i przylepny
+  się **boją**; leczenie i walka u boku — **lubi**; MG wybiera uczucie sam.
+- **Rana** = wpis obrażeń z kartą ataku, który zabrał PW (hak w `logDamage`, więc każda droga obrażeń);
+  pies musi stać na tej samej scenie, tryb prowadzenia nie gra roli (pies „Ręcznie” też pamięta). Strefa,
+  ogień i ręka MG na pasku nie mają sprawcy, więc nie wchodzą. Własne ugryzienie i strzał pana — bez wpisu.
+- **Leczył** = udane Ustabilizowanie albo Leczenie/Łatanie rany krytycznej psa (także zabiegi w klinice).
+  Dawki leków się nie liczą.
+- **Walczył u boku** = w trwającej walce obcy (nie stado) zabrał PW komuś, kto w tej walce zranił psa albo pana.
+- **Kto jest osobą:** karta (`c:<id>`) — przeżywa zmianę sceny; figura bez karty (statysta) — sama figura
+  (`t:<id>`), więc tylko na tej scenie. „Resetuj” sceny wzorca stawia nowe karty — pies je zapomina.
+- **Gdzie leży:** w profilu mózgu psa (`BotAnimal.memory`), nie na karcie — kartę psa dostaje właściciel,
+  a profil tylko MG. MG widzi i zmienia pamięć w oknie mózgu (panel „Boty” → pies → zakładka „Pamięć”):
+  lista z „✕ Zapomnij” i „Zapamiętaj” osobę z kart kampanii.
+- **Co zmienia:** w walce **nienawidzonego pies gryzie sam** (model i odruch, każdy charakter; stada nigdy),
+  odruch **cofa się przed tym, kogo się boi**, gdy ten stoi bliżej niż 4 m (i pies ma metry); w prompcie
+  tury i spotkania przy figurze stoi „pies go LUBI / się go BOI / go NIENAWIDZI (powód)”. Przy spotkaniu
+  **model pyta się o każdego, kogo pies pamięta** — także o Wroga i Przyjaznego; uraza zajmuje psa jak
+  Wróg, a odruch bez modelu: strach — chowa się za pana, nienawiść — warczy jak na Wroga, sympatia — merda
+  (czujny i przylepny podchodzą).
+- **Uwaga z E2E 20.12 (zmiana postawy):** figura przestawiona na postawę groźniejszą (Neutralna → Wróg) jest
+  dla psa znów nowa; uspokojenie po walce (Wróg → Neutralna) spotkania nie budzi.
+
+- [x] `shared/creatures/memory.ts`: wpis, klucz osoby, uczucie z charakteru, limit, odczyt, zdanie promptu
+- [x] `shared`: pamięć w odruchu walki (zęby, cofanie), `mayBite`, promptach tury i spotkania, odruchu
+      i kolejności spotkania; `BotAnimal.memory` w profilu
+- [x] serwer: `animal-memory.ts` — haki rany (`logDamage`) i leczenia (`character-rolls.ts`), zdarzenie MG
+      `animal:memory`; `syncAnimalBrain` nie zmazuje pamięci; `lookAround` czyta pamięć; zmiana postawy
+- [x] klient: zakładka „Pamięć” w oknie mózgu psa
+- [x] testy `shared` (`memory.test.ts` 13), serwera (`animal-brain.test.ts` +5), E2E `t83-pies-ai` (`@szybkie`,
+      +1: MG dopisuje i kasuje) i `t88-pies-samodzielny` (`@llm`, +1: wpis o Zbirze z prawdziwej rany pana,
+      znajomego z pamięci ocenia model)
+
+**Model na żywo (Basalt, 20.12, `t88` 4/4):** w turze psa Zbir stoi z dopiskiem `(fears)` z prawdziwej rany pana;
+lękliwy pies przy lubianym Weterynarzu (Neutralny) — model `stay/whine/wag` (odruch: `stay/none/wag`). Szerszego
+pomiaru na czterech charakterach (jak w 88a) nie było — warto przy 88c albo przy stole.
 
 ### 88c — Inicjatywa w spokoju
 

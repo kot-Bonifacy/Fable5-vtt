@@ -29,6 +29,8 @@ export function animalRefusalText(code: string | undefined): string | null {
       return 'Pies leży bez ruchu — nie wykona rozkazu.';
     case 'ANIMAL_BUSY':
       return 'Pies już działa — poczekaj, aż skończy.';
+    case 'ANIMAL_MEMORY_SELF':
+      return 'Psa ani jego właściciela nie da się wpisać do pamięci psa.';
     case 'ANIMAL_BOT_LOCKED':
       return 'Imię, charakter, tryb i właściciela psa zmienia się na jego karcie — tu tylko wnioski i „w sesji”.';
     default:

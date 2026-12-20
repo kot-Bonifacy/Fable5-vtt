@@ -243,6 +243,8 @@ import { vehicleBuyEvent, vehicleRepairEvent, vehicleUpgradeBuyEvent } from './v
 // Nos i oczy psa (83e) wpinają się w `checkSighting` szwem `animal-hooks.ts`.
 import './animal-alert.js';
 import './animal-noise.js';
+// Pamięć osób psa (88b) słucha haków obrażeń i leczenia z `animal-hooks.ts`.
+import { animalMemoryEvent } from './animal-memory.js';
 import { animalCommandEvent, animalModeEvent } from './animal-orders.js';
 import { animalTurnEvent } from './animal-turn.js';
 import { animalBuyEvent, animalTemperamentEvent, animalVoiceEvent } from './animals.js';
@@ -479,6 +481,7 @@ export const EVENTS: RealtimeEvent<never, unknown>[] = [
   animalBuyEvent,
   animalVoiceEvent,
   animalTemperamentEvent,
+  animalMemoryEvent,
   animalModeEvent,
   animalCommandEvent,
   animalTurnEvent,

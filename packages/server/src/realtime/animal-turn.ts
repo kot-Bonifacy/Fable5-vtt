@@ -352,7 +352,10 @@ async function playSteps(
       order,
       forced: state.forced,
       heard: state.heard,
-      figures: state.figures.map((figure) => `${figure.label} ${figure.distanceM} m`),
+      figures: state.figures.map(
+        (figure) =>
+          `${figure.label} ${figure.distanceM} m${figure.memory ? ` (${figure.memory.feeling})` : ''}`,
+      ),
       raw: run.raw,
       error: run.error,
       reflex: run.reflex ? (run.detail ?? true) : false,

@@ -22,6 +22,8 @@ import {
   distanceToWall,
   cpredSheetWoundState,
   creatureCompelledAction,
+  creatureMemoryKey,
+  creatureRecollection,
   fogFloorPassable,
   isPointInRect,
   isSegmentClear,
@@ -45,6 +47,7 @@ import {
 import type { Character, Scene, Token } from '../generated/prisma/client.js';
 import { sheetActionBlock, sheetTurnForfeit } from '../sheets.js';
 import { statusName } from '../statuses.js';
+import { animalBrainOf } from './animal-brain.js';
 import { fightAttacks, fightWounders } from './animal-fight.js';
 import { heardBy } from './animal-heard.js';
 import { walkDogRoute } from './animal-walk.js';
@@ -198,6 +201,7 @@ export async function lookAround(
     });
   }
   figures.sort((a, b) => a.distanceM - b.distanceM);
+  await recallFigures(deps, card, figures);
   return {
     scene,
     token,
@@ -215,6 +219,29 @@ export async function lookAround(
 }
 
 /** Stado właściciela: figury graczy i „oczy drużyny” — jak przy przechodzeniu. */
+/**
+ * Co pies pamięta o figurach z listy (etap 88b). Klucz osoby to karta, a tej
+ * widok gracza nie niesie — stąd osobne pytanie o figury, tylko gdy pies
+ * w ogóle kogoś pamięta.
+ */
+async function recallFigures(
+  deps: RealtimeDeps,
+  card: Character,
+  figures: CreatureBrainFigure[],
+): Promise<void> {
+  const memory = (await animalBrainOf(deps, card))?.data.animal?.memory ?? [];
+  if (memory.length === 0 || figures.length === 0) return;
+  const rows = await deps.ctx.prisma.token.findMany({
+    where: { id: { in: figures.map((figure) => figure.id) } },
+    select: { id: true, characterId: true },
+  });
+  for (const row of rows) {
+    const recollection = creatureRecollection(memory, creatureMemoryKey(row));
+    const figure = figures.find((entry) => entry.id === row.id);
+    if (figure && recollection) figure.memory = recollection;
+  }
+}
+
 export function isPackFigure(view: Pick<TokenView, 'ownerId' | 'partyVision'>): boolean {
   return view.ownerId !== null || view.partyVision === true;
 }
@@ -233,6 +260,8 @@ export function situationOf(dog: DogScene): CreatureSituation {
         }
       : null,
     figures: dog.figures,
+    // Odruch cofa się przed tym, kogo pies się boi, tylko z metrami (88b).
+    ...(dog.budget ? { canMove: !dog.budget.moveSpent && (dog.budget.metresLeft ?? 1) > 0 } : {}),
   };
 }
 

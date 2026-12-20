@@ -1,4 +1,8 @@
-import { isCreatureSpecies, isCreatureTemperament } from '../creatures/index.js';
+import {
+  isCreatureSpecies,
+  isCreatureTemperament,
+  readCreatureMemory,
+} from '../creatures/index.js';
 import { normalizeKnowledgeTags } from '../knowledge.js';
 import {
   BOT_AUTONOMY_MODES,
@@ -384,9 +388,14 @@ export function validateBotDataPatch(
 
   // Mózg zwierzęcia (83d) zakłada serwer; z drutu pole zdejmuje `bots.ts`.
   if (input.animal !== undefined && input.animal !== null) {
-    const animal = input.animal as { species?: unknown; temperament?: unknown };
+    const animal = input.animal as { species?: unknown; temperament?: unknown; memory?: unknown };
     if (isCreatureSpecies(animal.species) && isCreatureTemperament(animal.temperament)) {
-      patch.animal = { species: animal.species, temperament: animal.temperament };
+      const memory = readCreatureMemory(animal.memory);
+      patch.animal = {
+        species: animal.species,
+        temperament: animal.temperament,
+        ...(memory.length > 0 ? { memory } : {}),
+      };
     } else {
       issues.push(issue('animal', 'Nieprawidłowy profil zwierzęcia.'));
     }

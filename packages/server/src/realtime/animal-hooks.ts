@@ -1,4 +1,4 @@
-import type { BotPlayTurnResult, ScenePoint } from '@vtt/shared';
+import type { BotPlayTurnResult, DamageLogEntry, ScenePoint } from '@vtt/shared';
 import type { Character, Scene, Token } from '../generated/prisma/client.js';
 import type { CombatRow, FiguredCombatantRow } from './combat.js';
 import type { LivePosition } from './foe-sighting.js';
@@ -172,5 +172,50 @@ export async function animalHearsNoise(...args: Parameters<AnimalNoise>): Promis
     await noise?.(...args);
   } catch (error) {
     args[0].log.warn({ err: error, sceneId: args[2].id }, 'animal noise failed');
+  }
+}
+
+/**
+ * Pamięć osób psa (etap 88b): `damage.ts` mówi „ten wpis obrażeń zabrał
+ * figurze PW”, a `character-rolls.ts` „ta karta udanie leczyła tę figurę”;
+ * `animal-memory.ts` sprawdza, czy obok stoi pies, i dopisuje wspomnienie.
+ * Błąd pamięci nie cofa ciosu ani zabiegu.
+ */
+type AnimalHurt = (deps: RealtimeDeps, campaignId: string, entry: DamageLogEntry) => Promise<void>;
+
+let hurt: AnimalHurt | null = null;
+
+export function provideAnimalHurt(next: AnimalHurt): void {
+  hurt = next;
+}
+
+export async function animalSeesHurt(...args: Parameters<AnimalHurt>): Promise<void> {
+  if (!(args[2].hpLost > 0) || !args[2].targetTokenId) return;
+  try {
+    await hurt?.(...args);
+  } catch (error) {
+    args[0].log.warn({ err: error, tokenId: args[2].targetTokenId }, 'animal memory failed');
+  }
+}
+
+type AnimalHealed = (
+  deps: RealtimeDeps,
+  campaignId: string,
+  patientTokenId: string,
+  /** Klucz pamięci lekarza (`creatureMemoryKey`) i jego prawdziwa nazwa. */
+  healer: { who: string; label: string },
+) => Promise<void>;
+
+let healed: AnimalHealed | null = null;
+
+export function provideAnimalHealed(next: AnimalHealed): void {
+  healed = next;
+}
+
+export async function animalWasHealed(...args: Parameters<AnimalHealed>): Promise<void> {
+  try {
+    await healed?.(...args);
+  } catch (error) {
+    args[0].log.warn({ err: error, tokenId: args[2] }, 'animal memory failed');
   }
 }

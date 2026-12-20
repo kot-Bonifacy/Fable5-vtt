@@ -54,7 +54,7 @@ import { createMixedRng } from './dice-rng.js';
 import { driverCapable } from './chase.js';
 import { postServerRoll } from './chase-ram.js';
 import { rollServerSkillTest } from './character-rolls.js';
-import { animalFightVoice } from './animal-hooks.js';
+import { animalFightVoice, animalSeesHurt } from './animal-hooks.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { clearFacedownFear, restoreFacedownFear } from './facedown.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
@@ -148,6 +148,8 @@ export async function logDamage(
   });
   const view = toChatMessageView(stored);
   await broadcastRedactedChatMessage(deps, campaignId, view);
+  // Pies pamięta, kto zranił jego albo pana i kto walczył u boku pana (88b).
+  await animalSeesHurt(deps, campaignId, entry);
   return view;
 }
 

@@ -17,16 +17,19 @@ import type {
   ChatMessageView,
   CombatView,
   CpredCharacterData,
+  CreatureMemory,
+  DamageLogEntry,
   SceneView,
   SocketAck,
   StateSyncPayload,
   TokenMoveBroadcast,
   TokenView,
 } from '@vtt/shared';
+import { parseBotData } from '@vtt/shared';
 import type { ServerConfig } from './config.js';
 import { buildApp, type BuiltApp } from './app.js';
 import { dogForSale } from './test-animals.js';
-import { applyDamageToFigure } from './realtime/damage.js';
+import { applyDamageToFigure, logDamage } from './realtime/damage.js';
 import { forgetHeard, heardBy } from './realtime/animal-heard.js';
 import { animalHearsNoise } from './realtime/animal-hooks.js';
 import { animalNoiseSettled, forgetNoiseCooldown } from './realtime/animal-noise.js';
@@ -913,7 +916,7 @@ describe('pies ciekawszy z modelem', () => {
     dice(9);
     await fight([dogToken, heroToken, gangerToken]);
     await until('bite', bite);
-    expect(gateway.bodies[0]!.messages[0]!.content).toContain('i każdego WROGA');
+    expect(gateway.bodies[0]!.messages[0]!.content).toContain('każdego WROGA');
     expect(traces[0]).toMatchObject({
       decision: 'bite',
       outcome: 'executed',
@@ -991,5 +994,173 @@ describe('pies ciekawszy z modelem', () => {
     const line = await until('dog line', dogLine);
     expect(line.animal).toMatchObject({ sound: 'whine', body: 'crouch' });
     await setCreature({ temperament: 'alert' });
+  });
+});
+
+describe('pamięć osób (88b)', () => {
+  beforeEach(async () => {
+    await built.prisma.chatMessage.deleteMany({
+      where: { OR: [{ kind: 'damage' }, { payload: { contains: '"attackerTokenId"' } }] },
+    });
+    await forgetAll();
+  });
+
+  async function brainRow() {
+    return built.prisma.botProfile.findFirstOrThrow({ where: { characterId: dogId } });
+  }
+
+  async function memory(): Promise<CreatureMemory[]> {
+    return parseBotData((await brainRow()).data).animal?.memory ?? [];
+  }
+
+  async function forgetAll(): Promise<void> {
+    for (const row of await memory()) {
+      await ok(gm, 'animal:memory', { characterId: dogId, op: 'forget', who: row.who });
+    }
+  }
+
+  async function cardOf(tokenId: string): Promise<string> {
+    return (await built.prisma.token.findUniqueOrThrow({ where: { id: tokenId } })).characterId!;
+  }
+
+  /** Cios jak przy stole: karta ataku → rzut obrażeń → wpis obrażeń przez `logDamage`. */
+  async function wound(attacker: string, target: string, hpLost = 4): Promise<void> {
+    const scene = await built.prisma.scene.findUniqueOrThrow({ where: { id: sceneId } });
+    const post = (payload: unknown) =>
+      built.prisma.chatMessage.create({
+        data: {
+          campaignId: scene.campaignId,
+          authorId: playerId,
+          kind: 'roll',
+          text: 'roll',
+          payload: JSON.stringify(payload),
+        },
+      });
+    const card = await post({
+      attack: { label: 'Pięść', system: { attackerTokenId: attacker, targetTokenId: target } },
+    });
+    const roll = await post({ damage: { attackMessageId: card.id } });
+    await logDamage(built.realtime.deps, scene.campaignId, playerId, {
+      targetTokenId: target,
+      targetName: 'cel',
+      locationLabel: 'Ciało',
+      sourceMessageId: roll.id,
+      hpLost,
+    } as unknown as DamageLogEntry);
+  }
+
+  it('rana psa i pana: czujny nienawidzi, lękliwy się boi; pana i pudła nie pamięta', async () => {
+    const ganger = await cardOf(gangerToken);
+    await wound(gangerToken, dogToken);
+    expect(await memory()).toEqual([
+      { who: `c:${ganger}`, label: 'Ganger', feeling: 'hates', cause: 'hurt-dog' },
+    ]);
+    await setCreature({ temperament: 'fearful' });
+    await wound(gangerToken, heroToken);
+    expect((await memory())[0]).toMatchObject({ feeling: 'fears', cause: 'hurt-owner' });
+    // Pan, który trafił psa, i cios zjedzony przez pancerz — bez wpisu.
+    await wound(heroToken, dogToken);
+    await wound(lenaToken, heroToken, 0);
+    expect(await memory()).toHaveLength(1);
+    // Figura bez karty (Lena, stado) — klucz figury.
+    await wound(lenaToken, dogToken);
+    expect((await memory())[0]).toMatchObject({ who: `t:${lenaToken}`, feeling: 'fears' });
+    await setCreature({ temperament: 'alert' });
+  });
+
+  it('walka u boku pana: obcy, który bije sprawcę, jest lubiany; stado nie', async () => {
+    const barman = (
+      await ok<TokenView>(gm, 'token:create', { sceneId, x: 800, y: 500, name: 'Barman' })
+    ).id;
+    await fight([gangerToken, dogToken, heroToken, barman]);
+    await wound(gangerToken, heroToken);
+    await wound(barman, gangerToken);
+    await wound(lenaToken, gangerToken);
+    const rows = await memory();
+    expect(rows.find((row) => row.who === `t:${barman}`)).toMatchObject({
+      feeling: 'likes',
+      cause: 'fought-beside',
+    });
+    expect(rows.some((row) => row.who === `t:${lenaToken}`)).toBe(false);
+    // Uraza zostaje: Ganger bije sprawcę rany Barmana, ale psu zranił pana.
+    await wound(barman, heroToken);
+    await wound(gangerToken, barman);
+    expect((await memory()).find((row) => row.who === `t:${barman}`)?.feeling).toBe('hates');
+    await ok(gm, 'combat:end', { sceneId });
+    await built.prisma.token.delete({ where: { id: barman } });
+  });
+
+  it('kto psa udanie opatrzy, tego pies lubi', async () => {
+    const dog = await built.prisma.character.findUniqueOrThrow({ where: { id: dogId } });
+    const sheet = JSON.parse(dog.data) as CpredCharacterData;
+    await built.prisma.character.update({
+      where: { id: dogId },
+      data: { data: JSON.stringify({ ...sheet, hpCurrent: 5 }) },
+    });
+    // Ganger (NPC z kartą) stoi obok psa; kości: 10 + 9 — z każdą Umiejętnością ponad PT.
+    dice(10, 9);
+    await ok(gm, 'character:roll', {
+      characterId: await cardOf(gangerToken),
+      visibility: 'public',
+      request: { kind: 'stabilize', stabilizeTokenId: dogToken, skillId: 'first-aid' },
+    });
+    expect((await memory())[0]).toMatchObject({
+      label: 'Ganger',
+      feeling: 'likes',
+      cause: 'healed',
+    });
+  });
+
+  it('MG dopisuje i kasuje osoby; gracz pamięci nie widzi ani nie zmienia', async () => {
+    const ganger = await cardOf(gangerToken);
+    await ok(gm, 'animal:memory', {
+      characterId: dogId,
+      op: 'remember',
+      personId: ganger,
+      feeling: 'fears',
+    });
+    expect(await memory()).toEqual([
+      { who: `c:${ganger}`, label: 'Ganger', feeling: 'fears', cause: 'gm' },
+    ]);
+    expect(
+      await emitAck(gm, 'animal:memory', {
+        characterId: dogId,
+        op: 'remember',
+        personId: heroId,
+        feeling: 'likes',
+      }),
+    ).toMatchObject({ ok: false, error: 'ANIMAL_MEMORY_SELF' });
+    expect(
+      await emitAck(player, 'animal:memory', {
+        characterId: dogId,
+        op: 'forget',
+        who: `c:${ganger}`,
+      }),
+    ).toMatchObject({ ok: false });
+    // Karta psa (jedzie do gracza) pamięci nie niesie.
+    expect(
+      (await built.prisma.character.findUniqueOrThrow({ where: { id: dogId } })).data,
+    ).not.toContain('fears');
+    // Zmiana charakteru (synchro profilu z kartą) pamięci nie zmazuje.
+    await ok(gm, 'animal:temperament', { characterId: dogId, temperament: 'clingy' });
+    expect(await memory()).toHaveLength(1);
+    await ok(gm, 'animal:temperament', { characterId: dogId, temperament: 'alert' });
+    await ok(gm, 'animal:memory', { characterId: dogId, op: 'forget', who: `c:${ganger}` });
+    expect(await memory()).toEqual([]);
+  });
+
+  it('w walce: nienawidzonego gryzie sam, a prompt mówi dlaczego', async () => {
+    await wound(gangerToken, dogToken);
+    await built.prisma.chatMessage.deleteMany({
+      where: { OR: [{ kind: 'damage' }, { payload: { contains: '"attackerTokenId"' } }] },
+    });
+    gateway.answers = [answer({ action: 'bite', target: 'f1', sound: 'growl', body: 'teeth' })];
+    dice(9);
+    await fight([dogToken, heroToken, gangerToken]);
+    await until('bite', bite);
+    expect(gateway.bodies[0]!.messages[1]!.content).toContain(
+      'Ganger, obcy, tuż obok, pies go NIENAWIDZI (zranił psa)',
+    );
+    expect(traces[0]).toMatchObject({ decision: 'bite', outcome: 'executed' });
   });
 });

@@ -6,6 +6,7 @@ import type {
   BotProfileData,
   BotType,
   BotView,
+  CreatureFeeling,
   KnowledgePreviewResult,
   PortraitAssetView,
 } from '@vtt/shared';
@@ -29,6 +30,10 @@ import {
   BOT_TEST_MESSAGE_MAX_LENGTH,
   BOT_TYPES,
   BOT_TYPE_LABELS,
+  CREATURE_FEELINGS,
+  CREATURE_FEELING_LABELS,
+  CREATURE_MEMORY_CAUSE_LABELS,
+  CREATURE_MEMORY_MAX,
   RELATION_MAX,
   RELATION_MIN,
   RELATION_NOTE_MAX_LENGTH,
@@ -50,6 +55,8 @@ import { apiUpload } from '../api.js';
 import { UPLOAD_ACCEPT_ATTRIBUTE, uploadRequirementText } from '@vtt/shared';
 import { fileRejectionText, uploadErrorText } from '../uploads.js';
 import {
+  animalErrorText,
+  animalMemory,
   cancelBotChat,
   deleteRelation,
   fetchRelations,
@@ -70,7 +77,7 @@ import { usePortraitStore } from '../stores/portraitStore.js';
 import { useWindowPlacement } from '../window-placement.js';
 import { WindowResizeGrip } from './WindowResizeGrip.js';
 
-type EditorTab = 'role' | 'knowledge' | 'lessons' | 'chat' | 'prompt';
+type EditorTab = 'role' | 'knowledge' | 'lessons' | 'memory' | 'chat' | 'prompt';
 
 const TABS: { id: EditorTab; label: string }[] = [
   { id: 'role', label: 'Rola' },
@@ -83,8 +90,12 @@ const TABS: { id: EditorTab; label: string }[] = [
 /**
  * Mózg psa (etap 83d) nie ma persony, wiedzy ani rozmowy: imię, charakter i tryb
  * stoją na karcie psa, a MG uczy go wnioskami — te wchodzą do jego promptu.
+ * Od 88b ma też „Pamięć” osób, którą widzi tylko MG.
  */
-const ANIMAL_TABS = TABS.filter((entry) => entry.id === 'lessons');
+const ANIMAL_TABS: { id: EditorTab; label: string }[] = [
+  { id: 'lessons', label: 'Wnioski' },
+  { id: 'memory', label: 'Pamięć' },
+];
 
 /** Renders every open bot editor as its own floating window (last one on top). */
 export function BotEditors() {
@@ -106,7 +117,8 @@ function BotEditorWindow({ botId, stackIndex }: { botId: string; stackIndex: num
 
   const isAnimal = bot?.data.animal !== undefined;
   const [pickedTab, setTab] = useState<EditorTab>('role');
-  const tab = isAnimal ? 'lessons' : pickedTab;
+  const tab =
+    isAnimal && !ANIMAL_TABS.some((entry) => entry.id === pickedTab) ? 'lessons' : pickedTab;
   const placement = useWindowPlacement(`bot:${botId}`, () => ({
     x: 120 + (stackIndex % 6) * 28,
     y: 60 + (stackIndex % 6) * 24,
@@ -194,6 +206,7 @@ function BotEditorWindow({ botId, stackIndex }: { botId: string; stackIndex: num
             setDraft={setCorrectionDraft}
           />
         )}
+        {tab === 'memory' && isAnimal && <MemoryTab bot={bot} />}
         {tab === 'chat' && (
           <ChatTab
             bot={bot}
@@ -812,6 +825,106 @@ function LessonsTab({
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/**
+ * Pamięć osób psa (etap 88b): kogo lubi, kogo się boi, kogo nienawidzi. Wpisy
+ * dopisuje serwer po zdarzeniach przy stole, MG dopisuje i kasuje je tutaj —
+ * gracz tej listy nie widzi.
+ */
+function MemoryTab({ bot }: { bot: BotView }) {
+  const characters = useCharacterStore((s) => s.characters);
+  const memory = bot.data.animal?.memory ?? [];
+  const [personId, setPersonId] = useState('');
+  const [feeling, setFeeling] = useState<CreatureFeeling>('likes');
+  const [error, setError] = useState<string | null>(null);
+  const dog = bot.characterId ? characters[bot.characterId] : undefined;
+  const ownerId = (dog?.data as { creature?: { ownerCharacterId?: string | null } } | undefined)
+    ?.creature?.ownerCharacterId;
+  const people = useMemo(
+    () =>
+      Object.values(characters)
+        .filter(
+          (card) =>
+            card.id !== bot.characterId && card.id !== ownerId && !isContainerCard(card.data),
+        )
+        .sort((a, b) => a.name.localeCompare(b.name, 'pl')),
+    [characters, bot.characterId, ownerId],
+  );
+
+  async function send(payload: Parameters<typeof animalMemory>[0]) {
+    setError(null);
+    const ack = await animalMemory(payload);
+    if (!ack.ok) setError(animalErrorText(ack.error));
+  }
+
+  function remember(event: FormEvent) {
+    event.preventDefault();
+    if (!bot.characterId || !personId) return;
+    void send({ characterId: bot.characterId, op: 'remember', personId, feeling });
+    setPersonId('');
+  }
+
+  return (
+    <div className="bot-form">
+      {memory.length === 0 ? (
+        <p className="placeholder-text">Pies jeszcze nikogo nie zapamiętał.</p>
+      ) : (
+        <ul className="bot-lessons" aria-label="Pamięć psa">
+          {memory.map((row) => (
+            <li key={row.who} className="bot-lesson bot-memory">
+              <span className="bot-memory-who">{row.label}</span>
+              <span className={`bot-memory-feeling bot-memory-feeling--${row.feeling}`}>
+                {CREATURE_FEELING_LABELS[row.feeling]}
+              </span>
+              <span className="bot-hint">{CREATURE_MEMORY_CAUSE_LABELS[row.cause]}</span>
+              <button
+                type="button"
+                className="small-button character-delete"
+                title="Zapomnij"
+                aria-label={`Zapomnij: ${row.label}`}
+                onClick={() =>
+                  bot.characterId &&
+                  void send({ characterId: bot.characterId, op: 'forget', who: row.who })
+                }
+              >
+                ✕
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form
+        className="bot-teach"
+        onSubmit={remember}
+        title={`Pies pamięta najwyżej ${CREATURE_MEMORY_MAX} osób — nowa wypycha najstarszą. Sam dopisuje tego, kto zranił jego albo pana, kto go opatrzył i kto walczył u boku pana.`}
+      >
+        <select aria-label="Osoba" value={personId} onChange={(e) => setPersonId(e.target.value)}>
+          <option value="">— osoba —</option>
+          {people.map((card) => (
+            <option key={card.id} value={card.id}>
+              {card.name}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Uczucie"
+          value={feeling}
+          onChange={(e) => setFeeling(e.target.value as CreatureFeeling)}
+        >
+          {CREATURE_FEELINGS.map((value) => (
+            <option key={value} value={value}>
+              {CREATURE_FEELING_LABELS[value]}
+            </option>
+          ))}
+        </select>
+        <button type="submit" className="small-button" disabled={!personId}>
+          Zapamiętaj
+        </button>
+      </form>
+      {error && <p className="auth-error">{error}</p>}
     </div>
   );
 }

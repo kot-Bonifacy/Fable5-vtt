@@ -58,6 +58,7 @@ import {
   rollFormula,
   cpredSheetWoundState,
   tokenTableName,
+  creatureMemoryKey,
   woundStateFromHp,
   cpredWithMountWeapons,
   isCpredWorkRollKind,
@@ -109,6 +110,7 @@ import { settleChaseRaceRoll } from './chase-race.js';
 import { revealSighting } from './sighting.js';
 import { settleLockTest } from './containers.js';
 import { isAnimalOrderAddress, settleAnimalOrder } from './animal-orders.js';
+import { animalWasHealed } from './animal-hooks.js';
 import { isFieldCutAddress, settleFieldCut } from './field-harvest.js';
 import { settleOpeningLockTest } from './opening-locks.js';
 import { requireSneakStart, settleSneakTest } from './sneak.js';
@@ -206,6 +208,16 @@ type RollSource =
  * Only the token arm can carry an alias: a roll made from a sheet points at no
  * figure, so it keeps the sheet's name (decyzja MG z 13.09).
  */
+/** Kim lekarz jest dla pamięci psa (88b): karta albo figura statysty. */
+function healerOf(source: RollSource): { who: string; label: string } {
+  return source.kind === 'character'
+    ? {
+        who: creatureMemoryKey({ id: '', characterId: source.character.id }),
+        label: source.character.name,
+      }
+    : { who: creatureMemoryKey(source.token), label: source.token.name };
+}
+
 function rollSourceName(source: RollSource): string {
   return source.kind === 'character'
     ? source.character.name
@@ -1520,6 +1532,10 @@ async function performScopedRoll(
       if (applied.healed && applied.token) {
         stabilized = { token: applied.token, gained: applied.gained };
       }
+      // Pies pamięta, kto go opatrzył (88b).
+      if (success) {
+        await animalWasHealed(deps, campaignId, plan.stabilize.targetTokenId, healerOf(source));
+      }
       result.outcome = {
         success,
         label: success ? 'Ustabilizowany' : 'Nie udało się',
@@ -1551,6 +1567,9 @@ async function performScopedRoll(
             patch,
           )
         : false;
+      if (applied) {
+        await animalWasHealed(deps, campaignId, plan.treatInjury.targetTokenId, healerOf(source));
+      }
       const quickFix = plan.treatInjury.mode === 'quickFix';
       result.outcome = {
         success,

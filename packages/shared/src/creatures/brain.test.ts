@@ -290,7 +290,7 @@ describe('agresywny gryzie Wroga, każdy goni tego, kto zranił pana', () => {
         heard: ['strzał 6 m od psa, strzelał Bolec'],
       }),
     );
-    expect(prompt.system).toContain('i każdego WROGA');
+    expect(prompt.system).toContain('każdego WROGA');
     expect(prompt.user).toContain('f1: Ganger, obcy, tuż obok, WRÓG');
     expect(prompt.user).toContain('f2: Bolec, obcy, tuż obok, ZRANIŁ właściciela');
     expect(prompt.user).toContain('Od ostatniej tury: strzał 6 m od psa, strzelał Bolec.');

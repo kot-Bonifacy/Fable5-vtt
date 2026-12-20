@@ -1,4 +1,4 @@
-import type { CreatureMeeting, CreatureStranger, ScenePoint } from '@vtt/shared';
+import type { CreatureAttitude, CreatureMeeting, CreatureStranger, ScenePoint } from '@vtt/shared';
 import {
   CPRED_SCENT_BONUS,
   CPRED_SCENT_RANGE_M,
@@ -21,6 +21,7 @@ import {
   creatureScentExpression,
   describeCreatureDecision,
   isMachineGlyph,
+  isTokenDisposition,
   isSegmentClear,
   metresBetweenTokens,
   metresForRules,
@@ -85,8 +86,13 @@ import { campaignGmHand, logGmZoneLine } from './zones.js';
 
 type DogRow = Token & { character: Character };
 
-/** Kogo ten pies już poznał — pamięć procesu, jak marsze i tury. */
-const known = new Map<string, Set<string>>();
+/**
+ * Kogo ten pies już poznał i w jakiej postawie — pamięć procesu, jak marsze
+ * i tury. Figura przestawiona na postawę groźniejszą jest znów nowa (88b);
+ * uspokojenie (Wróg → Neutralna po walce) spotkania nie budzi.
+ */
+const known = new Map<string, Map<string, CreatureAttitude>>();
+const ATTITUDE_DANGER: Record<CreatureAttitude, number> = { hostile: 0, neutral: 1, friendly: 2 };
 const reactedAt = new Map<string, number>();
 const lookedAt = new Map<string, number>();
 /** Wyczuł w marszu: obróci się dopiero po lądowaniu, bo lądowanie ustawia grot. */
@@ -278,23 +284,40 @@ async function meetStrangers(
   if (creature?.mode !== 'auto') return;
   const now = Date.now();
   if (live && now - (lookedAt.get(row.id) ?? 0) < LOOK_GAP_MS) return;
-  const met = known.get(row.id) ?? new Set<string>();
+  const met = known.get(row.id) ?? new Map<string, CreatureAttitude>();
   known.set(row.id, met);
+  const others = await deps.ctx.prisma.token.findMany({
+    where: { sceneId: scene.id, ownerId: null },
+    select: { id: true, glyph: true, disposition: true },
+  });
+  const attitudeOf = new Map(
+    others.map((token) => [
+      token.id,
+      tokenDisposition({
+        disposition: isTokenDisposition(token.disposition) ? token.disposition : null,
+        playerControlled: false,
+      }),
+    ]),
+  );
   const fresh = new Set(
-    (
-      await deps.ctx.prisma.token.findMany({
-        where: { sceneId: scene.id, ownerId: null },
-        select: { id: true, glyph: true },
+    others
+      .filter((token) => {
+        if (isMachineGlyph(sanitizeTokenGlyph(token.glyph))) return false;
+        const seenAs = met.get(token.id);
+        return (
+          seenAs === undefined ||
+          ATTITUDE_DANGER[attitudeOf.get(token.id)!] < ATTITUDE_DANGER[seenAs]
+        );
       })
-    )
-      .filter((token) => !met.has(token.id) && !isMachineGlyph(sanitizeTokenGlyph(token.glyph)))
       .map((token) => token.id),
   );
   if (fresh.size === 0) return;
   // Kogo pies widział w walce, ten po niej nie jest już nowy.
   const combat = await loadCombat(deps.ctx.prisma, scene.id);
   if (combat && combat.round >= 1) {
-    for (const seat of combat.combatants) if (seat.tokenId) met.add(seat.tokenId);
+    for (const seat of combat.combatants) {
+      if (seat.tokenId) met.set(seat.tokenId, attitudeOf.get(seat.tokenId) ?? 'neutral');
+    }
     return;
   }
   if (now - (reactedAt.get(row.id) ?? 0) < CREATURE_STRANGER_COOLDOWN_MS) return;
@@ -327,10 +350,11 @@ async function meetStrangers(
       distanceM: figure.distanceM,
       attitude: tokenDisposition({ disposition: token.disposition, playerControlled: false }),
       approachable: !figure.adjacent && fromOwner <= CREATURE_LEASH_M,
+      ...(figure.memory ? { memory: figure.memory } : {}),
     });
   }
   if (strangers.length === 0) return;
-  for (const stranger of strangers) met.add(stranger.id);
+  for (const stranger of strangers) met.set(stranger.id, stranger.attitude);
   reactedAt.set(row.id, now);
 
   const ownerM = view.ownerToken
@@ -402,7 +426,10 @@ async function react(
     campaignId,
     botId: dog.brain.row.id,
     botName: dog.brain.row.name,
-    strangers: meeting.strangers.map((row) => `${row.label} (${row.attitude}) ${row.distanceM} m`),
+    strangers: meeting.strangers.map(
+      (row) =>
+        `${row.label} (${row.attitude}${row.memory ? `, ${row.memory.feeling}` : ''}) ${row.distanceM} m`,
+    ),
     raw: asked?.raw ?? '',
     error: asked?.error ?? null,
     reflex: asked?.decision ? false : (asked?.detail ?? true),

@@ -8,7 +8,7 @@
  * only the bot's chat messages).
  */
 
-import type { CreatureSpecies, CreatureTemperament } from '../creatures/index.js';
+import type { CreatureMemory, CreatureSpecies, CreatureTemperament } from '../creatures/index.js';
 
 export const BOT_SCHEMA_VERSION = 1;
 
@@ -151,6 +151,11 @@ export const BOT_AUTONOMY_HINTS: Record<BotAutonomy, string> = {
 export interface BotAnimal {
   species: CreatureSpecies;
   temperament: CreatureTemperament;
+  /**
+   * Pamięć osób (etap 88b) — tylko MG ją widzi, więc mieszka tu, a nie na
+   * karcie psa. Pisze ją wyłącznie serwer (zdarzenia i `animal:memory`).
+   */
+  memory?: CreatureMemory[];
 }
 
 export interface BotProfileData {

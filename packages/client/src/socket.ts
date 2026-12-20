@@ -341,6 +341,7 @@ import type {
   AnimalBuyPayload,
   AnimalBuyResult,
   AnimalVoicePayload,
+  AnimalMemoryPayload,
   AnimalTemperamentPayload,
   AnimalCommandPayload,
   AnimalCommandResult,
@@ -5691,6 +5692,11 @@ export function animalVoice(payload: AnimalVoicePayload): Promise<SocketAck> {
 /** Etap 83c2: charakter psa zmienia MG (`animal:temperament`). */
 export function setAnimalTemperament(payload: AnimalTemperamentPayload): Promise<SocketAck> {
   return emitEconomy('animal:temperament', payload);
+}
+
+/** Etap 88b: pamięć osób psa — MG dopisuje osobę z karty albo kasuje wpis. */
+export function animalMemory(payload: AnimalMemoryPayload): Promise<SocketAck> {
+  return emitEconomy('animal:memory', payload);
 }
 
 /** Etap 83d: „Ręcznie / Samodzielnie” — właściciel psa i MG. */

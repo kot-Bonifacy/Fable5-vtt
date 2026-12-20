@@ -542,6 +542,30 @@
   flex: 1;
 }
 
+.bot-memory-who {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bot-memory-feeling {
+  font-weight: 600;
+}
+
+.bot-memory-feeling--likes {
+  color: var(--ok);
+}
+
+.bot-memory-feeling--fears {
+  color: var(--warn);
+}
+
+.bot-memory-feeling--hates {
+  color: var(--err);
+}
+
 .bot-lesson--off input[type='text'] {
   color: var(--text-dim);
   text-decoration: line-through;

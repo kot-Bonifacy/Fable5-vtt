@@ -122,3 +122,31 @@ export async function fightWounders(
   }
   return wounders;
 }
+
+/**
+ * Kto zadał ten jeden cios (etap 88b) — ta sama droga co `fightWounders`: wpis
+ * obrażeń → rzut obrażeń albo wprost karta ataku → `attackerTokenId`. `null` —
+ * cios bez sprawcy (strefa, ogień, ręka MG na pasku).
+ */
+export async function damageAttacker(
+  prisma: PrismaClient,
+  campaignId: string,
+  entry: Pick<DamageLogEntry, 'attackMessageId' | 'sourceMessageId'>,
+): Promise<string | null> {
+  let attackId = entry.attackMessageId;
+  if (attackId === undefined && entry.sourceMessageId !== undefined) {
+    const roll = await prisma.chatMessage.findFirst({
+      where: { campaignId, id: entry.sourceMessageId },
+      select: { payload: true },
+    });
+    attackId = parsed<RollResult>(roll?.payload ?? null)?.damage?.attackMessageId;
+  }
+  if (attackId === undefined) return null;
+  const card = await prisma.chatMessage.findFirst({
+    where: { campaignId, id: attackId },
+    select: { payload: true },
+  });
+  const meta = parsed<RollResult>(card?.payload ?? null)?.attack?.system as
+    Partial<CpredAttackMeta> | undefined;
+  return meta?.attackerTokenId ?? null;
+}

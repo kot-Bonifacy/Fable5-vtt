@@ -10,6 +10,7 @@
  *    **Serwer nie przyjmuje tekstu**: składa wiersz ze słownika gatunku.
  *    Tylko MG (13.12) — gracz głosem ani gestem psa nie steruje.
  *  - `animal:temperament` — charakter zmienia wyłącznie MG (decyzja z 11.12).
+ *  - `animal:memory` — MG dopisuje osobę do pamięci psa albo ją kasuje (88b).
  *  - `animal:mode` — „Ręcznie / Samodzielnie” (83d), właściciel i MG.
  *  - `animal:command` — rozkaz z belki; ten sam skutek ma wiersz czatu.
  *  - `animal:turn` — klient: „Wstrzymaj” / „Dalej”; serwer: stan tury psa,
@@ -24,6 +25,7 @@ import type {
   CreatureSpecies,
   CreatureTemperament,
 } from './species.js';
+import type { CreatureFeeling } from './memory.js';
 
 /** Najdłuższe imię psa — jak imię karty z kreatora. */
 export const CREATURE_NAME_MAX = 40;
@@ -60,6 +62,14 @@ export interface AnimalTemperamentPayload {
   characterId: string;
   temperament: CreatureTemperament;
 }
+
+/**
+ * Pamięć osób psa (etap 88b), tylko MG: `remember` — osoba z karty kampanii
+ * i uczucie, `forget` — wpis o kluczu `who` znika.
+ */
+export type AnimalMemoryPayload =
+  | { characterId: string; op: 'remember'; personId: string; feeling: CreatureFeeling }
+  | { characterId: string; op: 'forget'; who: string };
 
 export interface AnimalModePayload {
   characterId: string;
