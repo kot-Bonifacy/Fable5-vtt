@@ -87,7 +87,6 @@ import {
   firstClosedFloorStep,
   formatMetres,
   formatSquares,
-  distanceToWall,
   isOpening,
   isWallWithinReach,
   metresPerPixel,
@@ -1058,13 +1057,17 @@ class FootprintPool {
  * Layer order (stage 04): background → grid. Later stages append containers:
  * drawings → tokens → lighting → fog → UI overlay.
  */
+const OPENING_NO_ROUTE_NOTE = 'Postać nie widzi drogi do tego przejścia.';
+const OPENING_SHORT_NOTE = 'Postać nie doszła na wyciągnięcie ręki.';
+/** Klik w otwór z daleka bez zaznaczonej postaci (20.12.2026, decyzja MG). */
+const OPENING_PICK_NOTE = 'Zaznacz postać, która ma tam podejść.';
+/** Zaznaczone zwierzę nie idzie do klamki (20.12.2026, decyzja MG). */
+const OPENING_ANIMAL_NOTE = 'Zwierzę nie podejdzie do klamki — zaznacz postać.';
+
 /**
  * Klik w podłoże (etap 70d): `screen` — gdzie kliknięto (okienko strefy staje
  * przy kursorze), `zoneWaived` — „Wejdź mimo to” z tego okienka.
  */
-const OPENING_NO_ROUTE_NOTE = 'Postać nie widzi drogi do tego przejścia.';
-const OPENING_SHORT_NOTE = 'Postać nie doszła na wyciągnięcie ręki.';
-
 interface WalkClickOptions {
   screen?: ScenePoint;
   zoneWaived?: boolean;
@@ -1172,6 +1175,11 @@ export class MapRenderer {
    * drużyny. Na zajętym polu nie staje się nigdy. Ustawia `MapArea`.
    */
   figureBlocksPassage: ((token: TokenView) => boolean) | null = null;
+  /**
+   * Czy figura to zwierzę (pies gracza, etap 83) — takie nie podchodzi samo
+   * do klamki (20.12.2026). Rozstrzyga karta, więc ustawia `MapArea`.
+   */
+  isAnimalToken: ((token: TokenView) => boolean) | null = null;
   /**
    * A march began (token id) or ended (null) — the caller watches for
    * interruptions. `previewed`: the march set off from a drawn route (etap 54:
@@ -6283,13 +6291,16 @@ export class MapRenderer {
   }
 
   /**
-   * Klik w klamkę (20.12.2026, decyzja MG). Na wyciągnięcie ręki — od razu
-   * `onOpeningToggle`, jak dotąd. Z daleka postać gracza sama podchodzi:
-   * zaznaczona (gdy jest jego), inaczej najbliższa jego figura; ten sam marsz
-   * co klik w podłogę, więc w turze bursztyn i szary chcą drugiego kliku,
-   * a ruch kosztuje jak zawsze. Samo przełączenie po dojściu jest darmowe —
-   * idzie przez `takeLandingOpening` po zatwierdzonym lądowaniu, bo serwer
-   * mierzy zasięg od figury, którą już ma u siebie.
+   * Klik w klamkę (20.12.2026, decyzje MG). Rusza się wyłącznie postać
+   * zaznaczona — jak przy kliku w podłogę, gdzie figura tylko pokazana
+   * w belce stoi (umowa z 01.08). Zaznaczona na wyciągnięcie ręki — od razu
+   * `onOpeningToggle`; z daleka sama podchodzi tym samym marszem co klik
+   * w podłogę, więc w turze bursztyn i szary chcą drugiego kliku, a ruch
+   * kosztuje jak zawsze. Bez zaznaczenia przełącza tylko, gdy którakolwiek
+   * figura gracza już sięga (miara serwera), inaczej notka i nikt nie idzie.
+   * Zaznaczone zwierzę do klamki nie podchodzi. Samo przełączenie po dojściu
+   * jest darmowe — idzie przez `takeLandingOpening` po zatwierdzonym
+   * lądowaniu, bo serwer mierzy zasięg od figury, którą już ma u siebie.
    */
   private clickOpening(wallId: number): void {
     const opening = this.lastOpenings.find((wall) => wall.id === wallId);
@@ -6301,30 +6312,31 @@ export class MapRenderer {
     const cell = scene.grid.sizePx || 1;
     const reachPx = this.wallReachPx();
     const hands = this.ownHandNodes();
-    // Bez własnej figury nie ma kim podejść — odmowę mówi serwer, jak dotąd.
+    const walker = this.selectedTokenId
+      ? hands.find((node) => node.tokenId === this.selectedTokenId)
+      : undefined;
+    // Z zaznaczeniem liczy się ręka tej postaci; bez niego — każdej figury
+    // gracza, jak u serwera. Bez własnej figury odmowę mówi serwer.
+    const reachers = walker ? [walker] : hands;
     if (
       hands.length === 0 ||
       isWallWithinReach(
         opening,
-        hands.map((node) => this.nodeCentre(node, cell)),
+        reachers.map((node) => this.nodeCentre(node, cell)),
         reachPx,
       )
     ) {
       this.onOpeningToggle?.(wallId);
       return;
     }
-    const selected = this.selectedTokenId
-      ? hands.find((node) => node.tokenId === this.selectedTokenId)
-      : undefined;
-    const walker =
-      selected ??
-      hands.reduce((best, node) =>
-        distanceToWall(this.nodeCentre(node, cell), opening) <
-        distanceToWall(this.nodeCentre(best, cell), opening)
-          ? node
-          : best,
-      );
-    if (walker.tokenId !== this.selectedTokenId) this.setSelection(walker.tokenId, 'pick');
+    if (!walker) {
+      this.onWalkNote?.(OPENING_PICK_NOTE);
+      return;
+    }
+    if (this.isAnimalToken?.(walker.token) === true) {
+      this.onWalkNote?.(OPENING_ANIMAL_NOTE);
+      return;
+    }
     const standOff = Math.min((walker.token.size * cell) / 2, reachPx * 0.9);
     const goal = openingApproachPoint(opening, this.nodeCentre(walker, cell), standOff);
     this.walkTo(goal.x, goal.y, { openingId: wallId });

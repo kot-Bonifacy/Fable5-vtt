@@ -212,7 +212,7 @@ import { ExchangeDock } from './exchange/ExchangeDock.js';
 import { openExchangeAtToken } from './exchange/open.js';
 import { GmAttention } from './GmAttention.js';
 import { NoFigurePoster } from './NoFigurePoster.js';
-import { peopleFirst } from '../creature-cards.js';
+import { isCreatureCard, peopleFirst } from '../creature-cards.js';
 import { bindCreatureBubbles } from '../creature-voice.js';
 import { TokenGroupBar } from './TokenGroupBar.js';
 import { DetectedBar } from './DetectedBar.js';
@@ -1260,6 +1260,8 @@ export function MapArea() {
       if (text === null) clearNotices('move');
       else noteMove(text, tone, fades);
     };
+    // Klik w klamkę z daleka (20.12.2026): zaznaczony pies do niej nie idzie.
+    renderer.isAnimalToken = (token) => isCreatureCard(token.characterId);
     // Etap 52: przez wroga nie przejdziesz, przez kompana i leżącego bez
     // przytomności tak — ta sama reguła co `refuseWalkThroughFigures`.
     renderer.figureBlocksPassage = (token) =>

@@ -1,5 +1,19 @@
 # Dziennik sesji — archiwum
 
+### Sesja 20.12 — pies przy postaci właściciela, nie do wyboru przed sesją
+
+**Zrobione (sam klient, bez migracji, niewdrożone; zlecenie MG ze zrzutu „Między sesjami”).** Ekran „Między sesjami”
+wypisywał psa obok ludzi (GARY / MORTE / REKS), bo pomijał filtr psa z etapu 83c2. Przyciski tylko otwierały karty,
+wyboru, kim się gra, nie było i nie ma. Teraz pies jest przypięty do swojego pana w czterech miejscach (decyzje MG
+z tej sesji): pod przyciskiem pana dopisek „+ pies Reks” (bez przycisku), na karcie pana wiersz „Pies” z imieniem, na
+karcie psa wiersz „Właściciel” (oba otwierają drugą kartę), a w „Postaciach” pies stoi wcięty pod panem. Sterowanie
+psem (Ręcznie / Samodzielnie) zostaje bez zmian. Umowa na górze `postac`.
+
+- Testy: klient 629 (nowy `creature-cards.test.ts`), `tsc`, ESLint. E2E nie ruszane (żaden spec nie czyta tych miejsc).
+- Oglądane w **Firefoksie** z Playwright MCP na `dev.db` (MG, kampania Test1), na danych podstawionych tylko w karcie
+  przeglądarki (Gary, Morte, Reks psem Gary’ego; ekran gracza przez podmianę `authStore`). Bez zapisu na serwer.
+- **Następne:** wdrożenie razem z czterema sesjami z 16.12.
+
 ### Sesja 16.12 (czwarta) — zaległości: suma na kubku ataku, szyba, drobiazgi Ról
 
 **Zrobione (`shared`, serwer, klient, bez migracji, niewdrożone; zakres i decyzje MG).** Kubek ataku pokazuje PT i sumę

@@ -9,6 +9,16 @@ czytany na starcie każdej sesji został listą zadań, a nie archiwum ustaleń.
 inaczej, niż mówi podręcznik, albo gdy dotykasz wymienionego tu kodu. Jeśli któraś z tych decyzji
 przestanie się bronić, przenieś ją stąd do `POMYSLY.md` jako zadanie — nie odwrotnie.
 
+## Klik w drzwi z daleka rusza tylko zaznaczoną postać (20.12.2026)
+
+- **Bez zaznaczenia nikt nie idzie** (decyzja MG po weryfikacji E2E): notka „Zaznacz postać, która ma tam
+  podejść.”. Wcześniejsza wersja tego samego dnia brała najbliższą figurę gracza, a więc i psa. Drzwi, do których
+  już sięga którakolwiek figura gracza, otwierają się bez zaznaczenia, bo nikt nie musi iść.
+- **Zaznaczona postać idzie, nawet gdy inna figura gracza stoi przy drzwiach** (decyzja MG): liczy się ręka
+  zaznaczonej.
+- **Zaznaczony pies do klamki nie podchodzi** (decyzja MG). Pies stojący przy drzwiach dalej je otwiera — to reguła
+  serwera (zasięg od każdej figury gracza), której ta decyzja nie zmieniała.
+
 ## Suma na kubku ataku, Redukcja Solo, Wsparcie na pasie (16.12.2026)
 
 - **Kubek pokazuje graczowi pełną karę za ciemność przy celu** z nazwą, przed rzutem (decyzja MG). Gracz i tak widzi

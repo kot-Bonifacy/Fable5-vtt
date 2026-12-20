@@ -322,11 +322,27 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
+### Sesja 20.12 (trzecia) — klik w drzwi z daleka rusza tylko zaznaczoną postać
+
+**Zrobione (sam klient, bez migracji, niewdrożone; zlecenie MG „zweryfikuj w E2E ruch niezaznaczonymi”).**
+Weryfikacja potwierdziła błąd sesji drugiej: bez zaznaczenia klik w drzwi wysyłał najbliższą figurę gracza, a więc
+także psa, i to wbrew umowie z 01.08 (figura tylko pokazana w belce nie chodzi). Teraz idzie wyłącznie zaznaczona
+postać. Bez zaznaczenia gracz dostaje notkę „Zaznacz postać, która ma tam podejść.” i nikt się nie rusza. Zaznaczony
+pies też nie idzie, a zaznaczona postać idzie nawet wtedy, gdy przy drzwiach stoi już inna figura gracza. Drzwi,
+do których któraś figura już sięga, otwierają się bez zaznaczenia. Decyzje MG na górze `decyzje-i-uproszczenia.md`,
+umowa `mapa` poprawiona w miejscu.
+
+- Testy: klient 629, `tsc`, ESLint.
+- Tymczasowy spec E2E (skasowany; „Podwórze 83” z psem i drzwiami, Marek w **Firefoksie**): pięć przypadków
+  zielonych na nowym kodzie. Na kodzie sesji drugiej przypadek „bez zaznaczenia, wszyscy daleko” oblał na „nikt nie
+  poszedł”: Kowal ruszył sam.
+- **Następne:** wdrożenie razem z sesjami z 16.12 i 20.12.
+
 ### Sesja 20.12 (druga) — klik w drzwi z daleka: postać sama podchodzi
 
 **Zrobione (`shared` + klient, bez migracji, serwer bez zmian, niewdrożone; zlecenie MG ze zrzutu odmowy „Za daleko —
 stań tuż przy drzwiach”).** Klik gracza w drzwi, okno albo bramę poza zasięgiem ręki prowadzi postać pod otwór
-i dopiero wtedy go otwiera. Idzie zaznaczona postać gracza, a bez zaznaczenia najbliższa. W turze walki zachowuje się
+i dopiero wtedy go otwiera. Idzie zaznaczona postać gracza (bez zaznaczenia od sesji trzeciej — nikt). W turze walki zachowuje się
 jak klik w podłogę: zielony pas od razu, bursztyn i szary po drugim kliku, ruch kosztuje jak zwykle, a samo otwarcie
 nic (decyzje MG z tej sesji). Rygiel po dojściu daje to samo okienko wytrycha co dotąd. Umowa na górze `mapa`,
 reszta rzeczy „podejdź” (pojemnik, handlarz, Medyk, warsztat…) w `zaleglosci.md`.
@@ -337,17 +353,3 @@ reszta rzeczy „podejdź” (pojemnik, handlarz, Medyk, warsztat…) w `zaleglo
   bez ruchu, rygiel → okienko wytrycha, w turze walki jeden klik z bliska oraz „wskaż, potwierdź, marsz ucięty na
   granicy Tury” z daleka.
 - **Następne:** wdrożenie razem z sesjami z 16.12 i 20.12.
-
-### Sesja 20.12 — pies przy postaci właściciela, nie do wyboru przed sesją
-
-**Zrobione (sam klient, bez migracji, niewdrożone; zlecenie MG ze zrzutu „Między sesjami”).** Ekran „Między sesjami”
-wypisywał psa obok ludzi (GARY / MORTE / REKS), bo pomijał filtr psa z etapu 83c2. Przyciski tylko otwierały karty,
-wyboru, kim się gra, nie było i nie ma. Teraz pies jest przypięty do swojego pana w czterech miejscach (decyzje MG
-z tej sesji): pod przyciskiem pana dopisek „+ pies Reks” (bez przycisku), na karcie pana wiersz „Pies” z imieniem, na
-karcie psa wiersz „Właściciel” (oba otwierają drugą kartę), a w „Postaciach” pies stoi wcięty pod panem. Sterowanie
-psem (Ręcznie / Samodzielnie) zostaje bez zmian. Umowa na górze `postac`.
-
-- Testy: klient 629 (nowy `creature-cards.test.ts`), `tsc`, ESLint. E2E nie ruszane (żaden spec nie czyta tych miejsc).
-- Oglądane w **Firefoksie** z Playwright MCP na `dev.db` (MG, kampania Test1), na danych podstawionych tylko w karcie
-  przeglądarki (Gary, Morte, Reks psem Gary’ego; ekran gracza przez podmianę `authStore`). Bez zapisu na serwer.
-- **Następne:** wdrożenie razem z czterema sesjami z 16.12.
