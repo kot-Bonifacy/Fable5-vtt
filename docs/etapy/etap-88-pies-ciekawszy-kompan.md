@@ -54,14 +54,22 @@ osób**, **inicjatywa w spokoju** i **wybór reakcji** na bodźce, których odru
 Huk — w pierwszej wersji model odpowiadał `yelp` („skowyt z bólu”) na prawie każdy huk, bez względu
 na charakter; po wyjęciu `yelp` z enumu huku i zdaniu o charakterach w prompcie: lękliwy skomli
 i podkula ogon, agresywny warczy na obcego, a na strzał pana szczeka, czujny ujada, przylepny przy
-strzale pana skomli albo merda. 32/32 poprawne, ~70 ms. **Hak w `attacks.ts` nie ma testu
-strzałem palną** (zestaw serwera ma tylko Bijatykę) — test woła hak wprost; do sprawdzenia przy
-stole albo w E2E z bronią palną.
+strzale pana skomli albo merda. 32/32 poprawne, ~70 ms. Hak w `attacks.ts` sprawdzony strzałem
+palną w E2E `t88-pies-samodzielny` (`@llm`, 20.12).
+
+**E2E na żywym modelu (20.12, `t88`, 4 zielone przebiegi z rzędu):** wszystkie odpowiedzi z enumów, głos
+ze słownika, zemsta i „Zostań” jak w kodzie. **Wybory modelu prawie nie różnią się od odruchu** —
+agresywny przy Neutralnym obcym 5/5 `stay/growl_low/hackles` (dokładnie odruch), lękliwy na huk 5/5
+`whine` + `tail_tucked` albo `crouch` (odruch: `whine/tail_tucked`), w turze po huku lękliwy `retreat`
+albo `follow` pana. To potwierdza diagnozę: różnicę zrobią dopiero 88b i 88c, nie nowe bodźce.
 
 ### 88b — Pamięć osób
 
 Kilka wpisów „lubi / boi się / nienawidzi X” na karcie psa, dopisywanych po zdarzeniach (zranił
 psa albo pana, nakarmił…), w promptach spotkania i tury; MG widzi je i kasuje. Do zaprojektowania.
+Uwaga z E2E 20.12: pies ocenia obcego raz, w chwili pojawienia się figury (`meetStrangers` → `known`),
+więc figura postawiona jako Neutralna i chwilę potem przestawiona na Wroga zostaje dla niego „poznaną”
+Neutralną — pamięć osób powinna reagować też na zmianę postawy.
 
 ### 88c — Inicjatywa w spokoju
 

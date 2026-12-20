@@ -351,6 +351,7 @@ async function playSteps(
       step,
       order,
       forced: state.forced,
+      heard: state.heard,
       figures: state.figures.map((figure) => `${figure.label} ${figure.distanceM} m`),
       raw: run.raw,
       error: run.error,

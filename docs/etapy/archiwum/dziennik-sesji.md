@@ -1,5 +1,26 @@
 # Dziennik sesji — archiwum
 
+### Sesja 20.12 (czwarta) — zaległości: „podejdź sam” przy wszystkim na wyciągnięcie ręki
+
+**Zrobione (sam klient, bez migracji, serwer bez zmian, niewdrożone; zlecenie MG „zrób kilka zaległości”, decyzje MG
+z tej sesji: w walce jak przy drzwiach, ta sama pozycja menu).** Pozycje menu gracza „📦 Otwórz…”, „🤝 Wymiana…”,
+„🩺 Leczenie…”, „🦾 Cyborgizacje…” i „🔧 Naprawa…”, „🛠 Rozbrój” w okienku strefy, „Podaj” z karty i pacjent
+Ustabilizowania (dalszy z widocznymi ranami, „· podejdzie”) działają z daleka. Zaznaczona postać podchodzi na
+wyciągnięcie ręki i dopiero wtedy otwiera okno albo ładuje kubek. Bez zaznaczenia nikt nie idzie, a zwierzę nie
+idzie nigdy (jak przy drzwiach). Klamka przeszła na wspólny zamiar marszu. Umowa na górze `mapa`, decyzje na górze
+`decyzje-i-uproszczenia.md`, pułapka na górze `testy`, resztki (czego nie widziano) w `zaleglosci.md`. Po decyzjach MG
+z tej sesji **duże figury sięgają od krawędzi** (`reachMetresBetweenTokens`, `shared` — także atak wręcz i Pochwycenie
+przy figurze 2×2; 1×1 bez zmian), a zamkniętych drzwi po drodze postać nie otwiera.
+
+- Testy: `shared` 3885, serwer 2135, klient 637 (nowe `map/approach.test.ts`, test dużych figur w `measure.test.ts`),
+  `tsc` we wszystkich trzech, ESLint.
+- E2E: tymczasowy spec (skasowany; „Klinika weterynaryjna”, Iskra — Ola w **Firefoksie**): bez zaznaczenia notka
+  i nikt nie idzie, depozyt, Leczenie, „Wymiana” u Doktor Wróbel i Ustabilizowanie Kolca z marszem — 5/5.
+  `t77-chrom-u-medyka` przepięty (krok „z daleka”: notka zamiast okna, czekanie na pole w kliencie gracza) — 9/9;
+  `46-wymiana`, `99-klinika`, `55-towarzysze/t83-pies-reka` zielone; cały `54-cyborgizacje` 286/286. Depozyt
+  powiększony do 2×2: Iskra podchodzi do krawędzi i go otwiera („· 2 m”) — tymczasowy spec, Firefox, skasowany.
+- **Następne:** wdrożenie razem z sesjami z 16.12 i 20.12.
+
 ### Sesja 20.12 (trzecia) — klik w drzwi z daleka rusza tylko zaznaczoną postać
 
 **Zrobione (sam klient, bez migracji, niewdrożone; zlecenie MG „zweryfikuj w E2E ruch niezaznaczonymi”).**
