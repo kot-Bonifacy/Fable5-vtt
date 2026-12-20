@@ -7,3 +7,4 @@ export * from './peace.js';
 export * from './protocol.js';
 export * from './noise.js';
 export * from './memory.js';
+export * from './idle.js';

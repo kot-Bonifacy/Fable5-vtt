@@ -1,4 +1,4 @@
-import type { CreatureBrainError, CreatureBrainResult, CreatureDecision } from '@vtt/shared';
+import type { CreatureBrainError, CreatureDecision } from '@vtt/shared';
 import {
   CREATURE_BRAIN_ERROR_LABELS,
   CREATURE_BRAIN_MAX_TOKENS,
@@ -11,8 +11,8 @@ import { botFailureText } from './bot-runtime.js';
 import type { RealtimeDeps } from './registry.js';
 
 /** Co oddał model — albo dlaczego nic (`decision: null` i zdanie dla MG). */
-export interface AnimalAnswer {
-  decision: CreatureDecision | null;
+export interface AnimalAnswer<D = CreatureDecision> {
+  decision: D | null;
   detail?: string;
   error: CreatureBrainError | null;
   raw: string;
@@ -20,23 +20,26 @@ export interface AnimalAnswer {
   tookMs: number;
 }
 
+/** Odpowiedź po sprawdzeniu: decyzja albo kod błędu do poprawki. */
+type AnimalParse<D> = { ok: true; decision: D } | { ok: false; error: CreatureBrainError };
+
 /**
- * Pytanie mózgu psa do modelu z jedną poprawką — wspólne dla tury w walce (83d)
- * i spotkania poza nią (83e). Nigdy nie rzuca: brama zamknięta, gateway padł,
- * limit czasu i druga zła odpowiedź oddają `decision: null`, a wołający gra
- * odruchem.
+ * Pytanie mózgu psa do modelu z jedną poprawką — wspólne dla tury w walce (83d),
+ * spotkania poza nią (83e), huku (88a) i inicjatywy w spokoju (88c, własny
+ * kształt decyzji). Nigdy nie rzuca: brama zamknięta, gateway padł, limit czasu
+ * i druga zła odpowiedź oddają `decision: null`, a wołający gra odruchem.
  */
-export async function askAnimal(
+export async function askAnimal<D = CreatureDecision>(
   deps: RealtimeDeps,
   input: {
     campaignId: string;
     botId: string;
     prompt: { system: string; user: string };
     schema: Record<string, unknown>;
-    parse: (raw: string) => CreatureBrainResult;
+    parse: (raw: string) => AnimalParse<D>;
     signal: AbortSignal;
   },
-): Promise<AnimalAnswer> {
+): Promise<AnimalAnswer<D>> {
   const { campaignId, botId, prompt, parse } = input;
   const started = Date.now();
   const ask = async (extra: string): Promise<{ raw: string; failure?: string }> => {
@@ -73,8 +76,8 @@ export async function askAnimal(
     return { raw };
   };
   const answer = (
-    rest: Pick<AnimalAnswer, 'decision' | 'error' | 'raw' | 'retried'> & { detail?: string },
-  ): AnimalAnswer => ({ ...rest, tookMs: Date.now() - started });
+    rest: Pick<AnimalAnswer<D>, 'decision' | 'error' | 'raw' | 'retried'> & { detail?: string },
+  ): AnimalAnswer<D> => ({ ...rest, tookMs: Date.now() - started });
 
   if (!campaignAi(deps, campaignId).getStatus().available) {
     return answer({

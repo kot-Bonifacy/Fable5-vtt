@@ -56,6 +56,12 @@ export interface ServerConfig {
   /** Co ile idzie klatka marszu samodzielnego psa (83e); brak — 50 ms. Testy skracają. */
   animalFrameMs?: number;
   /**
+   * Plik z liczbą milisekund spokoju, po którym samodzielny pies sam coś robi
+   * (etap 88c); pusty plik wyłącza inicjatywę. Brak — 8–12 min (decyzja MG).
+   * Tylko testy i E2E (`VTT_ANIMAL_IDLE_SCRIPT`), w produkcji ignorowany.
+   */
+  animalIdleScript?: string;
+  /**
    * Kopie zapasowe (etap 33). Pole jest **opcjonalne i to jest jego sens**:
    * brak sekcji znaczy „ten proces kopii nie robi". Tak stoją wszystkie testy
    * dymne — żaden nie ma powodu odkładać na dysk migawki swojej bazy
@@ -190,6 +196,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
         : resolve(env.BOT_DECISION_LOG ?? '../../data/private/bot-decisions.jsonl'),
     ...(env.ANIMAL_TURN_DELAY_MS
       ? { animalTurnDelayMs: Math.max(0, Number(env.ANIMAL_TURN_DELAY_MS) || 0) }
+      : {}),
+    ...(env.VTT_ANIMAL_IDLE_SCRIPT && env.NODE_ENV !== 'production'
+      ? { animalIdleScript: env.VTT_ANIMAL_IDLE_SCRIPT }
       : {}),
     rateLimits: env.RATE_LIMITS !== '0',
     trustProxy: env.TRUST_PROXY === '1' || env.TRUST_PROXY === 'true',

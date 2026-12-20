@@ -1,5 +1,21 @@
 # Dziennik sesji — archiwum
 
+### Sesja 20.12 (szósta) — E2E psa „Samodzielnie” na żywym modelu
+
+**Zrobione (spec E2E + jedno pole dziennika serwera, bez migracji, niewdrożone; zlecenie MG „kilka testów E2E
+psa z podpiętym modelem”, decyzje MG: stały spec, rana pana + huk + spokój poza walką, model może się mylić —
+jego wybory tylko w adnotacjach).** Nowy `55-towarzysze/t88-pies-samodzielny` (`@llm`, 3 testy, ~1,9 min):
+spotkanie z Neutralnym (model) i Wrogiem (odruch) bez walki z inicjatywy psa; strzał Kowala palną — głos psa
+od razu, huk w `heard` jego najbliższej tury (dziennik tury psa ma od dziś pole `heard`); Zbir rani Kowala —
+lękliwy pies dobiega i gryzie (przymus kodu), a po zdanym „Zostań” stoi i nie słyszy już starego huku.
+Zamknięta luka 88a „hak huku bez testu palną”.
+
+- Testy: `t88` 4× z rzędu zielony na Basalcie (pierwsze przebiegi padały na błędach samego speca — pułapka
+  na górze `testy`), ESLint, `tsc` serwera i E2E. Nie oglądane w przeglądarce (bez zmian UI).
+- **Wniosek dla etapu 88:** model wybiera prawie dokładnie to, co odruch (pomiar w `etap-88-…md`, 88a) —
+  ciekawszy pies to sprawa 88b i 88c. Uwaga do 88b: pies ocenia obcego raz, przy postawieniu figury.
+- **Następne:** wdrożenie razem z sesjami z 16.12 i 20.12; potem projekt 88b (pamięć osób) i 88c (inicjatywa).
+
 ### Sesja 20.12 (piąta) — etap 88a: pies „Samodzielnie” gryzie Wroga, mści pana, słyszy huk
 
 **Zrobione (`shared` + serwer, bez migracji, klient bez zmian, niewdrożone; zlecenie MG „różnica między psem

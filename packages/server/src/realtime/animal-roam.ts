@@ -14,6 +14,7 @@ import type {
 import {
   CPRED_MELEE_REACH_M,
   CREATURE_FOLLOW_DISTANCE_M,
+  CREATURE_IDLE_REACH_M,
   CREATURE_SEARCH_RADIUS_M,
   creatureFollowsOwner,
   creatureQuietSound,
@@ -84,7 +85,7 @@ const CHASE_LEGS_MAX = 40;
 /** Klatki marszu pana sprawdza się najwyżej co tyle. */
 const OWNER_FRAME_GAP_MS = 300;
 
-type ErrandKind = 'follow' | 'attack' | 'search' | 'visit' | 'shelter';
+type ErrandKind = 'follow' | 'attack' | 'search' | 'visit' | 'shelter' | 'explore';
 
 interface Errand {
   kind: ErrandKind;
@@ -105,6 +106,11 @@ const pointing = new Map<string, number>();
 /** Psy w trakcie „Szukaj” — mają dodatkową próbę węchu. */
 const searching = new Set<string>();
 const ownerFrames = new Map<string, number>();
+/**
+ * Kiedy pies ostatnio coś robił: sprawa, głos, ruch pana (88c). Od tej chwili
+ * liczy się spokój, po którym pies sam coś zrobi (`animal-idle.ts`).
+ */
+const stirred = new Map<string, number>();
 
 /** Zapomina wszystko, co psy robiły — dla testów. */
 export async function forgetRoaming(): Promise<void> {
@@ -114,6 +120,22 @@ export async function forgetRoaming(): Promise<void> {
   scents.clear();
   pointing.clear();
   ownerFrames.clear();
+  stirred.clear();
+}
+
+/** Pies coś zrobił — spokój liczy się od nowa. */
+export function animalStirred(tokenId: string): void {
+  stirred.set(tokenId, Date.now());
+}
+
+/** Od kiedy pies nic nie robi; `null` — jeszcze nie wiadomo (pierwsze spojrzenie). */
+export function animalCalmSince(tokenId: string): number | null {
+  return stirred.get(tokenId) ?? null;
+}
+
+/** Pies wskazuje wyczutego — to nie spokój. */
+export function animalPointing(tokenId: string): boolean {
+  return Date.now() < (pointing.get(tokenId) ?? 0);
 }
 
 export function animalSearching(tokenId: string): boolean {
@@ -194,6 +216,7 @@ export async function speakAsDog(
   dog: Pick<RoamingDog, 'card' | 'creature' | 'owner' | 'token' | 'scene'>,
   voice: { sound: CreatureSound; body: CreatureBody },
 ): Promise<void> {
+  animalStirred(dog.token.id);
   await postAnimalVoice(deps, {
     card: dog.card,
     species: dog.creature.species,
@@ -235,6 +258,7 @@ function startErrand(
   body: (own: RealtimeDeps, errand: Errand) => Promise<void>,
 ): void {
   const own = detached(deps);
+  animalStirred(at.tokenId);
   const previous = errands.get(at.tokenId);
   previous?.controller.abort();
   const errand: Errand = {
@@ -255,6 +279,7 @@ function startErrand(
       deps.log.warn({ err: error, tokenId: at.tokenId, kind }, 'animal errand failed');
     } finally {
       if (errands.get(at.tokenId) === errand) errands.delete(at.tokenId);
+      animalStirred(at.tokenId);
     }
   });
 }
@@ -541,7 +566,53 @@ function behindOwner(dog: DogScene, stranger: TokenView): ScenePoint | null {
   };
 }
 
+/**
+ * Z nudów do miejsca (88c): dobiega, obwąchuje — dymek dopiero na miejscu —
+ * stoi chwilę i wraca do pana. Nie doszedł — bez dymka, MG widzi powód.
+ */
+function explore(
+  aim: ScenePoint,
+  arrived: () => Promise<void>,
+  refused: () => void,
+): (deps: RealtimeDeps, errand: Errand) => Promise<void> {
+  return async (deps, errand) => {
+    const now = await standing(deps, errand);
+    if (!now) return;
+    const reached = await walkLeg(deps, errand, now, aim, { maxM: CREATURE_IDLE_REACH_M * 2 });
+    if (errand.controller.signal.aborted) return;
+    if (!reached) {
+      refused();
+    } else {
+      await arrived();
+    }
+    await pause(deps, LINGER_FRAMES);
+    await follow(deps, errand);
+  };
+}
+
 // ── Kto psa rusza ────────────────────────────────────────────────────────
+
+/**
+ * Nogi inicjatywy w spokoju (`animal-idle.ts`): podejście do figury albo
+ * obwąchanie miejsca. Rozkazu i innej sprawy nie przerywa — `false`, gdy pies
+ * jest już czymś zajęty.
+ */
+export function actOnIdle(
+  deps: RealtimeDeps,
+  dog: RoamingDog,
+  idle:
+    | { kind: 'visit'; targetId: string }
+    | { kind: 'explore'; aim: ScenePoint; arrived: () => Promise<void>; refused: () => void },
+): boolean {
+  if (errands.has(dog.token.id)) return false;
+  const at = { campaignId: dog.scene.campaignId, sceneId: dog.scene.id, tokenId: dog.token.id };
+  if (idle.kind === 'visit') {
+    startErrand(deps, at, 'visit', reaction(idle.targetId, false));
+  } else {
+    startErrand(deps, at, 'explore', explore(idle.aim, idle.arrived, idle.refused));
+  }
+  return true;
+}
 
 /** Nogi decyzji po spotkaniu z obcym (`animal-alert.ts`). */
 export function actOnMeeting(

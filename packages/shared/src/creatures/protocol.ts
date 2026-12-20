@@ -15,6 +15,8 @@
  *  - `animal:command` — rozkaz z belki; ten sam skutek ma wiersz czatu.
  *  - `animal:turn` — klient: „Wstrzymaj” / „Dalej”; serwer: stan tury psa,
  *    tylko do właściciela i MG.
+ *  - `animal:bubble` — serwer: dymek nad figurą psa bez wiersza czatu
+ *    (inicjatywa w spokoju, 88c), do widzów sceny.
  */
 
 import type {
@@ -49,6 +51,16 @@ export interface AnimalBuyResult {
   tokenId: string | null;
   balance: number;
   price: number;
+}
+
+/** Serwer → widzowie sceny: dymek psa bez wiersza czatu (etap 88c). */
+export interface AnimalBubblePush {
+  tokenId: string;
+  species: CreatureSpecies;
+  /** Dźwięk do odegrania razem z dymkiem; `none` — cisza. */
+  sound: CreatureSound;
+  /** Zdanie ze słownika gatunku, kursywą Markdownu jak wiersz `animal`. */
+  text: string;
 }
 
 export interface AnimalVoicePayload {

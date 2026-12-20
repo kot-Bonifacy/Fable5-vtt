@@ -275,6 +275,7 @@ import { chaseRaceRollEvent, chaseRaceSkipEvent } from './chase-race.js';
 import { chasePlanAnswerEvent, chasePlanEvent } from './chase-plan.js';
 // Krok zostawania w tyle zatrzymanych aut poza walką — rejestruje się hakiem `emitChase`.
 import { stopChaseCoast } from './chase-coast.js';
+import { startAnimalIdle } from './animal-idle.js';
 import { vehicleMountReloadEvent } from './vehicle-mounts.js';
 import {
   chaseObstacleAnswerEvent,
@@ -799,6 +800,9 @@ export function setupRealtime(
     app.addHook('onClose', async () => clearInterval(timer));
   }
   app.addHook('onClose', async () => stopChaseCoast());
+  // Etap 88c: samodzielny pies po kilku minutach spokoju sam coś robi.
+  const stopAnimalIdle = startAnimalIdle(deps);
+  app.addHook('onClose', async () => stopAnimalIdle());
 
   // Nieudana kopia kampanii (57b) idzie do MG tej kampanii — graczy nie dotyczy.
   if (ctx.copies) {

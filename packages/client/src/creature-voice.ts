@@ -1,4 +1,4 @@
-import type { ChatMessageView } from '@vtt/shared';
+import type { AnimalBubblePush, ChatMessageView } from '@vtt/shared';
 import { playCreatureSound } from './sfx.js';
 
 /**
@@ -12,7 +12,8 @@ import { playCreatureSound } from './sfx.js';
  * Dźwięk gra razem z wierszem, także bez dymka: psa za ścianą słychać, choć
  * go nie widać.
  */
-type BubbleListener = (tokenId: string, line: string) => void;
+/** `true` — dymek stanął, bo widz ma figurę psa u siebie. */
+type BubbleListener = (tokenId: string, line: string) => boolean;
 
 let listener: BubbleListener | null = null;
 
@@ -26,6 +27,16 @@ export function receiveCreatureVoice(message: ChatMessageView): void {
   const tokenId = message.animal?.tokenId;
   if (!tokenId || !listener) return;
   listener(tokenId, message.text);
+}
+
+/**
+ * Dymek bez wiersza czatu (etap 88c — inicjatywa psa w spokoju). Nie ma wiersza,
+ * więc i dźwięk gra tylko u widza, który psa widzi: inaczej szczekałby pies
+ * z drugiego końca mapy, o którym nikt nic nie wie.
+ */
+export function receiveCreatureBubble(push: AnimalBubblePush): void {
+  if (!listener?.(push.tokenId, push.text)) return;
+  if (push.sound !== 'none') playCreatureSound(push.species, push.sound);
 }
 
 /**

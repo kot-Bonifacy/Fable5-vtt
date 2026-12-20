@@ -3,9 +3,10 @@ import { randomBytes } from 'node:crypto';
 import { mkdirSync, mkdtempSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { io as ioClient, type Socket as ClientSocket } from 'socket.io-client';
 import type {
+  AnimalBubblePush,
   AnimalBuyResult,
   BotActionTraceBroadcast,
   CampaignSummary,
@@ -22,6 +23,7 @@ import type {
 import type { ServerConfig } from './config.js';
 import { buildApp, type BuiltApp } from './app.js';
 import { forgetStrangerCooldown, forgetStrangers } from './realtime/animal-alert.js';
+import { forgetIdle } from './realtime/animal-idle.js';
 import { forgetRoaming } from './realtime/animal-roam.js';
 import { dogForSale } from './test-animals.js';
 import { joinUrl } from './test-join.js';
@@ -35,6 +37,9 @@ import { joinUrl } from './test-join.js';
 const TEST_DB = `./.test-${randomBytes(6).toString('hex')}.db`;
 const GM_PASSWORD = 'test-haslo';
 const DICE = join(mkdtempSync(join(tmpdir(), 'vtt-dog-dice-')), 'dice.txt');
+/** Spokój psa w ms (88c); pusty plik — bez inicjatywy. */
+const IDLE = join(mkdtempSync(join(tmpdir(), 'vtt-dog-idle-')), 'idle.txt');
+writeFileSync(IDLE, '');
 /** Własny katalog: Bijatyka, na której stoją Kły i pięści (próbka z repo jej nie ma). */
 const PRIVATE_DIR = mkdtempSync(join(tmpdir(), 'vtt-dog-data-'));
 mkdirSync(join(PRIVATE_DIR, 'cpred', 'compendium'), { recursive: true });
@@ -88,6 +93,7 @@ const config: ServerConfig = {
   aiRequestTimeoutMs: 5000,
   animalTurnDelayMs: DELAY_MS,
   animalFrameMs: 5,
+  animalIdleScript: IDLE,
 };
 
 type ChatBody = {
@@ -369,6 +375,8 @@ beforeAll(async () => {
 }, 60_000);
 
 beforeEach(async () => {
+  writeFileSync(IDLE, '');
+  forgetIdle();
   gateway.up = true;
   gateway.answers = [];
   gateway.bodies = [];
@@ -840,5 +848,129 @@ describe('„Bierz go!” poza walką', () => {
     await until('trace', () => traces.some((trace) => trace.outcome === 'refused'));
     expect(bite()).toBeUndefined();
     expect(await combatRow()).toBeNull();
+  });
+});
+
+describe('inicjatywa w spokoju (88c)', () => {
+  const bubbles: AnimalBubblePush[] = [];
+  const hear = (push: AnimalBubblePush) => bubbles.push(push);
+  beforeEach(() => {
+    bubbles.length = 0;
+    player.on('animal:bubble', hear);
+  });
+  afterEach(() => {
+    player.off('animal:bubble', hear);
+    writeFileSync(IDLE, '');
+  });
+  const idleAnswer = (over: Record<string, unknown> = {}) =>
+    JSON.stringify({ act: 'yawn', target: 'none', sound: 'none', ...over });
+  const idleBodies = () =>
+    gateway.bodies.filter((body) => body.json_schema?.properties.act !== undefined);
+
+  it('po spokoju pies sam robi gest: model wybiera, stół widzi tylko dymek', async () => {
+    await ok(player, 'animal:command', { characterId: dogId, command: 'stay' });
+    await settle();
+    const chatBefore = lines().length;
+    gateway.answers = [idleAnswer({ sound: 'whine' })];
+    writeFileSync(IDLE, '100');
+    const bubble = await until('bubble', () => bubbles[0]);
+    expect(bubble.tokenId).toBe(dogToken);
+    expect(bubble.sound).toBe('whine');
+    expect(bubble.text).toMatch(/ziewa/);
+    // „Zostań” trzyma w miejscu: w menu same gesty.
+    expect(idleBodies()[0]!.json_schema!.properties.act!.enum).toEqual([
+      'yawn',
+      'scratch',
+      'stretch',
+      'shake',
+      'roll',
+    ]);
+    // Bez wiersza czatu — dymek i ślad dla MG.
+    expect(lines()).toHaveLength(chatBefore);
+    const trace = await until('trace', () => traces.find((row) => row.decision === 'yawn'));
+    expect(trace.optionLabel).toBe('Ziewa');
+    expect(trace.reason).toMatch(/^Spokój od \d+ min$/);
+    expect(await at(dogToken)).toEqual([600, 500]);
+  });
+
+  it('obwąchuje skrzynię, którą wybrał model: idzie do niej, dymek dopiero na miejscu', async () => {
+    const crate = await ok<{ tokenId: string }>(gm, 'container:create', {
+      sceneId,
+      x: 900,
+      y: 500,
+      preset: 'chest',
+    });
+    try {
+      await settle();
+      gateway.answers = [idleAnswer({ act: 'explore', target: 'p1' })];
+      writeFileSync(IDLE, '100');
+      const bubble = await until('bubble', () => bubbles[0], 8000);
+      expect(bubble.text).toMatch(/skrzyni/);
+      // Nazwa skrzyni idzie do modelu, do dymka nie.
+      expect(idleBodies()[0]!.messages.at(-1)!.content).toMatch(/p1: skrzynia „Skrzynia”/);
+      expect(squaresApart(await at(dogToken), [900, 500])).toBeLessThanOrEqual(1);
+    } finally {
+      writeFileSync(IDLE, '');
+      await forgetRoaming();
+      await built.prisma.token.delete({ where: { id: crate.tokenId } });
+    }
+  });
+
+  it('bez modelu gra odruch i nie powtarza ostatniej czynności; powód zna MG', async () => {
+    await ok(player, 'animal:command', { characterId: dogId, command: 'stay' });
+    await settle();
+    gateway.up = false;
+    await ok(gm, 'ai:refresh');
+    writeFileSync(IDLE, '100');
+    await until('two bubbles', () => bubbles.length >= 2 && bubbles, 8000);
+    writeFileSync(IDLE, '');
+    const acts = traces
+      .filter((row) => row.reason?.startsWith('Spokój'))
+      .map((row) => row.decision);
+    expect(acts.length).toBeGreaterThanOrEqual(2);
+    expect(acts[1]).not.toBe(acts[0]);
+    expect(traces.find((row) => row.reason?.startsWith('Spokój'))!.reason).toMatch(/odruch/);
+    expect(idleBodies()).toHaveLength(0);
+  });
+
+  it('lękliwy podchodzi do swoich, a do obcego nie: Lena w menu, Ganger nie', async () => {
+    await setCreature({ mode: 'auto', order: null, quiet: false, temperament: 'fearful' });
+    try {
+      await place(gangerToken, 800, 700, { characterId: gangerCard });
+      await place(lenaToken, 500, 900);
+      await settle();
+      gateway.answers = [idleAnswer({ act: 'visit', target: 'f1' })];
+      writeFileSync(IDLE, '100');
+      const bubble = await until('bubble', () => bubbles[0], 8000);
+      expect(bubble.text).toMatch(/podchodzi|przywitać/);
+      const body = idleBodies()[0]!;
+      expect(
+        body.json_schema!.properties.target!.enum.filter((key) => key.startsWith('f')),
+      ).toEqual(['f1']);
+      expect(body.messages.at(-1)!.content).toMatch(/f1: Lena, swój/);
+      expect(body.messages.at(-1)!.content).not.toMatch(/Ganger/);
+      await beside(dogToken, lenaToken);
+    } finally {
+      writeFileSync(IDLE, '');
+      await forgetRoaming();
+      await setCreature({ temperament: 'alert' });
+    }
+  });
+
+  it('przy Wrogu obok nie ma spokoju', async () => {
+    await ok(player, 'animal:command', { characterId: dogId, command: 'stay' });
+    await place(gangerToken, 700, 500, { characterId: gangerCard, disposition: 'hostile' });
+    await settle();
+    writeFileSync(IDLE, '100');
+    await sleep(900);
+    expect(bubbles).toHaveLength(0);
+    expect(idleBodies()).toHaveLength(0);
+  });
+
+  it('w walce i „Przed walką” nie ma spokoju', async () => {
+    await ok(gm, 'combat:start', { sceneId, tokenIds: [heroToken, dogToken] });
+    writeFileSync(IDLE, '100');
+    await sleep(900);
+    expect(bubbles).toHaveLength(0);
   });
 });

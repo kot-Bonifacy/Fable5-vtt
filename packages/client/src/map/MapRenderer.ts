@@ -3938,11 +3938,12 @@ export class MapRenderer {
    * nie wysyła figur, których ten widz nie widzi, więc szczekanie zza ściany
    * zostaje samym wierszem czatu.
    */
-  showCreatureBubble(tokenId: string, line: string): void {
-    if (this.destroyed || !this.scene) return;
+  showCreatureBubble(tokenId: string, line: string): boolean {
+    if (this.destroyed || !this.scene) return false;
     const node = this.tokenNodes.get(tokenId);
-    if (!node || node.destroyed) return;
+    if (!node || node.destroyed) return false;
     this.bubbles.show(tokenId, line);
+    return true;
   }
 
   private readonly tickBubbles = (): void => {

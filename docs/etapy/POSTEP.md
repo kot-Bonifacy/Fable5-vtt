@@ -21,21 +21,24 @@ w plikach obok — czytaj je **na żądanie, nigdy rutynowo**:
 
 | stan         | etapy                                                                                          |
 | ------------ | ---------------------------------------------------------------------------------------------- |
-| ⬜ otwarty   | **88** Pies „Samodzielnie” ciekawszy od odruchu (🟨 **88a ✅ 20.12** Wróg, rana pana, huk; **88b ✅ 20.12** pamięć osób; 88c inicjatywa do zaprojektowania, `etap-88-pies-ciekawszy-kompan.md`); **72** Przebudowa pościgu: prędkość, pasy ruchu i kokpit kierowcy (🟨 projekt 15.11, `etap-72-poscig-kokpit.md`; **72a ✅ 19.11** rdzeń w `shared`, **72b1 ✅ 19.11** serwer nowej jazdy z migracją `20261119200000_chase_speed_lanes`, **72b2 ✅ 20.11** grupa „Pojazd” w belce i bieżnia, **72c ✅ 20.11** Wyścig, **72d1 ✅ 20.11** belka w pełnym kształcie z migracją `20261120200000_chase_swerve_round`, **72d2 ✅ 20.11** mapa kokpitu, **72e ✅ 20.11** autopilot aut NPC-ów z migracją `20261120230000_chase_intent_gap`, **72f1 ✅ 20.11** kreator: pasy, prędkość startowa, goni / ucieka, zamiar, wzorzec i paczki, **72f2 ✅ 21.11** okno „Pościg” z migracją `20261121100000_chase_start_speed`, **72f3 ✅ 21.11** plan rund (bez migracji), **72g1 ✅ 21.11** nowa scena przykładowa pościgu „Reklamacja” (`etap-72g-reklamacja.md`) rozegrana w przeglądarce, **72g2 ✅ 21.11** stały E2E `t72g-reklamacja`, sprzątanie starego kodu jazdy, decyzje MG z rozegrania — **wszystkie podetapy zrobione, wdrożone 21.11, czeka na stół MG**); **73** Parafraza zdań podręcznika w reszcie kodu (⬜ decyzja MG 18.11, ~535 ciągów, plik etapu do napisania); **70** Przebudowa netrunningu: okno jednego piętra i przejęte urządzenia na mapie (🟨 zrobione 12–14.11, `etap-70-siec-przebudowa.md`: **70a** okno jednego piętra, **70b** przejęta wieżyczka i kamera, **70c** dron, oczy, pasek, **70d** obszar straży, Sieć ze sceny wg rodzaju, okienko strefy, **70e** automat LOD-u i Demona z hamulcem, **70f ✅ 14.11** wzorce 66b/66e pod nowe reguły i rozegranie; wdrożone, czeka na stół MG); **69** Lewa belka bez ramek (🟨 zrobione 11.11, czeka na oględziny MG przy stole); **68** Warsztat: ulepszenia auta za ed i naprawa (🟨 zrobione 06.11, czeka na oględziny MG przy stole); **67** Zakup pojazdu (🟨 zrobione 06.11, czeka na oględziny MG przy stole); **66j** Scena przykładowa „Zakład ripperdoca” (🟨 zrobione 09.12, `etap-66j-zaklad-ripperdoca.md`, czeka na stół MG); **66i** Scena przykładowa „Kryjówka Maelstromu” (🟨 zrobione 09.12, `etap-66i-kryjowka-maelstromu.md`, czeka na stół MG); **66h** Scena przykładowa „Klinika weterynaryjna” i plan testów leczenia (🟨 **66h1 ✅ 28.11** scena + plan, **66h2 ✅ 28.11** płatne leczenie u NPC-a, `etap-66h-klinika-weterynaryjna.md`; 66h3 stałe E2E otwarte); **66g** Scena przykładowa „Sklep Piotrówny” (🟨 zrobione 25.11, `etap-66g-sklep-piotrowny.md`, czeka na stół MG); **66f** Scena przykładowa „Hacienda Malcolma” (🟨 zrobione 24.11, `etap-66f-hacienda-malcolma.md`, czeka na stół MG); **66e** Scena przykładowa „Po zamknięciu” (🟨 zrobione 07.11, obejrzane w Firefoksie; rozegrana w przeglądarce do końca 07.11 — znaleziska w `zaleglosci.md` (27; pkt 18 i 19 nie, decyzja MG; 13 naprawionych 07.11); czeka na naprawę reszty, stół MG); **66** Sceny przykładowe (🟨 zrobione 31.10, czeka na oględziny MG przy stole; **66b** „Fabryka dronów” 🟨 zrobione 31.10, tak samo (netrunner obejrzany w przeglądarce 07.11, poprawki wdrożone 13.12)); **65** Scena pościgu i walka pojazdów (🟨 65a–65e ✅ 30–31.10, czeka na oględziny MG przy stole); **62** Sieć ze sceny (🟨 zrobione, czeka na oględziny MG na VPS po wdrożeniu); **61** Skradanie się (🟨 zrobione, czeka na słowo MG o rozstrzygnięciach); **28** Wdrożenie na VPS (🟨 działa na `https://vtt.tatanga.eu` z botami od 18.10; zostały off-site, utwardzenie, monitoring); **43b**, **43c** (UI walki); **60** Czytelny czat (zlecenie MG z 24.10; 🟨 60a–60c ✅, czeka na oględziny MG z pierwszego kryterium); T10; refaktoryzacja odłożona (MG 18.10) |
-| ✅ ukończone | 01–11, 13–20b, 23a–27f, 27h–27l, 29a–30d, 31–35, 37–42c, 43a, 44a–44d, 45, 46a1, 46a2, 46c1, 46c2, 46b1, 46b2, 47a, 47b, 48a, 48b, 48c, 49a, 49b, 50a, 50b, 50c, 51, 52, 53, 54, 55, 56, 57 (57a–57c), 58 (58a–58d), 59 (59a–59c), 63 (63a–63b; 63c wycofane 29.10), 64 (64a–64c), 71 (71a–71h2), 74 (74a–74b), 75 (75a–75d), 76 (76a–76d), 77 (77a–77d), 78 (78a–78b), 79 (79a–79z), 80 (80a–80b), 81, 82, 83 (83a–83f), 84 (84a–84e), 85, 86, 87 (ostatnie zamknięte: 87, 2026-12-13, wdrożony 13.12) |
+| ⬜ otwarty   | **72** Przebudowa pościgu: prędkość, pasy ruchu i kokpit kierowcy (🟨 projekt 15.11, `etap-72-poscig-kokpit.md`; **72a ✅ 19.11** rdzeń w `shared`, **72b1 ✅ 19.11** serwer nowej jazdy z migracją `20261119200000_chase_speed_lanes`, **72b2 ✅ 20.11** grupa „Pojazd” w belce i bieżnia, **72c ✅ 20.11** Wyścig, **72d1 ✅ 20.11** belka w pełnym kształcie z migracją `20261120200000_chase_swerve_round`, **72d2 ✅ 20.11** mapa kokpitu, **72e ✅ 20.11** autopilot aut NPC-ów z migracją `20261120230000_chase_intent_gap`, **72f1 ✅ 20.11** kreator: pasy, prędkość startowa, goni / ucieka, zamiar, wzorzec i paczki, **72f2 ✅ 21.11** okno „Pościg” z migracją `20261121100000_chase_start_speed`, **72f3 ✅ 21.11** plan rund (bez migracji), **72g1 ✅ 21.11** nowa scena przykładowa pościgu „Reklamacja” (`etap-72g-reklamacja.md`) rozegrana w przeglądarce, **72g2 ✅ 21.11** stały E2E `t72g-reklamacja`, sprzątanie starego kodu jazdy, decyzje MG z rozegrania — **wszystkie podetapy zrobione, wdrożone 21.11, czeka na stół MG**); **73** Parafraza zdań podręcznika w reszcie kodu (⬜ decyzja MG 18.11, ~535 ciągów, plik etapu do napisania); **70** Przebudowa netrunningu: okno jednego piętra i przejęte urządzenia na mapie (🟨 zrobione 12–14.11, `etap-70-siec-przebudowa.md`: **70a** okno jednego piętra, **70b** przejęta wieżyczka i kamera, **70c** dron, oczy, pasek, **70d** obszar straży, Sieć ze sceny wg rodzaju, okienko strefy, **70e** automat LOD-u i Demona z hamulcem, **70f ✅ 14.11** wzorce 66b/66e pod nowe reguły i rozegranie; wdrożone, czeka na stół MG); **69** Lewa belka bez ramek (🟨 zrobione 11.11, czeka na oględziny MG przy stole); **68** Warsztat: ulepszenia auta za ed i naprawa (🟨 zrobione 06.11, czeka na oględziny MG przy stole); **67** Zakup pojazdu (🟨 zrobione 06.11, czeka na oględziny MG przy stole); **66j** Scena przykładowa „Zakład ripperdoca” (🟨 zrobione 09.12, `etap-66j-zaklad-ripperdoca.md`, czeka na stół MG); **66i** Scena przykładowa „Kryjówka Maelstromu” (🟨 zrobione 09.12, `etap-66i-kryjowka-maelstromu.md`, czeka na stół MG); **66h** Scena przykładowa „Klinika weterynaryjna” i plan testów leczenia (🟨 **66h1 ✅ 28.11** scena + plan, **66h2 ✅ 28.11** płatne leczenie u NPC-a, `etap-66h-klinika-weterynaryjna.md`; 66h3 stałe E2E otwarte); **66g** Scena przykładowa „Sklep Piotrówny” (🟨 zrobione 25.11, `etap-66g-sklep-piotrowny.md`, czeka na stół MG); **66f** Scena przykładowa „Hacienda Malcolma” (🟨 zrobione 24.11, `etap-66f-hacienda-malcolma.md`, czeka na stół MG); **66e** Scena przykładowa „Po zamknięciu” (🟨 zrobione 07.11, obejrzane w Firefoksie; rozegrana w przeglądarce do końca 07.11 — znaleziska w `zaleglosci.md` (27; pkt 18 i 19 nie, decyzja MG; 13 naprawionych 07.11); czeka na naprawę reszty, stół MG); **66** Sceny przykładowe (🟨 zrobione 31.10, czeka na oględziny MG przy stole; **66b** „Fabryka dronów” 🟨 zrobione 31.10, tak samo (netrunner obejrzany w przeglądarce 07.11, poprawki wdrożone 13.12)); **65** Scena pościgu i walka pojazdów (🟨 65a–65e ✅ 30–31.10, czeka na oględziny MG przy stole); **62** Sieć ze sceny (🟨 zrobione, czeka na oględziny MG na VPS po wdrożeniu); **61** Skradanie się (🟨 zrobione, czeka na słowo MG o rozstrzygnięciach); **28** Wdrożenie na VPS (🟨 działa na `https://vtt.tatanga.eu` z botami od 18.10; zostały off-site, utwardzenie, monitoring); **43b**, **43c** (UI walki); **60** Czytelny czat (zlecenie MG z 24.10; 🟨 60a–60c ✅, czeka na oględziny MG z pierwszego kryterium); T10; refaktoryzacja odłożona (MG 18.10) |
+| ✅ ukończone | 01–11, 13–20b, 23a–27f, 27h–27l, 29a–30d, 31–35, 37–42c, 43a, 44a–44d, 45, 46a1, 46a2, 46c1, 46c2, 46b1, 46b2, 47a, 47b, 48a, 48b, 48c, 49a, 49b, 50a, 50b, 50c, 51, 52, 53, 54, 55, 56, 57 (57a–57c), 58 (58a–58d), 59 (59a–59c), 63 (63a–63b; 63c wycofane 29.10), 64 (64a–64c), 71 (71a–71h2), 74 (74a–74b), 75 (75a–75d), 76 (76a–76d), 77 (77a–77d), 78 (78a–78b), 79 (79a–79z), 80 (80a–80b), 81, 82, 83 (83a–83f), 84 (84a–84e), 85, 86, 87, 88 (88a–88c) (ostatnie zamknięte: 88, 2026-12-20, niewdrożony) |
 | ⛔ wycofane  | 12, 21, 22 (głos), 27g (wydajność), 36 (makra), 66c i 66d (wzorce pościgu skasowane 21.11, MG — zastąpiła je „Reklamacja” z 72g1); 27, 29, 30, 38 rozdzielone na etapy literowane |
 
 Pełna tabela z nazwami i datami: `archiwum/tabela-etapow.md`.
 
 ## Od czego zacząć
 
-**Pies „Samodzielnie” ciekawszy od odruchu (etap 88, zlecenie MG z 20.12) — 🟨 88a i 88b ✅ 20.12, niewdrożone,
+**Pies „Samodzielnie” ciekawszy od odruchu (etap 88, zlecenie MG z 20.12) — ✅ 20.12 (88a–88c), niewdrożony,
 bez migracji.** 88a: agresywny gryzie Wroga, każdy goni tego, kto zranił pana, huk strzału i wybuchu słychać
 od razu i w następnej turze. 88b: pies pamięta do 6 osób (lubi / boi się / nienawidzi) — z ran psa i pana,
 leczenia, walki u boku pana i ręki MG; nienawidzonego gryzie sam, przed tym, kogo się boi, cofa się, a przy
 spotkaniu kogoś z pamięci zawsze pyta model. Pamięć widzi i zmienia tylko MG: panel „Boty” → pies →
-„Pamięć” (leży w profilu mózgu, nie na karcie). E2E `55-towarzysze/t88-pies-samodzielny` (`@llm`) i `t83-pies-ai`.
-88c (inicjatywa w spokoju) do zaprojektowania — plik `etap-88-pies-ciekawszy-kompan.md`, umowy na górze `boty`.
+„Pamięć” (leży w profilu mózgu, nie na karcie). 88c: po 8–12 min spokoju pies sam obwąchuje drzwi, skrzynię
+albo osłonę, podchodzi do swojego albo lubianego, albo ziewa, drapie się, przeciąga, otrząsa, tarza —
+wybiera model, bez niego odruch; stół widzi to **tylko dymkiem** (bez czatu), MG — śladem decyzji. E2E
+`55-towarzysze/t88-pies-samodzielny` (`@llm`) i `t83-pies-ai`. Plik `etap-88-pies-ciekawszy-kompan.md`,
+umowy na górze `boty`. Czeka na wdrożenie i stół MG.
 
 **Niepowtarzalne zwierzęta u handlarza (etap 87, zlecenie MG z 13.12) — ✅ 13.12, wdrożony 13.12,
 migracja `20261213120000_merchant_animals`.** Doktor Wróbel („Klinika weterynaryjna”) sprzedaje spod lady
@@ -286,7 +289,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
 - Liczby testów — w notatce ostatniej sesji niżej (16.12: `shared` 3877, serwer 2135,
-  klient 619; 20.12: `shared` 3905, serwer 2146, klient 640; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
+  klient 619; 20.12: `shared` 3914, serwer 2152, klient 641; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
 
@@ -319,7 +322,7 @@ a nie do tego pliku.
 | `ekwipunek` | płatne leczenie u lekarza-NPC-a (`clinic.ts`), wiersze wyposażenia, przekazanie, łup (także ciała graczy), handel, sklepy, asortyment handlarza z kompendium, zasięg, półka chromu Medyka (`cpredAssortmentCyberware`), amunicja bez dna, egzoszkielet, latarka z ekwipunku, narkotyki i fiolki, siatka okna „Wymiana”, zgoda z góry, odświeżanie po naklejkach, znaczek „w użyciu”, zakup auta z modelu, warsztat (ulepszenia i naprawa auta), auto bokiem i „w garażu”, grafika auta to model i skala miniatur, postać na karcie przekazania, zasięg ręki do figury spoza siatki, targ przy ladzie i raty Fixera (`haggling.ts`), obudowa maszyny (`casing.ts`), pancerz w walce za Akcję (`armorwear.ts`), filtry i sortowanie Kompendium i półki (`catalogsort.ts`), chrom z Kompendium do Wyposażenia (`cpredCatalogBoughtRow`), schowek w ciele i czipy z ciała w łupie (`chromestash.ts`, `stash`, `chip:`, etap 79h2), brudny chrom (`dirty`, połowa ceny, etap 80), sklep ripperdoca (`ownGearHidden`, `MerchantSection`, `ItemInfoPopover`, etap 84), zwierzęta na ladzie (`animalstock.ts`, `merchant:animal`, etap 87) | 62   | 3       |
 | `czas`      | zegar świata, kalendarz, `statEffects`, leczenie po dobie, dawki i uzależnienia (`chems`), czas pracy z karty rzutu (`roll:clock`), Prowizorka w przemiataniach i czas zabiegu, tydzień w kriośnie, tydzień kalendarza (`gameWeekIndex`) | 23   | 2       |
 | `siec`      | Programy, LOD, demony, piętra architektury, dek jako towar, strefy bronione, kamery (także w ciemności), rozbrajanie, Sieć ze sceny, jedna próba i pamięć sukcesów, strzał z urządzenia, strefa tylko z marszu gracza, widok runu z rundą, strefa rozbrojona w Sieci, okno jednego piętra i ładunek bez szybu, pełny wiersz czatu zamiast skrótu, przejęta figura urządzenia (`operatorOf`, `netDeviceUse`), marsz drona, oczy urządzeń, figury wyciszone (`net-off`), pasek „Oczy i urządzenia”, Sieć ze sceny wg rodzaju, strefy i drzwi w „Instalacjach”, obszar straży od figury, okienko strefy, automat obrony Sieci i hamulec MG, „Włącz / Wyłącz w Sieci” MG i przeszukanie wyłączonego, Maskowanie piętro po piętrze, czerwone ślady bez Maskowania, Programy za wyjściem, rzut Sieci na kubek ze Szczęściem, „Zapomnij” sceny czyści Sieć, wykrycie w Sieci zakłada starcie, podłączenie wymaga Złączy interfejsu (`NET_NO_PLUGS`) | 37   | 13      |
-| `boty`     | silnik (Basalt / llama-server) i próbkowanie NPC-ów, RAG, reindeks, dziennik i baza wiedzy, brama AI, mózg psa: profil, rozkazy i tura „Samodzielnie” (83d), pies poza walką: sprawy, obcy, węch (83e), przymus, Wróg, rana pana i huk (88a), pamięć osób (`animal-memory.ts`, 88b) | 18   | 22      |
+| `boty`     | silnik (Basalt / llama-server) i próbkowanie NPC-ów, RAG, reindeks, dziennik i baza wiedzy, brama AI, mózg psa: profil, rozkazy i tura „Samodzielnie” (83d), pies poza walką: sprawy, obcy, węch (83e), przymus, Wróg, rana pana i huk (88a), pamięć osób (`animal-memory.ts`, 88b), inicjatywa w spokoju i dymek bez czatu (`animal-idle.ts`, `animal:bubble`, 88c) | 19   | 22      |
 | `dane`      | `parse-manual.py`, kompendium poza repo, tabele z podręcznika  | 10    | 12      |
 | `kopie`     | `snapshot`, `archive`, paczki ZIP, wczytanie kampanii, „czeka na gracza”, kopie kampanii i cofnięcie, sklep i bot w paczce, zgłoszenie karty gracza, pojazdy w paczce, auta na scenie pościgu, przeszkody poza paczką, pasy i zamiary aut w paczce, ciepło figury we wzorcu i paczce | 24   | 6       |
 | `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 0    | 133     |
@@ -329,6 +332,29 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 20.12 (ósma) — etap 88c: inicjatywa psa w spokoju; etap 88 zamknięty
+
+**Zrobione (`shared` + serwer + klient, bez migracji, niewdrożone; decyzje MG na starcie 88c: model, a bez niego
+odruch; co 8–12 min spokoju; tylko dymek, bez czatu; obwąchuje miejsce, podchodzi do kogoś, gest na miejscu).**
+Rdzeń `shared/creatures/idle.ts` (czynności, miejsca `p…` i figury `f…`, ostatnia czynność wypada z enumu,
+odruch z wagami charakteru, słownik dymków bez nazw), pętla spokoju `animal-idle.ts` (co 10 s; spokój zeruje
+`animalStirred` przy każdej sprawie i głosie psa), sprawa `explore` w `animal-roam.ts`, dymek `animal:bubble`
+do widzów sceny (dźwięk tylko u tego, kto psa widzi). Miejsca — tylko to, co zna gracz (drzwi z `playerToggle`,
+pojemniki z jego widoku, jawne osłony). Pętla spokoju jest drugim zegarem psa obok spraw — umowa z 83e mówi
+„nowa sprawa, nie drugi timer”, ale spokój nie ma zdarzenia, od którego by ruszył; nogi i tak idą sprawami.
+Po zrzucie z E2E dopisane: Wróg albo ktoś, kogo pies się boi lub nienawidzi, w 4 m — to nie spokój.
+Szczegóły i założenia: `etap-88-pies-ciekawszy-kompan.md`, umowa na górze `boty`.
+
+- Testy: `shared` 3914 (+9, `idle.test.ts`), serwer 2152 (+6 w `animal-peace.test.ts`; pełna suita 2151
+  przed ostatnim testem, potem pliki psa 58/58; plik skryptu spokoju `config.animalIdleScript`), klient 641
+  (+1), ESLint, `tsc` wszystkich pakietów. E2E `55-towarzysze` bez `@llm` 16/16 (`t83-pies-ai` 8/8 powtórzony
+  osobno po poprawce; +1: dymek u Oli, bez wiersza czatu, ślad w dzienniku), `t88` na Basalcie 5/5
+  (+1: cztery charaktery po 3 inicjatywy, wszystkie z modelu, 0,3–1,4 s; wyniki w pliku etapu).
+- Oglądane w Firefoksie (gracze E2E; zrzut ekranu Oli w chwili dymka — „cicho popiskuje i otrząsa się”).
+- Model w spokoju **różni się od odruchu wyraźnie bardziej niż w 88a**: przylepny idzie do Iskry, lękliwy do
+  lubianego Weterynarza, czujny i agresywny obwąchują skrzynię; nikt nie idzie do Wroga.
+- **Następne:** wdrożenie razem z sesjami z 16.12 i 20.12 (bez migracji); stół MG dla etapu 88.
 
 ### Sesja 20.12 (siódma) — etap 88b: pamięć osób psa
 
@@ -349,20 +375,3 @@ nowa (uwaga z E2E 20.12). Szczegóły i założenia: `etap-88-pies-ciekawszy-kom
 - Oglądane w Firefoksie (Playwright, zrzut zakładki „Pamięć” z E2E z MG przestawionym na Firefoksa).
 - Bez szerszego pomiaru modelu na wszystkich charakterach (jak w 88a) — jeden przebieg `t88`.
 - **Następne:** wdrożenie razem z sesjami z 16.12 i 20.12; potem projekt 88c (inicjatywa w spokoju).
-
-### Sesja 20.12 (szósta) — E2E psa „Samodzielnie” na żywym modelu
-
-**Zrobione (spec E2E + jedno pole dziennika serwera, bez migracji, niewdrożone; zlecenie MG „kilka testów E2E
-psa z podpiętym modelem”, decyzje MG: stały spec, rana pana + huk + spokój poza walką, model może się mylić —
-jego wybory tylko w adnotacjach).** Nowy `55-towarzysze/t88-pies-samodzielny` (`@llm`, 3 testy, ~1,9 min):
-spotkanie z Neutralnym (model) i Wrogiem (odruch) bez walki z inicjatywy psa; strzał Kowala palną — głos psa
-od razu, huk w `heard` jego najbliższej tury (dziennik tury psa ma od dziś pole `heard`); Zbir rani Kowala —
-lękliwy pies dobiega i gryzie (przymus kodu), a po zdanym „Zostań” stoi i nie słyszy już starego huku.
-Zamknięta luka 88a „hak huku bez testu palną”.
-
-- Testy: `t88` 4× z rzędu zielony na Basalcie (pierwsze przebiegi padały na błędach samego speca — pułapka
-  na górze `testy`), ESLint, `tsc` serwera i E2E. Nie oglądane w przeglądarce (bez zmian UI).
-- **Wniosek dla etapu 88:** model wybiera prawie dokładnie to, co odruch (pomiar w `etap-88-…md`, 88a) —
-  ciekawszy pies to sprawa 88b i 88c. Uwaga do 88b: pies ocenia obcego raz, przy postawieniu figury.
-- **Następne:** wdrożenie razem z sesjami z 16.12 i 20.12; potem projekt 88b (pamięć osób) i 88c (inicjatywa).
-

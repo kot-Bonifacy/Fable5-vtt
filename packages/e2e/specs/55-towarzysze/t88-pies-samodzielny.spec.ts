@@ -34,7 +34,7 @@ import {
   noDodge,
   openSheet,
 } from '../../fixtures/walka.ts';
-import { pendingDice, scriptDice } from '../../instance/instance.ts';
+import { pendingDice, scriptAnimalIdle, scriptDice } from '../../instance/instance.ts';
 import { BOT_DECISION_LOG } from '../../instance/paths.ts';
 
 /**
@@ -66,7 +66,16 @@ interface LogRow {
   heard?: string[];
   noise?: string;
   strangers?: string[];
-  decision: { action?: string; target?: string; sound: string; body: string } | null;
+  decision: {
+    action?: string;
+    act?: string;
+    target?: string;
+    sound: string;
+    body?: string;
+  } | null;
+  targetLabel?: string | null;
+  spots?: string[];
+  figures?: string[];
   tookMs: number;
 }
 
@@ -494,5 +503,77 @@ test.describe.serial('@llm T88 pies „Samodzielnie” z podpiętym modelem', ()
     note('spotkanie: znajomy, którego pies lubi (model)', `${describe(met!)} · ${met!.tookMs} ms`);
     await marek.page.waitForTimeout(3_000);
     note('głos psa przy znajomym', voiceFromDictionary(since).join(' | ') || '(milczał)');
+  });
+
+  test('spokój (88c): co pies robi sam z siebie — cztery charaktery na żywym modelu', async () => {
+    test.setTimeout(8 * 60_000);
+    await requireGateway();
+    if (combatRounds().length > 0) await endFight(yard);
+    // Skrzynia w smyczy pana; na podwórzu stoją też Przechodzień, Zbir i Weterynarz.
+    dataOf(
+      await emitAck(yard.gm, 'container:create', {
+        sceneId: yard.sceneId,
+        x: 8 * 100,
+        y: 3 * 100,
+        preset: 'chest',
+      }),
+      'container:create',
+    );
+    // „Zostań” z testu zemsty trzymałby psa przy samych gestach.
+    dataOf(
+      await emitAck(await marek.socket(), 'animal:command', {
+        characterId: characterId(DOG),
+        command: 'free',
+      }),
+      'animal:command free',
+    );
+    await place(yard.gm, OWNER, 5, 5);
+    await place(yard.gm, DOG, 6, 5);
+    const since = lastMessageId();
+    const temperaments = [
+      ['czujny', 'alert'],
+      ['agresywny', 'aggressive'],
+      ['lękliwy', 'fearful'],
+      ['przylepny', 'clingy'],
+    ] as const;
+    for (const [label, value] of temperaments) {
+      await setTemperament(mg, label, value);
+      const from = logRows('animal-idle').length;
+      scriptAnimalIdle(400);
+      let rows: LogRow[];
+      try {
+        rows = await newRows('animal-idle', from, 3, 90_000);
+      } finally {
+        scriptAnimalIdle(null);
+      }
+      for (const row of rows.slice(0, 3)) {
+        expect(row.spots?.length ?? 0, 'skrzynia w menu').toBeGreaterThan(0);
+        expect(row.reflex, JSON.stringify(row)).toBe(false);
+        expect(row.error, JSON.stringify(row)).toBeNull();
+        for (const key of Object.keys(JSON.parse(row.raw) as Record<string, unknown>)) {
+          expect(['act', 'target', 'sound'], `pole odpowiedzi ${key}`).toContain(key);
+        }
+      }
+      note(
+        `spokój: ${label} (model)`,
+        rows
+          .slice(0, 3)
+          .map(
+            (row) =>
+              `${row.decision?.act}${row.targetLabel ? ` → ${row.targetLabel}` : ''}${
+                row.decision?.sound && row.decision.sound !== 'none'
+                  ? ` (${row.decision.sound})`
+                  : ''
+              } · ${row.tookMs} ms`,
+          )
+          .join(' | '),
+      );
+      // Dymek spokoju nie trafia na czat.
+      await marek.page.waitForTimeout(2_000);
+    }
+    const idle =
+      /ziewa|drapie się|przeciąga|otrząsa|tarza|obwąchuje|węszy przy|z ciekawością|przywitać/;
+    expect(dogLines(since).filter((line) => idle.test(line.text))).toEqual([]);
+    note('głos psa na czacie w tym czasie', voiceFromDictionary(since).join(' | ') || '(milczał)');
   });
 });

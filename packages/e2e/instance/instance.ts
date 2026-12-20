@@ -64,7 +64,7 @@ function cleanEnv(): NodeJS.ProcessEnv {
   const env = { ...process.env };
   for (const key of Object.keys(env)) {
     if (
-      /^(DATABASE_URL|UPLOADS_DIR|BACKUP_|GM_|COOKIE_SECRET|DATA_P|AI_GATEWAY|BOT_DECISION_LOG|AUDIO_PYTHON|NODE_ENV|VTT_DICE_SCRIPT|PORT|HOST|CLIENT_ORIGIN|SESSION_TTL|RATE_LIMITS|TRUST_PROXY|VTT_SESSION|VTT_MAX_SESSIONS|VTT_AI_OWNER|VTT_ADMIN|VTT_REGISTRATION|SAMPLE_PORTRAITS)/.test(
+      /^(DATABASE_URL|UPLOADS_DIR|BACKUP_|GM_|COOKIE_SECRET|DATA_P|AI_GATEWAY|BOT_DECISION_LOG|AUDIO_PYTHON|NODE_ENV|VTT_DICE_SCRIPT|VTT_ANIMAL_IDLE|PORT|HOST|CLIENT_ORIGIN|SESSION_TTL|RATE_LIMITS|TRUST_PROXY|VTT_SESSION|VTT_MAX_SESSIONS|VTT_AI_OWNER|VTT_ADMIN|VTT_REGISTRATION|SAMPLE_PORTRAITS)/.test(
         key,
       )
     ) {
@@ -104,6 +104,8 @@ function serverEnv(extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
     AI_GATEWAY_URL: process.env.E2E_AI_GATEWAY_URL ?? 'http://127.0.0.1:8100',
     AI_GATEWAY_API_KEY: process.env.E2E_AI_GATEWAY_API_KEY ?? '',
     VTT_DICE_SCRIPT: P.DICE_SCRIPT_FILE,
+    // Etap 88c: pies po spokoju sam coś robi — w suicie tylko tam, gdzie test o to prosi.
+    VTT_ANIMAL_IDLE_SCRIPT: P.ANIMAL_IDLE_FILE,
     // Jak za Caddy na VPS: adres klienta z `X-Forwarded-For`. Przeglądarki suity
     // idą przez proxy `vite preview` bez tego nagłówka (adres 127.0.0.1), a test
     // limitu logowania (6.2.11, #12) zgaduje hasło z „obcego” adresu w nagłówku —
@@ -172,6 +174,7 @@ export async function prepareFresh(): Promise<void> {
   }
   migrate();
   writeFileSync(P.DICE_SCRIPT_FILE, '');
+  writeFileSync(P.ANIMAL_IDLE_FILE, '');
 }
 
 /**
@@ -344,6 +347,14 @@ export function scriptDice(faces: number[]): void {
   writeFileSync(P.DICE_SCRIPT_FILE, faces.join(' '));
 }
 
+/**
+ * Spokój samodzielnego psa przed jego inicjatywą (etap 88c, `VTT_ANIMAL_IDLE_SCRIPT`):
+ * milisekundy albo `null` — bez inicjatywy (tak stoi cała reszta suity).
+ */
+export function scriptAnimalIdle(ms: number | null): void {
+  writeFileSync(P.ANIMAL_IDLE_FILE, ms === null ? '' : String(ms));
+}
+
 export function pendingDice(): string {
   return readFileSync(P.DICE_SCRIPT_FILE, 'utf8').trim();
 }
@@ -405,4 +416,5 @@ export async function restoreCheckpoint(name: string): Promise<void> {
   }
   migrate();
   writeFileSync(P.DICE_SCRIPT_FILE, '');
+  writeFileSync(P.ANIMAL_IDLE_FILE, '');
 }

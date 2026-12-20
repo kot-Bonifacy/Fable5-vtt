@@ -346,6 +346,7 @@ import type {
   AnimalCommandPayload,
   AnimalCommandResult,
   AnimalModePayload,
+  AnimalBubblePush,
   AnimalTurnPayload,
   AnimalTurnState,
   VehicleBuyResult,
@@ -440,7 +441,7 @@ import {
 import { playRollAnimation, toAnimationNotation, cancelDiceAnimations } from './dice3d.js';
 import { rollPresentation } from './roll-presentation.js';
 import { receiveMapFx, releaseMapFx } from './map-fx.js';
-import { receiveCreatureVoice } from './creature-voice.js';
+import { receiveCreatureBubble, receiveCreatureVoice } from './creature-voice.js';
 import { announceReflex } from './animal-notices.js';
 import { useAnimalTurnStore } from './stores/animalTurnStore.js';
 import { shouldTypeOut, typeOutMessage } from './typewriter.js';
@@ -1336,6 +1337,8 @@ export function connectSocket(userId: string): Socket {
   socket.on('vehicle:delete', (broadcast: VehicleDeleteBroadcast) =>
     useVehicleStore.getState().remove(broadcast.vehicleId),
   );
+  // Etap 88c: pies w spokoju — sam dymek, bez wiersza czatu.
+  socket.on('animal:bubble', (push: AnimalBubblePush) => receiveCreatureBubble(push));
   onPresented(
     'chat:message',
     (broadcast: ChatMessageBroadcast) => {

@@ -1735,7 +1735,9 @@ export function MapArea() {
   // Dymek psa (etap 83c2) — świeży wiersz `animal` nad figurą, jeśli ją widać.
   useEffect(() => {
     if (!ready) return;
-    bindCreatureBubbles((tokenId, line) => rendererRef.current?.showCreatureBubble(tokenId, line));
+    bindCreatureBubbles(
+      (tokenId, line) => rendererRef.current?.showCreatureBubble(tokenId, line) ?? false,
+    );
     return () => bindCreatureBubbles(null);
   }, [ready]);
 

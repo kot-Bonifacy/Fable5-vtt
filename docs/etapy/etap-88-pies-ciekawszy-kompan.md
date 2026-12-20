@@ -1,4 +1,4 @@
-# Etap 88 — Pies „Samodzielnie” wyraźnie ciekawszy od psa z odruchu
+# Etap 88 — Pies „Samodzielnie” wyraźnie ciekawszy od psa z odruchu — ✅ 20.12 (88a–88c)
 
 **Zlecenie MG z 20.12.2026:** różnica między psem z modelem a bez jest w praktyce niewielka; pies
 w trybie „Samodzielnie” ma być wyraźnie ciekawszym kompanem — model dostaje więcej swobody.
@@ -110,7 +110,50 @@ Jak działa (założenia przyjęte bez pytań — do słowa MG):
 lękliwy pies przy lubianym Weterynarzu (Neutralny) — model `stay/whine/wag` (odruch: `stay/none/wag`). Szerszego
 pomiaru na czterech charakterach (jak w 88a) nie było — warto przy 88c albo przy stole.
 
-### 88c — Inicjatywa w spokoju
+### 88c — Inicjatywa w spokoju — ✅ 20.12
 
-Co kilka minut spokoju samodzielny pies sam coś robi (obwąchuje kąt, podchodzi do Neutralnego,
-kładzie się przy panu) — nowa sprawa w `animal-roam.ts`, nowe pozycje słownika. Do zaprojektowania.
+**Decyzje MG (pytania na starcie 88c, 20.12):** wybiera **model, a bez niego odruch**; rytm **co 8–12 min**
+spokoju; stół widzi czynność **tylko dymkiem** nad figurą (bez wiersza czatu); repertuar: **obwąchuje miejsce**,
+**podchodzi do kogoś**, **gest na miejscu** (bez „przy panu”: kładzenia się u nóg i trącania nosem).
+
+Jak działa (założenia przyjęte bez pytań — do słowa MG):
+
+- **Spokój** = pies „Samodzielnie” chodzi sam (`roamingDog`), nie ma sprawy ani wskazania zapachu, na scenie
+  nie ma walki ani „Przed walką”, pan stoi i się nie skrada, figura psa nie jest ukryta, a **Wróg albo ktoś,
+  kogo pies się boi lub nienawidzi, nie stoi bliżej niż 4 m** (dopisane po zrzucie z E2E: pies otrząsał się
+  obok rannego Wroga). Każda sprawa i każdy głos psa (`animalStirred`) liczy spokój od nowa; po nim losuje się
+  pauza 8–12 min. Pętla co 10 s patrzy, któremu psu minęła.
+- **Czynności** (`CREATURE_IDLE_ACTS`): `explore` (obwąchuje miejsce), `visit` (podchodzi), gesty `yawn`,
+  `scratch`, `stretch`, `shake`, `roll`. Gesty działają zawsze — także przy „Ruch graczy: Stop”, „Zostań”,
+  „Pilnuj” i „Do nogi”; ruch tylko wtedy, gdy pies może odejść od pana (te rozkazy go trzymają).
+- **Miejsca** — tylko to, co gracz też zna i co pies widzi, w smyczy 8 m od pana i do 12 m od psa: drzwi
+  i bramy, które gracz sam otwiera (innych gracz nie widzi), skrzynie i stosy z widoku gracza, jawne osłony.
+  Nazwa skrzyni czy osłony idzie tylko do modelu; dymek mówi rodzajem („_obwąchuje skrzynię_”). Pies idzie,
+  a dymek staje dopiero na miejscu; potem chwila i powrót do pana.
+- **Do kogo** — nie do Wroga i nie do tego, kogo się boi lub nienawidzi; lękliwy tylko do swoich (figury
+  drużyny), Przyjaznych i lubianych. Miejsca bliżej niż 4 m od zagrożenia odpadają.
+- **Model** dostaje charakter, spokój w minutach, miejsca `p…`, figury `f…` z pamięcią (88b) i dwie ostatnie
+  czynności; **ostatnia wypada z enumu** (model lubi powtarzać). Dźwięk tylko `none / bark / whine / howl`,
+  „Cicho” zdejmuje głośne. **Odruch** losuje z wagami charakteru (czujny i agresywny węszą, lękliwy ziewa
+  i się otrząsa, przylepny szuka towarzystwa i się tarza), bez obu ostatnich czynności.
+- **Dymek bez czatu**: zdarzenie `animal:bubble` do widzów sceny; dźwięk gra tylko u widza, który ma figurę
+  psa na mapie (bez wiersza psa z drugiego końca mapy nikt by nie zrozumiał). MG widzi ślad decyzji
+  („Ziewa”, „Obwąchuje miejsce: Skrzynia (6 m)”, „Spokój od 9 min · odruch: …”).
+- **Bez przełącznika dla MG** (zasada „najmniej ustawień”): zatrzymany mózg psa i tryb „Ręcznie” wyłączają
+  inicjatywę jak resztę samodzielności.
+
+- [x] `shared/creatures/idle.ts`: czynności, miejsca, menu, prompt, schemat, parser, odruch z wagami, słownik
+      dymków; `AnimalBubblePush` w protokole
+- [x] serwer: `animal-idle.ts` (pętla spokoju, miejsca i figury, model albo odruch, dymek, ślad, dziennik
+      `animal-idle`), sprawa `explore` i `actOnIdle` w `animal-roam.ts`, `animalStirred`, `askAnimal` ogólny,
+      `DogScene.sees` / `vision`; `config.animalIdleScript` (`VTT_ANIMAL_IDLE_SCRIPT`, poza produkcją)
+- [x] klient: `animal:bubble` → `receiveCreatureBubble` (dymek, dźwięk tylko przy figurze na mapie)
+- [x] testy `shared` (`idle.test.ts` 9), serwera (`animal-peace.test.ts` +6), klienta (+1), E2E `t83-pies-ai`
+      (`@szybkie`, +1: dymek u Oli w Firefoksie, bez wiersza czatu) i `t88-pies-samodzielny` (`@llm`, +1:
+      cztery charaktery na żywym modelu)
+
+**Model na żywo (Basalt, 20.12, `t88`, 12 inicjatyw, wszystkie z modelu, 0,3–1,4 s):** czujny — ziewa,
+podchodzi do lubianego Weterynarza, obwąchuje skrzynię; agresywny — drapie się, skrzynia, Weterynarz; lękliwy —
+ziewa, skrzynia, Weterynarz (lubiany); przylepny — przeciąga się i dwa razy idzie do Iskry (drużyna). Do Wroga
+i do Neutralnego spoza smyczy nie poszedł żaden. W pierwszym przebiegu pies miał jeszcze „Zostań” z testu
+zemsty i dostawał same gesty — test daje teraz „Wolny” przed pomiarem.

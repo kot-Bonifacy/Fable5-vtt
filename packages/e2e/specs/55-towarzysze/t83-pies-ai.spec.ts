@@ -34,7 +34,8 @@ import { clickOnMap, walkOnMap } from '../../fixtures/scene.ts';
 import { emitAck } from '../../fixtures/socket.ts';
 import { closeNotices, say, shakeCup } from '../../fixtures/table.ts';
 import { clientsSeeTurn, endPlayerTurn, noDodge } from '../../fixtures/walka.ts';
-import { scriptDice } from '../../instance/instance.ts';
+import { scriptAnimalIdle, scriptDice } from '../../instance/instance.ts';
+import { characterId } from '../../fixtures/nocna-zmiana.ts';
 import { BOT_DECISION_LOG } from '../../instance/paths.ts';
 
 /**
@@ -79,6 +80,15 @@ function dogAnswer(body: string): string {
     const menu = schema?.properties?.[key]?.enum ?? [];
     return wanted.find((value) => menu.includes(value)) ?? menu[0] ?? 'none';
   };
+  // Inicjatywa w spokoju (88c) ma własny kształt: czynność, cel i dźwięk.
+  if (schema?.properties?.act) {
+    return JSON.stringify({
+      act: of('act', ['shake']),
+      target: of('target', ['none']),
+      sound: of('sound', ['whine']),
+      powiedz: SMUGGLED,
+    });
+  }
   return JSON.stringify({
     action: of('action', ['guard']),
     target: of('target', ['none']),
@@ -359,6 +369,60 @@ test.describe.serial('@szybkie T83 pies samodzielny: rozkazy, Test i tura bez mo
     await row.getByRole('button', { name: `Zapomnij: ${vet}` }).click();
     await expect.poll(() => dogMemory(DOG).some((entry) => entry.label === vet)).toBe(false);
     await editor.getByRole('button', { name: 'Zamknij edytor' }).click();
+  });
+
+  test('spokój (88c): pies sam się otrząsa — dymek u stołu, bez wiersza czatu', async () => {
+    // Test „bez modelu” zostawił atrapę wyłączoną — inicjatywę wybiera „model”.
+    fake.mode = 'reply';
+    dataOf(await emitAck(yard.gm, 'ai:refresh', {}), 'ai:refresh');
+    const dog = characterId(DOG);
+    const socket = await marek.socket();
+    dataOf(await emitAck(socket, 'animal:mode', { characterId: dog, mode: 'auto' }), 'animal:mode');
+    // „Zostań”: same gesty, pies nie rusza się z miejsca.
+    dataOf(
+      await emitAck(socket, 'animal:command', { characterId: dog, command: 'stay' }),
+      'animal:command',
+    );
+    // Wróg obok to nie spokój — Zbir odchodzi na drugi koniec podwórza.
+    await place(yard.gm, STRANGER, 17, 10);
+    const at = { x: figure(DOG).x, y: figure(DOG).y };
+    const idleRows = () =>
+      existsSync(BOT_DECISION_LOG)
+        ? readFileSync(BOT_DECISION_LOG, 'utf8')
+            .split('\n')
+            .filter(Boolean)
+            .map((line) => JSON.parse(line) as DecisionRow & { decision: { act: string } })
+            .filter((row) => row.kind === 'animal-idle' && row.botName === DOG)
+        : [];
+    const before = idleRows().length;
+    const texts = async (actor: Actor) =>
+      actor.page.evaluate(() => window.__vttE2E?.counts().pixi?.texts ?? 0);
+    const quiet = await texts(ola);
+    const since = lastMessageId();
+    scriptAnimalIdle(300);
+    try {
+      await expect
+        .poll(() => texts(ola), { intervals: [100], timeout: 10_000 })
+        .toBeGreaterThan(quiet);
+      await test.info().attach('dymek spokoju u Oli (Firefox)', {
+        body: await ola.page.screenshot(),
+        contentType: 'image/png',
+      });
+    } finally {
+      scriptAnimalIdle(null);
+    }
+    await expect.poll(() => idleRows().length - before).toBeGreaterThanOrEqual(1);
+    const row = idleRows()[before]!;
+    expect(row.reflex).toBe(false);
+    expect(row.decision).toMatchObject({ act: 'shake', target: 'none', sound: 'whine' });
+    // Dymek, nie czat — i żadne zdanie od „modelu” nie przecieka.
+    expect(dogLines(since)).toHaveLength(0);
+    expect(messagesAfter(since).some((message) => message.text.includes(SMUGGLED))).toBe(false);
+    expect({ x: figure(DOG).x, y: figure(DOG).y }, 'pies stoi').toEqual(at);
+    dataOf(
+      await emitAck(socket, 'animal:command', { characterId: dog, command: 'free' }),
+      'animal:command free',
+    );
   });
 });
 

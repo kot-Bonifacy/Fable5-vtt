@@ -65,6 +65,7 @@ import {
   isPointObservable,
   loadVisionContext,
   tokenSightFor,
+  type SceneVisionContext,
 } from './vision.js';
 import { fetchSceneWalls } from './walls-io.js';
 import { fetchSceneZones } from './zones-io.js';
@@ -93,6 +94,10 @@ export interface DogScene {
   ownerToken: TokenView | null;
   /** Czy psu stojącemu w tym miejscu (lewy górny róg) kły sięgną figury. */
   reaches: (from: ScenePoint, target: Pick<TokenView, 'x' | 'y' | 'size'>) => boolean;
+  /** Czy pies widzi ten punkt sceny ze swojego miejsca (inicjatywa w spokoju, 88c). */
+  sees: (point: ScenePoint) => boolean;
+  /** Ściany i osłony sceny — wszystkie, także te, których gracz nie widzi. */
+  vision: Pick<SceneVisionContext, 'walls' | 'covers'>;
   /** Miejsce w kolejce i budżet tury; `null` — poza walką (83e). */
   combatant: CombatantRow | null;
   round: number;
@@ -202,6 +207,14 @@ export async function lookAround(
   }
   figures.sort((a, b) => a.distanceM - b.distanceM);
   await recallFigures(deps, card, figures);
+  const sees: DogScene['sees'] = (point) =>
+    isPointObservable(
+      point,
+      sight.polygons,
+      sight.lighting,
+      vision.overrides,
+      sight.figurePolygons,
+    );
   return {
     scene,
     token,
@@ -212,6 +225,8 @@ export async function lookAround(
     seen,
     ownerToken,
     reaches,
+    sees,
+    vision,
     combatant: at.fight?.combatant ?? null,
     round: at.fight?.combat.round ?? 0,
     budget: at.fight ? budgetOf(at.fight.combatant, at.fight.combat) : null,

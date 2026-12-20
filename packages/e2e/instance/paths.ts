@@ -18,6 +18,8 @@ export const LOG_DIR = join(E2E_DIR, 'logs');
 export const CLIENT_BUILD_DIR = join(E2E_DIR, 'client-dist');
 export const STATE_FILE = join(E2E_DIR, 'instance.json');
 export const DICE_SCRIPT_FILE = join(E2E_DIR, 'dice-script.txt');
+/** Spokój psa w ms przed jego inicjatywą (etap 88c); pusty — bez inicjatywy. */
+export const ANIMAL_IDLE_FILE = join(E2E_DIR, 'animal-idle.txt');
 export const BOT_DECISION_LOG = join(E2E_DIR, 'bot-decisions.jsonl');
 
 /** `DATABASE_URL` rozwiązuje się względem katalogu roboczego serwera (`snapshots.ts`). */
