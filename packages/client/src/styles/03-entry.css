@@ -608,6 +608,20 @@ button:disabled {
   margin-top: 0.6rem;
 }
 
+/* Postać i jej zwierzę (20.12): przycisk karty, a pod nim dopisek „+ pies Reks”. */
+.between-sessions-who {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+
+.between-sessions-pet {
+  color: var(--login-ink-dim);
+  font-size: 0.74rem;
+  line-height: 1.2;
+}
+
 /* Czerwony przycisk ze ściętym rogiem — ten sam co „Wejdź” na logowaniu. */
 .between-sessions-button {
   padding: 0.5rem 1rem;

@@ -390,6 +390,17 @@
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 0.55rem), calc(100% - 0.55rem) 100%, 0 100%);
 }
 
+/* Zwierzę pod swoim panem (20.12): wcięte i mniejsze — należy do postaci
+   nad nim, nie jest osobną postacią drużyny. */
+.character-row--pet {
+  margin-left: 1.6rem;
+}
+
+.character-row--card.character-row--pet .character-thumb {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+
 .character-row--card:hover,
 .character-row--card:focus-within {
   border-color: var(--accent);

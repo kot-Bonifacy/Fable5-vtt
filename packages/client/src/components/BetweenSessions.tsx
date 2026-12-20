@@ -1,7 +1,9 @@
+import { CREATURE_SPECIES_LABELS } from '@vtt/shared';
 import { useAuthStore } from '../stores/authStore.js';
 import { useChatStore } from '../stores/chatStore.js';
 import { useCharacterStore } from '../stores/characterStore.js';
 import { useExchangeStore } from '../stores/exchangeStore.js';
+import { animalsOf } from '../creature-cards.js';
 import { formatSessionClock } from '../session-view.js';
 import { ExchangeDock } from './exchange/ExchangeDock.js';
 import { openShop } from './exchange/open.js';
@@ -32,10 +34,25 @@ export function BetweenSessions() {
   const shops = useExchangeStore((s) => s.shops);
   if (!campaign) return null;
 
+  // Zwierzę nie jest postacią do wyboru (zlecenie MG z 20.12) — stoi
+  // dopiskiem pod przyciskiem swojego pana, a jego kartę otwiera się z karty pana.
   const mine = order
     .map((id) => characters[id])
-    .filter((sheet) => sheet !== undefined && sheet.ownerId === user?.id)
+    .filter(
+      (sheet) =>
+        sheet !== undefined &&
+        sheet.ownerId === user?.id &&
+        !sheet.template &&
+        !sheet.data.creature,
+    )
     .slice(0, MAX_SHEET_BUTTONS);
+  const petLine = (masterId: string) =>
+    animalsOf(masterId, order, characters)
+      .map((id) => characters[id]!)
+      .map(
+        (pet) => `${CREATURE_SPECIES_LABELS[pet.data.creature!.species].toLowerCase()} ${pet.name}`,
+      )
+      .join(', ');
   const ended = campaign.lastSessionEndedAt;
 
   return (
@@ -55,16 +72,21 @@ export function BetweenSessions() {
         </p>
         {mine.length > 0 && (
           <div className="between-sessions-actions">
-            {mine.map((sheet) => (
-              <button
-                key={sheet!.id}
-                type="button"
-                className="between-sessions-button"
-                onClick={() => openSheet(sheet!.id)}
-              >
-                {mine.length === 1 ? 'Otwórz kartę' : sheet!.name}
-              </button>
-            ))}
+            {mine.map((sheet) => {
+              const pets = petLine(sheet!.id);
+              return (
+                <span key={sheet!.id} className="between-sessions-who">
+                  <button
+                    type="button"
+                    className="between-sessions-button"
+                    onClick={() => openSheet(sheet!.id)}
+                  >
+                    {mine.length === 1 ? 'Otwórz kartę' : sheet!.name}
+                  </button>
+                  {pets && <span className="between-sessions-pet">+ {pets}</span>}
+                </span>
+              );
+            })}
           </div>
         )}
         {mine.length > 0 && shops.length > 0 && (

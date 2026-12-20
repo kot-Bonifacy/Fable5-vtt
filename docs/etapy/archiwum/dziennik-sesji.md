@@ -1,5 +1,21 @@
 # Dziennik sesji — archiwum
 
+### Sesja 16.12 (trzecia) — zaległości: stan za kośćmi, kubek dla targu i leków, kwatera Korpo
+
+**Zrobione (`shared`, serwer, klient, bez migracji, niewdrożone; zakres i decyzje MG).** Zmiany od MG, np. poziom
+sklepu, czekały u gracza na koniec animacji kości: zmierzone 5–7 s przy zwykłym rzucie i 9–13 s przy dorzucie.
+Teraz ustawienia MG dochodzą od razu, a kości nie są ucinane w drugiej fali. Targ Fixera i partia leków Medyka idą
+kubkiem ze Szczęściem. Korpo ma na karcie podpowiedź darmowej kwatery z przyciskiem „Przeprowadź się”. Umowy na
+górze `kosci` i `postac`, decyzje na górze `decyzje-i-uproszczenia.md`.
+
+- **Zmiana zachowania przy stole:** „Targuj się” i „Wytwórz” ładują kubek zamiast rzucać. Karta postaci, figury
+  i walka czekają na kości jak dotąd. W schowanej karcie przeglądarki wynik wychodzi od razu, bez kości.
+- Testy: `shared` 3877, serwer 2135, klient 619, `tsc`, ESLint; E2E `01-dym`, `47-siec`, `50-przegladarki`, `52-role`
+  235 zielonych i 3 pominięte, `t84` 8/8, `t7c-pamiec` 4/4 (60 rzutów zamiast 300). Kubek z targiem i podpowiedź kwatery obejrzane na zrzutach z **Firefoksa** gracza.
+- **Nie ruszane z listy:** drobiazgi Ról (karta Redukcji Solo, „O co prosisz” Rockera, odliczanie Wsparcia), szyba
+  i smuga w pościgu, stare punkty `po-T6`.
+- **Następne:** wdrożenie na VPS razem z dwiema wcześniejszymi sesjami z 16.12 (sam kod).
+
 ### Sesja 16.12 (druga) — Pancerz podskórny i Splot skórny naprawia się Cyberinżynierią
 
 **Zrobione (`shared`, serwer, klient, bez migracji, niewdrożone; decyzja MG).** Zwykła naprawa, Prowizorka i płatna

@@ -31,6 +31,7 @@ import { useExchangeStore } from '../stores/exchangeStore.js';
 import { useNpcCreateStore } from '../stores/npcCreateStore.js';
 import { useTokenStore } from '../stores/tokenStore.js';
 import { plural, pluralWord } from '../plural.js';
+import { animalMasterId, animalsUnderMasters } from '../creature-cards.js';
 import { CreationGate } from './CreationGate.js';
 import { CardSubmitGate } from './CardSubmission.js';
 import { CreationRankPanel } from './CreationRankPanel.js';
@@ -222,7 +223,12 @@ export function CharacterPanel() {
   // Pojemniki (46b) mają karty bez Cech i PW, a wzorce statystów i ich kopie
   // (49a) mnożą się w walce — każde w swojej grupie, żeby pięciu gangerów nie
   // spychało drużyny pod krawędź panelu.
-  const live = order.filter((id) => characters[id] !== undefined);
+  // Zlecenie MG z 20.12: zwierzę stoi wcięte zaraz pod swoim panem, nie na
+  // równi z ludźmi.
+  const live = animalsUnderMasters(
+    order.filter((id) => characters[id] !== undefined),
+    characters,
+  );
   const isPlain = (id: string) => {
     const card = characters[id]!;
     return !isContainerCard(card.data) && !card.template && !card.templateId;
@@ -246,12 +252,14 @@ export function CharacterPanel() {
     if (!character) return null;
     const container = isContainerCard(character.data);
     const role = roleName(character.data.roleId);
+    const masterId = animalMasterId(id, characters);
     return (
       // Etap 43a: portret przez dwa wiersze, imię w całości u góry, Rola pod
       // nim. Od 15.10 akcje MG stoją w prawej kolumnie, a nie na wierszu Roli.
       <li
         key={id}
-        className="character-row character-row--card"
+        className={`character-row character-row--card${masterId ? ' character-row--pet' : ''}`}
+        {...(masterId ? { title: `Zwierzę postaci ${characters[masterId]!.name}` } : {})}
         // „Przejdź” z „Czeka na MG” (etap 79d2, B6) prowadzi do tego wiersza.
         {...(isGm && (character.heldOwnerId || character.ownerId !== null)
           ? {
