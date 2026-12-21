@@ -32,7 +32,6 @@ export const MG_ART_DIR = join(REPO_DIR, 'uploads/art');
 /** Kompendium z podręcznika — prawdziwe, tylko do odczytu (beta gra na nim). */
 export const DATA_PRIVATE_DIR = join(REPO_DIR, 'data/private');
 
-/** 3001 i 5173 zostają dla `pnpm dev` MG. */
 /** Login konta właściciela na instancji (`GM_NAME`, etap 44a); hasło — `E2E_GM_PASSWORD`. */
 export const GM_LOGIN = 'MG';
 /**
@@ -42,12 +41,18 @@ export const GM_LOGIN = 'MG';
  */
 export const ADMIN_LOGIN = 'admin-e2e';
 
-export const SERVER_PORT = 3101;
+/**
+ * 3001 i 5173 zostają dla `pnpm dev` MG. `E2E_PORT_SHIFT` przesuwa wszystkie porty
+ * instancji: dwa przebiegi naraz idą z dwóch klonów repo (każdy ma własne `e2e.db`
+ * i `.e2e/`), a porty rozdziela przesunięcie, np. 100 i 200.
+ */
+const PORT_SHIFT = Number(process.env.E2E_PORT_SHIFT ?? 0);
+export const SERVER_PORT = 3101 + PORT_SHIFT;
 /** Pośrednik TCP do AI Gatewaya (T5b: pad gatewaya w trakcie tury bota). */
-export const GATEWAY_PROXY_PORT = 3108;
-export const CLIENT_PORT = 4173;
+export const GATEWAY_PROXY_PORT = 3108 + PORT_SHIFT;
+export const CLIENT_PORT = 4173 + PORT_SHIFT;
 /** Inspektor Node serwera instancji (T7c: sterta serwera), tylko na 127.0.0.1. */
-export const SERVER_INSPECT_PORT = 9339;
+export const SERVER_INSPECT_PORT = 9339 + PORT_SHIFT;
 export const SERVER_URL = `http://127.0.0.1:${SERVER_PORT}`;
 export const BASE_URL = `http://localhost:${CLIENT_PORT}`;
 
