@@ -22,33 +22,32 @@ w plikach obok — czytaj je **na żądanie, nigdy rutynowo**:
 | stan         | etapy                                                                                          |
 | ------------ | ---------------------------------------------------------------------------------------------- |
 | ⬜ otwarty   | **72** Przebudowa pościgu: prędkość, pasy ruchu i kokpit kierowcy (🟨 projekt 15.11, `etap-72-poscig-kokpit.md`; **72a ✅ 19.11** rdzeń w `shared`, **72b1 ✅ 19.11** serwer nowej jazdy z migracją `20261119200000_chase_speed_lanes`, **72b2 ✅ 20.11** grupa „Pojazd” w belce i bieżnia, **72c ✅ 20.11** Wyścig, **72d1 ✅ 20.11** belka w pełnym kształcie z migracją `20261120200000_chase_swerve_round`, **72d2 ✅ 20.11** mapa kokpitu, **72e ✅ 20.11** autopilot aut NPC-ów z migracją `20261120230000_chase_intent_gap`, **72f1 ✅ 20.11** kreator: pasy, prędkość startowa, goni / ucieka, zamiar, wzorzec i paczki, **72f2 ✅ 21.11** okno „Pościg” z migracją `20261121100000_chase_start_speed`, **72f3 ✅ 21.11** plan rund (bez migracji), **72g1 ✅ 21.11** nowa scena przykładowa pościgu „Reklamacja” (`etap-72g-reklamacja.md`) rozegrana w przeglądarce, **72g2 ✅ 21.11** stały E2E `t72g-reklamacja`, sprzątanie starego kodu jazdy, decyzje MG z rozegrania — **wszystkie podetapy zrobione, wdrożone 21.11, czeka na stół MG**); **73** Parafraza zdań podręcznika w reszcie kodu (⬜ decyzja MG 18.11, ~535 ciągów, plik etapu do napisania); **70** Przebudowa netrunningu: okno jednego piętra i przejęte urządzenia na mapie (🟨 zrobione 12–14.11, `etap-70-siec-przebudowa.md`: **70a** okno jednego piętra, **70b** przejęta wieżyczka i kamera, **70c** dron, oczy, pasek, **70d** obszar straży, Sieć ze sceny wg rodzaju, okienko strefy, **70e** automat LOD-u i Demona z hamulcem, **70f ✅ 14.11** wzorce 66b/66e pod nowe reguły i rozegranie; wdrożone, czeka na stół MG); **69** Lewa belka bez ramek (🟨 zrobione 11.11, czeka na oględziny MG przy stole); **68** Warsztat: ulepszenia auta za ed i naprawa (🟨 zrobione 06.11, czeka na oględziny MG przy stole); **67** Zakup pojazdu (🟨 zrobione 06.11, czeka na oględziny MG przy stole); **66j** Scena przykładowa „Zakład ripperdoca” (🟨 zrobione 09.12, `etap-66j-zaklad-ripperdoca.md`, czeka na stół MG); **66i** Scena przykładowa „Kryjówka Maelstromu” (🟨 zrobione 09.12, `etap-66i-kryjowka-maelstromu.md`, czeka na stół MG); **66h** Scena przykładowa „Klinika weterynaryjna” i plan testów leczenia (🟨 **66h1 ✅ 28.11** scena + plan, **66h2 ✅ 28.11** płatne leczenie u NPC-a, `etap-66h-klinika-weterynaryjna.md`; 66h3 stałe E2E otwarte); **66g** Scena przykładowa „Sklep Piotrówny” (🟨 zrobione 25.11, `etap-66g-sklep-piotrowny.md`, czeka na stół MG); **66f** Scena przykładowa „Hacienda Malcolma” (🟨 zrobione 24.11, `etap-66f-hacienda-malcolma.md`, czeka na stół MG); **66e** Scena przykładowa „Po zamknięciu” (🟨 zrobione 07.11, obejrzane w Firefoksie; rozegrana w przeglądarce do końca 07.11 — znaleziska w `zaleglosci.md` (27; pkt 18 i 19 nie, decyzja MG; 13 naprawionych 07.11); czeka na naprawę reszty, stół MG); **66** Sceny przykładowe (🟨 zrobione 31.10, czeka na oględziny MG przy stole; **66b** „Fabryka dronów” 🟨 zrobione 31.10, tak samo (netrunner obejrzany w przeglądarce 07.11, poprawki wdrożone 13.12)); **65** Scena pościgu i walka pojazdów (🟨 65a–65e ✅ 30–31.10, czeka na oględziny MG przy stole); **62** Sieć ze sceny (🟨 zrobione, czeka na oględziny MG na VPS po wdrożeniu); **61** Skradanie się (🟨 zrobione, czeka na słowo MG o rozstrzygnięciach); **28** Wdrożenie na VPS (🟨 działa na `https://vtt.tatanga.eu` z botami od 18.10; zostały off-site, utwardzenie, monitoring); **43b**, **43c** (UI walki); **60** Czytelny czat (zlecenie MG z 24.10; 🟨 60a–60c ✅, czeka na oględziny MG z pierwszego kryterium); T10; refaktoryzacja odłożona (MG 18.10) |
-| ✅ ukończone | 01–11, 13–20b, 23a–27f, 27h–27l, 29a–30d, 31–35, 37–42c, 43a, 44a–44d, 45, 46a1, 46a2, 46c1, 46c2, 46b1, 46b2, 47a, 47b, 48a, 48b, 48c, 49a, 49b, 50a, 50b, 50c, 51, 52, 53, 54, 55, 56, 57 (57a–57c), 58 (58a–58d), 59 (59a–59c), 63 (63a–63b; 63c wycofane 29.10), 64 (64a–64c), 71 (71a–71h2), 74 (74a–74b), 75 (75a–75d), 76 (76a–76d), 77 (77a–77d), 78 (78a–78b), 79 (79a–79z), 80 (80a–80b), 81, 82, 83 (83a–83f), 84 (84a–84e), 85, 86, 87, 88 (88a–88c), 89, 90, 91 (ostatnie zamknięte: 91, 2026-12-21, niewdrożony) |
+| ✅ ukończone | 01–11, 13–20b, 23a–27f, 27h–27l, 29a–30d, 31–35, 37–42c, 43a, 44a–44d, 45, 46a1, 46a2, 46c1, 46c2, 46b1, 46b2, 47a, 47b, 48a, 48b, 48c, 49a, 49b, 50a, 50b, 50c, 51, 52, 53, 54, 55, 56, 57 (57a–57c), 58 (58a–58d), 59 (59a–59c), 63 (63a–63b; 63c wycofane 29.10), 64 (64a–64c), 71 (71a–71h2), 74 (74a–74b), 75 (75a–75d), 76 (76a–76d), 77 (77a–77d), 78 (78a–78b), 79 (79a–79z), 80 (80a–80b), 81, 82, 83 (83a–83f), 84 (84a–84e), 85, 86, 87, 88 (88a–88c), 89, 90, 91 (ostatnie zamknięte: 91, 2026-12-21, wdrożony) |
 | ⛔ wycofane  | 12, 21, 22 (głos), 27g (wydajność), 36 (makra), 66c i 66d (wzorce pościgu skasowane 21.11, MG — zastąpiła je „Reklamacja” z 72g1); 27, 29, 30, 38 rozdzielone na etapy literowane |
 
 Pełna tabela z nazwami i datami: `archiwum/tabela-etapow.md`.
 
 ## Od czego zacząć
 
-**Wygląd pancerzy i czytelny zakup (etap 91, zlecenie MG z 21.12) — ✅ 21.12, niewdrożony, bez migracji.**
+**Wygląd pancerzy i czytelny zakup (etap 91, zlecenie MG z 21.12) — ✅ 21.12, wdrożony 21.12, bez migracji.**
 Sztuka na głowę i korpus stoi na karcie w jednym wierszu „Głowa i korpus” z jednym „Zdejmij” i ma jedną
 z trzech sylwetek po OB (do 10, 11–14, od 15). Kompendium, sklep i kreator mówią „głowa + korpus”
 i uprzedzają, gdy postać ma już taką samą. Plik `etap-91-wyglad-pancerzy.md`, umowa na górze `ekwipunek`.
-Czeka na wdrożenie (razem z 88–90) i oko MG.
+Czeka na oko MG.
 
-**Czytelny panel administratora (etap 90, zlecenie MG z 21.12) — ✅ 21.12, niewdrożony, migracja
+**Czytelny panel administratora (etap 90, zlecenie MG z 21.12) — ✅ 21.12, wdrożony 21.12, migracja
 `20261221200000_campaign_ai_session`.** Panel ma zakładki Teraz / Konta MG / Zgłoszenia / Dziennik sesji /
 Serwer. Na „Teraz” przy trwającej sesji stoi „Włącz AI” — do końca tej sesji, bez stałej zgody i bez
 „Udostępniam AI”; gdy AI ma inna sesja, panel pyta i je przenosi (zastąpiło „Przejmij AI”). Gateway MG dalej
-uruchamia na PC. Plik `etap-90-panel-administratora.md`, umowy na górze `serwer` i `ui`. Czeka na wdrożenie
-(razem z 88 i 89) i oko MG.
+uruchamia na PC. Plik `etap-90-panel-administratora.md`, umowy na górze `serwer` i `ui`. Czeka na oko MG.
 
-**Avatary figur na czacie (etap 89, zlecenie MG z 21.12) — ✅ 21.12, niewdrożony, migracja
+**Avatary figur na czacie (etap 89, zlecenie MG z 21.12) — ✅ 21.12, wdrożony 21.12, migracja
 `20261221100000_chat_figure`.** Każdy wiersz podpisany figurą (wypowiedź, rzut, atak, obrażenia, Akcja,
 leczenie) nosi jej obrazek z mapy. Gracz, który nie miał jej wtedy na mapie, widzi sylwetkę, także
 w historii. Starsze wiersze zostają bez avatara. Plik `etap-89-avatary-na-czacie.md`, umowa na górze
-`czat`. Czeka na wdrożenie (razem z 88) i oko MG.
+`czat`. Czeka na oko MG.
 
-**Pies „Samodzielnie” ciekawszy od odruchu (etap 88, zlecenie MG z 20.12) — ✅ 20.12 (88a–88c), niewdrożony,
+**Pies „Samodzielnie” ciekawszy od odruchu (etap 88, zlecenie MG z 20.12) — ✅ 20.12 (88a–88c), wdrożony 20.12,
 bez migracji.** 88a: agresywny gryzie Wroga, każdy goni tego, kto zranił pana, huk strzału i wybuchu słychać
 od razu i w następnej turze. 88b: pies pamięta do 6 osób (lubi / boi się / nienawidzi) — z ran psa i pana,
 leczenia, walki u boku pana i ręki MG; nienawidzonego gryzie sam, przed tym, kogo się boi, cofa się, a przy
@@ -57,7 +56,7 @@ spotkaniu kogoś z pamięci zawsze pyta model. Pamięć widzi i zmienia tylko MG
 albo osłonę, podchodzi do swojego albo lubianego, albo ziewa, drapie się, przeciąga, otrząsa, tarza —
 wybiera model, bez niego odruch; stół widzi to **tylko dymkiem** (bez czatu), MG — śladem decyzji. E2E
 `55-towarzysze/t88-pies-samodzielny` (`@llm`) i `t83-pies-ai`. Plik `etap-88-pies-ciekawszy-kompan.md`,
-umowy na górze `boty`. Czeka na wdrożenie i stół MG.
+umowy na górze `boty`. Czeka na stół MG.
 
 **Niepowtarzalne zwierzęta u handlarza (etap 87, zlecenie MG z 13.12) — ✅ 13.12, wdrożony 13.12,
 migracja `20261213120000_merchant_animals`.** Doktor Wróbel („Klinika weterynaryjna”) sprzedaje spod lady
@@ -139,7 +138,7 @@ kryjówki. Wzorzec umie teraz chrom (`system.cyberware`), cyberdek z Programami 
 i Zmysł Walki Solo (`system.combatAwareness`), a skrzynia wzorca — wszczep; umowa na górze `mapa`.
 Portrety 50–54 (tylko MG) dopisane skryptem `--append`. **Przy wdrożeniu** jadą z obrazem serwera
 (`packages/server/assets/sample-portraits`). **21.12 (MG):** wieżyczka hali, kamera hali
-i stanowisko Szpili startują ukryte — niewdrożone, wstawiona scena dostaje to po „Resetuj”.
+i stanowisko Szpili startują ukryte — wdrożone 21.12, wstawiona scena dostaje to po „Resetuj”.
 Czeka na stół MG.
 
 **Chrom wycięty w terenie (etap 80, zlecenie MG z 09.12) — ✅ 09.12 (80a–80b), wdrożony 13.12, bez
@@ -278,10 +277,9 @@ czyta administrator w panelu; plik `etap-74-tablica-zgloszenia.md`.
 `decyzje-i-uproszczenia.md` („Role po weryfikacji”). Testy Zdolności: `52-role/t71-<rola>`.
 Parafraza zdań podręcznika w reszcie kodu — **etap 73** (plik do napisania).
 
-**Na VPS stoi kod z 13.12 (wieczór, `d57b1415`), bez trzech sesji z 16.12: przeglądu Ulepszania, naprawy pancerza z chromu i zaległości (główne wdrożenie: `eb4fe415`, 120 migracji, ostatnia
-`20261213120000_merchant_animals`; poprzednio `f9aa68e7` z 28.11).** `data/private/cpred` na VPS zgodne
-z PC co do sumy. Stan sprzed: baza `snapshot-2026-12-13-1756`, dane
-`vtt-data/backups/private-przed-2026-12-13.tgz`. Sceny przykładowe wstawione wcześniej mają stare karty
+**Na VPS stoi kod z 21.12 (`efada447`, etapy do 91 włącznie; 122 migracje, ostatnia
+`20261221200000_campaign_ai_session`; poprzednio `086bc793`).** `data/private/cpred` na VPS zgodne
+z PC co do sumy. Stan bazy sprzed: `snapshot-2026-12-21-2141`. Sceny przykładowe wstawione wcześniej mają stare karty
 i sklepy — MG klika „Resetuj”. Boty po wdrożeniu niesprawdzone (gateway na PC był wyłączony). Przed kolejnym wdrożeniem porównaj `git log` na VPS z `main`
 i po `./deploy.sh` sprawdź `"linked": true` najnowszej kopii (lista na końcu `docs/DEPLOY.md`).
 Z etapu 28 zostało: test odtworzenia na VPS, fail2ban, unattended-upgrades, monitoring; potem T10 → T11.
