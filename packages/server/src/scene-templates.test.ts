@@ -1292,8 +1292,15 @@ describe('09.12: „Kryjówka Maelstromu” — chrom i cyberdeki NPC-ów ze wzo
     ]);
     expect(mama.gear.some((row) => row.name.includes('Skrzynka kurierska Arasaki'))).toBe(true);
 
-    // Sieć kryjówki: dwa gniazda, a drzwi wejściowe zamknięte na zamek.
-    expect(await built.prisma.netAccessPoint.count({ where: { sceneId } })).toBe(2);
+    // Wieżyczka, kamera hali i oba gniazda ukryte (21.12, MG) — na widoku zostaje kamera wejścia.
+    const hiddenOf = (name: string) => tokens.find((token) => token.name === name)!.hidden;
+    expect(hiddenOf('Wieżyczka sufitowa — hala')).toBe(true);
+    expect(hiddenOf('Kamera — hala')).toBe(true);
+    expect(hiddenOf('Kamera — biuro Mamy')).toBe(true);
+    expect(hiddenOf('Kamera — wejście')).toBe(false);
+
+    // Sieć kryjówki: dwa ukryte gniazda, a drzwi wejściowe zamknięte na zamek.
+    expect(await built.prisma.netAccessPoint.count({ where: { sceneId, hidden: true } })).toBe(2);
     const walls = await built.prisma.wall.findMany({ where: { sceneId } });
     expect(walls.filter((wall) => wall.kind === 'door')).toHaveLength(2);
   });

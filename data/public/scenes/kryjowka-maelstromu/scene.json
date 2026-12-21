@@ -509,7 +509,7 @@
       "glyph": "turret",
       "facing": 180,
       "disposition": "neutral",
-      "hidden": false,
+      "hidden": true,
       "system": {
         "stats": {
           "int": 3,
@@ -529,7 +529,8 @@
         },
         "casing": 11,
         "skills": {
-          "perception": 5
+          "perception": 5,
+          "stealth": 6
         },
         "weapons": [
           [
@@ -577,7 +578,7 @@
       "facing": 135,
       "visionRange": 30,
       "disposition": "neutral",
-      "hidden": false,
+      "hidden": true,
       "system": {
         "stats": {
           "int": 3,
@@ -593,7 +594,8 @@
         },
         "hpMax": 5,
         "skills": {
-          "perception": 6
+          "perception": 6,
+          "stealth": 8
         }
       }
     },
@@ -1043,9 +1045,9 @@
       "name": "Stanowisko Szpili",
       "x": 13.7,
       "y": 3.1,
-      "hidden": false,
+      "hidden": true,
       "net": "kryjowka",
-      "notes": "Trzy monitory i klawiatura na biurku Szpili. Szpila siedzi przed nim — wejście do Sieci na jej oczach to koniec negocjacji."
+      "notes": "Trzy monitory i klawiatura na biurku Szpili. Szpila siedzi przed nim — wejście do Sieci na jej oczach to koniec negocjacji. Ukryte: znajdzie je Skaner netrunnera albo odkryj je sam, gdy ktoś obejrzy biurko."
     },
     {
       "name": "Skrzynka przyłączowa",
@@ -1085,7 +1087,7 @@
       "x": 13.0,
       "y": 0.9,
       "icon": "🔥",
-      "text": "SIEĆ KRYJÓWKI\n\nWejścia: stanowisko Szpili (na widoku) i ukryta skrzynka przyłączowa w prawym zaułku.\nHasło PT 6 → Kamery PT 6 (wejście, hala, ukryta w biurze) → Czarny LOD: Piekielny ogar → Plik z nagraniami PT 8 → Obrona i drzwi PT 8 (wieżyczka hali, drzwi wejściowe, drzwi biura).\nSzpila w realu pilnuje Sieci: gdy postać gracza zacznie run, Szpila to widzi na monitorze — MG decyduje, czy podnosi alarm.\nPrzejęta wieżyczka i zamknięte drzwi biura to najmocniejsza karta drużyny, gdyby rozmowa się posypała."
+      "text": "SIEĆ KRYJÓWKI\n\nWejścia, oba ukryte: stanowisko Szpili na jej biurku i skrzynka przyłączowa w prawym zaułku. Znajdzie je Skaner netrunnera albo odkryj je sam.\nHasło PT 6 → Kamery PT 6 (wejście na widoku, ukryte w hali i w biurze) → Czarny LOD: Piekielny ogar → Plik z nagraniami PT 8 → Obrona i drzwi PT 8 (wieżyczka hali, drzwi wejściowe, drzwi biura).\nSzpila w realu pilnuje Sieci: gdy postać gracza zacznie run, Szpila to widzi na monitorze — MG decyduje, czy podnosi alarm.\nPrzejęta wieżyczka i zamknięte drzwi biura to najmocniejsza karta drużyny, gdyby rozmowa się posypała."
     },
     {
       "x": 16.3,
@@ -1097,7 +1099,7 @@
       "x": 9.0,
       "y": 8.8,
       "icon": "⚠️",
-      "text": "GDY ZACZNIE SIĘ STRZELANINA\n\n• Szpila chowa się za biurkiem i budzi wieżyczkę hali; potem zamyka drzwi wejściowe z Sieci — drużyna w środku jest w pułapce.\n• Bolec i Głośnik wbiegają z ulicy, jeśli drużyna jest w środku (albo strzelają przez drzwi, gdy jest na zewnątrz).\n• Złom rusza wręcz — Jebkłykcie i strzelba z bliska.\n• Mama zamyka się w biurze, w drugiej rundzie wychodzi z karabinem i Kerenzikovem.\n\nCiemność nie chroni przed Mamą, Bolcem, wieżyczką ani kamerami — mają optykę i włączają ją same. Wyłączysz ją ikonami „Wzrok” na belce zaznaczonej figury.\n\nTrudniej: włącz od startu obszar straży wieżyczki. Łatwiej: Głośnik ucieka przy pierwszej ranie."
+      "text": "GDY ZACZNIE SIĘ STRZELANINA\n\n• Szpila chowa się za biurkiem i budzi wieżyczkę hali (jest ukryta — odkryj ją przed pierwszym strzałem); potem zamyka drzwi wejściowe z Sieci — drużyna w środku jest w pułapce.\n• Bolec i Głośnik wbiegają z ulicy, jeśli drużyna jest w środku (albo strzelają przez drzwi, gdy jest na zewnątrz).\n• Złom rusza wręcz — Jebkłykcie i strzelba z bliska.\n• Mama zamyka się w biurze, w drugiej rundzie wychodzi z karabinem i Kerenzikovem.\n\nCiemność nie chroni przed Mamą, Bolcem, wieżyczką ani kamerami — mają optykę i włączają ją same. Wyłączysz ją ikonami „Wzrok” na belce zaznaczonej figury.\n\nTrudniej: włącz od startu obszar straży wieżyczki. Łatwiej: Głośnik ucieka przy pierwszej ranie."
     },
     {
       "x": 5.1,

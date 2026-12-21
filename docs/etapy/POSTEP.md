@@ -125,7 +125,9 @@ drzwiami, Złom i netrunnerka Szpila w środku, skrzynka kurierska Arasaki z San
 kryjówki. Wzorzec umie teraz chrom (`system.cyberware`), cyberdek z Programami (`system.cyberdeck`)
 i Zmysł Walki Solo (`system.combatAwareness`), a skrzynia wzorca — wszczep; umowa na górze `mapa`.
 Portrety 50–54 (tylko MG) dopisane skryptem `--append`. **Przy wdrożeniu** jadą z obrazem serwera
-(`packages/server/assets/sample-portraits`). Czeka na stół MG.
+(`packages/server/assets/sample-portraits`). **21.12 (MG):** wieżyczka hali, kamera hali
+i stanowisko Szpili startują ukryte — niewdrożone, wstawiona scena dostaje to po „Resetuj”.
+Czeka na stół MG.
 
 **Chrom wycięty w terenie (etap 80, zlecenie MG z 09.12) — ✅ 09.12 (80a–80b), wdrożony 13.12, bez
 migracji.** W oknie Przeszukania ciała NPC-a (leży albo nie żyje) pod łupem stoi „Chrom w ciele”

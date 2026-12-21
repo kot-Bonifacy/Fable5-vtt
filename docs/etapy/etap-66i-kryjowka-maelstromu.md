@@ -118,3 +118,10 @@ w scratchpadzie przed pierwszym przebiegiem.
 
 Na instancji E2E nie ma zestawu portretów (figury z inicjałem) — portrety sprawdza test serwera
 zestawu i kadry obejrzane na podglądzie krążków.
+
+## Poprawka 21.12 (zlecenie MG): urządzenia hali ukryte
+
+Wieżyczka sufitowa hali (Skradanie 6, jak u ripperdoca), kamera hali (Skradanie 8, jak kamera biura)
+i gniazdo „Stanowisko Szpili” startują ukryte; na widoku zostaje tylko kamera wejścia. **Oba** wejścia
+do Sieci są więc ukryte: znajduje je Skaner albo odsłania MG. Notatki MG poprawione. Test:
+`scene-templates.test.ts`. Bez oględzin w przeglądarce (zmiana samych flag wzorca).
