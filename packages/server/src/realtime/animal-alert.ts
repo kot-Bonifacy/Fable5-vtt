@@ -247,6 +247,7 @@ async function sniff(
         campaignId,
         hand,
         tokenTableName(dog, dog.name),
+        { tokenId: dog.id },
         'Węch — ukryta figura w pobliżu',
         `${roll ? `wynik ${roll.total}` : 'bez rzutu'} vs ${cpredHidingDvText(hiding)} — ${
           success ? 'wyczuwa' : 'nie wyczuwa'

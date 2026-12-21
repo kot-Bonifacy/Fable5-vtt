@@ -29,6 +29,7 @@ import {
 } from '@vtt/shared';
 import type { AiChatRequest } from '../ai/gateway.js';
 import type { Character } from '../generated/prisma/client.js';
+import { chatFigureOfBot } from './chat-figure.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { resolveBotCombatProposal } from './bot-combat.js';
 import { botActorUser, botFailureText, logBotDecision } from './bot-runtime.js';
@@ -434,6 +435,7 @@ async function postProposal(
     kind: 'proposal',
     text: `${proposal.botName} chce rzucić: ${proposal.optionLabel}`,
     payload: JSON.stringify(proposal),
+    figure: await chatFigureOfBot(deps, proposal.botId),
     sceneId: request.sceneId,
     // Sterujący gracz musi zobaczyć kartę także po odświeżeniu strony, a historia
     // czatu filtruje po `recipientId` — stąd adresat, mimo że to nie szept.

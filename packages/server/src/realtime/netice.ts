@@ -29,6 +29,7 @@ import {
 } from '@vtt/shared';
 import type { Scene, Token } from '../generated/prisma/client.js';
 import { applyForcedFailureToSheet } from '../sheets.js';
+import { chatFigure } from './chat-figure.js';
 import { applyStatEffect } from './stat-effects.js';
 import { campaignGameTime } from './gametime.js';
 import type { RealtimeDeps } from './registry.js';
@@ -363,6 +364,7 @@ export async function damageBrain(
       kind: 'damage',
       text: `${tokenTableName(input.token, input.token.name)} — Sieć`,
       payload: JSON.stringify(entry),
+      figure: await chatFigure(deps, { tokenId: input.token.id }),
     },
     include: INCLUDE_CHAT_NAMES,
   });
@@ -514,6 +516,7 @@ export async function emergencyJackOut(
     input.campaignId,
     input.user,
     actorName,
+    { tokenId: row.tokenId },
     'Awaryjne odłączenie',
     bill.length === 0
       ? input.reason

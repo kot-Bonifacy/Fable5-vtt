@@ -6,6 +6,7 @@ import {
   CPRED_HIT_LOCATION_LABELS,
   isCpredHitLocation,
 } from '@vtt/shared';
+import { ChatAvatar } from './ChatAvatar.js';
 import { isWheelShotEntry } from '../chat-attack-thread.js';
 import { applyDamage, expireTimedEffect, undoDamage } from '../socket.js';
 import { useTokenStore } from '../stores/tokenStore.js';
@@ -229,6 +230,7 @@ export function DamageRow({
   return (
     <div className={`chat-message chat-damage${entry.undone ? ' chat-damage--undone' : ''}`}>
       <div className="chat-message-meta">
+        <ChatAvatar figure={message.figure} name={entry.targetName} />
         <span className="chat-message-author">{entry.targetName}</span>
         <span className="chat-damage-location">{entry.locationLabel}</span>
         <span className="chat-message-time">

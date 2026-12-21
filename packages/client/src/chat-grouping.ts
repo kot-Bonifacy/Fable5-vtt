@@ -28,7 +28,14 @@ export const CHAT_GROUP_WINDOW_MS = 2 * 60 * 1000;
 export function chatHeaderKey(message: ChatMessageView): string | null {
   // Rodzaj w kluczu trzyma i rubrykę filtra (`chatCategoryOf`), i to, że
   // wypowiedź po szepcie nie gubi etykiety „szept do: …”.
-  const base = [message.kind, message.authorId];
+  // Avatar (etap 89) też stoi w nagłówku: dwóch „Gangerów” z różnym obrazkiem
+  // się nie skleja.
+  const { figure } = message;
+  const base = [
+    message.kind,
+    message.authorId,
+    figure ? (figure.imageUrl ?? figure.glyph ?? String(figure.concealed ?? false)) : '',
+  ];
   switch (message.kind) {
     case 'say':
     case 'whisper':

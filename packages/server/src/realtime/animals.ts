@@ -34,6 +34,7 @@ import {
   tokenCondition,
 } from '@vtt/shared';
 import type { Character, Prisma } from '../generated/prisma/client.js';
+import { chatFigure } from './chat-figure.js';
 import { emitCharacterUpsert, refuseAwaitingGm, toCharacterView } from './character-io.js';
 import { broadcastChatMessage, insertChatMessage } from './chat-io.js';
 import { refuseInCombat } from './combat-lock.js';
@@ -254,6 +255,7 @@ export async function postAnimalVoice(
     payload: JSON.stringify(entry),
     sceneId: voice.sceneId,
     speakerName: card.name,
+    figure: await chatFigure(deps, { tokenId: voice.tokenId, characterId: card.id }),
   });
   broadcastChatMessage(deps, card.campaignId, message);
 }

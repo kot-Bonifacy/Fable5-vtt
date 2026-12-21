@@ -1,3 +1,4 @@
+import { chatFigure, type ChatFigureRef } from './chat-figure.js';
 import { withPresentation } from './presentation.js';
 import type {
   CheckCallEntry,
@@ -216,6 +217,13 @@ function healerOf(source: RollSource): { who: string; label: string } {
         label: source.character.name,
       }
     : { who: creatureMemoryKey(source.token), label: source.token.name };
+}
+
+/** Czyj avatar stoi na karcie rzutu (etap 89). */
+function sourceFigure(source: RollSource): ChatFigureRef {
+  return source.kind === 'character'
+    ? { characterId: source.character.id }
+    : { tokenId: source.token.id };
 }
 
 function rollSourceName(source: RollSource): string {
@@ -1772,6 +1780,7 @@ async function performScopedRoll(
         kind,
         text: result.title ?? plan.title,
         payload: JSON.stringify(result),
+        figure: await chatFigure(deps, sourceFigure(source)),
         // Karta rzutu na wezwanie ma dojść do właściciela postaci także wtedy,
         // gdy kubkiem potrząsnął MG w jego zastępstwie — a bez adresata
         // wypadłaby z jego historii po przeładowaniu (`visibleTo`).

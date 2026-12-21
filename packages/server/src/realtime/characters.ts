@@ -61,6 +61,7 @@ import {
 } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import type { Character, Scene } from '../generated/prisma/client.js';
+import { chatFigure } from './chat-figure.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { dropAnimalBrain, syncAnimalBrain } from './animal-brain.js';
 import { refuseAnimal } from './animal-guard.js';
@@ -1199,6 +1200,7 @@ export const characterBackupCallEvent = defineEvent<
         kind: 'roll',
         text: 'Wezwanie Wsparcia',
         payload: JSON.stringify(call),
+        figure: await chatFigure(deps, { tokenId: callerTokenId, characterId: character.id }),
         ...(scene ? { sceneId: scene.id } : {}),
       },
       include: INCLUDE_CHAT_NAMES,
@@ -1225,6 +1227,7 @@ export const characterBackupCallEvent = defineEvent<
       near: callerAt,
       callerTokenId,
       callerName: character.name,
+      caller: { tokenId: callerTokenId, characterId: character.id },
       user,
       ...(outcome.secondGroup ? { awaitingSecond: true } : {}),
     });

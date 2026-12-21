@@ -1,3 +1,4 @@
+import { chatFigureOfBot } from './chat-figure.js';
 import { campaignGmUser } from './campaign-gm.js';
 import type {
   BotActionProposal,
@@ -850,6 +851,7 @@ async function postCombatProposal(
     kind: 'proposal',
     text: `${ctx.bot.name}: ${summary}`,
     payload: JSON.stringify(proposal),
+    figure: await chatFigureOfBot(deps, proposal.botId),
     sceneId: ctx.scene.id,
     // Sterujący gracz musi zobaczyć kartę także po odświeżeniu strony, a historia
     // czatu filtruje po `recipientId` — stąd adresat, mimo że to nie szept.

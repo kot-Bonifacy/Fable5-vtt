@@ -24,6 +24,7 @@ import type { HandoutLogEntry } from './handouts.js';
 import type { AnimalLogEntry } from './creatures/protocol.js';
 import type { JournalLogEntry } from './journal.js';
 import type { TimeLogEntry } from './gametime.js';
+import type { TokenGlyph } from './tokens.js';
 import type { RandomTableRollEntry } from './tables.js';
 import { GM_AUTHOR_COLOR, type ChatAuthorColor, type PlayerColor } from './player-colors.js';
 
@@ -421,6 +422,26 @@ export interface DamageLogEntry {
   undoneByName?: string;
 }
 
+/**
+ * Avatar przy podpisie wiersza (etap 89) — obrazek figury z mapy. Bez obrazka
+ * i ikony urządzenia klient rysuje inicjał, jak na mapie.
+ */
+export interface ChatFigureView {
+  imageUrl: string | null;
+  glyph: TokenGlyph | null;
+  /** Widz nie miał tej figury na mapie: sylwetka, bez obrazka i ikony. */
+  concealed?: true;
+}
+
+/** To samo na serwerze i w bazie (`ChatMessage.figure`). */
+export interface ChatFigureStamp extends ChatFigureView {
+  /**
+   * Gracze, którzy widzieli figurę w chwili wpisu; brak pola — wszyscy.
+   * Nie opuszcza serwera (`redactChatMessage`).
+   */
+  seenBy?: string[];
+}
+
 /** A chat message as seen by clients. Whisper fields are present only for whispers. */
 export interface ChatMessageView {
   id: number;
@@ -492,6 +513,8 @@ export interface ChatMessageView {
    * serwer kontem MG albo autor spoza kampanii.
    */
   authorColor?: ChatAuthorColor;
+  /** Figura, która podpisuje wiersz (etap 89); brak — wiersz bez avatara. */
+  figure?: ChatFigureStamp;
   /** ISO timestamp — always assigned by the server. */
   createdAt: string;
 }

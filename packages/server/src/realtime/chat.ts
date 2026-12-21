@@ -21,6 +21,7 @@ import {
   characterDataIsCreature,
   tokenTableName,
 } from '@vtt/shared';
+import { chatFigure } from './chat-figure.js';
 import { hearAnimalCommand } from './animal-orders.js';
 import { createMixedRng } from './dice-rng.js';
 import { findRandomTableByName, rollTableToChat } from './tables.js';
@@ -70,19 +71,22 @@ function messageSceneId(socketData: { viewedSceneId: string | null }): string | 
  * wybiera `speakingCharacter` (ta na scenie, inaczej jedyna albo ostatnio
  * ruszana). MG i gracz bez postaci mówią nazwą konta — `null`.
  */
-async function playerSpeakerName(
+async function playerSpeaker(
   deps: RealtimeDeps,
   campaignId: string,
   user: SessionUser,
   sceneId: string | null,
-): Promise<string | null> {
-  if (user.role === ROLE_GM) return null;
+): Promise<{ speakerName: string | null; figure: string | null }> {
+  if (user.role === ROLE_GM) return { speakerName: null, figure: null };
   const character = await speakingCharacter(deps.ctx.prisma, {
     campaignId,
     userId: user.id,
     sceneId,
   });
-  return character?.name ?? null;
+  return {
+    speakerName: character?.name ?? null,
+    figure: character ? await chatFigure(deps, { characterId: character.id }) : null,
+  };
 }
 
 async function persistAndEmitSay(
@@ -99,7 +103,7 @@ async function persistAndEmitSay(
     kind: 'say',
     text,
     sceneId,
-    speakerName: await playerSpeakerName(deps, campaignId, user, sceneId),
+    ...(await playerSpeaker(deps, campaignId, user, sceneId)),
     // Rozmowa w poczekalni (10.10) należy do drużyny, nie do przygotowania MG:
     // pozostali gracze widzą ją także w historii.
     ...(lobby ? { prep: false } : {}),
@@ -129,7 +133,7 @@ async function persistAndEmitWhisperToBot(
     text,
     recipientBotId: bot.id,
     sceneId,
-    speakerName: await playerSpeakerName(deps, campaignId, user, sceneId),
+    ...(await playerSpeaker(deps, campaignId, user, sceneId)),
   });
   await deliverChatMessageTo(deps, campaignId, message, [user.id], true);
   await requestBotTurns(deps, [
@@ -184,6 +188,7 @@ async function persistAndEmitWhisper(
  * to, które widzi stół (`publicName`), ale MG może wpisać też prawdziwe.
  */
 interface SceneNpcSpeaker {
+  tokenId: string;
   /** Pod tym imieniem wiersz staje na czacie. */
   name: string;
   /** Imiona, które `/jako` przyjmuje (małymi literami). */
@@ -200,6 +205,7 @@ async function sceneNpcSpeakers(
   const tokens = await prisma.token.findMany({
     where: { sceneId },
     select: {
+      id: true,
       name: true,
       publicName: true,
       ownerId: true,
@@ -214,6 +220,7 @@ async function sceneNpcSpeakers(
     const name = tokenTableName(token, token.name);
     return [
       {
+        tokenId: token.id,
         name,
         aliases: [...new Set([name, token.name].map((entry) => entry.toLowerCase()))],
         creature,
@@ -261,6 +268,7 @@ async function persistAndEmitAsBot(
     text,
     sceneId,
     speakerName: npc.name,
+    figure: await chatFigure(deps, { tokenId: npc.tokenId }),
   });
   broadcastChatMessage(deps, campaignId, message, false);
   emitJournalPending(deps, campaignId);

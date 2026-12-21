@@ -296,6 +296,7 @@ export async function demonDetects(
     campaignId,
     user,
     tokenTableName(row.token, row.token.character?.name ?? row.token.name),
+    { tokenId: row.tokenId },
     'Demon',
     `${demon.name} — wykrycie intruza`,
   );
@@ -422,6 +423,7 @@ export async function demonTakesTurn(
         sceneId: scene.id,
         roll: check.roll,
         runnerOwnerId,
+        figure: {},
       });
       actionsLeft -= 1;
       continue;
@@ -512,6 +514,7 @@ export async function demonTakesTurn(
       sceneId: scene.id,
       roll: exchange.roll,
       runnerOwnerId,
+      figure: {},
     });
     actionsLeft -= 1;
   }
@@ -521,6 +524,7 @@ export async function demonTakesTurn(
   const summary = lines.length === 0 ? idle : lines.join(' · ');
   const message = await logNetLineWithSecret(deps, campaignId, user, {
     actorName: demon.name,
+    figure: {},
     actionName: 'Tura Demona',
     publicNote: publicLines.length === 0 ? idle : publicLines.join(' · '),
     secretNote: summary,

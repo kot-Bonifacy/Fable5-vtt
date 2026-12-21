@@ -49,6 +49,7 @@ import {
   stopBots,
 } from '../socket.js';
 import { AttackRow } from './AttackControls.js';
+import { ChatAvatar } from './ChatAvatar.js';
 import { HudIcon } from './HudIcon.js';
 import { InlineMarkdown } from './Markdown.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
@@ -256,6 +257,7 @@ function RollRow({ message, isGm }: { message: ChatMessageView; isGm: boolean })
       data-total={roll.total}
     >
       <div className="chat-message-meta">
+        <ChatAvatar figure={message.figure} name={label} />
         {/* Konto gracza nie pojawia się w rozgrywce (MG 05.11.2026) — karta mówi postacią,
             a MG ma konto, które rzucało, tylko w podpowiedzi (jak w prośbie o Test). */}
         <span
@@ -367,6 +369,7 @@ function BotProposalRow({
       data-attention={gmAttentionKey.message(message.id)}
     >
       <div className="chat-message-meta">
+        <ChatAvatar figure={message.figure} name={proposal.botName} />
         <span className="chat-message-author">{proposal.botName}</span>
         <span className="chat-message-time">{formatTime(message.createdAt)}</span>
       </div>
@@ -433,6 +436,7 @@ function RecoveryRow({ message, entry }: { message: ChatMessageView; entry: Reco
       className={`chat-message chat-recovery${entry.tone === 'warn' ? ' chat-recovery--warn' : ''}`}
     >
       <div className="chat-message-meta">
+        <ChatAvatar figure={message.figure} name={entry.actor} />
         <span className="chat-message-author">{entry.actor}</span>
         <span className="chat-message-time">{formatTime(message.createdAt)}</span>
       </div>
@@ -617,6 +621,7 @@ function CombatActionRow({
       }`}
     >
       <div className="chat-message-meta">
+        <ChatAvatar figure={message.figure} name={entry.actorName} />
         <span className="chat-message-author">{entry.actorName}</span>
         <span className="chat-message-time">{formatTime(message.createdAt)}</span>
       </div>
@@ -658,9 +663,9 @@ function CombatActionRow({
   );
 }
 
-/** Small portrait next to an NPC line (bot-spoken or typed by the GM). */
+/** Portret mówiącego: bota — z jego profilu, każdego innego — z figury (etap 89). */
 function Speaker({ message }: { message: ChatMessageView }) {
-  if (!message.botId) return null;
+  if (!message.botId) return <ChatAvatar figure={message.figure} name={message.authorName} />;
   return message.portraitUrl ? (
     <img className="chat-portrait" src={message.portraitUrl} alt="" />
   ) : (
@@ -1092,6 +1097,7 @@ function AttackThreadLine({
       onClick={onExpand}
     >
       <span className="chat-thread-head">
+        <ChatAvatar figure={message.figure} name={summary.actor} />
         <span className="chat-message-author">{summary.actor}</span>
         <span className="chat-thread-title">{summary.title}</span>
         <span className={`chat-roll-badge chat-roll-badge--${summary.verdict.tone}`}>

@@ -52,6 +52,7 @@ import {
   sheetWoundStatuses,
   type SheetGrappleDamage,
 } from '../sheets.js';
+import { chatFigure } from './chat-figure.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { isContainerToken } from './containers.js';
 import { bringAttackIntoFight } from './attack-encounter.js';
@@ -390,6 +391,7 @@ export const grappleAttemptEvent = defineEvent<
         kind: 'roll',
         text: result.title,
         payload: JSON.stringify(result),
+        figure: await chatFigure(deps, { tokenId: attacker.id }),
         sceneId: scene.id,
       },
       include: INCLUDE_CHAT_NAMES,
@@ -799,6 +801,7 @@ async function logGrappleDamage(
       kind: 'damage',
       text: `${targetName} — ${note}`,
       payload: JSON.stringify(entry),
+      figure: await chatFigure(deps, { tokenId: defender.tokenId }),
     },
     include: INCLUDE_CHAT_NAMES,
   });

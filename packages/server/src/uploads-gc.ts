@@ -108,8 +108,11 @@ export async function referencedUploadUrls(prisma: PrismaClient): Promise<Set<st
   }
   // Stara linia czatu z portretem mówiącego (etap 11) — obrazek zniknięty
   // z historii wygląda jak awaria, a nie jak sprzątanie.
-  for (const row of await prisma.chatMessage.findMany({ select: { payload: true } })) {
+  for (const row of await prisma.chatMessage.findMany({
+    select: { payload: true, figure: true },
+  })) {
     scan(row.payload);
+    scan(row.figure);
   }
   return urls;
 }

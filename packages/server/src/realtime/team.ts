@@ -43,6 +43,7 @@ import {
 } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import type { Character } from '../generated/prisma/client.js';
+import { chatFigure } from './chat-figure.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { emitCharacterUpsert, toCharacterView, refuseAwaitingGm } from './character-io.js';
 import { buildCompendiumSync } from './compendium.js';
@@ -314,6 +315,7 @@ export const characterTeamHireEvent = defineEvent<CharacterTeamHirePayload, Char
         kind: 'roll',
         text: 'Praca Zespołowa',
         payload: JSON.stringify(statsRoll),
+        figure: await chatFigure(deps, { characterId: employer.id }),
       },
       include: INCLUDE_CHAT_NAMES,
     });
@@ -439,6 +441,7 @@ export const characterTeamLoyaltyEvent = defineEvent<CharacterTeamLoyaltyPayload
           kind: 'roll',
           text: 'Test Lojalności',
           payload: JSON.stringify(roll),
+          figure: await chatFigure(deps, { characterId: employer.id }),
         },
         include: INCLUDE_CHAT_NAMES,
       });

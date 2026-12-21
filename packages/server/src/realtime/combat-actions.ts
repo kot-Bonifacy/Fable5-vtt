@@ -38,6 +38,7 @@ import {
   turnActionAvailable,
   turnOwesDeathSave,
 } from '../sheets.js';
+import { chatFigure } from './chat-figure.js';
 import { RealtimeError, defineEvent, takeOverspendReplay, type RealtimeDeps } from './registry.js';
 import {
   CLEARED_HOLD,
@@ -933,6 +934,7 @@ async function logForfeitedTurn(
       kind: 'gmaction',
       text: entry.actionName,
       payload: JSON.stringify(entry),
+      figure: await chatFigure(deps, { tokenId: combatant.tokenId }),
     },
     include: INCLUDE_CHAT_NAMES,
   });

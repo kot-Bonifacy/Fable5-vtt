@@ -71,6 +71,7 @@ import {
   rollFormula,
 } from '@vtt/shared';
 import type { Character } from '../generated/prisma/client.js';
+import { chatFigure, type ChatFigureRef } from './chat-figure.js';
 import { requireRollableCharacter } from './character-rolls.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { INCLUDE_CHAT_NAMES, deliverRollMessage, toChatMessageView } from './chat-io.js';
@@ -187,6 +188,7 @@ async function postCard(
   user: SessionUser,
   character: Character,
   result: RollResult,
+  actor: ChatFigureRef = { characterId: character.id },
 ): Promise<number> {
   const stored = await deps.ctx.prisma.chatMessage.create({
     data: {
@@ -198,6 +200,7 @@ async function postCard(
       kind: character.ownerId === null && character.heldOwnerId === null ? 'gmroll' : 'roll',
       text: result.title ?? 'Człowieczeństwo',
       payload: JSON.stringify(result),
+      figure: await chatFigure(deps, actor),
     },
     include: INCLUDE_CHAT_NAMES,
   });
@@ -361,6 +364,8 @@ function installBill(
  */
 export interface CyberwareSurgeonRoll {
   label: string;
+  /** Karta Medyka — jego avatar stoi na karcie rzutu; ripperdoc MG jej nie ma. */
+  characterId?: string;
   bonus: number;
   breakdown: RollBreakdownEntry[];
 }
@@ -402,6 +407,7 @@ export function surgeonSkillRoll(deps: RealtimeDeps, doctor: Character): Cyberwa
   const tech = cpredEffectiveStats(doctorData).tech;
   return {
     label: doctor.name,
+    characterId: doctor.id,
     bonus: tech + surgery,
     breakdown: [
       { label: 'TECHNIKA', value: tech, kind: 'stat' },
@@ -556,7 +562,9 @@ async function rollSurgery(
   if (gesture && gesture.strength > 0) roll.tossStrength = gesture.strength;
   if (gesture?.toss) roll.toss = gesture.toss;
 
-  const messageId = await postCard(deps, campaignId, user, character, roll);
+  const messageId = await postCard(deps, campaignId, user, character, roll, {
+    characterId: surgeon.characterId,
+  });
   if (success) return null;
 
   // Rachunek płaci się i po nieudanej operacji — zapłacono za sprzęt, który
@@ -1117,6 +1125,7 @@ export function medtechRollFor(
   const tech = cpredEffectiveStats(doctorData).tech;
   return {
     label: doctor.name,
+    characterId: doctor.id,
     bonus: tech + medtech,
     breakdown: [
       { label: 'TECHNIKA', value: tech, kind: 'stat' },
@@ -1174,7 +1183,9 @@ export async function performTherapy(
         `${check.total} vs PT ${therapy.dv} · pacjent: ${character.name}` +
         (success ? '' : ' · Człowieczeństwo nie wraca, zapłata przepada'),
     };
-    const messageId = await postCard(deps, campaignId, user, character, check);
+    const messageId = await postCard(deps, campaignId, user, character, check, {
+      characterId: input.test.characterId,
+    });
     if (!success) {
       if (bill.cost > 0) {
         await payBill(deps, campaignId, user, character, data, bill, `${bill.label} — nieudana`);
@@ -1336,7 +1347,9 @@ export async function performHarvest(
     minutes: success ? HARVEST_MINUTES : HARVEST_FAILED_MINUTES,
     label: `Pozyskanie chromu: ${row.name}`,
   };
-  const messageId = await postCard(deps, campaignId, user, recipient, result);
+  const messageId = await postCard(deps, campaignId, user, recipient, result, {
+    characterId: surgeon.characterId,
+  });
   return { messageId, failed: !success };
 }
 
@@ -1354,6 +1367,7 @@ export function cybertechRollFor(deps: RealtimeDeps, doctor: Character): Cyberwa
     'Cyberinżynieria';
   return {
     label: doctor.name,
+    characterId: doctor.id,
     bonus: tech + level,
     breakdown: [
       { label: 'TECHNIKA', value: tech, kind: 'stat' },
@@ -1444,6 +1458,8 @@ export async function performClean(
     detail: roll ? `${roll.total} vs PT ${dv}${place ? ` (${place})` : ''} · ${detail}` : detail,
   };
   result.clock = { minutes: CPRED_CLEAN_MINUTES, label: `Oczyszczenie chromu: ${row.name}` };
-  const messageId = await postCard(deps, campaignId, user, patient, result);
+  const messageId = await postCard(deps, campaignId, user, patient, result, {
+    characterId: surgeon.characterId,
+  });
   return { messageId, failed: !success };
 }

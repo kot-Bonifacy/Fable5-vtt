@@ -1,3 +1,4 @@
+import { chatFigure } from './chat-figure.js';
 import { drivingMoveBudget } from './chase-budget.js';
 import { deferView } from './presentation.js';
 import { emitRunsOnRoundChange, resetNetLedgersOnScene } from './netrun-io.js';
@@ -1351,6 +1352,7 @@ export const combatRollEvent = defineEvent<CombatRollPayload, { initiative: numb
         kind: 'roll',
         text: 'Inicjatywa',
         payload: JSON.stringify(result),
+        figure: await chatFigure(deps, { tokenId: combatant.tokenId }),
         sceneId: scene.id,
       },
       include: INCLUDE_CHAT_NAMES,

@@ -13,6 +13,7 @@ import {
 } from '@vtt/shared';
 import type { Scene, Token } from '../generated/prisma/client.js';
 import { sheetIsContainer } from '../sheets.js';
+import { chatFigure } from './chat-figure.js';
 import { deliverChatMessageTo, insertChatMessage } from './chat-io.js';
 import { campaignRoom } from './state.js';
 import type { RealtimeDeps } from './registry.js';
@@ -227,6 +228,7 @@ async function sendPing(
     kind: 'gmaction',
     text: `📡 ${label}: ruch — ${direction}`,
     speakerName: speaker ?? holder.name,
+    figure: await chatFigure(deps, { tokenId: holder.id }),
     sceneId: scene.id,
   });
   await deliverChatMessageTo(deps, campaignId, message, [user.id], true);

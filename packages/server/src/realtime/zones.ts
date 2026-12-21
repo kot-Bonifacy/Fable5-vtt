@@ -53,6 +53,7 @@ import {
 import type { NetDefenseKind } from '@vtt/shared';
 import type { DefenseZone as ZoneRow, Scene, Token } from '../generated/prisma/client.js';
 import { SHEET_SLOWED_STATUS_ID, writeSheetStatusData } from '../sheets.js';
+import { chatFigure, type ChatFigureRef } from './chat-figure.js';
 import { buildCompendiumSync } from './compendium.js';
 import {
   INCLUDE_CHAT_NAMES,
@@ -708,6 +709,7 @@ export async function settleDisarmTest(
       campaignId,
       hand,
       actorName,
+      { tokenId: token?.id, characterId: input.characterId },
       'Rozbrajanie pułapki',
       `wynik ${input.total} vs PT ${input.dv} — ${verdict}: ${row.name}` +
         (minutes > 0 ? ` · ${minutes} min` : ''),
@@ -1047,6 +1049,7 @@ async function trySpotZone(
     campaignId,
     await systemHand(deps, campaignId, user),
     tokenTableName(token, token.name),
+    { tokenId: token.id },
     'Percepcja — ukryta rzecz w pobliżu',
     `${verdict} — ${success ? 'zauważa' : 'nie zauważa'}: ${row.name}`,
   );
@@ -1320,6 +1323,7 @@ export async function logGmZoneLine(
   campaignId: string,
   hand: SessionUser,
   actorName: string,
+  figure: ChatFigureRef,
   actionName: string,
   note: string,
 ): Promise<void> {
@@ -1337,6 +1341,7 @@ export async function logGmZoneLine(
       kind: 'gmaction',
       text: actionName,
       payload: JSON.stringify(entry),
+      figure: await chatFigure(deps, figure),
     },
     include: INCLUDE_CHAT_NAMES,
   });

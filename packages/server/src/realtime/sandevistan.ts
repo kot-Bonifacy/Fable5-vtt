@@ -142,6 +142,7 @@ export const characterSandevistanEvent = defineEvent<
           tone: 'success',
         },
         sceneId,
+        { characterId: card.id },
       );
     }
     return { spentAction: rolled, countsNow: !rolled };

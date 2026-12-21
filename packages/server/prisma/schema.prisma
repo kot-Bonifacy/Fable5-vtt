@@ -692,6 +692,12 @@ model ChatMessage {
    * `db.ts`, so none of the ~40 writers has to remember it.
    */
   prep        Boolean  @default(false)
+  /**
+   * The figure that signs the line (stage 89), as JSON `ChatFigureStamp`: its
+   * picture when the line was written and the players who saw it on their map
+   * then. Null = no avatar (the GM's own voice, cards titled by a thing).
+   */
+  figure      String?
   createdAt   DateTime @default(now())
 
   campaign     Campaign    @relation(fields: [campaignId], references: [id], onDelete: Cascade)

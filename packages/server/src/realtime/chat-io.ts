@@ -30,7 +30,7 @@ import {
   isDiceSkinId,
   playerColors,
 } from '@vtt/shared';
-import type { RollResult } from '@vtt/shared';
+import type { ChatFigureStamp, RollResult } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import type { RealtimeDeps } from './registry.js';
 import { campaignMemberSockets, campaignRoom, lobbyRoom } from './state.js';
@@ -94,6 +94,7 @@ interface StoredMessage {
   botId: string | null;
   recipientBotId: string | null;
   speakerName: string | null;
+  figure: string | null;
   createdAt: Date;
   author: { name: string; diceSkin: string; role: string };
   recipient: { name: string } | null;
@@ -185,6 +186,7 @@ export function toChatMessageView(message: StoredMessage): ChatMessageView {
     playerColors(message.campaign.members),
   );
   if (color) view.authorColor = color;
+  if (message.figure) view.figure = JSON.parse(message.figure) as ChatFigureStamp;
   return view;
 }
 
@@ -204,8 +206,8 @@ export function toChatMessageView(message: StoredMessage): ChatMessageView {
  *    covers stay, because a car is on everybody's screen already.
  */
 export function redactChatMessage(message: ChatMessageView, user: SessionUser): ChatMessageView {
-  if (user.role === ROLE_GM) return message;
-  let view = message;
+  let view = redactFigure(message, user);
+  if (user.role === ROLE_GM) return view;
 
   // Wezwanie do Percepcji przy ukrytej strefie (58a, karty z 22–23.10 —
   // od 24.10 serwer rzuca w ukryciu i takich wezwań nie wystawia) niesie jej
@@ -291,6 +293,23 @@ export function redactChatMessage(message: ChatMessageView, user: SessionUser): 
   if (damage.targetOwnerId && damage.targetOwnerId === user.id) return view;
   const { hp: _hp, characterId: _characterId, targetOwnerId: _owner, ...visible } = damage;
   return { ...view, damage: visible };
+}
+
+/**
+ * Etap 89: kto nie miał figury na mapie w chwili wpisu, dostaje sylwetkę —
+ * razem z portretem bota i psa, bo to ten sam wygląd inną drogą. Sama lista
+ * widzących nie wychodzi do nikogo, także do MG.
+ */
+function redactFigure(message: ChatMessageView, user: SessionUser): ChatMessageView {
+  if (!message.figure?.seenBy) return message;
+  const { seenBy, ...figure } = message.figure;
+  if (user.role === ROLE_GM || seenBy.includes(user.id)) return { ...message, figure };
+  return {
+    ...message,
+    figure: { imageUrl: null, glyph: null, concealed: true },
+    ...(message.portraitUrl ? { portraitUrl: null } : {}),
+    ...(message.animal ? { animal: { ...message.animal, portraitUrl: null } } : {}),
+  };
 }
 
 /**
@@ -479,6 +498,8 @@ export interface NewChatMessage {
   speakerName?: string | null;
   /** Scene the line belongs to — the bots' short-term memory is per scene. */
   sceneId?: string | null;
+  /** Avatar wiersza (etap 89) — wartość z `chatFigure`. */
+  figure?: string | null;
   /**
    * Set only to override the `db.ts` default (no session ⇒ the GM's private
    * preparation): a player talking in the waiting room is not preparation.
@@ -519,13 +540,39 @@ export function broadcastChatMessage(
   )
     return;
   const room = campaignRoom(campaignId);
-  const payload: ChatMessageBroadcast = { seq: deps.seqs.next(room), message };
-  deps.io.to(room).emit('chat:message', payload);
+  emitPerViewer(deps, room, message, deps.seqs.next(room));
   if (lobby) {
     // Bez `seq`, jak każde dostarczenie poza stołem.
-    deps.io.to(lobbyRoom(campaignId)).emit('chat:message', { message } as ChatMessageBroadcast);
+    emitPerViewer(deps, lobbyRoom(campaignId), message);
   } else {
     void deliverToLobbyParties(deps, campaignId, message, 'chat:message');
+  }
+}
+
+/**
+ * Jeden wiersz do pokoju. Figura, której ktoś nie widzi (etap 89), wymaga kopii
+ * dla każdego widza — z lokalnej listy gniazd, synchronicznie, bo czekanie na
+ * `fetchSockets` przepuściłoby przed ten wiersz zdarzenie o wyższym `seq`.
+ */
+function emitPerViewer(
+  deps: RealtimeDeps,
+  room: string,
+  message: ChatMessageView,
+  seq?: number,
+): void {
+  const head = seq === undefined ? {} : { seq };
+  if (!message.figure?.seenBy) {
+    deps.io.to(room).emit('chat:message', { ...head, message } as ChatMessageBroadcast);
+    return;
+  }
+  for (const id of deps.io.sockets.adapter.rooms.get(room) ?? []) {
+    const socket = deps.io.sockets.sockets.get(id);
+    if (!socket) continue;
+    const viewer = (socket.data as { user: SessionUser }).user;
+    socket.emit('chat:message', {
+      ...head,
+      message: redactChatMessage(message, viewer),
+    } as ChatMessageBroadcast);
   }
 }
 

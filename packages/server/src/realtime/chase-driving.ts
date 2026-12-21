@@ -498,7 +498,7 @@ export const vehicleManeuverEvent = defineEvent<VehicleManeuverPayload, SceneVeh
     const roll = await rollServerSkillTest(deps, driver, skillId, maneuver.dv);
     if (roll) {
       roll.title = `${cpredManeuverTitle(maneuver)} — ${roll.title ?? ''}`.trim();
-      await postServerRoll(deps, campaignId, user, placed.sceneId, roll);
+      await postServerRoll(deps, campaignId, user, placed.sceneId, roll, { tokenId: driver.id });
     }
     const failed = roll?.outcome?.success !== true;
     const round = chaseRoundOf(placed.scene);

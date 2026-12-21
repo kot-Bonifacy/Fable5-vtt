@@ -52,6 +52,7 @@ import {
   tokenTableName,
 } from '@vtt/shared';
 import type { Scene, Token } from '../generated/prisma/client.js';
+import { chatFigure, type ChatFigureRef } from './chat-figure.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { spendCharacterLuck } from './character-rolls.js';
 import { luckRows, luckOf, requireLuck } from './roll-luck.js';
@@ -363,6 +364,8 @@ export async function postExchange(
     sceneId: string;
     roll: RollResult;
     runnerOwnerId: string | null;
+    /** Kto rzucał; LOD i Demon nie mają figury. */
+    figure: ChatFigureRef;
   },
 ): Promise<ChatMessageView> {
   const stored = await deps.ctx.prisma.chatMessage.create({
@@ -372,6 +375,7 @@ export async function postExchange(
       kind: 'gmroll',
       text: input.roll.title ?? 'Walka w Sieci',
       payload: JSON.stringify(input.roll),
+      figure: await chatFigure(deps, input.figure),
       sceneId: input.sceneId,
     },
     include: INCLUDE_CHAT_NAMES,
@@ -537,6 +541,7 @@ export const netProgramEvent = defineEvent<NetRunProgramPayload, NetRunAbilityRe
       campaignId,
       user,
       tokenTableName(row.token, row.token.character?.name ?? row.token.name),
+      { tokenId: row.tokenId },
       stopping ? 'Zatrzymanie Programu' : 'Uruchomienie Programu',
       name,
     );
@@ -667,12 +672,14 @@ export const netAttackEvent = defineEvent<NetRunAttackPayload, NetRunAbilityResu
       sceneId: scene.id,
       roll: exchange.roll,
       runnerOwnerId: row.token.character?.ownerId ?? row.token.ownerId,
+      figure: { tokenId: row.tokenId },
     });
     await logNetLine(
       deps,
       campaignId,
       user,
       actorName,
+      { tokenId: row.tokenId },
       label,
       exchange.won ? 'trafienie w Sieci' : 'pudło w Sieci',
     );
@@ -782,12 +789,14 @@ export const netSlideEvent = defineEvent<NetRunSlidePayload, NetRunAbilityResult
       sceneId: scene.id,
       roll: exchange.roll,
       runnerOwnerId: row.token.character?.ownerId ?? row.token.ownerId,
+      figure: { tokenId: row.tokenId },
     });
     await logNetLine(
       deps,
       campaignId,
       user,
       actorName,
+      { tokenId: row.tokenId },
       'Ślizg',
       exchange.won ? 'udany' : 'nieudany',
     );
@@ -906,8 +915,17 @@ export async function iceDetects(
     sceneId: scene.id,
     roll: exchange.roll,
     runnerOwnerId: row.token.character?.ownerId ?? row.token.ownerId,
+    figure: { tokenId: row.tokenId },
   });
-  await logNetLine(deps, campaignId, user, actorName, 'Czarny LOD', `${ice.name} — wykrycie`);
+  await logNetLine(
+    deps,
+    campaignId,
+    user,
+    actorName,
+    { tokenId: row.tokenId },
+    'Czarny LOD',
+    `${ice.name} — wykrycie`,
+  );
   if (ended) {
     await emergencyJackOut(deps, {
       campaignId,
@@ -1013,12 +1031,14 @@ export async function iceTakesTurn(
     sceneId: scene.id,
     roll: exchange.roll,
     runnerOwnerId: row.token.character?.ownerId ?? row.token.ownerId,
+    figure: {},
   });
   await logNetLine(
     deps,
     campaignId,
     user,
     ice.name,
+    {},
     'Tura Czarnego LOD-u',
     exchange.won ? 'trafienie' : 'pudło',
   );
@@ -1076,6 +1096,7 @@ export const netGlueClearEvent = defineEvent<NetRunGluePayload, void>({
       campaignId,
       user,
       tokenTableName(row.token, row.token.character?.name ?? row.token.name),
+      { tokenId: row.tokenId },
       'Superklej',
       'zdjęty przez MG',
     );

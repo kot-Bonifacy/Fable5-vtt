@@ -17,6 +17,7 @@ import {
   readCpredHaggleOpponent,
   rollFormula,
 } from '@vtt/shared';
+import { chatFigure } from './chat-figure.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { refuseInCombat } from './combat-lock.js';
 import { emitCharacterUpsert, toCharacterView, refuseAwaitingGm } from './character-io.js';
@@ -239,6 +240,7 @@ export const characterHaggleEvent = defineEvent<
         kind: 'roll',
         text: title,
         payload: JSON.stringify(mine),
+        figure: await chatFigure(deps, { characterId: character.id }),
       },
       include: INCLUDE_CHAT_NAMES,
     });

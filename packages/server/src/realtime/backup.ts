@@ -17,6 +17,7 @@ import {
   resolveWeapon,
 } from '@vtt/shared';
 import { backupDue, backupTierById, sheetQuickStats, type SheetQuickStats } from '../sheets.js';
+import { chatFigure, type ChatFigureRef } from './chat-figure.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { requireCampaignScene } from './scenes.js';
 import { createStatistToken, freeSpotsNear } from './tokens.js';
@@ -156,7 +157,12 @@ export async function spawnBackup(
   campaignId: string,
   scene: Scene,
   tier: CpredBackupTier,
-  options: { near: { x: number; y: number } | null; user: SessionUser; callerName: string },
+  options: {
+    near: { x: number; y: number } | null;
+    user: SessionUser;
+    callerName: string;
+    caller: ChatFigureRef;
+  },
 ): Promise<Token[]> {
   const profile = await profileFor(deps, campaignId, tier);
   // Etap 71f (G31): druga broń kategorii jako drugi wiersz karty figury.
@@ -210,6 +216,7 @@ export async function spawnBackup(
     campaignId,
     options.user,
     options.callerName,
+    options.caller,
     'Wsparcie przybywa',
     `${tier.name} ×${tier.count} — ${describeBackupTier(tier)}`,
   );
@@ -235,6 +242,8 @@ export async function scheduleBackup(
     near: { x: number; y: number } | null;
     callerTokenId: string | null;
     callerName: string;
+    /** Czyj avatar stoi na wierszach czatu — także bez figury na scenie. */
+    caller: ChatFigureRef;
     user: SessionUser;
     awaitingSecond?: boolean;
   },
@@ -247,6 +256,7 @@ export async function scheduleBackup(
       near: options.near,
       user: options.user,
       callerName: options.callerName,
+      caller: options.caller,
     });
     return { placed: true, pendingId: null };
   }
@@ -296,6 +306,7 @@ export async function sweepBackupArrivals(
       near: await spotOfCaller(deps, entry.callerTokenId),
       user,
       callerName: entry.callerName,
+      caller: { tokenId: entry.callerTokenId },
     });
   }
 }
@@ -349,6 +360,7 @@ export const backupResolveEvent = defineEvent<BackupResolvePayload, { placed: bo
         campaignId,
         user,
         entry.callerName,
+        { tokenId: entry.callerTokenId },
         'Wsparcie odwołane',
         'Nikt nie przyjedzie.',
       );
@@ -389,6 +401,7 @@ export const backupResolveEvent = defineEvent<BackupResolvePayload, { placed: bo
         campaignId,
         user,
         entry.callerName,
+        { tokenId: entry.callerTokenId },
         'Druga grupa Wsparcia',
         `${tier.name} ×${tier.count} — ${describeBackupTier(tier)}`,
       );
@@ -409,6 +422,7 @@ export const backupResolveEvent = defineEvent<BackupResolvePayload, { placed: bo
       near: await spotOfCaller(deps, entry.callerTokenId),
       user,
       callerName: entry.callerName,
+      caller: { tokenId: entry.callerTokenId },
     });
     return { placed: true };
   },
@@ -424,6 +438,7 @@ export async function logBackupLine(
   campaignId: string,
   user: SessionUser,
   actorName: string,
+  figure: ChatFigureRef,
   actionName: string,
   note?: string,
 ): Promise<void> {
@@ -441,6 +456,7 @@ export async function logBackupLine(
       kind: 'action',
       text: actionName,
       payload: JSON.stringify(entry),
+      figure: await chatFigure(deps, figure),
     },
     include: INCLUDE_CHAT_NAMES,
   });

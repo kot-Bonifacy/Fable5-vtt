@@ -50,6 +50,7 @@ import {
   type SheetDamageLog,
   type SheetDamageRequest,
 } from '../sheets.js';
+import { chatFigure } from './chat-figure.js';
 import { createMixedRng } from './dice-rng.js';
 import { driverCapable } from './chase.js';
 import { postServerRoll } from './chase-ram.js';
@@ -143,6 +144,7 @@ export async function logDamage(
       kind: 'damage',
       text: `${entry.targetName} — ${entry.locationLabel}`,
       payload: JSON.stringify(entry),
+      figure: await chatFigure(deps, { tokenId: entry.targetTokenId }),
     },
     include: INCLUDE_CHAT_NAMES,
   });
@@ -412,7 +414,7 @@ async function rollWheelHold(
   );
   if (!roll) return false;
   roll.title = `Przestrzelone koło (${placed.vehicle.name}): ${roll.title ?? ''}`.trim();
-  await postServerRoll(deps, campaignId, user, placed.sceneId, roll);
+  await postServerRoll(deps, campaignId, user, placed.sceneId, roll, { tokenId: driver.id });
   return roll.outcome?.success === true;
 }
 

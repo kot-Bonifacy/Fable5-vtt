@@ -247,6 +247,7 @@ async function spotFigure(
     campaignId,
     await systemHand(deps, campaignId, user),
     tokenTableName(spotter, spotter.name),
+    { tokenId: spotter.id },
     'Percepcja — ukryta figura w pobliżu',
     `${verdict} vs ${cpredHidingDvText(hiding)} — ${success ? 'zauważa' : 'nie zauważa'}: ${hider.name}`,
   );

@@ -332,6 +332,8 @@ export async function migrateFlatUploads(
       rows += 1;
     }
   }
+  // `ChatMessage.figure` (etap 89) jest młodsze niż katalogi kampanii, więc
+  // płaskich adresów nie zna.
   for (const row of await prisma.chatMessage.findMany({
     where: { payload: flatHint },
     select: { id: true, campaignId: true, payload: true },

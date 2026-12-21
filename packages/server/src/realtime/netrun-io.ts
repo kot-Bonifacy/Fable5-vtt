@@ -1,3 +1,4 @@
+import { chatFigure, type ChatFigureRef } from './chat-figure.js';
 import { deferView } from './presentation.js';
 import type {
   ChatMessageView,
@@ -739,6 +740,7 @@ async function syncSeizedFigures(
       campaignId,
       toSessionUser(gm),
       token.hidden ? 'Urządzenie' : tokenTableName(token, token.name),
+      token.hidden ? {} : { tokenId: token.id },
       'Koniec kontroli z Sieci',
       'wraca do obrony',
     );
@@ -763,6 +765,7 @@ async function syncSeizedFigures(
     campaignId,
     toSessionUser(gm),
     'Urządzenia',
+    {},
     'Koniec kontroli z Sieci',
     `wracają do obrony: ${list}`,
   );
@@ -964,6 +967,7 @@ export async function logNetLine(
   campaignId: string,
   user: SessionUser,
   actorName: string,
+  figure: ChatFigureRef,
   actionName: string,
   note?: string,
 ): Promise<ChatMessageView> {
@@ -983,6 +987,7 @@ export async function logNetLine(
       kind: 'action',
       text: actionName,
       payload: JSON.stringify(entry),
+      figure: await chatFigure(deps, figure),
     },
     include: INCLUDE_CHAT_NAMES,
   });
@@ -1015,6 +1020,7 @@ export async function logNetLineWithSecret(
   user: SessionUser,
   input: {
     actorName: string;
+    figure: ChatFigureRef;
     actionName: string;
     publicNote: string;
     secretNote: string;
@@ -1027,6 +1033,7 @@ export async function logNetLineWithSecret(
     campaignId,
     user,
     input.actorName,
+    input.figure,
     input.actionName,
     input.publicNote,
   );
@@ -1047,6 +1054,7 @@ export async function logNetLineWithSecret(
       kind: 'gmaction',
       text: input.actionName,
       payload: JSON.stringify(entry),
+      figure: await chatFigure(deps, input.figure),
       recipientId: input.runnerOwnerId,
     },
     include: INCLUDE_CHAT_NAMES,

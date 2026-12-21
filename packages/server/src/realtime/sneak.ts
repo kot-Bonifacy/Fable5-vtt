@@ -406,6 +406,7 @@ export async function runSneakSpotting(
           campaignId,
           hand,
           watcherName,
+          { tokenId: watcher.id },
           'Percepcja — skradanie',
           `${roll ? `wynik ${roll.total}` : 'bez rzutu'} vs Skradanie ${sneak.dv} — ${
             noticed ? 'zauważa' : 'nie zauważa'

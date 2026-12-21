@@ -1,3 +1,4 @@
+import { chatFigureOfBot } from './chat-figure.js';
 import { campaignGmUser } from './campaign-gm.js';
 import { randomUUID } from 'node:crypto';
 import type {
@@ -11,6 +12,7 @@ import type {
   BotTraceBroadcast,
   BotTriggerCandidate,
   BotTriggerOrigin,
+  ChatFigureStamp,
   ChatMessageView,
   SessionUser,
 } from '@vtt/shared';
@@ -84,6 +86,8 @@ export interface BotTurnRequest {
 interface QueuedTurn {
   request: BotTurnRequest;
   entry: BotActivityEntry;
+  /** Gracze, którzy widzą figurę bota (etap 89); brak — wszyscy. */
+  seenBy?: string[];
 }
 
 class CampaignQueue {
@@ -151,9 +155,8 @@ function notice(
   });
 }
 
-function activityEntries(queue: CampaignQueue): BotActivityEntry[] {
-  const entries = queue.current ? [queue.current.turn.entry] : [];
-  return [...entries, ...queue.pending.map((turn) => turn.entry)];
+function queuedTurns(queue: CampaignQueue): QueuedTurn[] {
+  return [...(queue.current ? [queue.current.turn] : []), ...queue.pending];
 }
 
 /** Renumbers the queue so „kolejka: 2" stays truthful after every change. */
@@ -174,19 +177,23 @@ function renumber(queue: CampaignQueue): void {
  * of other players.
  */
 async function broadcastActivity(deps: RealtimeDeps, campaignId: string): Promise<void> {
-  const entries = activityEntries(getQueue(campaignId));
+  const turns = queuedTurns(getQueue(campaignId));
   const room = campaignRoom(campaignId);
-  if (!entries.some((entry) => entry.whisperToUserId)) {
+  if (!turns.some((turn) => turn.entry.whisperToUserId || turn.seenBy)) {
+    const entries = turns.map((turn) => turn.entry);
     deps.io.to(room).emit('bot:activity', { entries } satisfies BotActivityBroadcast);
     return;
   }
   const sockets = await deps.io.in(room).fetchSockets();
   for (const socket of sockets) {
     const user = (socket.data as { user: SessionUser }).user;
-    const visible = entries.filter(
-      (entry) =>
-        !entry.whisperToUserId || entry.whisperToUserId === user.id || user.role === ROLE_GM,
-    );
+    const isGm = user.role === ROLE_GM;
+    const visible = turns
+      .filter(({ entry }) => !entry.whisperToUserId || entry.whisperToUserId === user.id || isGm)
+      // Portret bota, którego figury ten gracz nie widzi, nie jedzie (etap 89).
+      .map(({ entry, seenBy }) =>
+        isGm || !seenBy || seenBy.includes(user.id) ? entry : { ...entry, portraitUrl: null },
+      );
     socket.emit('bot:activity', { entries: visible } satisfies BotActivityBroadcast);
   }
 }
@@ -231,6 +238,9 @@ export async function requestBotTurns(
       });
       continue;
     }
+    // Przed sprawdzeniem kolejki: między nim a wpisem nie może być `await`.
+    const figure = await chatFigureOfBot(deps, bot.id);
+    const seenBy = figure ? (JSON.parse(figure) as ChatFigureStamp).seenBy : undefined;
     // One turn per bot at a time: a second call while it is still thinking
     // would just produce two answers to the same line.
     const busy =
@@ -240,6 +250,7 @@ export async function requestBotTurns(
 
     queue.pending.push({
       request,
+      ...(seenBy ? { seenBy } : {}),
       entry: {
         turnId: randomUUID(),
         botId: bot.id,
@@ -648,6 +659,7 @@ async function deliverBotLine(deps: RealtimeDeps, line: BotLine): Promise<ChatMe
     text: line.text,
     botId: line.bot.id,
     speakerName: line.bot.name,
+    figure: await chatFigureOfBot(deps, line.bot.id),
     sceneId: line.sceneId,
     ...(line.whisperToUserId ? { recipientId: line.whisperToUserId } : {}),
   });

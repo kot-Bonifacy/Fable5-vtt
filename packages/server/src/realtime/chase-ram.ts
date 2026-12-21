@@ -25,6 +25,7 @@ import {
 } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import type { ChaseObstacle as ObstacleRow, Scene, Token } from '../generated/prisma/client.js';
+import { chatFigure, type ChatFigureRef } from './chat-figure.js';
 import { buildCompendiumSync } from './compendium.js';
 import { createMixedRng } from './dice-rng.js';
 import {
@@ -163,6 +164,8 @@ export async function postServerRoll(
   user: SessionUser,
   sceneId: string,
   roll: RollResult,
+  /** Kto rzucał; kości wypadku nie mają figury. */
+  figure: ChatFigureRef = {},
 ): Promise<number> {
   const stored = await deps.ctx.prisma.chatMessage.create({
     data: {
@@ -171,6 +174,7 @@ export async function postServerRoll(
       kind: 'roll',
       text: roll.title ?? '',
       payload: JSON.stringify(roll),
+      figure: await chatFigure(deps, figure),
       sceneId,
     },
     include: INCLUDE_CHAT_NAMES,
@@ -302,7 +306,7 @@ async function throwOffMotorcycles(
         actionName: 'Zrzucony z motocykla',
         note: `${own.vehicle.name} — leży na jezdni (Powalony)`,
       };
-      await logSpentAction(deps, campaignId, user, line);
+      await logSpentAction(deps, campaignId, user, line, { tokenId: rider.id });
       thrown = true;
     }
   }
@@ -365,7 +369,9 @@ export async function resolveRam(
     );
     if (dodge) {
       dodge.title = `Unik przed taranowaniem: ${dodge.title ?? ''}`.trim();
-      await postServerRoll(deps, campaignId, user, scene.id, dodge);
+      await postServerRoll(deps, campaignId, user, scene.id, dodge, {
+        tokenId: obstacle.token.id,
+      });
       if (dodge.outcome?.success === true) return true;
     }
   }

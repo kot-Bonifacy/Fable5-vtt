@@ -331,6 +331,17 @@
   font-size: 0.8rem;
 }
 
+/* Avatar figury (etap 89): inicjał jak na krążku mapy i ikona urządzenia. */
+.chat-portrait--letter::before {
+  content: attr(data-initial);
+  line-height: 1;
+}
+
+.chat-portrait--device .device-glyph {
+  width: 100%;
+  height: 100%;
+}
+
 .chat-message--npc .chat-message-author {
   color: var(--npc);
 }

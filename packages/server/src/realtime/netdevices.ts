@@ -296,6 +296,7 @@ export const netDeviceEvent = defineEvent<NetRunDevicePayload, NetRunAbilityResu
     // — reszta stołu dostaje skrót, MG i netrunner pełny wiersz (#37).
     const line = await logNetLineWithSecret(deps, campaignId, user, {
       actorName,
+      figure: { tokenId: row.tokenId },
       actionName: `Węzeł kontrolny: ${shownAs}`,
       publicNote: `węzeł kontrolny · ${publicSummary}`,
       secretNote: `${nodeName} · ${summary}`,

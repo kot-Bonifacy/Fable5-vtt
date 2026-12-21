@@ -151,6 +151,7 @@ export const characterCryoEvent = defineEvent<CharacterCryoPayload, CharacterCry
             tone: 'warn',
           },
           sceneId,
+          { characterId: patient.id },
         );
         return {};
       });
@@ -315,6 +316,7 @@ export const characterCryoEvent = defineEvent<CharacterCryoPayload, CharacterCry
           tone: 'success',
         },
         target.scene?.id ?? sceneId,
+        { tokenId: target.token?.id, characterId: target.character?.id },
       );
       return { charges };
     });

@@ -7,6 +7,7 @@ import type {
 } from '@vtt/shared';
 import { tokenTableName } from '@vtt/shared';
 import type { Scene, Token } from '../generated/prisma/client.js';
+import { chatFigure } from './chat-figure.js';
 import type { RealtimeDeps } from './registry.js';
 import { emitToCampaignUser } from './state.js';
 import { controllerIds } from './tokens.js';
@@ -95,6 +96,7 @@ export async function showHiddenSpots(
           kind: 'gmroll',
           text: spot.roll.title ?? 'Percepcja',
           payload: JSON.stringify(spot.roll),
+          figure: await chatFigure(deps, { tokenId: token.id }),
           sceneId: scene.id,
         },
         include: INCLUDE_CHAT_NAMES,

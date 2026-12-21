@@ -352,7 +352,7 @@ async function answerWithManeuver(
   const roll = await rollServerSkillTest(deps, driver, skillId, maneuver.dv);
   if (roll) {
     roll.title = `${cpredManeuverTitle(maneuver)} — ${roll.title ?? ''}`.trim();
-    await postServerRoll(deps, campaignId, user, placed.sceneId, roll);
+    await postServerRoll(deps, campaignId, user, placed.sceneId, roll, { tokenId: driver.id });
   }
   if (roll?.outcome?.success === true) {
     await outcome.passed();
@@ -521,7 +521,7 @@ async function spikesHit(
       : null;
   if (roll) {
     roll.title = `${spikes.name}: ${roll.title ?? ''}`.trim();
-    await postServerRoll(deps, campaignId, user, scene.id, roll);
+    await postServerRoll(deps, campaignId, user, scene.id, roll, { tokenId: driver?.id });
     if (roll.outcome?.success === true) return;
   }
   await rollRamDamage(

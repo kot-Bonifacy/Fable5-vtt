@@ -47,6 +47,7 @@ import {
   resolveWeapon,
   rollFormula,
 } from '@vtt/shared';
+import { chatFigure, type ChatFigureRef } from './chat-figure.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { INCLUDE_CHAT_NAMES, deliverChatMessageTo, toChatMessageView } from './chat-io.js';
 import { requireTurnSpend } from './combat-actions.js';
@@ -89,6 +90,7 @@ export async function postPrivateRecoveryCard(
   recipientId: string | null,
   entry: RecoveryLogEntry,
   sceneId: string | null | undefined,
+  figure: ChatFigureRef,
 ): Promise<void> {
   const stored = await deps.ctx.prisma.chatMessage.create({
     data: {
@@ -98,6 +100,7 @@ export async function postPrivateRecoveryCard(
       kind: 'gmrecovery',
       text: entry.title,
       payload: JSON.stringify(entry),
+      figure: await chatFigure(deps, figure),
       ...(sceneId ? { sceneId } : {}),
     },
     include: INCLUDE_CHAT_NAMES,
@@ -348,6 +351,7 @@ export const characterCoatWeaponEvent = defineEvent<
         tone: 'success',
       },
       socket.data.viewedSceneId,
+      { characterId: character.id },
     );
     return { qtyLeft, coating: coated.coating };
   },

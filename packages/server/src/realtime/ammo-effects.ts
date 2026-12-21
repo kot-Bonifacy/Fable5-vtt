@@ -38,6 +38,7 @@ import {
   writeSheetStatusTimer,
   type SheetForcedFailure,
 } from '../sheets.js';
+import { chatFigure } from './chat-figure.js';
 import { buildCompendiumSync } from './compendium.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { INCLUDE_CHAT_NAMES, broadcastRedactedChatMessage, toChatMessageView } from './chat-io.js';
@@ -481,7 +482,14 @@ export async function postAmmoFailureCards(
     const linked: DamageLogEntry =
       attackMessageId === undefined ? entry : { ...entry, attackMessageId };
     const stored = await deps.ctx.prisma.chatMessage.create({
-      data: { campaignId, authorId, kind: 'damage', text, payload: JSON.stringify(linked) },
+      data: {
+        campaignId,
+        authorId,
+        kind: 'damage',
+        text,
+        payload: JSON.stringify(linked),
+        figure: await chatFigure(deps, { tokenId: linked.targetTokenId }),
+      },
       include: INCLUDE_CHAT_NAMES,
     });
     await broadcastRedactedChatMessage(deps, campaignId, toChatMessageView(stored));

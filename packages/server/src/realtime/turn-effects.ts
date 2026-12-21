@@ -8,6 +8,7 @@ import type {
 } from '@vtt/shared';
 import { ROLE_GM, tokenTableName } from '@vtt/shared';
 import type { Character, Scene } from '../generated/prisma/client.js';
+import { chatFigure } from './chat-figure.js';
 import { animalPlaysItself } from './animal-guard.js';
 import { animalTurnStarts } from './animal-hooks.js';
 import {
@@ -440,6 +441,7 @@ async function postDamageCards(
         kind: 'damage',
         text: `${log.targetName} — ${due.label}`,
         payload: JSON.stringify(log),
+        figure: await chatFigure(deps, { tokenId: log.targetTokenId }),
       },
       include: INCLUDE_CHAT_NAMES,
     });
@@ -482,6 +484,7 @@ async function logTurnEffects(
       kind: 'action',
       text: entry.actionName,
       payload: JSON.stringify(entry),
+      figure: await chatFigure(deps, { tokenId: combatant.tokenId }),
     },
     include: INCLUDE_CHAT_NAMES,
   });
@@ -514,6 +517,7 @@ async function logTurnStart(
       kind: 'action',
       text: entry.actionName,
       payload: JSON.stringify(entry),
+      figure: await chatFigure(deps, { tokenId: combatant.tokenId }),
     },
     include: INCLUDE_CHAT_NAMES,
   });

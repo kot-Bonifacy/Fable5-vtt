@@ -71,6 +71,7 @@ import {
   tokenTableName,
 } from '@vtt/shared';
 import type { Character, Token } from '../generated/prisma/client.js';
+import { chatFigure } from './chat-figure.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { refuseAnimal } from './animal-guard.js';
 import { spendCharacterLuck } from './character-rolls.js';
@@ -426,6 +427,7 @@ export const netRunStartEvent = defineEvent<NetRunStartPayload, NetRunPayload>({
       campaignId,
       user,
       tokenTableName(token, character.name),
+      { tokenId: token.id },
       'Podłączenie do Sieci',
       point.name,
     );
@@ -477,6 +479,7 @@ export const netRunLeaveEvent = defineEvent<NetRunIdPayload, void>({
       campaignId,
       user,
       tokenTableName(row.token, row.token.character?.name ?? row.token.name),
+      { tokenId: row.tokenId },
       'Odłączenie od Sieci',
       'bezpieczne — obrona Architektury wraca do stanu wyjściowego',
     );
@@ -563,6 +566,7 @@ export const netRunCopyEvent = defineEvent<NetRunCopyPayload, NetRunPayload>({
     // Etykieta Pliku to zawartość Architektury — widzą ją MG i netrunner (#37).
     await logNetLineWithSecret(deps, campaignId, user, {
       actorName: tokenTableName(row.token, row.token.character?.name ?? row.token.name),
+      figure: { tokenId: row.tokenId },
       actionName: 'Kopia Pliku',
       publicNote: '',
       secretNote: floor.label,
@@ -685,6 +689,7 @@ export const netRunAbilityEvent = defineEvent<NetRunAbilityPayload, NetRunAbilit
           campaignId,
           user,
           tokenTableName(token, character.name),
+          { tokenId: token.id },
           'Wirus',
           line,
         );
@@ -780,6 +785,7 @@ export const netRunAbilityEvent = defineEvent<NetRunAbilityPayload, NetRunAbilit
         kind: 'gmroll',
         text: roll.title ?? ability.name,
         payload: JSON.stringify(roll),
+        figure: await chatFigure(deps, { tokenId: token.id }),
         sceneId: scene.id,
       },
       include: INCLUDE_CHAT_NAMES,
@@ -791,6 +797,7 @@ export const netRunAbilityEvent = defineEvent<NetRunAbilityPayload, NetRunAbilit
       campaignId,
       user,
       tokenTableName(token, character.name),
+      { tokenId: token.id },
       ability.name,
       success ? 'udane' : 'nieudane',
     );
@@ -883,6 +890,7 @@ export const netScanEvent = defineEvent<NetScanPayload, NetRunAbilityResult>({
         kind: 'gmroll',
         text: 'Skaner',
         payload: JSON.stringify(roll),
+        figure: await chatFigure(deps, { tokenId: token.id }),
         sceneId: scene.id,
       },
       include: INCLUDE_CHAT_NAMES,
@@ -894,6 +902,7 @@ export const netScanEvent = defineEvent<NetScanPayload, NetRunAbilityResult>({
       campaignId,
       user,
       tokenTableName(token, character.name),
+      { tokenId: token.id },
       'Skaner',
       found.length === 0 ? 'nic nie znalazł' : `znalazł ${found.length}`,
     );
@@ -1197,12 +1206,14 @@ async function cloakFloor(
     sceneId: input.hacker.sceneId,
     roll,
     runnerOwnerId: runnerOwnerOf(row),
+    figure: { tokenId: row.tokenId },
   });
   await logNetLine(
     deps,
     campaignId,
     user,
     input.actorName,
+    { tokenId: row.tokenId },
     'Maskowanie',
     success ? 'udane' : 'nieudane',
   );
@@ -1385,6 +1396,7 @@ export const netHackResetEvent = defineEvent<{ runId: string }, void>({
       campaignId,
       user,
       tokenTableName(row.token, row.token.character?.name ?? row.token.name),
+      { tokenId: row.tokenId },
       'Próby włamań',
       'oddane przez MG',
     );

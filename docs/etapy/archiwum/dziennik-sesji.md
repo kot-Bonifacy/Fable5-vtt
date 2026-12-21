@@ -1,5 +1,25 @@
 # Dziennik sesji — archiwum
 
+### Sesja 20.12 (siódma) — etap 88b: pamięć osób psa
+
+**Zrobione (`shared` + serwer + klient, bez migracji, niewdrożone; decyzje MG na starcie 88b: wpis z rany psa
+albo pana, leczenia, walki u boku i ręki MG; limit wpisów; pamięć zmienia też zęby i odruch; widzi tylko MG).**
+Rdzeń `shared/creatures/memory.ts` (6 osób, klucz karty `c:` albo figury `t:`, uczucie z charakteru), pamięć
+w profilu mózgu (`BotAnimal.memory`, nie na karcie — kartę dostaje gracz), haki `animalSeesHurt` w `logDamage`
+i `animalWasHealed` po Ustabilizowaniu/Leczeniu, zdarzenie MG `animal:memory`, zakładka „Pamięć” w oknie
+mózgu psa. Nienawidzonego pies gryzie sam (model i odruch), odruch cofa się przed tym, kogo się boi (< 4 m),
+spotkanie z kimś z pamięci zawsze pyta model. Figura przestawiona na postawę groźniejszą jest dla psa znów
+nowa (uwaga z E2E 20.12). Szczegóły i założenia: `etap-88-pies-ciekawszy-kompan.md`, umowa na górze `boty`.
+
+- Testy: `shared` 3905 (+13, `memory.test.ts`), serwer 2146 (+5 w `animal-brain.test.ts`; `campaign-isolation`
+  z przypadkiem `animal:memory`; dwa testy spoza psa — 70e i 86 — padły raz pod obciążeniem pełnej suity,
+  osobno zielone), klient 640, ESLint, `tsc`. E2E `55-towarzysze` bez `@llm` 15/15 (+1 MG dopisuje i kasuje),
+  `t88` na Basalcie 4/4 (+1: Zbir w pamięci z prawdziwej rany pana; spotkanie z lubianym Weterynarzem —
+  model: stoi, skomli, merda). Poprawiony wyścig speca (kolejność wierszy dziennika — pułapka na górze `boty`).
+- Oglądane w Firefoksie (Playwright, zrzut zakładki „Pamięć” z E2E z MG przestawionym na Firefoksa).
+- Bez szerszego pomiaru modelu na wszystkich charakterach (jak w 88a) — jeden przebieg `t88`.
+- **Następne:** wdrożenie razem z sesjami z 16.12 i 20.12; potem projekt 88c (inicjatywa w spokoju).
+
 ### Sesja 20.12 (szósta) — E2E psa „Samodzielnie” na żywym modelu
 
 **Zrobione (spec E2E + jedno pole dziennika serwera, bez migracji, niewdrożone; zlecenie MG „kilka testów E2E

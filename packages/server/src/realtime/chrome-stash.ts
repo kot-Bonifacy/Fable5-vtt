@@ -148,6 +148,7 @@ export const characterStashEvent = defineEvent<CharacterStashPayload, { ok: true
             tone: 'success',
           },
           sceneId,
+          { characterId: character.id },
         );
         return { ok: true };
       }
@@ -176,6 +177,7 @@ export const characterStashEvent = defineEvent<CharacterStashPayload, { ok: true
             tone: 'success',
           },
           sceneId,
+          { characterId: character.id },
         );
         return { ok: true };
       }
@@ -218,6 +220,7 @@ export const characterStashEvent = defineEvent<CharacterStashPayload, { ok: true
             tone: 'success',
           },
           sceneId,
+          { characterId: character.id },
         );
         return { ok: true };
       }

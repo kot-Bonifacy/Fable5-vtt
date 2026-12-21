@@ -1,5 +1,6 @@
 import type { ChatMessageView, CombatActionLogEntry, SessionUser } from '@vtt/shared';
 import { turnProblemMessage } from '../sheets.js';
+import { chatFigure, type ChatFigureRef } from './chat-figure.js';
 import type { RealtimeDeps } from './registry.js';
 import { combatantTableName, type CombatantRow, type TurnSpendProblem } from './combat.js';
 import {
@@ -53,6 +54,8 @@ export async function logSpentAction(
   campaignId: string,
   user: SessionUser,
   entry: CombatActionLogEntry,
+  /** Czyj avatar, gdy wiersz nie ma uczestnika walki (etap 89). */
+  figure: ChatFigureRef = {},
 ): Promise<void> {
   const stored = await deps.ctx.prisma.chatMessage.create({
     data: {
@@ -61,6 +64,7 @@ export async function logSpentAction(
       kind: 'action',
       text: entry.actionName,
       payload: JSON.stringify(entry),
+      figure: await chatFigure(deps, { ...figure, combatantId: entry.combatantId }),
     },
     include: INCLUDE_CHAT_NAMES,
   });
@@ -77,6 +81,8 @@ export async function logGmAction(
   campaignId: string,
   user: SessionUser,
   entry: CombatActionLogEntry,
+  /** Czyj avatar, gdy wiersz nie ma uczestnika walki (etap 89). */
+  figure: ChatFigureRef = {},
 ): Promise<void> {
   const stored = await deps.ctx.prisma.chatMessage.create({
     data: {
@@ -85,6 +91,7 @@ export async function logGmAction(
       kind: 'gmaction',
       text: entry.actionName,
       payload: JSON.stringify(entry),
+      figure: await chatFigure(deps, { ...figure, combatantId: entry.combatantId }),
     },
     include: INCLUDE_CHAT_NAMES,
   });
@@ -101,6 +108,8 @@ export async function logRefusedAction(
   campaignId: string,
   user: SessionUser,
   entry: CombatActionLogEntry,
+  /** Czyj avatar, gdy wiersz nie ma uczestnika walki (etap 89). */
+  figure: ChatFigureRef = {},
 ): Promise<ChatMessageView> {
   const stored = await deps.ctx.prisma.chatMessage.create({
     data: {
@@ -109,6 +118,7 @@ export async function logRefusedAction(
       kind: 'gmaction',
       text: entry.actionName,
       payload: JSON.stringify(entry),
+      figure: await chatFigure(deps, { ...figure, combatantId: entry.combatantId }),
     },
     include: INCLUDE_CHAT_NAMES,
   });

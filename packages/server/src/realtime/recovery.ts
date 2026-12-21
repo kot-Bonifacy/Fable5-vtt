@@ -65,6 +65,7 @@ import {
 } from '@vtt/shared';
 import type { CpredCharacterData } from '@vtt/shared';
 import type { Character, Scene, Token } from '../generated/prisma/client.js';
+import { chatFigure, type ChatFigureRef } from './chat-figure.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { applyBalance } from './economy.js';
 import { emitCharacterUpsert, toCharacterView, refuseAwaitingGm } from './character-io.js';
@@ -172,6 +173,7 @@ export async function postRecoveryCard(
   user: SessionUser,
   entry: RecoveryLogEntry,
   sceneId: string | null,
+  figure: ChatFigureRef,
 ): Promise<void> {
   const stored = await deps.ctx.prisma.chatMessage.create({
     data: {
@@ -180,6 +182,7 @@ export async function postRecoveryCard(
       kind: 'recovery',
       text: entry.title,
       payload: JSON.stringify(entry),
+      figure: await chatFigure(deps, figure),
       ...(sceneId ? { sceneId } : {}),
     },
     include: INCLUDE_CHAT_NAMES,
@@ -261,6 +264,7 @@ export async function performRestDay(
       tone: result.refusal ? 'warn' : 'success',
     },
     options.sceneId,
+    { characterId: character.id },
   );
 
   return {
@@ -378,6 +382,7 @@ export const characterCraftPharmaEvent = defineEvent<
         authorId: user.id,
         kind: 'roll',
         text: `Wytwarzanie: ${drug.name}`,
+        figure: await chatFigure(deps, { characterId: character.id }),
         payload: JSON.stringify(roll),
         ...(socket.data.viewedSceneId ? { sceneId: socket.data.viewedSceneId } : {}),
       },
@@ -563,6 +568,7 @@ export const characterUseDoseEvent = defineEvent<
           tone: applied.tone ?? 'success',
         },
         effectTarget.scene?.id ?? socket.data.viewedSceneId,
+        { tokenId: effectTarget.token?.id, characterId: effectTarget.character?.id },
       );
       return { qtyLeft, healed: 0, ...(hostile ? { hit: true } : {}) };
     }
@@ -584,6 +590,7 @@ export const characterUseDoseEvent = defineEvent<
         tone: applied.tone ?? 'success',
       },
       effectTarget.scene?.id ?? socket.data.viewedSceneId,
+      { tokenId: effectTarget.token?.id, characterId: effectTarget.character?.id },
     );
 
     return { qtyLeft, healed: applied.healed, ...(hostile ? { hit: true } : {}) };
@@ -648,6 +655,7 @@ async function rollHostileDose(
       authorId: user.id,
       kind: 'roll',
       text: roll.title,
+      figure: await chatFigure(deps, { characterId: medic.id }),
       payload: JSON.stringify(roll),
       ...(sceneId ? { sceneId } : {}),
     },

@@ -32,6 +32,7 @@ import {
   sheetSituationModifiers,
   writeSheetFearedTokens,
 } from '../sheets.js';
+import { chatFigure } from './chat-figure.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { loadCombat, readTokenStatuses, requireCampaignId } from './combat.js';
 import { requireRollableCharacter, spendCharacterLuck } from './character-rolls.js';
@@ -273,6 +274,7 @@ export const facedownAttemptEvent = defineEvent<
         kind: 'roll',
         text: result.title,
         payload: JSON.stringify(result),
+        figure: await chatFigure(deps, { tokenId: challenger.id }),
         sceneId: scene.id,
       },
       include: INCLUDE_CHAT_NAMES,
@@ -738,6 +740,7 @@ export const reputationRecogniseEvent = defineEvent<
         kind: 'roll',
         text: result.title,
         payload: JSON.stringify(result),
+        figure: await chatFigure(deps, { characterId: character.id }),
         sceneId: scene.id,
         // A whisper to oneself: the GM sees every roll anyway (stage 06), and
         // nobody else at the table gets to overhear who recognises whom.

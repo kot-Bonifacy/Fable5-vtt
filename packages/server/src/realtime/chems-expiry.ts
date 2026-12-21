@@ -36,6 +36,7 @@ import {
   rollFormula,
 } from '@vtt/shared';
 import { sheetForRoll } from '../sheets.js';
+import { chatFigure } from './chat-figure.js';
 import { campaignGmUser } from './campaign-gm.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { INCLUDE_CHAT_NAMES, deliverChatMessageTo, toChatMessageView } from './chat-io.js';
@@ -160,10 +161,20 @@ export async function settleExpiredChems(
     'gmrecovery',
     entry.title,
     entry,
+    character.id,
   );
   for (const { roll } of settled.rolls) {
     roll.actor = character.name;
-    await deliverPrivate(deps, campaignId, gm.id, character.ownerId, 'gmroll', roll.title!, roll);
+    await deliverPrivate(
+      deps,
+      campaignId,
+      gm.id,
+      character.ownerId,
+      'gmroll',
+      roll.title!,
+      roll,
+      character.id,
+    );
   }
   return saved;
 }
@@ -177,6 +188,7 @@ async function deliverPrivate(
   kind: 'gmroll' | 'gmrecovery',
   text: string,
   payload: unknown,
+  characterId: string,
 ): Promise<void> {
   const stored = await deps.ctx.prisma.chatMessage.create({
     data: {
@@ -186,6 +198,7 @@ async function deliverPrivate(
       kind,
       text,
       payload: JSON.stringify(payload),
+      figure: await chatFigure(deps, { characterId }),
     },
     include: INCLUDE_CHAT_NAMES,
   });

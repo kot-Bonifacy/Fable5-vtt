@@ -1,3 +1,4 @@
+import { chatFigure } from './chat-figure.js';
 import { alertCruisingVehicles } from './chase-autopilot.js';
 import { drivesMovingByHand } from './chase-budget.js';
 import { withPresentation } from './presentation.js';
@@ -1571,6 +1572,7 @@ export async function performAttackRoll(
             kind: 'roll',
             text: plan.title,
             payload: JSON.stringify(result),
+            figure: await chatFigure(deps, { tokenId: attacker.id }),
           },
           include: INCLUDE_CHAT_NAMES,
         });
