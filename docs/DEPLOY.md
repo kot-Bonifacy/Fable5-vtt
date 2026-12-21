@@ -272,9 +272,9 @@ i sprząta się sam; paczka gracza ma sufit 32 MB, więc mieści się w `client_
 
 Kopia off-site — PC MG ściąga ją sam (od 18.10). Zadanie Harmonogramu „VTT pull backup” codziennie
 o 23:30 (wyłączony PC nadrabia przy najbliższej okazji) puszcza `deploy/pull-backup.ps1`: najnowsza
-kompletna kopia (z `manifest.json`, który serwer pisze na końcu) idzie przez `scp` do `D:\kopie-vtt\`,
+kompletna kopia (z `manifest.json`, który serwer pisze na końcu) idzie przez `scp` do `C:\AI\web\VTT-kopie\vps\` (obok projektu; dysku `D:` od 12.2026 nie ma),
 skrypt sprawdza rozmiar bazy i liczbę plików z manifestem oraz `PRAGMA integrity_check`, zapisuje
-`verified.txt` i trzyma 14 ostatnich. Dziennik: `D:\kopie-vtt\pull-backup.log`.
+`verified.txt` i trzyma 14 ostatnich. Dziennik: `C:\AI\web\VTT-kopie\vps\pull-backup.log`.
 
 ```powershell
 pwsh deploy/pull-backup.ps1              # teraz, ręcznie
@@ -289,8 +289,8 @@ na `snapshot-2026-10-18-1919` (te same obrazy, liczby rekordów zgodne z VPS, st
 Kopia niesie **tylko bazę i `uploads/`**: `private/cpred/` (dane podręcznika) bierzesz z `data/private/cpred` na PC.
 
 ```
-vtt-data/db/vtt.db      <- D:\kopie-vtt\snapshot-…\db.sqlite
-vtt-data/uploads/       <- D:\kopie-vtt\snapshot-…\uploads\
+vtt-data/db/vtt.db      <- C:\AI\web\VTT-kopie\vps\snapshot-…\db.sqlite
+vtt-data/uploads/       <- C:\AI\web\VTT-kopie\vps\snapshot-…\uploads\
 vtt-data/private/cpred/ <- C:\AI\web\VTT\data\private\cpred\
 vtt-data/backups/       (pusty)
 ```

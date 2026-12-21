@@ -1,0 +1,237 @@
+# Etap 92 — Refaktoryzacja kodu (92a–92q, jedna część = jedna sesja)
+
+**Zlecenie MG z 21.12.2026**, plan przyjęty tego samego dnia. Zastępuje „refaktoryzację odłożoną (MG 18.10)”.
+Cel: ten sam VTT, ale w plikach i funkcjach, które da się przeczytać i poprawić bez szukania po tysiącach wierszy.
+
+| część | co                                                                  | status |
+| ----- | ------------------------------------------------------------------- | ------ |
+| 92a   | kopia, punkt odniesienia testów, odchudzenie `POSTEP.md`            | ✅     |
+| 92b   | cykle w `shared` i kliencie, strażnik rozmiarów i cykli, CSS        | ⬜     |
+| 92c   | `socket.ts`: wysyłanie i teksty odmów                               | ⬜     |
+| 92d   | `socket.ts`: odbiór zdarzeń (`connectSocket`)                       | ⬜     |
+| 92e   | `MapRenderer.ts`: rysowanie do warstw                               | ⬜     |
+| 92f   | `MapRenderer.ts`: marsz, celowanie, linijka, przeciąganie           | ⬜     |
+| 92g   | `MapArea.tsx` i `MapTools.tsx`                                      | ⬜     |
+| 92h   | `CharacterSheet.tsx`                                                | ⬜     |
+| 92i   | serwer: `character-rolls.ts`                                        | ⬜     |
+| 92j   | serwer: `attacks.ts`                                                | ⬜     |
+| 92k   | serwer: `tokens.ts`, `characters.ts` — koniec rdzenia               | ⬜     |
+| —     | **bramka MG: czy robimy dalszy ciąg**                               |        |
+| 92l   | `shared`: `attacks.ts`, `character.ts`                              | ⬜     |
+| 92m   | `shared`: `roleability.ts`, `creation.ts`                           | ⬜     |
+| 92n   | `CompendiumEditor.tsx`, `CompendiumPanel.tsx`                       | ⬜     |
+| 92o   | `CharacterCreator.tsx`, okno Medyka, `DiceCup.tsx`, `CombatHud.tsx` | ⬜     |
+| 92p   | cykl 87 modułów serwera                                             | ⬜     |
+| 92q   | zamknięcie: pełne E2E, wydajność mapy, dokumenty (zawsze ostatnie)  | ⬜     |
+
+## Co jest nie tak (pomiar z 21.12, `e27a4bad`)
+
+- Duplikatów (0,2%) i martwego kodu prawie nie ma. **Niczego nie piszemy od zera.**
+- 58 plików ma ponad 1000 wierszy, 175 funkcji ponad 150. Największe: `MapRenderer.ts` 9617, `socket.ts` 6374,
+  `CharacterSheet.tsx` 6321, serwerowe `attacks.ts` 3349, `tokens.ts` 2818.
+- Najdłuższe funkcje: `MapArea` 2246 wierszy, `CompendiumEditor` 1649, `MapTools` 1226, `connectSocket` 1053.
+  Najwięcej rozgałęzień: `planCpredAttack` 179, `EntryCard` 179, `performScopedRoll` 173.
+- Importy w kółko (tylko wartości, bez typów): 87 modułów serwera, 17 w `shared`, 10 i 8 w kliencie. Cykl w `shared`
+  dwa razy wywrócił uruchomienie.
+- Commity `fix` od 01.10: `socket.ts` 23, `MapRenderer.ts` 18, `MapArea.tsx` 14, `tokens.ts` 13, `CharacterSheet.tsx` 11.
+
+## Zasady każdej części
+
+1. **Gra działa identycznie**: te same teksty, zdarzenia, zapisy w bazie. Etap nie ma migracji. Znaleziony błąd idzie do
+   `testy-rejestr.md` i osobnego commita `fix`, nigdy do commita z przenoszeniem.
+2. **Przenoszenie i upraszczanie to osobne commity.** Najpierw `refactor: move …` (treść bez zmian, sprawdzalne
+   `git diff --color-moved`), potem upraszczanie.
+3. **Stara ścieżka zostaje jako przekierowanie** (`export … from`). `socket.ts` importuje 135 plików — nie zmieniamy ich
+   przy okazji.
+4. **Cel: plik do 1000 wierszy, funkcja do 200.** Lista wyjątków w strażniku z 92b może tylko maleć.
+5. **Razem z kodem** idą ścieżki w `umowy-kodu.md` i `pulapki-dev.md` (`grep` po nazwie pliku) i testy, które czytają
+   źródło jako tekst (lista niżej).
+6. **Bez nowych funkcji w środku części.** MG zleca je między częściami. Wdrożenie na VPS tylko na słowo MG.
+7. Część kończy się na `main`, z działającą aplikacją i wpisem w `POSTEP.md`, od czego zacząć następną.
+
+### Bramka części
+
+- `tsc` wszystkich pakietów, ESLint, komplet testów. Punkt odniesienia: `shared` 3914, serwer 2160 (w tym 1 pomijany),
+  klient 643. Liczba testów nie może spaść.
+- E2E obszarów wymienionych przy części, porównane z tabelą „Punkt odniesienia E2E”. Test czerwony przy przebiegach
+  równoległych powtarza się sam, zanim uzna się go za błąd.
+- Część dotykająca UI: oględziny w Firefoksie.
+- **Pełne E2E tylko w 92a, po 92k i w 92q.**
+
+### Testy, które czytają źródła jako tekst
+
+Przeniesienie kodu wywraca je bez błędu w aplikacji. Zmienia się w nich ścieżkę, a nie sens.
+
+| źródło                                | testy (`packages/client/src/`, chyba że podano inaczej)                                                                                                                            | część    |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `MapRenderer.ts`                      | `map-click`, `scene-edit`, `token-ring`, `walk-bands`, `walk-click`, `walk-trail`                                                                                                  | 92e, 92f |
+| `MapArea.tsx`                         | `portrait-crop`, `scene-edit`, `shortcuts`                                                                                                                                         | 92g      |
+| `MapTools.tsx`                        | `scene-edit`                                                                                                                                                                       | 92g      |
+| `CharacterSheet.tsx`                  | `check-request-dialogs`, `portrait-crop`, `role-chores`                                                                                                                            | 92h      |
+| `CharacterCreator.tsx`, `DiceCup.tsx` | `portrait-crop`, `tables-cup`                                                                                                                                                      | 92o      |
+| `roleability.ts`                      | `packages/server/src/licensing.test.ts` — strażnik cytatów z podręcznika; **po podziale lista `guarded` musi objąć każdy nowy plik**, inaczej strażnik milcząco przestaje pilnować | 92m      |
+
+### E2E szybciej: przebiegi równoległe
+
+`E2E_PORT_SHIFT` (`packages/e2e/instance/paths.ts`, od 92a) przesuwa porty instancji, a baza i `.e2e/` należą do katalogu
+repo. Dwa przebiegi naraz idą więc z **dwóch klonów** (np. w scratchpadzie), z przesunięciem 0 i 100. Klon potrzebuje
+`data/private/{cpred,rag}`, `uploads/`, `.e2e/checkpoints` i `prisma generate`. Trzy przebiegi naraz zajmują cały
+procesor (8 wątków) i ok. 7 GB RAM-u, więc to jest sufit. Punkty kontrolne w repo zostają przy tym nietknięte
+(`po-T6a` i `po-T6` są celowo stare).
+
+## 92a — kopia i punkt odniesienia
+
+- [x] Kopia w **`C:\AI\web\VTT-kopie\przed-refaktorem\`** (dysku `D:` już nie ma, decyzja MG 21.12): `kod/VTT.bundle`
+      (cała historia), `baza/dev.db` (`VACUUM INTO`) i stare `dev.db.bak-*`, `dane/` (`data/private`, `uploads`, `.rag-bench`),
+      `e2e/` (punkty kontrolne i pomiary T7), `env/` (pliki `.env`, ustawienia Claude Code).
+- [x] Najnowsza kopia z VPS: `C:\AI\web\VTT-kopie\vps\snapshot-2026-12-21-2143`, sprawdzona skryptem.
+- [x] `main` i tag `przed-refaktorem` na GitHubie.
+- [x] Próba odtworzenia: klon z bundla + dane z kopii przechodzi komplet testów jednostkowych, baza ma te same liczby
+      wierszy i `integrity_check` ok, sumy kontrolne plików zgodne.
+- [x] Ten plik; `POSTEP.md` odchudzony.
+- [x] Pełne E2E jako punkt odniesienia (tabela niżej); testy `@llm` osobno, z żywym modelem.
+
+**Powrót.** Kod: `git reset --hard przed-refaktorem` albo `git clone VTT.bundle`. Baza dev: `baza/dev.db` do
+`packages/server/dev.db`. VPS: `git checkout przed-refaktorem` i `./deploy.sh --no-pull` — bez ruszania bazy, bo etap nie
+ma migracji.
+
+**Czego kopia nie chroni.** Leży na tym samym dysku co projekt. Poza komputerem są tylko kod (GitHub), baza VPS i część
+`data/private/cpred` (VPS); `dev.db`, podręcznik i pliki `.env` mają jedynie ten jeden dysk.
+
+### Punkt odniesienia E2E
+
+Przebieg z 21.12 na `e27a4bad`: **wszystkie 963 testy domyślnej suity zielone**, żaden błąd aplikacji. Bez modelu, trzy grupy
+naraz: 64 min; testy potrzebujące modelu, po kolei: 18 min. Jednym ciągiem 12.12 szło to 1,5 h.
+
+| katalog             | testów | uwagi                                                                                                 |
+| ------------------- | ------ | ----------------------------------------------------------------------------------------------------- |
+| `00-baseline`       | 5      |                                                                                                       |
+| `01-dym`            | 37     | jeden krok `t44d` pomija się bez gatewaya                                                             |
+| `30-rozgrywka`      | 147    | **`t5b` wymaga działającego gatewaya już na starcie** i bez niego kładzie `t6a` i `t6b`               |
+| `35-bezpieczenstwo` | 83     | 27 min, głównie czekanie na limity tempa — dobra para dla ciężkiej grupy                              |
+| `45-druzyna`        | 8      |                                                                                                       |
+| `46-wymiana`        | 56     | `46c.9` z modelem                                                                                     |
+| `47-siec`           | 48     | `t70c` krok 4b (obrót kamery na czas) czerwienieje pod obciążeniem: 165° przy progu 160°; sam zielony |
+| `48-poscig`         | 46     |                                                                                                       |
+| `50-przegladarki`   | 74     | dwa testy `t8c-narracja` z modelem                                                                    |
+| `52-role`           | 85     |                                                                                                       |
+| `53-wzrok`          | 14     |                                                                                                       |
+| `54-cyborgizacje`   | 286    |                                                                                                       |
+| `55-towarzysze`     | 22     | sześć z modelem                                                                                       |
+| `99-*`              | 52     |                                                                                                       |
+
+Z modelem: `E2E_FROM=po-T5a … t5b-brama t6a-handel t6b-czas`, `E2E_FROM=po-T3a … t3b-sceny t4a-walka`, potem `t46c-amunicja
+t8c-narracja t83-pies-ai t88-pies` i `01-dym/t44d`. Silnik zostawia ok. 6 GB wolnego RAM-u, więc te przebiegi idą pojedynczo.
+
+### Punkt odniesienia wydajności mapy
+
+`40-odpornosc/t7c-mapa` puszczony sam 21.12: `.e2e/pomiary/t7c-mapa-przed-refaktorem.json` (kopia w `VTT-kopie`). **Porównuj
+z nim, nie z T7c z 18.10** — od października marsz trwa o połowę krócej, więc wątek główny jest w jego trakcie bardziej zajęty.
+Widoczność dynamiczna, marsz:
+
+| widz            | klatki/s (18.10 → 21.12) | p95 klatki | zajętość wątku głównego |
+| --------------- | ------------------------ | ---------- | ----------------------- |
+| MG, Chromium    | 160 → 159                | 6 ms       | 19% → 29%               |
+| MG, Firefox     | 160 → 159                | 6 ms       | nie mierzy się          |
+| gracz, Chromium | 160 → 160                | 6 ms       | 12% → 21%               |
+| gracz, Firefox  | 137 → **101**            | **38 ms**  | nie mierzy się          |
+
+Poza marszem wszędzie 160 kl./s. Gracz w Firefoksie zwalniał w marszu już w październiku; jeden pomiar, do sprawdzenia
+w 92e i 92f, gdy rysowanie widzenia będzie rozkładane na części.
+
+## 92b — cykle, strażnik, CSS
+
+- **`shared` (4 importy do przecięcia, 17 modułów):** `economy.ts` → `compendium.ts` (`COST_CATEGORY_LABELS`),
+  `inventory.ts` → `statist.ts` (`STATIST_WEAPON_ROW_ID`), `character.ts` → `attachments.ts` (`isCpredScopeSight`),
+  `damage.ts` → `compendium.ts` (`criticalInjuryEffect`). Symbol schodzi do niższego modułu, stary go przekierowuje.
+- **Klient (5 importów, 10 + 8 modułów):** `authStore` → `socket` (`disconnectSocket`), `DiceCup` → `DiceCupMenu`,
+  `net-operated` → `socket` (`operateNetDevice`), `hud` → `ChaseVehicleMenu` (`chaseErrorText`), `socket` →
+  `creationStore`.
+- **Strażnik** (test vitest, na TypeScript API): zero cykli w `shared` i kliencie, liczba modułów w cyklu serwera ≤ 87,
+  lista plików > 1000 i funkcji > 200 z dzisiejszymi rozmiarami — przekroczenie albo nowy wpis to czerwony test.
+- **CSS:** ok. 50 klas bez użycia, głównie `06-sheet-window.css`. Każdą sprawdź `grep`-em także po sklejanych nazwach
+  (`wound-badge--${…}`), zanim zniknie.
+- **E2E:** `01-dym`, `50-przegladarki/t8a-uklad`, `t8a-macierz`. **Gotowe, gdy** strażnik jest zielony i czerwienieje na
+  sztucznie dodanym cyklu.
+
+## 92c — `socket.ts`: wysyłanie i odmowy
+
+- `client/src/socket/` — plik na obszar: czat i kości, walka i ataki, figury i mapa, karta, ekonomia i wymiana, chrom
+  i Medyk, Sieć, pościg i pojazdy, kreator (ma już własny nagłówek), boty i AI, kampania i kopie. `socket.ts`
+  przekierowuje.
+- Teksty odmów (`…ErrorText`): wspólne kody (`FORBIDDEN` 27 razy, `CHARACTER_NOT_FOUND` 15, `TOKEN_NOT_FOUND` 13) do jednej
+  tabeli, w obszarze zostają tylko różnice. **Teksty bez zmian** — przed podziałem test zapisuje dzisiejsze pary kod → tekst.
+- **E2E:** `01-dym`, `46-wymiana`, `47-siec`, `48-poscig`. **Gotowe, gdy** zrzut kod → tekst jest identyczny.
+
+## 92d — `socket.ts`: odbiór
+
+- `connectSocket` (1053 wiersze) → `register…Handlers(socket)` według tych samych obszarów. **Kolejka prezentacji rzutów
+  zostaje jedna** (`socket-roll-presentation.test.ts`), tak samo kolejność rejestracji i dogonienie po rozłączeniu.
+- **E2E:** `01-dym`, `30-rozgrywka` do `t4b`, `40-odpornosc/t7a-*` (zerwanie sieci). **Gotowe, gdy** test sprawdza, że
+  zbiór nasłuchiwanych zdarzeń jest taki sam jak przed podziałem.
+
+## 92e — `MapRenderer.ts`: rysowanie
+
+- Do klas warstw wzorem `ChaseLayer`, `RadarLayer`, `ThermalLayer`: mgła i jej podglądy, ściany i otwory, strefy, osłony,
+  dym, widzenie i eksploracja, światła, notatki i punkty dostępu, siatka i tło. Kolejność warstw i `destroy` bez zmian.
+- **E2E:** `53-wzrok`, `50-przegladarki/t8c-mapa`, `t8c-oslony-pod-kursorem`, `t8a-szew-zaslony`, `45-druzyna`;
+  `40-odpornosc/t7c-mapa` porównane z punktem odniesienia wyżej. **Gotowe, gdy** czas klatki nie jest gorszy niż w punkcie odniesienia, a zrzuty
+  tej samej sceny przed i po są zgodne.
+
+## 92f — `MapRenderer.ts`: gesty
+
+- Do osobnych modułów: marsz (plan trasy, podgląd, zasięg, waypointy), celowanie, linijka (`wireRuler`, 481 wierszy),
+  przeciąganie figur i grup, uchwyty obiektów sceny. Jeden właściciel stanu gestu, dziś rozsianego po polach klasy.
+- **E2E:** `30-rozgrywka/t4a`, `t4b`, `45-druzyna`, `48-poscig`, `50-przegladarki/t8c-mapa`,
+  `40-odpornosc/t7c-marsz-pod-figura`. **Gotowe, gdy** `MapRenderer.ts` ma do 3000 wierszy.
+
+## 92g — `MapArea.tsx` i `MapTools.tsx`
+
+- Hooki: podpięcie renderera do magazynów (efekt na 432 wiersze), klawisze (`onKey`, 186 wierszy), upuszczanie na mapę,
+  menu. `MapTools` — plik na narzędzie.
+- **E2E:** `01-dym`, `45-druzyna`, `47-siec/t62`, `t70d`, `50-przegladarki/t8c-mapa`. **Gotowe, gdy** każda funkcja ma do
+  300 wierszy.
+
+## 92h — `CharacterSheet.tsx`
+
+- `client/src/components/sheet/`: strony (Front, Ekwipunek, Cyborgizacje, Życie), broń (`WeaponStrip`, 698 wierszy),
+  pancerz (`ArmorStrip`), rany i leki, zwierzę, portfel. Wspólne `TabProps` do osobnego pliku.
+- **E2E:** `52-role`, `54-cyborgizacje/t76`, `t84`, `55-towarzysze/t83-pies-reka`, `99-pancerz`, `46-wymiana/t46c`.
+
+## 92i — serwer: `character-rolls.ts`
+
+- `performScopedRoll` (610 wierszy, 173 rozgałęzienia) → funkcja na rodzaj rzutu (`skill`, `damage`, `fieldRepair`,
+  `stabilize`, `treatInjury`, Test Przeżywalności…) i wspólna rama: źródło → prośba → koszt → rzut → skutek → czat.
+  `requireCallableRequest` (`checks.ts`) zostaje jedyną białą listą.
+- **E2E:** `30-rozgrywka/t4a`, `t4b`, `t6a`, `52-role`, `50-przegladarki/t8c-leczenie`, `99-kubek`, `99-klinika`.
+
+## 92j — serwer: `attacks.ts`
+
+- `performAttackRoll` (585 wierszy, 120 rozgałęzień) jako ciąg nazwanych kroków: strzelec → broń → cel i zasłony → koszt →
+  rzut → meta karty → skutki mapy. Unik, przeładowanie i dodatki do osobnych plików. Kolejność zapisów do bazy bez zmian.
+- **E2E:** `30-rozgrywka/t4a`, `t4b`, `t5b`, `48-poscig`, `53-wzrok`, `99-kolo`, `99-auto-unik-poscig`,
+  `54-cyborgizacje/t79-k12*`.
+
+## 92k — serwer: `tokens.ts`, `characters.ts`
+
+- `tokens.ts`: widok figury i odbiorcy (co wolno zobaczyć graczowi), tworzenie, edycja, ruch (`performTokenMove`,
+  357 wierszy) do osobnych plików. `characters.ts`: `character:update` (450 wierszy, 134 rozgałęzienia) na kroki według
+  grup pól.
+- **E2E:** pełne (koniec rdzenia), ze szczególną uwagą na `35-bezpieczenstwo` — filtr widoczności siedzi w `tokens.ts`.
+
+## Dalszy ciąg — po bramce MG
+
+- **92l** `shared`: `planCpredAttack` (595 wierszy) i `collectCharacterDataPatch` (639). E2E jak 92j.
+- **92m** `shared`: `roleability.ts` według Ról, `creation.ts` według kroków. Strażnik licencji — tabela wyżej. E2E:
+  `52-role`, `30-rozgrywka/t3a`.
+- **92n** Kompendium: `EntryCard`, `toForm` / `fromForm` według rodzaju wpisu. E2E: `46-wymiana`, `54-cyborgizacje/t84`.
+- **92o** Kreator, `ChromeClinicWindow`, `DiceCup`, `CombatHud`. E2E: `30-rozgrywka/t3a`, `54-cyborgizacje`, `99-kubek`.
+- **92p** Cykl serwera: próba z 21.12 — 60 przeciętych importów zostawia jeszcze cykl 25 modułów, więc wspólne funkcje
+  schodzą do niższej warstwy, zamiast łatać import po imporcie. Pełne testy serwera.
+- **92q** Zamknięcie: pełne E2E, `40-odpornosc/t7c-*` wobec punktu odniesienia z 92a, dokumenty, akapit do archiwum.
+
+## Rozstrzygnięcia (do słowa MG)
+
+- Etap 73 (parafraza zdań podręcznika) idzie po 92, bo dotyka tych samych plików.
+- `ai-gateway` i mechanika CP RED bez zmian.
+- `E2E_PORT_SHIFT` dołożony w 92a, żeby bramki części trwały krócej; domyślne porty bez zmian.

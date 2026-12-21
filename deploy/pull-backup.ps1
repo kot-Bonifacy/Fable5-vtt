@@ -2,12 +2,12 @@
 # snapshot from vtt-data/backups to the GM's PC, checks it and keeps the last
 # -Keep of them. Run by hand or from the Task Scheduler (-Register).
 #
-#   pwsh deploy/pull-backup.ps1                  # pull now -> D:\kopie-vtt
+#   pwsh deploy/pull-backup.ps1                  # pull now -> C:\AI\web\VTT-kopie\vps
 #   pwsh deploy/pull-backup.ps1 -Register        # daily task "VTT pull backup"
 #
 # Needs `ssh vps` with the key in the Windows ssh-agent (docs/DEPLOY.md).
 param(
-  [string]$Dest = 'D:\kopie-vtt',
+  [string]$Dest = 'C:\AI\web\VTT-kopie\vps',
   [int]$Keep = 14,
   [string]$HostAlias = 'vps',
   [string]$RemoteDir = '/opt/docker-apps/vtt-data/backups',

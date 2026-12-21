@@ -1,5 +1,22 @@
 # Dziennik sesji — archiwum
 
+### Sesja 21.12 (druga) — etap 90: czytelny panel administratora
+
+**Zrobione (`shared` + serwer + klient, migracja `20261221200000_campaign_ai_session`, niewdrożone; decyzje MG na
+starcie: tylko dostęp sesji do AI, bez startu silnika z panelu; na jedną sesję; przeniesienie po potwierdzeniu;
+zakładki ze startem na „Teraz”).** Wybór administratora `Campaign.aiSession` wygrywa ze zgodą, „Udostępniam AI”
+i kontem właściciela, leży w bazie, więc przeżywa restart. „Przejmij AI” i trasa `/api/admin/ai/take` usunięte.
+Rozstrzygnięcia do słowa MG: `etap-90-panel-administratora.md`.
+
+- Testy: `shared` 3914, serwer 2160 (+4 w `ai-access.test.ts`), klient 643 (+2), ESLint, `tsc` wszystkich
+  pakietów. E2E: nowy `01-dym/t90-ai-sesji`, przepięte i zielone t53, t44d, t74, t2d, t9a-konta, t9b (22/22
+  z t9a), z `t6b` tylko krok 6.9a od `po-T6a` (reszta nie dotyka panelu, a pełny przebieg nadpisuje punkt
+  `po-T6`). Jeden krok t44d pominięty — wymaga żywego gatewaya.
+- Oglądane w Firefoksie (zrzuty E2E, 1280 i 420 px). **Nie obejrzane:** panel z działającym modelem (plakietka
+  „działa”, zielone „AI włączone”) i prawdziwa odpowiedź bota po „Włącz AI” — na atrapie gatewaya sprawdza ją
+  `ai-access.test.ts`.
+- **Następne:** wdrożenie razem z 88 i 89; oko MG na panel.
+
 ### Sesja 21.12 — etap 89: avatary figur na czacie
 
 **Zrobione (`shared` + serwer + klient, migracja `20261221100000_chat_figure`, niewdrożone; decyzje MG: każdy
