@@ -38,6 +38,23 @@ export function purchasedArmorLocation(
   return bare ?? ordered[0] ?? 'body';
 }
 
+/**
+ * Czy postać ma już tę samą sztukę na głowę i korpus (21.12.2026, MG).
+ *
+ * Druga nic nie dokłada — liczy się jedna — więc sklep, Kompendium i kreator
+ * mówią o tym przed zapłatą. Kupić ją wolno (dla kogoś, na zapas).
+ */
+export function cpredHasHoodedArmor(armor: readonly CpredArmorRow[], entryId: string): boolean {
+  return armor.some(
+    (row) => row.compendiumId === entryId && row.location === 'body' && row.coversHead === true,
+  );
+}
+
+/** Zdanie do `cpredHasHoodedArmor` — jedno w każdym miejscu zakupu. */
+export function cpredHoodedArmorSpareText(name: string): string {
+  return `„${name}” już masz. Jedna sztuka chroni głowę i korpus, druga nie doda ochrony.`;
+}
+
 /** The three sheet lists a bought entry can land in. */
 export type PurchaseList = 'weapons' | 'armor' | 'gear';
 

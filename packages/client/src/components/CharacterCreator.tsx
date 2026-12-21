@@ -33,7 +33,11 @@ import type {
 import {
   armorFitsHeadAndBody,
   armorPlacementLabel,
+  ARMOR_HEAD_AND_BODY_SHORT,
   armorWornOnLabel,
+  cpredArmorIcon,
+  cpredHasHoodedArmor,
+  cpredHoodedArmorSpareText,
   NET_PROGRAM_CLASS_LABELS,
   cyberdeckSlotsUsed,
   netProgramSlots,
@@ -2415,6 +2419,9 @@ function GearStep({ draft }: { draft: CpredCreationDraft }) {
                     {shelfIcons(entry.category) ? <ItemIcon icon={entryIcon(entry)} /> : null}
                     {entry.name}
                     {held > 0 ? <span className="creator-basket-qty">×{held}</span> : null}
+                    {entry.category === 'armor' && armorFitsHeadAndBody(entry.locations) ? (
+                      <span className="creator-tag">{ARMOR_HEAD_AND_BODY_SHORT}</span>
+                    ) : null}
                     {verdict.roleTool ? (
                       <span className="creator-tag creator-tag--hint">narzędzie Roli</span>
                     ) : null}
@@ -2490,6 +2497,11 @@ function GearStep({ draft }: { draft: CpredCreationDraft }) {
               entry={selectedEntry}
               roleTool={creationShopVerdict(selectedEntry, draft.roleId, shopRules).roleTool}
             />
+            {cpredHasHoodedArmor(outcomeSheet.armor, selectedEntry.id) ? (
+              <p className="creator-hint" role="status">
+                {cpredHoodedArmorSpareText(selectedEntry.name)}
+              </p>
+            ) : null}
           </section>
         ) : null}
         <CreatorRoleKit draft={draft} data={data} />
@@ -2621,12 +2633,12 @@ function CreatorShopDetails({
     if (skill) facts.push({ label: 'Umiejętność', value: skill });
   } else if (entry.category === 'armor') {
     facts.push({ label: 'OB', value: String(entry.sp) });
-    // Zasada domowa MG z 24.11.2026: głowa i korpus to jedna sztuka z kapturem.
+    // Zasada domowa MG z 24.11.2026: głowa i korpus to jedna sztuka.
     facts.push({
       label: 'Zakładasz na',
       value: armorFitsHeadAndBody(entry.locations) ? (
         <span className="compendium-stat-icon">
-          <ItemIcon icon="armor-hood" />
+          <ItemIcon icon={cpredArmorIcon(entry.locations, false, entry.sp)} />
           {armorWornOnLabel(entry.locations)}
         </span>
       ) : (

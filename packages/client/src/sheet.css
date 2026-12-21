@@ -1960,7 +1960,7 @@
 }
 
 .armor-table--rest .armor-slot-cell .item-name-cell {
-  width: calc(100% - 6rem);
+  width: calc(100% - 8.1rem);
 }
 
 /* „Zdejmij” / „Załóż” / „słabsza” pod nazwą sztuki, jak „Dobądź” pod nazwą
@@ -1973,7 +1973,7 @@
 
 /* W reszcie pancerza przed nazwą stoi wybór lokacji, nie jej etykieta. */
 .armor-table--rest .armor-wear {
-  padding-left: 5.5rem;
+  padding-left: 7.6rem;
 }
 
 /* Nazwa lokacji stoi w wierszu jak na karcie — kapitalikami, przed polem.
@@ -1986,7 +1986,10 @@
 .cp-armor-slot {
   display: inline-block;
   margin-right: 0.35rem;
-  min-width: 4.6rem;
+  width: 4.6rem;
+  /* „Głowa i korpus” (21.12.2026) łamie się w tej samej kolumnie, co „Korpus”. */
+  white-space: normal;
+  vertical-align: middle;
   font-variant-caps: all-small-caps;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -2037,7 +2040,7 @@
 }
 
 .armor-table--rest .armor-slot-cell select {
-  width: 5.5rem;
+  width: 7.6rem;
 }
 
 /* Sztuka zdjęta jest przygaszona tuszem, nie przezroczystością: `opacity`

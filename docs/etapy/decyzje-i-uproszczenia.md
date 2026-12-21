@@ -606,8 +606,9 @@ czytały się jak błąd. Od 24.11:
   + `coversHead: true`). Chroni obie lokacje **jednym OB**: trafienie w głowę i w korpus zbija tę
   samą liczbę, jedna naprawa przywraca całość (`armorCovers` w `locations.ts`, czyta je
   `effectiveArmor`).
-- **Ikona `armor-hood`** (rysunek MG) zastępuje zdanie w kompendium i kreatorze, stoi przy
-  wierszu w karcie (w obu slotach: Głowa i Korpus), w oknach wymiany i łupu oraz w oględzinach.
+- **Sylwetka z osłoniętą głową** — od 21.12 (etap 91) jedna z trzech po OB zamiast `armor-hood` —
+  stoi w kompendium, kreatorze, oknach wymiany i łupu oraz w oględzinach po Teście. Na karcie sztuka
+  ma od 21.12 jeden wiersz „Głowa i korpus” (wcześniej stała w obu slotach naraz).
 - **Pakiet Roli „kurtka ×2”** daje jedną kurtkę z kapturem. NPC z okna: kurtka na tułowiu
   chroni głowę, a ta sama sztuka wybrana na głowę nie robi drugiego wiersza.
 - **MG może odpiąć kaptur** listą lokacji w „Pod spodem”/plecaku (Głowa / Korpus / Tarcza /

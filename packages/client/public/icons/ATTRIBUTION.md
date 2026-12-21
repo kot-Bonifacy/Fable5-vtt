@@ -46,52 +46,55 @@ dźwigniowiec bez lunety zamiast snajperki, rakieta na wyrzutni naziemnej zamias
 Obowiązuje na nie ta sama licencja co na kod repozytorium, a nie CC BY 3.0; w tabeli mają
 „rysunek własny” zamiast tytułu ikony z game-icons.
 
-| Plik                        | Oryginalna ikona     | Autor         | Gdzie używana                                 |
-| --------------------------- | -------------------- | ------------- | --------------------------------------------- |
-| `hud/aim-body.svg`          | Human target         | Delapouite    | Celowanie: strzał bez celowania (korpus)      |
-| `hud/aim-hand.svg`          | Hand                 | Lorc          | Celowanie: trzymany przedmiot                 |
-| `hud/aim-head.svg`          | Headshot             | Skoll         | Celowanie: głowa                              |
-| `hud/aim-leg.svg`           | Leg                  | Delapouite    | Celowanie: noga                               |
-| `hud/aim-weak-spot.svg`     | Jerrycan             | Delapouite    | Celowanie: słaby punkt pojazdu (24.11)        |
-| `hud/aim-wheel.svg`         | Car wheel            | Delapouite    | Celowanie: koło auta (24.11)                  |
-| `hud/ammo.svg`              | Machine gun magazine | Delapouite    | zapas amunicji (rezerwa etapu 27i)            |
-| `hud/armor.svg`             | Kevlar vest          | Skoll         | chip SP w panelu postaci                      |
-| `hud/armor-hood.svg`        | rysunek MG (24.11)   | MG            | pancerz na głowę i korpus (kurtka z kapturem) |
-| `hud/bow.svg`               | Bow arrow            | Delapouite    | slot broni: łuk                               |
-| `hud/backup.svg`            | Police officer head  | Delapouite    | akcja „Wezwanie Wsparcia” (30c)               |
-| `hud/broadsword.svg`        | Broadsword           | Lorc          | slot broni: duża broń biała                   |
-| `hud/crossbow.svg`          | Crossbow             | Carl Olsen    | slot broni: kusza                             |
-| `hud/combat-awareness.svg`  | Awareness            | Lorc          | akcja „Zmysł Walki” (30a)                     |
-| `hud/emp.svg`               | Brain                | Lorc          | chip EMP w panelu postaci                     |
-| `hud/field-repair.svg`      | Tinker               | Lorc          | akcja „Prowizorka” Technika (12.12)           |
-| `hud/first-aid.svg`         | First aid kit        | Delapouite    | akcja „Ustabilizowanie”                       |
-| `hud/fist.svg`              | Fist                 | Skoll         | slot broni: bijatyka                          |
-| `hud/flamethrower.svg`      | Flamethrower         | Delapouite    | slot broni: miotacz ognia                     |
-| `hud/grab.svg`              | Grab                 | Lorc          | akcja „Zwarcie” / „Pochwycenie”               |
-| `hud/grenade.svg`           | Grenade              | Lorc          | slot broni: granat                            |
-| `hud/hourglass.svg`         | Hourglass            | Lorc          | akcja „Wstrzymanie Akcji”                     |
-| `hud/hp.svg`                | Heart beats          | Delapouite    | rezerwa: znacznik PW                          |
-| `hud/knife.svg`             | Bowie knife          | Lorc          | slot broni: lekka broń biała                  |
-| `hud/launcher.svg`          | rysunek własny       | projekt (VTT) | slot broni: granatnik, też podwieszany        |
-| `hud/jump.svg`              | Jump across          | Delapouite    | akcja „Skok” (19.10.2026)                     |
-| `hud/martial-arts.svg`      | High kick            | Delapouite    | slot broni: sztuki walki                      |
-| `hud/move.svg`              | Running shoe         | Delapouite    | chip RUCH w panelu postaci                    |
-| `hud/pistol.svg`            | Pistol gun           | John Colburn  | slot broni: średni pistolet                   |
-| `hud/pistol-very-heavy.svg` | rysunek własny       | projekt (VTT) | slot broni: bardzo ciężki pistolet            |
-| `hud/reload.svg`            | rysunek własny       | projekt (VTT) | slot „Przeładuj”                              |
-| `hud/rifle.svg`             | rysunek własny       | projekt (VTT) | slot broni: karabin szturmowy                 |
-| `hud/rocket.svg`            | rysunek własny       | projekt (VTT) | slot broni: wyrzutnia rakiet                  |
-| `hud/scanner.svg`           | Radar sweep          | Lorc          | akcja „Skaner” (26b) w panelu postaci         |
-| `hud/run.svg`               | Run                  | Lorc          | akcja „Bieg”                                  |
-| `hud/shotgun.svg`           | Sawed off shotgun    | Delapouite    | slot broni: strzelba, też podwieszana         |
-| `hud/sneak.svg`             | Hooded figure        | DarkZaitzev   | akcja „Skradanie” (etap 61)                   |
-| `hud/smg.svg`               | Uzi                  | Delapouite    | slot broni: pistolet maszynowy                |
-| `hud/smg-heavy.svg`         | Spectre m4           | Skoll         | slot broni: ciężki pistolet maszynowy         |
-| `hud/sniper.svg`            | rysunek własny       | projekt (VTT) | slot broni: karabin snajperski                |
-| `hud/stand-up.svg`          | Person               | Delapouite    | akcja „Wstanie”; stan pusty panelu            |
-| `hud/sword.svg`             | Katana               | Delapouite    | slot broni: średnia broń biała                |
-| `hud/trash-can.svg`         | Trash can            | Delapouite    | karta postaci: usuń przedmiot (24.10)         |
-| `hud/two-handed-sword.svg`  | Two handed sword     | Delapouite    | slot broni: bardzo duża broń biała            |
+| Plik                        | Oryginalna ikona              | Autor          | Gdzie używana                               |
+| --------------------------- | ----------------------------- | -------------- | ------------------------------------------- |
+| `hud/aim-body.svg`          | Human target                  | Delapouite     | Celowanie: strzał bez celowania (korpus)    |
+| `hud/aim-hand.svg`          | Hand                          | Lorc           | Celowanie: trzymany przedmiot               |
+| `hud/aim-head.svg`          | Headshot                      | Skoll          | Celowanie: głowa                            |
+| `hud/aim-leg.svg`           | Leg                           | Delapouite     | Celowanie: noga                             |
+| `hud/aim-weak-spot.svg`     | Jerrycan                      | Delapouite     | Celowanie: słaby punkt pojazdu (24.11)      |
+| `hud/aim-wheel.svg`         | Car wheel                     | Delapouite     | Celowanie: koło auta (24.11)                |
+| `hud/ammo.svg`              | Machine gun magazine          | Delapouite     | zapas amunicji (rezerwa etapu 27i)          |
+| `hud/armor.svg`             | Kevlar vest                   | Skoll          | chip SP w panelu postaci                    |
+| `hud/armor-head.svg`        | Samus helmet                  | Delapouite     | pancerz na samą głowę (21.12)               |
+| `hud/armor-light.svg`       | Hoodie                        | Delapouite     | pancerz na głowę i korpus, OB do 10 (21.12) |
+| `hud/armor-medium.svg`      | Samus helmet + kurtka MG      | Delapouite, MG | pancerz na głowę i korpus, OB 11–14 (21.12) |
+| `hud/armor-heavy.svg`       | Robot helmet + Shoulder armor | Delapouite     | pancerz na głowę i korpus, OB od 15 (21.12) |
+| `hud/bow.svg`               | Bow arrow                     | Delapouite     | slot broni: łuk                             |
+| `hud/backup.svg`            | Police officer head           | Delapouite     | akcja „Wezwanie Wsparcia” (30c)             |
+| `hud/broadsword.svg`        | Broadsword                    | Lorc           | slot broni: duża broń biała                 |
+| `hud/crossbow.svg`          | Crossbow                      | Carl Olsen     | slot broni: kusza                           |
+| `hud/combat-awareness.svg`  | Awareness                     | Lorc           | akcja „Zmysł Walki” (30a)                   |
+| `hud/emp.svg`               | Brain                         | Lorc           | chip EMP w panelu postaci                   |
+| `hud/field-repair.svg`      | Tinker                        | Lorc           | akcja „Prowizorka” Technika (12.12)         |
+| `hud/first-aid.svg`         | First aid kit                 | Delapouite     | akcja „Ustabilizowanie”                     |
+| `hud/fist.svg`              | Fist                          | Skoll          | slot broni: bijatyka                        |
+| `hud/flamethrower.svg`      | Flamethrower                  | Delapouite     | slot broni: miotacz ognia                   |
+| `hud/grab.svg`              | Grab                          | Lorc           | akcja „Zwarcie” / „Pochwycenie”             |
+| `hud/grenade.svg`           | Grenade                       | Lorc           | slot broni: granat                          |
+| `hud/hourglass.svg`         | Hourglass                     | Lorc           | akcja „Wstrzymanie Akcji”                   |
+| `hud/hp.svg`                | Heart beats                   | Delapouite     | rezerwa: znacznik PW                        |
+| `hud/knife.svg`             | Bowie knife                   | Lorc           | slot broni: lekka broń biała                |
+| `hud/launcher.svg`          | rysunek własny                | projekt (VTT)  | slot broni: granatnik, też podwieszany      |
+| `hud/jump.svg`              | Jump across                   | Delapouite     | akcja „Skok” (19.10.2026)                   |
+| `hud/martial-arts.svg`      | High kick                     | Delapouite     | slot broni: sztuki walki                    |
+| `hud/move.svg`              | Running shoe                  | Delapouite     | chip RUCH w panelu postaci                  |
+| `hud/pistol.svg`            | Pistol gun                    | John Colburn   | slot broni: średni pistolet                 |
+| `hud/pistol-very-heavy.svg` | rysunek własny                | projekt (VTT)  | slot broni: bardzo ciężki pistolet          |
+| `hud/reload.svg`            | rysunek własny                | projekt (VTT)  | slot „Przeładuj”                            |
+| `hud/rifle.svg`             | rysunek własny                | projekt (VTT)  | slot broni: karabin szturmowy               |
+| `hud/rocket.svg`            | rysunek własny                | projekt (VTT)  | slot broni: wyrzutnia rakiet                |
+| `hud/scanner.svg`           | Radar sweep                   | Lorc           | akcja „Skaner” (26b) w panelu postaci       |
+| `hud/run.svg`               | Run                           | Lorc           | akcja „Bieg”                                |
+| `hud/shotgun.svg`           | Sawed off shotgun             | Delapouite     | slot broni: strzelba, też podwieszana       |
+| `hud/sneak.svg`             | Hooded figure                 | DarkZaitzev    | akcja „Skradanie” (etap 61)                 |
+| `hud/smg.svg`               | Uzi                           | Delapouite     | slot broni: pistolet maszynowy              |
+| `hud/smg-heavy.svg`         | Spectre m4                    | Skoll          | slot broni: ciężki pistolet maszynowy       |
+| `hud/sniper.svg`            | rysunek własny                | projekt (VTT)  | slot broni: karabin snajperski              |
+| `hud/stand-up.svg`          | Person                        | Delapouite     | akcja „Wstanie”; stan pusty panelu          |
+| `hud/sword.svg`             | Katana                        | Delapouite     | slot broni: średnia broń biała              |
+| `hud/trash-can.svg`         | Trash can                     | Delapouite     | karta postaci: usuń przedmiot (24.10)       |
+| `hud/two-handed-sword.svg`  | Two handed sword              | Delapouite     | slot broni: bardzo duża broń biała          |
 
 ## Miniatury rodzaju na listach (24.09.2026)
 
@@ -136,8 +139,9 @@ czarne tło usunięte jak w reszcie katalogu. Licencja: CC BY 3.0.
 | `hud/order-free.svg`     | Jumping dog      | Delapouite | belka psa „Rozkaz”: Wolny (83d)                   |
 
 Magazynki (wydłużony, bębnowy) używają `hud/ammo.svg`, pancerz poza tarczą — `hud/armor.svg`,
-a pancerz na głowę i korpus naraz (zasada domowa MG z 24.11.2026) — `hud/armor-hood.svg`, rysunek
-dostarczony przez MG, a nie z game-icons.
+a pancerz na głowę i korpus naraz (zasada domowa MG z 24.11.2026) — jedną z trzech sylwetek po OB:
+`hud/armor-light.svg`, `hud/armor-medium.svg`, `hud/armor-heavy.svg`. Dwie ostatnie są **złożone**:
+przeskalowane ikony z tabeli wyżej, w środkowej z kurtką narysowaną przez MG (24.11).
 
 ## Filtry czatu (25.09.2026)
 

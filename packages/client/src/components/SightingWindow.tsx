@@ -169,7 +169,9 @@ export function SightingWindow() {
               <ul className="sighting-list">
                 {worn.map((row, index) => (
                   <li key={`${row.location}-${index}`}>
-                    <ItemIcon icon={cpredArmorIcon(row.location, row.coversHead === true)} />
+                    <ItemIcon
+                      icon={cpredArmorIcon(row.location, row.coversHead === true, row.sp)}
+                    />
                     <span className="sighting-where">{row.locationLabel}</span>
                     <span className="sighting-what">
                       {row.name}

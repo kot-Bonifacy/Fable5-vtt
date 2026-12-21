@@ -11,6 +11,8 @@ import {
   isCreatureSpecies,
   MERCHANT_CLOSED_LABELS,
   cpredAssortmentSummary,
+  cpredHasHoodedArmor,
+  cpredHoodedArmorSpareText,
   cpredInventoryView,
 } from '@vtt/shared';
 import { buyBackOf, merchantPriceContext, merchantQuote } from '../../exchange-quote.js';
@@ -387,6 +389,13 @@ export function MerchantPane({
   const problemTexts = [
     ...new Set(problems.map((problem) => CPRED_MERCHANT_PROBLEM_TEXTS[problem.code])),
   ];
+  // 21.12.2026 (MG): druga taka sama kurtka nic nie dokłada — mówimy to przed zapłatą.
+  const spareArmor = Object.entries(basket).flatMap(([key, qty]) => {
+    const row = rowByKey.get(key);
+    if (!row?.coversHead || !row.compendiumId) return [];
+    const kept = (data?.armor ?? []).filter((own) => !selling[`armor:${own.id}`]);
+    return qty > 1 || cpredHasHoodedArmor(kept, row.compendiumId) ? [row.name] : [];
+  });
   const empty = buyLines.length === 0 && sellRefs.length === 0;
   const paid = quote ? quote.paid : 0;
   // Etap 71e: co targ i handlarz-Fixer zrobili z tą transakcją.
@@ -693,6 +702,11 @@ export function MerchantPane({
             {problemTexts.join(' ')}
           </InlineNotice>
         )}
+        {spareArmor.map((name) => (
+          <p key={name} className="inventory-hint" role="status">
+            {cpredHoodedArmorSpareText(name)}
+          </p>
+        ))}
         <div className="inventory-actions">
           <button
             type="button"

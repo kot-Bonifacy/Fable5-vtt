@@ -34,7 +34,11 @@ import {
   describeNetProgramEffects,
   netProgramSlots,
   armorFitsHeadAndBody,
+  ARMOR_HEAD_AND_BODY_SHORT,
   armorWornOnLabel,
+  cpredArmorIcon,
+  cpredHasHoodedArmor,
+  cpredHoodedArmorSpareText,
   cpredBladeToxinOfRow,
   cpredDrugOfRow,
   CPRED_RANGE_BANDS,
@@ -647,7 +651,11 @@ function shortStats(
         entry,
       )}`;
     case 'armor':
-      return `OB ${entry.sp} · ${formatCost(entry)}`;
+      return [
+        `OB ${entry.sp}`,
+        ...(armorFitsHeadAndBody(entry.locations) ? [ARMOR_HEAD_AND_BODY_SHORT] : []),
+        formatCost(entry),
+      ].join(' · ');
     case 'cyberware':
       return shortCyberwareStats(entry);
     case 'criticalInjury':
@@ -1383,6 +1391,12 @@ function EntryCard({
           ) : null}
         </div>
       ) : null}
+      {entry.category === 'armor' &&
+      cpredHasHoodedArmor(characters[target]?.data.armor ?? [], entry.id) ? (
+        <p className="compendium-note" role="status">
+          {targetName}: {cpredHoodedArmorSpareText(entry.name)}
+        </p>
+      ) : null}
       {!isGm && entry.category === 'cyberware' && !playerChip && targets.length > 0 ? (
         <p className="compendium-note">
           Wszczepia Medyk z Chirurgią — podejdź do jego figury.
@@ -1587,14 +1601,14 @@ export function CompendiumEntryInfo({
               hint="Ile obrażeń zatrzymuje pancerz — na karcie postaci pole OB."
             />
             {/* Zasada domowa MG z 24.11.2026: sztuka na głowę i korpus chroni
-                obie naraz — mówi to sylwetka kurtki z kapturem, a nie zdanie
+                obie naraz — mówi to sylwetka z osłoniętą głową, a nie zdanie
                 o kupowaniu dwóch. */}
             <Stat
               label="Zakładasz na"
               value={
                 armorFitsHeadAndBody(entry.locations) ? (
                   <span className="compendium-stat-icon">
-                    <ItemIcon icon="armor-hood" />
+                    <ItemIcon icon={cpredArmorIcon(entry.locations, false, entry.sp)} />
                     {armorWornOnLabel(entry.locations)}
                   </span>
                 ) : (
@@ -1604,7 +1618,7 @@ export function CompendiumEntryInfo({
               wide={entry.locations.length > 2}
               hint={
                 armorFitsHeadAndBody(entry.locations)
-                  ? 'Jedna sztuka chroni głowę i korpus, a w karcie stoi w obu slotach. Trafienie w którąkolwiek lokację zbija to samo OB.'
+                  ? 'Jedna sztuka chroni głowę i korpus — kupujesz ją raz. Trafienie w którąkolwiek lokację zbija to samo OB.'
                   : 'Gdzie sztuka chroni po założeniu.'
               }
             />

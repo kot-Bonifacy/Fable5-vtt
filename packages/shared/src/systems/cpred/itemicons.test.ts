@@ -194,11 +194,20 @@ describe('cpredAttachmentIcon', () => {
 });
 
 describe('cpredArmorIcon', () => {
-  it('tarcza ma swoją sylwetkę, głowa i korpus — kaptur, reszta — kamizelkę', () => {
+  it('tarcza ma swoją sylwetkę, głowa i korpus — jedną z trzech po OB, reszta — kamizelkę', () => {
     expect(cpredArmorIcon(['shield'])).toBe('shield');
-    expect(cpredArmorIcon(['head', 'body'])).toBe('armor-hood');
+    expect(cpredArmorIcon(['head', 'body'], false, 7)).toBe('armor-light');
+    expect(cpredArmorIcon(['head', 'body'], false, 10)).toBe('armor-light');
+    expect(cpredArmorIcon(['head', 'body'], false, 11)).toBe('armor-medium');
+    expect(cpredArmorIcon(['head', 'body'], false, 14)).toBe('armor-medium');
+    expect(cpredArmorIcon(['head', 'body'], false, 15)).toBe('armor-heavy');
     expect(cpredArmorIcon(['body'])).toBe('armor');
-    expect(cpredArmorIcon('body', true)).toBe('armor-hood');
+    expect(cpredArmorIcon(['head'])).toBe('armor-head');
+    expect(cpredArmorIcon('head', false, 18)).toBe('armor-head');
+    expect(cpredArmorIcon('body', true, 18)).toBe('armor-heavy');
+    // Rzut oka nie zna OB, więc sylwetka go nie zdradza.
+    expect(cpredArmorIcon('body', true)).toBe('armor');
+    expect(cpredArmorIcon('body', false, 18)).toBe('armor');
     expect(cpredArmorIcon('body')).toBe('armor');
     expect(cpredArmorIcon('shield')).toBe('shield');
     expect(cpredArmorIcon(undefined)).toBe('armor');
@@ -231,6 +240,17 @@ describe('cpredItemRowIcon', () => {
       'fist',
     );
     expect(cpredItemRowIcon('armor', { armorLocation: 'shield' }, lookup, registry)).toBe('shield');
+    expect(
+      cpredItemRowIcon(
+        'armor',
+        { armorLocation: 'body', coversHead: true, sp: 12 },
+        lookup,
+        registry,
+      ),
+    ).toBe('armor-medium');
+    expect(
+      cpredItemRowIcon('armor', { id: 'chrome:x/head', armorLocation: 'head' }, lookup, registry),
+    ).toBe('armor');
     expect(cpredItemRowIcon('gear', { compendiumId: 'gear.lina' }, lookup, registry)).toBeNull();
   });
 });

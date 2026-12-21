@@ -25,6 +25,7 @@ import type { CpredItemList } from './inventory.js';
 import { armorFitsHeadAndBody, type ArmorLocation } from './locations.js';
 import { CPRED_WEAPON_ICONS, isCpredWeaponIcon, type CpredWeaponIcon } from './weaponicons.js';
 import { cpredIsCasingRow } from './casing.js';
+import { cpredIsChromePlatingRow } from './chromeplating.js';
 import {
   CPRED_CYBERWARE_ICONS,
   cpredCyberwareIcon,
@@ -47,7 +48,10 @@ export const CPRED_GEAR_ICONS = [
   'scope',
   'attachment',
   'armor',
-  'armor-hood',
+  'armor-head',
+  'armor-light',
+  'armor-medium',
+  'armor-heavy',
   'shield',
   'casing',
 ] as const;
@@ -110,21 +114,35 @@ export function cpredAttachmentIcon(attachment: CpredAttachmentEffect): CpredIte
 }
 
 /**
- * Pancerz: tarcza, kurtka z kapturem albo reszta.
+ * Od jakiego OB sztuka na głowę i korpus zmienia sylwetkę (21.12.2026, MG):
+ * bluza z kapturem → kurtka z płytami i hełmem → pełny pancerz.
+ */
+const ARMOR_MEDIUM_MIN_SP = 11;
+const ARMOR_HEAVY_MIN_SP = 15;
+
+/**
+ * Pancerz: tarcza, sztuka na głowę i korpus albo reszta.
  *
- * Kaptur (24.11.2026, zasada domowa MG) rysuje sztukę, która chroni głowę
- * i korpus jednym zakupem — wpis pasujący na obie lokacje albo wiersz karty
- * z `coversHead`. Sylwetka zastąpiła zdanie „na obie kupujesz dwie".
+ * Sztuka, która chroni głowę i korpus jednym zakupem (24.11.2026, zasada domowa
+ * MG) — wpis pasujący na obie lokacje albo wiersz karty z `coversHead` — ma
+ * zawsze osłoniętą głowę, a jedną z trzech sylwetek wybiera OB, więc własny
+ * wpis MG dostaje ją bez wskazywania. Bez OB (rzut oka na figurę, który liczb
+ * nie zdradza) zostaje neutralna kamizelka.
  */
 export function cpredArmorIcon(
   locations: ArmorLocation | readonly ArmorLocation[] | undefined,
   coversHead = false,
+  sp?: number,
 ): CpredItemIcon {
   const list = typeof locations === 'string' ? [locations] : (locations ?? []);
   if (list.length > 0 && list.every((location) => location === 'shield')) return 'shield';
   if (coversHead || (typeof locations !== 'string' && armorFitsHeadAndBody(list))) {
-    return 'armor-hood';
+    if (sp === undefined) return 'armor';
+    if (sp >= ARMOR_HEAVY_MIN_SP) return 'armor-heavy';
+    return sp >= ARMOR_MEDIUM_MIN_SP ? 'armor-medium' : 'armor-light';
   }
+  // Sam hełm albo kurtka, którą MG przeniósł na głowę.
+  if (list.length > 0 && list.every((location) => location === 'head')) return 'armor-head';
   return 'armor';
 }
 
@@ -141,7 +159,7 @@ export function cpredEntryIcon(
     case 'attachment':
       return cpredAttachmentIcon(entry);
     case 'armor':
-      return cpredArmorIcon(entry.locations);
+      return cpredArmorIcon(entry.locations, false, entry.sp);
     case 'cyberware':
       // Etap 76b: przydział z `cyberware-icons.json` albo z edytora MG, bez niego — z pól.
       return cpredCyberwareIcon(entry);
@@ -161,6 +179,8 @@ export interface CpredItemIconSource {
   armorLocation?: ArmorLocation | undefined;
   /** Kurtka z kapturem na karcie (`CpredArmorRow.coversHead`). */
   coversHead?: true | undefined;
+  /** Pełne OB sztuki — wybiera sylwetkę pancerza na głowę i korpus (21.12.2026). */
+  sp?: number | undefined;
   /**
    * Etap 46c: pudełko amunicji rysuje kształt **swojego** naboju — wpis
    * „Amunicja zwykła” pasuje do kul, śrutu i strzał, a pudełko ma jedno.
@@ -187,7 +207,17 @@ export function cpredItemRowIcon(
   if (list === 'gear' && row.ammo) return cpredAmmoIcon([row.ammo.pattern]);
   if (list === 'armor' && row.id !== undefined && cpredIsCasingRow(row.id)) return 'casing';
   if (list === 'armor' && row.armorLocation) {
-    return cpredArmorIcon(row.armorLocation, row.coversHead === true);
+    // Płyty pod skórą to nie hełm — obie lokacje zostają przy kamizelce.
+    if (
+      row.id !== undefined &&
+      cpredIsChromePlatingRow({ id: row.id, location: row.armorLocation })
+    ) {
+      return 'armor';
+    }
+    // OB z wpisu przed OB wiersza: Ulepszanie (+1 OB) nie zmienia kurtki w zbroję.
+    const piece = row.compendiumId ? lookup(row.compendiumId) : undefined;
+    const sp = piece?.category === 'armor' ? piece.sp : row.sp;
+    return cpredArmorIcon(row.armorLocation, row.coversHead === true, sp);
   }
   const entry = row.compendiumId ? lookup(row.compendiumId) : undefined;
   const byEntry = entry ? cpredEntryIcon(entry, registry) : null;

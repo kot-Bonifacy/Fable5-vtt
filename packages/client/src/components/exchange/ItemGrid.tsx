@@ -14,7 +14,7 @@ import type {
   CpredItemList,
   CpredItemIconSource,
 } from '@vtt/shared';
-import { CPRED_ITEM_LIST_LABELS } from '@vtt/shared';
+import { ARMOR_HEAD_AND_BODY_SHORT, CPRED_ITEM_LIST_LABELS } from '@vtt/shared';
 import { HudIcon } from '../HudIcon.js';
 import { useRowIcon } from '../ItemIcons.js';
 import { itemKey } from './items.js';
@@ -121,7 +121,14 @@ export function useItemTile(): (
       stackable: item.stackable,
       qty: item.qty,
       ...(item.stackable && item.qty > 1 ? { badge: `×${item.qty}` } : {}),
-      ...(item.stackable ? {} : { detail: item.detail }),
+      ...(item.stackable
+        ? {}
+        : {
+            detail:
+              item.list === 'armor' && item.coversHead
+                ? `${item.detail} · ${ARMOR_HEAD_AND_BODY_SHORT}`
+                : item.detail,
+          }),
       kind: CPRED_ITEM_LIST_LABELS[item.list],
       ...(item.equipped ? { equipped: item.equipped } : {}),
       ...(item.stash ? { stash: item.stash } : {}),

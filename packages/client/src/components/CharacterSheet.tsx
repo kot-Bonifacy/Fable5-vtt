@@ -81,6 +81,7 @@ import {
   cyberdeckSlotsUsed,
   ARMOR_LOCATIONS,
   ARMOR_HEAD_AND_BODY_LABEL,
+  CPRED_SIGHTING_CASING_PLACE,
   armorPieceName,
   ARMOR_LOCATION_LABELS,
   describeCpredTimer,
@@ -3279,10 +3280,31 @@ function ArmorStrip({
     write(data.armor.map((row) => (row.id === rowId ? { ...row, ...patch } : row)));
   }
 
-  const printed = ARMOR_LOCATIONS.map((location) => ({
+  // Sztuka, która chroni i głowę, i korpus, stoi raz (21.12.2026, MG): dwa
+  // wiersze z dwoma „Zdejmij” czytało się jak dwie kupione kurtki. Dwa zostają,
+  // gdy głowę i korpus chronią różne rzeczy.
+  const slots = ARMOR_LOCATIONS.map((location) => ({
     location,
+    label: ARMOR_LOCATION_LABELS[location],
     row: effectiveArmor(data.armor, location),
   }));
+  const bodyRow = slots.find((slot) => slot.location === 'body')?.row;
+  const single =
+    bodyRow != null && slots.some((slot) => slot.location === 'head' && slot.row === bodyRow);
+  const printed = single
+    ? slots
+        .filter((slot) => slot.location !== 'head')
+        .map((slot) =>
+          slot.location === 'body'
+            ? {
+                ...slot,
+                label: cpredIsCasingRow(bodyRow)
+                  ? CPRED_SIGHTING_CASING_PLACE
+                  : ARMOR_HEAD_AND_BODY_LABEL,
+              }
+            : slot,
+        )
+    : slots;
   const printedIds = new Set(printed.map((slot) => slot.row?.id).filter(Boolean));
   // Noszona, ale słabsza od wpisanej w slot — jest na postaci, więc stoi
   // w „Używanych”; zdjęta — w plecaku.
@@ -3308,10 +3330,10 @@ function ArmorStrip({
             </tr>
           </thead>
           <tbody>
-            {printed.map(({ location, row }) => (
+            {printed.map(({ location, label, row }) => (
               <tr key={location}>
                 <td className="armor-slot-cell">
-                  <span className="cp-armor-slot">{ARMOR_LOCATION_LABELS[location]}</span>
+                  <span className="cp-armor-slot">{label}</span>
                   {row && cpredIsCasingRow(row) ? (
                     // Obudowa maszyny (26.11.2026) — część figury, nie przedmiot:
                     // bez uchwytu „na mapę” i bez „Zdejmij”, nazwa stała.
@@ -3349,7 +3371,7 @@ function ArmorStrip({
                         readOnly={!isGm}
                         {...(isGm ? {} : { title: 'Nazwę pancerza zmienia MG.' })}
                         onChange={(e) => update(row.id, { name: e.target.value })}
-                        aria-label={`Pancerz: ${ARMOR_LOCATION_LABELS[location]}`}
+                        aria-label={`Pancerz: ${label}`}
                       />
                     </span>
                   ) : null}

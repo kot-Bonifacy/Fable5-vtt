@@ -1,5 +1,20 @@
 # Dziennik sesji — archiwum
 
+### Sesja 21.12 — etap 89: avatary figur na czacie
+
+**Zrobione (`shared` + serwer + klient, migracja `20261221100000_chat_figure`, niewdrożone; decyzje MG: każdy
+wiersz podpisany figurą, sylwetka dla figury spoza mapy gracza, na karcie ataku tylko działający).** Wiersz
+zapisuje stempel figury (`chatFigure`): obrazek z mapy i graczy, którzy ją wtedy widzieli; przycina go
+`redactFigure`, razem z portretem bota i psa. Rozstrzygnięcia do słowa MG (m.in. postacie graczy zawsze
+z portretem, auta w pościgu bez avatara): `etap-89-avatary-na-czacie.md`, umowa na górze `czat`.
+
+- Testy: `shared` 3914, serwer 2161 (+4, `chat-figure.test.ts`, wliczone), klient 641 (dwa testy
+  `socket-roll-presentation` padły raz na czasie przy trzech suitach naraz, osobno zielone), ESLint, `tsc`.
+  E2E `50-przegladarki/t89-avatary-czatu` i `55-towarzysze` bez `@llm` 16/16.
+- Oglądane w Firefoksie (gracz) i Chromium (MG), zrzuty panelu czatu z E2E. **Nie obejrzane na żywo:** karta
+  ataku z obrażeniami i jej zwinięta linia, ikona urządzenia, wiersze Sieci.
+- **Następne:** wdrożenie razem z 88; stół MG.
+
 ### Sesja 20.12 (ósma) — etap 88c: inicjatywa psa w spokoju; etap 88 zamknięty
 
 **Zrobione (`shared` + serwer + klient, bez migracji, niewdrożone; decyzje MG na starcie 88c: model, a bez niego

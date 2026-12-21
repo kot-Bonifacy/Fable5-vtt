@@ -467,6 +467,7 @@ export function merchantViewFor(
     ...(row.compendiumId ? { compendiumId: row.compendiumId } : {}),
     ...(row.armorLocation ? { armorLocation: row.armorLocation } : {}),
     ...(row.coversHead ? { coversHead: true as const } : {}),
+    ...(row.sp !== undefined ? { sp: row.sp } : {}),
     // Etap 80: odkupiony brudny chrom zostaje brudny (i za połowę) na półce.
     ...(row.dirty ? { dirty: true as const } : {}),
     ...(row.fittingPaid ? { fittingPaid: true as const } : {}),

@@ -98,6 +98,8 @@ export interface CpredItemView {
   armorLocation?: ArmorLocation;
   /** Kurtka z kapturem (24.11.2026) — miniatura kaptura zamiast kurtki. */
   coversHead?: true;
+  /** Pełne OB pancerza — wybiera jego sylwetkę (21.12.2026). */
+  sp?: number;
   /** Etap 46c: kształt naboju w pudełku — miniatura pudełka bez wpisu. */
   ammo?: Pick<CpredGearAmmo, 'pattern'>;
   /** W użyciu na karcie (03.11.2026) — tylko z `cpredInventoryView`. */
@@ -168,6 +170,7 @@ export function cpredItemView(list: CpredItemList, row: CpredItemRow): CpredItem
         ...source,
         armorLocation: armor.location,
         ...(armor.coversHead ? { coversHead: true as const } : {}),
+        sp: armor.sp,
       };
     }
     case 'gear': {

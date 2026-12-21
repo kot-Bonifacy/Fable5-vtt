@@ -581,6 +581,8 @@ export interface CpredItemViewWire {
   armorLocation?: 'head' | 'body' | 'shield';
   /** Kurtka z kapturem (24.11.2026). */
   coversHead?: true;
+  /** Pełne OB pancerza — wybiera jego sylwetkę (21.12.2026). */
+  sp?: number;
   /** W użyciu na karcie (03.11.2026): w rękach, na sobie, zapalone/podłączone. */
   equipped?: 'hands' | 'worn' | 'in-use';
   /** Etap 80: chrom wycięty w terenie, do oczyszczenia u Medyka. */

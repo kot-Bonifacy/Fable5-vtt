@@ -62,6 +62,9 @@ export function armorPlacementLabel(row: ArmorPlacement): string {
 
 export const ARMOR_HEAD_AND_BODY_LABEL = 'Głowa i korpus';
 
+/** Ten sam dopisek na listach zakupów, przy OB (21.12.2026). */
+export const ARMOR_HEAD_AND_BODY_SHORT = 'głowa + korpus';
+
 /**
  * Where one catalogue piece may be worn, phrased for a reader (02.11.2026).
  *
