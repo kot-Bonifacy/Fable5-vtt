@@ -1,4 +1,5 @@
 import { request, type APIRequestContext } from '@playwright/test';
+import { adminTab } from '../../fixtures/admin.ts';
 import { expect, test, type Actor } from '../../fixtures/actors.ts';
 import { query, queryOne } from '../../fixtures/db.ts';
 import { startFromPoT3 } from '../../fixtures/nocna-zmiana.ts';
@@ -241,14 +242,16 @@ test.describe.serial('@szybkie T9a konta MG: rejestracja, hasła, limity', () =>
     await mg.page.goto('/gm');
     await expect(mg.page.locator('.owner-account')).toHaveCount(0);
     admin = await cast.admin('chromium');
+    await adminTab(admin, 'Konta MG');
     const row = admin.page.locator('.owner-account', { hasText: BARTEK_LOGIN });
     await expect(row).toBeVisible();
     const ownerRow = admin.page.locator('.owner-account', {
       has: admin.page.locator('.badge', { hasText: 'właściciel' }),
     });
     await expect(ownerRow).toBeVisible();
-    await expect(ownerRow.getByRole('button', { name: 'Link resetu' })).toHaveCount(0);
-    await expect(ownerRow.getByRole('button', { name: 'Zablokuj' })).toHaveCount(0);
+    // Bez „Zarządzaj” nie ma ani linku resetu, ani blokady.
+    await expect(ownerRow.getByRole('button')).toHaveCount(0);
+    await row.getByRole('button', { name: 'Zarządzaj' }).click();
 
     const shown = row.locator('code.invite-url');
     const link = async () => {

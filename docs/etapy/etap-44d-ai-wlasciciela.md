@@ -6,6 +6,9 @@
 > **Zmiana 29.10.2026 (MG):** obecność właściciela i 2 min karencji wycofane — gasiły AI innego MG
 > zaraz po zamknięciu karty panelu. „Udostępniam AI” działa teraz na wybrany czas (2/4/8/24 h,
 > domyślnie 4 h), po terminie gaśnie od razu, restart serwera dalej wyłącza.
+>
+> **Zmiana 21.12.2026 (MG, etap 90):** AI jednej sesji włącza i wyłącza się przy samej sesji
+> w panelu administratora, bez stałej zgody; „Przejmij AI” zastąpione tym przyciskiem.
 
 ## Zakres
 

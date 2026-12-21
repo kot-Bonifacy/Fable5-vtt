@@ -1,3 +1,4 @@
+import type { AiAccessReason } from './ai.js';
 import type { SessionEndReason } from './sessions.js';
 
 /**
@@ -14,8 +15,29 @@ export interface AdminRunningSession {
   startedAt: string;
   /** Gracze, których gniazda siedzą teraz przy stole (bez powtórzeń). */
   atTable: string[];
-  /** Ta sesja trzyma teraz AI właściciela (44d). */
-  aiHolder: boolean;
+  /** Czy ta sesja ma AI, a jeśli nie — dlaczego (etap 90). */
+  ai: AdminSessionAi;
+}
+
+/** AI jednej trwającej sesji w panelu. */
+export interface AdminSessionAi {
+  /** Sesja trzyma teraz AI (jedna naraz). */
+  holds: boolean;
+  /**
+   * Dlaczego go nie ma; null przy `holds`. `busy` — ma prawo, ale AI trzyma
+   * inna sesja. Stanu gatewaya tu nie ma — panel pokazuje go raz, osobno.
+   */
+  reason: Exclude<AiAccessReason, 'offline'> | null;
+}
+
+/** Ciało `POST /api/admin/sessions/:campaignId/ai` — „Włącz AI” / „Wyłącz AI”. */
+export interface AdminSessionAiBody {
+  on: boolean;
+  /**
+   * Kampania, której administrator zgodził się zabrać AI. Gdy AI trzyma inna
+   * niż podana, serwer odmawia `AI_HELD` — potwierdzenie dotyczyło kogoś innego.
+   */
+  takeFrom?: string | null;
 }
 
 /** Wiersz dziennika sesji — zapisywany od etapu 53, starszych sesji nie ma. */
@@ -94,6 +116,10 @@ export function adminErrorText(code: string): string | null {
       return 'Tego już nie ma — odśwież panel.';
     case 'SESSION_NOT_RUNNING':
       return 'Ta sesja już się skończyła.';
+    case 'AI_HELD':
+      return 'AI przeszło w międzyczasie do innej sesji — kliknij „Włącz AI” jeszcze raz.';
+    case 'ACCOUNT_BLOCKED':
+      return 'Konto tego MG jest zablokowane — najpierw je odblokuj.';
     case 'BACKUP_DISABLED':
       return 'Kopie są wyłączone w konfiguracji serwera (BACKUP_DIR).';
     default:

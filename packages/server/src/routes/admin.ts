@@ -4,6 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import type {
   AdminDeleteAccountResult,
   AdminRunningSession,
+  AdminSessionAiBody,
   AdminSessionRecord,
   AdminSessionsView,
   AdminSettingsView,
@@ -228,7 +229,6 @@ export function registerAdminRoutes(
   }
 
   app.get('/api/admin/sessions', adminOnly, async () => {
-    const holder = ctx.ai.leaseHolder()?.id ?? null;
     const runningRows = await ctx.prisma.campaign.findMany({
       where: { sessionStartedAt: { not: null } },
       orderBy: { sessionStartedAt: 'asc' },
@@ -241,13 +241,14 @@ export function registerAdminRoutes(
     });
     const running: AdminRunningSession[] = [];
     for (const row of runningRows) {
+      const reason = ctx.ai.verdict(row.id);
       running.push({
         campaignId: row.id,
         campaignName: row.name,
         gmLogin: row.gm?.login ?? row.gm?.name ?? '—',
         startedAt: row.sessionStartedAt!.toISOString(),
         atTable: await playersAtTable(row.id),
-        aiHolder: holder === row.id,
+        ai: { holds: reason === null, reason },
       });
     }
     const historyRows = await ctx.prisma.gameSession.findMany({
@@ -280,6 +281,43 @@ export function registerAdminRoutes(
       return reply.code(409).send({ error: 'SESSION_NOT_RUNNING' });
     }
     request.log.info({ campaignId }, 'session ended by the admin');
+    return { ok: true };
+  });
+
+  /**
+   * „Włącz AI” / „Wyłącz AI” przy trwającej sesji (etap 90, decyzje MG z 21.12):
+   * działa do końca tej sesji, bez stałej zgody MG i bez „Udostępniam AI”.
+   * AI obsługuje jedną sesję naraz, więc zabranie go innej wymaga nazwania jej
+   * w `takeFrom` — administrator potwierdza konkretny stół, nie „kogokolwiek”.
+   */
+  app.post('/api/admin/sessions/:campaignId/ai', adminOnly, async (request, reply) => {
+    const { campaignId } = request.params as { campaignId: string };
+    const { on, takeFrom } = (request.body ?? {}) as Partial<AdminSessionAiBody>;
+    if (typeof on !== 'boolean') return reply.code(400).send({ error: 'BAD_REQUEST' });
+    const campaign = await ctx.prisma.campaign.findUnique({
+      where: { id: campaignId },
+      select: { sessionStartedAt: true, gm: { select: { blockedAt: true } } },
+    });
+    if (!campaign?.sessionStartedAt) {
+      return reply.code(409).send({ error: 'SESSION_NOT_RUNNING' });
+    }
+    if (on) {
+      if (campaign.gm?.blockedAt) return reply.code(409).send({ error: 'ACCOUNT_BLOCKED' });
+      const holder = ctx.ai.leaseHolder();
+      if (holder && holder.id !== campaignId && holder.id !== takeFrom) {
+        return reply.code(409).send({ error: 'AI_HELD' });
+      }
+    }
+    // Warunek w zapisie: sesja mogła się skończyć między odczytem a kliknięciem.
+    const changed = await ctx.prisma.campaign.updateMany({
+      where: { id: campaignId, sessionStartedAt: { not: null } },
+      data: { aiSession: on ? 'on' : 'off' },
+    });
+    if (changed.count !== 1) return reply.code(409).send({ error: 'SESSION_NOT_RUNNING' });
+    if (on) await ctx.ai.handOver(campaignId);
+    else await ctx.ai.refresh();
+    request.log.info({ campaignId, on }, 'session AI switched by the admin');
+    notifyAdmins(io);
     return { ok: true };
   });
 

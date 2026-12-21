@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { adminTab } from '../../fixtures/admin.ts';
 import { expect, test, type Actor } from '../../fixtures/actors.ts';
 import { query, queryOne, stateFingerprint } from '../../fixtures/db.ts';
 import { LLM_TIMEOUT_MS, requireGateway } from '../../fixtures/llm.ts';
@@ -893,6 +894,7 @@ test.describe.serial('T6b: czas, kronika, eksport, kopie', () => {
 
     // Kopie całej bazy od etapu 53 są w panelu administratora, nie w „Kopiach” MG.
     const admin = await cast.admin('chromium');
+    await adminTab(admin, 'Serwer');
     const section = admin.page.locator('.archive-section', { hasText: 'Kopie zapasowe' });
     await expect(section).toContainText('kopia co 1 min');
     await expect(section.locator('.archive-row', { hasText: backupName })).toBeVisible();

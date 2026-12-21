@@ -1,5 +1,5 @@
 import { request } from '@playwright/test';
-import { adminApi } from '../../fixtures/admin.ts';
+import { adminApi, adminTab } from '../../fixtures/admin.ts';
 import { queryOne } from '../../fixtures/db.ts';
 import { expect, test, type Actor } from '../../fixtures/actors.ts';
 import { SERVER_URL } from '../../instance/paths.ts';
@@ -94,6 +94,7 @@ test.describe.serial('@szybkie dym 74: tablica nowego MG i zgłoszenia', () => {
     ).toEqual({ authorName: LOGIN, kind: 'bug' });
 
     const admin = await cast.admin('chromium');
+    await adminTab(admin, 'Zgłoszenia');
     const row = admin.page.locator('.admin-report', { hasText: TEXT });
     await expect(row).toBeVisible();
     await expect(row.locator('.badge')).toHaveText('nowe');

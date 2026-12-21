@@ -1,3 +1,4 @@
+import { adminTab } from '../../fixtures/admin.ts';
 import { query, queryOne } from '../../fixtures/db.ts';
 import { expect, test, type Actor } from '../../fixtures/actors.ts';
 import { emitAck } from '../../fixtures/socket.ts';
@@ -53,8 +54,9 @@ test.describe.serial('@szybkie dym 44d: prośba o AI, panel administratora, stat
     await owner.page.goto('/');
     await expect(owner.page.getByRole('button', { name: /AI właściciela/ })).toHaveCount(0);
     admin = await cast.admin('chromium');
-    const aiCard = admin.page.locator('.panel-card', { hasText: 'Udostępniam AI' });
-    await expect(aiCard).toContainText('Nikt nie prosił o dostęp do AI.');
+    const requests = admin.page.locator('.admin-ai-requests');
+    await expect(admin.page.getByLabel('Udostępniam AI')).toBeVisible();
+    await expect(requests).toHaveCount(0);
 
     await card.getByRole('button', { name: 'Poproś o dostęp do AI właściciela' }).click();
     await expect(card).toContainText('Prośba wysłana — czeka na decyzję właściciela.');
@@ -62,18 +64,28 @@ test.describe.serial('@szybkie dym 44d: prośba o AI, panel administratora, stat
       aiAccess: 'requested',
     });
 
-    await expect(aiCard.locator('.owner-account', { hasText: LOGIN })).toContainText('czeka');
+    await expect(requests.locator('.owner-account', { hasText: LOGIN })).toContainText('prosi od');
+    await expect(admin.page.getByRole('tab', { name: 'Teraz' })).toContainText('1');
     // Lista kont odświeża się tym samym sygnałem.
+    await adminTab(admin, 'Konta MG');
     await expect(
       admin.page.locator('.owner-accounts .owner-account', { hasText: LOGIN }),
     ).toContainText('AI: prośba');
   });
 
   test('administrator zatwierdza, MG-B widzi zgodę bez F5', async () => {
-    const aiCard = admin.page.locator('.panel-card', { hasText: 'Udostępniam AI' });
-    const row = aiCard.locator('.owner-account', { hasText: LOGIN });
-    await row.getByRole('button', { name: 'Zatwierdź' }).click();
-    await expect(row).toContainText('zgoda');
+    await adminTab(admin, 'Teraz');
+    const requests = admin.page.locator('.admin-ai-requests');
+    await requests
+      .locator('.owner-account', { hasText: LOGIN })
+      .getByRole('button', { name: 'Daj stałą zgodę' })
+      .click();
+    await expect(requests).toHaveCount(0);
+    await adminTab(admin, 'Konta MG');
+    await expect(
+      admin.page.locator('.owner-accounts .owner-account', { hasText: LOGIN }),
+    ).toContainText('AI: stała zgoda');
+    await adminTab(admin, 'Teraz');
 
     const card = mgB.page.locator('.panel-card', { hasText: 'AI właściciela serwera' });
     await expect(card).toContainText('Masz zgodę właściciela.');

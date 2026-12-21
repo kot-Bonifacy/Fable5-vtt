@@ -1,5 +1,6 @@
 import type { APIRequestContext } from '@playwright/test';
 import { request } from '@playwright/test';
+import { adminTab } from '../../fixtures/admin.ts';
 import { expect, test, type Actor } from '../../fixtures/actors.ts';
 import { campaignId, startFromPoT3 } from '../../fixtures/nocna-zmiana.ts';
 import { emitAck } from '../../fixtures/socket.ts';
@@ -117,6 +118,7 @@ test.describe.serial('@szybkie T2d konta MG (44a)', () => {
     }
     admin = await cast.admin('chromium');
     expect((await admin.page.request.get('/api/admin/backups')).status()).toBe(200);
+    await adminTab(admin, 'Serwer');
     await expect(
       admin.page.getByRole('heading', { name: 'Kopie zapasowe całej bazy' }),
     ).toBeVisible();
@@ -134,10 +136,12 @@ test.describe.serial('@szybkie T2d konta MG (44a)', () => {
     // Panel MG właściciela nie ma już kont MG (etap 53).
     await mg.page.goto('/gm');
     await expect(mg.page.getByRole('heading', { name: 'Konta MG' })).toHaveCount(0);
+    await adminTab(admin, 'Konta MG');
     await admin.page.reload();
     const row = admin.page.locator('.owner-account', { hasText: KASIA });
     await expect(row).toBeVisible();
     await expect(row).toContainText('kampanie: 0');
+    await row.getByRole('button', { name: 'Zarządzaj' }).click();
     await row.getByRole('button', { name: 'Link resetu' }).click();
     const link = (await row.locator('code.invite-url').textContent()) ?? '';
     expect(link).toMatch(/\/reset\/[\w-]+$/);

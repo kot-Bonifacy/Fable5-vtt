@@ -1,5 +1,16 @@
-import { request, type APIRequestContext } from '@playwright/test';
+import { expect, request, type APIRequestContext } from '@playwright/test';
 import { ADMIN_LOGIN, SERVER_URL } from '../instance/paths.ts';
+import type { Actor } from './actors.ts';
+
+/** Zakładka panelu administratora (etap 90); licznik w nazwie („Zgłoszenia 2”) nie przeszkadza. */
+export async function adminTab(
+  admin: Actor,
+  name: 'Teraz' | 'Konta MG' | 'Zgłoszenia' | 'Dziennik sesji' | 'Serwer',
+): Promise<void> {
+  const tab = admin.page.getByRole('tab', { name });
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+}
 
 /**
  * Administrator (etap 53) bez przeglądarki — kontekst żądań zalogowany na

@@ -1,5 +1,10 @@
 import { useState } from 'react';
-import type { AdminDeleteAccountResult, GmAccountView, PasswordResetLink } from '@vtt/shared';
+import type {
+  AdminDeleteAccountResult,
+  AiAccessDecision,
+  GmAccountView,
+  PasswordResetLink,
+} from '@vtt/shared';
 import {
   adminErrorText,
   aiAccessErrorText,
@@ -7,12 +12,13 @@ import {
   gmPasswordError,
 } from '@vtt/shared';
 import { ApiError, apiDeleteJson, apiPost } from '../../api.js';
-import { decideAi } from '../OwnerAi.js';
+import { decideAi } from './AdminAi.js';
 import { adminWhen } from './admin-format.js';
 
 /**
  * Konta MG w panelu administratora (etap 53; do 53 — „Konta MG” w Panelu MG
- * właściciela). Hasło tymczasowe, link resetu, AI, blokada i usunięcie.
+ * właściciela). Na wierzchu stała zgoda na AI, pod „Zarządzaj” (etap 90) reszta:
+ * hasło tymczasowe, link resetu, blokada i usunięcie.
  * Konta MG właściciela (`.env`) panel nie zmienia — serwer odpowiada
  * `OWNER_ACCOUNT`, więc przyciski nie stoją wcale.
  */
@@ -40,9 +46,9 @@ function errorText(error: unknown, fallback: string): string {
 }
 
 const AI_LABEL: Record<GmAccountView['ai'], string> = {
-  none: 'AI: brak',
+  none: 'AI: bez zgody',
   requested: 'AI: prośba',
-  granted: 'AI: zgoda',
+  granted: 'AI: stała zgoda',
   rejected: 'AI: odrzucona',
   revoked: 'AI: cofnięta',
 };
@@ -51,6 +57,7 @@ type Open = null | 'password' | 'delete';
 
 function AccountRow({ account, onChanged }: { account: GmAccountView; onChanged: () => void }) {
   const [link, setLink] = useState<PasswordResetLink | null>(null);
+  const [managing, setManaging] = useState(false);
   const [open, setOpen] = useState<Open>(null);
   const [temporary, setTemporary] = useState('');
   const [temporarySet, setTemporarySet] = useState<string | null>(null);
@@ -111,9 +118,17 @@ function AccountRow({ account, onChanged }: { account: GmAccountView; onChanged:
       blocked ? 'Nie udało się zablokować konta.' : 'Nie udało się odblokować konta.',
     );
 
-  const setAi = (grant: boolean) =>
+  function toggleManaging() {
+    setManaging((current) => !current);
+    // Zwinięcie chowa też hasło i link — nie zostają na ekranie.
+    setOpen(null);
+    setLink(null);
+    setError(null);
+  }
+
+  const setAi = (decision: AiAccessDecision) =>
     run(async () => {
-      await decideAi(account.id, grant ? 'grant' : 'revoke');
+      await decideAi(account.id, decision);
       onChanged();
     }, 'Nie udało się zmienić dostępu do AI.');
 
@@ -158,9 +173,53 @@ function AccountRow({ account, onChanged }: { account: GmAccountView; onChanged:
           założone {adminWhen(account.createdAt)} · kampanie: {account.campaigns} · ostatnio{' '}
           {adminWhen(account.lastSeenAt)}
         </span>
+        {!account.owner && (
+          <span className="owner-account-actions">
+            {account.ai === 'granted' ? (
+              <button
+                type="button"
+                className="small-button"
+                onClick={() => void setAi('revoke')}
+                disabled={busy}
+                title="Boty tego MG gasną od razu, także w trakcie jego sesji."
+              >
+                Cofnij zgodę na AI
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="small-button"
+                onClick={() => void setAi('grant')}
+                disabled={busy}
+                title="Stała zgoda na wszystkie kampanie tego MG, także przyszłe. Działa, gdy udostępniasz AI. Na jeden wieczór wystarczy „Włącz AI” przy jego sesji w zakładce „Teraz”."
+              >
+                Daj stałą zgodę na AI
+              </button>
+            )}
+            {account.ai === 'requested' && (
+              <button
+                type="button"
+                className="small-button"
+                onClick={() => void setAi('reject')}
+                disabled={busy}
+              >
+                Odrzuć prośbę
+              </button>
+            )}
+            <button
+              type="button"
+              className={`small-button${managing ? ' small-button--on' : ''}`}
+              aria-expanded={managing}
+              onClick={toggleManaging}
+              title="Hasło, blokada i usunięcie konta"
+            >
+              Zarządzaj
+            </button>
+          </span>
+        )}
       </div>
 
-      {!account.owner && (
+      {managing && (
         <div className="owner-account-actions admin-account-actions">
           <button
             type="button"
@@ -179,27 +238,6 @@ function AccountRow({ account, onChanged }: { account: GmAccountView; onChanged:
           >
             Link resetu
           </button>
-          {account.ai === 'granted' ? (
-            <button
-              type="button"
-              className="small-button"
-              onClick={() => void setAi(false)}
-              disabled={busy}
-              title="Boty tego MG gasną od razu, także w trakcie jego sesji."
-            >
-              Cofnij AI
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="small-button"
-              onClick={() => void setAi(true)}
-              disabled={busy}
-              title="Zgoda na AI właściciela dla wszystkich kampanii tego MG, także przyszłych. Działa, gdy udostępniasz AI."
-            >
-              Nadaj AI
-            </button>
-          )}
           {account.blocked ? (
             <button
               type="button"

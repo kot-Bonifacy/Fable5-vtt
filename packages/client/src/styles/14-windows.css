@@ -1421,12 +1421,6 @@
    (`.owner-account`).
    --------------------------------------------------------------------------- */
 
-.owner-ai {
-  display: flex;
-  flex-direction: column;
-  gap: 0.7rem;
-}
-
 .owner-ai-sharing {
   justify-content: flex-start;
   flex-wrap: wrap;
@@ -1438,14 +1432,6 @@
   align-items: center;
   gap: 0.5rem;
   cursor: pointer;
-}
-
-.owner-ai-lease {
-  margin: 0;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
 }
 
 /* ---------------------------------------------------------------------------

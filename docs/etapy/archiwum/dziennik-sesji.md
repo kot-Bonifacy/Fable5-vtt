@@ -1,5 +1,28 @@
 # Dziennik sesji — archiwum
 
+### Sesja 20.12 (ósma) — etap 88c: inicjatywa psa w spokoju; etap 88 zamknięty
+
+**Zrobione (`shared` + serwer + klient, bez migracji, niewdrożone; decyzje MG na starcie 88c: model, a bez niego
+odruch; co 8–12 min spokoju; tylko dymek, bez czatu; obwąchuje miejsce, podchodzi do kogoś, gest na miejscu).**
+Rdzeń `shared/creatures/idle.ts` (czynności, miejsca `p…` i figury `f…`, ostatnia czynność wypada z enumu,
+odruch z wagami charakteru, słownik dymków bez nazw), pętla spokoju `animal-idle.ts` (co 10 s; spokój zeruje
+`animalStirred` przy każdej sprawie i głosie psa), sprawa `explore` w `animal-roam.ts`, dymek `animal:bubble`
+do widzów sceny (dźwięk tylko u tego, kto psa widzi). Miejsca — tylko to, co zna gracz (drzwi z `playerToggle`,
+pojemniki z jego widoku, jawne osłony). Pętla spokoju jest drugim zegarem psa obok spraw — umowa z 83e mówi
+„nowa sprawa, nie drugi timer”, ale spokój nie ma zdarzenia, od którego by ruszył; nogi i tak idą sprawami.
+Po zrzucie z E2E dopisane: Wróg albo ktoś, kogo pies się boi lub nienawidzi, w 4 m — to nie spokój.
+Szczegóły i założenia: `etap-88-pies-ciekawszy-kompan.md`, umowa na górze `boty`.
+
+- Testy: `shared` 3914 (+9, `idle.test.ts`), serwer 2152 (+6 w `animal-peace.test.ts`; pełna suita 2151
+  przed ostatnim testem, potem pliki psa 58/58; plik skryptu spokoju `config.animalIdleScript`), klient 641
+  (+1), ESLint, `tsc` wszystkich pakietów. E2E `55-towarzysze` bez `@llm` 16/16 (`t83-pies-ai` 8/8 powtórzony
+  osobno po poprawce; +1: dymek u Oli, bez wiersza czatu, ślad w dzienniku), `t88` na Basalcie 5/5
+  (+1: cztery charaktery po 3 inicjatywy, wszystkie z modelu, 0,3–1,4 s; wyniki w pliku etapu).
+- Oglądane w Firefoksie (gracze E2E; zrzut ekranu Oli w chwili dymka — „cicho popiskuje i otrząsa się”).
+- Model w spokoju **różni się od odruchu wyraźnie bardziej niż w 88a**: przylepny idzie do Iskry, lękliwy do
+  lubianego Weterynarza, czujny i agresywny obwąchują skrzynię; nikt nie idzie do Wroga.
+- **Następne:** wdrożenie razem z sesjami z 16.12 i 20.12 (bez migracji); stół MG dla etapu 88.
+
 ### Sesja 20.12 (siódma) — etap 88b: pamięć osób psa
 
 **Zrobione (`shared` + serwer + klient, bez migracji, niewdrożone; decyzje MG na starcie 88b: wpis z rany psa

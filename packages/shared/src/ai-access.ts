@@ -5,7 +5,18 @@
  * Zgoda jest per konto MG i obejmuje wszystkie jego kampanie (decyzja MG
  * z 03.10). Przełącznik i dzierżawa żyją w pamięci serwera — tu są tylko
  * kształty, które jadą do klienta.
+ *
+ * Obok stałej zgody jest wybór administratora na jedną sesję (etap 90,
+ * `Campaign.aiSession`): „Włącz AI” działa bez zgody i bez przełącznika,
+ * „Wyłącz AI” wygrywa z oboma. Znika z końcem sesji.
  */
+
+/** Wybór administratora dla trwającej sesji; brak — decyduje zgoda i przełącznik. */
+export type AiSessionChoice = 'on' | 'off';
+
+export function isAiSessionChoice(value: unknown): value is AiSessionChoice {
+  return value === 'on' || value === 'off';
+}
 
 /** Stan prośby konta MG; `none` — nigdy nie prosił. */
 export type AiAccessStatus = 'none' | 'requested' | 'granted' | 'rejected' | 'revoked';
@@ -60,25 +71,23 @@ export interface AiLeaseView {
   own: boolean;
 }
 
-/** Panel „AI właściciela” (`GET /api/owner/ai`, push `ai-access:owner` do kont z flagą). */
+/** „Lokalny model” w panelu administratora (`GET /api/admin/ai`, push `ai-access:owner`). */
 export interface OwnerAiState {
   /** „Udostępniam AI” do tej chwili (ISO) albo null — w pamięci serwera, restart wyłącza. */
   sharingUntil: string | null;
   /** Okres wybrany przy włączeniu; null — wyłączone. */
   sharingHours: AiSharingHours | null;
   requests: OwnerAiRequest[];
-  /** Ile próśb czeka na decyzję — licznik na znaczku w górnym pasku. */
+  /** Ile próśb czeka na decyzję — licznik na zakładce „Teraz”. */
   pending: number;
   lease: AiLeaseView | null;
-  /** „Przejmij AI”: trwa sesja z konta MG właściciela, a AI trzyma inna. */
-  canTakeOver: boolean;
 }
 
 /** Zdanie o stanie prośby dla MG, który ją wysłał. */
 export function aiAccessStatusText(status: AiAccessStatus): string {
   switch (status) {
     case 'none':
-      return 'Bez prośby o dostęp do AI właściciela serwera — boty Twoich kampanii są niedostępne.';
+      return 'Bez prośby o dostęp do AI właściciela serwera — boty Twoich kampanii działają tylko w sesji, w której właściciel sam włączy AI.';
     case 'requested':
       return 'Prośba wysłana — czeka na decyzję właściciela.';
     case 'granted':
@@ -95,8 +104,6 @@ export function aiAccessErrorText(code: string): string | null {
   switch (code) {
     case 'OWNER_ACCOUNT':
       return 'Konto właściciela ma AI bez prośby.';
-    case 'NO_OWN_SESSION':
-      return 'Przejąć AI możesz tylko dla własnej trwającej sesji.';
     case 'NOT_FOUND':
       return 'Nie ma takiej prośby.';
     case 'BAD_DECISION':

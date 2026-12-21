@@ -29,6 +29,7 @@ export function aiBadgeText(status: AiStatus): string {
       return 'AI zajęte';
     case 'no-consent':
     case 'sharing-off':
+    case 'session-off':
       return 'AI niedostępne';
     default:
       return 'boty offline';

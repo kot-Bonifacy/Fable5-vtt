@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Socket } from 'socket.io-client';
+import { adminTab } from '../../fixtures/admin.ts';
 import { expect, test, type Actor, type Cast, type Engine } from '../../fixtures/actors.ts';
 import { query, queryOne } from '../../fixtures/db.ts';
 import { FakeGateway } from '../../fixtures/fake-gateway.ts';
@@ -30,7 +31,7 @@ import { E2E_DIR, GM_LOGIN } from '../../instance/paths.ts';
  *   flaga właściciela hasłem konta MG w „Ustawienia → Konto” (od etapu 53 bez
  *   panelu AI, od 29.10 także bez obecności — „Udostępniam AI” działa na czas);
  * - **Administrator** (Chromium, etap 53) — panel AI: prośba, zgoda,
- *   „Udostępniam AI”, „Przejmij AI”;
+ *   „Udostępniam AI”, „Włącz AI” przy sesji (etap 90, wcześniej „Przejmij AI”);
  * - **MG-C** (Firefox) z rejestracji, tylko do limitu sesji.
  *
  * AI to **atrapa gatewaya** w trybie „odpowiada” — jej dziennik żądań jest
@@ -72,7 +73,7 @@ const REPLY_CODE = 'Rezydencja-7731';
  * Same nazwy (`ai-access:owner`, `/api/admin/ai`) siedzą w paczce JS klienta, którą
  * podsłuch też widzi — dlatego kształt ramki, a nie nazwa.
  */
-const OWNER_ONLY = ['["ai-access:owner"', '"canTakeOver":'];
+const OWNER_ONLY = ['["ai-access:owner"', '"sharingUntil":'];
 
 type AiStore = { status: { available: boolean; reason?: string | null } };
 type AuthStore = {
@@ -233,11 +234,24 @@ test.describe.serial('T9b dwie grupy naraz, AI właściciela, limit sesji', () =
     expect(bRequests(since), `${label}: żądania B w atrapie`).toEqual([]);
   }
 
-  /** Karta „AI właściciela” w panelu administratora (do etapu 53 — okno ze znaczka „AI”). */
+  /** Karta „Lokalny model” w panelu administratora (do etapu 53 — okno ze znaczka „AI”). */
   async function ownerWindow() {
+    await adminTab(admin, 'Teraz');
     const window = admin.page.locator('.panel-card', { hasText: 'Udostępniam AI' });
     await expect(window).toBeVisible();
     return window;
+  }
+
+  /** Konto MG-B w zakładce „Konta MG” — tam widać i cofa się stałą zgodę. */
+  async function bartekAccount() {
+    await adminTab(admin, 'Konta MG');
+    return admin.page.locator('.owner-accounts .owner-account', { hasText: BARTEK_LOGIN });
+  }
+
+  /** Czekająca prośba MG-B w zakładce „Teraz”. */
+  async function bartekRequest() {
+    await adminTab(admin, 'Teraz');
+    return admin.page.locator('.admin-ai-requests .owner-account', { hasText: BARTEK_LOGIN });
   }
 
   test.beforeAll(async () => {
@@ -560,32 +574,26 @@ test.describe.serial('T9b dwie grupy naraz, AI właściciela, limit sesji', () =
     await expect(owner.page.getByRole('button', { name: /AI właściciela/ })).toHaveCount(0);
     admin = await cast.admin('chromium');
     startMarks.set(admin, 0);
-    const window = await ownerWindow();
-    await expect(window.locator('.owner-account', { hasText: BARTEK_LOGIN })).toContainText(
-      'czeka',
-    );
+    await expect(await bartekRequest()).toContainText('prosi od');
     await shot(admin, '04-panel-prosba');
 
     // Prośby nie dostał nikt poza administratorem — a on dostał (kontrola wyroczni).
-    // Wszedł po prośbie, więc stan przyszedł trasą (`canTakeOver`), ramki gniazda jeszcze nie.
-    expect(await admin.sniffer.found(OWNER_ONLY)).toContain('"canTakeOver":');
+    // Wszedł po prośbie, więc stan przyszedł trasą (`sharingUntil`), ramki gniazda jeszcze nie.
+    expect(await admin.sniffer.found(OWNER_ONLY)).toContain('"sharingUntil":');
     for (const actor of [marek, ola, kuba, bartek, owner]) {
       expect(await actor.sniffer.found(OWNER_ONLY), actor.name).toEqual([]);
     }
   });
 
   test('8. zgoda: bez „Udostępniam AI” boty B dalej gasną, po włączeniu „AI zajęte przez inną sesję”, stół B gra', async () => {
+    await (await bartekRequest()).getByRole('button', { name: 'Daj stałą zgodę' }).click();
+    await expect(await bartekAccount()).toContainText('AI: stała zgoda');
     const window = await ownerWindow();
-    const row = window.locator('.owner-account', { hasText: BARTEK_LOGIN });
-    await row.getByRole('button', { name: 'Zatwierdź' }).click();
-    await expect(row).toContainText('zgoda');
     await expect.poll(() => aiReason(bartek)).toBe('sharing-off');
     await expectBRefused('zgoda bez przełącznika');
 
     await window.getByLabel('Udostępniam AI').check();
-    await expect(window.locator('.owner-ai-lease')).toContainText(
-      `AI trzyma sesja „${CAMPAIGN_A}” (konto MG właściciela).`,
-    );
+    await expect(window.locator('.owner-ai-lease')).toContainText(`ma go sesja „${CAMPAIGN_A}”`);
     await expect.poll(() => aiReason(bartek)).toBe('busy');
     await sideTab(bartek, 'Boty');
     const panel = bartek.page.locator('.bot-panel');
@@ -655,7 +663,7 @@ test.describe.serial('T9b dwie grupy naraz, AI właściciela, limit sesji', () =
     // AI przechodzi do trwającej, uprawnionej sesji MG-B.
     await expect.poll(() => aiReason(bartek)).toBe('available');
     await expect((await ownerWindow()).locator('.owner-ai-lease')).toContainText(
-      `AI trzyma sesja „${CAMPAIGN_B}” MG „${BARTEK_LOGIN}”.`,
+      `ma go sesja „${CAMPAIGN_B}”`,
     );
     const since = fake.requests.length;
     const { ack, outcome } = await botChatB('Wpuścisz mnie?');
@@ -674,8 +682,7 @@ test.describe.serial('T9b dwie grupy naraz, AI właściciela, limit sesji', () =
   });
 
   test('8. cofnięcie w trakcie odpowiedzi gasi boty B od razu; odrzucona prośba też nic nie przepuszcza', async () => {
-    const window = await ownerWindow();
-    const row = window.locator('.owner-account', { hasText: BARTEK_LOGIN });
+    const account = await bartekAccount();
 
     // Odpowiedź w toku (atrapa milczy), właściciel cofa zgodę.
     fake.mode = 'slow';
@@ -684,7 +691,7 @@ test.describe.serial('T9b dwie grupy naraz, AI właściciela, limit sesji', () =
     const pending = botChatB('Długa opowieść o bramie.');
     await expect.poll(() => fake.chats.length).toBeGreaterThan(chatsBefore);
     const revokedAt = Date.now();
-    await row.getByRole('button', { name: 'Cofnij' }).click();
+    await account.getByRole('button', { name: 'Cofnij zgodę na AI' }).click();
     const { outcome } = await pending;
     expect(outcome, 'strumień przerwany').toMatchObject({
       event: 'bot:error',
@@ -692,7 +699,7 @@ test.describe.serial('T9b dwie grupy naraz, AI właściciela, limit sesji', () =
     });
     expect(Date.now() - revokedAt, 'cofnięcie działa od razu').toBeLessThan(5_000);
     fake.mode = 'reply';
-    await expect(row).toContainText('cofnięta');
+    await expect(account).toContainText('AI: cofnięta');
     await expect.poll(() => aiReason(bartek)).toBe('no-consent');
     await expectBRefused('cofnięta zgoda');
 
@@ -700,15 +707,14 @@ test.describe.serial('T9b dwie grupy naraz, AI właściciela, limit sesji', () =
     const request = async () =>
       expect((await bartek.page.request.post('/api/ai-access/request')).status()).toBe(200);
     await request();
-    await expect(row).toContainText('czeka');
-    await row.getByRole('button', { name: 'Odrzuć' }).click();
-    await expect(row).toContainText('odrzucona');
+    await (await bartekRequest()).getByRole('button', { name: 'Odrzuć' }).click();
+    await expect(await bartekAccount()).toContainText('AI: odrzucona');
     await expect.poll(() => aiReason(bartek)).toBe('no-consent');
     await expectBRefused('odrzucona prośba');
 
     // Trzecia — zatwierdzona: przełącznik dalej włączony, właściciel obecny, AI wraca do B.
     await request();
-    await row.getByRole('button', { name: 'Zatwierdź' }).click();
+    await (await bartekRequest()).getByRole('button', { name: 'Daj stałą zgodę' }).click();
     await expect.poll(() => aiReason(bartek)).toBe('available');
     for (const actor of [marek, ola, kuba, bartek, owner]) {
       expect(await actor.sniffer.found(OWNER_ONLY), actor.name).toEqual([]);
@@ -750,7 +756,7 @@ test.describe.serial('T9b dwie grupy naraz, AI właściciela, limit sesji', () =
     }
   });
 
-  test('8. „Przejmij AI”: sesja właściciela odbiera AI bez cofania zgody', async () => {
+  test('8. „Włącz AI” przy sesji właściciela przenosi AI bez cofania zgody', async () => {
     await clickStartSession(mg.page);
     await expect(mg.page.locator('.session-state--live')).toContainText('sesja');
     for (const actor of [marek, ola]) {
@@ -762,18 +768,21 @@ test.describe.serial('T9b dwie grupy naraz, AI właściciela, limit sesji', () =
     const window = await ownerWindow();
     await expect(window.locator('.owner-ai-lease')).toContainText(`„${CAMPAIGN_B}”`);
     await shot(admin, '09-przejmij-ai');
-    await window.getByRole('button', { name: 'Przejmij AI' }).click();
-    await expect(window.locator('.owner-ai-lease')).toContainText(
-      `AI trzyma sesja „${CAMPAIGN_A}” (konto MG właściciela).`,
-    );
+    const sessionA = admin.page.locator('.admin-session', {
+      has: admin.page.locator('.owner-account-login', { hasText: CAMPAIGN_A }),
+    });
+    await expect(sessionA).toContainText(`czeka na AI — ma je „${CAMPAIGN_B}”`);
+    await sessionA.getByRole('button', { name: 'Włącz AI' }).click();
+    await expect(sessionA).toContainText(`Zabrać AI sesji „${CAMPAIGN_B}”?`);
+    expect(await aiReason(bartek), 'samo pytanie niczego nie zabiera').toBe('available');
+    await sessionA.getByRole('button', { name: 'Tak, przenieś AI' }).click();
+    await expect(window.locator('.owner-ai-lease')).toContainText(`ma go sesja „${CAMPAIGN_A}”`);
     await expect.poll(() => aiReason(bartek)).toBe('busy');
-    await expectBRefused('po „Przejmij AI”');
+    await expectBRefused('po przeniesieniu AI');
     expect(queryOne('SELECT aiAccess FROM User WHERE login = ?', BARTEK_LOGIN)).toEqual({
       aiAccess: 'granted',
     });
-    await expect(window.locator('.owner-account', { hasText: BARTEK_LOGIN })).toContainText(
-      'zgoda',
-    );
+    await expect(await bartekAccount()).toContainText('AI: stała zgoda');
   });
 
   test('10. MG-C przy dwóch trwających sesjach: odmowa z komunikatem, stoły A i B bez zmian', async ({

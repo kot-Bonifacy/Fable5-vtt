@@ -25,7 +25,8 @@ import { notifyAdmins } from '../realtime/admin-room.js';
  *
  * - MG bez własnego AI: `GET /api/ai-access`, `POST /api/ai-access/request`.
  * - Administrator (etap 53; do 53 — każde konto z flagą właściciela):
- *   `GET /api/admin/ai`, decyzja o prośbie, „Udostępniam AI”, „Przejmij AI”.
+ *   `GET /api/admin/ai`, decyzja o prośbie, „Udostępniam AI”. AI jednej sesji
+ *   włącza się przy sesji (`routes/admin.ts`, etap 90).
  * - Gracz: `POST`/`DELETE /api/auth/owner-link` — „To konto właściciela”
  *   z loginem i hasłem konta MG właściciela (decyzja MG z 04.10). Od etapu 53
  *   panel AI ma administrator, a od 29.10 obecność właściciela nie gra roli
@@ -106,6 +107,13 @@ export function registerAiAccessRoutes(
         where: { id: userId },
         data: { aiAccess: rule.to, aiDecidedAt: new Date() },
       });
+      // „Cofnij” gasi boty tego MG od razu — także te włączone na jedną sesję.
+      if (decision === 'revoke') {
+        await ctx.prisma.campaign.updateMany({
+          where: { gmId: userId, aiSession: 'on' },
+          data: { aiSession: null },
+        });
+      }
       notifyAdmins(io);
       request.log.info({ userId, decision }, 'AI access decided');
       await afterChange(userId);
@@ -121,14 +129,6 @@ export function registerAiAccessRoutes(
     }
     ctx.ai.setSharing(hours);
     request.log.info({ hours }, 'owner AI sharing changed');
-    return buildOwnerAiState(ctx);
-  });
-
-  /** „Przejmij AI” — tylko dla trwającej sesji z konta MG właściciela. */
-  app.post('/api/admin/ai/take', { preHandler: requireAdmin }, async (request, reply) => {
-    const refused = ctx.ai.takeOver();
-    if (refused) return reply.code(409).send({ error: refused });
-    request.log.info('owner took the AI over');
     return buildOwnerAiState(ctx);
   });
 

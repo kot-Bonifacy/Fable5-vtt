@@ -203,7 +203,7 @@ async function claimSlot(
   const iso = storedIso(startedAt);
   const changed = config
     ? await deps.ctx.prisma.$executeRaw`
-        UPDATE "Campaign" SET "sessionStartedAt" = ${iso}
+        UPDATE "Campaign" SET "sessionStartedAt" = ${iso}, "aiSession" = NULL
         WHERE "id" = ${campaignId}
           AND "sessionStartedAt" IS NULL
           AND (SELECT COUNT(*) FROM "Campaign" WHERE "sessionStartedAt" IS NOT NULL) < ${config.maxSessions}
@@ -214,7 +214,7 @@ async function claimSlot(
     : (
         await deps.ctx.prisma.campaign.updateMany({
           where: { id: campaignId, sessionStartedAt: null },
-          data: { sessionStartedAt: new Date(startedAt) },
+          data: { sessionStartedAt: new Date(startedAt), aiSession: null },
         })
       ).count;
   return changed === 1;
@@ -330,7 +330,8 @@ export async function endSession(
   const endedAt = new Date(deps.sessions.now());
   const ended = await prisma.campaign.updateMany({
     where: { id: campaignId, sessionStartedAt: { not: null } },
-    data: { sessionStartedAt: null, lastSessionEndedAt: endedAt },
+    // Wybór AI na tę sesję (etap 90) kończy się razem z nią.
+    data: { sessionStartedAt: null, lastSessionEndedAt: endedAt, aiSession: null },
   });
   deps.sessions.forget(campaignId);
   if (ended.count !== 1) return false;

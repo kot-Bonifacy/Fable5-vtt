@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { io } from 'socket.io-client';
 import type {
   AdminReportView,
@@ -14,22 +15,34 @@ import { apiGet, apiPost } from '../api.js';
 import { useAuthStore } from '../stores/authStore.js';
 import { freshAiRequests, useOwnerAiStore } from '../stores/ownerAiStore.js';
 import { notifyGame } from '../game-notifications.js';
-import { OwnerAiPanel } from '../components/OwnerAi.js';
 import { PasswordChange } from '../components/PasswordChange.js';
 import { AdminAccounts } from '../components/admin/AdminAccounts.js';
-import { AdminSessions } from '../components/admin/AdminSessions.js';
+import { AdminAiRequests, AdminModel } from '../components/admin/AdminAi.js';
+import { AdminHistory, AdminRunning } from '../components/admin/AdminSessions.js';
 import { AdminBackups } from '../components/admin/AdminBackups.js';
 import { AdminReports } from '../components/admin/AdminReports.js';
 
 /**
- * Panel administratora (etap 53). Konto `ADMIN` nie siada przy stole: zamiast
- * mapy ma sesje i ich dziennik, konta MG, AI właściciela i ustawienia serwera.
+ * Panel administratora (etap 53, zakładki od etapu 90). Konto `ADMIN` nie siada
+ * przy stole: zamiast mapy ma „Teraz” (model, trwające sesje, prośby), konta MG,
+ * zgłoszenia, dziennik sesji i ustawienia serwera.
  *
  * Gniazdo jest tu własne i małe, nie stołowe `socket.ts`: serwer nie sadza
- * administratora przy żadnej kampanii, a gniazdo służy dwóm rzeczom — jest
- * obecnością właściciela dla „Udostępniam AI” (44d) i niesie sygnały
- * `admin:changed` / `ai-access:owner`, po których panel dociąga swoje trasy.
+ * administratora przy żadnej kampanii, a gniazdo niesie tylko sygnały
+ * `admin:changed` / `ai-access:owner` i stan gatewaya, po których panel dociąga
+ * swoje trasy.
  */
+
+type AdminTab = 'now' | 'accounts' | 'reports' | 'history' | 'server';
+
+/** Zakładki i ich nazwa w adresie (`?zakladka=`) — F5 i „wstecz” zostają na miejscu. */
+const TABS: { id: AdminTab; slug: string; label: string }[] = [
+  { id: 'now', slug: 'teraz', label: 'Teraz' },
+  { id: 'accounts', slug: 'konta', label: 'Konta MG' },
+  { id: 'reports', slug: 'zgloszenia', label: 'Zgłoszenia' },
+  { id: 'history', slug: 'dziennik', label: 'Dziennik sesji' },
+  { id: 'server', slug: 'serwer', label: 'Serwer' },
+];
 
 /** Co ile panel odświeża się sam — gracz przy stole nie wysyła sygnału, gdy wychodzi. */
 const REFRESH_MS = 30_000;
@@ -44,10 +57,9 @@ function useAdminSocket(onChanged: () => void): AiStatus | null {
       const store = useOwnerAiStore.getState();
       const fresh = freshAiRequests(store.state, state);
       store.setState(state);
-      if (fresh.length > 0) {
-        notifyGame('request');
-        onChanged();
-      }
+      if (fresh.length > 0) notifyGame('request');
+      // AI zmieniło właściciela albo warunki — wiersze sesji mówią, kto je ma.
+      onChanged();
     });
     socket.on('auth:ended', (push: AuthEndedPush) =>
       useAuthStore.getState().sessionEnded(push.reason),
@@ -61,12 +73,6 @@ function useAdminSocket(onChanged: () => void): AiStatus | null {
     };
   }, [onChanged]);
   return status;
-}
-
-function gatewayText(status: AiStatus | null): string {
-  if (!status) return 'sprawdzam…';
-  if (!status.available) return status.error ? `niedostępny — ${status.error}` : 'niedostępny';
-  return status.model ? `działa · ${status.model}` : 'działa';
 }
 
 function ServerSettings() {
@@ -95,7 +101,7 @@ function ServerSettings() {
   return (
     <section className="panel-card">
       <header className="panel-card-header">
-        <h2>Serwer</h2>
+        <h2>Rejestracja</h2>
       </header>
       <label
         className="settings-row"
@@ -120,6 +126,8 @@ export function AdminPage() {
   const [accounts, setAccounts] = useState<GmAccountView[] | null>(null);
   const [sessions, setSessions] = useState<AdminSessionsView | null>(null);
   const [reports, setReports] = useState<AdminReportView[] | null>(null);
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.find((entry) => entry.slug === params.get('zakladka'))?.id ?? 'now';
 
   const refresh = useCallback(() => {
     void apiGet<GmAccountView[]>('/api/admin/accounts')
@@ -135,6 +143,11 @@ export function AdminPage() {
   }, []);
 
   const aiStatus = useAdminSocket(refresh);
+  const pendingAi = useOwnerAiStore((s) => s.state?.pending ?? 0);
+  const waiting: Partial<Record<AdminTab, number>> = {
+    now: pendingAi,
+    reports: reports?.filter((report) => report.status === 'new').length ?? 0,
+  };
 
   useEffect(() => {
     refresh();
@@ -154,32 +167,57 @@ export function AdminPage() {
         </span>
       </header>
 
-      <AdminSessions view={sessions} onChanged={refresh} />
-      <AdminReports reports={reports} onChanged={refresh} />
-      <AdminAccounts accounts={accounts} onChanged={refresh} />
+      <nav className="admin-tabs" role="tablist" aria-label="Zakładki panelu">
+        {TABS.map((entry) => {
+          const count = waiting[entry.id] ?? 0;
+          return (
+            <button
+              key={entry.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === entry.id}
+              className={`admin-tab${tab === entry.id ? ' admin-tab--active' : ''}`}
+              onClick={() => setParams(entry.id === 'now' ? {} : { zakladka: entry.slug })}
+            >
+              {entry.label}
+              {count > 0 && (
+                <span className="admin-tab-count" title="Czeka na Ciebie">
+                  {count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
 
-      <section className="panel-card">
-        <header className="panel-card-header">
-          <h2>AI właściciela</h2>
-          <span
-            className={`badge ${aiStatus?.available ? 'badge--ok' : 'badge--off'}`}
-            title="AI Gateway na PC właściciela"
-          >
-            gateway: {gatewayText(aiStatus)}
-          </span>
-        </header>
-        <OwnerAiPanel />
-      </section>
-
-      <ServerSettings />
-      <AdminBackups />
-
-      <section className="panel-card">
-        <header className="panel-card-header">
-          <h2>Twoje konto</h2>
-        </header>
-        <PasswordChange />
-      </section>
+      <div className="admin-tab-body" role="tabpanel">
+        {tab === 'now' && (
+          <>
+            <AdminModel status={aiStatus} />
+            <AdminRunning
+              view={sessions}
+              modelUp={aiStatus?.available ?? null}
+              onChanged={refresh}
+            />
+            <AdminAiRequests onChanged={refresh} />
+          </>
+        )}
+        {tab === 'accounts' && <AdminAccounts accounts={accounts} onChanged={refresh} />}
+        {tab === 'reports' && <AdminReports reports={reports} onChanged={refresh} />}
+        {tab === 'history' && <AdminHistory view={sessions} />}
+        {tab === 'server' && (
+          <>
+            <ServerSettings />
+            <AdminBackups />
+            <section className="panel-card">
+              <header className="panel-card-header">
+                <h2>Twoje konto</h2>
+              </header>
+              <PasswordChange />
+            </section>
+          </>
+        )}
+      </div>
     </div>
   );
 }

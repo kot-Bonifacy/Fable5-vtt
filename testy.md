@@ -735,7 +735,8 @@ gra jako gracz u MG-A” jednym kontem) zmienia się tak:
    właściciela ma otwartą kartę. Po zamknięciu ostatniej karty właściciela boty MG-B gasną po 2 min,
    a po jego ponownym wejściu przełącznik jest znów wyłączony. Gdy AI trzyma sesja MG-A, boty MG-B
    są niedostępne z komunikatem „AI zajęte przez inną sesję”, a stół MG-B gra dalej. Koniec sesji
-   MG-A przekazuje AI sesji MG-B. „Przejmij AI” właściciela odbiera AI bez cofania zgody.
+   MG-A przekazuje AI sesji MG-B. „Włącz AI” przy sesji właściciela (od etapu 90, wcześniej
+   „Przejmij AI”) odbiera AI bez cofania zgody.
    Cofnięcie dostępu wyłącza boty MG-B bez restartu serwera. Odrzucona albo cofnięta prośba nie
    przepuszcza żadnego żądania. Prośby nie widzi nikt poza kontami właściciela (kanarek
    w podsłuchu MG-B, Marka, Oli i Kuby).

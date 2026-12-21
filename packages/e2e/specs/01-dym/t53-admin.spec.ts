@@ -1,3 +1,4 @@
+import { adminTab } from '../../fixtures/admin.ts';
 import { query, queryOne } from '../../fixtures/db.ts';
 import { expect, test, type Actor } from '../../fixtures/actors.ts';
 import { createCampaign, createInvitation } from '../../fixtures/table.ts';
@@ -36,9 +37,24 @@ test.describe.serial('@szybkie dym 53: panel administratora', () => {
     expect(auth.user.mustChangePassword).toBeUndefined();
     // Panel nie siada przy stole — ani mapy, ani gniazda stołu.
     await expect(admin.page.locator('.map-area')).toHaveCount(0);
-    for (const heading of ['Sesje', 'Konta MG', 'AI właściciela', 'Serwer']) {
-      await expect(admin.page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+    const headings = [
+      ['Konta MG', ['Konta MG']],
+      ['Zgłoszenia', ['Zgłoszenia']],
+      ['Dziennik sesji', ['Dziennik sesji']],
+      ['Serwer', ['Rejestracja', 'Kopie zapasowe całej bazy', 'Twoje konto']],
+      ['Teraz', ['Lokalny model', 'Trwające sesje']],
+    ] as const;
+    for (const [tab, names] of headings) {
+      await adminTab(admin, tab);
+      for (const name of names) {
+        await expect(admin.page.getByRole('heading', { name, exact: true })).toBeVisible();
+      }
     }
+    // Zakładka siedzi w adresie — F5 zostaje na miejscu.
+    await adminTab(admin, 'Serwer');
+    await admin.page.reload();
+    await expect(admin.page.getByRole('heading', { name: 'Rejestracja' })).toBeVisible();
+    await adminTab(admin, 'Teraz');
   });
 
   test('trwająca sesja z graczem przy stole; „Zakończ sesję” administratora, wpis w dzienniku', async ({
@@ -73,6 +89,7 @@ test.describe.serial('@szybkie dym 53: panel administratora', () => {
     await expect(ola.page.locator('.between-sessions')).toBeVisible();
     await expect(gm.page.getByText('Sesję zakończył administrator serwera.')).toBeVisible();
 
+    await adminTab(admin, 'Dziennik sesji');
     const history = admin.page.locator('.admin-table tr', { hasText: CAMPAIGN });
     await expect(history).toContainText(PLAYER);
     await expect(history).toContainText('zakończył administrator');
@@ -86,6 +103,8 @@ test.describe.serial('@szybkie dym 53: panel administratora', () => {
 
   test('hasło tymczasowe: MG wylogowany, wchodzi nim i musi ustawić własne', async () => {
     const row = admin.page.locator('.owner-accounts .owner-account', { hasText: LOGIN });
+    await adminTab(admin, 'Konta MG');
+    await row.getByRole('button', { name: 'Zarządzaj' }).click();
     await row.getByRole('button', { name: 'Hasło tymczasowe' }).click();
     await row.getByRole('button', { name: 'Ustaw', exact: true }).click();
     const temporary = (await row.locator('code.invite-url').textContent()) ?? '';
@@ -108,6 +127,7 @@ test.describe.serial('@szybkie dym 53: panel administratora', () => {
 
   test('przełącznik rejestracji chowa „Załóż konto MG” i serwer odmawia', async ({ cast }) => {
     const toggle = admin.page.getByLabel('Rejestracja nowych kont MG otwarta');
+    await adminTab(admin, 'Serwer');
     await toggle.uncheck();
     await expect(toggle).not.toBeChecked();
     const visitor = await cast.open('Gość', 'chromium');
@@ -126,6 +146,8 @@ test.describe.serial('@szybkie dym 53: panel administratora', () => {
 
   test('usunięcie konta MG zabiera kampanię i gracza, dziennik zostaje', async () => {
     const row = admin.page.locator('.owner-accounts .owner-account', { hasText: LOGIN });
+    await adminTab(admin, 'Konta MG');
+    await row.getByRole('button', { name: 'Zarządzaj' }).click();
     await row.getByRole('button', { name: 'Usuń…' }).click();
     const confirm = row.getByRole('button', { name: 'Usuń na zawsze' });
     await expect(confirm).toBeDisabled();
@@ -136,6 +158,7 @@ test.describe.serial('@szybkie dym 53: panel administratora', () => {
     await expect(ola.page.getByText('usunięte przez administratora')).toBeVisible();
     expect(query('SELECT id FROM Campaign WHERE name = ?', CAMPAIGN)).toEqual([]);
     expect(query('SELECT id FROM User WHERE name = ?', PLAYER)).toEqual([]);
+    await adminTab(admin, 'Dziennik sesji');
     await expect(admin.page.locator('.admin-table tr', { hasText: CAMPAIGN })).toContainText(
       '(usunięta)',
     );

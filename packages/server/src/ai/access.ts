@@ -1,7 +1,14 @@
-import type { AiAccessReason, AiSharingHours, AiStatus, RulesIndexStatus } from '@vtt/shared';
+import type {
+  AiAccessReason,
+  AiSessionChoice,
+  AiSharingHours,
+  AiStatus,
+  RulesIndexStatus,
+} from '@vtt/shared';
 import {
   aiAccessReasonText,
   emptyRulesIndexStatus,
+  isAiSessionChoice,
   journalCollection,
   knowledgeCollection,
   publicAiStatus,
@@ -30,6 +37,11 @@ import type {
  * następna. Kampania w przygotowaniu (bez sesji) dostaje pojedyncze żądania
  * tylko wtedy, gdy AI nikt nie trzyma (decyzja MG z 04.10).
  *
+ * **Wybór administratora na jedną sesję** (etap 90, `Campaign.aiSession`)
+ * stoi ponad tym wszystkim: `on` daje prawo bez zgody i bez przełącznika,
+ * `off` zabiera je także kampanii właściciela. Trwa do końca sesji, a leży
+ * w bazie, więc restart w połowie gry go nie gubi.
+ *
  * Przełącznik i dzierżawa są w pamięci procesu: restart zaczyna od
  * „nie udostępniam”.
  *
@@ -48,6 +60,8 @@ export interface AiCampaignEntry {
   granted: boolean;
   /** Start trwającej sesji (ms) albo null — przygotowanie. */
   sessionStartedAt: number | null;
+  /** Wybór administratora dla trwającej sesji; null — brak albo nie ma sesji. */
+  sessionAi: AiSessionChoice | null;
 }
 
 export interface AiAccessOptions {
@@ -59,7 +73,9 @@ export interface AiAccessOptions {
 export function aiEntitlement(
   entry: AiCampaignEntry,
   state: { sharing: boolean },
-): AiAccessReason | null {
+): Exclude<AiAccessReason, 'offline' | 'busy'> | null {
+  if (entry.sessionAi === 'off') return 'session-off';
+  if (entry.sessionAi === 'on') return null;
   if (entry.ownerCampaign) return null;
   if (!entry.granted) return 'no-consent';
   if (!state.sharing) return 'sharing-off';
@@ -69,6 +85,7 @@ export function aiEntitlement(
 /**
  * Kto trzyma AI po zmianie: obecny posiadacz, dopóki jego sesja trwa i ma
  * prawo; inaczej najwcześniej rozpoczęta uprawniona sesja (decyzja MG 11).
+ * Sesja, której administrator włączył AI wprost (etap 90), idzie przed resztą.
  */
 export function pickLeaseHolder(
   entries: Iterable<AiCampaignEntry>,
@@ -77,7 +94,12 @@ export function pickLeaseHolder(
 ): string | null {
   const running = [...entries]
     .filter((entry) => entry.sessionStartedAt !== null && entitled(entry))
-    .sort((a, b) => a.sessionStartedAt! - b.sessionStartedAt! || a.id.localeCompare(b.id));
+    .sort(
+      (a, b) =>
+        Number(b.sessionAi === 'on') - Number(a.sessionAi === 'on') ||
+        a.sessionStartedAt! - b.sessionStartedAt! ||
+        a.id.localeCompare(b.id),
+    );
   if (current && running.some((entry) => entry.id === current)) return current;
   return running[0]?.id ?? null;
 }
@@ -122,6 +144,7 @@ export class AiAccess {
         id: true,
         name: true,
         sessionStartedAt: true,
+        aiSession: true,
         gm: { select: { login: true, name: true, owner: true, aiAccess: true, blockedAt: true } },
       },
     });
@@ -134,6 +157,11 @@ export class AiAccess {
         ownerCampaign: row.gm?.owner === true,
         granted: row.gm?.aiAccess === 'granted' && row.gm.blockedAt === null,
         sessionStartedAt: row.sessionStartedAt?.getTime() ?? null,
+        // Zablokowany MG nie dostaje AI żadną drogą.
+        sessionAi:
+          row.sessionStartedAt && isAiSessionChoice(row.aiSession) && !row.gm?.blockedAt
+            ? row.aiSession
+            : null,
       });
     }
     this.campaigns = next;
@@ -153,16 +181,8 @@ export class AiAccess {
     return this.holder ? (this.campaigns.get(this.holder) ?? null) : null;
   }
 
-  /** Trwająca sesja z konta MG właściciela (najwyżej jedna — jeden MG, jedna sesja). */
-  ownerSession(): AiCampaignEntry | null {
-    for (const entry of this.campaigns.values()) {
-      if (entry.ownerCampaign && entry.sessionStartedAt !== null) return entry;
-    }
-    return null;
-  }
-
   /** Czy kampania może teraz pytać AI; null — może, inaczej powód (bez stanu gatewaya). */
-  verdict(campaignId: string): AiAccessReason | null {
+  verdict(campaignId: string): Exclude<AiAccessReason, 'offline'> | null {
     const entry = this.campaigns.get(campaignId);
     if (!entry) {
       // Kampania założona po ostatnim przeładowaniu — odmowa teraz, prawda za chwilę.
@@ -187,7 +207,11 @@ export class AiAccess {
     if (!viewer.gm) return { ...publicAiStatus(base), available };
     const entry = this.campaigns.get(campaignId);
     // Diagnostyka PC właściciela (model, VRAM, błędy) — dla właściciela i MG ze zgodą.
-    const diagnostics = viewer.owner || entry?.ownerCampaign === true || entry?.granted === true;
+    const diagnostics =
+      viewer.owner ||
+      entry?.ownerCampaign === true ||
+      entry?.granted === true ||
+      entry?.sessionAi === 'on';
     return { ...(diagnostics ? base : publicAiStatus(base)), available, reason };
   }
 
@@ -217,16 +241,20 @@ export class AiAccess {
   }
 
   /**
-   * „Przejmij AI” (decyzja MG z 04.10): tylko dla trwającej sesji z konta MG
-   * właściciela. Zgody tamtego MG nie cofa — jego sesja dostaje AI z powrotem,
-   * gdy sesja właściciela się skończy.
+   * „Włącz AI” przy sesji (etap 90; do 90 „Przejmij AI”, tylko dla sesji konta
+   * MG właściciela): AI przechodzi do tej kampanii od razu, także od innej
+   * sesji. Prawa tamtej nie zabiera — dostanie AI z powrotem, gdy ta się
+   * skończy. Prawo musi już być w bazie (`Campaign.aiSession`).
    */
-  takeOver(): 'NO_OWN_SESSION' | null {
-    const own = this.ownerSession();
-    if (!own) return 'NO_OWN_SESSION';
-    this.holder = own.id;
-    this.recompute();
-    return null;
+  async handOver(campaignId: string): Promise<void> {
+    this.chain = this.chain
+      .then(() => this.load())
+      .catch(() => undefined)
+      .then(() => {
+        this.holder = campaignId;
+        this.recompute();
+      });
+    return this.chain;
   }
 
   private recompute(): void {

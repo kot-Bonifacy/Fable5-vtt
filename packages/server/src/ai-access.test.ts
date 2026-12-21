@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { io as ioClient, type Socket as ClientSocket } from 'socket.io-client';
 import type {
+  AdminSessionsView,
   AiAccessView,
   AiErrorBroadcast,
   AiSharingHours,
@@ -29,7 +30,7 @@ import { botFailureText } from './realtime/bot-runtime.js';
 /**
  * Etap 44d — AI właściciela: prawo kampanii do AI (zgoda, przełącznik na
  * 2–24 h — od 29.10 bez obecności właściciela), dzierżawa jednej sesji naraz i jej
- * przekazanie, „Przejmij AI”, cofnięcie bez restartu, przerwanie strumienia po
+ * przekazanie, AI włączone na jedną sesję (etap 90), cofnięcie bez restartu, przerwanie strumienia po
  * utracie prawa i licznik żądań na atrapie gatewaya. Kanarek: prośby nie
  * słyszy nikt poza administratorem (etap 53; do 53 — kontami właściciela).
  */
@@ -130,7 +131,7 @@ let campaignB: string;
 let kuba: string;
 /** Konto gracza właściciela w kampanii MG-B — flaga po „To konto właściciela”. */
 let ownerPlayer: string;
-/** Administrator (etap 53) — od niego są decyzje o AI, przełącznik i „Przejmij”. */
+/** Administrator (etap 53) — od niego są decyzje o AI, przełącznik i AI jednej sesji. */
 let admin: string;
 
 function cookieOf(setCookieHeader: string | string[] | undefined): string {
@@ -268,6 +269,20 @@ async function sessionOf(cookie: string, campaignId: string, start: boolean): Pr
   socket.disconnect();
 }
 
+/** „Włącz AI” / „Wyłącz AI” przy sesji (etap 90). */
+async function sessionAi(
+  campaignId: string,
+  body: { on: boolean; takeFrom?: string | null },
+): Promise<{ status: number; body: unknown }> {
+  return rest(admin, 'POST', `/api/admin/sessions/${campaignId}/ai`, body);
+}
+
+/** Co panel mówi o AI trwającej sesji. */
+async function panelAi(campaignId: string): Promise<unknown> {
+  const view = await rest<AdminSessionsView>(admin, 'GET', '/api/admin/sessions');
+  return view.body.running.find((session) => session.campaignId === campaignId)?.ai;
+}
+
 /** Prośba, zgoda i przełącznik — stan „MG-B ma prawo”, gdy właściciel siedzi. */
 async function grantAndShare(): Promise<void> {
   await rest(mgB, 'POST', '/api/ai-access/request');
@@ -323,7 +338,10 @@ beforeEach(async () => {
   gateway.hang = false;
   // Każdy przypadek zaczyna bez sesji, bez zgody i z wyłączonym przełącznikiem.
   for (const id of [campaignA, campaignB]) {
-    await built.prisma.campaign.update({ where: { id }, data: { sessionStartedAt: null } });
+    await built.prisma.campaign.update({
+      where: { id },
+      data: { sessionStartedAt: null, aiSession: null },
+    });
   }
   await built.prisma.user.update({
     where: { id: mgBUserId },
@@ -353,6 +371,7 @@ function entry(patch: Partial<AiCampaignEntry> & { id: string }): AiCampaignEntr
     ownerCampaign: false,
     granted: false,
     sessionStartedAt: null,
+    sessionAi: null,
     ...patch,
   };
 }
@@ -366,6 +385,20 @@ describe('prawo do AI — wszystkie kombinacje warunków', () => {
         const other = entry({ id: 'b', granted });
         const expected = !granted ? 'no-consent' : !sharing ? 'sharing-off' : null;
         expect(aiEntitlement(other, { sharing })).toBe(expected);
+      }
+    }
+  });
+
+  it('wybór administratora na sesję wygrywa ze zgodą, przełącznikiem i kontem właściciela', () => {
+    for (const sharing of [false, true]) {
+      for (const granted of [false, true]) {
+        for (const ownerCampaign of [false, true]) {
+          const base = { id: 'x', granted, ownerCampaign, sessionStartedAt: 1 };
+          expect(aiEntitlement(entry({ ...base, sessionAi: 'on' }), { sharing })).toBeNull();
+          expect(aiEntitlement(entry({ ...base, sessionAi: 'off' }), { sharing })).toBe(
+            'session-off',
+          );
+        }
       }
     }
   });
@@ -426,6 +459,10 @@ describe('prawo do AI — wszystkie kombinacje warunków', () => {
     // Utrata prawa przekazuje dalej.
     expect(pickLeaseHolder(all, 'b', (e) => e.id !== 'b')).toBe('c');
     expect(pickLeaseHolder(all, null, () => false)).toBeNull();
+    // Włączona wprost przez administratora idzie przed wcześniejszą, ale nie zabiera sama.
+    const chosen = [...all, entry({ id: 'e', sessionStartedAt: 400, sessionAi: 'on' })];
+    expect(pickLeaseHolder(chosen, null, everyone)).toBe('e');
+    expect(pickLeaseHolder(chosen, 'b', everyone)).toBe('b');
   });
 
   it('nieudana tura bota po odebraniu AI mówi powód, a nie „model zajęty”', () => {
@@ -731,22 +768,22 @@ describe('zgoda i przełącznik na czas', () => {
 });
 
 describe('dzierżawa AI', () => {
-  it('pierwsza sesja trzyma AI, koniec przekazuje drugiej, „Przejmij” odbiera bez cofania zgody', async () => {
+  it('pierwsza sesja trzyma AI, koniec przekazuje drugiej, „Włącz AI” przenosi bez cofania zgody', async () => {
     await seated(ownerGm);
     await grantAndShare();
     const b = await seated(mgB);
     const status = trackStatus(b.socket, b.sync.ai);
     // Nikt nie trzyma AI — przygotowanie MG-B może pytać.
     expect(b.sync.ai.available).toBe(true);
-    expect((await rest(admin, 'POST', '/api/admin/ai/take')).body).toEqual({
-      error: 'NO_OWN_SESSION',
+    expect(await sessionAi(campaignA, { on: true })).toEqual({
+      status: 409,
+      body: { error: 'SESSION_NOT_RUNNING' },
     });
 
     await sessionOf(ownerGm, campaignA, true);
     await until(() => status().reason === 'busy');
     let owner = await rest<OwnerAiState>(admin, 'GET', '/api/admin/ai');
     expect(owner.body.lease).toMatchObject({ campaignId: campaignA, own: true });
-    expect(owner.body.canTakeOver).toBe(false);
 
     // MG-B zaczyna sesję — AI dalej u pierwszej.
     expect((await emitAck(b.socket, 'session:start', { campaignId: campaignB })).ok).toBe(true);
@@ -772,17 +809,105 @@ describe('dzierżawa AI', () => {
       gmLogin: 'bartek',
       own: false,
     });
-    expect(owner.body.canTakeOver).toBe(true);
 
-    // „Przejmij AI”.
-    const taken = await rest<OwnerAiState>(admin, 'POST', '/api/admin/ai/take');
-    expect(taken.status).toBe(200);
-    expect(taken.body.lease).toMatchObject({ campaignId: campaignA, own: true });
+    // „Włącz AI” przy sesji właściciela: bez potwierdzenia, komu je zabiera — odmowa.
+    expect(await panelAi(campaignA)).toEqual({ holds: false, reason: 'busy' });
+    for (const takeFrom of [undefined, null, campaignA]) {
+      expect(await sessionAi(campaignA, { on: true, takeFrom })).toEqual({
+        status: 409,
+        body: { error: 'AI_HELD' },
+      });
+    }
+    expect(status().available).toBe(true);
+    expect((await sessionAi(campaignA, { on: true, takeFrom: campaignB })).status).toBe(200);
+    owner = await rest<OwnerAiState>(admin, 'GET', '/api/admin/ai');
+    expect(owner.body.lease).toMatchObject({ campaignId: campaignA, own: true });
     await until(() => status().reason === 'busy');
     expect((await rest<AiAccessView>(mgB, 'GET', '/api/ai-access')).body.status).toBe('granted');
     // Koniec sesji właściciela oddaje AI z powrotem.
     await sessionOf(ownerGm, campaignA, false);
     await until(() => status().available);
+  });
+
+  it('„Włącz AI” na jedną sesję: bez zgody i przełącznika, do końca tej sesji', async () => {
+    const b = await seated(mgB);
+    const status = trackStatus(b.socket, b.sync.ai);
+    expect((await emitAck(b.socket, 'session:start', { campaignId: campaignB })).ok).toBe(true);
+    expect(await panelAi(campaignB)).toEqual({ holds: false, reason: 'no-consent' });
+
+    // Tylko administrator, tylko prawdziwa wartość.
+    for (const cookie of [mgB, ownerGm, kuba]) {
+      expect(
+        (await rest(cookie, 'POST', `/api/admin/sessions/${campaignB}/ai`, { on: true })).status,
+      ).toBe(403);
+    }
+    expect((await rest(admin, 'POST', `/api/admin/sessions/${campaignB}/ai`, {})).status).toBe(400);
+
+    expect((await sessionAi(campaignB, { on: true })).status).toBe(200);
+    await until(() => status().available);
+    expect(await panelAi(campaignB)).toEqual({ holds: true, reason: null });
+    expect((await emitAck(b.socket, 'ai:ask', { prompt: 'Jest?' })).ok).toBe(true);
+    await until(() => gateway.requests.includes('/chat'));
+    // Stałej zgody to nie nadaje.
+    expect((await rest<AiAccessView>(mgB, 'GET', '/api/ai-access')).body.status).toBe('none');
+    // Wybór leży w bazie, więc przeładowanie bramy (jak po restarcie) go nie gubi.
+    await built.realtime.deps.ctx.ai.refresh();
+    expect(status().available).toBe(true);
+
+    expect((await sessionAi(campaignB, { on: false })).status).toBe(200);
+    await until(() => status().reason === 'session-off');
+    expect((await sessionAi(campaignB, { on: true })).status).toBe(200);
+    await until(() => status().available);
+
+    // Koniec sesji zabiera wybór; następna zaczyna bez niego.
+    expect((await emitAck(b.socket, 'session:end', { campaignId: campaignB })).ok).toBe(true);
+    await until(() => status().reason === 'no-consent');
+    expect((await emitAck(b.socket, 'session:start', { campaignId: campaignB })).ok).toBe(true);
+    await settle();
+    expect(await panelAi(campaignB)).toEqual({ holds: false, reason: 'no-consent' });
+  });
+
+  it('„Wyłącz AI” wygrywa ze zgodą i z kontem właściciela, a AI idzie do czekającej sesji', async () => {
+    await grantAndShare();
+    const b = await seated(mgB);
+    const status = trackStatus(b.socket, b.sync.ai);
+    await sessionOf(ownerGm, campaignA, true);
+    expect((await emitAck(b.socket, 'session:start', { campaignId: campaignB })).ok).toBe(true);
+    await until(() => status().reason === 'busy');
+    expect((await sessionAi(campaignA, { on: false })).status).toBe(200);
+    await until(() => status().available);
+    expect(await panelAi(campaignA)).toEqual({ holds: false, reason: 'session-off' });
+
+    // Bez następcy AI nie trzyma nikt.
+    expect((await sessionAi(campaignB, { on: false })).status).toBe(200);
+    await until(() => status().reason === 'session-off');
+    expect((await rest<OwnerAiState>(admin, 'GET', '/api/admin/ai')).body.lease).toBeNull();
+  });
+
+  it('„Cofnij AI” gasi też sesję włączoną wprost, a zablokowany MG AI nie dostanie', async () => {
+    await grantAndShare();
+    const b = await seated(mgB);
+    const status = trackStatus(b.socket, b.sync.ai);
+    expect((await emitAck(b.socket, 'session:start', { campaignId: campaignB })).ok).toBe(true);
+    expect((await sessionAi(campaignB, { on: true })).status).toBe(200);
+    await until(() => status().available);
+    expect(await decide('revoke')).toBe(200);
+    await until(() => status().reason === 'no-consent');
+
+    const ai = built.realtime.deps.ctx.ai;
+    expect((await sessionAi(campaignB, { on: true })).status).toBe(200);
+    expect(ai.verdict(campaignB)).toBeNull();
+    await built.prisma.user.update({ where: { id: mgBUserId }, data: { blockedAt: new Date() } });
+    try {
+      await ai.refresh();
+      expect(ai.verdict(campaignB)).toBe('no-consent');
+      expect(await sessionAi(campaignB, { on: true })).toEqual({
+        status: 409,
+        body: { error: 'ACCOUNT_BLOCKED' },
+      });
+    } finally {
+      await built.prisma.user.update({ where: { id: mgBUserId }, data: { blockedAt: null } });
+    }
   });
 
   it('odebranie AI w trakcie strumienia kończy go błędem, a cofnięcie działa bez restartu', async () => {

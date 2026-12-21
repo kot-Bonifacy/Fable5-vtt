@@ -172,6 +172,11 @@ model Campaign {
   /// `VTT_MAX_SESSIONS` slots and is the only time players sit at the table.
   /// Survives a restart; the idle clocks (in memory) start over.
   sessionStartedAt   DateTime?
+  /// The admin's AI choice for the running session (stage 90): `on` gives it
+  /// the owner's AI without the GM's standing consent, `off` takes it away in
+  /// spite of it, null leaves it to the consent and the sharing switch. Means
+  /// nothing between sessions; both the start and the end of one clear it.
+  aiSession          String?
   /// When the last session ended — the players' „Między sesjami" screen says it.
   lastSessionEndedAt DateTime?
   /// GM accounts that have this campaign open (stage 44c) — one in practice.

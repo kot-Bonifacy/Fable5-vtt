@@ -1,5 +1,10 @@
 # Pomysły poza zakresem etapów
 
+**21.12.2026 (etap 90, panel administratora) — do oceny MG.** **Start i stop silnika na PC z panelu**: VPS nie
+sięga dziś do procesów na PC, więc potrzebny byłby mały, stale działający program na PC, który na polecenie
+z panelu uruchamia i zatrzymuje gateway z Basaltem (osobny etap z własnym zabezpieczeniem). MG wybrał 21.12
+wersję bez tego.
+
 **16.12.2026 (przegląd Ulepszania) — do oceny MG.** (1) **Lista robót drużyny jest długa**: przy dziewięciu
 postaciach to kilkadziesiąt wierszy bez filtra; przydałby się wybór postaci albo rodzaju rzeczy. (2) **„Wytwórz”
 nie pokazuje blokady poziomu sklepu** — odmowa przychodzi dopiero po rzuceniu kubkiem, a Kompendium pokazuje
