@@ -15,7 +15,7 @@ const socket = vi.hoisted(() => ({
   rollCreationLifepathCount: vi.fn(),
   buyCreationItem: vi.fn(),
 }));
-vi.mock('../socket.js', () => ({ ...socket, creationErrorText: (code: string) => code }));
+vi.mock('../socket/creation.js', () => ({ ...socket, creationErrorText: (code: string) => code }));
 import { useCreationStore, buyCreationEntry } from './creationStore.js';
 
 let saved: CreationDraftView<CpredCreationDraft>;

@@ -3,7 +3,7 @@ import type { AuthEndedReason, AuthState, CampaignSummary, SessionUser } from '@
 import { ROLE_ADMIN, ROLE_GM } from '@vtt/shared';
 import { apiGet, apiPost } from '../api.js';
 import { leaveFullscreenOnLogout } from '../fullscreen.js';
-import { disconnectSocket } from '../socket.js';
+import { disconnectSocket } from '../socket/connection.js';
 import { useSettingsStore } from './settingsStore.js';
 
 /**

@@ -109,7 +109,7 @@ import { armJump, disarmJump } from './jump.js';
 import { useSceneStore } from './stores/sceneStore.js';
 import { loadFieldRepairCup } from './stores/rollStore.js';
 import { mountAutofireOnly, mountReloadTarget, withTokenMounts } from './chase-mounts.js';
-import { chaseErrorText } from './components/ChaseVehicleMenu.js';
+import { chaseErrorText } from './chaseErrors.js';
 
 /**
  * The wiring behind the combat HUD (stage 16f).

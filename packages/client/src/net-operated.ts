@@ -22,7 +22,7 @@ import { useAuthStore } from './stores/authStore.js';
 import { useNetRunStore } from './stores/netRunStore.js';
 import { useSelectionStore } from './stores/selectionStore.js';
 import { useTokenStore } from './stores/tokenStore.js';
-import { operateNetDevice } from './socket.js';
+import { operateNetDevice } from './socket/netrun.js';
 import { netErrorText } from './netErrors.js';
 import { clearNotices, notifyInfo, notifyRefusal } from './notices.js';
 

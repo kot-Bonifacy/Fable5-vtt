@@ -1,5 +1,5 @@
 import type { ChatMessageView } from '@vtt/shared';
-import { loadCallCup } from './components/DiceCup.js';
+import { loadCallCup } from './cup-calls.js';
 import { useChatStore } from './stores/chatStore.js';
 
 /**

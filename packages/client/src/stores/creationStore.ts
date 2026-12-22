@@ -26,7 +26,7 @@ import {
   rollCreationLifepathCount,
   rollCreationStats,
   startCreation,
-} from '../socket.js';
+} from '../socket/creation.js';
 import { useCharacterStore } from './characterStore.js';
 import { useRollStore, type PendingCreation } from './rollStore.js';
 
