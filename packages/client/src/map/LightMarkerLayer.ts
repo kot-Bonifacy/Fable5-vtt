@@ -48,6 +48,8 @@ export class LightMarkerLayer {
       if (!node) {
         node = new Container();
         ring = new Graphics();
+        // Okrąg to miarka, nie uchwyt: biegnie przez figury i zjadał im kliknięcia (#99).
+        ring.eventMode = 'none';
         node.addChild(ring);
         const glyph = new Text({
           text: '💡',
