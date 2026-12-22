@@ -16,13 +16,20 @@ export function mapSource(...files: string[]): string {
 }
 
 /**
- * Komponent mapy razem z katalogiem, na który podzielił go etap 92g: `MapArea`
- * z `components/map-area/`, `MapTools` z `components/map-tools/`. Katalog czyta
- * się w całości, więc nowy plik od razu podlega tym samym zakazom.
+ * Komponent razem z katalogiem, na który podzielił go etap 92: `MapArea`
+ * z `components/map-area/`, `MapTools` z `components/map-tools/`, karta postaci
+ * z `components/sheet/`. Katalog czyta się w całości, więc nowy plik od razu
+ * podlega tym samym zakazom.
  */
-export function componentSource(name: 'MapArea' | 'MapTools'): string {
+const COMPONENT_PARTS = {
+  MapArea: 'map-area',
+  MapTools: 'map-tools',
+  CharacterSheet: 'sheet',
+} as const;
+
+export function componentSource(name: keyof typeof COMPONENT_PARTS): string {
   const root = join(import.meta.dirname, '..', 'components');
-  const parts = join(root, name === 'MapArea' ? 'map-area' : 'map-tools');
+  const parts = join(root, COMPONENT_PARTS[name]);
   return [join(root, `${name}.tsx`), ...readdirSync(parts).map((file) => join(parts, file))]
     .map((path) => readFileSync(path, 'utf8'))
     .join('\n');

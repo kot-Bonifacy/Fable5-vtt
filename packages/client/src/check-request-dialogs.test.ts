@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { buildCpredRegistry, createDefaultCharacterData } from '@vtt/shared';
+import { componentSource } from './map/source-text.js';
 import { askForCheck, useCheckStore } from './stores/checkStore.js';
 import { useRollStore, type RollTarget } from './stores/rollStore.js';
 
@@ -100,7 +101,7 @@ describe('prośba a okno rzutu (etap 40)', () => {
   it('karta prosi WYŁĄCZNIE przez askForCheck', () => {
     // Gdyby wiersz karty wołał `openRequest` wprost, minąłby zamknięcie okna
     // rzutu i usterka wróciłaby tą samą drogą, którą przyszła.
-    const source = readFileSync(join(SRC, 'components/CharacterSheet.tsx'), 'utf8');
+    const source = componentSource('CharacterSheet');
     expect(source).toMatch(/askForCheck\(/);
     expect(source).not.toMatch(/openRequest\(/);
   });

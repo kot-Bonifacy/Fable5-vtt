@@ -1,8 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { buildCpredRegistry, createDefaultCharacterData, cpredRoleChores } from '@vtt/shared';
 import type { CpredCharacterData } from '@vtt/shared';
+import { componentSource } from './map/source-text.js';
 import { useCharacterStore } from './stores/characterStore.js';
 
 /**
@@ -14,7 +13,7 @@ import { useCharacterStore } from './stores/characterStore.js';
  * jednej rzeczy: każda nazwa, którą lista potrafi zwrócić, musi stać w karcie.
  */
 
-const SHEET = readFileSync(join(import.meta.dirname, 'components', 'CharacterSheet.tsx'), 'utf8');
+const SHEET = componentSource('CharacterSheet');
 
 /** Wszystkie Role, które cokolwiek po sobie zostawiają. */
 const registry = buildCpredRegistry(

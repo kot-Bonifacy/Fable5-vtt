@@ -143,14 +143,14 @@ describe('pod portretem leży tło żetonu, nie dziura', () => {
 });
 
 describe('portret wybiera się raz, przy tworzeniu postaci (12.09)', () => {
-  const SHEET = readFileSync(join(SRC, 'components', 'CharacterSheet.tsx'), 'utf8');
+  const SHEET = componentSource('CharacterSheet');
 
   it('pula portretów na karcie jest tylko dla MG', () => {
     // Gracz w trakcie rozgrywki nie podmienia twarzy; zostaje mu kadr.
-    const start = SHEET.indexOf('<PortraitPicker');
-    expect(start).toBeGreaterThan(-1);
-    const before = SHEET.slice(Math.max(0, start - 200), start);
-    expect(before).toContain('isGm ? (');
+    // Pula stoi na karcie postaci i na karcie psa — każda za tym samym pytaniem.
+    const befores = SHEET.split('<PortraitPicker').slice(0, -1);
+    expect(befores.length).toBeGreaterThan(0);
+    for (const before of befores) expect(before.slice(-200)).toContain('isGm ? (');
   });
 
   it('kadr na mapie jest dostępny z karty i z kreatora', () => {
