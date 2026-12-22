@@ -1,3 +1,4 @@
+import type { SetIssues } from './identity-panels.js';
 import { useMemo, useState } from 'react';
 import {
   type CpredCharacterData,
@@ -52,7 +53,7 @@ export function FrontPage({
 }: TabProps & {
   character: CharacterSheetView;
   saveName: (value: string) => void;
-  setIssues: (updater: (current: Record<string, string>) => Record<string, string>) => void;
+  setIssues: SetIssues;
 }) {
   const { startRoll, mayAsk } = useStartRoll(character, data);
 

@@ -16,7 +16,7 @@ import { describe, expect, it } from 'vitest';
  * gracz patrzy na rejestr najczęściej.
  *
  * Wyzwalaczem musi być `updatedAt` — **stempel serwera, nie saldo**. To ta sama
- * umowa, którą rejestr eurodolców z 23b zapisał w `CharacterSheet.tsx`: własna
+ * umowa, którą rejestr eurodolców z 23b zapisał w `WalletSection.tsx`: własna
  * łata karty ląduje w składzie optymistycznie, więc licznik zna nową liczbę,
  * zanim żądanie wyjdzie, a lista czytana na saldzie wróciłaby bez wiersza,
  * który dopiero powstaje.

@@ -1,25 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  type CpredCharacterData,
   ROLE_GM,
   CREATURE_SPECIES_LABELS,
   CREATURE_TEMPERAMENT_LABELS,
-  validateCharacterDataPatch,
   ARCHIVE_DOWNLOAD_PATHS,
 } from '@vtt/shared';
 import { PendingOwnerStrip } from './PendingOwnerStrip.js';
 import { GmHoldStrip } from './GmHold.js';
-import {
-  characterSaveErrorText,
-  flushCharacterSave,
-  queueCharacterSave,
-  downloadArchive,
-} from '../socket.js';
+import { characterSaveErrorText, flushCharacterSave, downloadArchive } from '../socket.js';
 import { InlineNotice } from './NoticeColumn.js';
 import { useAuthStore } from '../stores/authStore.js';
 import { sheetWindowKey, useWindowLayer } from '../stores/windowStackStore.js';
 import { ContainerSheet } from './exchange/ContainerSheet.js';
-import { ensureCpredDataLoaded, useCharacterStore } from '../stores/characterStore.js';
+import {
+  ensureCpredDataLoaded,
+  useCharacterStore,
+  type CharacterSheetView,
+} from '../stores/characterStore.js';
 import { useWindowPlacement } from '../window-placement.js';
 import { WindowResizeGrip } from './WindowResizeGrip.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
@@ -29,6 +26,7 @@ import { FrontPage } from './sheet/FrontPage.js';
 import { GearTab } from './sheet/GearTab.js';
 import { LifepathPage } from './sheet/LifepathPage.js';
 import { ChromePage } from './sheet/ChromePage.js';
+import { usePanelFocus, useSheetSaves } from './sheet/sheet-window-state.js';
 
 type SheetTab = 'stats' | 'bio' | 'chrome' | 'gear';
 
@@ -60,6 +58,74 @@ export function CharacterSheets() {
   );
 }
 
+/** Belka okna: kto to, stan zapisu, kopia karty i ✕. */
+function SheetHeader({
+  character,
+  dragProps,
+  saveIssue,
+}: {
+  character: CharacterSheetView;
+  dragProps: ReturnType<typeof useWindowPlacement>['dragProps'];
+  saveIssue: string | null;
+}) {
+  const characterId = character.id;
+  const data = character.data;
+  const registry = useCharacterStore((s) => s.registry);
+  const saveState = useCharacterStore((s) => s.saveStates[characterId]);
+  const closeSheet = useCharacterStore((s) => s.closeSheet);
+  const userId = useAuthStore((s) => s.user?.id ?? '');
+  const isGm = useAuthStore((s) => s.user?.role === ROLE_GM);
+  const saveLabel =
+    saveState === 'saving' ? 'Zapisywanie…' : saveState === 'error' ? 'Błąd zapisu!' : '';
+  const roleName = registry.roles.find((r) => r.id === data.roleId)?.name ?? '';
+  return (
+    <div className="sheet-header" {...dragProps}>
+      {character.portraitUrl ? (
+        <img className="sheet-header-portrait" src={character.portraitUrl} alt="" />
+      ) : null}
+      {/* Belka tytułowa tylko pokazuje — ksywę edytuje się w jej własnym polu
+          na karcie, tak jak na wydruku. Dwa pola na to samo się rozjeżdżają. */}
+      <span className="sheet-title">
+        <span className="sheet-title-name">{character.name}</span>
+        {roleName && <span className="sheet-title-role">{roleName}</span>}
+        {data.creature && (
+          <span className="sheet-title-role">
+            {CREATURE_SPECIES_LABELS[data.creature.species]} ·{' '}
+            {CREATURE_TEMPERAMENT_LABELS[data.creature.temperament]}
+          </span>
+        )}
+      </span>
+      <span
+        className={`sheet-save sheet-save--${saveState ?? 'idle'}`}
+        {...(saveIssue ? { title: saveIssue } : {})}
+      >
+        {saveLabel}
+      </span>
+      {/* Etap 57c: gracz pobiera kopię własnej karty (MG ma „Kopie”). */}
+      {!isGm && character.ownerId === userId && !data.container && !data.creature && (
+        <button
+          type="button"
+          className="sheet-download"
+          onClick={() => downloadArchive(ARCHIVE_DOWNLOAD_PATHS.character(characterId))}
+          title="Pobierz kopię karty — paczka ZIP z portretem; w innej kampanii zgłosisz ją MG w „Postaciach”"
+          aria-label="Pobierz kopię karty"
+        >
+          ⤓
+        </button>
+      )}
+      <button
+        type="button"
+        className="sheet-close"
+        onClick={() => closeSheet(characterId)}
+        title="Zamknij kartę"
+        aria-label="Zamknij kartę"
+      >
+        ✕
+      </button>
+    </div>
+  );
+}
+
 function CharacterSheetWindow({
   characterId,
   stackIndex,
@@ -68,45 +134,14 @@ function CharacterSheetWindow({
   stackIndex: number;
 }) {
   const character = useCharacterStore((s) => s.characters[characterId]);
-  const registry = useCharacterStore((s) => s.registry);
   const saveState = useCharacterStore((s) => s.saveStates[characterId]);
   const saveError = useCharacterStore((s) => s.saveErrors[characterId]);
-  const closeSheet = useCharacterStore((s) => s.closeSheet);
   const focusSheet = useCharacterStore((s) => s.focusSheet);
   const userId = useAuthStore((s) => s.user?.id ?? '');
   const isGm = useAuthStore((s) => s.user?.role === ROLE_GM);
 
   const [tab, setTab] = useState<SheetTab>('stats');
-  // Naprawa 3c: „Przejdź" przy czynności po kreatorze — z kreatora, z listy MG
-  // albo z paska na samej karcie. Zakładka przełącza się w tej turze, panel
-  // podświetla się w następnej, kiedy jest już wyrenderowany.
-  const panelFocus = useCharacterStore((s) => s.panelFocus);
-  const clearPanelFocus = useCharacterStore((s) => s.clearPanelFocus);
-  const bodyRef = useRef<HTMLDivElement>(null);
-  const wanted = panelFocus?.characterId === characterId ? panelFocus : null;
-  useEffect(() => {
-    if (wanted) setTab(wanted.tab);
-  }, [wanted]);
-  useEffect(() => {
-    if (!wanted || tab !== wanted.tab) return;
-    const root = bodyRef.current;
-    if (!root) return;
-    // Żądanie jest jednorazowe: zostawione w magazynie przeskakiwałoby na tę
-    // zakładkę przy każdym ponownym otwarciu karty.
-    clearPanelFocus();
-    const target = root.querySelector<HTMLElement>(
-      `[data-sheet-panel="${CSS.escape(wanted.panel)}"]`,
-    );
-    if (!target) return;
-    // Panel wyższy niż okno (Awans, 20.10) staje górą — wyśrodkowany chował
-    // nagłówek z liczbą PD nad krawędzią.
-    target.scrollIntoView({
-      block: target.offsetHeight > root.clientHeight ? 'start' : 'center',
-    });
-    // Krótki obrys mówi „tutaj" także tam, gdzie panel ogniska nie przyjmuje.
-    target.classList.add('cp-panel--flash');
-    window.setTimeout(() => target.classList.remove('cp-panel--flash'), 1600);
-  }, [wanted, tab, clearPanelFocus]);
+  const bodyRef = usePanelFocus(characterId, tab, setTab);
 
   // Na wierzchu stoi ostatnio kliknięte okno — karta albo „Wymiana” (02.12).
   const layer = useWindowLayer(sheetWindowKey(characterId));
@@ -114,7 +149,7 @@ function CharacterSheetWindow({
     x: 90 + (stackIndex % 6) * 28,
     y: 70 + (stackIndex % 6) * 24,
   }));
-  const [issues, setIssues] = useState<Record<string, string>>({});
+  const { issues, setIssues, saveData, saveName } = useSheetSaves(characterId);
   const [question, setQuestion] = useState<SheetQuestion | null>(null);
 
   useEffect(() => {
@@ -126,38 +161,6 @@ function CharacterSheetWindow({
   if (!character) return null;
   const data = character.data;
 
-  /** Validates one sheet-data patch and either saves it or surfaces the Polish message. */
-  function saveData(patch: Partial<CpredCharacterData>, fieldKey: string) {
-    const result = validateCharacterDataPatch(patch, registry);
-    if (!result.ok) {
-      const message = result.issues[0]?.message ?? 'Nieprawidłowa wartość.';
-      setIssues((current) => ({ ...current, [fieldKey]: message }));
-      return;
-    }
-    setIssues((current) => {
-      if (!(fieldKey in current)) return current;
-      const next = { ...current };
-      delete next[fieldKey];
-      return next;
-    });
-    queueCharacterSave(characterId, { data: result.patch });
-  }
-
-  function saveName(value: string) {
-    // The raw value lands in the store (typing "Johnny Silver" needs the
-    // space to survive); the server trims before persisting.
-    if (value.trim().length === 0 || value.length > 64) {
-      setIssues((current) => ({ ...current, name: 'Imię musi mieć od 1 do 64 znaków.' }));
-      return;
-    }
-    setIssues((current) => {
-      const next = { ...current };
-      delete next.name;
-      return next;
-    });
-    queueCharacterSave(characterId, { name: value });
-  }
-
   /**
    * The refusal joins the sheet's own complaints (02.09). It belongs in the
    * same strip because it says the same kind of thing — „this card cannot look
@@ -165,9 +168,6 @@ function CharacterSheetWindow({
    */
   const saveIssue = saveState === 'error' && saveError ? characterSaveErrorText(saveError) : null;
   const issueList = [...Object.values(issues), ...(saveIssue ? [saveIssue] : [])];
-  const saveLabel =
-    saveState === 'saving' ? 'Zapisywanie…' : saveState === 'error' ? 'Błąd zapisu!' : '';
-  const roleName = registry.roles.find((r) => r.id === data.roleId)?.name ?? '';
   const awaitingGm = !isGm && !character.playReady && character.ownerId === userId;
   // Etap 79d2 (B6): postać odebrana przy cyberpsychozie — u gracza do wglądu.
   const heldFromMe = !isGm && character.heldOwnerId === userId;
@@ -183,55 +183,12 @@ function CharacterSheetWindow({
         // Keys pressed on the sheet's own buttons stay here (naprawa 2b).
         data-owns-keys
       >
-        <div className="sheet-header" {...placement.dragProps}>
-          {character.portraitUrl ? (
-            <img className="sheet-header-portrait" src={character.portraitUrl} alt="" />
-          ) : null}
-          {/* Belka tytułowa tylko pokazuje — ksywę edytuje się w jej własnym polu
-            na karcie, tak jak na wydruku. Dwa pola na to samo się rozjeżdżają. */}
-          <span className="sheet-title">
-            <span className="sheet-title-name">{character.name}</span>
-            {roleName && <span className="sheet-title-role">{roleName}</span>}
-            {data.creature && (
-              <span className="sheet-title-role">
-                {CREATURE_SPECIES_LABELS[data.creature.species]} ·{' '}
-                {CREATURE_TEMPERAMENT_LABELS[data.creature.temperament]}
-              </span>
-            )}
-          </span>
-          <span
-            className={`sheet-save sheet-save--${saveState ?? 'idle'}`}
-            {...(saveIssue ? { title: saveIssue } : {})}
-          >
-            {saveLabel}
-          </span>
-          {/* Etap 57c: gracz pobiera kopię własnej karty (MG ma „Kopie”). */}
-          {!isGm && character.ownerId === userId && !data.container && !data.creature && (
-            <button
-              type="button"
-              className="sheet-download"
-              onClick={() => downloadArchive(ARCHIVE_DOWNLOAD_PATHS.character(characterId))}
-              title="Pobierz kopię karty — paczka ZIP z portretem; w innej kampanii zgłosisz ją MG w „Postaciach”"
-              aria-label="Pobierz kopię karty"
-            >
-              ⤓
-            </button>
-          )}
-          <button
-            type="button"
-            className="sheet-close"
-            onClick={() => closeSheet(characterId)}
-            title="Zamknij kartę"
-            aria-label="Zamknij kartę"
-          >
-            ✕
-          </button>
-        </div>
+        <SheetHeader character={character} dragProps={placement.dragProps} saveIssue={saveIssue} />
         {isGm && <PendingOwnerStrip character={character} />}
         <GmHoldStrip character={character} />
 
         {/* Etap 46b2: pojemnik nie ma Cech, PW ani Umiejętności — zamiast czterech
-          stron jedna kompaktowa karta: zamek i zawartość (decyzja MG z 09.10). */}
+            stron jedna kompaktowa karta: zamek i zawartość (decyzja MG z 09.10). */}
         {data.container ? (
           <div className="sheet-body" ref={bodyRef}>
             <ContainerSheet
@@ -275,10 +232,10 @@ function CharacterSheetWindow({
 
             <div className="sheet-body" ref={bodyRef}>
               {/* Karta czekająca na MG jest u właściciela tylko do podglądu (25.09):
-              serwer i tak odmawia (`refuseAwaitingGm`), a wyłączony `fieldset`
-              gasi naraz każdy przycisk i pole wszystkich czterech stron, zamiast
-              nieść flagę przez kilkadziesiąt komponentów. Zakładki i ✕ leżą
-              poza nim, więc kartę da się dalej przeglądać. */}
+                  serwer i tak odmawia (`refuseAwaitingGm`), a wyłączony `fieldset`
+                  gasi naraz każdy przycisk i pole wszystkich czterech stron, zamiast
+                  nieść flagę przez kilkadziesiąt komponentów. Zakładki i ✕ leżą
+                  poza nim, więc kartę da się dalej przeglądać. */}
               <fieldset className="sheet-lock" disabled={awaitingGm || heldFromMe}>
                 {tab === 'stats' && (
                   <FrontPage
@@ -312,7 +269,7 @@ function CharacterSheetWindow({
         )}
         <WindowResizeGrip resizeProps={placement.resizeProps} />
         {/* Na oknie, nie w przewijanym `.sheet-body` — tam zasłona zostałaby
-          na pierwszym ekranie, gdy pytanie padło niżej. */}
+            na pierwszym ekranie, gdy pytanie padło niżej. */}
         {question && (
           <ConfirmDialog
             title={question.title}

@@ -29,6 +29,119 @@ import { WalletSection } from './WalletSection.js';
 import { LifestyleFields } from './LifestyleFields.js';
 import { CyberdeckSection } from './CyberdeckSection.js';
 
+/** Usługa karty NPC-a, którą MG włącza jednym polem. */
+function ServiceSwitch({
+  data,
+  saveData,
+  field,
+  label,
+  title,
+  offer,
+}: TabProps & {
+  field: 'medicalService' | 'repairService';
+  label: string;
+  title: string;
+  offer: string;
+}) {
+  return (
+    <div className="cp-panel cp-shop">
+      <div className="cp-field cp-field--notch cp-shop-head">
+        <span className="cp-label">{label}</span>
+        <label className="cp-shop-toggle" title={title}>
+          <input
+            type="checkbox"
+            checked={data[field] === true}
+            onChange={(event) => saveData({ [field]: event.target.checked }, field)}
+          />
+          {offer}
+        </label>
+      </div>
+    </div>
+  );
+}
+
+/** Tabela „Wyposażenie” w Plecaku — wszystko, co nie jest w użyciu. */
+function BackpackTable({
+  character,
+  data,
+  saveData,
+}: TabProps & { character: CharacterSheetView }) {
+  const isGm = useAuthStore((s) => s.user?.role === ROLE_GM);
+  const rowIcon = useRowIcon();
+  const compendiumEntries = useCompendiumStore((s) => s.entries);
+  const surgeon = useSurgeonNear(character.id);
+  return (
+    <RowTable<CpredGearRow>
+      rows={data.gear.filter((row) => !cpredGearInUse(row))}
+      columns={[
+        // Etap 48c (decyzje MG z 10.10): gracz nie przemianowuje przedmiotów
+        // i ilości mu tylko ubywa (zużycie) — przybywa z zakupu, wymiany,
+        // łupu i od MG. Uwagi są jego.
+        {
+          key: 'name',
+          label: 'Wyposażenie',
+          // Bez szerokości nazwa dzieliła tabelę po równo z „Uwagami”.
+          width: '35%',
+          readOnly: !isGm,
+          ...(isGm ? {} : { title: 'Nazwę przedmiotu zmienia MG — własny dopisek daj w uwagach.' }),
+        },
+        {
+          key: 'qty',
+          label: 'Ilość',
+          numeric: true,
+          width: '4rem',
+          maxFor: (row) => (isGm ? undefined : row.qty),
+        },
+        { key: 'notes', label: 'Uwagi', maxLength: 200 },
+      ]}
+      // Sprzęt w użyciu stoi wyżej, w „Używanych” — tabela go nie widzi, więc
+      // zapis wkłada go z powrotem na jego miejsce na liście.
+      onChange={(rows) =>
+        saveData(
+          { gear: withRowsInUse(latestData(character.id, data).gear, rows, cpredGearInUse) },
+          'gear',
+        )
+      }
+      lead={(row) => {
+        // Sprzęt bez rodzaju nie ma miniatury — uchwytem do przeciągnięcia
+        // na mapę (46b2) jest wtedy sam „⠿”.
+        const icon = rowIcon('gear', row);
+        return (
+          <MapDropHandle
+            characterId={character.id}
+            source={{ ref: { list: 'gear', rowId: row.id }, name: row.name, icon }}
+          >
+            {icon ? <ItemIcon icon={icon} /> : undefined}
+          </MapDropHandle>
+        );
+      }}
+      below={(row) => (
+        <>
+          {/* Etap 80 + 84d: brudny chrom, czyste wszczepy i czipy „Bez operacji” w plecaku. */}
+          <BackpackChromeRowControls
+            characterId={character.id}
+            row={row}
+            data={data}
+            surgeon={surgeon}
+          />
+          <GearLightHands row={row} data={data} saveData={saveData} characterId={character.id} />
+          {/* Etap 71d1: dek (gniazdo) i znaleziony wszczep (UC −1k6). */}
+          <ItemUpgrade<CpredGearRow>
+            subject={{
+              kind: 'gear',
+              row,
+              entry: row.compendiumId ? compendiumEntries[row.compendiumId] : undefined,
+            }}
+            onStamp={(stamp) =>
+              saveData({ gear: stamp(latestData(character.id, data).gear) }, 'gear')
+            }
+          />
+        </>
+      )}
+    />
+  );
+}
+
 /**
  * Zakładka „Ekwipunek" — prawa kolumna strony drugiej wydruku (etap 27b).
  *
@@ -44,9 +157,6 @@ export function GearTab({
 }: TabProps & { character: CharacterSheetView }) {
   const isGm = useAuthStore((s) => s.user?.role === ROLE_GM);
   const { startRoll } = useStartRoll(character, data);
-  const rowIcon = useRowIcon();
-  const compendiumEntries = useCompendiumStore((s) => s.entries);
-  const surgeon = useSurgeonNear(character.id);
   return (
     <div className="sheet-gear">
       {/* Bez osobnej belki tytułowej — na wydruku tytułem tego bloku jest sam
@@ -66,47 +176,27 @@ export function GearTab({
       </div>
       {/* Etap 46a: karta NPC-a bywa sklepem — ustawienia ma wyłącznie MG. */}
       {isGm && character.ownerId === null && <MerchantSection characterId={character.id} />}
-      {/* Etap 66h2: karta NPC-a bywa lekarzem kliniki (płatne leczenie, s. 225). */}
+      {/* Karta NPC-a bywa lekarzem kliniki (66h2, płatne leczenie, s. 225)
+          i technikiem warsztatu (29.11, płatna naprawa pancerza i aut). */}
       {isGm && character.ownerId === null && !data.container && (
-        <div className="cp-panel cp-shop">
-          <div className="cp-field cp-field--notch cp-shop-head">
-            <span className="cp-label">Leczenie</span>
-            <label
-              className="cp-shop-toggle"
-              title="Gracz przy tej figurze otwiera „🩺 Leczenie…”: płaci z góry wg najwyższego PT zabiegów (s. 225), a Testy rzuca serwer z tej karty"
-            >
-              <input
-                type="checkbox"
-                checked={data.medicalService === true}
-                onChange={(event) =>
-                  saveData({ medicalService: event.target.checked }, 'medicalService')
-                }
-              />
-              Przyjmuje pacjentów
-            </label>
-          </div>
-        </div>
-      )}
-      {/* 29.11: karta NPC-a bywa technikiem warsztatu (płatna naprawa pancerza i aut). */}
-      {isGm && character.ownerId === null && !data.container && (
-        <div className="cp-panel cp-shop">
-          <div className="cp-field cp-field--notch cp-shop-head">
-            <span className="cp-label">Naprawy</span>
-            <label
-              className="cp-shop-toggle"
-              title="Gracz przy tej figurze otwiera „🔧 Naprawa…”: pancerz za połowę ceny, auto jak w warsztacie, płatne z góry; Testy rzuca serwer z tej karty i poprawia do skutku"
-            >
-              <input
-                type="checkbox"
-                checked={data.repairService === true}
-                onChange={(event) =>
-                  saveData({ repairService: event.target.checked }, 'repairService')
-                }
-              />
-              Przyjmuje naprawy
-            </label>
-          </div>
-        </div>
+        <>
+          <ServiceSwitch
+            data={data}
+            saveData={saveData}
+            field="medicalService"
+            label="Leczenie"
+            title="Gracz przy tej figurze otwiera „🩺 Leczenie…”: płaci z góry wg najwyższego PT zabiegów (s. 225), a Testy rzuca serwer z tej karty"
+            offer="Przyjmuje pacjentów"
+          />
+          <ServiceSwitch
+            data={data}
+            saveData={saveData}
+            field="repairService"
+            label="Naprawy"
+            title="Gracz przy tej figurze otwiera „🔧 Naprawa…”: pancerz za połowę ceny, auto jak w warsztacie, płatne z góry; Testy rzuca serwer z tej karty i poprawia do skutku"
+            offer="Przyjmuje naprawy"
+          />
+        </>
       )}
       {/* 03.11.2026 (zlecenie MG, wzór z cRPG — Pillars, Divinity, BG3): na
           górze to, czego postać używa (ręce, pancerz na sobie, sprzęt
@@ -150,81 +240,7 @@ export function GearTab({
           <div className="cp-bar cp-bar--sub cp-loadout-slot-title">Pancerz</div>
           <ArmorStrip character={character} data={data} saveData={saveData} scope="pack" />
         </div>
-        <RowTable<CpredGearRow>
-          rows={data.gear.filter((row) => !cpredGearInUse(row))}
-          columns={[
-            // Etap 48c (decyzje MG z 10.10): gracz nie przemianowuje przedmiotów
-            // i ilości mu tylko ubywa (zużycie) — przybywa z zakupu, wymiany,
-            // łupu i od MG. Uwagi są jego.
-            {
-              key: 'name',
-              label: 'Wyposażenie',
-              // Bez szerokości nazwa dzieliła tabelę po równo z „Uwagami”.
-              width: '35%',
-              readOnly: !isGm,
-              ...(isGm
-                ? {}
-                : { title: 'Nazwę przedmiotu zmienia MG — własny dopisek daj w uwagach.' }),
-            },
-            {
-              key: 'qty',
-              label: 'Ilość',
-              numeric: true,
-              width: '4rem',
-              maxFor: (row) => (isGm ? undefined : row.qty),
-            },
-            { key: 'notes', label: 'Uwagi', maxLength: 200 },
-          ]}
-          // Sprzęt w użyciu stoi wyżej, w „Używanych” — tabela go nie widzi, więc
-          // zapis wkłada go z powrotem na jego miejsce na liście.
-          onChange={(rows) =>
-            saveData(
-              { gear: withRowsInUse(latestData(character.id, data).gear, rows, cpredGearInUse) },
-              'gear',
-            )
-          }
-          lead={(row) => {
-            // Sprzęt bez rodzaju nie ma miniatury — uchwytem do przeciągnięcia
-            // na mapę (46b2) jest wtedy sam „⠿”.
-            const icon = rowIcon('gear', row);
-            return (
-              <MapDropHandle
-                characterId={character.id}
-                source={{ ref: { list: 'gear', rowId: row.id }, name: row.name, icon }}
-              >
-                {icon ? <ItemIcon icon={icon} /> : undefined}
-              </MapDropHandle>
-            );
-          }}
-          below={(row) => (
-            <>
-              {/* Etap 80 + 84d: brudny chrom, czyste wszczepy i czipy „Bez operacji” w plecaku. */}
-              <BackpackChromeRowControls
-                characterId={character.id}
-                row={row}
-                data={data}
-                surgeon={surgeon}
-              />
-              <GearLightHands
-                row={row}
-                data={data}
-                saveData={saveData}
-                characterId={character.id}
-              />
-              {/* Etap 71d1: dek (gniazdo) i znaleziony wszczep (UC −1k6). */}
-              <ItemUpgrade<CpredGearRow>
-                subject={{
-                  kind: 'gear',
-                  row,
-                  entry: row.compendiumId ? compendiumEntries[row.compendiumId] : undefined,
-                }}
-                onStamp={(stamp) =>
-                  saveData({ gear: stamp(latestData(character.id, data).gear) }, 'gear')
-                }
-              />
-            </>
-          )}
-        />
+        <BackpackTable character={character} data={data} saveData={saveData} />
 
         <DosesSection character={character} data={data} />
         {/* Etap 71d2 (G19): kriopompa Medyka — ładunki, „Zamroź”, płyn. */}

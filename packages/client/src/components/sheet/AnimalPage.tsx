@@ -1,3 +1,4 @@
+import type { SetIssues } from './identity-panels.js';
 import { Fragment, type MouseEvent } from 'react';
 import {
   cpredEffectiveStats,
@@ -17,8 +18,6 @@ import {
   CREATURE_TEMPERAMENT_HINTS,
   CREATURE_TEMPERAMENT_LABELS,
   isCreatureTemperament,
-  cpredSheetHpMax,
-  cpredSheetSeriousWoundThreshold,
   skillBase,
   cpredSheetWoundCheckPenalty,
   cpredSheetWoundState,
@@ -38,6 +37,7 @@ import { useStartRoll, type StartRoll, rollHintFor } from './start-roll.js';
 import { StatColumn } from './StatColumn.js';
 import { AnimalMaster } from './animal-links.js';
 import { CriticalInjuries } from './CriticalInjuries.js';
+import { HitPointPools } from './HitPointPools.js';
 
 /**
  * Karta psa (etap 83c2, decyzje MG z 11.12.2026) — jedna strona zamiast
@@ -56,7 +56,7 @@ export function AnimalPage({
 }: TabProps & {
   character: CharacterSheetView;
   saveName: (value: string) => void;
-  setIssues: (updater: (current: Record<string, string>) => Record<string, string>) => void;
+  setIssues: SetIssues;
 }) {
   const { startRoll, mayAsk } = useStartRoll(character, data);
   return (
@@ -83,12 +83,11 @@ function AnimalIdentity({
 }: TabProps & {
   character: CharacterSheetView;
   saveName: (value: string) => void;
-  setIssues: (updater: (current: Record<string, string>) => Record<string, string>) => void;
+  setIssues: SetIssues;
 }) {
   const registry = useCharacterStore((s) => s.registry);
   const isGm = useAuthStore((s) => s.user?.role === ROLE_GM);
   const creature = data.creature!;
-  const maxHp = cpredSheetHpMax(data);
   const wound = cpredSheetWoundState(data);
   const woundPenalty = cpredSheetWoundCheckPenalty(data);
 
@@ -198,36 +197,7 @@ function AnimalIdentity({
         </div>
       </div>
 
-      <div className="cp-panel cp-pools">
-        <div className="cp-field cp-field--notch cp-pool cp-span2" title="Punkty Wytrzymałości">
-          <span className="cp-label">Punkty Wytrz.</span>
-          <span className="cp-pool-value">
-            <NumberStepper
-              min={0}
-              max={maxHp}
-              value={data.hpCurrent}
-              onChange={(value) => saveData({ hpCurrent: value }, 'hpCurrent')}
-              label="Punkty Wytrzymałości"
-            />
-            <span className="cp-of">z</span>
-            <span className="cp-pool-max">{maxHp}</span>
-          </span>
-        </div>
-        <div
-          className="cp-field cp-pool cp-pool--flat"
-          title="Próg stanu Poważnie ranny (połowa PW). Poważnie Ranny ma −2 do wszystkich akcji."
-        >
-          <span className="cp-label">Poważnie Ranny</span>
-          <span className="cp-pool-value">≤ {cpredSheetSeriousWoundThreshold(data)}</span>
-        </div>
-        <div
-          className="cp-field cp-pool cp-pool--flat"
-          title="Test Przeżywalności: rzuć poniżej tej wartości na 1k10"
-        >
-          <span className="cp-label">Przeżywalność</span>
-          <span className="cp-pool-value">{cpredSheetDeathSaveTarget(data)}</span>
-        </div>
-      </div>
+      <HitPointPools data={data} saveData={saveData} />
 
       {wound !== 'healthy' && (
         <p className={`cp-alert${wound === 'mortal' ? '' : ' cp-alert--muted'}`}>
