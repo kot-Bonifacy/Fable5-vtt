@@ -16,7 +16,18 @@ import type { Page } from '@playwright/test';
 export function catchPixiApps(): void {
   const scope = globalThis as unknown as { __pixiApps?: unknown[]; __PIXI_APP_INIT__?: unknown };
   scope.__pixiApps = [];
-  scope.__PIXI_APP_INIT__ = (app: unknown) => scope.__pixiApps!.push(app);
+  scope.__PIXI_APP_INIT__ = (app: any) => {
+    scope.__pixiApps!.push(app);
+    // Zasłony składa się poza sceną: ostatni kontener wyrenderowany do tekstury.
+    app.__offstage = new Map();
+    const render = app.renderer.render.bind(app.renderer);
+    app.renderer.render = (options: any, ...rest: unknown[]) => {
+      if (options?.target && options.container) {
+        app.__offstage.set(options.target.source.uid, options.container);
+      }
+      return render(options, ...rest);
+    };
+  };
   // Pierścienie figur obracają się z zegarem — „ogranicz ruch” je zatrzymuje.
   const real = window.matchMedia.bind(window);
   window.matchMedia = (query) =>
@@ -82,6 +93,7 @@ export async function readMapTree(page: Page): Promise<MapTree> {
       ]);
     const lines: string[] = [];
     const sheets: string[] = [];
+    const offstage: any[] = [];
     const visit = (node: any, depth: number) => {
       const additive = node.blendMode === 'add';
       const row: Record<string, unknown> = {
@@ -129,6 +141,7 @@ export async function readMapTree(page: Page): Promise<MapTree> {
         if (node.visible && resource === undefined && node.texture.width >= 256) {
           const { pixels } = app.renderer.extract.pixels({ target: node.texture });
           sheets.push(`render ${node.texture.width}x${node.texture.height} ${digest(pixels)}`);
+          offstage.push(app.__offstage.get(source.uid));
         }
       }
       lines.push(`${'  '.repeat(depth)}${JSON.stringify(row)}`);
@@ -136,6 +149,10 @@ export async function readMapTree(page: Page): Promise<MapTree> {
     };
     app.ticker.stop();
     visit(app.stage, 0);
+    for (const container of offstage.splice(0)) {
+      lines.push('— zasłona poza sceną —');
+      if (container) visit(container, 1);
+    }
     app.ticker.start();
     return { lines, sheets };
   });

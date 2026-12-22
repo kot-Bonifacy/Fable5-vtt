@@ -115,7 +115,15 @@ test.describe.serial('Etap 92e: drzewo mapy bez zmian @odpornosc', () => {
     const to = await point(page, -250, 420);
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
-    await page.mouse.move(to.x, to.y, { steps: 6 });
+    // Krok po kroku: pędzel próbkuje ruch, a zdarzenia sklejone w jednej klatce
+    // dawały co przebieg inną kreskę.
+    for (let step = 1; step <= 6; step += 1) {
+      await page.mouse.move(
+        from.x + ((to.x - from.x) * step) / 6,
+        from.y + ((to.y - from.y) * step) / 6,
+      );
+      await page.waitForTimeout(60);
+    }
     await page.waitForTimeout(400);
     await check(page, `mg-gest-${name}`);
     // Esc odkłada prostokąt i narzędzie, zanim puszczenie zdąży coś postawić.
