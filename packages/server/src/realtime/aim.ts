@@ -9,7 +9,7 @@ import {
   concealmentFor,
   requireCampaignToken,
   requireTokenControl,
-} from './tokens.js';
+} from './token-rows.js';
 import { loadVisionContext, type SceneVisionContext } from './vision.js';
 
 /**

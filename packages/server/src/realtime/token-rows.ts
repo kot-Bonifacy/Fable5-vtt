@@ -28,6 +28,7 @@ import type { PrismaClient } from '../db.js';
 import type { Scene, Token } from '../generated/prisma/client.js';
 import {
   readSheetFearedTokens,
+  sheetIsContainer,
   toLinkedSheet,
   type LinkedSheet,
   type SheetRegistry,
@@ -436,4 +437,50 @@ export async function requireCampaignToken(
   if (!token || token.scene.campaignId !== campaignId) throw new RealtimeError('TOKEN_NOT_FOUND');
   const { scene, ...row } = token;
   return { token: row as Token, scene };
+}
+
+/**
+ * The player holds this figure — owns the token or the sheet it carries. The GM
+ * holds every one. Shared by the two ways of turning a figure: by hand
+ * (`token:facing`) and by aiming (`token:aim`).
+ */
+export async function requireTokenControl(
+  prisma: PrismaClient,
+  user: SessionUser,
+  token: Token,
+): Promise<void> {
+  if (user.role === ROLE_GM) return;
+  // A hidden token is refused the way an unseen one is: the rejection must
+  // not become a way to learn the token is there.
+  if (token.hidden) throw new RealtimeError('TOKEN_NOT_FOUND');
+  const character = token.characterId
+    ? await prisma.character.findUnique({ where: { id: token.characterId } })
+    : null;
+  const controls = token.ownerId === user.id || character?.ownerId === user.id;
+  if (!controls) throw new RealtimeError('FORBIDDEN');
+}
+
+/** Czy figura jest pojemnikiem — jedno pytanie dla wszystkich list figur (ryzyko 8). */
+export async function containerTokenIds(
+  prisma: PrismaClient,
+  tokens: readonly Pick<Token, 'id' | 'characterId'>[],
+): Promise<Set<string>> {
+  const ids = [...new Set(tokens.map((t) => t.characterId).filter((id): id is string => !!id))];
+  if (ids.length === 0) return new Set();
+  const cards = await prisma.character.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, data: true },
+  });
+  const containers = new Set(cards.filter((card) => sheetIsContainer(card)).map((card) => card.id));
+  return new Set(
+    tokens.filter((t) => t.characterId && containers.has(t.characterId)).map((t) => t.id),
+  );
+}
+
+/** To samo dla jednej figury. */
+export async function isContainerToken(
+  prisma: PrismaClient,
+  token: Pick<Token, 'id' | 'characterId'>,
+): Promise<boolean> {
+  return (await containerTokenIds(prisma, [token])).has(token.id);
 }

@@ -17,7 +17,7 @@ import {
   zoneWithinReachOfPath,
 } from '@vtt/shared';
 import type { Scene, Token } from '../generated/prisma/client.js';
-import { containerTokenIds } from './containers.js';
+import { containerTokenIds } from './token-rows.js';
 import { createMixedRng } from './dice-rng.js';
 import type { HiddenSpot } from './hidden-notice.js';
 import { rollSecretPerception } from './rolls/situation.js';

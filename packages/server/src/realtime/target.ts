@@ -12,7 +12,7 @@ import {
   concealmentFor,
   requireCampaignToken,
   requireTokenControl,
-} from './tokens.js';
+} from './token-rows.js';
 
 /**
  * Trwały cel wzorem Foundry (etap 50c, decyzje MG z 10.10 i 11.10).

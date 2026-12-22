@@ -71,7 +71,7 @@ import {
   defineEvent,
   type RealtimeDeps,
 } from './registry.js';
-import { containerTokenIds } from './containers.js';
+import { containerTokenIds } from './token-rows.js';
 import { offstageVehicleIds, resetChaseCombat } from './chase-offstage.js';
 import { cancelChasePlanCards } from './chase-plan.js';
 import { refreshChaseOnTurn } from './chase-crew.js';

@@ -23,7 +23,7 @@ import type { Scene, Token } from '../generated/prisma/client.js';
 import { sheetTurnForfeit } from '../sheets.js';
 import type { RealtimeDeps } from './registry.js';
 import { RealtimeError } from './registry.js';
-import { containerTokenIds } from './containers.js';
+import { containerTokenIds } from './token-rows.js';
 import { offstageVehicleIds } from './chase-offstage.js';
 import { netSilencedOnScene } from './net-control.js';
 import { emitToCampaignUser, gmRoom } from './state.js';

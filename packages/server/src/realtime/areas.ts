@@ -27,9 +27,8 @@ import {
 } from '@vtt/shared';
 import type { Scene, Token } from '../generated/prisma/client.js';
 import { RealtimeError, type RealtimeDeps } from './registry.js';
-import { containerTokenIds } from './containers.js';
-import { toSceneView } from './scenes.js';
-import { toTokenView } from './tokens.js';
+import { containerTokenIds, toTokenView } from './token-rows.js';
+import { toSceneView } from './scene-rows.js';
 import { hasLineOfFire, type SceneVisionContext } from './vision.js';
 
 /**

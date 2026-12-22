@@ -138,6 +138,7 @@ import {
   fetchSceneTokensFor,
   parseStatuses,
   requireCampaignToken,
+  requireTokenControl,
   sharesVision,
   toGridScene,
   toSnapScene,
@@ -155,6 +156,7 @@ export {
   fetchSceneTokensFor,
   toSnapScene,
   requireCampaignToken,
+  requireTokenControl,
   type Concealment,
 } from './token-rows.js';
 
@@ -1618,27 +1620,6 @@ export async function turnTokenToward(
   });
   await emitTokenUpsert(deps, campaignId, scene, updated);
   if (!updated.hidden) await emitSightAfterTurn(deps, campaignId, scene, updated);
-}
-
-/**
- * The player holds this figure — owns the token or the sheet it carries. The GM
- * holds every one. Shared by the two ways of turning a figure: by hand
- * (`token:facing`) and by aiming (`token:aim`).
- */
-export async function requireTokenControl(
-  prisma: PrismaClient,
-  user: SessionUser,
-  token: Token,
-): Promise<void> {
-  if (user.role === ROLE_GM) return;
-  // A hidden token is refused the way an unseen one is: the rejection must
-  // not become a way to learn the token is there.
-  if (token.hidden) throw new RealtimeError('TOKEN_NOT_FOUND');
-  const character = token.characterId
-    ? await prisma.character.findUnique({ where: { id: token.characterId } })
-    : null;
-  const controls = token.ownerId === user.id || character?.ownerId === user.id;
-  if (!controls) throw new RealtimeError('FORBIDDEN');
 }
 
 /**

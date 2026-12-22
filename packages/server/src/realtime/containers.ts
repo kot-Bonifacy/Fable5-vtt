@@ -61,6 +61,7 @@ import {
   type PlacedToken,
 } from './inventory.js';
 import { requireCampaignScene } from './scenes.js';
+import { containerTokenIds } from './token-rows.js';
 import {
   concealedFrom,
   concealmentFor,
@@ -98,31 +99,6 @@ import {
 /* ------------------------------------------------------------------ *
  * Wspólne pytania
  * ------------------------------------------------------------------ */
-
-/** Czy figura jest pojemnikiem — jedno pytanie dla wszystkich list figur (ryzyko 8). */
-export async function containerTokenIds(
-  prisma: PrismaClient,
-  tokens: readonly Pick<Token, 'id' | 'characterId'>[],
-): Promise<Set<string>> {
-  const ids = [...new Set(tokens.map((t) => t.characterId).filter((id): id is string => !!id))];
-  if (ids.length === 0) return new Set();
-  const cards = await prisma.character.findMany({
-    where: { id: { in: ids } },
-    select: { id: true, data: true },
-  });
-  const containers = new Set(cards.filter((card) => sheetIsContainer(card)).map((card) => card.id));
-  return new Set(
-    tokens.filter((t) => t.characterId && containers.has(t.characterId)).map((t) => t.id),
-  );
-}
-
-/** To samo dla jednej figury. */
-export async function isContainerToken(
-  prisma: PrismaClient,
-  token: Pick<Token, 'id' | 'characterId'>,
-): Promise<boolean> {
-  return (await containerTokenIds(prisma, [token])).has(token.id);
-}
 
 interface ContainerAt {
   token: Token;

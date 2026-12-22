@@ -54,7 +54,7 @@ import {
 } from '../sheets.js';
 import { chatFigure } from './chat-figure.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
-import { isContainerToken } from './containers.js';
+import { isContainerToken } from './token-rows.js';
 import { bringAttackIntoFight } from './attack-encounter.js';
 import { refuseActBeforeSightedFight } from './foe-sighting.js';
 import {

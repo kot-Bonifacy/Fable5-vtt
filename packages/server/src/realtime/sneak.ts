@@ -36,7 +36,7 @@ import {
   spendTurnForCombatant,
 } from './combat.js';
 import { requireTurnSpend } from './combat-actions.js';
-import { containerTokenIds } from './containers.js';
+import { containerTokenIds } from './token-rows.js';
 import { checkSighting, type LivePosition } from './foe-sighting.js';
 import { netSilencedOnScene } from './net-control.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';

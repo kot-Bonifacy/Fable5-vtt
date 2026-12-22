@@ -10,11 +10,10 @@ import {
 } from '@vtt/shared';
 import type { Scene, Token } from '../../generated/prisma/client.js';
 import { SHEET_SUPPRESSED_STATUS_ID } from '../../sheets.js';
-import { containerTokenIds } from '../containers.js';
+import { containerTokenIds, toTokenView } from '../token-rows.js';
 import { createMixedRng } from '../dice-rng.js';
 import type { RealtimeDeps } from '../registry.js';
 import { toSceneView } from '../scene-rows.js';
-import { toTokenView } from '../token-rows.js';
 import { pinToken } from '../turn-effects.js';
 import { clearShotBetween, type FireContext } from './line-of-fire.js';
 

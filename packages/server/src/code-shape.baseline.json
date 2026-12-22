@@ -1,5 +1,5 @@
 {
-  "serverCycleModules": 85,
+  "serverCycleModules": 80,
   "files": {
     "client/src/components/CharacterCreator.tsx": 3555,
     "shared/src/systems/cpred/character.ts": 3303,
@@ -7,7 +7,7 @@
     "shared/src/systems/cpred/compendium.ts": 2676,
     "server/src/sheets.ts": 2529,
     "client/src/components/CompendiumEditor.tsx": 2447,
-    "server/src/realtime/tokens.ts": 2439,
+    "server/src/realtime/tokens.ts": 2420,
     "shared/src/systems/cpred/creation.ts": 2325,
     "client/src/components/CompendiumPanel.tsx": 2117,
     "shared/src/systems/cpred/netrun.ts": 1828,

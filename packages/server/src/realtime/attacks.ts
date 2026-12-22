@@ -48,7 +48,12 @@ import { emitMapFx } from './fx.js';
 import { mountedShotFor, requireMountedShotAllowed, saveMountedAmmo } from './vehicle-mounts.js';
 import { animalFightVoice, animalHearsNoise } from './animal-hooks.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
-import { isContainerToken } from './containers.js';
+import {
+  fetchSceneTokensFor,
+  isContainerToken,
+  requireCampaignToken,
+  toTokenView,
+} from './token-rows.js';
 import { bringAttackIntoFight } from './attack-encounter.js';
 import { refuseActBeforeSightedFight } from './foe-sighting.js';
 import { requireTurnSpend } from './combat-actions.js';
@@ -98,7 +103,6 @@ import { buildAttackMeta } from './attacks/verdict.js';
 import { grappleStateForToken, requireCampaignId } from './combat-rows.js';
 import { sanitizeGesture } from './gesture.js';
 import { toSceneView } from './scene-rows.js';
-import { fetchSceneTokensFor, requireCampaignToken, toTokenView } from './token-rows.js';
 import { outsideHandsOf, resolveWeaponRow, throwProfileOf } from './weapons/rows.js';
 
 /**

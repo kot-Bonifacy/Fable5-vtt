@@ -12,7 +12,7 @@ import {
   readTokenStatuses,
   rollJoinedInitiative,
 } from './combat.js';
-import { containerTokenIds } from './containers.js';
+import { containerTokenIds } from './token-rows.js';
 import { encounterCanStart, haltPartyMarches } from './foe-sighting.js';
 import { netSilencedOnScene } from './net-control.js';
 import { gmRoom } from './state.js';

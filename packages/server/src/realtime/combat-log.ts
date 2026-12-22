@@ -2,7 +2,8 @@ import type { ChatMessageView, CombatActionLogEntry, SessionUser } from '@vtt/sh
 import { turnProblemMessage } from '../sheets.js';
 import { chatFigure, type ChatFigureRef } from './chat-figure.js';
 import type { RealtimeDeps } from './registry.js';
-import { combatantTableName, type CombatantRow, type TurnSpendProblem } from './combat.js';
+import { combatantTableName, type CombatantRow } from './combat-rows.js';
+import type { TurnSpendProblem } from './combat.js';
 import {
   INCLUDE_CHAT_NAMES,
   broadcastChatMessage,

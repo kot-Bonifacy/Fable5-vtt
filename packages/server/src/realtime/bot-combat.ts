@@ -62,7 +62,7 @@ import type { BotProfile, Character, Scene, Token } from '../generated/prisma/cl
 import { statusName } from '../statuses.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { playAnimalFigure } from './animal-hooks.js';
-import { containerTokenIds } from './containers.js';
+import { containerTokenIds } from './token-rows.js';
 import { performAttackRoll } from './attacks.js';
 import { performWeaponReload } from './weapons/reload.js';
 import { botActorUser, botFailureText, logBotDecision } from './bot-runtime.js';
