@@ -462,6 +462,9 @@ test.describe.serial('T46a jedno okno „Wymiana” i handlarze', () => {
       card('Kowal').armor.find((row) => row.name === 'Lekka kurtka kuloodporna')?.equipped,
     ).toBe(false);
     expect(gear('Kowal', 'Latarka')).toBe(3);
+    // Potwierdzenie zakupu przychodzi po zapisie w bazie i czyści oba pola: rzecz
+    // dołożona wcześniej (46a.8) przepadłaby razem z koszykiem (#96 w rejestrze).
+    await expect(window.getByTestId('exchange-total')).toHaveCount(0);
   });
 
   test('46a.8 kupno i sprzedaż w jednej transakcji; „Pancerz” bez katalogu wyszarzony', async () => {
