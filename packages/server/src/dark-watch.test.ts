@@ -34,13 +34,8 @@ const PISTOL = {
   compendiumId: 'weapon.zgrzyt-9',
   attachmentIds: ['attachment.sample-night-sight'],
 };
-const PLAIN = {
-  ...PISTOL,
-  id: 'w-plain',
-  name: 'Zardzewiak',
-  compendiumId: 'weapon.zardzewiak',
-  attachmentIds: [],
-};
+/** Ta sama broń bez celownika. Zwykłej jakości: słaba zacina się przy naturalnej 1. */
+const PLAIN = { ...PISTOL, id: 'w-plain', attachmentIds: [] };
 const config: ServerConfig = {
   port: 0,
   host: '127.0.0.1',
