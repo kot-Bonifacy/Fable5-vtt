@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PORTRAIT_CROP, portraitCropPlacement } from '@vtt/shared';
+import { componentSource } from './map/source-text.js';
 import { RING_WIDTH, portraitRadius } from './map/token-ring.js';
 
 /**
@@ -23,7 +24,7 @@ import { RING_WIDTH, portraitRadius } from './map/token-ring.js';
 
 const SRC = join(__dirname);
 const TOKEN_NODE = readFileSync(join(SRC, 'map', 'TokenNode.ts'), 'utf8');
-const MAP_AREA = readFileSync(join(SRC, 'components', 'MapArea.tsx'), 'utf8');
+const MAP_AREA = componentSource('MapArea');
 const EDITOR = readFileSync(join(SRC, 'components', 'PortraitCropEditor.tsx'), 'utf8');
 
 /** Ciało metody `fitImage` — wszystko do następnej deklaracji `private`. */

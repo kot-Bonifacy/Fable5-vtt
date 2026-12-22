@@ -6,7 +6,6 @@
     "server/src/realtime/attacks.ts": 3349,
     "shared/src/systems/cpred/character.ts": 3303,
     "shared/src/systems/cpred/roleability.ts": 3265,
-    "client/src/components/MapArea.tsx": 3200,
     "server/src/realtime/tokens.ts": 2818,
     "shared/src/systems/cpred/compendium.ts": 2676,
     "server/src/sheets.ts": 2529,
@@ -34,7 +33,6 @@
     "shared/src/systems/cpred/cyberware.ts": 1408,
     "server/src/realtime/chase.ts": 1394,
     "server/src/realtime/zones.ts": 1349,
-    "client/src/components/MapTools.tsx": 1337,
     "client/src/map/ChaseLayer.ts": 1329,
     "client/src/hud.ts": 1321,
     "shared/src/systems/cpred/scene-template.ts": 1275,
@@ -59,9 +57,7 @@
     "client/src/attack-targeting.ts": 1001
   },
   "functions": {
-    "client/src/components/MapArea.tsx#MapArea": 2246,
     "client/src/components/CompendiumEditor.tsx#CompendiumEditor": 1649,
-    "client/src/components/MapTools.tsx#MapTools": 1226,
     "client/src/components/ChromeClinicWindow.tsx#ChromeClinicWindow": 906,
     "client/src/components/CompendiumPanel.tsx#EntryCard": 723,
     "client/src/components/DiceCup.tsx#DiceCup": 714,
@@ -86,7 +82,6 @@
     "client/src/components/NpcCreateWindow.tsx#NpcCreateWindowBody": 445,
     "server/src/realtime/scene-templates.ts#($transaction)": 443,
     "server/src/routes/archive.ts#registerArchiveRoutes": 435,
-    "client/src/components/MapArea.tsx#(useEffect)": 432,
     "client/src/components/CharacterSheet.tsx#ArmorStrip": 425,
     "client/src/components/CombatBar.tsx#CombatBar": 408,
     "client/src/components/exchange/TradePane.tsx#TradePane": 397,

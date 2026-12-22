@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MAP_TOOLS } from './stores/mapToolStore.js';
 import { SCENE_OBJECT_KINDS } from '@vtt/shared';
-import { mapSource } from './map/source-text.js';
+import { componentSource, mapSource } from './map/source-text.js';
 
 /**
  * Strażnik gramatyki edycji sceny (etap 27k).
@@ -18,8 +18,8 @@ import { mapSource } from './map/source-text.js';
  * i pół sklepu stanu, a sprawdzane są zdania o kształcie kodu.
  */
 
-const MAP_AREA = readFileSync(join(import.meta.dirname, 'components', 'MapArea.tsx'), 'utf8');
-const MAP_TOOLS_SRC = readFileSync(join(import.meta.dirname, 'components', 'MapTools.tsx'), 'utf8');
+const MAP_AREA = componentSource('MapArea');
+const MAP_TOOLS_SRC = componentSource('MapTools');
 const RENDERER = mapSource(
   'MapRenderer',
   'map-board',
@@ -72,7 +72,7 @@ describe('edycja sceny: jedna gramatyka (etap 27k)', () => {
     // Klient odtwarzający obiekt własnym `create` dałby mu nowe id i zgubiłby
     // pola, których zdarzenia tworzące nie przyjmują (zamek ściany, PW osłony,
     // notatka gniazda) — patrz „Rozstrzygnięcie techniczne" w opisie etapu.
-    const start = MAP_AREA.indexOf('undoSceneDelete');
+    const start = MAP_AREA.lastIndexOf('undoSceneDelete');
     const branch = MAP_AREA.slice(start - 400, start + 400);
     expect(branch).not.toMatch(/create(Wall|Cover|Light)s?\(/);
   });

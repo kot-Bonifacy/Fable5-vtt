@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
@@ -12,6 +12,19 @@ import { join } from 'node:path';
 export function mapSource(...files: string[]): string {
   return files
     .map((file) => readFileSync(join(import.meta.dirname, `${file}.ts`), 'utf8'))
+    .join('\n');
+}
+
+/**
+ * Komponent mapy razem z katalogiem, na który podzielił go etap 92g: `MapArea`
+ * z `components/map-area/`, `MapTools` z `components/map-tools/`. Katalog czyta
+ * się w całości, więc nowy plik od razu podlega tym samym zakazom.
+ */
+export function componentSource(name: 'MapArea' | 'MapTools'): string {
+  const root = join(import.meta.dirname, '..', 'components');
+  const parts = join(root, name === 'MapArea' ? 'map-area' : 'map-tools');
+  return [join(root, `${name}.tsx`), ...readdirSync(parts).map((file) => join(parts, file))]
+    .map((path) => readFileSync(path, 'utf8'))
     .join('\n');
 }
 

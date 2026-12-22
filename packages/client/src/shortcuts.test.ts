@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MAP_TOOLS } from './stores/mapToolStore.js';
+import { componentSource } from './map/source-text.js';
 import { MAP_TOOL_KEYS, SHORTCUT_GROUPS, shortcutGroupsFor } from './shortcuts.js';
 
 /**
@@ -121,7 +120,7 @@ describe('katalog skrótów (etap 27f)', () => {
    * narzędzie z tabeli, a nie z literału.
    */
   it('MapArea przełącza narzędzia wyłącznie z tabeli', () => {
-    const source = readFileSync(join(import.meta.dirname, 'components', 'MapArea.tsx'), 'utf8');
+    const source = componentSource('MapArea');
     // Wycinek od klawiszy walki (`Tab`; cyfry paska zniknęły 11.11.2026) do
     // drabiny `Escape` — czyli dokładnie ta gałąź, w której siedzą przełączniki
     // narzędzi. `Escape` szukane **od** tego miejsca: wcześniej w pliku jest
