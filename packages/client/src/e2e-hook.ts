@@ -1,11 +1,13 @@
 import type { ScenePoint } from '@vtt/shared';
 import { diceE2ECounts } from './dice3d.js';
 import { useAiStore } from './stores/aiStore.js';
+import { useAttackStore } from './stores/attackStore.js';
 import { useOwnerAiStore } from './stores/ownerAiStore.js';
 import { useAuthStore } from './stores/authStore.js';
 import { useBotStore } from './stores/botStore.js';
 import { useCharacterStore } from './stores/characterStore.js';
 import { useChatStore } from './stores/chatStore.js';
+import { useCheckStore } from './stores/checkStore.js';
 import { useNoticeStore } from './stores/noticeStore.js';
 import { useCombatStore } from './stores/combatStore.js';
 import { useCompendiumStore } from './stores/compendiumStore.js';
@@ -14,11 +16,13 @@ import { useDrawingStore } from './stores/drawingStore.js';
 import { useExplorationStore } from './stores/explorationStore.js';
 import { useFogStore } from './stores/fogStore.js';
 import { useHandoutStore } from './stores/handoutStore.js';
+import { useHelpStore } from './stores/helpStore.js';
 import { useLightStore } from './stores/lightStore.js';
 import { useThermalStore } from './stores/thermalStore.js';
 import { useMusicStore } from './stores/musicStore.js';
 import { useNetRunStore } from './stores/netRunStore.js';
 import { usePaceStore } from './stores/paceStore.js';
+import { usePortraitStore } from './stores/portraitStore.js';
 import { useRollStore } from './stores/rollStore.js';
 import { useSceneStore } from './stores/sceneStore.js';
 import { useSelectionStore } from './stores/selectionStore.js';
@@ -86,6 +90,11 @@ export function installE2EHook(): void {
       }),
       stores: {
         ai: useAiStore,
+        // Etap 92h: co otwiera guzik karty — celownik, prośba o Test, Poradnik, kadr portretu.
+        attack: useAttackStore,
+        check: useCheckStore,
+        help: useHelpStore,
+        portrait: usePortraitStore,
         auth: useAuthStore,
         bot: useBotStore,
         character: useCharacterStore,
