@@ -68,9 +68,14 @@ export async function rollStatsWithCup(page: Page): Promise<void> {
   }
 }
 
-/** Licznik „N bez odpowiedzi” z kroku Ścieżki Życia. */
+/**
+ * Licznik „N bez odpowiedzi” z kroku Ścieżki Życia; „Ścieżka wypełniona” to zero.
+ * Czeka na jeden z tych napisów: krok jeszcze nienarysowany też dawałby zero.
+ */
 export async function lifepathLeft(page: Page): Promise<number> {
-  const text = await creatorWindow(page).innerText();
+  const window = creatorWindow(page);
+  await expect(window.getByText(/\d+ bez odpowiedzi|Ścieżka wypełniona/).first()).toBeVisible();
+  const text = await window.innerText();
   return Number(/(\d+) bez odpowiedzi/.exec(text)?.[1] ?? 0);
 }
 
