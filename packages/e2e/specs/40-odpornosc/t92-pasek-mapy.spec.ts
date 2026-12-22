@@ -604,7 +604,13 @@ test.describe.serial('Etap 92g: pasek i klawisze mapy bez zmian @odpornosc', () 
     await ok('combat:start', { sceneId, tokenIds: party.map((token) => token.id) });
     await page.waitForTimeout(800);
     await page.waitForTimeout(200);
-    await keys(mg, 'mg-tura', ['E', 'E']);
+    // Inicjatywa jest losowa, więc liczy się to, co klawisz wysłał, nie czyja to tura.
+    sent.get(mg)!.length = 0;
+    for (const key of ['e', 'E']) {
+      await page.keyboard.press(key);
+      await page.waitForTimeout(500);
+    }
+    check('klawisze-mg-tura-wyslane', sent.get(mg)!.splice(0));
   });
 
   test('konsola czysta', () => {

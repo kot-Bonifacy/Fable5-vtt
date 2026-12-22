@@ -11,7 +11,7 @@ Cel: ten sam VTT, ale w plikach i funkcjach, które da się przeczytać i popraw
 | 92d   | `socket.ts`: odbiór zdarzeń (`connectSocket`)                       | ✅     |
 | 92e   | `MapRenderer.ts`: rysowanie do warstw                               | ✅     |
 | 92f   | `MapRenderer.ts`: marsz, celowanie, linijka, przeciąganie           | ✅     |
-| 92g   | `MapArea.tsx` i `MapTools.tsx`                                      | ⬜     |
+| 92g   | `MapArea.tsx` i `MapTools.tsx`                                      | 🟨     |
 | 92h   | `CharacterSheet.tsx`                                                | ⬜     |
 | 92i   | serwer: `character-rolls.ts`                                        | ⬜     |
 | 92j   | serwer: `attacks.ts`                                                | ⬜     |
@@ -267,6 +267,20 @@ w 92e i 92f, gdy rysowanie widzenia będzie rozkładane na części.
   menu. `MapTools` — plik na narzędzie.
 - **E2E:** `01-dym`, `45-druzyna`, `47-siec/t62`, `t70d`, `50-przegladarki/t8c-mapa`. **Gotowe, gdy** każda funkcja ma do
   300 wierszy.
+
+### Stan 92g (22.12, w toku)
+
+- [x] `MapArea.tsx` 3200 → ok. 225 wierszy, haki w `components/map-area/`; `MapTools.tsx` 1337 → 189, plik na narzędzie
+      w `components/map-tools/`. Oba zeszły z listy wyjątków strażnika. Przeniesienie sprawdzone skryptem: nic nie zniknęło.
+- [x] Uproszczenie osobno: `useStorePush` (stan z magazynów do renderera) zamiast ok. 15 kopii, `ToolToggle`/`ToolAction` zamiast
+      ok. 50 kopii guzika, klawisze mapy pocięte na kroki.
+- [x] Nowy `40-odpornosc/t92-pasek-mapy`: DOM paska po każdym kliknięciu i skutek każdego klawisza, MG i gracz. Zapis „przed”
+      ze starego kodu. `t92-drzewo-mapy` 8/8 i `t92-gesty-mapy` 9/9 bez różnicy na końcowym kodzie.
+- [ ] E2E części: `01-dym`, `45-druzyna`, `47-siec/t62`, `t70d`, `50-przegladarki/t8c-mapa`; warto też `53-wzrok` i `48-poscig`.
+- [ ] Oględziny w Firefoksie (MG i gracz).
+- [ ] Błąd sprzed etapu: `pushLights` (`useSceneLayers.ts`) nie słucha `useWallStore`, więc u MG nowa ściana nie przycina blasku lamp do
+      następnej zmiany lampy albo figury. Znaleziony w kodzie, niepotwierdzony na mapie; do rejestru i osobnego commita `fix`.
+- [ ] Ścieżki `MapArea`/`MapTools` w `umowy-kodu.md` i `pulapki-dev.md`, nowa umowa w `mapa`, pułapka o `t92-pasek` w `testy`.
 
 ## 92h — `CharacterSheet.tsx`
 

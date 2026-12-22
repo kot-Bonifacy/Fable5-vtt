@@ -38,8 +38,9 @@ Stan: **92a ✅ 21.12** (kopia, punkt odniesienia testów), **92b ✅ 22.12** (b
 kształtu kodu, martwy CSS), **92c ✅ 22.12** (wysyłanie i odmowy klienta w `client/src/socket/` po obszarach),
 **92d ✅ 22.12** (odbiór zdarzeń w `client/src/socket/receive/`; `socket.ts` ma 88 wierszy), **92e ✅ 22.12** (rysowanie
 w klasach warstw `client/src/map/*Layer.ts`), **92f ✅ 22.12** (gesty w klasach `client/src/map/*Gesture.ts`, wspólny stan
-w `MapBoard`; `MapRenderer.ts` ma 987 wierszy i jest fasadą). **Następne: 92g** — `MapArea.tsx` (hooki) i `MapTools.tsx` (plik
-na narzędzie). Zacznij od zapisów „przed”: `t92-drzewo-mapy` i `t92-gesty-mapy` (pułapki `testy`).
+w `MapBoard`; `MapRenderer.ts` ma 987 wierszy i jest fasadą). **92g 🟨 w toku (22.12)**: podział
+`MapArea.tsx` i `MapTools.tsx` zrobiony i zacommitowany, zostały E2E części, oględziny w Firefoksie, jeden `fix` i dokumenty — lista
+w `etap-92-refaktoryzacja.md` → „Stan 92g”. Zacznij od niej.
 **Strażnik `code-shape.test.ts` (suita serwera) czerwieni po dopisaniu choćby wiersza do pliku z listy wyjątków** — także przy
 nowych funkcjach między częściami; co wtedy: `pulapki-dev.md` → `testy`, wpis o `code-shape.test.ts`.
 
