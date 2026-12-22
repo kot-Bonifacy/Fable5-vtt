@@ -1,6 +1,7 @@
 import type {
   CpredAmmoProfile,
   CpredCharacterData,
+  CpredWeaponRow,
   ResolvedWeapon,
   SessionUser,
   WeaponReloadPayload,
@@ -10,12 +11,8 @@ import {
   ammoFitsWeapon,
   cpredAmmoLoadable,
   cpredReloadSound,
-  cpredRowWeapon,
-  isWeaponEntry,
-  parseCharacterData,
-  resolveWeapon,
 } from '@vtt/shared';
-import type { Character } from '../../generated/prisma/client.js';
+import type { Character, Scene, Token } from '../../generated/prisma/client.js';
 import { SHEET_STATIST_WEAPON_ROW_ID } from '../../sheets.js';
 import { planStockReload } from '../ammo-stock.js';
 import { requireFigureSheet, resolveStatistToken } from '../attacks/shooter.js';
@@ -24,47 +21,14 @@ import { requireCampaignId } from '../combat-rows.js';
 import { buildCompendiumSync } from '../compendium.js';
 import { emitMapFx, fxCentre } from '../fx.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from '../registry.js';
-import { requireRollableCharacter } from '../rolls/roller.js';
 import { emitTokensById } from '../tokens.js';
+import { requireCardWeapon, spendCharacterAction, type CardWeapon } from './owner.js';
 import { ammoLookup, resolveWeaponRow, saveWeaponRow } from './rows.js';
 
 /**
  * Przeładowanie (etap 92j): broń na karcie, broń podwieszona i figura prowadzona
  * żetonem.
  */
-
-/**
- * Charges an Action to whichever token the character is playing on the scene
- * this socket is looking at. Outside a running fight — and for a character with
- * no token on that scene — there is no budget to charge and nothing happens.
- */
-export async function spendCharacterAction(
-  deps: RealtimeDeps,
-  campaignId: string,
-  sceneId: string | null,
-  character: Character,
-  user: SessionUser,
-  actionId: string = CPRED_ACTION_RELOAD,
-  options: { actionName?: string; note?: string } = {},
-): Promise<void> {
-  if (!sceneId) return;
-  const scene = await deps.ctx.prisma.scene.findUnique({ where: { id: sceneId } });
-  if (!scene || scene.campaignId !== campaignId) return;
-  const token = await deps.ctx.prisma.token.findFirst({
-    where: { characterId: character.id, sceneId },
-  });
-  if (!token) return;
-  await requireTurnSpend(
-    deps,
-    campaignId,
-    scene,
-    token.id,
-    { kind: 'action', actionId },
-    user,
-    actionId,
-    options,
-  );
-}
 
 /**
  * Reloading: an Action at the table, one click here — and since stage 16g also
@@ -89,114 +53,102 @@ export const weaponReloadEvent = defineEvent<WeaponReloadPayload, { ammo: number
 /** One reload, socket-free — see `performAttackRoll` for why it is split out. */
 export async function performWeaponReload(
   deps: RealtimeDeps,
-  options: {
-    campaignId: string;
-    user: SessionUser;
-    /** Scene the Action is booked on; decides which fight charges for it. */
-    sceneId: string | null;
-    payload: WeaponReloadPayload | undefined;
-  },
+  options: ReloadOptions,
 ): Promise<{ ammo: number }> {
-  {
-    const { campaignId, user, sceneId, payload } = options;
-    // A statist reloads too (29.08). Its magazine lives in the profile column
-    // rather than in a sheet row, which is the whole of the difference — the
-    // Action is booked the same way, the sound plays the same way, and „żeby
-    // zmienić nabój, trzeba przeładować" is enforced the same way.
-    if (!payload?.characterId) {
-      return performFigureReload(deps, { campaignId, user, sceneId, payload });
-    }
-    const character = await requireRollableCharacter(deps, campaignId, user, payload?.characterId);
-    const registry = deps.ctx.cpred;
-    const data = parseCharacterData(character.data, registry);
-    const row = data.weapons.find((weapon) => weapon.id === payload?.weaponRowId);
-    if (!row) throw new RealtimeError('UNKNOWN_WEAPON');
+  const { campaignId, user, sceneId, payload } = options;
+  // A statist reloads too (29.08) — driven by its token, not by a sheet.
+  if (!payload?.characterId) return performFigureReload(deps, options);
+  const { character, data, row } = await requireCardWeapon(deps, campaignId, user, payload);
+  const reload: CardReload = { deps, campaignId, user, sceneId, character, data, row };
 
-    // Stage 31: refilling what is bolted on rather than the gun. Its own
-    // magazine, its own Action — and since 02.09 its own choice of round, for
-    // the reason the host row has one: „Amunicja dymna" is fired from a Grenade
-    // Launcher, and the launcher on this sheet is usually the underbarrel.
-    if (typeof payload?.attachmentId === 'string') {
-      return reloadAttachment(deps, {
-        campaignId,
-        user,
-        sceneId,
-        character,
-        data,
-        row,
-        attachmentId: payload.attachmentId,
-        ammoId: payload?.ammoId,
-      });
-    }
-
-    // What is being loaded: an id, „ordinary" (null), or „leave it alone".
-    const requested = await requireLoadableAmmo(deps, campaignId, row, payload?.ammoId);
-    // Zwykłe przeładowanie niepełnego magazynka broni egzotycznej: niestandardowe
-    // naboje sprzed 16.12 wolno dostrzelać, ale nowych już nie ma (s. 347).
-    const spent =
-      requested === undefined && row.ammoCurrent < row.ammoMax
-        ? await resolveWeaponRow(deps, campaignId, data, row.id)
-        : null;
-    const runOut =
-      spent?.resolved?.exotic === true &&
-      spent.ammo !== null &&
-      !cpredAmmoLoadable(spent.ammo, spent.resolved);
-    const kept = runOut ? undefined : row.ammoId;
-    const nextAmmoId = requested === undefined ? kept : (requested?.id ?? undefined);
-    const changing = nextAmmoId !== row.ammoId;
-
-    if (row.ammoMax <= 0) {
-      // Nothing to refill. A weapon whose rounds the rules do not count (a bow)
-      // still gets to swap what it shoots — that is a choice of arrow, not a
-      // magazine change, so it is free and needs no Action.
-      if (!changing) throw new RealtimeError('WEAPON_HAS_NO_MAGAZINE');
-      await saveWeaponRow(deps, campaignId, character, data, row.id, {
-        ...(nextAmmoId ? { ammoId: nextAmmoId } : { ammoId: undefined }),
-      });
-      return { ammo: row.ammoCurrent };
-    }
-    // A full magazine costs nothing: the click was a misfire, not an Action.
-    // Unless the round is changing — then the full magazine comes out.
-    if (row.ammoCurrent >= row.ammoMax && !changing) return { ammo: row.ammoCurrent };
-
-    // Etap 46c: granatnik i wyrzutnia ładują z zapasu — tyle, ile jest, a przy
-    // zmianie rodzaju stare sztuki wracają do ekwipunku. Bez nich `NO_AMMO`
-    // pada tutaj, przed Akcją. Broń „bez dna” (kule, śrut, strzały — 23.10)
-    // dostaje `null` i pełny magazynek.
-    const { resolved } = await resolveWeaponRow(deps, campaignId, data, row.id);
-    const stock = await planStockReload(deps, campaignId, data, {
-      weapon: resolved,
-      printedCalibre: row.ammoType,
-      capacity: row.ammoMax,
-      loaded: { count: row.ammoCurrent, ...(row.ammoId ? { ammoId: row.ammoId } : {}) },
-      ...(nextAmmoId ? { nextAmmoId } : {}),
-    });
-    const loaded = stock ? stock.count : row.ammoMax;
-
-    // „Przeładowanie — Załadowujesz magazynek do pełna" is an Action (s. 169).
-    // Unlike an attack it produces no card of its own, so the chat line is the
-    // only trace the table gets — hence not silent.
-    await spendCharacterAction(deps, campaignId, sceneId, character, user);
-
-    await saveWeaponRow(
-      deps,
-      campaignId,
-      character,
-      data,
-      row.id,
-      {
-        ammoCurrent: loaded,
-        ...(changing ? (nextAmmoId ? { ammoId: nextAmmoId } : { ammoId: undefined }) : {}),
-      },
-      stock ? { gear: stock.gear } : undefined,
-    );
-    // A magazine going in is the one non-attack sound the map plays, and it
-    // earns it: „he is reloading" is the whole reason the other side breaks
-    // cover. No card to wait for — a reload writes a plain chat line, not a
-    // roll — so it goes off at once.
-    await emitReloadMapFx(deps, campaignId, sceneId, character, data, row.id);
-    return { ammo: loaded };
+  // Stage 31: refilling what is bolted on rather than the gun. Its own
+  // magazine, its own Action — and since 02.09 its own choice of round, for
+  // the reason the host row has one: „Amunicja dymna" is fired from a Grenade
+  // Launcher, and the launcher on this sheet is usually the underbarrel.
+  if (typeof payload.attachmentId === 'string') {
+    return reloadAttachment(reload, payload.attachmentId, payload.ammoId);
   }
+
+  const { resolved, ammo } = await resolveWeaponRow(deps, campaignId, data, row.id);
+  // What is being loaded: an id, „ordinary" (null), or „leave it alone".
+  const requested = await requireLoadableAmmo(deps, campaignId, payload.ammoId, resolved);
+  // Zwykłe przeładowanie niepełnego magazynka broni egzotycznej: niestandardowe
+  // naboje sprzed 16.12 wolno dostrzelać, ale nowych już nie ma (s. 347).
+  const runOut =
+    row.ammoCurrent < row.ammoMax &&
+    resolved?.exotic === true &&
+    ammo !== null &&
+    !cpredAmmoLoadable(ammo, resolved);
+  const nextAmmoId = requested === undefined ? (runOut ? undefined : row.ammoId) : requested?.id;
+  const changing = nextAmmoId !== row.ammoId;
+
+  if (row.ammoMax <= 0) {
+    // Nothing to refill. A weapon whose rounds the rules do not count (a bow)
+    // still gets to swap what it shoots — that is a choice of arrow, not a
+    // magazine change, so it is free and needs no Action.
+    if (!changing) throw new RealtimeError('WEAPON_HAS_NO_MAGAZINE');
+    await saveWeaponRow(deps, campaignId, character, data, row.id, { ammoId: nextAmmoId });
+    return { ammo: row.ammoCurrent };
+  }
+  // A full magazine costs nothing: the click was a misfire, not an Action.
+  // Unless the round is changing — then the full magazine comes out.
+  if (row.ammoCurrent >= row.ammoMax && !changing) return { ammo: row.ammoCurrent };
+
+  // Etap 46c: granatnik i wyrzutnia ładują z zapasu — tyle, ile jest, a przy
+  // zmianie rodzaju stare sztuki wracają do ekwipunku. Bez nich `NO_AMMO`
+  // pada tutaj, przed Akcją. Broń „bez dna” (kule, śrut, strzały — 23.10)
+  // dostaje `null` i pełny magazynek.
+  const stock = await planStockReload(deps, campaignId, data, {
+    weapon: resolved,
+    printedCalibre: row.ammoType,
+    capacity: row.ammoMax,
+    loaded: { count: row.ammoCurrent, ...(row.ammoId ? { ammoId: row.ammoId } : {}) },
+    ...(nextAmmoId ? { nextAmmoId } : {}),
+  });
+  const loaded = stock ? stock.count : row.ammoMax;
+  await finishReload(reload, resolved, stock?.gear, {
+    ammoCurrent: loaded,
+    ...(changing ? { ammoId: nextAmmoId } : {}),
+  });
+  return { ammo: loaded };
+}
+
+interface ReloadOptions {
+  campaignId: string;
+  user: SessionUser;
+  /** Scene the Action is booked on; decides which fight charges for it. */
+  sceneId: string | null;
+  payload: WeaponReloadPayload | undefined;
+}
+
+/** Przeładowanie broni z karty w toku. */
+interface CardReload extends CardWeapon {
+  deps: RealtimeDeps;
+  campaignId: string;
+  user: SessionUser;
+  sceneId: string | null;
+}
+
+/**
+ * Akcja, zapis magazynka i trzask na mapie — w tej kolejności.
+ *
+ * „Przeładowanie — Załadowujesz magazynek do pełna" is an Action (s. 169).
+ * Unlike an attack it produces no card of its own, so the chat line is the only
+ * trace the table gets — hence not silent. A magazine going in is the one
+ * non-attack sound the map plays: „he is reloading" is the whole reason the
+ * other side breaks cover, and with no card to wait for it goes off at once.
+ */
+async function finishReload(
+  reload: CardReload,
+  weapon: ResolvedWeapon | null,
+  gear: CpredCharacterData['gear'] | undefined,
+  patch: Partial<CpredWeaponRow>,
+): Promise<void> {
+  const { deps, campaignId, user, sceneId, character, data, row } = reload;
+  await spendCharacterAction(deps, campaignId, sceneId, character, user);
+  const extra = gear ? { gear } : undefined;
+  await saveWeaponRow(deps, campaignId, character, data, row.id, patch, extra);
+  await emitReloadMapFx(deps, campaignId, sceneId, character, weapon);
 }
 
 /**
@@ -213,40 +165,28 @@ export async function performWeaponReload(
  * was wired to ordinary ammunition and the smoke round had no barrel to leave.
  */
 async function reloadAttachment(
-  deps: RealtimeDeps,
-  options: {
-    campaignId: string;
-    user: SessionUser;
-    sceneId: string | null;
-    character: Character;
-    data: CpredCharacterData;
-    row: CpredCharacterData['weapons'][number];
-    attachmentId: string;
-    /** Round to load; `null` is ordinary, `undefined` leaves it alone. */
-    ammoId?: unknown;
-  },
+  reload: CardReload,
+  attachmentId: string,
+  /** Round to load; `null` is ordinary, `undefined` leaves it alone. */
+  ammoId: unknown,
 ): Promise<{ ammo: number }> {
-  const { campaignId, user, sceneId, character, data, row, attachmentId } = options;
+  const { deps, campaignId, data, row } = reload;
   const weapon = await resolveWeaponRow(deps, campaignId, data, row.id, attachmentId);
-  const fitted = weapon.attachments.find((entry) => entry.id === attachmentId);
-  if (!fitted || !weapon.secondary) throw new RealtimeError('UNKNOWN_ATTACHMENT');
+  if (!weapon.secondary) throw new RealtimeError('UNKNOWN_ATTACHMENT');
   const capacity = weapon.secondary.magazine ?? 0;
   if (capacity <= 0) throw new RealtimeError('WEAPON_HAS_NO_MAGAZINE');
 
   // Judged against the *bolted-on* weapon, not the gun holding it: a rifle round
   // does not fit the launcher under it, and neither does the launcher's grenade
   // fit the rifle.
-  const requested = await requireLoadableAmmo(deps, campaignId, row, options.ammoId, {
-    resolved: weapon.secondary,
-  });
+  const requested = await requireLoadableAmmo(deps, campaignId, ammoId, weapon.secondary);
   const current = row.attachmentAmmoId?.[attachmentId];
-  const nextAmmoId = requested === undefined ? current : (requested?.id ?? undefined);
-  const changing = nextAmmoId !== current;
+  const nextAmmoId = requested === undefined ? current : requested?.id;
 
   const loaded = row.attachmentAmmo?.[attachmentId] ?? capacity;
   // A full magazine costs nothing — unless the round is changing, and then the
   // full magazine comes out, exactly as it does on the host row.
-  if (loaded >= capacity && !changing) return { ammo: loaded };
+  if (loaded >= capacity && nextAmmoId === current) return { ammo: loaded };
 
   // Etap 46c: granatnik podwieszany bierze granaty z tego samego zapasu, co
   // granat rzucany i granatnik — kaliber jest broni doczepionej, nie nosiciela.
@@ -261,21 +201,10 @@ async function reloadAttachment(
   const attachmentAmmoId = { ...(row.attachmentAmmoId ?? {}) };
   if (nextAmmoId) attachmentAmmoId[attachmentId] = nextAmmoId;
   else delete attachmentAmmoId[attachmentId];
-
-  await spendCharacterAction(deps, campaignId, sceneId, character, user);
-  await saveWeaponRow(
-    deps,
-    campaignId,
-    character,
-    data,
-    row.id,
-    {
-      attachmentAmmo: { ...(row.attachmentAmmo ?? {}), [attachmentId]: filled },
-      attachmentAmmoId,
-    },
-    stock ? { gear: stock.gear } : undefined,
-  );
-  await emitReloadMapFx(deps, campaignId, sceneId, character, data, row.id);
+  await finishReload(reload, weapon.resolved, stock?.gear, {
+    attachmentAmmo: { ...(row.attachmentAmmo ?? {}), [attachmentId]: filled },
+    attachmentAmmoId,
+  });
   return { ammo: filled };
 }
 
@@ -292,12 +221,7 @@ async function reloadAttachment(
  */
 async function performFigureReload(
   deps: RealtimeDeps,
-  options: {
-    campaignId: string;
-    user: SessionUser;
-    sceneId: string | null;
-    payload: WeaponReloadPayload | undefined;
-  },
+  options: ReloadOptions,
 ): Promise<{ ammo: number }> {
   const { campaignId, user, sceneId, payload } = options;
   if (!sceneId) throw new RealtimeError('NO_SCENE');
@@ -333,12 +257,8 @@ async function performFigureReload(
   await saveWeaponRow(deps, campaignId, character, data, row.id, { ammoCurrent: row.ammoMax });
   await emitTokensById(deps, campaignId, [token.id]);
 
-  // The same two beats or four the sheet path plays — which one depends on the
-  // weapon, so the catalogue is opened for exactly that question.
   const { resolved } = await resolveWeaponRow(deps, campaignId, data, SHEET_STATIST_WEAPON_ROW_ID);
-  await emitMapFx(deps, campaignId, scene, [
-    { kind: 'spark', at: fxCentre(token, scene), sound: cpredReloadSound(resolved) },
-  ]);
+  await emitMagazineClick(deps, campaignId, scene, token, resolved);
   return { ammo: row.ammoMax };
 }
 
@@ -354,8 +274,7 @@ async function emitReloadMapFx(
   campaignId: string,
   sceneId: string | null,
   character: Character,
-  data: CpredCharacterData,
-  weaponRowId: string,
+  weapon: ResolvedWeapon | null,
 ): Promise<void> {
   if (!sceneId) return;
   const scene = await deps.ctx.prisma.scene.findUnique({ where: { id: sceneId } });
@@ -364,12 +283,19 @@ async function emitReloadMapFx(
     where: { characterId: character.id, sceneId },
   });
   if (!token) return;
-  // Which magazine went in: a handgun's two beats or a long arm's four. The
-  // catalogue is only opened once there is a token to sound from — a reload
-  // done off the map costs nothing and looks nothing up.
-  const { resolved } = await resolveWeaponRow(deps, campaignId, data, weaponRowId);
+  await emitMagazineClick(deps, campaignId, scene, token, weapon);
+}
+
+/** Which magazine went in: a handgun's two beats or a long arm's four. */
+async function emitMagazineClick(
+  deps: RealtimeDeps,
+  campaignId: string,
+  scene: Scene,
+  token: Token,
+  weapon: ResolvedWeapon | null,
+): Promise<void> {
   await emitMapFx(deps, campaignId, scene, [
-    { kind: 'spark', at: fxCentre(token, scene), sound: cpredReloadSound(resolved) },
+    { kind: 'spark', at: fxCentre(token, scene), sound: cpredReloadSound(weapon) },
   ]);
 }
 
@@ -382,14 +308,13 @@ async function emitReloadMapFx(
 async function requireLoadableAmmo(
   deps: RealtimeDeps,
   campaignId: string,
-  row: CpredCharacterData['weapons'][number],
   ammoId: unknown,
   /**
-   * Weapon the round has to fit, when it is not the row's own (02.09): reloading
-   * the underbarrel judges the round against the launcher, never against the
-   * rifle carrying it.
+   * Weapon the round has to fit: the row's own, or the bolted-on one (02.09) —
+   * reloading the underbarrel judges the round against the launcher, never
+   * against the rifle carrying it.
    */
-  against?: { resolved: ResolvedWeapon | null },
+  weapon: ResolvedWeapon | null,
 ): Promise<CpredAmmoProfile | null | undefined> {
   if (ammoId === undefined) return undefined;
   if (ammoId === null || ammoId === '') return null;
@@ -398,23 +323,9 @@ async function requireLoadableAmmo(
   const compendium = await buildCompendiumSync(deps, campaignId);
   const ammo = ammoLookup(compendium.entries)(ammoId);
   if (!ammo) throw new RealtimeError('UNKNOWN_AMMO');
-
-  let resolved: ResolvedWeapon | null;
-  if (against) {
-    resolved = against.resolved;
-  } else {
-    const entry = row.compendiumId
-      ? compendium.entries.find((candidate) => candidate.id === row.compendiumId)
-      : undefined;
-    const weaponTypeById = new Map(compendium.weaponTypes.map((type) => [type.id, type]));
-    resolved =
-      entry && isWeaponEntry(entry)
-        ? cpredRowWeapon(resolveWeapon(entry, { weaponTypeById }), row)
-        : null;
-  }
   // The same test the planner would apply — said now, so nobody discovers it
   // with a target already picked out.
-  if (!ammoFitsWeapon(ammo, resolved)) throw new RealtimeError('AMMO_MISMATCH');
-  if (!cpredAmmoLoadable(ammo, resolved)) throw new RealtimeError('EXOTIC_AMMO_ONLY');
+  if (!ammoFitsWeapon(ammo, weapon)) throw new RealtimeError('AMMO_MISMATCH');
+  if (!cpredAmmoLoadable(ammo, weapon)) throw new RealtimeError('EXOTIC_AMMO_ONLY');
   return ammo;
 }

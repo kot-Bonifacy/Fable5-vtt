@@ -8,7 +8,7 @@ import {
 import type { PrismaClient } from '../db.js';
 import type { Scene, Token } from '../generated/prisma/client.js';
 import type { RealtimeDeps } from './registry.js';
-import { emitThermalToPlayers } from './tokens.js';
+import { emitThermalToPlayers } from './thermal.js';
 
 /**
  * Gorące ślady termowizji (etap 75c) — rdzeń, bez systemu gry: runda walki

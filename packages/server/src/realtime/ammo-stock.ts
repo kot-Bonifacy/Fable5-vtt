@@ -14,7 +14,7 @@ import {
   type ResolvedWeapon,
 } from '@vtt/shared';
 import { buildCompendiumSync } from './compendium.js';
-import { nextRowId } from './economy.js';
+import { nextRowId } from './row-id.js';
 import { RealtimeError, type RealtimeDeps } from './registry.js';
 
 /**

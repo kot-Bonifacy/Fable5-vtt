@@ -25,7 +25,7 @@ import {
   seatedOnScene,
   vehicleMotion,
   type PlacedVehicle,
-} from './chase.js';
+} from './chase-rows.js';
 import { RealtimeError, type RealtimeDeps } from './registry.js';
 
 /**

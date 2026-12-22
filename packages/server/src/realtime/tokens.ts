@@ -100,7 +100,12 @@ import {
   usesDarkness,
   usesDynamicVision,
 } from './vision.js';
-import { emitDragThermalFrames, emitThermalTo, thermalViewFor } from './thermal.js';
+import {
+  emitDragThermalFrames,
+  emitThermalTo,
+  emitThermalToPlayers,
+  thermalViewFor,
+} from './thermal.js';
 import { requireCampaignScene } from './scenes.js';
 import { emitCharacterDelete, emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { emitCombatOfScene, findGrapple, loadCombat } from './combat.js';
@@ -878,31 +883,6 @@ function emitTokenDelete(
   void emitThermalToPlayers(deps, campaignId, scene).catch((error: unknown) => {
     deps.log.warn({ err: error, sceneId: scene.id }, 'thermal refresh after token delete failed');
   });
-}
-
-/**
- * Sam obraz termowizji (etap 75b) dla graczy oglądających scenę — tam, gdzie
- * lista figur się nie zmienia u nikogo poza MG (ukrycie, skasowanie), a plama
- * musi zniknąć. Na scenie bez ciemności nic nie liczy.
- */
-export async function emitThermalToPlayers(
-  deps: RealtimeDeps,
-  campaignId: string,
-  scene: Scene,
-): Promise<void> {
-  if (!scene.active || !usesDarkness(scene)) return;
-  const context = await loadVisionContext(deps.ctx.prisma, scene);
-  if (![...context.senses.values()].some((senses) => senses.thermal)) return;
-  const sockets = await deps.io.in(campaignRoom(campaignId)).fetchSockets();
-  for (const member of sockets) {
-    const data = member.data as { user: SessionUser; viewedSceneId: string | null };
-    if (data.user.role === ROLE_GM || data.viewedSceneId !== scene.id) continue;
-    emitThermalTo(
-      member,
-      scene.id,
-      await thermalViewFor(deps.ctx.prisma, scene, data.user, context),
-    );
-  }
 }
 
 /** Komu znika kasowana figura: całemu stołowi albo tym, którzy ją zauważyli (58d). */

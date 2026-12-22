@@ -15,7 +15,6 @@ import {
   cpredTakeAttachmentFromGear,
   fittedAttachmentsFor,
   isWeaponEntry,
-  parseCharacterData,
   resolveAttachmentWeapon,
   resolveWeapon,
   weaponMagazineWith,
@@ -23,8 +22,8 @@ import {
 import { requireCampaignId } from '../combat-rows.js';
 import { buildCompendiumSync } from '../compendium.js';
 import { RealtimeError, defineEvent } from '../registry.js';
-import { requireRollableCharacter } from '../rolls/roller.js';
 import { emitTokensOfCharacter } from '../tokens.js';
+import { requireCardWeapon } from './owner.js';
 import { saveWeaponRow } from './rows.js';
 
 /**
@@ -41,11 +40,7 @@ export const weaponAttachmentEvent = defineEvent<WeaponAttachmentPayload, Weapon
   name: 'weapon:attachment',
   handler: async ({ deps, socket, user, payload }) => {
     const campaignId = requireCampaignId(socket.data);
-    const character = await requireRollableCharacter(deps, campaignId, user, payload?.characterId);
-    const registry = deps.ctx.cpred;
-    const data = parseCharacterData(character.data, registry);
-    const row = data.weapons.find((weapon) => weapon.id === payload?.weaponRowId);
-    if (!row) throw new RealtimeError('UNKNOWN_WEAPON');
+    const { character, data, row } = await requireCardWeapon(deps, campaignId, user, payload);
     if (typeof payload?.attachmentId !== 'string') throw new RealtimeError('BAD_REQUEST');
     const mounting = payload.action !== 'unmount';
 

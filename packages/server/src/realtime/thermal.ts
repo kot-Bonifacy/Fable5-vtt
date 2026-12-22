@@ -20,8 +20,11 @@ import type { PrismaClient } from '../db.js';
 import type { Character, Scene, Token } from '../generated/prisma/client.js';
 import { readSheetHpCurrent, sheetIsContainer } from '../sheets.js';
 import { operatedTokenIdsOf } from './net-control.js';
+import type { RealtimeDeps } from './registry.js';
+import { campaignRoom } from './state.js';
 import { concealedFrom, controllerIds, sharesVision, type Concealment } from './token-rows.js';
 import {
+  loadVisionContext,
   toMeasureScene,
   usesDarkness,
   viewerSightFor,
@@ -249,6 +252,31 @@ export async function emitDragThermalFrames(
       member,
       scene.id,
       await thermalViewFor(prisma, scene, data.user, context, { live }),
+    );
+  }
+}
+
+/**
+ * Sam obraz termowizji (etap 75b) dla graczy oglądających scenę — tam, gdzie
+ * lista figur się nie zmienia u nikogo poza MG (ukrycie, skasowanie), a plama
+ * musi zniknąć. Na scenie bez ciemności nic nie liczy.
+ */
+export async function emitThermalToPlayers(
+  deps: RealtimeDeps,
+  campaignId: string,
+  scene: Scene,
+): Promise<void> {
+  if (!scene.active || !usesDarkness(scene)) return;
+  const context = await loadVisionContext(deps.ctx.prisma, scene);
+  if (![...context.senses.values()].some((senses) => senses.thermal)) return;
+  const sockets = await deps.io.in(campaignRoom(campaignId)).fetchSockets();
+  for (const member of sockets) {
+    const data = member.data as { user: SessionUser; viewedSceneId: string | null };
+    if (data.user.role === ROLE_GM || data.viewedSceneId !== scene.id) continue;
+    emitThermalTo(
+      member,
+      scene.id,
+      await thermalViewFor(deps.ctx.prisma, scene, data.user, context),
     );
   }
 }

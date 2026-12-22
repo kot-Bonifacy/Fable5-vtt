@@ -52,7 +52,7 @@ import { fightAttacks, fightWounders } from './animal-fight.js';
 import { heardBy } from './animal-heard.js';
 import { walkDogRoute } from './animal-walk.js';
 import { performAttackRoll } from './attacks.js';
-import { budgetOf, normalizeOffset } from './bot-combat.js';
+import { budgetOf, normalizeOffset } from './turn-numbers.js';
 import { moveBudgetForCombatant, type CombatRow, type CombatantRow } from './combat.js';
 import { fetchSceneCovers } from './covers-io.js';
 import { fetchFogState } from './fog-io.js';

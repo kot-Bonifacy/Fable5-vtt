@@ -27,7 +27,7 @@ import { requireCampaignId } from '../combat-rows.js';
 import { RealtimeError, defineEvent } from '../registry.js';
 import { requireRollableCharacter } from '../rolls/roller.js';
 import { emitTokensOfCharacter } from '../tokens.js';
-import { spendCharacterAction } from './reload.js';
+import { requireCardWeapon, spendCharacterAction } from './owner.js';
 import { outsideHandsOf, resolveWeaponRow, saveWeaponRow } from './rows.js';
 
 /**
@@ -49,10 +49,7 @@ export const weaponClearJamEvent = defineEvent<WeaponClearJamPayload, { jammed: 
   name: 'weapon:clear-jam',
   handler: async ({ deps, socket, user, payload }) => {
     const campaignId = requireCampaignId(socket.data);
-    const character = await requireRollableCharacter(deps, campaignId, user, payload?.characterId);
-    const data = parseCharacterData(character.data, deps.ctx.cpred);
-    const row = data.weapons.find((weapon) => weapon.id === payload?.weaponRowId);
-    if (!row) throw new RealtimeError('UNKNOWN_WEAPON');
+    const { character, data, row } = await requireCardWeapon(deps, campaignId, user, payload);
     // A gun nobody jammed costs nothing: the click was a misfire, not an
     // Action — the same answer a full magazine gets from a reload.
     if (row.jammed !== true) return { jammed: false };
@@ -94,10 +91,7 @@ export const weaponDrawEvent = defineEvent<WeaponDrawPayload, { hands: string[] 
   name: 'weapon:draw',
   handler: async ({ deps, socket, user, payload }) => {
     const campaignId = requireCampaignId(socket.data);
-    const character = await requireRollableCharacter(deps, campaignId, user, payload?.characterId);
-    const data = parseCharacterData(character.data, deps.ctx.cpred);
-    const row = data.weapons.find((weapon) => weapon.id === payload?.weaponRowId);
-    if (!row) throw new RealtimeError('UNKNOWN_WEAPON');
+    const { character, data, row } = await requireCardWeapon(deps, campaignId, user, payload);
     const mode = payload?.mode ?? 'draw';
     if (mode !== 'draw' && mode !== 'holster' && mode !== 'drop') {
       throw new RealtimeError('BAD_REQUEST');

@@ -2,7 +2,6 @@ import type {
   ChaseObstacleView,
   ChasePlacePayload,
   ChaseRemovePayload,
-  ChaseSettings,
   ChaseSyncBroadcast,
   SceneVehicleView,
   SessionUser,
@@ -16,9 +15,7 @@ import {
   CPRED_ACTION_VEHICLE_ENTER,
   ROLE_GM,
   VEHICLE_LAYOUTS,
-  cpredDriverIncapable,
   cpredSpeedMph,
-  cpredStartSpeed,
   cpredVehicleDerived,
   cpredVehicleHasPlow,
   cpredVehicleUpgradeNames,
@@ -41,7 +38,6 @@ import {
   chaseSnapToLane,
   clampChaseVehicle,
   isSceneVehicleStatus,
-  isVehicleLayoutId,
   seatAtPoint,
   seatedTokenPosition,
   vehicleExitCentres,
@@ -49,7 +45,6 @@ import {
   chaseBodyHalfExtents,
   snapTokenPosition,
   type ChaseBody,
-  type ChaseControl,
   type CpredVehicleStats,
   type ScenePoint,
   type VehicleLayoutId,
@@ -64,29 +59,33 @@ import type {
 } from '../generated/prisma/client.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { refuseAnimalCard } from './animal-guard.js';
-import { chaseSettingsOf, requireCampaignScene } from './scenes.js';
+import { requireCampaignScene } from './scenes.js';
 import { campaignRoom, gmRoom } from './state.js';
 import { provideChaseEmitter } from './chase-crew.js';
 import { emitTokensById, requireCampaignToken, toSnapScene } from './tokens.js';
 import { requireTurnSpend } from './combat-actions.js';
 import { autopilotPlan, intentViewOf, playerVehicleView } from './chase-autopilot.js';
+import {
+  chaseBodyOf,
+  chaseGeometry,
+  seatedOnScene,
+  vehicleMotion,
+  type PlacedVehicle,
+  type SeatedToken,
+  type VehicleMotion,
+} from './chase-rows.js';
 
-/**
- * Scena pościgu (etap 65b): auta na bieżni i figury w fotelach.
- *
- * Auto na scenie to wiersz `SceneVehicle` (środek bryły w pikselach sceny),
- * a figura w fotelu wskazuje go `Token.sceneVehicleId` + `vehicleSeat`.
- * **Każdy ruch auta przelicza `x`, `y` figur w fotelach i zapisuje je jak
- * zwykły ruch** (`emitTokensById` z `moved`) — zasięg, linia strzału, PT,
- * auto-unik i boty liczą z figur, nic nie wiedząc o pojazdach.
- *
- * Kierownica (decyzja MG 11): fotel 0 bierze właściciel auta albo karta, której
- * on (lub MG) dał zgodę (`vehicle:allow-driver`); MG sadza każdego. Gracz
- * przesiada się w obrębie auta albo wsiada z drogi; przeskok do innego auta
- * i wyskok na jezdnię — tylko MG (decyzja 4).
- */
-
-export type PlacedVehicle = SceneVehicle & { vehicle: Vehicle };
+// Stary adres: treść stoi w osobnym pliku (etap 92j).
+export {
+  chaseBodyOf,
+  driverCapable,
+  vehicleMotion,
+  seatedOnScene,
+  chaseGeometry,
+  type PlacedVehicle,
+  type VehicleMotion,
+  type SeatedToken,
+} from './chase-rows.js';
 
 export function requireChaseCampaignId(socketData: { campaign: { id: string } | null }): string {
   if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
@@ -102,28 +101,6 @@ export function readDrivers(raw: string): string[] {
   } catch {
     return [];
   }
-}
-
-export function chaseBodyOf(vehicle: Vehicle): ChaseBody {
-  return {
-    widthSq: vehicle.widthSq,
-    lengthSq: vehicle.lengthSq,
-    layout: isVehicleLayoutId(vehicle.layout) ? vehicle.layout : 'car-4',
-  };
-}
-
-function readStatuses(raw: string): string[] {
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
-/** Czy figura za kierownicą panuje nad autem (Nieprzytomny, Martwy, Śmiertelnie Ranny — nie). */
-export function driverCapable(token: Pick<Token, 'statuses'>): boolean {
-  return !cpredDriverIncapable(readStatuses(token.statuses));
 }
 
 /**
@@ -259,60 +236,6 @@ export function chaseRoundOf(scene: Pick<Scene, 'chaseRace' | 'chasePursuitSpeed
   } catch {
     return null;
   }
-}
-
-/**
- * Ruch auta w pościgu (etap 72): kto prowadzi, czy wiezie drużynę i jak szybko
- * jedzie. W walce prędkość to `SceneVehicle.speed` (trwa między turami), poza
- * nią — prędkość, z którą auto ruszy na starcie walki (`cpredStartSpeed`).
- */
-export interface VehicleMotion {
-  control: ChaseControl;
-  party: boolean;
-  /** Prędkość w punktach Ruchu. */
-  speed: number;
-}
-
-/** Figura w fotelu — tyle, ile ruch auta o niej musi wiedzieć. */
-export type SeatedToken = Pick<Token, 'sceneVehicleId' | 'vehicleSeat' | 'statuses' | 'ownerId'>;
-
-/** Ruch auta z jego wiersza i figur w fotelach. */
-export function vehicleMotion(
-  row: PlacedVehicle,
-  seated: readonly SeatedToken[],
-  scene: Pick<Scene, 'chasePursuitSpeed' | 'chaseTempo'>,
-): VehicleMotion {
-  const stats = readCpredVehicle(row.vehicle.system);
-  const inside = seated.filter((token) => token.sceneVehicleId === row.id);
-  const driver = inside.find((token) => token.vehicleSeat === 0) ?? null;
-  const control: ChaseControl = row.lostControl
-    ? 'lost'
-    : driver && driverCapable(driver)
-      ? 'driver'
-      : 'none';
-  const speed =
-    scene.chasePursuitSpeed !== null
-      ? Math.max(0, row.speed)
-      : cpredStartSpeed(cpredVehicleTopSpeed(stats), row.startSpeed ?? scene.chaseTempo, {
-          started: row.started,
-          driven: control !== 'none',
-          wrecked: cpredVehicleWrecked(stats),
-        });
-  const party =
-    row.vehicle.ownerCharacterId !== null || inside.some((token) => token.ownerId !== null);
-  return { control, party, speed };
-}
-
-/** Figury w fotelach aut tej sceny. */
-export async function seatedOnScene(
-  prisma: PrismaClient,
-  rows: readonly Pick<SceneVehicle, 'id'>[],
-): Promise<SeatedToken[]> {
-  if (rows.length === 0) return [];
-  return prisma.token.findMany({
-    where: { sceneVehicleId: { in: rows.map((row) => row.id) } },
-    select: { sceneVehicleId: true, vehicleSeat: true, statuses: true, ownerId: true },
-  });
 }
 
 /** Ruch wszystkich aut sceny. */
@@ -516,6 +439,7 @@ export async function emitChase(
 }
 
 type ChaseAfterEmit = (deps: RealtimeDeps, campaignId: string, sceneId: string) => void;
+
 let afterEmit: ChaseAfterEmit | null = null;
 
 /**
@@ -536,29 +460,6 @@ export function nudgeChaseCoast(deps: RealtimeDeps, campaignId: string, sceneId:
 
 // Stan kierowcy z karty i obrażeń odświeża auta przez liść (05.11).
 provideChaseEmitter(emitChase);
-
-/** Geometria sceny potrzebna do przycięcia auta i foteli. */
-export function chaseGeometry(scene: Scene): {
-  settings: ChaseSettings;
-  frame: {
-    width: number;
-    height: number;
-    gridSizePx: number;
-    gridOffsetX: number;
-    gridOffsetY: number;
-  };
-} {
-  return {
-    settings: chaseSettingsOf(scene),
-    frame: {
-      width: scene.width,
-      height: scene.height,
-      gridSizePx: scene.gridSizePx,
-      gridOffsetX: scene.gridOffsetX,
-      gridOffsetY: scene.gridOffsetY,
-    },
-  };
-}
 
 function clampOnScene(scene: Scene, body: ChaseBody, point: ScenePoint): ScenePoint {
   const { settings, frame } = chaseGeometry(scene);

@@ -55,7 +55,7 @@ import {
   type RoamingDog,
 } from './animal-roam.js';
 import { lookAround } from './animal-senses.js';
-import { normalizeOffset } from './bot-combat.js';
+import { normalizeOffset } from './turn-numbers.js';
 import { logBotDecision } from './bot-runtime.js';
 import { rollServerSkillTest } from './rolls/situation.js';
 import { loadCombat, readTokenStatuses } from './combat.js';

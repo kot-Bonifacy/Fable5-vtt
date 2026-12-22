@@ -55,6 +55,10 @@ import { campaignShopTier, campaignShopTierOverrides, requireUnlockedTier } from
 import { campaignCatalogShopping } from './merchant.js';
 import { requireTeamCard, teamCardsWhere } from './team-cards.js';
 import { emitTokensOfCharacter } from './tokens.js';
+import { nextRowId } from './row-id.js';
+
+// Stary adres: treść stoi w osobnym pliku (etap 92j).
+export { nextRowId } from './row-id.js';
 
 /**
  * Eddies (stage 23b).
@@ -402,11 +406,6 @@ function resolvePrice(entry: CompendiumEntry, override: unknown, user: SessionUs
   // „Cena: —" in the catalogue is a row nobody finished typing, not a freebie.
   if (price === null) throw new RealtimeError('NO_PRICE');
   return price;
-}
-
-/** Row ids are short and random, exactly like the ones the sheet editor mints. */
-export function nextRowId(): string {
-  return Math.random().toString(36).slice(2, 10);
 }
 
 /* ------------------------------------------------------------------ *
