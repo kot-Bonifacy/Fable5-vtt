@@ -323,6 +323,10 @@ test.describe.serial('Etap 92f: gesty mapy bez zmian @odpornosc', () => {
       check(name);
       await dropTool(mg.page);
     }
+    // Okrąg zasięgu lampy (10 m = 5 pól) to miarka: klik w niego lampy nie gasi (#99).
+    await click(1, 0);
+    expect.soft(sent.filter(([event]) => event === 'light:update')).toEqual([]);
+    sent.length = 0;
     await panBack('stawianie');
   });
 
