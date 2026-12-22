@@ -43,7 +43,7 @@ import { deliverChatMessageTo, insertChatMessage } from './chat-io.js';
  *     jak na mapie.
  *  2. **Dwie warstwy rozstrzyga serwer.** Rzut oka wolno każdemu, kto widzi
  *     figurę; liczby wychodzą **wyłącznie** kartą czatu po zdanym Teście
- *     Percepcji (`character-rolls.ts`). Klient nie ma jak poprosić o warstwę
+ *     Percepcji (`rolls/called.ts`). Klient nie ma jak poprosić o warstwę
  *     szczegółową — nie ma na to pola w żądaniu, i to jest zamek, nie
  *     przeoczenie.
  *  3. **Klasę broni składa katalog.** „Karabin szturmowy" jest nazwą **typu**,

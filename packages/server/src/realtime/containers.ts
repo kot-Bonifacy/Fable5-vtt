@@ -88,7 +88,7 @@ import {
  *     Karta pojemnika nie ma właściciela, więc `character:upsert` i tak jedzie
  *     wyłącznie do MG.
  *  2. **Stan zamka pisze tylko serwer** — `container:*` i rozliczenie Testu
- *     w `character-rolls.ts`. Łata karty z polem `container` pada w
+ *     w `rolls/called.ts`. Łata karty z polem `container` pada w
  *     `character:update` dla wszystkich, MG też: inaczej autozapis jego karty
  *     zamknąłby skrzynię, którą gracz właśnie otworzył.
  *  3. **Zasięg ręki mierzy się wszystkim, MG włącznie** — ta sama umowa co
@@ -389,7 +389,7 @@ export const containerOpenEvent = defineEvent<ContainerOpenPayload, ContainerOpe
         if (pending !== null) return { outcome: 'test', callMessageId: pending };
         // Zamek „wzywa” do Testu tą samą drogą, którą MG wzywa od etapu 32:
         // kubek otwiera się z karty wezwania, próg i Umiejętność siedzą
-        // w zapisanym wezwaniu, a werdykt rozlicza `character-rolls.ts`.
+        // w zapisanym wezwaniu, a werdykt rozlicza `rolls/called.ts`.
         const frame: CheckFrame = { dv: verdict.dv, modifier: 0, visibility: 'public' };
         const created = await createCheckCall(deps, {
           campaignId,

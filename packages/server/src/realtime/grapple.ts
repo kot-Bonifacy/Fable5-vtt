@@ -112,7 +112,7 @@ import { logSpentAction, actionEntry } from './combat-log.js';
  *
  * The −2 both sides carry is not applied here: it is spliced into every roll
  * those two make, by the paths that make them (`attacks.ts`,
- * `character-rolls.ts`), so it shows up in the breakdown where a player can see
+ * `rolls/situation.ts`), so it shows up in the breakdown where a player can see
  * where it came from.
  */
 

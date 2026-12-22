@@ -58,7 +58,7 @@ import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { fetchBotRelations } from './relations.js';
 import { broadcastChatMessage, insertChatMessage } from './chat-io.js';
 import { campaignMemberSockets, gmRoom } from './state.js';
-import { campaignGameTime } from './gametime.js';
+import { campaignGameTime } from './game-clock.js';
 import { campaignAi } from './ai.js';
 
 /**

@@ -32,8 +32,8 @@ import { emitCharacterUpsert, refuseAwaitingGm, toCharacterView } from './charac
 import { campaignGmUser } from './campaign-gm.js';
 import { deliverChatMessageTo, insertChatMessage } from './chat-io.js';
 import { campaignInCombat } from './combat-lock.js';
-import { campaignGameTime } from './gametime.js';
-import { withCampaignLock } from './merchant.js';
+import { campaignGameTime } from './game-clock.js';
+import { withCampaignLock } from './campaign-lock.js';
 
 /**
  * Czas i zasoby narracyjne Ról (etap 71f): fani Rockera, licznik Pogłosek

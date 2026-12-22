@@ -31,7 +31,6 @@ import type {
   TimeLogEntry,
 } from '@vtt/shared';
 import {
-  GAME_TIME_DEFAULT,
   ROLE_GM,
   applyGameTimeStep,
   formatGameDayTime,
@@ -42,33 +41,14 @@ import {
   timeLogTitle,
 } from '@vtt/shared';
 import type { GameTimeState } from '@vtt/shared';
-import type { PrismaClient } from '../db.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { campaignRoom } from './state.js';
 import { INCLUDE_CHAT_NAMES, broadcastChatMessage, toChatMessageView } from './chat-io.js';
 import { sweepStatEffects } from './stat-effects.js';
+import { campaignGameTime } from './game-clock.js';
 
-/**
- * Stan zegara jednej kampanii; brak kampanii daje domyślny start.
- *
- * Wiersz zapisany przed tym etapem — albo ręką — musi dać czytelny zegar tak
- * samo, jak `campaignShopTier` musi dać czytelny poziom sklepu: kalendarz nie
- * ma prawa pokazać roku 1970 przez jedną liczbę spoza zakresu.
- */
-export async function campaignGameTime(
-  prisma: PrismaClient,
-  campaignId: string | null,
-): Promise<GameTimeState> {
-  if (!campaignId) return { minutes: GAME_TIME_DEFAULT, settledMonth: null };
-  const campaign = await prisma.campaign.findUnique({
-    where: { id: campaignId },
-    select: { gameTime: true, settledMonth: true },
-  });
-  return {
-    minutes: isGameTime(campaign?.gameTime) ? campaign.gameTime : GAME_TIME_DEFAULT,
-    settledMonth: campaign?.settledMonth ?? null,
-  };
-}
+// Stary adres: treść stoi w osobnych plikach (etap 92i).
+export { campaignGameTime } from './game-clock.js';
 
 /** Rozgłasza nowy stan zegara całemu pokojowi kampanii. */
 export function broadcastGameTime(

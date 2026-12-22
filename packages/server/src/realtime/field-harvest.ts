@@ -40,7 +40,7 @@ import { shopCatalogFor } from './merchant.js';
  * Droga jest drogą Testu zamka pojemnika (46b): `chrome:cut` sprawdza ciało,
  * zasięg i walkę, a potem **wzywa** wycinającego do Testu WOLA + Koncentracja
  * o PT montażu. Gracz rzuca kubkiem z karty wezwania, a werdykt rozlicza
- * `settleFieldCut` z `character-rolls.ts` — adres ciała i wszczepu czyta się
+ * `settleFieldCut` z `rolls/called.ts` — adres ciała i wszczepu czyta się
  * wyłącznie z zapisanego wezwania (`fieldCut`), nigdy z żądania.
  */
 

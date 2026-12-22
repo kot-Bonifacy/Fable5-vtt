@@ -29,7 +29,7 @@ import { toTokenView } from './tokens.js';
  *
  * Wpisy dopisują zdarzenia przy stole — rana psa albo pana (wpis obrażeń
  * z kartą ataku, hak w `logDamage`), udane Ustabilizowanie albo Leczenie psa
- * (hak w `character-rolls.ts`, także zabiegi kliniki) i cios w kogoś, kto w tej
+ * (hak w `rolls/`, także zabiegi kliniki) i cios w kogoś, kto w tej
  * walce zranił psa albo pana (walka u boku) — oraz MG zdarzeniem `animal:memory`.
  * Pamięć leży w profilu mózgu (`BotAnimal.memory`), który dostaje tylko MG;
  * czyta ją `lookAround` (walka i spotkanie). Pamięć działa w obu trybach

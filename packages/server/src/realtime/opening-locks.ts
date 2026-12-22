@@ -54,7 +54,7 @@ import { afterWallChange, requireCampaignOpening, requirePlayerOpening } from '.
  *     powie o zamku. Niewidoczne drzwi to `WALL_NOT_FOUND`, za daleko —
  *     `OPENING_OUT_OF_REACH`.
  *  2. **Zamek pisze tylko serwer** — `opening:lock-config` (MG) i rozliczenie
- *     Testu w `character-rolls.ts`. Gracz nigdy nie dostaje `lockRule`
+ *     Testu w `rolls/called.ts`. Gracz nigdy nie dostaje `lockRule`
  *     (`playerOpeningView`).
  *  3. **Działa postać przy klamce** — moja karta, której figura stoi na
  *     wyciągnięcie ręki od otworu. Oczy drużyny (etap 45) pokazują drzwi,
@@ -225,7 +225,7 @@ export const openingPickEvent = defineEvent<OpeningPickPayload, OpeningPickResul
         const pending = await openLockCall(prisma, campaignId, opener.id, row.id);
         if (pending !== null) return { outcome: 'test', callMessageId: pending };
         // Jak zamek pojemnika: wezwanie jawne, kubek z karty wezwania, próg
-        // i Umiejętność w zapisanym wezwaniu, werdykt w `character-rolls.ts`.
+        // i Umiejętność w zapisanym wezwaniu, werdykt w `rolls/called.ts`.
         const name = openingName(wall);
         const frame: CheckFrame = { dv: verdict.dv, modifier: 0, visibility: 'public' };
         const created = await createCheckCall(deps, {

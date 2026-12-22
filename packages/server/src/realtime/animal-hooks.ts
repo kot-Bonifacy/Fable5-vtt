@@ -177,7 +177,7 @@ export async function animalHearsNoise(...args: Parameters<AnimalNoise>): Promis
 
 /**
  * Pamięć osób psa (etap 88b): `damage.ts` mówi „ten wpis obrażeń zabrał
- * figurze PW”, a `character-rolls.ts` „ta karta udanie leczyła tę figurę”;
+ * figurze PW”, a `rolls/` „ta karta udanie leczyła tę figurę”;
  * `animal-memory.ts` sprawdza, czy obok stoi pies, i dopisuje wspomnienie.
  * Błąd pamięci nie cofa ciosu ani zabiegu.
  */
