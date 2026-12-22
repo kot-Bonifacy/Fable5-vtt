@@ -2,10 +2,8 @@ import {
   Application,
   Assets,
   Cache,
-  Circle,
   Container,
   Graphics,
-  RenderTexture,
   Sprite,
   Text,
   Texture,
@@ -13,6 +11,21 @@ import {
 } from 'pixi.js';
 import { Viewport } from 'pixi-viewport';
 import { MapFxLayer } from './MapFxLayer.js';
+import { BackgroundLayer } from './BackgroundLayer.js';
+import { CoverLayer } from './CoverLayer.js';
+import { DrawingLayer, drawDrawingShape } from './DrawingLayer.js';
+import { FogLayer } from './FogLayer.js';
+import { GlowLayer, type RenderGlow } from './GlowLayer.js';
+import { GridLayer } from './GridLayer.js';
+import { LightMarkerLayer, type LightMarker } from './LightMarkerLayer.js';
+import { NetPointLayer, type AccessPointMarker } from './NetPointLayer.js';
+import { NoteLayer } from './NoteLayer.js';
+import { RangeLayer, type RangeRing } from './RangeLayer.js';
+import { SmokeLayer } from './SmokeLayer.js';
+import { VisionLayer } from './VisionLayer.js';
+import { WallLayer } from './WallLayer.js';
+import { ZoneLayer } from './ZoneLayer.js';
+import type { LayerView } from './layer-view.js';
 import { ChaseLayer } from './ChaseLayer.js';
 import { ThermalLayer } from './ThermalLayer.js';
 import { RadarLayer } from './RadarLayer.js';
@@ -41,7 +54,6 @@ import type {
   FogShape,
   FogShapeView,
   FogState,
-  LightGlow,
   LightMask,
   MapFxEffect,
   MapNoteView,
@@ -70,30 +82,20 @@ import {
   chaseIsHorizontal,
   chaseRoadCells,
   chaseRoadWithEdge,
-  DRAWING_FILL_ALPHA,
   DRAWING_PATH_MAX_POINTS,
   FOG_STROKE_MAX_POINTS,
-  LIGHT_BRIGHT,
-  LIGHT_DIM,
   MAP_PING_TTL_MS,
   WALK_RADIUS_CELLS,
   clampTokenPosition,
-  coverStanding,
-  zoneLabel,
-  zoneStanding,
   drawingBounds,
-  decodeFlagRuns,
-  decodeLevelRuns,
   facingFromDelta,
   firstClosedFloorStep,
   formatMetres,
   formatSquares,
-  isOpening,
   isWallWithinReach,
   metresPerPixel,
   openingApproachPoint,
   WALL_REACH_M,
-  NET_ACCESS_RANGE_M,
   pickSceneHandle,
   pickSceneObject,
   dragSceneShape,
@@ -101,7 +103,6 @@ import {
   sceneHandlesOf,
   snapScenePoint,
   SCENE_HANDLE_SIZE_PX,
-  smokeSidePx,
   normalizeGridOffset,
   planWalk,
   polylineMetres,
@@ -117,31 +118,14 @@ import {
   pointInFigure,
   walkGridForScene,
   wallEndpointNear,
-  wallMidpoint,
   TOKEN_PATH_MAX_POINTS,
-  mapPreviewUrl,
 } from '@vtt/shared';
 import { TokenNode, type TokenNodeCtx } from './TokenNode.js';
 import { approachCandidates, reachesTarget, type ApproachTarget } from './approach.js';
-import { fetchWithProgress, type BackgroundLoad } from './background-load.js';
+import type { BackgroundLoad } from './background-load.js';
 import { marchStopPoint, type MarchLanding } from './march-landing.js';
 import { placeFootprints, trailFadeStrength } from './footprints.js';
-import {
-  FOG_PEEP_CORE_RATIO,
-  NOSE_GAP,
-  fogPeepRadius,
-  furnitureRadius,
-  noseLength,
-  nosePolygon,
-} from './token-ring.js';
-import { gridLinePositions, gridShownTo, gridStrokes } from './grid-style.js';
-import {
-  coversAtPoint,
-  newCoverRevealState,
-  setCoverHovered,
-  stepCoverReveal,
-  type CoverRevealState,
-} from './cover-reveal.js';
+import { NOSE_GAP, furnitureRadius, noseLength, nosePolygon } from './token-ring.js';
 import { playStepSound } from '../sfx.js';
 import { PLAYER_MOVE_STOP_NOTE } from './player-move.js';
 import { isPointCovered } from './point-in-sight.js';
@@ -193,15 +177,7 @@ export interface RulerLine {
   color: number;
 }
 
-export type { SelectionChange };
-
-/** One range band drawn as a ring around a token (stage 16). */
-export interface RangeRing {
-  /** Radius in scene pixels. */
-  radiusPx: number;
-  /** „PT 15" — printed where the ring meets the horizontal axis. */
-  label: string;
-}
+export type { AccessPointMarker, LightMarker, RangeRing, RenderGlow, SelectionChange };
 
 /** The fog tool's current setting, pushed in from the toolbar. */
 export interface FogBrushSettings {
@@ -264,113 +240,9 @@ export interface LightSettings {
   armed: boolean;
 }
 
-/**
- * A glow as the renderer wants it: the wire shape plus, for the GM, the polygon
- * the walls let its light out into (stage 18c).
- *
- * Only the GM ever carries a clip. A player is handed no wall geometry, and for
- * them the darkness cover drawn above this layer already trims whatever a lamp
- * spills round a corner — which is why the leak was only ever visible on the
- * GM's own screen.
- */
-export type RenderGlow = LightGlow & { clip?: ScenePoint[] };
-
-/**
- * One lamp handle on the GM's layer (stage 18b). Already in scene pixels — the
- * renderer never sees metres, so the grid scale stays in one place.
- */
-/**
- * Net access point on the map (stage 26b). Unlike a lamp, this one is drawn for
- * **everybody** — a player who has found the socket has to be able to walk up
- * to it. What is hidden never arrives: the server leaves it out of the payload.
- */
-export interface AccessPointMarker {
-  id: number;
-  x: number;
-  y: number;
-  name: string;
-  /** GM only: still hidden from the players, so it is drawn ghosted. */
-  hidden: boolean;
-  /** Found by a Scanner — the player sees it over the cover too, dimmed. */
-  scanned?: boolean;
-}
-
 export interface AccessPointSettings {
   armed: boolean;
 }
-
-export interface LightMarker {
-  id: number;
-  x: number;
-  y: number;
-  /** Outer reach in scene pixels — drawn as a ring, because reach is a distance. */
-  radiusPx: number;
-  color: string;
-  enabled: boolean;
-}
-
-/**
- * How each kind of wall is drawn on the GM's layer. Players never receive a
- * wall, so this palette is read by exactly one person at the table — it only
- * has to make „what blocks sight right now?" legible at a glance.
- */
-/** The handle drawn on an opening; a plain wall or barrier never gets one. */
-const OPENING_GLYPHS: Partial<Record<WallKind, string>> = {
-  door: '🚪',
-  window: '🪟',
-  gate: '🚧',
-};
-
-const WALL_COLORS: Record<WallKind, number> = {
-  wall: 0xf87171,
-  door: 0xfbbf24,
-  window: 0x38bdf8,
-  // Stage 42a: the two kinds that never stop the eye get their own hue family —
-  // violet for a barrier, pink for its gate — so a fence is not read as a wall.
-  barrier: 0xa78bfa,
-  gate: 0xf472b6,
-};
-
-/**
- * Cover (stage 16c). Steel-grey rather than a colour of its own: a car is part
- * of the map, and the palette of this layer has to stay quieter than the tokens
- * standing on it. A wreck keeps the shape and loses the weight.
- */
-const COVER_FILL_COLOR = 0x64748b;
-const COVER_STROKE_COLOR = 0xcbd5e1;
-/**
- * Smoke (stage 16h). Deliberately close to the cover grey and deliberately
- * softer: both are „the world got in the way", and the difference between them
- * is that one has an edge you can lean on and the other does not.
- */
-const SMOKE_FILL_COLOR = 0x9aa3ad;
-const SMOKE_STROKE_COLOR = 0xd7dce2;
-const COVER_WRECK_COLOR = 0x94a3b8;
-/**
- * Defended zones (stage 26f). Hazard amber, deliberately the only warm colour in
- * this half of the palette: a cover and a cloud are things the world put in your
- * way, and a trapped floor is a thing that will *do something to you*. A
- * disarmed one keeps the shape and loses the heat.
- */
-const ZONE_FILL_COLOR = 0xd97706;
-const ZONE_STROKE_COLOR = 0xfbbf24;
-const ZONE_IDLE_COLOR = 0x9a8866;
-/** Ikona urządzenia w strefie — bursztyn podpisu strefy. */
-const ZONE_GLYPH_TINT = 0xffe2b0;
-
-/** Green while it will hold, amber while it might, red when it is nearly gone. */
-function coverBarColor(ratio: number): number {
-  if (ratio > 0.6) return 0x4ade80;
-  if (ratio > 0.25) return 0xfbbf24;
-  return 0xf87171;
-}
-
-/**
- * A bolted door (stage 18d). Violet rather than a shade of the door's amber: the
- * GM has to be able to count the locked doors on a floor plan at a glance, and a
- * brightness difference already means „open" on this layer.
- */
-const WALL_LOCKED_COLOR = 0xc084fc;
 
 /** Extra pannable margin around the scene, as a fraction of its size. */
 const PAN_MARGIN = 0.5;
@@ -382,135 +254,6 @@ const PAN_MARGIN = 0.5;
 const DRAW_SIMPLIFY_TOLERANCE = 3;
 /** Minimum pointer travel between freehand samples, in scene pixels. */
 const DRAW_SAMPLE_STEP = 4;
-/** Fog opacity for the GM — dark enough to read as fog, light enough to plan through. */
-const FOG_GM_ALPHA = 0.55;
-/**
- * Longest edge of the fog render texture. A scene is capped to this, so a
- * 4096 px map composites into 2048 px (16 MB instead of 64 MB) and the fog
- * edge picks up a soft two-pixel feather, which looks better than a hard one.
- */
-const FOG_TEXTURE_MAX_PX = 2048;
-/** Bok kanwy, na której wypala się gradient okienka własnej figury (12.09). */
-const FOG_PEEP_TEXTURE_PX = 256;
-/** Próg przerysowania okienek, w pikselach świata — patrz `fogPeepSignature`. */
-const FOG_PEEP_STEP_PX = 2;
-/**
- * How much cover a dimly lit patch keeps (stage 18b). Between „fully lit" (no
- * cover at all) and „dark" (opaque), and close enough to the fog's own 0.55 that
- * the three states read as one family of darkness.
- */
-const DIM_COVER_ALPHA = 0.45;
-/**
- * How much of the cover an explored cell lifts (stage 18c).
- *
- * Not a free number: erasing with alpha `a` multiplies what is underneath by
- * `1 - a`, so a fully covered cell has to land on `DIM_COVER_ALPHA` for the
- * memory of a room and a dimly lit room to read the same. Both mean „you know
- * the shape of this but are not looking at it".
- */
-const EXPLORED_ERASE_ALPHA = 1 - DIM_COVER_ALPHA;
-/**
- * What the GM's own overrides look like on the GM's screen (stage 18c). The GM
- * is never covered, so their brush has nothing to erase — it is drawn as a
- * tint instead, and only strongly enough to be unmistakable while planning.
- */
-/**
- * Sylwetka gniazda Sieci na mapie (etapy 26b i 27e). Plik leży w `public/`
- * klienta, więc URL jest stały w dev i po zbudowaniu; barwi go `tint`, bo
- * game-icons rysuje białą sylwetkę. Atrybucja: `public/icons/ATTRIBUTION.md`.
- */
-const NET_POINT_GLYPH_URL = '/icons/jack-plug.svg';
-/** Bok ikony w pikselach sceny przy zoomie 1:1 — tyle, ile miało emoji. */
-const NET_POINT_GLYPH_PX = 22;
-/** Znacznik gniazda znalezionego Skanerem, gdy gracz go nie widzi. */
-const SCANNED_POINT_ALPHA = 0.55;
-
-/**
- * Sylwetka jacka zamiast emoji (etap 27e): 🔌 ma na Windowsie domyślną
- * prezentację tekstową, więc Pixi rysowało czarny, płaski znak, który na
- * ciemnej mapie znikał. Sprite ładuje się asynchronicznie — do czasu wczytania
- * stoi pusty, dokładnie jak naklejki statusów na żetonach.
- */
-function netPointGlyph(): Sprite {
-  const glyph = new Sprite();
-  glyph.anchor.set(0.5, 0.5);
-  glyph.setSize(NET_POINT_GLYPH_PX, NET_POINT_GLYPH_PX);
-  glyph.tint = 0xd6f5ff;
-  Assets.load<Texture>(NET_POINT_GLYPH_URL)
-    .then((texture) => {
-      if (glyph.destroyed) return;
-      // Rozmiar zapisuje się w skali liczonej od tekstury — stąd drugi raz.
-      const size = glyph.width || NET_POINT_GLYPH_PX;
-      glyph.texture = texture;
-      glyph.setSize(size, size);
-    })
-    .catch(() => {
-      // Brak pliku nie może zabrać gniazda z mapy — zostaje sam pierścień
-      // i podpis, które i tak niosą „tu jest punkt dostępu".
-    });
-  return glyph;
-}
-
-function netPointLabel(name: string): Text {
-  const label = new Text({
-    text: name,
-    style: {
-      fontFamily: 'system-ui, sans-serif',
-      fontSize: 13,
-      fill: 0xd6f5ff,
-      stroke: { color: 0x02121a, width: 4 },
-    },
-  });
-  label.anchor.set(0.5, 0);
-  label.position.set(0, 14);
-  return label;
-}
-const OVERRIDE_GM_HIDE_ALPHA = 0.5;
-const OVERRIDE_GM_REVEAL_ALPHA = 0.22;
-const OVERRIDE_GM_REVEAL_COLOR = 0x38bdf8;
-/**
- * Concentric rings used to fake a light's falloff. Pixi v8 can do a radial
- * gradient fill, but rings drawn additively are a) predictable across drivers
- * and b) indistinguishable from a gradient at table zoom. Ten is where the
- * banding stops being visible on a wide neon tube.
- */
-const GLOW_RING_COUNT = 28;
-/**
- * How many pixels of the „unlit" canvas one mask cell becomes before it is
- * blurred (stage 18c).
- *
- * The mask carries three levels, so scaling it up on its own puts two visible
- * steps in every pool of light — read at the table as two concentric rings
- * rather than as a lamp. Supersampling first and blurring after turns those
- * steps into a ramp, and it costs nothing on the wire: a whole field of view is
- * a canvas of a few hundred pixels a side.
- */
-const UNLIT_SUPERSAMPLE = 6;
-/**
- * Blur radius on that canvas, in supersampled pixels — a little under one cell,
- * which spreads each step across roughly two metres of map. Wider than that and
- * a torch stops having an edge at all; narrower and the rings come back.
- */
-const UNLIT_BLUR_PX = 4;
-/**
- * Kratki odsłonięte tylko noktowizją (etap 75): chłodna, odbarwiona zieleń pod
- * tą samą przezroczystością co półmrok — „widzisz kształty, ale nie kolory”.
- * Nie filtr na ekranie: barwi się wyłącznie to, czego bez cyberoka nie byłoby
- * widać.
- */
-const NIGHT_CELL_RGB = [0x3a, 0xa8, 0x72] as const;
-/**
- * Peak opacity of the coloured glow at a lamp's centre.
- *
- * Deliberately low. The glow is decoration — what decides visibility is the
- * mask under it — and because the layer blends additively, a lit street with ten
- * overlapping lamps stacks all of them. Measured on the test map: 0.4 washed the
- * whole quarter out, 0.28 keeps a single lamp's colour obvious while ten of them
- * still read as separate pools of light.
- */
-const GLOW_ALPHA = 0.28;
-/** How far a flickering lamp's glow dips, as a fraction of its own alpha. */
-const FLICKER_DEPTH = 0.22;
 /** Zbliżenia i kadr startowy mieszkają w `camera.ts` — tu tylko z nich korzystamy. */
 const MIN_ZOOM = MAP_MIN_ZOOM;
 const MAX_ZOOM = MAP_MAX_ZOOM;
@@ -734,69 +477,6 @@ const AIM_BRACKET = 0.45;
  */
 const TARGET_MARK_ALPHA = 0.85;
 
-/** Paints one fog shape: a round-capped band for a stroke, a box for a rect. */
-function drawFogShape(graphics: Graphics, shape: FogShape): void {
-  if (shape.kind === 'rect') {
-    graphics.rect(shape.x, shape.y, shape.width, shape.height).fill({ color: 0x000000, alpha: 1 });
-    return;
-  }
-  const [first, ...rest] = shape.points;
-  if (!first) return;
-  // A click without a drag is one disc; anything longer is a thick polyline,
-  // which is exactly the geometry `fogShapeContains` tests on the server.
-  if (rest.length === 0) {
-    graphics.circle(first.x, first.y, shape.radius).fill({ color: 0x000000, alpha: 1 });
-    return;
-  }
-  graphics.moveTo(first.x, first.y);
-  for (const point of rest) graphics.lineTo(point.x, point.y);
-  graphics.stroke({
-    color: 0x000000,
-    alpha: 1,
-    width: shape.radius * 2,
-    cap: 'round',
-    join: 'round',
-  });
-}
-
-/** `#rrggbb` → the number Pixi wants. Sanitized upstream, so this cannot fail. */
-function colorOf(style: DrawingStyle): number {
-  return parseInt(style.color.slice(1), 16);
-}
-
-/**
- * Paints one drawing. Rect and ellipse take their optional fill first and the
- * outline on top, so a filled area still reads as a bounded shape rather than
- * a smudge; a one-point path is a dot, the mark a click of the pencil leaves.
- */
-function drawDrawingShape(graphics: Graphics, shape: DrawingShape, style: DrawingStyle): void {
-  const color = colorOf(style);
-  const stroke = { color, width: style.width, cap: 'round', join: 'round', alpha: 1 } as const;
-
-  if (shape.kind === 'path') {
-    const [first, ...rest] = shape.points;
-    if (!first) return;
-    if (rest.length === 0) {
-      graphics.circle(first.x, first.y, Math.max(style.width / 2, 1)).fill({ color });
-      return;
-    }
-    graphics.moveTo(first.x, first.y);
-    for (const point of rest) graphics.lineTo(point.x, point.y);
-    graphics.stroke(stroke);
-    return;
-  }
-
-  if (shape.kind === 'rect') {
-    graphics.rect(shape.x, shape.y, shape.width, shape.height);
-  } else if (shape.kind === 'ellipse') {
-    graphics.ellipse(shape.x, shape.y, shape.radiusX, shape.radiusY);
-  } else {
-    return; // text is a Text node, not geometry
-  }
-  if (style.filled) graphics.fill({ color, alpha: DRAWING_FILL_ALPHA });
-  graphics.stroke(stroke);
-}
-
 /**
  * Did this pointer event land on a token (stage 16e)?
  *
@@ -816,31 +496,6 @@ function tokenNodeOf(target: unknown): TokenNode | null {
 
 function isTokenTarget(target: unknown): boolean {
   return tokenNodeOf(target) !== null;
-}
-
-/** A label as it sits on the map: sized in scene pixels, so it zooms with it. */
-/**
- * Odcisk namalowanego rysunku (etap 27l): kształt, styl i warstwa. Węzeł
- * przemalowuje się dokładnie wtedy, gdy odcisk się zmienił.
- */
-function drawingSignature(drawing: DrawingView): string {
-  return JSON.stringify([drawing.shape, drawing.style, drawing.gmOnly]);
-}
-
-function createDrawingText(text: string, fontSize: number, style: DrawingStyle): Text {
-  const label = new Text({
-    text,
-    style: {
-      fontFamily: 'system-ui, sans-serif',
-      fontSize,
-      fill: colorOf(style),
-      // The outline is what keeps a caption readable over both a lit floor
-      // plan and a dark alley without the user having to pick a colour twice.
-      stroke: { color: 0x000000, width: Math.max(2, fontSize / 10) },
-    },
-  });
-  label.resolution = 2;
-  return label;
 }
 
 interface DragState {
@@ -1299,7 +954,42 @@ export class MapRenderer {
 
   private readonly app = new Application();
   private viewport: Viewport | null = null;
-  private readonly background = new Sprite();
+  /** Co warstwy wiedzą o widoku — czytane na bieżąco (`layer-view.ts`). */
+  private readonly view: LayerView = {
+    scene: () => this.scene,
+    isGm: () => this.viewerIsGm,
+    viewerId: () => this.viewerId,
+    scale: () => this.overlayScale(),
+    render: (container, target) => this.app.renderer.render({ container, target, clear: true }),
+  };
+  private readonly backgroundLayer = new BackgroundLayer((load) => this.onBackgroundLoad?.(load));
+  private readonly gridLayer = new GridLayer(this.view);
+  private readonly drawingLayer = new DrawingLayer();
+  private readonly coverLayer = new CoverLayer(this.view, () => this.coverGestureRect());
+  private readonly smokeLayer = new SmokeLayer(this.view);
+  private readonly zoneLayer = new ZoneLayer(this.view, () => this.zoneGestureRect());
+  private readonly rangeLayer = new RangeLayer(this.view);
+  private readonly netPointLayer = new NetPointLayer(
+    this.view,
+    { armed: () => this.netPoint.armed, click: (id) => this.onAccessPointOpen?.(id) },
+    (point) => isPointCovered(point, { fog: this.fogLayer.fog, vision: this.visionLayer }),
+  );
+  private readonly glowLayer = new GlowLayer();
+  private readonly fogLayer = new FogLayer(this.view, () => this.tokenNodes.values());
+  private readonly visionLayer = new VisionLayer(this.view);
+  private readonly wallLayer = new WallLayer(
+    this.view,
+    () => ({ points: this.wallPoints, cursor: this.wallCursor, kind: this.wall.kind }),
+    { armed: () => this.wall.armed, click: (id) => this.clickOpening(id) },
+  );
+  private readonly lightMarkerLayer = new LightMarkerLayer(this.view, {
+    armed: () => this.light.armed,
+    click: (id) => this.onLightToggle?.(id),
+  });
+  private readonly noteLayer = new NoteLayer(this.view, {
+    armed: () => this.notePlacing,
+    click: (id) => this.onNoteActivate?.(id),
+  });
   /** Scena pościgu (etap 65b): bieżnia zamiast tła i auta pod figurami. */
   private readonly chase = new ChaseLayer();
   /** Termowizja (etap 75b): obwódki ciepła, sygnatury i „?” nad zasłoną ciemności. */
@@ -1334,61 +1024,10 @@ export class MapRenderer {
    */
   private sideInsetPx = { left: 0, right: 0 };
   private bandGrab: { edge: 'from' | 'to' } | null = null;
-  private readonly grid = new Graphics();
-  /** Kontrastowa siatka przy otwartym edytorze sceny (12.09) — patrz `map/grid-style.ts`. */
-  private gridContrast = false;
-  /** Public drawings: map content, so they sit under the tokens (stage 17b). */
-  private readonly drawLayer = new Container();
-  /** GM-layer drawings — above the fog, next to the note pins. */
-  private readonly gmDrawLayer = new Container();
-  private readonly drawNodes = new Map<number, Container>();
-  /**
-   * Czym namalowano węzeł rysunku — kształt, styl i warstwa w jednym napisie
-   * (etap 27l). Porównanie napisów zamiast pola po polu, bo kształtów jest
-   * cztery i każdy ma inne pola; koszt to jedno `JSON.stringify` na rysunek
-   * przy zdarzeniu, a zdarzenia przychodzą tylko wtedy, gdy ktoś coś zmienił.
-   */
-  private readonly drawSignatures = new Map<number, string>();
   /** The gesture in progress; never leaves the renderer until it is finished. */
   private readonly drawPreview = new Graphics();
-  /**
-   * Cover (stage 16c). Map content like the public drawings, so it sits *under*
-   * the tokens — a figure crouching behind a car must not be hidden by the car
-   * — and under the fog, which conceals it exactly as it conceals the map.
-   */
-  private readonly coverLayer = new Container();
-  private readonly coverGraphics = new Graphics();
-  private readonly smokeLayer = new Container();
-  private readonly smokeGraphics = new Graphics();
-  /** One label per cloud („Dym −4"), kept in step with the rows. */
-  private readonly smokeLabels = new Map<number, Text>();
-  /**
-   * Defended zones (stage 26f). Under the tokens like the covers and the smoke:
-   * the point of the layer is showing *who is standing in it*, and burying the
-   * figure would cost exactly that.
-   */
-  private readonly zoneLayer = new Container();
-  private readonly zoneGraphics = new Graphics();
-  private readonly zoneLabels = new Map<number, Text>();
-  /** Ikona urządzenia strefy (29.10) — dron; id strefy → sylwetka. */
-  private readonly zoneGlyphSprites = new Map<number, { glyph: TokenGlyph; sprite: Sprite }>();
-  private zoneGlyphs: ReadonlyMap<number, TokenGlyph> = new Map();
-  /**
-   * One node per cover — rectangle, bar and label („Samochód 18/25") — kept in
-   * step with the rows. Its own node because each cover fades on its own: the
-   * players see one only under the pointer (10.12.2026, `cover-reveal.ts`).
-   */
-  private readonly coverNodes = new Map<
-    number,
-    { node: Container; graphics: Graphics; label: Text; reveal: CoverRevealState }
-  >();
-  private readonly coverNodeLayer = new Container();
-  /** Covers under the pointer on the last move — the ones to keep shown. */
-  private coversHovered = new Set<number>();
   /** Płótno z nasłuchem `pointerleave` (zdejmowany w `destroy`). */
   private leaveCanvas: HTMLCanvasElement | null = null;
-  private readonly rangeLayer = new Container();
-  private readonly rangeGraphics = new Graphics();
   /**
    * Figury gracza leżą nad cudzymi (`zIndex`, 25.09) — stos na jednej kratce
    * jest dozwolony, a Pixi oddaje klik figurze z wierzchu, więc bez tego gracz,
@@ -1414,94 +1053,6 @@ export class MapRenderer {
    * same sheet that swallows the floor there.
    */
   private readonly fx = new MapFxLayer();
-  /**
-   * The coloured glow of lamps this viewer can see (stage 18b) — above the
-   * tokens, so a torch warms the figure holding it, and below the darkness
-   * cover, which trims whatever the glow spills past a corner.
-   */
-  private readonly lightLayer = new Container();
-  private readonly glowNodes: Graphics[] = [];
-  /** One clip per glow — the GM's lamps are cut to what the walls let out. */
-  private readonly glowMasks: Graphics[] = [];
-  private readonly fogLayer = new Container();
-  private readonly fogSprite = new Sprite();
-  /** Off-stage container rendered into `fogTexture`; scaled down for memory. */
-  private readonly fogScratch = new Container();
-  private readonly fogCover = new Graphics();
-  /** One Graphics per run of same-mode shapes — blend mode lives on the node. */
-  private readonly fogPasses: Graphics[] = [];
-  private fogTexture: RenderTexture | null = null;
-  /** Okienka własnych figur, tak jak siedzą w ostatnio złożonej mgle (12.09). */
-  private fogPeepKey = '';
-  /** Gradient okienka — jedna kanwa na cały renderer, patrz `fogPeepTexture`. */
-  private fogPeepTex: Texture | null = null;
-  /** Po jednym sprite'cie na własną figurę; nadmiar chowa się, nie kasuje. */
-  private readonly fogPeepSprites: Sprite[] = [];
-  /** Walls and door glyphs — GM only, above the fog like the note pins. */
-  private readonly wallLayer = new Container();
-  private readonly wallGraphics = new Graphics();
-  private readonly openingNodes = new Map<number, Container>();
-  /**
-   * The player's field of view, composited exactly like the fog: a black sheet
-   * with the polygons erased out of it.
-   */
-  private readonly visionLayer = new Container();
-  private readonly visionSprite = new Sprite();
-  private readonly figureSprite = new Sprite();
-  private readonly figureScratch = new Container();
-  private readonly figureCover = new Graphics();
-  private readonly figureCutout = new Graphics();
-  private figureTexture: RenderTexture | null = null;
-  private lastFigurePolygons: ScenePoint[][] | null = null;
-  private readonly visionScratch = new Container();
-  private readonly visionCover = new Graphics();
-  private readonly visionCutout = new Graphics();
-  private visionTexture: RenderTexture | null = null;
-  /**
-   * The unlit part of what this viewer can see (stage 18b): the light mask drawn
-   * back over the holes the polygons punched, so only the *lit* part of the field
-   * of view ends up transparent. A one-pixel-per-cell canvas scaled up with
-   * linear filtering, which is what gives a light a soft edge for free.
-   */
-  private readonly unlitSprite = new Sprite();
-  /** One pixel per mask cell — the levels as they came off the wire. */
-  private unlitCellCanvas: HTMLCanvasElement | null = null;
-  /** The same thing blown up and blurred; this is what the texture shows. */
-  private unlitCanvas: HTMLCanvasElement | null = null;
-  private unlitTexture: Texture | null = null;
-  /**
-   * What the party already walked (stage 18c), drawn as a partial `erase`: an
-   * explored cell has its cover lifted to `DIM_COVER_ALPHA` instead of being
-   * cleared, so a remembered room reads as the map seen once rather than as the
-   * map being looked at. Same one-pixel-per-cell canvas trick as the unlit
-   * sheet, which also gives the boundary of the memory a soft edge.
-   *
-   * Deliberately drawn *after* the unlit sheet: an area you have explored stays
-   * on the plan even when you are standing in it in the dark. You remember the
-   * shape of the room you cannot currently see.
-   */
-  private readonly exploredSprite = new Sprite();
-  private exploredCanvas: HTMLCanvasElement | null = null;
-  private exploredTexture: Texture | null = null;
-  private lastExploration: ExplorationMask | null = null;
-  /**
-   * The GM's overrides over dynamic vision (stage 18c), composited last: they
-   * outrank the walls, the light and the memory, exactly as they do on the
-   * server when it decides which tokens a player may receive.
-   */
-  private readonly overridePasses: Graphics[] = [];
-  private visionOverrides: FogShapeView[] = [];
-  /** Lamp markers — GM only, above the fog like the walls they usually accompany. */
-  private readonly lightMarkerLayer = new Container();
-  private readonly netPointLayer = new Container();
-  private readonly netPointNodes = new Map<number, Container>();
-  private lastAccessPoints: AccessPointMarker[] = [];
-  /** Gniazda znalezione Skanerem, póki leżą pod zasłoną gracza (12.12). */
-  private readonly scannedLayer = new Container({ eventMode: 'none' });
-  private readonly scannedNodes = new Map<number, Container>();
-  private readonly lightNodes = new Map<number, Container>();
-  private readonly noteLayer = new Container();
-  private readonly noteNodes = new Map<string, Container>();
   private readonly overlayLayer = new Container();
   private readonly rulerGraphics = new Graphics();
   /** The reach circle and the trail of a drag in progress (stage 14c). */
@@ -1558,9 +1109,6 @@ export class MapRenderer {
   private walkConfirmNoted = false;
   private scene: SceneView | null = null;
   private sceneId: string | null = null;
-  private backgroundUrl: string | null = null;
-  /** Stops the byte count of a map nobody waits for any more (scene changed). */
-  private backgroundFetch: AbortController | null = null;
   private destroyed = false;
   /** Ruler tool armed: the map measures instead of panning. */
   private rulerMode = false;
@@ -1611,29 +1159,10 @@ export class MapRenderer {
   private drawPoints: ScenePoint[] | null = null;
   private drawStart: ScenePoint | null = null;
   private drawEnd: ScenePoint | null = null;
-  private lastFog: FogState | null = null;
-  private lastFogPending: FogShape | null = null;
-  private fogIsGm = false;
   /** Labels drawn on the overlay layer — rebuilt on every redraw. */
   private readonly overlayTexts: Text[] = [];
-  private readonly rangeTexts: Text[] = [];
   /** Last overlay input, so a zoom can redraw at the new screen scale. */
   private lastRulers: RulerLine[] = [];
-  private lastRingCentre: ScenePoint | null = null;
-  private lastRings: RangeRing[] = [];
-  private lastNotes: MapNoteView[] = [];
-  /** Znacznik miejsca startu drużyny — rysowany wyłącznie u MG (11.09). */
-  private spawnNode: Container | null = null;
-  private lastSpawn: ScenePoint | null = null;
-  private lastWalls: WallView[] = [];
-  private lastOpenings: WallView[] = [];
-  private lastVisionPolygons: ScenePoint[][] = [];
-  private visionActive = false;
-  private lastLightMask: LightMask | null = null;
-  /** Ile kratek noktowizji ma narysowana zasłona — dla haka E2E. */
-  private unlitNightCells = 0;
-  private lastGlows: RenderGlow[] = [];
-  private lastLights: LightMarker[] = [];
   /** Wall tool settings; `armed` decides whether a click traces or erases. */
   private wall: WallSettings = { armed: false, kind: 'wall', snapGrid: true };
   /** The chain being traced: confirmed points plus the one under the pointer. */
@@ -1647,14 +1176,10 @@ export class MapRenderer {
   /** Corners of the rectangle being dragged, null when no drag is in flight. */
   private coverRectStart: ScenePoint | null = null;
   private coverRectEnd: ScenePoint | null = null;
-  private lastCovers: CoverView[] = [];
-  private lastSmoke: SmokeView[] = [];
   /** Zone tool settings (stage 26f); a drag draws, a click erases. */
   private zone: ZoneSettings = { armed: false };
   private zoneRectStart: ScenePoint | null = null;
   private zoneRectEnd: ScenePoint | null = null;
-  private lastZones: DefenseZoneView[] = [];
-  private lastDrawings: DrawingView[] = [];
   /**
    * Zaznaczony i najechany obiekt scenerii (etap 27k) — lustro
    * `sceneSelectionStore`, tak jak `selectedTokenId` jest lustrem
@@ -1762,9 +1287,6 @@ export class MapRenderer {
    * wykona — ping sam z siebie nie potrzebuje żadnego stanu.
    */
   private pingArmed = false;
-  /** Ticker phase for flickering lamps — renderer-side, never a network event. */
-  private flickerPhase = 0;
-  private hasFlicker = false;
   /** The token this viewer steers (stage 16e); mirrors `selectionStore`. */
   private selectedTokenId: string | null = null;
   /**
@@ -2039,66 +1561,49 @@ export class MapRenderer {
       .pinch()
       .decelerate({ friction: 0.9 })
       .clampZoom({ minScale: MIN_ZOOM, maxScale: MAX_ZOOM });
-    viewport.addChild(this.background);
+    viewport.addChild(this.backgroundLayer.sprite);
     viewport.addChild(this.chase.road);
-    viewport.addChild(this.grid);
+    viewport.addChild(this.gridLayer.graphics);
     // Public drawings are map content: they go under the tokens (a sketched
     // route must not cover a portrait) and under the fog, which therefore
     // conceals them exactly as it conceals the map they annotate.
-    viewport.addChild(this.drawLayer);
+    viewport.addChild(this.drawingLayer.layer);
     // Cover goes above the drawings and below the tokens: it is a thing in the
     // world, and things in the world do not cover the people standing at them.
-    // The covers themselves under the GM's half-drawn rectangle.
-    this.coverLayer.addChild(this.coverNodeLayer, this.coverGraphics);
-    viewport.addChild(this.coverLayer);
+    viewport.addChild(this.coverLayer.layer);
     // Smoke goes with the covers and just above them: a cloud drifts over the
     // car it was thrown at, and neither of them may hide the people standing
     // there — which is why both sit below the token layer.
-    this.smokeLayer.addChild(this.smokeGraphics);
-    viewport.addChild(this.smokeLayer);
+    viewport.addChild(this.smokeLayer.layer);
     // Defended zones (stage 26f) go with the covers and the smoke and for the
     // same reason: the whole job of the layer is showing who is standing in one.
-    this.zoneLayer.addChild(this.zoneGraphics);
-    viewport.addChild(this.zoneLayer);
+    viewport.addChild(this.zoneLayer.layer);
     // Auta na scenie pościgu (65b) — nad osłonami i strefami, pod figurami,
     // które w nich siedzą. Klik rozstrzyga się ze współrzędnych, jak przy osłonie.
     viewport.addChild(this.chase.layer);
     // Range rings sit under the tokens so they never hide a portrait; the
     // ruler sits above everything, because a measurement is meant to be read.
-    this.rangeLayer.addChild(this.rangeGraphics);
-    viewport.addChild(this.rangeLayer);
+    viewport.addChild(this.rangeLayer.layer);
     // Net sockets (stage 26b) are **scenery**, so they go under the figures
     // rather than over them like the lamp handles. Not a cosmetic choice: the
     // usual thing to do with a terminal is to walk up to it, and a marker over
     // the tokens would take the click, the drag and the context menu away from
     // whoever is standing on it. Unlike a lamp, this layer is not GM-only —
     // once a Scanner has found a socket, the player has to see where to stand.
-    viewport.addChild(this.netPointLayer);
+    viewport.addChild(this.netPointLayer.layer);
     viewport.addChild(this.tokenLayer);
     viewport.addChild(this.dragGhost);
     viewport.addChild(this.fx.container);
     // Light is above the tokens — a torch has to warm the figure carrying it —
     // and below the cover, which is what stops a glow leaking round a corner.
-    viewport.addChild(this.lightLayer);
+    viewport.addChild(this.glowLayer.layer);
     // Fog hides the map and everything standing on it, so it sits above the
     // tokens; the GM layer and the ruler stay readable on top of the fog.
-    this.fogLayer.addChild(this.fogSprite);
-    // Ta sama zasłona co pole widzenia niżej, więc i ta sama ochrona przed
-    // szwem na przekątnej (#53).
-    this.fogLayer.isRenderGroup = true;
-    viewport.addChild(this.fogLayer);
+    viewport.addChild(this.fogLayer.layer);
     // The player's field of view sits with the fog: both are the same kind of
     // cover, and a scene never runs the two at once (one visibility mode).
-    this.figureScratch.addChild(this.figureCover, this.figureCutout);
-    this.visionLayer.addChild(this.figureSprite, this.visionSprite);
-    // Własna grupa renderowania (#53, 03.10): przekształcenie kamery liczy wtedy
-    // GPU, a nie batcher. Bez tego czworokąt zasłony rysowany na płótno z MSAA
-    // miał szew na przekątnej — gracz bez figury widział przez czarną zasłonę
-    // „Knajpy” nitkę mapy od rogu (0, 0) sceny. Tekstura zasłony była szczelna;
-    // szew znikał też po przesunięciu sprite'a, więc to nie treść, tylko rysunek.
-    this.visionLayer.isRenderGroup = true;
-    viewport.addChild(this.visionLayer);
-    viewport.addChild(this.scannedLayer);
+    viewport.addChild(this.visionLayer.layer);
+    viewport.addChild(this.netPointLayer.scannedLayer);
     viewport.addChild(this.operatedLayer);
     // Sygnatury termowizji (etap 75b) — nad zasłoną ciemności, jak znaczki
     // drzwi: cały ich sens to plama w czerni.
@@ -2107,15 +1612,14 @@ export class MapRenderer {
     viewport.addChild(this.radar.over);
     // The GM's own layer: drawings the players never receive, drawn over the
     // fog so the GM can plan through it — the same treatment as note pins.
-    viewport.addChild(this.gmDrawLayer);
+    viewport.addChild(this.drawingLayer.gmLayer);
     // Walls are GM-only and have to stay readable over everything, including
     // the fog they usually accompany.
-    this.wallLayer.addChild(this.wallGraphics);
-    viewport.addChild(this.wallLayer);
+    viewport.addChild(this.wallLayer.layer);
     // Lamp markers keep the walls' treatment: GM-only and readable over the
     // cover, because they are edited while looking at the finished darkness.
-    viewport.addChild(this.lightMarkerLayer);
-    viewport.addChild(this.noteLayer);
+    viewport.addChild(this.lightMarkerLayer.layer);
+    viewport.addChild(this.noteLayer.layer);
     this.overlayLayer.addChild(this.rulerGraphics);
     this.overlayLayer.addChild(this.moveGraphics);
     // Obrys zaznaczonej scenerii pod pierścieniem figury: jedno i drugie nigdy
@@ -2147,38 +1651,26 @@ export class MapRenderer {
     this.overlayLayer.addChild(this.jumpGraphics);
     this.overlayLayer.addChild(this.drawPreview);
     viewport.addChild(this.overlayLayer);
-    // Scratch container: the fog is rendered into a texture at reduced scale,
-    // never added to the stage.
-    this.fogScratch.addChild(this.fogCover);
-    this.visionScratch.addChild(this.visionCover);
-    this.visionScratch.addChild(this.visionCutout);
-    // Order inside the cover: black sheet, holes for what is in view, the unlit
-    // part painted back in, the party's memory lifted to a dim grey, and last
-    // the GM's overrides — which win over all of it. What survives is „seen and
-    // lit", „seen once", or „the GM said so".
-    this.visionScratch.addChild(this.unlitSprite);
-    this.exploredSprite.blendMode = 'erase';
-    this.visionScratch.addChild(this.exploredSprite);
     // Layers that are pure covering: they draw over the map and must never be
     // the thing a click lands on. Without this the darkness sheet a player has
     // over the whole scene sits between the pointer and every token on it.
     for (const layer of [
-      this.background,
-      this.grid,
-      this.drawLayer,
-      this.gmDrawLayer,
+      this.backgroundLayer.sprite,
+      this.gridLayer.graphics,
+      this.drawingLayer.layer,
+      this.drawingLayer.gmLayer,
       // Cover is drawn, never clicked *in Pixi*: a click on a car is resolved
       // from world coordinates by the caller, which holds the cover list. Left
       // interactive it would sit between the pointer and the viewport and break
       // the same hit test the covering layers broke before stage 16e.
-      this.coverLayer,
-      this.smokeLayer,
-      this.zoneLayer,
-      this.rangeLayer,
+      this.coverLayer.layer,
+      this.smokeLayer.layer,
+      this.zoneLayer.layer,
+      this.rangeLayer.layer,
       this.dragGhost,
-      this.lightLayer,
-      this.fogLayer,
-      this.visionLayer,
+      this.glowLayer.layer,
+      this.fogLayer.layer,
+      this.visionLayer.layer,
       this.overlayLayer,
     ]) {
       layer.eventMode = 'none';
@@ -2357,11 +1849,8 @@ export class MapRenderer {
 
     if (!scene) {
       this.sceneId = null;
-      this.backgroundUrl = null;
-      this.background.visible = false;
-      this.backgroundFetch?.abort();
-      this.onBackgroundLoad?.(null);
-      this.grid.clear();
+      this.backgroundLayer.clear();
+      this.gridLayer.graphics.clear();
       this.setRulers([]);
       this.setMoveAllowance(null);
       this.setRangeRings(null, []);
@@ -2373,7 +1862,7 @@ export class MapRenderer {
       this.setGlows([]);
       this.setVision([], false, null);
       this.setFigureVision(null);
-      this.fogSprite.visible = false;
+      this.fogLayer.hide();
       this.fx.setScene(null);
       this.chase.setScene(null);
       this.bubbles.clear();
@@ -2388,16 +1877,17 @@ export class MapRenderer {
     viewport.worldHeight = scene.height;
     this.applyCameraBounds();
 
-    this.updateBackground(scene);
-    this.drawGrid(scene);
+    this.backgroundLayer.update(scene);
+    this.gridLayer.draw(scene);
     // The effect layer measures blasts in metres, so it needs the scene's scale
     // — and a scene change wipes whatever was still burning on the old map.
     this.fx.setScene(scene);
     this.chase.setScene(scene);
     // The scene's size drives the fog texture, so a resized (or swapped) map
     // has to recomposite it before the next frame.
-    this.setFog(this.lastFog, this.lastFogPending, this.fogIsGm);
-    this.setVision(this.lastVisionPolygons, this.visionActive);
+    this.fogLayer.redraw();
+    this.visionLayer.redraw();
+    this.netPointLayer.refreshScanned();
     if (sceneChanged) {
       this.clearTokens();
       // Zaznaczenie obiektu należy do sceny — id ściany z poprzedniej mapy
@@ -2437,8 +1927,8 @@ export class MapRenderer {
     // Rola steruje także siatką: gracz nie widzi jej niezależnie od ustawień sceny.
     if (this.viewerIsGm !== ctx.isGm) {
       this.viewerIsGm = ctx.isGm;
-      if (this.scene) this.drawGrid(this.scene);
-      this.drawZoneLayer();
+      if (this.scene) this.gridLayer.draw(this.scene);
+      this.zoneLayer.draw();
       this.updateReach();
     }
     this.viewerId = ctx.myUserId;
@@ -2729,63 +2219,6 @@ export class MapRenderer {
   }
 
   /**
-   * Reconciles the drawing layers with the store (diff by id).
-   *
-   * Do 27l rysunek był **niezmienny** — nie istniało `drawing:update` — więc
-   * węzeł raz namalowany nigdy nie musiał się przemalować i wystarczyło pytać
-   * o samo id. Karta rysunku to zmieniła: kolor, grubość, treść etykiety i
-   * **warstwa** dają się teraz zmienić po fakcie, a poprawiona literówka
-   * zostawała na mapie w starym brzmieniu (błąd znaleziony przy oględzinach
-   * 24.08). Stąd odcisk: gdy się różni, węzeł powstaje od nowa — co przy okazji
-   * jest jedynym poprawnym sposobem na przeniesienie go między warstwą MG
-   * a wspólną, bo to jest zmiana rodzica, a nie właściwości.
-   */
-  setDrawings(drawings: DrawingView[]): void {
-    if (this.destroyed) return;
-    // Trzymamy listę, mimo że węzły są diffowane po id: od 27k warstwa rysunku
-    // daje się zaznaczyć, a trafienie liczy geometria z `shared`, nie hit-test
-    // Pixi (kreska ma szerokość jednego piksela ekranu przy oddaleniu 0,18×).
-    this.lastDrawings = drawings;
-    const seen = new Set<number>();
-
-    for (const drawing of drawings) {
-      seen.add(drawing.id);
-      const signature = drawingSignature(drawing);
-      const existing = this.drawNodes.get(drawing.id);
-      if (existing) {
-        if (this.drawSignatures.get(drawing.id) === signature) continue;
-        this.drawNodes.delete(drawing.id);
-        existing.destroy(DESTROY_TREE);
-      }
-      this.drawSignatures.set(drawing.id, signature);
-      const layer = drawing.gmOnly ? this.gmDrawLayer : this.drawLayer;
-      let node: Container;
-      if (drawing.shape.kind === 'text') {
-        const label = createDrawingText(drawing.shape.text, drawing.shape.fontSize, drawing.style);
-        label.position.set(drawing.shape.x, drawing.shape.y);
-        node = label;
-      } else {
-        const graphics = new Graphics();
-        drawDrawingShape(graphics, drawing.shape, drawing.style);
-        node = graphics;
-      }
-      // The GM's own layer is dimmed a touch: at the table it has to be
-      // instantly distinguishable from what the players are also looking at.
-      node.alpha = drawing.gmOnly ? 0.75 : 1;
-      this.drawNodes.set(drawing.id, node);
-      layer.addChild(node);
-    }
-
-    for (const [id, node] of this.drawNodes) {
-      if (seen.has(id)) continue;
-      this.drawNodes.delete(id);
-      this.drawSignatures.delete(id);
-      node.destroy(DESTROY_TREE);
-    }
-    this.refreshSceneSelectOutline('drawing');
-  }
-
-  /**
    * Pointer handling of the ruler. It lives on the viewport rather than on the
    * stage so the coordinates are already world-space, and it only takes over
    * the left button while the tool is armed.
@@ -2906,7 +2339,7 @@ export class MapRenderer {
         this.coverRectStart = point;
         this.coverRectEnd = { ...point };
         viewport.plugins.pause('drag');
-        this.drawCoverLayer();
+        this.coverLayer.draw();
         return;
       }
       if (this.zone.armed) {
@@ -2916,7 +2349,7 @@ export class MapRenderer {
         this.zoneRectStart = point;
         this.zoneRectEnd = { ...point };
         viewport.plugins.pause('drag');
-        this.drawZoneLayer();
+        this.zoneLayer.draw();
         return;
       }
       if (this.light.armed) {
@@ -2960,7 +2393,7 @@ export class MapRenderer {
         // pierwszeństwo nad jednym i drugim: raz zaczętego obrysu pokoju nie
         // przerywa się zaznaczeniem.
         if (!this.wallPoints) {
-          const onEndpoint = wallEndpointNear(this.lastWalls, point) !== null;
+          const onEndpoint = wallEndpointNear(this.wallLayer.walls, point) !== null;
           if (!onEndpoint) {
             const hit = this.pickOnArmedLayer(point);
             if (hit) {
@@ -2978,7 +2411,7 @@ export class MapRenderer {
           this.wallPoints = [snapped];
           this.wallCursor = { ...snapped };
           viewport.plugins.pause('drag');
-          this.drawWallLayer();
+          this.wallLayer.draw();
           return;
         }
         const last = chain[chain.length - 1]!;
@@ -2990,7 +2423,7 @@ export class MapRenderer {
         }
         chain.push(snapped);
         this.wallCursor = { ...snapped };
-        this.drawWallLayer();
+        this.wallLayer.draw();
         return;
       }
       if (this.draw.armed) {
@@ -3038,7 +2471,7 @@ export class MapRenderer {
       // is what „bez wchodzenia w tryb" means in code.
       const hovered = tokenNodeOf(event.target);
       this.hoveredTokenId = hovered && !hovered.destroyed ? hovered.tokenId : null;
-      this.trackCoverHover(point);
+      this.coverLayer.trackHover(point);
       this.updateAim(hovered, event);
 
       // The route follows the cursor before any tool gets a say: it is not a
@@ -3114,12 +2547,12 @@ export class MapRenderer {
       }
       if (this.coverRectStart) {
         this.coverRectEnd = point;
-        this.drawCoverLayer();
+        this.coverLayer.draw();
         return;
       }
       if (this.zoneRectStart) {
         this.zoneRectEnd = point;
-        this.drawZoneLayer();
+        this.zoneLayer.draw();
         return;
       }
 
@@ -3128,7 +2561,7 @@ export class MapRenderer {
         const cursor = this.wallCursor;
         if (!cursor || cursor.x !== snapped.x || cursor.y !== snapped.y) {
           this.wallCursor = snapped;
-          this.drawWallLayer();
+          this.wallLayer.draw();
         }
         return;
       }
@@ -3218,7 +2651,7 @@ export class MapRenderer {
         this.coverRectStart = null;
         this.coverRectEnd = null;
         this.viewport?.plugins.resume('drag');
-        this.drawCoverLayer();
+        this.coverLayer.draw();
         if (this.tapPick(at)) return;
         if (rect) this.onCoverRect?.(rect);
         return;
@@ -3229,7 +2662,7 @@ export class MapRenderer {
         this.zoneRectStart = null;
         this.zoneRectEnd = null;
         this.viewport?.plugins.resume('drag');
-        this.drawZoneLayer();
+        this.zoneLayer.draw();
         if (this.tapPick(at)) return;
         if (rect) this.onZoneRect?.(rect);
         return;
@@ -3750,10 +3183,10 @@ export class MapRenderer {
       assetsCached: cache?.size ?? -1,
       tokenNodes: this.tokenNodes.size,
       // Osłony widoczne w tej chwili (10.12.2026: gracz widzi je pod kursorem).
-      coversShown: [...this.coverNodes.values()].filter((entry) => entry.node.visible).length,
+      coversShown: this.coverLayer.shown,
       thermalRings: this.thermal.ringsDrawn,
       radarArrows: this.radar.arrowsDrawn,
-      unlitNightCells: this.unlitNightCells,
+      unlitNightCells: this.visionLayer.nightCells,
     };
   }
 
@@ -3865,7 +3298,7 @@ export class MapRenderer {
   private readonly tickChase = (ticker: { deltaMS: number }): void => {
     const gliding = this.chase.gliding;
     this.chase.tick(ticker.deltaMS / 1000);
-    this.background.renderable = !this.chase.road.visible;
+    this.backgroundLayer.sprite.renderable = !this.chase.road.visible;
     // Dojazd aut (72d2): figury w fotelach i obrączki jadą z autem takim, jakie
     // widać — także w klatce, w której dojazd się kończy. Kamera gracza idzie
     // za autem w każdej klatce, więc i skok bez dojazdu (`prefers-reduced-motion`).
@@ -4079,13 +3512,13 @@ export class MapRenderer {
     return pickSceneObject(
       point,
       {
-        wall: { walls: this.lastWalls },
-        cover: { covers: this.lastCovers },
-        zone: { zones: this.lastZones },
-        light: { lights: this.lastLights },
-        netpoint: { netpoints: this.lastAccessPoints },
-        note: { notes: this.lastNotes },
-        drawing: { drawings: this.lastDrawings },
+        wall: { walls: this.wallLayer.walls },
+        cover: { covers: this.coverLayer.covers },
+        zone: { zones: this.zoneLayer.zones },
+        light: { lights: this.lightMarkerLayer.lights },
+        netpoint: { netpoints: this.netPointLayer.points },
+        note: { notes: this.noteLayer.notes },
+        drawing: { drawings: this.drawingLayer.drawings },
       }[kind],
       {
         gridSizePx,
@@ -4285,7 +3718,7 @@ export class MapRenderer {
   private sceneShapeOf(ref: SceneObjectRef): { shape: SceneObjectShape; moveOnly: boolean } | null {
     switch (ref.kind) {
       case 'wall': {
-        const wall = this.lastWalls.find((entry) => entry.id === ref.id);
+        const wall = this.wallLayer.walls.find((entry) => entry.id === ref.id);
         return wall
           ? {
               shape: { form: 'segment', x1: wall.x1, y1: wall.y1, x2: wall.x2, y2: wall.y2 },
@@ -4294,7 +3727,7 @@ export class MapRenderer {
           : null;
       }
       case 'cover': {
-        const cover = this.lastCovers.find((entry) => entry.id === ref.id);
+        const cover = this.coverLayer.covers.find((entry) => entry.id === ref.id);
         return cover
           ? {
               shape: {
@@ -4309,7 +3742,7 @@ export class MapRenderer {
           : null;
       }
       case 'zone': {
-        const zone = this.lastZones.find((entry) => entry.id === ref.id);
+        const zone = this.zoneLayer.zones.find((entry) => entry.id === ref.id);
         return zone
           ? {
               shape: { form: 'rect', x: zone.x, y: zone.y, width: zone.width, height: zone.height },
@@ -4318,19 +3751,19 @@ export class MapRenderer {
           : null;
       }
       case 'light': {
-        const light = this.lastLights.find((entry) => entry.id === ref.id);
+        const light = this.lightMarkerLayer.lights.find((entry) => entry.id === ref.id);
         return light ? { shape: { form: 'point', x: light.x, y: light.y }, moveOnly: true } : null;
       }
       case 'netpoint': {
-        const point = this.lastAccessPoints.find((entry) => entry.id === ref.id);
+        const point = this.netPointLayer.points.find((entry) => entry.id === ref.id);
         return point ? { shape: { form: 'point', x: point.x, y: point.y }, moveOnly: true } : null;
       }
       case 'note': {
-        const note = this.lastNotes.find((entry) => entry.id === ref.id);
+        const note = this.noteLayer.notes.find((entry) => entry.id === ref.id);
         return note ? { shape: { form: 'point', x: note.x, y: note.y }, moveOnly: true } : null;
       }
       case 'drawing': {
-        const drawing = this.lastDrawings.find((entry) => entry.id === ref.id);
+        const drawing = this.drawingLayer.drawings.find((entry) => entry.id === ref.id);
         if (!drawing) return null;
         const box = drawingBounds(drawing.shape);
         return {
@@ -4422,7 +3855,7 @@ export class MapRenderer {
       ? { sizePx: scene.grid.sizePx, offsetX: scene.grid.offsetX, offsetY: scene.grid.offsetY }
       : null;
     if (ref.kind === 'wall') {
-      const others = this.lastWalls.filter((wall) => wall.id !== ref.id);
+      const others = this.wallLayer.walls.filter((wall) => wall.id !== ref.id);
       // Przełącznik „przyciągaj do kratki" z paska nadal obowiązuje — tak jak
       // przy rysowaniu, gdzie jego opis obiecuje „końce ścian nadal łapią".
       const useGrid = this.wall.snapGrid && !precise;
@@ -4485,7 +3918,7 @@ export class MapRenderer {
     const stroke = { color, width, alpha };
     switch (ref.kind) {
       case 'wall': {
-        const wall = this.lastWalls.find((entry) => entry.id === ref.id);
+        const wall = this.wallLayer.walls.find((entry) => entry.id === ref.id);
         if (!wall) return;
         g.moveTo(wall.x1, wall.y1)
           .lineTo(wall.x2, wall.y2)
@@ -4501,7 +3934,7 @@ export class MapRenderer {
         return;
       }
       case 'cover': {
-        const cover = this.lastCovers.find((entry) => entry.id === ref.id);
+        const cover = this.coverLayer.covers.find((entry) => entry.id === ref.id);
         if (!cover) return;
         g.rect(cover.x - pad, cover.y - pad, cover.width + pad * 2, cover.height + pad * 2).stroke(
           stroke,
@@ -4509,7 +3942,7 @@ export class MapRenderer {
         return;
       }
       case 'zone': {
-        const zone = this.lastZones.find((entry) => entry.id === ref.id);
+        const zone = this.zoneLayer.zones.find((entry) => entry.id === ref.id);
         if (!zone) return;
         g.rect(zone.x - pad, zone.y - pad, zone.width + pad * 2, zone.height + pad * 2).stroke(
           stroke,
@@ -4517,19 +3950,19 @@ export class MapRenderer {
         return;
       }
       case 'light': {
-        const light = this.lastLights.find((entry) => entry.id === ref.id);
+        const light = this.lightMarkerLayer.lights.find((entry) => entry.id === ref.id);
         if (!light) return;
         g.circle(light.x, light.y, pad * 2.2).stroke(stroke);
         return;
       }
       case 'netpoint': {
-        const point = this.lastAccessPoints.find((entry) => entry.id === ref.id);
+        const point = this.netPointLayer.points.find((entry) => entry.id === ref.id);
         if (!point) return;
         g.circle(point.x, point.y, pad * 2.2).stroke(stroke);
         return;
       }
       case 'note': {
-        const note = this.lastNotes.find((entry) => entry.id === ref.id);
+        const note = this.noteLayer.notes.find((entry) => entry.id === ref.id);
         if (!note) return;
         // Pinezka ma kotwicę u dołu (`anchor.set(0.5, 1)`), więc kółko wokół
         // punktu minęłoby się z glifem o całą jego wysokość.
@@ -4537,7 +3970,7 @@ export class MapRenderer {
         return;
       }
       case 'drawing': {
-        const drawing = this.lastDrawings.find((entry) => entry.id === ref.id);
+        const drawing = this.drawingLayer.drawings.find((entry) => entry.id === ref.id);
         if (!drawing) return;
         const box = drawingBounds(drawing.shape);
         g.rect(box.x - pad, box.y - pad, box.width + pad * 2, box.height + pad * 2).stroke(stroke);
@@ -6322,7 +5755,7 @@ export class MapRenderer {
    * lądowaniu, bo serwer mierzy zasięg od figury, którą już ma u siebie.
    */
   private clickOpening(wallId: number): void {
-    const opening = this.lastOpenings.find((wall) => wall.id === wallId);
+    const opening = this.wallLayer.openings.find((wall) => wall.id === wallId);
     const scene = this.scene;
     if (!opening || !scene || this.viewerIsGm) {
       this.onOpeningToggle?.(wallId);
@@ -6361,7 +5794,7 @@ export class MapRenderer {
     this.walkTo(goal.x, goal.y, {
       landing: {
         reaches: (node) => {
-          const current = this.lastOpenings.find((wall) => wall.id === wallId);
+          const current = this.wallLayer.openings.find((wall) => wall.id === wallId);
           const at = this.scene;
           if (!current || !at) return false;
           const centre = this.nodeCentre(node, at.grid.sizePx || 1);
@@ -7004,328 +6437,117 @@ export class MapRenderer {
     if (note) this.onWalkNote?.(note, 'warn', true);
   }
 
-  /** Draws the DV bands of a weapon as rings around a token (optional toggle). */
-  setRangeRings(centre: ScenePoint | null, rings: RangeRing[]): void {
-    if (this.destroyed) return;
-    this.lastRingCentre = centre;
-    this.lastRings = rings;
-    this.rangeGraphics.clear();
-    for (const text of this.rangeTexts) text.destroy();
-    this.rangeTexts.length = 0;
-    if (!centre) return;
-    const k = this.overlayScale();
-
-    for (const ring of rings) {
-      this.rangeGraphics
-        .circle(centre.x, centre.y, ring.radiusPx)
-        .stroke({ color: 0x38bdf8, width: 2 * k, alpha: 0.45 });
-      const label = new Text({
-        text: ring.label,
-        style: {
-          fontFamily: 'system-ui, sans-serif',
-          fontSize: 16,
-          fill: 0x7dd3fc,
-          stroke: { color: 0x0b1220, width: 4 },
-        },
-      });
-      label.scale.set(k);
-      label.position.set(centre.x + ring.radiusPx - 8 * k, centre.y - 22 * k);
-      this.rangeLayer.addChild(label);
-      this.rangeTexts.push(label);
-    }
-  }
-
-  /**
-   * Redraws the fog of war.
-   *
-   * The mask cannot be a Pixi mask: the shape list interleaves reveals and
-   * re-covers in paint order, and no single mask geometry expresses that. So
-   * the fog is composited into a render texture instead — a black sheet over
-   * the whole scene, then one Graphics per run of same-mode shapes, reveals
-   * drawn with the `erase` blend mode, which punches real transparency rather
-   * than painting grey. The texture is deliberately coarse: fog edges gain
-   * nothing from pixel precision, and a 4096 px map would otherwise cost
-   * 64 MB of VRAM.
-   */
+  /** Mgła, pędzel MG w toku i to, czy patrzy MG (`FogLayer`). */
   setFog(fog: FogState | null, pending: FogShape | null, isGm: boolean): void {
     if (this.destroyed) return;
-    this.lastFog = fog;
-    this.lastFogPending = pending;
-    this.fogIsGm = isGm;
-    this.refreshScannedPoints();
-    const scene = this.scene;
-
-    if (!scene || !fog) {
-      this.fogSprite.visible = false;
-      return;
-    }
-    // A dynamic scene draws no fog. What it may have is the GM's overrides, and
-    // those are composited into the vision sheet for a player — but the GM has
-    // no vision sheet, so this layer is where they get to see their own brush.
-    if (!fog.enabled) {
-      // Scena dynamiczna nie rysuje mgły, więc nie ma w czym wycinać okienka —
-      // pole widzenia gracza i tak zaczyna się od jego własnej figury.
-      this.drawFogPeepholes(null);
-      if (isGm) {
-        this.drawOverridePreview(scene, fog.overrides, pending);
-      } else {
-        this.fogSprite.visible = false;
-      }
-      return;
-    }
-
-    const factor = Math.max(1, Math.max(scene.width, scene.height) / FOG_TEXTURE_MAX_PX);
-    const width = Math.max(1, Math.ceil(scene.width / factor));
-    const height = Math.max(1, Math.ceil(scene.height / factor));
-    if (!this.fogTexture || this.fogTexture.width !== width || this.fogTexture.height !== height) {
-      this.fogTexture?.destroy(true);
-      this.fogTexture = RenderTexture.create({ width, height, antialias: true });
-      this.fogSprite.texture = this.fogTexture;
-    }
-    this.fogScratch.scale.set(1 / factor);
-
-    // The sheet everything else is carved out of.
-    this.fogCover.clear().rect(0, 0, scene.width, scene.height).fill({ color: 0x000000, alpha: 1 });
-
-    const shapes: FogShape[] = pending ? [...fog.shapes, pending] : [...fog.shapes];
-    let pass = 0;
-    for (let i = 0; i < shapes.length;) {
-      const mode = shapes[i]!.mode;
-      const graphics = this.fogPass(pass++);
-      // `erase` removes the sheet's alpha where a reveal was painted; a
-      // re-cover is an ordinary opaque draw on top of it.
-      graphics.blendMode = mode === 'reveal' ? 'erase' : 'normal';
-      while (i < shapes.length && shapes[i]!.mode === mode) {
-        drawFogShape(graphics, shapes[i]!);
-        i++;
-      }
-    }
-    // Obietnica serwera, dotrzymana wreszcie po stronie rysunku (12.09):
-    // `concealedFrom` zwalnia własną figurę gracza z filtra mgły, więc ona
-    // *przyjeżdża* — ale leżała pod nieprzezroczystym prześcieradłem. Okienko
-    // jedzie ostatnim przebiegiem, czyli wygrywa także z zamalowaniem (`hide`):
-    // to samo pierwszeństwo, które ma na serwerze.
-    this.drawFogPeepholes(isGm ? null : scene);
-    this.fogPeepKey = this.fogPeepSignature();
-    for (let i = pass; i < this.fogPasses.length; i++) this.fogPasses[i]!.clear();
-
-    this.app.renderer.render({ container: this.fogScratch, target: this.fogTexture, clear: true });
-    this.fogSprite.visible = true;
-    this.fogSprite.position.set(0, 0);
-    this.fogSprite.setSize(scene.width, scene.height);
-    // The GM plans through the fog; players get the real thing.
-    this.fogSprite.alpha = isGm ? FOG_GM_ALPHA : 1;
+    this.fogLayer.set(fog, pending, isGm);
+    this.netPointLayer.refreshScanned();
   }
 
-  /**
-   * Wycina w mgle okienko wokół każdej figury, którą steruje ten widz (12.09),
-   * i wokół „oczu drużyny" (etap 45).
-   *
-   * Rysuje się tym samym `erase`, co odsłonięcie pędzlem MG, więc nie jest to
-   * nowa warstwa ani nowy rodzaj mgły — jest to ten sam kompozyt, tylko ostatni
-   * w kolejce. Brzeg jest rozmyty (wybór MG): rdzeń wycina się do końca,
-   * a `FOG_PEEP_STEPS` pierścieni o malejącej sile rozprowadza resztę, żeby
-   * okienko czytało się jak zasięg wzroku, a nie jak dziura w prześcieradle.
-   *
-   * MG nie dostaje okienek nigdy: on widzi mgłę prześwitującą (`FOG_GM_ALPHA`)
-   * właśnie po to, żeby wiedzieć, co zakrył — a każda figura na mapie jest
-   * „jego", więc wycięcia zjadłyby mu cały podgląd.
-   */
-  private drawFogPeepholes(scene: SceneView | null): void {
-    let used = 0;
-    if (scene && !this.viewerIsGm && this.viewerId !== null) {
-      const grid = scene.grid.sizePx;
-      for (const node of this.tokenNodes.values()) {
-        if (!this.cutsFogPeephole(node.token)) continue;
-        // Pozycja węzła, nie figury ze store: w trakcie marszu albo przeciągania
-        // żeton wie o sobie więcej niż serwer, a okienko ma iść *z nim*.
-        const extent = node.token.size * grid;
-        const radius = fogPeepRadius(node.outerRadius, grid);
-        const sprite = this.fogPeepSprite(used++);
-        sprite.visible = true;
-        sprite.setSize(radius * 2, radius * 2);
-        sprite.position.set(node.x + extent / 2, node.y + extent / 2);
-        // Na wierzch całego kompozytu: fogPass dokłada się do tego samego
-        // kontenera, więc bez tego świeży przebieg `hide` zamalowałby okienko.
-        this.fogScratch.addChild(sprite);
-      }
-    }
-    for (let i = used; i < this.fogPeepSprites.length; i++) {
-      this.fogPeepSprites[i]!.visible = false;
-    }
-  }
-
-  /** Leniwie rozbudowuje pulę sprite'ów okienka i podaje ten spod numeru. */
-  private fogPeepSprite(index: number): Sprite {
-    let sprite = this.fogPeepSprites[index];
-    if (!sprite) {
-      sprite = new Sprite(this.fogPeepTexture());
-      sprite.anchor.set(0.5);
-      sprite.blendMode = 'erase';
-      this.fogPeepSprites[index] = sprite;
-      this.fogScratch.addChild(sprite);
-    }
-    return sprite;
-  }
-
-  /**
-   * Gradient, którym wycina się okienko: pełna siła w środku, gładki zanik
-   * do zera na brzegu.
-   *
-   * Kanwa, a nie `Graphics`, i to jest cała lekcja z pierwszego podejścia:
-   * rozmycie złożone z pierścieni o malejącej alfie widać jako **koncentryczne
-   * okręgi** (MG odrzucił to od razu), bo każdy pierścień ma własny, ostry
-   * brzeg. Radialny gradient rasteryzuje się raz, bez ani jednej krawędzi —
-   * tą samą drogą (kanwa zamiast geometrii) idzie światło z 18b i pamięć mapy
-   * z 18c. Jedna tekstura wystarcza wszystkim figurom, bo sprite skaluje się
-   * do promienia, a profil zaniku jest ułamkiem promienia, nie metrami.
-   */
-  private fogPeepTexture(): Texture {
-    if (this.fogPeepTex) return this.fogPeepTex;
-    const size = FOG_PEEP_TEXTURE_PX;
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const context = canvas.getContext('2d');
-    if (!context) {
-      this.fogPeepTex = Texture.WHITE;
-      return this.fogPeepTex;
-    }
-    const half = size / 2;
-    const gradient = context.createRadialGradient(half, half, 0, half, half, half);
-    gradient.addColorStop(0, 'rgba(0, 0, 0, 1)');
-    gradient.addColorStop(FOG_PEEP_CORE_RATIO, 'rgba(0, 0, 0, 1)');
-    // Zanik po krzywej wygładzonej z obu stron (3u² − 2u³), a nie po prostej:
-    // liniowy gradient zostawia widoczne załamanie dokładnie tam, gdzie się
-    // zaczyna, czyli wraca okrąg — tyle że jeden.
-    const steps = 12;
-    for (let i = 1; i <= steps; i++) {
-      const u = i / steps;
-      const stop = FOG_PEEP_CORE_RATIO + (1 - FOG_PEEP_CORE_RATIO) * u;
-      const alpha = 1 - (3 * u * u - 2 * u * u * u);
-      gradient.addColorStop(stop, `rgba(0, 0, 0, ${alpha.toFixed(4)})`);
-    }
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, size, size);
-    this.fogPeepTex = Texture.from(canvas);
-    return this.fogPeepTex;
-  }
-
-  /**
-   * Podpis okienek — po czym poznaje się, że mgłę trzeba złożyć od nowa.
-   *
-   * Pozycja jest zaokrąglona do `FOG_PEEP_STEP_PX`, bo tekstura mgły i tak jest
-   * zgrubna: bez progu marsz przez pół mapy renderowałby ją co klatkę, a z nim
-   * robi to mniej więcej co drugą i nikt tego nie widzi. Promień oprawy siedzi
-   * w podpisie razem z pozycją, bo zmienia się z punktami wytrzymałości.
-   */
-  /**
-   * Czy wokół tej figury gracz ma okienko w mgle: własna albo „oczy drużyny"
-   * (etap 45) — drużyna widzi kolegę zawsze, więc i skrawek ziemi pod nim.
-   */
-  private cutsFogPeephole(token: TokenView): boolean {
-    return token.ownerId === this.viewerId || token.partyVision === true;
-  }
-
-  private fogPeepSignature(): string {
-    if (this.viewerIsGm || this.viewerId === null) return '';
-    const parts: string[] = [];
-    for (const node of this.tokenNodes.values()) {
-      if (!this.cutsFogPeephole(node.token)) continue;
-      const x = Math.round(node.x / FOG_PEEP_STEP_PX);
-      const y = Math.round(node.y / FOG_PEEP_STEP_PX);
-      parts.push(`${node.tokenId}:${x}:${y}:${Math.round(node.outerRadius)}`);
-    }
-    return parts.join('|');
-  }
-
-  /**
-   * Składa mgłę od nowa, gdy okienka przestały pasować do figur (12.09).
-   *
-   * Woła się z trzech miejsc, bo figura rusza się na trzy sposoby: pchnięta
-   * przez store (`setTokens`), ciągnięta ręką (`onDragMove`) i idąca trasą
-   * (`stepMarch`). Dwa ostatnie omijają store z założenia, więc gdyby okienko
-   * czekało na niego, gracz szedłby przez czerń i wracał do widoku dopiero
-   * na mecie.
-   */
+  /** Figura się ruszyła — okienko w mgle idzie za nią. */
   private refreshFogPeepholes(): void {
-    if (this.destroyed || this.fogIsGm || !this.lastFog?.enabled) return;
-    if (this.fogPeepSignature() === this.fogPeepKey) return;
-    this.setFog(this.lastFog, this.lastFogPending, this.fogIsGm);
+    if (this.destroyed) return;
+    if (this.fogLayer.refreshPeepholes()) this.netPointLayer.refreshScanned();
   }
 
-  /**
-   * The GM's view of their own overrides on a dynamic scene (stage 18c).
-   *
-   * Two flat tints instead of the player's composite: black where the players
-   * are being kept out, blue where they are being let through. The GM is
-   * planning against this, so it has to say „I painted here" rather than
-   * pretend to be what a player sees — that is what the player preview button
-   * of stage 17a is for.
-   */
-  private drawOverridePreview(
-    scene: SceneView,
-    overrides: FogShapeView[],
-    pending: FogShape | null,
-  ): void {
-    const shapes: FogShape[] = pending ? [...overrides, pending] : overrides;
-    if (shapes.length === 0) {
-      this.fogSprite.visible = false;
-      return;
-    }
-    const factor = Math.max(1, Math.max(scene.width, scene.height) / FOG_TEXTURE_MAX_PX);
-    const width = Math.max(1, Math.ceil(scene.width / factor));
-    const height = Math.max(1, Math.ceil(scene.height / factor));
-    if (!this.fogTexture || this.fogTexture.width !== width || this.fogTexture.height !== height) {
-      this.fogTexture?.destroy(true);
-      this.fogTexture = RenderTexture.create({ width, height, antialias: true });
-      this.fogSprite.texture = this.fogTexture;
-    }
-    this.fogScratch.scale.set(1 / factor);
-    // No sheet at all here: the base is transparent and each shape adds its own
-    // tint, so „reveal" is visible as itself rather than as a hole in nothing.
-    this.fogCover.clear();
-
-    let pass = 0;
-    for (let i = 0; i < shapes.length;) {
-      const mode = shapes[i]!.mode;
-      const graphics = this.fogPass(pass++);
-      graphics.blendMode = 'normal';
-      graphics.alpha = mode === 'reveal' ? OVERRIDE_GM_REVEAL_ALPHA : OVERRIDE_GM_HIDE_ALPHA;
-      graphics.tint = mode === 'reveal' ? OVERRIDE_GM_REVEAL_COLOR : 0x000000;
-      while (i < shapes.length && shapes[i]!.mode === mode) {
-        drawFogShape(graphics, shapes[i]!);
-        i++;
-      }
-    }
-    for (let i = pass; i < this.fogPasses.length; i++) this.fogPasses[i]!.clear();
-
-    this.app.renderer.render({ container: this.fogScratch, target: this.fogTexture, clear: true });
-    this.fogSprite.visible = true;
-    this.fogSprite.position.set(0, 0);
-    this.fogSprite.setSize(scene.width, scene.height);
-    this.fogSprite.alpha = 1;
+  /** Pole widzenia gracza i maska światła (`VisionLayer`). */
+  setVision(polygons: ScenePoint[][], active: boolean, mask?: LightMask | null): void {
+    if (this.destroyed) return;
+    this.visionLayer.set(polygons, active, mask);
+    this.netPointLayer.refreshScanned();
   }
 
-  /**
-   * Lazily grows the pool of blend passes and hands back a cleared one.
-   *
-   * Alpha and tint are reset along with the geometry: the same pool draws the
-   * fog (opaque black) and the GM's override preview (tinted and translucent),
-   * and a pass that kept last frame's tint would paint the fog blue.
-   */
-  private fogPass(index: number): Graphics {
-    let graphics = this.fogPasses[index];
-    if (!graphics) {
-      graphics = new Graphics();
-      this.fogPasses[index] = graphics;
-      this.fogScratch.addChild(graphics);
-    }
-    graphics.clear();
-    graphics.alpha = 1;
-    graphics.tint = 0xffffff;
-    return graphics;
+  /** Map remains readable; the server uses these exact polygons for figures. */
+  setFigureVision(polygons: ScenePoint[][] | null): void {
+    if (this.destroyed) return;
+    this.visionLayer.setFigureVision(polygons);
   }
+
+  /** Pamięć terenu drużyny; `null` — scena nie pamięta. */
+  setExploration(mask: ExplorationMask | null): void {
+    if (this.destroyed) return;
+    this.visionLayer.setExploration(mask);
+  }
+
+  /** Nadpisania widoczności MG na scenie dynamicznej. */
+  setVisionOverrides(overrides: FogShapeView[]): void {
+    if (this.destroyed) return;
+    this.visionLayer.setOverrides(overrides);
+    this.netPointLayer.refreshScanned();
+  }
+
+  setRangeRings(centre: ScenePoint | null, rings: RangeRing[]): void {
+    if (this.destroyed) return;
+    this.rangeLayer.set(centre, rings);
+  }
+
+  setDrawings(drawings: DrawingView[]): void {
+    if (this.destroyed) return;
+    this.drawingLayer.set(drawings);
+    this.refreshSceneSelectOutline('drawing');
+  }
+
+  setZones(zones: DefenseZoneView[], glyphs?: ReadonlyMap<number, TokenGlyph>): void {
+    if (this.destroyed) return;
+    this.zoneLayer.set(zones, glyphs);
+    this.refreshSceneSelectOutline('zone');
+  }
+
+  setCovers(covers: CoverView[]): void {
+    if (this.destroyed) return;
+    this.coverLayer.set(covers);
+    this.refreshSceneSelectOutline('cover');
+  }
+
+  setSmoke(smoke: SmokeView[]): void {
+    if (this.destroyed) return;
+    this.smokeLayer.set(smoke);
+  }
+
+  setWalls(walls: WallView[], openings: WallView[]): void {
+    if (this.destroyed) return;
+    this.wallLayer.set(walls, openings);
+    this.refreshSceneSelectOutline('wall');
+  }
+
+  setGlows(glows: RenderGlow[]): void {
+    if (this.destroyed) return;
+    this.glowLayer.set(glows);
+  }
+
+  setLights(lights: LightMarker[]): void {
+    if (this.destroyed) return;
+    this.lightMarkerLayer.set(lights);
+    this.refreshSceneSelectOutline('light');
+  }
+
+  setAccessPoints(points: AccessPointMarker[]): void {
+    if (this.destroyed) return;
+    this.netPointLayer.set(points);
+    this.refreshSceneSelectOutline('netpoint');
+  }
+
+  setNotes(notes: MapNoteView[]): void {
+    if (this.destroyed) return;
+    this.noteLayer.set(notes);
+    this.refreshSceneSelectOutline('note');
+  }
+
+  setSpawn(point: ScenePoint | null): void {
+    if (this.destroyed) return;
+    this.noteLayer.setSpawn(point);
+  }
+
+  /** Rozjaśnia i wygasza osłony gracza (10.12.2026); MG ma je zawsze. */
+  private readonly tickCovers = (ticker: { deltaMS: number }): void => {
+    if (this.destroyed) return;
+    this.coverLayer.tick(ticker.deltaMS, this.reducedMotion);
+  };
+
+  private readonly tickFlicker = (): void => {
+    if (this.destroyed) return;
+    this.glowLayer.tick();
+  };
 
   /**
    * Arms or disarms the cover tool (stage 16c). Leaving it mid-drag drops the
@@ -7343,7 +6565,7 @@ export class MapRenderer {
     this.coverRectStart = null;
     this.coverRectEnd = null;
     this.viewport?.plugins.resume('drag');
-    this.drawCoverLayer();
+    this.coverLayer.draw();
     return true;
   }
 
@@ -7380,7 +6602,7 @@ export class MapRenderer {
     this.zoneRectStart = null;
     this.zoneRectEnd = null;
     this.viewport?.plugins.resume('drag');
-    this.drawZoneLayer();
+    this.zoneLayer.draw();
     return true;
   }
 
@@ -7396,342 +6618,11 @@ export class MapRenderer {
     return { x, y, width, height };
   }
 
-  /**
-   * The defended-zone layer (stage 26f).
-   *
-   * A zone has to read as „the ground here will do something to you", which is a
-   * different statement from a cover's „this will stop a bullet" and from smoke's
-   * „this makes things harder". So: hazard amber, a dashed edge, and no fill
-   * heavy enough to hide the floor — plus two states worth telling apart at a
-   * glance. A **disarmed** zone is drawn pale, because a switched-off trap is
-   * still a thing the GM has to see. Since stage 51 a zone still **hidden from
-   * the players** has a broken edge on the GM's screen and „ukryta" in its
-   * label — before that the only way to tell was to open each card. A player
-   * never gets that flag (the server sends `hidden: false`), and reads the name
-   * alone: body points and the switch are the GM's.
-   */
-  setZones(zones: DefenseZoneView[], glyphs: ReadonlyMap<number, TokenGlyph> = new Map()): void {
-    if (this.destroyed) return;
-    this.lastZones = zones;
-    this.zoneGlyphs = glyphs;
-    this.drawZoneLayer();
-    this.refreshSceneSelectOutline('zone');
-  }
-
-  /**
-   * Sylwetka urządzenia na środku strefy (29.10, zlecenie MG) — ten sam komplet
-   * `icons/devices/` co ikony figur, w bursztynie podpisu strefy. Bok to kratka
-   * sceny, ale nigdy więcej niż mieści prostokąt. Zwraca bok ikony (0 = brak).
-   */
-  private drawZoneGlyph(zone: DefenseZoneView, centre: ScenePoint, live: boolean): number {
-    const glyph = this.zoneGlyphs.get(zone.id);
-    if (!glyph) return 0;
-    let entry = this.zoneGlyphSprites.get(zone.id);
-    if (!entry || entry.glyph !== glyph) {
-      entry?.sprite.destroy();
-      const sprite = new Sprite(Texture.EMPTY);
-      sprite.anchor.set(0.5);
-      sprite.eventMode = 'none';
-      sprite.visible = false;
-      entry = { glyph, sprite };
-      this.zoneGlyphSprites.set(zone.id, entry);
-      this.zoneLayer.addChild(sprite);
-      const loading = entry;
-      Assets.load<Texture>(`/icons/devices/${glyph}.svg`)
-        .then((texture) => {
-          if (this.destroyed || this.zoneGlyphSprites.get(zone.id) !== loading) return;
-          loading.sprite.texture = texture;
-          loading.sprite.visible = true;
-          this.drawZoneLayer();
-        })
-        .catch(() => undefined);
-    }
-    const square = this.scene?.grid.sizePx ?? 50;
-    const side = Math.max(16, Math.min(square * 0.8, zone.width * 0.8, zone.height * 0.8));
-    entry.sprite.position.set(centre.x, centre.y);
-    if (entry.sprite.texture !== Texture.EMPTY) entry.sprite.setSize(side, side);
-    entry.sprite.tint = ZONE_GLYPH_TINT;
-    entry.sprite.alpha = live ? 0.9 : 0.45;
-    return side;
-  }
-
-  private drawZoneLayer(): void {
-    if (this.destroyed) return;
-    const k = this.overlayScale();
-    this.zoneGraphics.clear();
-    const seen = new Set<number>();
-
-    for (const zone of this.lastZones) {
-      seen.add(zone.id);
-      const standing = zoneStanding(zone);
-      const live = standing && zone.armed;
-      const edge = {
-        color: live ? ZONE_STROKE_COLOR : ZONE_IDLE_COLOR,
-        width: (live ? 3 : 2) * k,
-        alpha: live ? 0.9 : 0.5,
-      };
-      this.zoneGraphics
-        .rect(zone.x, zone.y, zone.width, zone.height)
-        .fill({ color: ZONE_FILL_COLOR, alpha: live ? 0.22 : 0.08 });
-      if (this.viewerIsGm && zone.hidden) {
-        this.strokeDashedRect(this.zoneGraphics, zone, 14 * k, 9 * k, edge);
-      } else {
-        this.zoneGraphics.rect(zone.x, zone.y, zone.width, zone.height).stroke(edge);
-      }
-
-      // Diagonal hatching, drawn only while the system is live: it is the one
-      // mark that survives at table zoom without a legend, and it stops a
-      // disarmed zone from looking like an armed one at a glance.
-      if (live) {
-        const step = 22 * k;
-        const span = zone.width + zone.height;
-        for (let offset = 0; offset < span; offset += step) {
-          const x1 = zone.x + Math.min(offset, zone.width);
-          const y1 = zone.y + Math.max(0, offset - zone.width);
-          const x2 = zone.x + Math.max(0, offset - zone.height);
-          const y2 = zone.y + Math.min(offset, zone.height);
-          this.zoneGraphics
-            .moveTo(x1, y1)
-            .lineTo(x2, y2)
-            .stroke({ color: ZONE_STROKE_COLOR, width: 1 * k, alpha: 0.28 });
-        }
-      }
-
-      let label = this.zoneLabels.get(zone.id);
-      if (!label) {
-        label = new Text({
-          text: '',
-          style: {
-            fontFamily: 'system-ui, sans-serif',
-            fontSize: 14,
-            fill: 0xffe2b0,
-            stroke: { color: 0x000000, width: 3 },
-          },
-        });
-        label.anchor.set(0.5, 0.5);
-        this.zoneLabels.set(zone.id, label);
-        this.zoneLayer.addChild(label);
-      }
-      label.text = zoneLabel(zone, this.viewerIsGm);
-      // Zawijany do szerokości prostokąta (etap 51): sąsiednie strefy nie
-      // zachodzą na siebie podpisami, a „ukryta" nie wypada za krawędź.
-      label.style.wordWrap = true;
-      label.style.wordWrapWidth = Math.max(60, zone.width / k);
-      label.style.align = 'center';
-      label.scale.set(k);
-      label.alpha = live ? 0.95 : 0.55;
-      const centre = { x: zone.x + zone.width / 2, y: zone.y + zone.height / 2 };
-      const iconSide = this.drawZoneGlyph(zone, centre, live);
-      // Z ikoną podpis schodzi pod nią, żeby jej nie zasłaniać.
-      if (iconSide > 0) {
-        label.anchor.set(0.5, 0);
-        label.position.set(centre.x, centre.y + iconSide / 2 + 2 * k);
-      } else {
-        label.anchor.set(0.5, 0.5);
-        label.position.set(centre.x, centre.y);
-      }
-    }
-
-    for (const [id, label] of this.zoneLabels) {
-      if (seen.has(id)) continue;
-      this.zoneLabels.delete(id);
-      label.destroy();
-    }
-    for (const [id, entry] of this.zoneGlyphSprites) {
-      if (seen.has(id) && this.zoneGlyphs.has(id)) continue;
-      this.zoneGlyphSprites.delete(id);
-      entry.sprite.destroy();
-    }
-
-    const pending = this.zoneRectStart && this.zoneRectEnd ? this.zoneGestureRect() : null;
-    if (pending) {
-      this.zoneGraphics
-        .rect(pending.x, pending.y, pending.width, pending.height)
-        .fill({ color: ZONE_FILL_COLOR, alpha: 0.18 })
-        .stroke({ color: ZONE_STROKE_COLOR, width: 2 * k, alpha: 0.8 });
-    }
-  }
-
-  /**
-   * A rectangle's edge in dashes — the GM's mark for „the players do not see
-   * this" on a defended zone (stage 51). Pixi v8 has no dashed stroke, so each
-   * side is walked in `dash` + `gap` steps.
-   */
-  private strokeDashedRect(
-    graphics: Graphics,
-    rect: { x: number; y: number; width: number; height: number },
-    dash: number,
-    gap: number,
-    style: { color: number; width: number; alpha: number },
-  ): void {
-    const corners = [
-      { x: rect.x, y: rect.y },
-      { x: rect.x + rect.width, y: rect.y },
-      { x: rect.x + rect.width, y: rect.y + rect.height },
-      { x: rect.x, y: rect.y + rect.height },
-    ];
-    for (let side = 0; side < 4; side++) {
-      const a = corners[side]!;
-      const b = corners[(side + 1) % 4]!;
-      const length = Math.hypot(b.x - a.x, b.y - a.y);
-      const ux = (b.x - a.x) / length;
-      const uy = (b.y - a.y) / length;
-      for (let at = 0; at < length; at += dash + gap) {
-        const end = Math.min(at + dash, length);
-        graphics.moveTo(a.x + ux * at, a.y + uy * at).lineTo(a.x + ux * end, a.y + uy * end);
-      }
-    }
-    graphics.stroke(style);
-  }
-
-  /**
-   * The cover layer (stage 16c) — the one map object everybody sees, so this
-   * runs for players as well as for the GM.
-   *
-   * What it has to say in one glance is „will this stop a bullet, and for how
-   * much longer": hence the body-point bar along the top edge, and hence a
-   * wrecked cover drawn as a pale outline rather than removed. A wreck is still
-   * scenery, and „the car is gone" would be a worse lie than „the car is a
-   * wreck" — it stopped being cover, not being there.
-   */
-  setCovers(covers: CoverView[]): void {
-    if (this.destroyed) return;
-    this.lastCovers = covers;
-    this.drawCoverLayer();
-    this.refreshSceneSelectOutline('cover');
-  }
-
-  /**
-   * Which covers the pointer stands on (10.12.2026). Geometry rather than Pixi
-   * hit-testing: the layer is not interactive, a figure standing on the cover
-   * still counts as „on it", and a faded cover has nothing to hit.
-   */
-  private trackCoverHover(point: ScenePoint | null): void {
-    const now = performance.now();
-    const under = point ? coversAtPoint(this.lastCovers, point) : new Set<number>();
-    for (const [id, entry] of this.coverNodes) {
-      setCoverHovered(entry.reveal, under.has(id), now);
-    }
-    this.coversHovered = under;
-  }
-
   private readonly onCanvasLeave = (): void => {
     if (this.destroyed) return;
-    this.trackCoverHover(null);
+    this.coverLayer.trackHover(null);
   };
 
-  /** Rozjaśnia i wygasza osłony gracza (10.12.2026); MG ma je zawsze. */
-  private readonly tickCovers = (ticker: { deltaMS: number }): void => {
-    if (this.destroyed) return;
-    const now = performance.now();
-    for (const { node, reveal } of this.coverNodes.values()) {
-      if (!stepCoverReveal(reveal, now, ticker.deltaMS, this.viewerIsGm, this.reducedMotion)) {
-        continue;
-      }
-      node.alpha = reveal.alpha;
-      node.visible = reveal.alpha > 0;
-    }
-  };
-
-  private drawCoverLayer(): void {
-    if (this.destroyed) return;
-    const k = this.overlayScale();
-    this.coverGraphics.clear();
-    const seen = new Set<number>();
-    const now = performance.now();
-
-    for (const cover of this.lastCovers) {
-      seen.add(cover.id);
-      let entry = this.coverNodes.get(cover.id);
-      if (!entry) {
-        const node = new Container();
-        const graphics = new Graphics();
-        const label = new Text({
-          text: '',
-          style: {
-            fontFamily: 'system-ui, sans-serif',
-            fontSize: 14,
-            fill: 0xf2f4f8,
-            stroke: { color: 0x000000, width: 3 },
-          },
-        });
-        label.anchor.set(0.5, 0.5);
-        node.addChild(graphics, label);
-        const reveal = newCoverRevealState(this.viewerIsGm);
-        // A cover that appears under a pointer already standing there (a GM
-        // drawing it, a row from the server) is under the pointer.
-        if (this.coversHovered.has(cover.id)) setCoverHovered(reveal, true, now);
-        node.alpha = reveal.alpha;
-        node.visible = reveal.alpha > 0;
-        entry = { node, graphics, label, reveal };
-        this.coverNodes.set(cover.id, entry);
-        this.coverNodeLayer.addChild(node);
-      }
-      const { graphics, label } = entry;
-      graphics.clear();
-      const standing = coverStanding(cover);
-      // A cover hidden from the players (21.10.2026) only ever reaches the GM,
-      // and is drawn the way a hidden zone is: dashed and fainter.
-      const hidden = cover.hidden;
-      const edge = {
-        color: standing ? COVER_STROKE_COLOR : COVER_WRECK_COLOR,
-        width: (standing ? 3 : 2) * k,
-        alpha: (standing ? 0.95 : 0.5) * (hidden ? 0.7 : 1),
-      };
-      graphics
-        .rect(cover.x, cover.y, cover.width, cover.height)
-        .fill({ color: COVER_FILL_COLOR, alpha: (standing ? 0.32 : 0.1) * (hidden ? 0.5 : 1) });
-      if (hidden) {
-        this.strokeDashedRect(graphics, cover, 14 * k, 9 * k, edge);
-      } else {
-        graphics.rect(cover.x, cover.y, cover.width, cover.height).stroke(edge);
-      }
-
-      if (standing && cover.hpMax > 0) {
-        // The bar rides on the top edge rather than floating above it: at table
-        // zoom anything detached from the rectangle reads as a separate object.
-        const ratio = Math.max(0, Math.min(1, cover.hpCurrent / cover.hpMax));
-        const height = 4 * k;
-        graphics
-          .rect(cover.x, cover.y, cover.width, height)
-          .fill({ color: 0x000000, alpha: 0.45 })
-          .rect(cover.x, cover.y, cover.width * ratio, height)
-          .fill({ color: coverBarColor(ratio), alpha: 0.9 });
-      }
-
-      label.text =
-        (standing ? `${cover.name} ${cover.hpCurrent}/${cover.hpMax}` : `${cover.name} (wrak)`) +
-        (hidden ? ' (ukryta)' : '');
-      label.scale.set(k);
-      label.alpha = standing ? 0.95 : 0.5;
-      label.position.set(cover.x + cover.width / 2, cover.y + cover.height / 2);
-    }
-
-    for (const [id, entry] of this.coverNodes) {
-      if (seen.has(id)) continue;
-      this.coverNodes.delete(id);
-      entry.node.destroy(DESTROY_TREE);
-    }
-
-    // The rectangle under the pointer, while the GM is dragging one out.
-    const pending = this.coverRectStart && this.coverRectEnd ? this.coverGestureRect() : null;
-    if (pending) {
-      this.coverGraphics
-        .rect(pending.x, pending.y, pending.width, pending.height)
-        .fill({ color: COVER_FILL_COLOR, alpha: 0.2 })
-        .stroke({ color: COVER_STROKE_COLOR, width: 2 * k, alpha: 0.8 });
-    }
-  }
-
-  /**
-   * The smoke layer (stage 16h) — drawn for everybody, like the covers.
-   *
-   * A cloud has to read as „the ground here is worse" and not as „something is
-   * standing here", so it is a soft grey square with a dashed edge and no bar,
-   * no label box and no outline weight. It sits *under* the tokens: a figure in
-   * smoke is still a figure, and burying it would cost the one thing the layer
-   * exists to show — who is inside.
-   */
   /** Auta na scenie pościgu (65b) i zajęte fotele (`sceneVehicleId` → numery). */
   setChaseVehicles(
     vehicles: SceneVehicleView[],
@@ -7828,59 +6719,6 @@ export class MapRenderer {
     return this.chase.pick({ x, y });
   }
 
-  setSmoke(smoke: SmokeView[]): void {
-    if (this.destroyed) return;
-    this.lastSmoke = smoke;
-    this.drawSmokeLayer();
-  }
-
-  private drawSmokeLayer(): void {
-    if (this.destroyed) return;
-    const k = this.overlayScale();
-    this.smokeGraphics.clear();
-    const seen = new Set<number>();
-
-    const scene = this.scene;
-    for (const cloud of this.lastSmoke) {
-      seen.add(cloud.id);
-      const side = scene ? smokeSidePx(cloud, scene) : 0;
-      if (side <= 0) continue;
-      const x = cloud.x - side / 2;
-      const y = cloud.y - side / 2;
-      this.smokeGraphics
-        .rect(x, y, side, side)
-        .fill({ color: SMOKE_FILL_COLOR, alpha: 0.42 })
-        .stroke({ color: SMOKE_STROKE_COLOR, width: 2 * k, alpha: 0.6 });
-
-      let label = this.smokeLabels.get(cloud.id);
-      if (!label) {
-        label = new Text({
-          text: '',
-          style: {
-            fontFamily: 'system-ui, sans-serif',
-            fontSize: 14,
-            fill: 0xe6e8ec,
-            stroke: { color: 0x000000, width: 3 },
-          },
-        });
-        label.anchor.set(0.5, 0.5);
-        this.smokeLabels.set(cloud.id, label);
-        this.smokeLayer.addChild(label);
-      }
-      // The penalty is the whole point of the square, so it is on the square.
-      label.text = `${cloud.name} ${cloud.penalty}`;
-      label.scale.set(k);
-      label.alpha = 0.75;
-      label.position.set(cloud.x, cloud.y);
-    }
-
-    for (const [id, label] of this.smokeLabels) {
-      if (seen.has(id)) continue;
-      this.smokeLabels.delete(id);
-      label.destroy();
-    }
-  }
-
   /**
    * Arms or disarms the wall tool. Like every other map tool it takes the left
    * button off the viewport — a drag has to mean one thing at a time.
@@ -7892,7 +6730,7 @@ export class MapRenderer {
     // hanging while the next click means something else also leaves the map
     // un-draggable, because tracing pauses the drag plugin.
     if (wasArmed && !settings.armed) this.cancelWallChain();
-    this.drawWallLayer();
+    this.wallLayer.draw();
     this.applyMapCursor();
   }
 
@@ -7908,7 +6746,7 @@ export class MapRenderer {
     this.wallPoints = null;
     this.wallCursor = null;
     this.viewport?.plugins.resume('drag');
-    this.drawWallLayer();
+    this.wallLayer.draw();
     return true;
   }
 
@@ -7925,7 +6763,7 @@ export class MapRenderer {
     // the map; every exit from the gesture has to hand it back.
     this.viewport?.plugins.resume('drag');
     if (points && points.length >= 2) this.onWallChain?.(points.map((point) => ({ ...point })));
-    this.drawWallLayer();
+    this.wallLayer.draw();
   }
 
   /** Where a drawn point actually lands: existing endpoints first, grid second. */
@@ -7933,527 +6771,9 @@ export class MapRenderer {
     const scene = this.scene;
     const gridSizePx =
       this.wall.snapGrid && scene && scene.gridMode === 'grid' ? scene.grid.sizePx : null;
-    return snapWallPoint(point, this.lastWalls, { gridSizePx });
+    return snapWallPoint(point, this.wallLayer.walls, { gridSizePx });
   }
 
-  /**
-   * The wall layer (GM only) plus the opening glyphs (also the players', for the
-   * doors and windows they were given). Redrawn whole on every change — a scene
-   * holds tens of segments, and a diff would buy nothing but a way to get out of
-   * step.
-   */
-  setWalls(walls: WallView[], openings: WallView[]): void {
-    if (this.destroyed) return;
-    this.lastWalls = walls;
-    this.lastOpenings = openings;
-    this.drawWallLayer();
-    this.refreshSceneSelectOutline('wall');
-  }
-
-  private drawWallLayer(): void {
-    if (this.destroyed) return;
-    const k = this.overlayScale();
-    this.wallGraphics.clear();
-
-    for (const wall of this.lastWalls) {
-      const open = isOpening(wall) && wall.open;
-      this.wallGraphics
-        .moveTo(wall.x1, wall.y1)
-        .lineTo(wall.x2, wall.y2)
-        .stroke({
-          color: wall.locked ? WALL_LOCKED_COLOR : WALL_COLORS[wall.kind],
-          width: 4 * k,
-          // Anything standing open lets sight through; drawing it paler is what
-          // makes „what is blocking right now?" readable without clicking. A
-          // *closed* window is drawn solid since stage 18d — it stops everyone
-          // who is not standing at it — and stays cyan, so the kind is still
-          // legible at a glance.
-          alpha: open ? 0.35 : 0.85,
-          cap: 'round',
-        });
-      // Endpoints are the thing that has to line up exactly — a two-pixel gap
-      // between segments is a slit light pours through, and invisible at the
-      // zoom a floor plan is traced at.
-      for (const end of [
-        { x: wall.x1, y: wall.y1 },
-        { x: wall.x2, y: wall.y2 },
-      ]) {
-        this.wallGraphics.circle(end.x, end.y, 4 * k).fill({ color: 0xffffff, alpha: 0.5 });
-      }
-    }
-
-    // The chain in progress, with the segment that follows the pointer.
-    const chain = this.wallPoints;
-    if (chain && chain.length > 0) {
-      const preview = this.wallCursor ? [...chain, this.wallCursor] : chain;
-      const first = preview[0]!;
-      this.wallGraphics.moveTo(first.x, first.y);
-      for (const point of preview.slice(1)) this.wallGraphics.lineTo(point.x, point.y);
-      this.wallGraphics.stroke({
-        color: WALL_COLORS[this.wall.kind],
-        width: 4 * k,
-        alpha: 0.6,
-        cap: 'round',
-      });
-      for (const point of preview) {
-        this.wallGraphics.circle(point.x, point.y, 5 * k).fill({ color: 0xffffff, alpha: 0.8 });
-      }
-    }
-
-    this.syncOpeningGlyphs(k);
-  }
-
-  /**
-   * Clickable handles for doors and windows — the only wall objects a player may
-   * ever touch.
-   *
-   * The padlock badge (stage 18d) is driven by `locked` alone and needs no notion
-   * of who is looking: the server scrubs that flag out of every player's opening
-   * list, so a `true` here can only have arrived on the GM's own socket. The data
-   * is the gate, which is one fewer thing to get wrong than a role check would be.
-   *
-   * Both the glyph and the badge are refreshed on every pass rather than only at
-   * creation: the GM can retype a door into a window under the same row id, and a
-   * cached 🚪 over a window would be the map lying about what is there.
-   */
-  private syncOpeningGlyphs(k: number): void {
-    const seen = new Set<number>();
-    for (const opening of this.lastOpenings) {
-      seen.add(opening.id);
-      let node = this.openingNodes.get(opening.id);
-      if (!node) {
-        node = new Container();
-        const glyph = new Text({
-          text: '🚪',
-          style: { fontFamily: 'system-ui, sans-serif', fontSize: 30 },
-        });
-        glyph.anchor.set(0.5, 0.5);
-        glyph.label = 'glyph';
-        node.addChild(glyph);
-        const bolt = new Text({
-          text: '🔒',
-          style: { fontFamily: 'system-ui, sans-serif', fontSize: 16 },
-        });
-        bolt.anchor.set(0.5, 0.5);
-        // Off the corner rather than over it: the glyph still has to read as a
-        // door or a pane, and the eye is meant to catch the lock second.
-        bolt.position.set(15, -15);
-        bolt.visible = false;
-        bolt.label = 'bolt';
-        node.addChild(bolt);
-        node.eventMode = 'static';
-        node.cursor = 'pointer';
-        node.on('pointerdown', (event: FederatedPointerEvent) => {
-          if (event.button !== 0) return;
-          // Przy uzbrojonym narzędziu ścian klik należy do warstwy (27k):
-          // pierwszy zaznacza segment, dwuklik otwiera jego kartę. Klamka
-          // działa wtedy, gdy narzędzie jest odłożone — tak jak przy stole.
-          if (this.wall.armed) return;
-          event.stopPropagation();
-          this.clickOpening(opening.id);
-        });
-        this.openingNodes.set(opening.id, node);
-        this.wallLayer.addChild(node);
-      }
-      const centre = wallMidpoint(opening);
-      node.position.set(centre.x, centre.y);
-      node.scale.set(k);
-      // Anything standing open is dimmed, so „what is blocking right now?" reads
-      // from across the map without clicking — the same language the segments
-      // themselves speak.
-      node.alpha = opening.open ? 0.45 : 1;
-      const glyph = node.getChildByLabel('glyph');
-      if (glyph instanceof Text) glyph.text = OPENING_GLYPHS[opening.kind] ?? '🚪';
-      const bolt = node.getChildByLabel('bolt');
-      if (bolt) bolt.visible = opening.locked;
-    }
-
-    for (const [id, node] of this.openingNodes) {
-      if (seen.has(id)) continue;
-      this.openingNodes.delete(id);
-      node.destroy(DESTROY_TREE);
-    }
-  }
-
-  /**
-   * Redraws the player's field of view (stages 18a, 18b).
-   *
-   * The same composite as the fog, for the same reason: a black sheet over the
-   * scene with the visible polygons punched out of it by the `erase` blend
-   * mode. `active` is the scene's visibility mode — with it off nothing is
-   * drawn at all, while an *empty* polygon list with it on is a real answer:
-   * a player with no token on the scene sees nothing.
-   *
-   * On a dark scene a third pass paints the unlit part back in from `mask`, so
-   * what stays transparent is the intersection of „in view" and „lit". Doing it
-   * as a paint-back rather than an intersection is what lets the polygons stay
-   * crisp while the light keeps a soft edge — and it is the only arrangement
-   * that works without the client ever holding a light's true outline.
-   */
-  setVision(polygons: ScenePoint[][], active: boolean, mask?: LightMask | null): void {
-    if (this.destroyed) return;
-    this.lastVisionPolygons = polygons;
-    this.visionActive = active;
-    if (mask !== undefined) this.lastLightMask = mask;
-    this.redrawVision();
-    this.refreshScannedPoints();
-  }
-
-  /** Map remains readable; the server uses these exact polygons for figures. */
-  setFigureVision(polygons: ScenePoint[][] | null): void {
-    if (this.destroyed) return;
-    this.lastFigurePolygons = polygons;
-    this.redrawFigureVision();
-  }
-
-  private redrawFigureVision(): void {
-    const scene = this.scene;
-    const polygons = this.lastFigurePolygons;
-    this.figureSprite.visible = !!scene && polygons !== null;
-    if (!scene || !polygons) return;
-    const factor = Math.max(1, Math.max(scene.width, scene.height) / FOG_TEXTURE_MAX_PX);
-    const width = Math.max(1, Math.ceil(scene.width / factor));
-    const height = Math.max(1, Math.ceil(scene.height / factor));
-    if (
-      !this.figureTexture ||
-      this.figureTexture.width !== width ||
-      this.figureTexture.height !== height
-    ) {
-      this.figureTexture?.destroy(true);
-      this.figureTexture = RenderTexture.create({ width, height, antialias: true });
-      this.figureSprite.texture = this.figureTexture;
-    }
-    this.figureScratch.scale.set(1 / factor);
-    this.figureCover.clear();
-    if (this.visionActive) {
-      for (const polygon of this.lastVisionPolygons) {
-        if (polygon.length >= 3) this.figureCover.poly(polygon).fill(0x000000);
-      }
-      for (const shape of this.visionOverrides) {
-        if (shape.mode === 'reveal') drawFogShape(this.figureCover, shape);
-      }
-    } else this.figureCover.rect(0, 0, scene.width, scene.height).fill(0x000000);
-    this.figureCutout.clear();
-    this.figureCutout.blendMode = 'erase';
-    for (const polygon of polygons) {
-      if (polygon.length >= 3) this.figureCutout.poly(polygon).fill(0x000000);
-    }
-    this.app.renderer.render({
-      container: this.figureScratch,
-      target: this.figureTexture,
-      clear: true,
-    });
-    this.figureSprite.alpha = DIM_COVER_ALPHA;
-    this.figureSprite.position.set(0, 0);
-    this.figureSprite.setSize(scene.width, scene.height);
-  }
-
-  /**
-   * The party's memory of this map (stage 18c). Null is „this scene forgets",
-   * which is not the same as an empty mask — a scene that remembers, walked by
-   * nobody yet — but they compose identically, so nothing here has to care.
-   */
-  setExploration(mask: ExplorationMask | null): void {
-    if (this.destroyed) return;
-    this.lastExploration = mask;
-    this.redrawVision();
-  }
-
-  /**
-   * The GM's overrides for this scene (stage 18c). They arrive on the fog
-   * events, because they are painted with the fog brush, but on a dynamic scene
-   * they belong to *this* sheet — the fog layer is not drawn there at all.
-   */
-  setVisionOverrides(overrides: FogShapeView[]): void {
-    if (this.destroyed) return;
-    this.visionOverrides = overrides;
-    this.redrawVision();
-    this.refreshScannedPoints();
-  }
-
-  /** Composites the cover a player sees: walls, light, memory, GM overrides. */
-  private redrawVision(): void {
-    this.redrawFigureVision();
-    const scene = this.scene;
-    const polygons = this.lastVisionPolygons;
-
-    if (!scene || !this.visionActive) {
-      this.visionSprite.visible = false;
-      this.unlitSprite.visible = false;
-      this.exploredSprite.visible = false;
-      return;
-    }
-
-    const factor = Math.max(1, Math.max(scene.width, scene.height) / FOG_TEXTURE_MAX_PX);
-    const width = Math.max(1, Math.ceil(scene.width / factor));
-    const height = Math.max(1, Math.ceil(scene.height / factor));
-    if (
-      !this.visionTexture ||
-      this.visionTexture.width !== width ||
-      this.visionTexture.height !== height
-    ) {
-      this.visionTexture?.destroy(true);
-      this.visionTexture = RenderTexture.create({ width, height, antialias: true });
-      this.visionSprite.texture = this.visionTexture;
-    }
-    this.visionScratch.scale.set(1 / factor);
-
-    this.visionCover
-      .clear()
-      .rect(0, 0, scene.width, scene.height)
-      .fill({ color: 0x000000, alpha: 1 });
-    this.visionCutout.clear();
-    this.visionCutout.blendMode = 'erase';
-    for (const polygon of polygons) {
-      if (polygon.length < 3) continue;
-      this.visionCutout.poly(polygon.map((point) => ({ x: point.x, y: point.y })));
-      this.visionCutout.fill({ color: 0x000000, alpha: 1 });
-    }
-    this.updateUnlitSheet(this.lastLightMask);
-    this.updateExploredSheet(this.lastExploration);
-    this.drawVisionOverrides();
-
-    this.app.renderer.render({
-      container: this.visionScratch,
-      target: this.visionTexture,
-      clear: true,
-    });
-    this.visionSprite.visible = true;
-    this.visionSprite.position.set(0, 0);
-    this.visionSprite.setSize(scene.width, scene.height);
-  }
-
-  /**
-   * Rebuilds the „unlit" sheet from a light mask.
-   *
-   * The mask is one byte per cell, so it lands first on a canvas of exactly that
-   * size — and then goes through a supersampled blur (stage 18c). Bilinear
-   * upscaling alone leaves the two boundaries between the three levels visible
-   * as concentric rings around every lamp; blurring them turns the pair of steps
-   * into a single ramp, which is what light actually does. The wire format is
-   * untouched: this is a rendering decision, made where the pixels are.
-   *
-   * Both canvases and the texture are reused between pushes: at ten masks a
-   * second during a drag, allocating them each time would be pure churn.
-   */
-  private updateUnlitSheet(mask: LightMask | null): void {
-    if (!mask || mask.cols <= 0 || mask.rows <= 0) {
-      this.unlitSprite.visible = false;
-      this.unlitNightCells = 0;
-      return;
-    }
-    const width = mask.cols * UNLIT_SUPERSAMPLE;
-    const height = mask.rows * UNLIT_SUPERSAMPLE;
-    let canvas = this.unlitCanvas;
-    if (!canvas || canvas.width !== width || canvas.height !== height) {
-      canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      this.unlitCanvas = canvas;
-      this.unlitTexture?.destroy(true);
-      this.unlitTexture = Texture.from(canvas);
-      this.unlitSprite.texture = this.unlitTexture;
-    }
-    const context = canvas.getContext('2d');
-    if (!context) {
-      this.unlitSprite.visible = false;
-      return;
-    }
-    let cells = this.unlitCellCanvas;
-    if (!cells || cells.width !== mask.cols || cells.height !== mask.rows) {
-      cells = document.createElement('canvas');
-      cells.width = mask.cols;
-      cells.height = mask.rows;
-      this.unlitCellCanvas = cells;
-    }
-    const cellContext = cells.getContext('2d');
-    if (!cellContext) {
-      this.unlitSprite.visible = false;
-      return;
-    }
-    const levels = decodeLevelRuns(mask.runs, mask.cols * mask.rows);
-    // Etap 75: kratki „tylko z noktowizji” (półmrok, którego bez cyberoka by nie było).
-    const night = mask.night ? decodeLevelRuns(mask.night, levels.length) : null;
-    const image = cellContext.createImageData(mask.cols, mask.rows);
-    this.unlitNightCells = 0;
-    for (let i = 0; i < levels.length; i++) {
-      const level = levels[i]!;
-      // Black throughout (the RGB bytes stay zero); only the opacity differs,
-      // which is what makes this a cover rather than a picture. Noktowizja
-      // jest jedynym wyjątkiem: jej kratki barwi chłodna zieleń.
-      image.data[i * 4 + 3] =
-        level === LIGHT_BRIGHT ? 0 : level === LIGHT_DIM ? Math.round(DIM_COVER_ALPHA * 255) : 255;
-      if (night?.[i] === 1) {
-        this.unlitNightCells++;
-        image.data[i * 4] = NIGHT_CELL_RGB[0];
-        image.data[i * 4 + 1] = NIGHT_CELL_RGB[1];
-        image.data[i * 4 + 2] = NIGHT_CELL_RGB[2];
-      }
-    }
-    cellContext.putImageData(image, 0, 0);
-
-    // Blown up and blurred, so the three levels become one ramp. The blur pulls
-    // transparency in from outside the canvas at its border, which is harmless:
-    // the outer ring of cells lies outside the viewer's polygon, where the cover
-    // underneath was never erased and is opaque on its own.
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    context.filter = `blur(${UNLIT_BLUR_PX}px)`;
-    context.drawImage(cells, 0, 0, canvas.width, canvas.height);
-    context.filter = 'none';
-    this.unlitTexture?.source.update();
-    this.unlitSprite.visible = true;
-    this.unlitSprite.position.set(mask.x, mask.y);
-    this.unlitSprite.setSize(mask.cols * mask.cell, mask.rows * mask.cell);
-  }
-
-  /**
-   * Rebuilds the „already explored" sheet (stage 18c).
-   *
-   * A partial erase rather than a hole: `EXPLORED_ERASE_ALPHA` is chosen so a
-   * fully covered cell lands exactly on `DIM_COVER_ALPHA`, the same grey the
-   * light mask uses for „made out, not seen clearly". Memory and dim light
-   * reading the same is the point — both mean „you know the shape of this".
-   */
-  private updateExploredSheet(mask: ExplorationMask | null): void {
-    if (!mask || mask.cols <= 0 || mask.rows <= 0) {
-      this.exploredSprite.visible = false;
-      return;
-    }
-    let canvas = this.exploredCanvas;
-    if (!canvas || canvas.width !== mask.cols || canvas.height !== mask.rows) {
-      canvas = document.createElement('canvas');
-      canvas.width = mask.cols;
-      canvas.height = mask.rows;
-      this.exploredCanvas = canvas;
-      this.exploredTexture?.destroy(true);
-      this.exploredTexture = Texture.from(canvas);
-      this.exploredSprite.texture = this.exploredTexture;
-    }
-    const context = canvas.getContext('2d');
-    if (!context) {
-      this.exploredSprite.visible = false;
-      return;
-    }
-    const cells = decodeFlagRuns(mask.runs, mask.cols * mask.rows);
-    const image = context.createImageData(mask.cols, mask.rows);
-    const strength = Math.round(EXPLORED_ERASE_ALPHA * 255);
-    for (let i = 0; i < cells.length; i++) image.data[i * 4 + 3] = cells[i] ? strength : 0;
-    context.putImageData(image, 0, 0);
-    this.exploredTexture?.source.update();
-    this.exploredSprite.visible = true;
-    this.exploredSprite.position.set(0, 0);
-    this.exploredSprite.setSize(mask.cols * mask.cell, mask.rows * mask.cell);
-  }
-
-  /**
-   * Draws the GM's overrides into the cover (stage 18c), in paint order.
-   *
-   * Last word on the sheet, matching what the server already decided about the
-   * tokens: `hide` is an opaque draw that no amount of light undoes, `reveal` an
-   * erase that no wall undoes. Same two blend modes the fog uses, for the same
-   * reason — and the same rule that the newest shape covering a point wins.
-   */
-  private drawVisionOverrides(): void {
-    const shapes = this.visionOverrides;
-    let pass = 0;
-    for (let i = 0; i < shapes.length;) {
-      const mode = shapes[i]!.mode;
-      const graphics = this.overridePass(pass++);
-      graphics.blendMode = mode === 'reveal' ? 'erase' : 'normal';
-      while (i < shapes.length && shapes[i]!.mode === mode) {
-        drawFogShape(graphics, shapes[i]!);
-        i++;
-      }
-    }
-    for (let i = pass; i < this.overridePasses.length; i++) this.overridePasses[i]!.clear();
-  }
-
-  /** Lazily grows the override blend passes and hands back a cleared one. */
-  private overridePass(index: number): Graphics {
-    let graphics = this.overridePasses[index];
-    if (!graphics) {
-      graphics = new Graphics();
-      this.overridePasses[index] = graphics;
-      this.visionScratch.addChild(graphics);
-    }
-    graphics.clear();
-    return graphics;
-  }
-
-  /**
-   * The coloured glow of the lamps this viewer can see (stage 18b).
-   *
-   * Additive concentric rings rather than a gradient fill: predictable on every
-   * driver, and at table zoom nobody can tell. This layer is decoration — what
-   * decides visibility is the mask above and the server's own filtering — so it
-   * is free to be approximate.
-   */
-  setGlows(glows: RenderGlow[]): void {
-    if (this.destroyed) return;
-    this.lastGlows = glows;
-    this.hasFlicker = glows.some((glow) => glow.flicker);
-    while (this.glowNodes.length < glows.length) {
-      const node = new Graphics();
-      node.blendMode = 'add';
-      this.glowNodes.push(node);
-      this.lightLayer.addChild(node);
-    }
-    for (let i = 0; i < this.glowNodes.length; i++) {
-      const node = this.glowNodes[i]!;
-      const glow = glows[i];
-      node.clear();
-      const clip = this.glowMask(i);
-      clip.clear();
-      node.mask = null;
-      if (!glow) {
-        node.visible = false;
-        continue;
-      }
-      node.visible = true;
-      node.alpha = 1;
-      const color = parseInt(glow.color.slice(1), 16);
-      const outer = Math.max(glow.dimPx, glow.brightPx);
-      if (outer <= 0) {
-        node.visible = false;
-        continue;
-      }
-      for (let ring = GLOW_RING_COUNT; ring >= 1; ring--) {
-        const radius = (outer * ring) / GLOW_RING_COUNT;
-        // Each ring adds the same amount, so the centre — covered by all of
-        // them — ends up brightest without any per-pixel maths.
-        node.circle(glow.x, glow.y, radius).fill({
-          color,
-          alpha: GLOW_ALPHA / GLOW_RING_COUNT,
-        });
-      }
-      // A lamp shut inside a room must not pour colour through its walls. The
-      // clip is the light's own raycast, and only the GM ever has one: a player
-      // is handed no wall geometry, and for them the darkness cover above this
-      // layer does the same job.
-      if (glow.clip && glow.clip.length >= 3) {
-        clip.poly(glow.clip.map((point: ScenePoint) => ({ x: point.x, y: point.y })));
-        clip.fill({ color: 0xffffff, alpha: 1 });
-        node.mask = clip;
-      }
-    }
-  }
-
-  /** Lazily grows the glow clip pool and hands back the one for this glow. */
-  private glowMask(index: number): Graphics {
-    let graphics = this.glowMasks[index];
-    if (!graphics) {
-      graphics = new Graphics();
-      this.glowMasks[index] = graphics;
-      this.lightLayer.addChild(graphics);
-    }
-    return graphics;
-  }
-
-  /**
-   * Flickering lamps, animated here rather than in the data: a candle mrugające
-   * over the network would be an event per frame, and the alpha of a decorative
-   * layer is exactly the kind of thing a client may decide for itself.
-   */
   /**
    * Ages every live map effect (stage 27i).
    *
@@ -8509,22 +6829,6 @@ export class MapRenderer {
     if (dx === 0 && dy === 0) this.flinching.delete(key);
   };
 
-  private readonly tickFlicker = (): void => {
-    // A scene with no flickering lamp costs one comparison per frame.
-    if (this.destroyed || !this.hasFlicker) return;
-    this.flickerPhase += 0.12;
-    for (let i = 0; i < this.lastGlows.length; i++) {
-      const glow = this.lastGlows[i]!;
-      const node = this.glowNodes[i];
-      if (!node || !glow.flicker) continue;
-      // Two out-of-phase sines: irregular enough to read as a flame, cheap
-      // enough to be free, and never fully dark.
-      const wobble =
-        Math.sin(this.flickerPhase + i) * 0.6 + Math.sin(this.flickerPhase * 2.7 + i * 1.7) * 0.4;
-      node.alpha = 1 - FLICKER_DEPTH * (0.5 - wobble / 2);
-    }
-  };
-
   /**
    * Arms or disarms the light tool. Like every other map tool it takes the left
    * button off the viewport — a click has to mean one thing at a time.
@@ -8535,74 +6839,6 @@ export class MapRenderer {
   }
 
   /**
-   * Draws the GM's lamp markers (stage 18b). Players never receive a lamp row,
-   * so for them this stays empty and the glow layer is all they see.
-   *
-   * Each marker carries its outer radius as a dashed-looking ring, because the
-   * question a GM asks while dressing a scene is „how far does this reach?" and
-   * the glow alone does not answer it once several lamps overlap.
-   */
-  setLights(lights: LightMarker[]): void {
-    if (this.destroyed) return;
-    this.lastLights = lights;
-    const k = this.overlayScale();
-    const seen = new Set<number>();
-
-    for (const light of lights) {
-      seen.add(light.id);
-      let node = this.lightNodes.get(light.id);
-      let ring: Graphics;
-      if (!node) {
-        node = new Container();
-        ring = new Graphics();
-        node.addChild(ring);
-        const glyph = new Text({
-          text: '💡',
-          style: { fontFamily: 'system-ui, sans-serif', fontSize: 20 },
-        });
-        glyph.anchor.set(0.5, 0.5);
-        node.addChild(glyph);
-        node.eventMode = 'static';
-        node.cursor = 'pointer';
-        node.on('pointerdown', (event: FederatedPointerEvent) => {
-          if (event.button !== 0) return;
-          // While a light tool is armed the click belongs to the tool: the
-          // eraser has to reach the lamp under the glyph, and „place" retunes it.
-          if (this.light.armed) return;
-          event.stopPropagation();
-          this.onLightToggle?.(light.id);
-        });
-        this.lightNodes.set(light.id, node);
-        this.lightMarkerLayer.addChild(node);
-      } else {
-        ring = node.children[0] as Graphics;
-      }
-      node.position.set(light.x, light.y);
-      // The glyph is screen-sized (it is a handle), the ring is world-sized (it
-      // is a distance) — so only the glyph rescales with the zoom.
-      const glyph = node.children[1];
-      if (glyph) glyph.scale.set(k);
-      ring
-        .clear()
-        .circle(0, 0, light.radiusPx)
-        .stroke({
-          color: parseInt(light.color.slice(1), 16),
-          width: 2 * k,
-          alpha: light.enabled ? 0.7 : 0.25,
-        });
-      // A switched-off lamp is dimmed, so its state reads from across the map.
-      node.alpha = light.enabled ? 1 : 0.4;
-    }
-
-    for (const [id, node] of this.lightNodes) {
-      if (seen.has(id)) continue;
-      this.lightNodes.delete(id);
-      node.destroy(DESTROY_TREE);
-    }
-    this.refreshSceneSelectOutline('light');
-  }
-
-  /**
    * Arms or disarms the access point tool (stage 26b) — GM only, like the lamps.
    */
   setAccessPointTool(settings: AccessPointSettings): void {
@@ -8610,232 +6846,11 @@ export class MapRenderer {
     this.applyMapCursor();
   }
 
-  /**
-   * Draws the net sockets (stage 26b).
-   *
-   * Everybody gets this layer, unlike the lamp markers: what a player may know
-   * about is decided on the server, and a socket that reached the client is one
-   * they have found. Three states read at a glance — wired, dead (no
-   * Architecture behind it) and hidden (GM's own preview of what is still to be
-   * discovered).
-   *
-   * The 6 m ring is the point of the marker: „musisz być w promieniu 6 metrów"
-   * is a question about standing in the right place, and a glyph alone does not
-   * answer it.
-   */
-  setAccessPoints(points: AccessPointMarker[]): void {
-    if (this.destroyed) return;
-    this.lastAccessPoints = points;
-    const k = this.overlayScale();
-    const seen = new Set<number>();
-    const scene = this.scene;
-    const radiusPx = scene
-      ? (NET_ACCESS_RANGE_M * scene.grid.sizePx) / (scene.metersPerSquare || 2)
-      : 0;
-
-    for (const point of points) {
-      seen.add(point.id);
-      let node = this.netPointNodes.get(point.id);
-      let ring: Graphics;
-      if (!node) {
-        node = new Container();
-        ring = new Graphics();
-        node.addChild(ring);
-        node.addChild(netPointGlyph());
-        node.addChild(netPointLabel(point.name));
-        node.eventMode = 'static';
-        node.cursor = 'pointer';
-        node.on('pointerdown', (event: FederatedPointerEvent) => {
-          if (event.button !== 0) return;
-          // While the tool is armed the click belongs to the tool — the eraser
-          // has to be able to reach the socket under its own glyph.
-          if (this.netPoint.armed) return;
-          event.stopPropagation();
-          this.onAccessPointOpen?.(point.id);
-        });
-        // Only the glyph is a handle. Without this the container's hit area
-        // would be the union of its children — the 6 m ring and the label —
-        // and a figure standing on the socket could no longer be clicked,
-        // dragged or right-clicked, because the marker sits above the tokens.
-        node.hitArea = new Circle(0, 0, 1);
-        this.netPointNodes.set(point.id, node);
-        this.netPointLayer.addChild(node);
-      } else {
-        ring = node.children[0] as Graphics;
-      }
-      node.position.set(point.x, point.y);
-      const glyph = node.children[1] as Sprite | undefined;
-      // `setSize` zapisuje się w skali sprite'a, więc mnożenie przez `k` musi iść
-      // przez rozmiar, a nie przez `scale` — inaczej pierwsze przełączenie zoomu
-      // składa ikonę do zera.
-      if (glyph) glyph.setSize(NET_POINT_GLYPH_PX * k, NET_POINT_GLYPH_PX * k);
-      // The handle is the glyph, so its reach follows the glyph's screen size.
-      (node.hitArea as Circle).radius = 13 * k;
-      const label = node.children[2] as Text | undefined;
-      if (label) {
-        label.text = point.name;
-        label.scale.set(k);
-        label.position.set(0, 14 * k);
-      }
-      ring
-        .clear()
-        .circle(0, 0, radiusPx)
-        .stroke({ color: 0x35e0ff, width: 2 * k, alpha: 0.6 });
-      // A socket the players cannot see yet is the GM's own preview.
-      node.alpha = point.hidden ? 0.45 : 1;
-    }
-
-    for (const [id, node] of this.netPointNodes) {
-      if (seen.has(id)) continue;
-      this.netPointNodes.delete(id);
-      node.destroy(DESTROY_TREE);
-    }
-    this.drawScannedPoints(points, k);
-    this.refreshSceneSelectOutline('netpoint');
-  }
-
-  /**
-   * Przygaszony znacznik nad zasłoną dla gniazda, które znalazł Skaner (12.12,
-   * decyzja MG). Skaner podaje położenie (s. 199), więc gracz widzi gdzie, ale
-   * nie co je otacza. Klik przechodzi do zwykłego węzła pod zasłoną. Gdy gracz
-   * widzi miejsce na własne oczy, zostaje sam zwykły znacznik.
-   */
-  private drawScannedPoints(points: readonly AccessPointMarker[], k: number): void {
-    const seen = new Set<number>();
-    for (const point of points) {
-      if (!point.scanned || point.hidden) continue;
-      seen.add(point.id);
-      let node = this.scannedNodes.get(point.id);
-      if (!node) {
-        node = new Container();
-        node.alpha = SCANNED_POINT_ALPHA;
-        node.addChild(netPointGlyph(), netPointLabel(point.name));
-        this.scannedNodes.set(point.id, node);
-        this.scannedLayer.addChild(node);
-      }
-      node.position.set(point.x, point.y);
-      const glyph = node.children[0] as Sprite;
-      glyph.setSize(NET_POINT_GLYPH_PX * k, NET_POINT_GLYPH_PX * k);
-      const label = node.children[1] as Text;
-      label.text = point.name;
-      label.scale.set(k);
-      label.position.set(0, 14 * k);
-    }
-    for (const [id, node] of this.scannedNodes) {
-      if (seen.has(id)) continue;
-      this.scannedNodes.delete(id);
-      node.destroy(DESTROY_TREE);
-    }
-    this.refreshScannedPoints();
-  }
-
-  /** Znacznik Skanera świeci tylko tam, gdzie gracz ma teraz zasłonę. */
-  private refreshScannedPoints(): void {
-    for (const node of this.scannedNodes.values()) {
-      node.visible =
-        !this.viewerIsGm &&
-        isPointCovered(node.position, {
-          fog: this.lastFog,
-          vision: {
-            active: this.visionActive,
-            polygons: this.lastVisionPolygons,
-            mask: this.lastLightMask,
-            overrides: this.visionOverrides,
-          },
-        });
-    }
-  }
-
-  /** Draws the GM's note pins. Players never receive notes, so this stays empty. */
-  setNotes(notes: MapNoteView[]): void {
-    if (this.destroyed) return;
-    this.lastNotes = notes;
-    const k = this.overlayScale();
-    const seen = new Set<string>();
-
-    for (const note of notes) {
-      seen.add(note.id);
-      let node = this.noteNodes.get(note.id);
-      if (!node) {
-        node = new Container();
-        const glyph = new Text({
-          text: note.icon,
-          style: { fontFamily: 'system-ui, sans-serif', fontSize: 28 },
-        });
-        glyph.anchor.set(0.5, 1);
-        node.addChild(glyph);
-        node.eventMode = 'static';
-        node.cursor = 'pointer';
-        node.on('pointerdown', (event: FederatedPointerEvent) => {
-          if (event.button !== 0) return;
-          // Przy uzbrojonym narzędziu notatek klik należy do warstwy (27k):
-          // pierwszy zaznacza pinezkę, dwuklik otwiera jej kartę. Bez wypuszcz-
-          // enia zdarzenia dalej `pointerdown` na widoku nigdy by go nie
-          // zobaczył — dokładnie ta sama umowa, którą mają gniazda i lampy.
-          if (this.notePlacing) return;
-          event.stopPropagation();
-          this.onNoteActivate?.(note.id);
-        });
-        this.noteNodes.set(note.id, node);
-        this.noteLayer.addChild(node);
-      }
-      const glyph = node.children[0] as Text;
-      if (glyph.text !== note.icon) glyph.text = note.icon;
-      node.position.set(note.x, note.y);
-      node.scale.set(k);
-    }
-
-    for (const [id, node] of this.noteNodes) {
-      if (seen.has(id)) continue;
-      this.noteNodes.delete(id);
-      node.destroy(DESTROY_TREE);
-    }
-    this.refreshSceneSelectOutline('note');
-  }
-
-  /**
-   * Znacznik miejsca startu drużyny (11.09) — chorągiewka tam, gdzie MG
-   * postawił punkt, z kropką na samym punkcie.
-   *
-   * Rysuje go **wyłącznie MG**: gracz punkt zna (jego kamera z niego korzysta),
-   * ale chorągiewka na mapie byłaby rekwizytem, którego przy stole nie ma.
-   * Jak pinezka notatki jest skalowany do ekranu, nie do świata, i nie łapie
-   * kliknięć — przestawia się go tym samym narzędziem, którym się go stawia.
-   */
-  setSpawn(point: ScenePoint | null): void {
-    if (this.destroyed) return;
-    this.lastSpawn = point;
-    if (!point) {
-      this.spawnNode?.destroy(DESTROY_TREE);
-      this.spawnNode = null;
-      return;
-    }
-    if (!this.spawnNode) {
-      const node = new Container();
-      const dot = new Graphics();
-      dot.circle(0, 0, 4).fill({ color: 0xfacc15, alpha: 0.95 });
-      dot.circle(0, 0, 4).stroke({ color: 0x0b1220, width: 1.5, alpha: 0.9 });
-      const glyph = new Text({
-        text: '🚩',
-        style: { fontFamily: 'system-ui, sans-serif', fontSize: 24 },
-      });
-      // Drzewce chorągiewki stoi w punkcie, a płótno powiewa w prawo i w górę.
-      glyph.anchor.set(0.15, 1);
-      node.addChild(dot);
-      node.addChild(glyph);
-      node.eventMode = 'none';
-      this.spawnNode = node;
-      this.noteLayer.addChild(node);
-    }
-    this.spawnNode.position.set(point.x, point.y);
-    this.spawnNode.scale.set(this.overlayScale());
-  }
-
   /** Re-renders the overlays at the current zoom (labels are screen-sized). */
   private refreshOverlays(): void {
     if (this.destroyed) return;
     // Obwódka kontrastowej siatki ma grubość w pikselach ekranu (12.09).
-    if (this.gridContrast && this.scene) this.drawGrid(this.scene);
+    if (this.gridLayer.contrast && this.scene) this.gridLayer.draw(this.scene);
     this.setRulers(this.lastRulers);
     this.drawMoveOverlay();
     this.drawSelectionRing();
@@ -8845,23 +6860,23 @@ export class MapRenderer {
     this.drawJumpTargets();
     this.drawReach();
     this.drawTrail();
-    this.setRangeRings(this.lastRingCentre, this.lastRings);
-    this.setNotes(this.lastNotes);
-    this.setSpawn(this.lastSpawn);
+    this.rangeLayer.redraw();
+    this.setNotes(this.noteLayer.notes);
+    this.setSpawn(this.noteLayer.spawn);
     // Wall handles, door glyphs and lamp handles are screen-sized, like the note
     // pins: at a typical 0.18x map zoom a world-scaled handle is a few pixels.
-    this.drawWallLayer();
+    this.wallLayer.draw();
     // The cover label and its body-point bar are screen-sized for the same
     // reason: the rectangle is world geometry, the reading on it is not.
-    this.drawCoverLayer();
+    this.coverLayer.draw();
     // A cloud's label is screen-sized for the same reason a cover's is: the
     // square is world geometry, the „−4" written on it is not.
-    this.drawSmokeLayer();
-    this.setLights(this.lastLights);
+    this.smokeLayer.draw();
+    this.setLights(this.lightMarkerLayer.lights);
     // Net sockets carry a screen-sized glyph and a screen-sized label too, and
     // their hit area is measured in the same units — so they have to be redrawn
     // with the rest of the handles rather than only when the list changes.
-    this.setAccessPoints(this.lastAccessPoints);
+    this.setAccessPoints(this.netPointLayer.points);
   }
 
   /**
@@ -9390,7 +7405,7 @@ export class MapRenderer {
     // widziałaby figurę wpatrzoną w cel do następnego ruchu.
     if (this.aimTurnedTokenId) this.onAimFacing?.(this.aimTurnedTokenId, null);
     this.destroyed = true;
-    this.backgroundFetch?.abort();
+    this.backgroundLayer.destroy();
     // Obserwator trzyma gospodarza, a ten trzyma płótno — rozłączany przed
     // `app.destroy`, żeby ostatnia notatka o rozmiarze nie trafiła w martwy
     // renderer (React w trybie ścisłym montuje mapę dwa razy pod rząd).
@@ -9410,23 +7425,8 @@ export class MapRenderer {
       // the whole app down with a white screen whenever the map unmounted —
       // leaving the game for the GM panel, or any HMR reload during a session.
       viewport.destroy(DESTROY_TREE);
-      // The fog scratch container is off-stage, so `destroy({children:true})`
-      // above never reaches it — and its render texture is real VRAM.
-      this.fogPeepTex?.destroy(true);
-      this.fogPeepTex = null;
-      this.fogScratch.destroy(DESTROY_TREE);
-      this.fogTexture?.destroy(true);
-      this.fogTexture = null;
-      this.visionScratch.destroy(DESTROY_TREE);
-      this.figureScratch.destroy(DESTROY_TREE);
-      this.figureTexture?.destroy(true);
-      this.visionTexture?.destroy(true);
-      this.visionTexture = null;
-      // The unlit sheet's texture wraps a canvas of its own, and it lives inside
-      // the off-stage scratch container — so nothing above reaches it either.
-      this.unlitTexture?.destroy(true);
-      this.unlitTexture = null;
-      this.unlitCanvas = null;
+      this.fogLayer.destroy();
+      this.visionLayer.destroy();
       this.app.ticker.remove(this.tickFlicker);
       this.app.ticker.remove(this.tickMarch);
       this.app.ticker.remove(this.tickFx);
@@ -9443,89 +7443,12 @@ export class MapRenderer {
       this.radar.destroy();
       this.app.destroy(true, DESTROY_TREE);
       this.tokenNodes.clear();
-      this.noteNodes.clear();
-      this.drawNodes.clear();
-      this.openingNodes.clear();
-      this.lightNodes.clear();
+      this.noteLayer.destroy();
+      this.drawingLayer.destroy();
+      this.wallLayer.destroy();
+      this.lightMarkerLayer.destroy();
     }
     // When init is still pending, it destroys the app itself on completion.
-  }
-
-  private updateBackground(scene: SceneView): void {
-    const url = scene.background?.url ?? null;
-    if (scene.background) {
-      this.background.width = scene.background.width;
-      this.background.height = scene.background.height;
-    }
-    if (url === this.backgroundUrl) return;
-    this.backgroundUrl = url;
-    this.backgroundFetch?.abort();
-    this.backgroundFetch = null;
-
-    // The old map goes at once. Left in place it took the new scene's size
-    // and stood, stretched, under the new scene's figures until the new file
-    // arrived — on a slow link for seconds (20.10).
-    this.background.texture = Texture.EMPTY;
-    this.background.visible = false;
-    if (!url) {
-      this.onBackgroundLoad?.(null);
-      return;
-    }
-    const show = (texture: Texture) => {
-      this.background.texture = texture;
-      this.background.visible = true;
-    };
-    // Back to a scene seen before: the texture is still in memory.
-    if (Assets.cache.has(url)) {
-      show(Assets.get<Texture>(url));
-      this.onBackgroundLoad?.(null);
-      return;
-    }
-
-    const current = () => !this.destroyed && this.backgroundUrl === url;
-    const load: BackgroundLoad = { preview: false, loaded: 0, total: null };
-    const report = () => {
-      if (current()) this.onBackgroundLoad?.({ ...load });
-    };
-    report();
-    let full = false;
-    const previewUrl = mapPreviewUrl(url);
-    Assets.load<Texture>(previewUrl)
-      .then((texture) => {
-        if (full || !current()) return;
-        show(texture);
-        load.preview = true;
-        report();
-      })
-      .catch(() => {
-        // No preview (an old link, a file outside /uploads/) — the full map still comes.
-      });
-
-    const controller = new AbortController();
-    this.backgroundFetch = controller;
-    fetchWithProgress(url, controller.signal, (loaded, total) => {
-      load.loaded = loaded;
-      load.total = total;
-      report();
-    })
-      .catch(() => undefined)
-      .then(() => (current() ? Assets.load<Texture>(url) : null))
-      .then((texture) => {
-        if (!texture || !current()) return;
-        full = true;
-        show(texture);
-      })
-      .catch(() => {
-        // A preview on screen is better than nothing; without it the board stays empty.
-        if (current() && !load.preview) this.background.visible = false;
-      })
-      .finally(() => {
-        if (this.backgroundFetch === controller) this.backgroundFetch = null;
-        // The preview has done its job (or its scene is gone); its few dozen kB
-        // go back. `unload` waits for a load still on its way.
-        if (full || !current()) void Assets.unload(previewUrl).catch(() => undefined);
-        if (current()) this.onBackgroundLoad?.(null);
-      });
   }
 
   /**
@@ -9534,41 +7457,9 @@ export class MapRenderer {
    * tle, zanim scena zostanie aktywowana. Włącza ją otwarty edytor sceny.
    */
   setGridContrast(on: boolean): void {
-    if (this.gridContrast === on || this.destroyed) return;
-    this.gridContrast = on;
-    if (this.scene) this.drawGrid(this.scene);
-  }
-
-  private drawGrid(scene: SceneView): void {
-    this.grid.clear();
-    // Gracz widzi siatkę tylko wtedy, gdy MG ją dla niego włączy (15.10);
-    // kontrast edytora jest wyłącznie MG, bo edytor otwiera tylko MG.
-    if (!gridShownTo(scene, this.viewerIsGm)) return;
-    const size = scene.grid.sizePx;
-    if (size < 4) return;
-
-    const offsetX = normalizeGridOffset(scene.grid.offsetX, size);
-    const offsetY = normalizeGridOffset(scene.grid.offsetY, size);
-    // Pixi v8 zużywa ścieżkę przy `stroke`, więc każda kreska (obwódka, linia)
-    // dostaje ją narysowaną od nowa.
-    // Linie na brzegu mapy odpadają: to ramka, nie kratka (patrz `gridLinePositions`).
-    const columns = gridLinePositions(offsetX, size, scene.width);
-    const rows = gridLinePositions(offsetY, size, scene.height);
-    for (const stroke of gridStrokes(
-      scene.grid,
-      this.gridContrast && this.viewerIsGm,
-      this.overlayScale(),
-    )) {
-      for (const x of columns) this.grid.moveTo(x, 0).lineTo(x, scene.height);
-      for (const y of rows) this.grid.moveTo(0, y).lineTo(scene.width, y);
-      // pixelLine keeps the grid crisp at 1 device pixel across zoom levels;
-      // the contrast casing is measured in screen pixels instead.
-      this.grid.stroke(
-        stroke.width === undefined
-          ? { color: stroke.color, alpha: stroke.alpha, pixelLine: true }
-          : { color: stroke.color, alpha: stroke.alpha, width: stroke.width },
-      );
-    }
+    if (this.gridLayer.contrast === on || this.destroyed) return;
+    this.gridLayer.contrast = on;
+    if (this.scene) this.gridLayer.draw(this.scene);
   }
 
   /**
