@@ -35,6 +35,9 @@ import type { RollBreakdownEntry } from '../../dice.js';
 import type { CpredCharacterData, CpredGearRow } from './character.js';
 import type { ResolvedWeapon } from './compendium.js';
 import { cpredGearRowOfEntry, cpredLandInGear, cpredTakeOneGear } from './inventory.js';
+import { CPRED_SCOPE_SIGHTS, type CpredScopeSight } from './scopesight.js';
+
+export { CPRED_SCOPE_SIGHTS, isCpredScopeSight, type CpredScopeSight } from './scopesight.js';
 
 /**
  * The three columns of the magazine table (s. 344).
@@ -51,16 +54,6 @@ export const CPRED_MAGAZINE_KIND_LABELS: Record<CpredMagazineKind, string> = {
   extended: 'Wydłużony',
   drum: 'Bębnowy',
 };
-
-/** Czym patrzy celownik do ciemności (etap 85) — tryb rządka „Wzrok”. */
-export type CpredScopeSight = 'night' | 'thermal';
-
-export const CPRED_SCOPE_SIGHTS: readonly CpredScopeSight[] = ['night', 'thermal'];
-
-/** Czy to znana nazwa celownika — czytnik karty i katalogu. */
-export function isCpredScopeSight(raw: unknown): raw is CpredScopeSight {
-  return (CPRED_SCOPE_SIGHTS as readonly unknown[]).includes(raw);
-}
 
 /** Slots the rulebook gives a non-exotic ranged weapon, and this module's cap. */
 export const CPRED_ATTACHMENT_SLOTS_MAX = 3;

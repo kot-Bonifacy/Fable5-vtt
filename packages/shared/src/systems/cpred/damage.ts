@@ -22,11 +22,7 @@
 
 import type { DiceRng } from '../../dice.js';
 import type { CpredArmorRow, CpredCriticalInjuryRow } from './character.js';
-import {
-  criticalInjuryEffect,
-  type CriticalInjuryEntry,
-  type CriticalInjuryTable,
-} from './compendium.js';
+import type { CriticalInjuryEntry, CriticalInjuryTable } from './compendium.js';
 import {
   CPRED_HEAD_DAMAGE_MULTIPLIER,
   CPRED_HEAD_DAMAGE_MULTIPLIER_MAX,
@@ -466,6 +462,11 @@ export function criticalInjuryAt(
   roll: number,
 ): CriticalInjuryEntry | null {
   return entries.find((entry) => entry.table === table && entry.roll === roll) ?? null;
+}
+
+/** The injury's effect text — the sheet copies it onto the character. */
+export function criticalInjuryEffect(entry: CriticalInjuryEntry): string {
+  return entry.description ?? '';
 }
 
 /** Sheet row created from a drawn injury. */

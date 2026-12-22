@@ -33,6 +33,13 @@ import { cpredChromeStats, type CpredChromeSheet } from './chromestats.js';
 import { CPRED_STAT_MAX, SKILL_LEVEL_MAX, type CpredStats } from './stats.js';
 
 /**
+ * The single weapon row id a quick sheet uses. Stable, so the chat card of an
+ * attack can point back at it after a reload — and so `applyStatistQuick`
+ * knows which of the card's weapons the editor's one field means.
+ */
+export const STATIST_WEAPON_ROW_ID = 'statist-weapon';
+
+/**
  * Sufit Wartości bojowej: suma obu limitów, bo dokładnie tym Wartość bojowa
  * jest — Cechą i Umiejętnością zlanymi w jedną liczbę (rozpoznanie z 31.08,
  * przeniesione tu ze `statist.ts`).

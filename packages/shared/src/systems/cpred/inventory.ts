@@ -39,7 +39,7 @@ import {
   type CpredWeaponRow,
 } from './character.js';
 import type { ArmorLocation } from './locations.js';
-import { STATIST_WEAPON_ROW_ID } from './statist.js';
+import { STATIST_WEAPON_ROW_ID } from './statblock.js';
 
 /** Trzy listy ekwipunku, które da się przenieść między kartami. */
 export type CpredItemList = 'weapons' | 'armor' | 'gear';

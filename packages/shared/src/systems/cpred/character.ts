@@ -99,7 +99,7 @@ import {
 } from './netrunning.js';
 import { cpredSheetHpMax, sanitizeStatBlock, type CpredStatBlock } from './statblock.js';
 import { cpredChromeModOf } from './chromestats.js';
-import { isCpredScopeSight, type CpredScopeSight } from './attachments.js';
+import { isCpredScopeSight, type CpredScopeSight } from './scopesight.js';
 import { cpredGearLightProfile } from './lightgear.js';
 import { readCpredContainer, type CpredContainer } from './container.js';
 import { cpredAnimalBody, readCpredCreature, type CpredCreature } from './animals.js';

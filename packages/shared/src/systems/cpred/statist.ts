@@ -50,10 +50,13 @@ import { CPRED_EVASION_SKILL_ID } from './attacks.js';
 import {
   CPRED_COMBAT_VALUE_MAX,
   CPRED_STATBLOCK_HP_MAX,
+  STATIST_WEAPON_ROW_ID,
   cpredSheetHpMax,
   sanitizeStatBlock,
   type CpredStatBlock,
 } from './statblock.js';
+
+export { STATIST_WEAPON_ROW_ID } from './statblock.js';
 
 /** Longest weapon name a quick sheet will store — the sheet's own limit. */
 export const STATIST_WEAPON_NAME_MAX = 64;
@@ -91,13 +94,6 @@ export const STATIST_INJURY_MAX = 12;
  * wyłącznie tego, ile wierszy pokaże menu żetonu.
  */
 export const STATIST_SKILL_MAX = 20;
-
-/**
- * The single weapon row id a quick sheet uses. Stable, so the chat card of an
- * attack can point back at it after a reload — and so `applyStatistQuick`
- * knows which of the card's weapons the editor's one field means.
- */
-export const STATIST_WEAPON_ROW_ID = 'statist-weapon';
 
 /**
  * Dwa rzędy pancerza, które zakłada szybki edytor — stałe z tego samego powodu.

@@ -1,5 +1,5 @@
 import type { CompendiumEntry, CostCategory } from './compendium.js';
-import { COST_CATEGORY_LABELS } from './compendium.js';
+import { COST_CATEGORY_LABELS } from './costbands.js';
 import { cpredCatalogPriceScale, formatEddies } from './pricing.js';
 
 /**
