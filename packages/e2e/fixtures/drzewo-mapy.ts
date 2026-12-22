@@ -1,0 +1,142 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- wnętrzności Pixi czytane w przeglądarce, bez typów aplikacji */
+import type { Page } from '@playwright/test';
+
+/**
+ * Zapis tego, co mapa **naprawdę rysuje** (etap 92e): drzewo sceny Pixi z każdą
+ * instrukcją grafiki i odciski pikseli zasłon (mgła, pole widzenia, światło,
+ * pamięć terenu). Podział `MapRenderer.ts` ma go nie zmienić ani o jotę, a zrzut
+ * ekranu tego nie rozstrzyga — nie pokazuje kolejności warstw ani tego, która
+ * warstwa łapie kliknięcia.
+ *
+ * Aplikację Pixi podaje oficjalny zaczep biblioteki `__PIXI_APP_INIT__` (z niego
+ * korzystają narzędzia deweloperskie Pixi), więc klient nie potrzebuje nowego haka.
+ */
+
+/** Wołane w `prepare` aktora — musi stać, zanim mapa się podniesie. */
+export function catchPixiApps(): void {
+  const scope = globalThis as unknown as { __pixiApps?: unknown[]; __PIXI_APP_INIT__?: unknown };
+  scope.__pixiApps = [];
+  scope.__PIXI_APP_INIT__ = (app: unknown) => scope.__pixiApps!.push(app);
+  // Pierścienie figur obracają się z zegarem — „ogranicz ruch” je zatrzymuje.
+  const real = window.matchMedia.bind(window);
+  window.matchMedia = (query) =>
+    query.includes('prefers-reduced-motion') ? real('all') : real(query);
+}
+
+/** Kamera wprost przez pixi-viewport: kółko i mysz dają co przebieg inny ułamek. */
+export async function setCamera(
+  page: Page,
+  centre: { x: number; y: number },
+  zoom: number,
+): Promise<void> {
+  await page.evaluate(
+    ({ centre, zoom }) => {
+      const app = (globalThis as any).__pixiApps.at(-1);
+      const viewport = app.stage.children[0];
+      viewport.plugins.get('decelerate')?.reset?.();
+      viewport.setZoom(zoom, true);
+      viewport.moveCenter(centre.x, centre.y);
+      viewport.emit('zoomed', { viewport, type: 'wheel' });
+    },
+    { centre, zoom },
+  );
+}
+
+export interface MapTree {
+  /** Wiersz na węzeł, wcięcie = głębokość. */
+  lines: string[];
+  /** Odcisk pikseli każdej tekstury zasłony, w kolejności drzewa. */
+  sheets: string[];
+}
+
+/** Drzewo mapy z zatrzymanym zegarem Pixi — animacje w `flicker` są pomijane. */
+export async function readMapTree(page: Page): Promise<MapTree> {
+  return page.evaluate(() => {
+    const app = (globalThis as any).__pixiApps.at(-1);
+    const round = (value: unknown): unknown => {
+      if (typeof value === 'number') return Math.round(value * 1000) / 1000;
+      if (ArrayBuffer.isView(value)) return Array.from(value as unknown as number[]).map(round);
+      if (Array.isArray(value)) return value.map(round);
+      return value;
+    };
+    const digest = (bytes: ArrayLike<number>): string => {
+      let a = 0x811c9dc5;
+      for (let i = 0; i < bytes.length; i += 1) a = Math.imul(a ^ bytes[i]!, 0x01000193);
+      return (a >>> 0).toString(16);
+    };
+    const style = (s: any) =>
+      s && {
+        color: s.color,
+        alpha: round(s.alpha),
+        width: round(s.width),
+        cap: s.cap,
+        pixelLine: s.pixelLine,
+        fill: s.fill?.uid ? 'gradient' : undefined,
+      };
+    const path = (p: any): unknown =>
+      p?.instructions?.map((i: any) => [
+        i.action,
+        ...(i.data ?? []).map((d: any) =>
+          d?.instructions ? path(d) : d && typeof d === 'object' && 'a' in d ? 'matrix' : round(d),
+        ),
+      ]);
+    const lines: string[] = [];
+    const sheets: string[] = [];
+    const visit = (node: any, depth: number) => {
+      const additive = node.blendMode === 'add';
+      const row: Record<string, unknown> = {
+        kind: node.renderPipeId ?? 'container',
+        label: node.label && node.label !== 'Container' ? node.label : undefined,
+        at: round([node.position.x, node.position.y]),
+        scale: round([node.scale.x, node.scale.y]),
+        // Pierścień figury zaczyna obrót od kąta z losowego id żetonu.
+        rotation:
+          node.renderPipeId === 'graphics' && node.parent?.eventMode === 'static'
+            ? 'spin'
+            : round(node.rotation),
+        pivot: round([node.pivot.x, node.pivot.y]),
+        visible: node.visible,
+        // Blask migoczącej lampy oddycha z klatki na klatkę.
+        alpha: additive ? 'flicker' : round(node.alpha),
+        tint: node.tint,
+        blend: node.blendMode,
+        z: node.zIndex,
+        events: node.eventMode,
+        cursor: node.cursor,
+        group: node.isRenderGroup || undefined,
+        mask: node.mask ? 'yes' : undefined,
+        hit: node.hitArea
+          ? round([node.hitArea.x, node.hitArea.y, node.hitArea.radius])
+          : undefined,
+        anchor: node.anchor ? round([node.anchor.x, node.anchor.y]) : undefined,
+        listeners: node.eventNames?.().map(String).sort().join(),
+      };
+      if (node.context?.instructions) {
+        row.draw = node.context.instructions.map((i: any) => [
+          i.action,
+          style(i.data?.style),
+          path(i.data?.path),
+        ]);
+      }
+      if (typeof node.text === 'string') {
+        row.text = node.text;
+        row.font = round([node.style.fontSize, node.style.wordWrapWidth]);
+        row.fill = node.style.fill;
+      } else if (node.texture) {
+        const source = node.texture.source;
+        const resource = source?.resource;
+        row.texture = [node.texture.width, node.texture.height];
+        if (node.visible && resource === undefined && node.texture.width >= 256) {
+          const { pixels } = app.renderer.extract.pixels({ target: node.texture });
+          sheets.push(`render ${node.texture.width}x${node.texture.height} ${digest(pixels)}`);
+        }
+      }
+      lines.push(`${'  '.repeat(depth)}${JSON.stringify(row)}`);
+      for (const child of node.children) visit(child, depth + 1);
+    };
+    app.ticker.stop();
+    visit(app.stage, 0);
+    app.ticker.start();
+    return { lines, sheets };
+  });
+}
