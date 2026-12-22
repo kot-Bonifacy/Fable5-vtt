@@ -8,7 +8,7 @@ import { useJournalStore } from './stores/journalStore.js';
  * kolejna akcja MG. Powód: błąd dziennika żyje u klienta, a nie w statusie
  * z serwera, więc nic go nie odświeżało.
  *
- * Odbiór `ai:status` z `available: true` woła teraz `clearAiError` (socket.ts).
+ * Odbiór `ai:status` z `available: true` woła teraz `clearAiError` (`socket/receive/ai.ts`).
  * Test pilnuje, żeby zdejmowało to **tylko** zdanie o gatewayu: „nie ma czego
  * streścić" ma wisieć, dopóki nie ma.
  */

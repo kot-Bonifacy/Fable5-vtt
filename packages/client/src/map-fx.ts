@@ -95,7 +95,7 @@ export function receiveMapFx(broadcast: MapFxBroadcast): void {
 /**
  * A roll's card has just been shown — play whatever was waiting behind it.
  *
- * Called from both reveal paths in `socket.ts`, including the one with no
+ * Called from both reveal paths in `socket/receive/chat.ts`, including the one with no
  * animation at all: „the card is on screen" is the condition, not „the dice
  * finished rolling".
  */

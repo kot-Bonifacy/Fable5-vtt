@@ -35,8 +35,9 @@ bramka testów, lista plików. Kopia sprzed etapu: `C:\AI\web\VTT-kopie\przed-re
 MG zleca **między** częściami.
 
 Stan: **92a ✅ 21.12** (kopia, punkt odniesienia testów), **92b ✅ 22.12** (bez importów w kółko w `shared` i kliencie, strażnik
-kształtu kodu, martwy CSS), **92c ✅ 22.12** (wysyłanie i odmowy klienta w `client/src/socket/` po obszarach). **Następne: 92d** —
-`socket.ts`: odbiór zdarzeń, czyli podział `connectSocket` (1049 wierszy); reszta pliku to już tylko przekierowania.
+kształtu kodu, martwy CSS), **92c ✅ 22.12** (wysyłanie i odmowy klienta w `client/src/socket/` po obszarach),
+**92d ✅ 22.12** (odbiór zdarzeń w `client/src/socket/receive/`; `socket.ts` ma 88 wierszy). **Następne: 92e** — rysowanie
+z `MapRenderer.ts` do klas warstw, z pomiarem mapy wobec punktu odniesienia.
 **Strażnik `code-shape.test.ts` (suita serwera) czerwieni po dopisaniu choćby wiersza do pliku z listy wyjątków** — także przy
 nowych funkcjach między częściami; co wtedy: `pulapki-dev.md` → `testy`, wpis o `code-shape.test.ts`.
 
@@ -67,7 +68,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
   ~11,6 GB — na GPU nic nie dokładamy, przy E2E pilnuj wolnego RAM-u).
 - Sceny testowe i konta: `poligon.md`. „Korytarza 16e” nie kasuj (jedyna widoczność Dynamiczna).
   Zaproszenie `tester-dev` unieważnione — wchodzi się zaproszeniem aktywnej kampanii.
-- Największe pliki (`MapRenderer.ts`, `CharacterSheet.tsx`, `socket.ts`, `roleability.ts`,
+- Największe pliki (`MapRenderer.ts`, `CharacterSheet.tsx`, `roleability.ts`,
   `CharacterCreator.tsx`) czytaj fragmentami (`grep` + zakres); dzieli je etap 92.
 - Nie proponuj makr (36) ani głosu (12, 21, 22). Safari i iPada nie testujemy.
 - „Gracz nie może chodzić” — najpierw znaczek „⚠” i przełącznik „Ruch graczy” w górnym pasku MG
@@ -82,7 +83,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
 - Liczby testów — w notatce ostatniej sesji niżej (16.12: `shared` 3877, serwer 2135,
-  klient 619; 22.12: `shared` 3914, serwer 2168, klient 644; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
+  klient 619; 22.12: `shared` 3914, serwer 2168, klient 645; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
 
@@ -104,7 +105,7 @@ a nie do tego pliku.
 | --- | --- | --- | --- |
 | `mapa` | figury, ruch, narzędzia, ściany, światła, osłony, wzrok i optyka, urządzenia, sceny przykładowe i wzorce, pościg i auta | 133 | 34 |
 | `czat` | rodzaje wierszy, `visibleTo`, filtr, karty rzutu i ataku, avatary figur | 24 | 3 |
-| `serwer` | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, zgłoszenia, AI jednej sesji, klient gniazda | 32 | 21 |
+| `serwer` | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, zgłoszenia, AI jednej sesji, klient gniazda | 33 | 21 |
 | `ui` | okna pływające, `z-index`, motyw, skróty, lewa belka, panel decyzji MG, kubek, Poradnik, panel administratora | 57 | 19 |
 | `kosci` | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG | 30 | 3 |
 | `tura` | budżet Akcji i metrów, kolejka, inicjatywa, trasa i skok, skradanie i Percepcja, kierowca w turze | 52 | 9 |
@@ -119,11 +120,27 @@ a nie do tego pliku.
 | `dane` | `parse-manual.py`, kompendium poza repo, tabele z podręcznika | 10 | 12 |
 | `kopie` | `snapshot`, `archive`, paczki ZIP, kopie kampanii i cofnięcie, zgłoszenie karty gracza | 24 | 6 |
 | `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm` | 0 | 133 |
-| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 196 |
+| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 197 |
 
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 22.12 (trzecia) — etap 92d: odbiór zdarzeń gniazda po obszarach
+
+**Zrobione (sam klient, bez migracji i bez zmian w działaniu, niewdrożone).** `socket.ts` z 1297 do 88 wierszy: nasłuchy poszły
+do 17 plików w `client/src/socket/receive/`, w tej samej kolejności, a drogi zdarzenia (`onPresented`, `onSequenced`, `onDial`)
+trzyma `receive/wire.ts`. `socket-events.test.ts`, nagrany przed podziałem, pilnuje 125 zdarzeń: kolejności, drogi
+i `seq`. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92d”, umowa na górze `serwer`.
+
+- Testy: `shared` 3914, serwer 2168 (z poprawką niżej), klient 645 (+1), ESLint, `tsc`. E2E bez modelu: `01-dym` 36/37 (`t44d` bez
+  gatewaya pominięty), `t3a` 17/17, `t3b` 12/13, `t4a` 13/15, `t4b` 20/20, `t7a-*` 17/17. **Niepuszczone** (potrzebują modelu):
+  `t3b` 3.14, `t4a` #20 i 4.4.
+- Pełna suita serwera miała jeden czerwony: `dark-watch.test.ts` strzelał bronią słabej jakości, która zacina się przy naturalnej 1
+  (sprzed etapu, 10% przebiegów). Poprawiony sam test, plik zielony; całej suity po tej poprawce nie powtarzano.
+- Oglądane w Firefoksie (MG i gracz, instancja E2E): czat, kości, ruch figury, zerwanie serwera i powrót bez F5; konsola czysta.
+- `dev.db` dalej bez trzech migracji (notatka 92c niżej).
+- **Następne: 92e** w nowym oknie kontekstu.
 
 ### Sesja 22.12 (druga) — etap 92c: wysyłanie i odmowy klienta gniazda po obszarach
 
@@ -141,18 +158,3 @@ kod → zdanie; pary sprzed podziału zapisał `refusal-texts.test.ts` i po podz
 - **`dev.db` nie ma trzech migracji** (`merchant_animals`, `chat_figure`, `campaign_ai_session`), więc `pnpm dev` nie loguje.
   Nieruszone — `pnpm --filter @vtt/server exec prisma migrate deploy` na słowo MG.
 - **Następne: 92d** w nowym oknie kontekstu.
-
-### Sesja 22.12 — etap 92b: importy w kółko, strażnik kształtu kodu, martwy CSS
-
-**Zrobione (`shared` + klient + test w serwerze, bez migracji i bez zmian w działaniu, niewdrożone).** Cykle 17 modułów
-w `shared` oraz 10 i 8 w kliencie zniknęły. W kliencie cięcia są inne niż w planie: rdzeń gniazda i wysyłka kreatora zeszły do
-`client/src/socket/`, a `chaseErrors.ts` i `cup-calls.ts` wyszły z komponentów; stare ścieżki przekierowują. Strażnik
-`code-shape.test.ts` pilnuje cykli i rozmiarów (58 plików i 104 funkcje na liście wyjątków). Z CSS zeszły 53 klasy i trzy
-zmienne motywu. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92b”.
-
-- Testy: `shared` 3914, serwer 2168 (+8 strażnika), klient 643, ESLint, `tsc`. E2E: `01-dym` 36/37 (krok
-  `t44d` bez gatewaya pominięty), `t8a-uklad` + `t8a-macierz` + `99-kubek` 20/20, `t70b` + `t70c` 15/15, `t3a` 17/17.
-  `t3a` 3.7 padł raz, przy trzech przebiegach naraz: wyścig w teście, nie w aplikacji (poprawiony pomocnik `lifepathLeft`).
-- Oglądane w Firefoksie (MG i gracz): logowanie, stół i zakładki panelu MG, pierwsza strona karty, menu kubka — nigdzie nie ma
-  elementu z usuniętą klasą. **Nie obejrzane:** kreator i dalsze strony karty (tylko E2E).
-- **Następne: 92c** w nowym oknie kontekstu.

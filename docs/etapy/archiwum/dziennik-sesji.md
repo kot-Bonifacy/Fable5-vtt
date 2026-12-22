@@ -1,5 +1,20 @@
 # Dziennik sesji — archiwum
 
+### Sesja 22.12 — etap 92b: importy w kółko, strażnik kształtu kodu, martwy CSS
+
+**Zrobione (`shared` + klient + test w serwerze, bez migracji i bez zmian w działaniu, niewdrożone).** Cykle 17 modułów
+w `shared` oraz 10 i 8 w kliencie zniknęły. W kliencie cięcia są inne niż w planie: rdzeń gniazda i wysyłka kreatora zeszły do
+`client/src/socket/`, a `chaseErrors.ts` i `cup-calls.ts` wyszły z komponentów; stare ścieżki przekierowują. Strażnik
+`code-shape.test.ts` pilnuje cykli i rozmiarów (58 plików i 104 funkcje na liście wyjątków). Z CSS zeszły 53 klasy i trzy
+zmienne motywu. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92b”.
+
+- Testy: `shared` 3914, serwer 2168 (+8 strażnika), klient 643, ESLint, `tsc`. E2E: `01-dym` 36/37 (krok
+  `t44d` bez gatewaya pominięty), `t8a-uklad` + `t8a-macierz` + `99-kubek` 20/20, `t70b` + `t70c` 15/15, `t3a` 17/17.
+  `t3a` 3.7 padł raz, przy trzech przebiegach naraz: wyścig w teście, nie w aplikacji (poprawiony pomocnik `lifepathLeft`).
+- Oglądane w Firefoksie (MG i gracz): logowanie, stół i zakładki panelu MG, pierwsza strona karty, menu kubka — nigdzie nie ma
+  elementu z usuniętą klasą. **Nie obejrzane:** kreator i dalsze strony karty (tylko E2E).
+- **Następne: 92c** w nowym oknie kontekstu.
+
 ### Sesja 21.12 (czwarta) — etap 92a: kopia i punkt odniesienia przed refaktoryzacją
 
 **Zrobione (kod aplikacji bez zmian; tylko `E2E_PORT_SHIFT` w suicie, skrypt kopii i dokumenty).** Kopia kodu, bazy dev,

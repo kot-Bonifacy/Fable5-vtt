@@ -8,7 +8,7 @@ Cel: ten sam VTT, ale w plikach i funkcjach, które da się przeczytać i popraw
 | 92a   | kopia, punkt odniesienia testów, odchudzenie `POSTEP.md`            | ✅     |
 | 92b   | cykle w `shared` i kliencie, strażnik rozmiarów i cykli, CSS        | ✅     |
 | 92c   | `socket.ts`: wysyłanie i teksty odmów                               | ✅     |
-| 92d   | `socket.ts`: odbiór zdarzeń (`connectSocket`)                       | ⬜     |
+| 92d   | `socket.ts`: odbiór zdarzeń (`connectSocket`)                       | ✅     |
 | 92e   | `MapRenderer.ts`: rysowanie do warstw                               | ⬜     |
 | 92f   | `MapRenderer.ts`: marsz, celowanie, linijka, przeciąganie           | ⬜     |
 | 92g   | `MapArea.tsx` i `MapTools.tsx`                                      | ⬜     |
@@ -54,7 +54,7 @@ src/code-shape.test.ts`.
 ### Bramka części
 
 - `tsc` wszystkich pakietów, ESLint, komplet testów. Punkt odniesienia: `shared` 3914, serwer 2160 (w tym 1 pomijany;
-  od 92b 2168 — osiem testów strażnika), klient 643 (od 92c 644). Liczba testów nie może spaść.
+  od 92b 2168 — osiem testów strażnika), klient 643 (od 92c 644, od 92d 645). Liczba testów nie może spaść.
 - E2E obszarów wymienionych przy części, porównane z tabelą „Punkt odniesienia E2E”. Test czerwony przy przebiegach
   równoległych powtarza się sam, zanim uzna się go za błąd.
 - Część dotykająca UI: oględziny w Firefoksie.
@@ -194,6 +194,20 @@ w 92e i 92f, gdy rysowanie widzenia będzie rozkładane na części.
   zostaje jedna** (`socket-roll-presentation.test.ts`), tak samo kolejność rejestracji i dogonienie po rozłączeniu.
 - **E2E:** `01-dym`, `30-rozgrywka` do `t4b`, `40-odpornosc/t7a-*` (zerwanie sieci). **Gotowe, gdy** test sprawdza, że
   zbiór nasłuchiwanych zdarzeń jest taki sam jak przed podziałem.
+
+### Wynik 92d (22.12)
+
+- [x] `socket.ts` 1297 → 88 wierszy: `connectSocket` otwiera gniazdo i woła po kolei `register…(wire)`; reszta to przekierowania.
+      Odbiór stoi w 17 plikach `client/src/socket/receive/` (największy `map.ts`, ok. 170 wierszy), a `wire.ts` trzyma wspólne drogi
+      zdarzenia. Oba wpisy `socket.ts` zeszły z listy wyjątków strażnika.
+- [x] Osobny katalog, a nie pliki z 92c: `creationStore` importuje `socket/creation.ts`, więc odbiór, który zna wszystkie
+      magazyny, zamknąłby w nim cykl z 92b.
+- [x] `socket-events.test.ts` nagrany przed podziałem: 125 zdarzeń, ich kolejność, droga (od razu, za kośćmi, ustawienie MG),
+      pilnowanie `seq` i potwierdzenie. Po podziale i po uproszczeniu zrzut jest identyczny.
+- [x] Uproszczenie w osobnym commicie: `onSequenced` zamiast 14 kopii sprawdzania luki w `seq`, `holdForDice` zamiast dwóch
+      kopii pauzy po kościach. Kolejka prezentacji dalej jest jedna.
+- [x] E2E: `01-dym`, `t3a`–`t4b` i `t7a-*` zielone bez modelu. Łańcuch T3–T4 da się ciąć na punktach kontrolnych: osiem części
+      w trzech klonach trwało 13 minut.
 
 ## 92e — `MapRenderer.ts`: rysowanie
 
