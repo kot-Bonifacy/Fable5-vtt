@@ -39,8 +39,9 @@ kształtu kodu, martwy CSS), **92c ✅ 22.12** (wysyłanie i odmowy klienta w `c
 **92d ✅ 22.12** (odbiór zdarzeń w `client/src/socket/receive/`; `socket.ts` ma 88 wierszy), **92e ✅ 22.12** (rysowanie
 w klasach warstw `client/src/map/*Layer.ts`), **92f ✅ 22.12** (gesty w klasach `client/src/map/*Gesture.ts`, wspólny stan
 w `MapBoard`; `MapRenderer.ts` ma 987 wierszy i jest fasadą). **92g ✅ 22.12** (`MapArea` z haków
-`client/src/components/map-area/`, pasek narzędzi w `map-tools/`). **Następne: 92h** — `CharacterSheet.tsx` do
-`client/src/components/sheet/`. Karta nie ma jeszcze zapisu „przed”: wzorem `t92-pasek-mapy` nagraj jej DOM na starym kodzie.
+`client/src/components/map-area/`, pasek narzędzi w `map-tools/`). **92h ✅ 22.12** (karta postaci w `client/src/components/sheet/`).
+**Następne: 92i** — serwer, `character-rolls.ts`; pierwsza część po stronie serwera, więc zapis „przed” trzeba dopiero
+wymyślić (np. zdarzenia i wiersze czatu przy oskryptowanych kościach).
 **Strażnik `code-shape.test.ts` (suita serwera) czerwieni po dopisaniu choćby wiersza do pliku z listy wyjątków** — także przy
 nowych funkcjach między częściami; co wtedy: `pulapki-dev.md` → `testy`, wpis o `code-shape.test.ts`.
 
@@ -71,7 +72,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
   ~11,6 GB — na GPU nic nie dokładamy, przy E2E pilnuj wolnego RAM-u).
 - Sceny testowe i konta: `poligon.md`. „Korytarza 16e” nie kasuj (jedyna widoczność Dynamiczna).
   Zaproszenie `tester-dev` unieważnione — wchodzi się zaproszeniem aktywnej kampanii.
-- Największe pliki (`CharacterSheet.tsx`, `roleability.ts`, `CharacterCreator.tsx`,
+- Największe pliki (serwerowe `attacks.ts`, `roleability.ts`, `CharacterCreator.tsx`,
   `CompendiumEditor.tsx`) czytaj fragmentami (`grep` + zakres); dzieli je etap 92.
 - Nie proponuj makr (36) ani głosu (12, 21, 22). Safari i iPada nie testujemy.
 - „Gracz nie może chodzić” — najpierw znaczek „⚠” i przełącznik „Ruch graczy” w górnym pasku MG
@@ -114,7 +115,7 @@ a nie do tego pliku.
 | `tura` | budżet Akcji i metrów, kolejka, inicjatywa, trasa i skok, skradanie i Percepcja, kierowca w turze | 52 | 9 |
 | `atak` | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, unik, ciemność, cyberbroń, auto jako cel | 73 | 10 |
 | `statysta` | figura z kartą, `statBlock`, Wartość bojowa, `token:stat` | 20 | 3 |
-| `karta` | strony i zakładki, panele, `sheet.css`, walidacja list, plecak, autozapis | 15 | 13 |
+| `karta` | strony i zakładki, panele, `sheet.css`, walidacja list, plecak, autozapis | 16 | 13 |
 | `postac` | kreator, PD i awanse, Role, cyborgizacje i Medyk, ekonomia, pojazdy, praca Technika | 95 | 4 |
 | `ekwipunek` | przekazanie, łup, handel i sklepy, targ, leczenie u NPC-a, narkotyki, warsztat, zwierzęta na ladzie | 63 | 3 |
 | `czas` | zegar świata, kalendarz, `statEffects`, leczenie po dobie, dawki i uzależnienia | 23 | 2 |
@@ -123,11 +124,28 @@ a nie do tego pliku.
 | `dane` | `parse-manual.py`, kompendium poza repo, tabele z podręcznika | 10 | 12 |
 | `kopie` | `snapshot`, `archive`, paczki ZIP, kopie kampanii i cofnięcie, zgłoszenie karty gracza | 24 | 6 |
 | `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm` | 0 | 133 |
-| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 203 |
+| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 204 |
 
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 22.12 (siódma) — etap 92h: karta postaci
+
+**Zrobione (sam klient, bez migracji i bez zmian w działaniu, niewdrożone).** `CharacterSheet.tsx` z 6321 do 290 wierszy: strony
+i sekcje karty stoją w 38 plikach `client/src/components/sheet/`, broń, pancerz i rany są pocięte na wiersze i komórki. Szczegóły:
+`etap-92-refaktoryzacja.md` → „Wynik 92h”, umowa na górze `karta`.
+
+- Nowy `40-odpornosc/t92-karta-postaci` zapisuje każdą zakładkę dziewięciu kart i skutek każdego guzika i pola (3908 kroków, dwie
+  minuty): stary i nowy kod identycznie (pułapki `testy`).
+- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`. E2E bez modelu 119/119: `52-role`, `t76`, `t84`, `t83-pies-reka`,
+  `99-pancerz`, `t46c`. **Niepuszczone** (model): `46c.9`.
+- Suita serwera raz miała czerwony `netdevices.test.ts`, powtórzona zielona: test losuje kość i raz na sto przebiegów nie udaje mu
+  się hak (sprzed etapu, `zaleglosci.md`).
+- Oglądane w Firefoksie (instancja E2E, MG i gracz ze skryptu): cztery zakładki, karta psa i NPC-a, dobycie broni, usunięcie
+  z pytaniem, uwagi, PW, zdjęcie łaty — zapisy doszły do bazy; konsola czysta.
+- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
+- **Następne: 92i** w nowym oknie kontekstu.
 
 ### Sesja 22.12 (szósta) — etap 92g: `MapArea` i pasek narzędzi
 
@@ -148,22 +166,3 @@ umowa na górze `mapa`.
   śladem, menu figury; konsola czysta.
 - `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
 - **Następne: 92h** w nowym oknie kontekstu.
-
-### Sesja 22.12 (piąta) — etap 92f: gesty mapy w klasach
-
-**Zrobione (sam klient, bez migracji, niewdrożone).** `MapRenderer.ts` z 7510 do 987 wierszy (cel był 3000): marsz, celownik,
-linijka, przeciąganie, uchwyty, kreślenie, kamera i pingi stoją w osobnych plikach `client/src/map/`, każdy gest sam trzyma swój
-stan, a `MapPointer` rozstrzyga tylko, czyj jest klik. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92f”, umowa na górze `mapa`.
-
-- **Dwie zmiany widoczne przy stole, tylko u MG** (błędy sprzed etapu, osobne commity `fix`): żółty obrys i uchwyty zaznaczonej
-  ściany, osłony, strefy albo rysunku trzymają rozmiar na ekranie przy zbliżaniu (#98); okrąg zasięgu lampy nie łapie już
-  kliknięć, więc figurę stojącą na nim da się zaznaczyć i przeciągnąć (#99).
-- Nowy `40-odpornosc/t92-gesty-mapy` zapisuje, co każdy gest wysyła na serwer: stary i nowy kod identycznie. `t92-drzewo-mapy`
-  bez różnicy (po #99 zapis „przed” nowy: `eventMode` okręgów lamp).
-- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`. E2E bez modelu: `t4a` 13 + 1 pominięty, `t4b` 20/20, `45-druzyna`
-  + `t8c-mapa` + osłony 16/16, `48-poscig` 46/46, marsz pod figurą 2/2. **Niepuszczone** (potrzebują modelu): `t4a` #20 i 4.4.
-- Wydajność jak w punkcie odniesienia, także gracz w Firefoksie w marszu (100 kl./s przy 101).
-- Oglądane w Firefoksie (instancja E2E, MG ze skryptu): zaznaczenie, ramka, przeciąganie, linijka, osłona z uchwytami w dwóch
-  zbliżeniach, marsz ze śladem; konsola czysta. Gracz: jeden kadr z `t92-drzewo-mapy`.
-- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
-- **Następne: 92g** w nowym oknie kontekstu.

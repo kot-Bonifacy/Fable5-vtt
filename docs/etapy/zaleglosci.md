@@ -6,6 +6,10 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**22.12.2026 — `netdevices.test.ts` (serwer) raz na sto przebiegów czerwieni się 19 testami naraz.** Netrunner z rangą 10 hakuje
+węzeł PT 1 prawdziwą kością: „1” i dorzut „10” dają sumę 1, hak nie wychodzi (`NET_HACK_FAILED`), a reszta pliku stoi na przejętym
+węźle. Sam test, nie gra. Naprawa: wstrzyknięta kość albo ponowiony Test w `takeNode`.
+
 **20.12.2026 — „podejdź sam”: czego nie obejrzano w przeglądarce.** Pojemnik,
 „Wymiana” u handlarza, Leczenie i Ustabilizowanie obejrzane w Firefoksie (tymczasowy spec, skasowany). **Nie
 obejrzane na żywo:** marsz w turze walki (drugi wybór pozycji przy bursztynie, koszt ruchu — ta sama ścieżka co

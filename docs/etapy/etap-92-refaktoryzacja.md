@@ -12,7 +12,7 @@ Cel: ten sam VTT, ale w plikach i funkcjach, które da się przeczytać i popraw
 | 92e   | `MapRenderer.ts`: rysowanie do warstw                               | ✅     |
 | 92f   | `MapRenderer.ts`: marsz, celowanie, linijka, przeciąganie           | ✅     |
 | 92g   | `MapArea.tsx` i `MapTools.tsx`                                      | ✅     |
-| 92h   | `CharacterSheet.tsx`                                                | ⬜     |
+| 92h   | `CharacterSheet.tsx`                                                | ✅     |
 | 92i   | serwer: `character-rolls.ts`                                        | ⬜     |
 | 92j   | serwer: `attacks.ts`                                                | ⬜     |
 | 92k   | serwer: `tokens.ts`, `characters.ts` — koniec rdzenia               | ⬜     |
@@ -69,7 +69,7 @@ Przeniesienie kodu wywraca je bez błędu w aplikacji. Zmienia się w nich ście
 | gesty mapy (`client/src/map/`)        | `map-click`, `scene-edit`, `token-ring`, `walk-bands`, `walk-click`, `walk-trail` — od 92f przez `mapSource('NazwaPliku')`                                                         | 92e, 92f |
 | `MapArea.tsx` i `map-area/`           | `portrait-crop`, `scene-edit`, `shortcuts`                                                                                                                                         | 92g      |
 | `MapTools.tsx` i `map-tools/`         | `scene-edit`                                                                                                                                                                       | 92g      |
-| `CharacterSheet.tsx`                  | `check-request-dialogs`, `portrait-crop`, `role-chores`                                                                                                                            | 92h      |
+| `CharacterSheet.tsx` i `sheet/`       | `check-request-dialogs`, `portrait-crop`, `role-chores`                                                                                                                            | 92h      |
 | `CharacterCreator.tsx`, `DiceCup.tsx` | `portrait-crop`, `tables-cup`                                                                                                                                                      | 92o      |
 | `roleability.ts`                      | `packages/server/src/licensing.test.ts` — strażnik cytatów z podręcznika; **po podziale lista `guarded` musi objąć każdy nowy plik**, inaczej strażnik milcząco przestaje pilnować | 92m      |
 
@@ -286,6 +286,18 @@ w 92e i 92f, gdy rysowanie widzenia będzie rozkładane na części.
 - `client/src/components/sheet/`: strony (Front, Ekwipunek, Cyborgizacje, Życie), broń (`WeaponStrip`, 698 wierszy),
   pancerz (`ArmorStrip`), rany i leki, zwierzę, portfel. Wspólne `TabProps` do osobnego pliku.
 - **E2E:** `52-role`, `54-cyborgizacje/t76`, `t84`, `55-towarzysze/t83-pies-reka`, `99-pancerz`, `46-wymiana/t46c`.
+
+### Wynik 92h (22.12)
+
+- [x] `CharacterSheet.tsx` 6321 → 290 wierszy (okno, belka, zakładki), reszta w 38 plikach `components/sheet/`, największy
+      `WeaponRow.tsx` 556. Plik i wszystkie jego funkcje zeszły z listy wyjątków strażnika. Przeniesienie sprawdzone skryptem:
+      z treści nic nie zniknęło.
+- [x] Uproszczenie w osobnym commicie: `WeaponStrip` (698 wierszy) to dziś `useWeaponDesk`, `weaponRowFacts` i komponent na komórkę,
+      `ArmorStrip` (425) — dwa rodzaje wiersza ze wspólnymi kawałkami, tak samo `IdentityColumn`, rany i `GearTab`. Kopie, które
+      zniknęły: pule PW postaci i psa, ranga bieżącej i dawnej Roli, usługi NPC-a, nazwa, uwagi i kosz pancerza. Umowa na górze `karta`.
+- [x] Nowy `40-odpornosc/t92-karta-postaci`: dziewięć kart, każda zakładka jako DOM i 3908 kroków (każdy guzik i pole: co wysłał,
+      co zmienił, co otworzył). Zapis „przed” ze starego kodu; po przeniesieniu i po uproszczeniu bez różnicy.
+- [x] E2E: `52-role`, `t76`, `t84`, `t83-pies-reka`, `99-pancerz`, `t46c` (bez `@llm`) — 119/119 w trzech torach, 6 minut.
 
 ## 92i — serwer: `character-rolls.ts`
 

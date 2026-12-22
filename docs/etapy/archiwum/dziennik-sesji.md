@@ -1,5 +1,24 @@
 # Dziennik sesji — archiwum
 
+### Sesja 22.12 (piąta) — etap 92f: gesty mapy w klasach
+
+**Zrobione (sam klient, bez migracji, niewdrożone).** `MapRenderer.ts` z 7510 do 987 wierszy (cel był 3000): marsz, celownik,
+linijka, przeciąganie, uchwyty, kreślenie, kamera i pingi stoją w osobnych plikach `client/src/map/`, każdy gest sam trzyma swój
+stan, a `MapPointer` rozstrzyga tylko, czyj jest klik. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92f”, umowa na górze `mapa`.
+
+- **Dwie zmiany widoczne przy stole, tylko u MG** (błędy sprzed etapu, osobne commity `fix`): żółty obrys i uchwyty zaznaczonej
+  ściany, osłony, strefy albo rysunku trzymają rozmiar na ekranie przy zbliżaniu (#98); okrąg zasięgu lampy nie łapie już
+  kliknięć, więc figurę stojącą na nim da się zaznaczyć i przeciągnąć (#99).
+- Nowy `40-odpornosc/t92-gesty-mapy` zapisuje, co każdy gest wysyła na serwer: stary i nowy kod identycznie. `t92-drzewo-mapy`
+  bez różnicy (po #99 zapis „przed” nowy: `eventMode` okręgów lamp).
+- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`. E2E bez modelu: `t4a` 13 + 1 pominięty, `t4b` 20/20, `45-druzyna`
+  + `t8c-mapa` + osłony 16/16, `48-poscig` 46/46, marsz pod figurą 2/2. **Niepuszczone** (potrzebują modelu): `t4a` #20 i 4.4.
+- Wydajność jak w punkcie odniesienia, także gracz w Firefoksie w marszu (100 kl./s przy 101).
+- Oglądane w Firefoksie (instancja E2E, MG ze skryptu): zaznaczenie, ramka, przeciąganie, linijka, osłona z uchwytami w dwóch
+  zbliżeniach, marsz ze śladem; konsola czysta. Gracz: jeden kadr z `t92-drzewo-mapy`.
+- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
+- **Następne: 92g** w nowym oknie kontekstu.
+
 ### Sesja 22.12 (czwarta) — etap 92e: rysowanie mapy w klasach warstw
 
 **Zrobione (sam klient, bez migracji, niewdrożone).** `MapRenderer.ts` z 9617 do 7510 wierszy: tło, siatka, rysunki, osłony, dym,
