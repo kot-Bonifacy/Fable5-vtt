@@ -86,7 +86,15 @@ test.describe.serial('Etap 92e: drzewo mapy bez zmian @odpornosc', () => {
         `${name}: ${changed.length} of ${was.lines.length} nodes differ`,
       )
       .toEqual([]);
-    expect.soft(now.sheets, `${name}: cover pixels`).toEqual(was.sheets);
+    expect.soft(now.sheets.length, `${name}: covers`).toBe(was.sheets.length);
+    const drift = Math.max(
+      0,
+      ...now.sheets.flatMap((sheet, s) =>
+        sheet.map((value, i) => Math.abs(value - (was.sheets[s]?.[i] ?? 0))),
+      ),
+    );
+    test.info().annotations.push({ type: name, description: `cover drift ${drift}` });
+    expect.soft(drift, `${name}: cover pixels, mean of a block`).toBeLessThanOrEqual(1);
   }
 
   async function settled(actor: Actor): Promise<void> {

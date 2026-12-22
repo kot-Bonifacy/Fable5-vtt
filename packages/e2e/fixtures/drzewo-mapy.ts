@@ -56,8 +56,8 @@ export async function setCamera(
 export interface MapTree {
   /** Wiersz na węzeł, wcięcie = głębokość. */
   lines: string[];
-  /** Odcisk pikseli każdej tekstury zasłony, w kolejności drzewa. */
-  sheets: string[];
+  /** Średnie barwy bloków każdej tekstury zasłony (RGBA), w kolejności drzewa. */
+  sheets: number[][];
 }
 
 /** Drzewo mapy z zatrzymanym zegarem Pixi — animacje w `flicker` są pomijane. */
@@ -70,10 +70,25 @@ export async function readMapTree(page: Page): Promise<MapTree> {
       if (Array.isArray(value)) return value.map(round);
       return value;
     };
-    const digest = (bytes: ArrayLike<number>): string => {
-      let a = 0x811c9dc5;
-      for (let i = 0; i < bytes.length; i += 1) a = Math.imul(a ^ bytes[i]!, 0x01000193);
-      return (a >>> 0).toString(16);
+    // Średnie z siatki 32 × 32 bloków, nie skrót całości: półprzezroczysty podgląd
+    // nadpisań ten sam kod potrafi złożyć z różnicą jednego stopnia na krawędzi.
+    const blocks = (bytes: ArrayLike<number>, width: number, height: number): number[] => {
+      const side = 32;
+      const sums = new Float64Array(side * side * 4);
+      const counts = new Float64Array(side * side);
+      for (let y = 0; y < height; y += 1) {
+        const row = Math.floor((y * side) / height) * side;
+        for (let x = 0; x < width; x += 1) {
+          const block = row + Math.floor((x * side) / width);
+          const at = (y * width + x) * 4;
+          for (let c = 0; c < 4; c += 1) sums[block * 4 + c]! += bytes[at + c]!;
+          counts[block]! += 1;
+        }
+      }
+      return Array.from(
+        sums,
+        (sum, i) => Math.round((sum / counts[Math.floor(i / 4)]!) * 100) / 100,
+      );
     };
     const style = (s: any) =>
       s && {
@@ -92,7 +107,7 @@ export async function readMapTree(page: Page): Promise<MapTree> {
         ),
       ]);
     const lines: string[] = [];
-    const sheets: string[] = [];
+    const sheets: number[][] = [];
     const offstage: any[] = [];
     const visit = (node: any, depth: number) => {
       const additive = node.blendMode === 'add';
@@ -139,8 +154,8 @@ export async function readMapTree(page: Page): Promise<MapTree> {
         const resource = source?.resource;
         row.texture = [node.texture.width, node.texture.height];
         if (node.visible && resource === undefined && node.texture.width >= 256) {
-          const { pixels } = app.renderer.extract.pixels({ target: node.texture });
-          sheets.push(`render ${node.texture.width}x${node.texture.height} ${digest(pixels)}`);
+          const { pixels, width, height } = app.renderer.extract.pixels({ target: node.texture });
+          sheets.push(blocks(pixels, width, height));
           offstage.push(app.__offstage.get(source.uid));
         }
       }

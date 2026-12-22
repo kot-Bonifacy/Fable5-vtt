@@ -1,7 +1,7 @@
 {
   "serverCycleModules": 87,
   "files": {
-    "client/src/map/MapRenderer.ts": 9617,
+    "client/src/map/MapRenderer.ts": 7510,
     "client/src/components/CharacterSheet.tsx": 6321,
     "client/src/components/CharacterCreator.tsx": 3555,
     "server/src/realtime/attacks.ts": 3349,
@@ -114,7 +114,6 @@
     "server/src/routes/uploads.ts#registerUploadRoutes": 304,
     "client/src/components/admin/AdminAccounts.tsx#AccountRow": 295,
     "client/src/components/TablePanel.tsx#TableForm": 289,
-    "client/src/map/MapRenderer.ts#init": 285,
     "server/src/realtime/exchange.ts#handler": 273,
     "client/src/components/CharacterSheet.tsx#CharacterSheetWindow": 271,
     "client/src/components/CharacterSheet.tsx#CriticalInjuries": 270,
@@ -125,6 +124,7 @@
     "client/src/components/CheckCallDialog.tsx#CheckCallDialogBody": 258,
     "server/src/routes/campaigns.ts#registerCampaignRoutes": 258,
     "client/src/components/exchange/ContainerPane.tsx#ContainerPane": 256,
+    "client/src/map/MapRenderer.ts#init": 255,
     "client/src/components/exchange/ContainerSheet.tsx#ContainerSheet": 254,
     "client/src/components/ChaseVehicleMenu.tsx#ChaseVehicleMenu": 253,
     "client/src/components/TeamPanel.tsx#TeamPanel": 253,
