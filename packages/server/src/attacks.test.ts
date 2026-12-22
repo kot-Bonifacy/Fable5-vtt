@@ -234,7 +234,7 @@ describe('ranged combat from the map', () => {
     forcedChecks?: { name: string; detail: string; success: boolean }[];
     /**
      * The planner's meta plus the two numbers the *server* adds when it judges
-     * the roll (`realtime/attacks.ts`). Named rather than `Record<string,
+     * the roll (`realtime/attacks/verdict.ts`). Named rather than `Record<string,
      * unknown>`: an index signature makes every field `unknown`, and `unknown`
      * silently swallows a misspelled assertion instead of failing to compile.
      */

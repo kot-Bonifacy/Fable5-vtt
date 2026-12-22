@@ -91,7 +91,7 @@ export function animalHandMoved(tokenId: string): void {
 }
 
 /**
- * Odruchowy głos psa prowadzonego ręką (13.12.2026, zlecenie MG): `attacks.ts`
+ * Odruchowy głos psa prowadzonego ręką (13.12.2026, zlecenie MG): `attacks/aftermath.ts`
  * mówi „ta figura ugryzła”, `damage.ts` „ta figura oberwała”, a `animals.ts`
  * sprawdza, czy to pies, i dobiera dźwięk z gestem. Błąd głosu nie cofa ciosu.
  */
@@ -142,7 +142,7 @@ export async function animalAlert(...args: Parameters<AnimalAlert>): Promise<voi
   }
 }
 
-/** Huk na scenie (etap 88a): `attacks.ts` po karcie ataku, `animal-noise.ts` słucha. */
+/** Huk na scenie (etap 88a): `attacks/aftermath.ts` po karcie ataku, `animal-noise.ts` słucha. */
 export interface AnimalNoiseEvent {
   attacker: Token;
   /** Skąd strzał poszedł i dokąd — pies słyszy bliższy koniec. */

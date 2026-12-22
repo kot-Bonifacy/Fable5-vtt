@@ -264,7 +264,7 @@ export async function postAnimalVoice(
  * Pies prowadzony ręką odzywa się w walce sam (13.12.2026, zlecenie MG): gracz
  * głosem ani gestem nie steruje, więc bez tego pies w trybie „Ręcznie” byłby
  * niemy. Samodzielny mówi w swojej turze (`animal-turn.ts`), więc rana go tu nie
- * odzywa; ugryzienie zgłasza `attacks.ts` tylko wtedy, gdy zadała je ręka — także
+ * odzywa; ugryzienie zgłasza `attacks/aftermath.ts` tylko wtedy, gdy zadała je ręka — także
  * w turze wziętej „Wstrzymaj”.
  */
 provideAnimalFightVoice(async (deps, token, card, moment) => {

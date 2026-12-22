@@ -111,7 +111,7 @@ import { logSpentAction, actionEntry } from './combat-log.js';
  *    gives them flat effects once the Hold exists — the roll already happened.
  *
  * The −2 both sides carry is not applied here: it is spliced into every roll
- * those two make, by the paths that make them (`attacks.ts`,
+ * those two make, by the paths that make them (`attacks/plan.ts`,
  * `rolls/situation.ts`), so it shows up in the breakdown where a player can see
  * where it came from.
  */

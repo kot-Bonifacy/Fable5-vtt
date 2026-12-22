@@ -83,7 +83,7 @@ export async function spendCharacterLuck(
 /**
  * Who is making this roll: a sheet, or a figure that has none (stage 16b).
  *
- * The same shape `AttackSource` has in `attacks.ts`, and for the same reason —
+ * The same shape `AttackSource` has in `attacks/shooter.ts`, and for the same reason —
  * both arms carry a `CpredCharacterData`, so the planner, the breakdown and the
  * chat card never learn that statists exist. What differs is only where the
  * numbers came from and what may be written back afterwards: a synthesised

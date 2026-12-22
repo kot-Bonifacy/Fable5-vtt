@@ -74,7 +74,7 @@ import { findGrapple } from './combat.js';
  *
  * The −2 itself is not applied here either. It rides on the loser's token as
  * the „Onieśmielony" sticker plus a list of whom they are afraid of, and is
- * spliced into rolls by the paths that know who is being aimed at (`attacks.ts`,
+ * spliced into rolls by the paths that know who is being aimed at (`attacks/plan.ts`,
  * `grapple.ts`, and this file's own re-match).
  */
 
