@@ -36,8 +36,9 @@ MG zleca **między** częściami.
 
 Stan: **92a ✅ 21.12** (kopia, punkt odniesienia testów), **92b ✅ 22.12** (bez importów w kółko w `shared` i kliencie, strażnik
 kształtu kodu, martwy CSS), **92c ✅ 22.12** (wysyłanie i odmowy klienta w `client/src/socket/` po obszarach),
-**92d ✅ 22.12** (odbiór zdarzeń w `client/src/socket/receive/`; `socket.ts` ma 88 wierszy). **Następne: 92e** — rysowanie
-z `MapRenderer.ts` do klas warstw, z pomiarem mapy wobec punktu odniesienia.
+**92d ✅ 22.12** (odbiór zdarzeń w `client/src/socket/receive/`; `socket.ts` ma 88 wierszy), **92e ✅ 22.12** (rysowanie
+w klasach warstw `client/src/map/*Layer.ts`; `MapRenderer.ts` ma 7510 wierszy). **Następne: 92f** — gesty z `MapRenderer.ts`
+(marsz, celowanie, linijka, przeciąganie, uchwyty), cel do 3000 wierszy. Zacznij od zapisu `t92-drzewo-mapy` „przed”.
 **Strażnik `code-shape.test.ts` (suita serwera) czerwieni po dopisaniu choćby wiersza do pliku z listy wyjątków** — także przy
 nowych funkcjach między częściami; co wtedy: `pulapki-dev.md` → `testy`, wpis o `code-shape.test.ts`.
 
@@ -103,7 +104,7 @@ a nie do tego pliku.
 
 | obszar | co obejmuje | umów | pułapek |
 | --- | --- | --- | --- |
-| `mapa` | figury, ruch, narzędzia, ściany, światła, osłony, wzrok i optyka, urządzenia, sceny przykładowe i wzorce, pościg i auta | 133 | 34 |
+| `mapa` | figury, ruch, narzędzia, ściany, światła, osłony, wzrok i optyka, urządzenia, sceny przykładowe i wzorce, pościg i auta | 134 | 34 |
 | `czat` | rodzaje wierszy, `visibleTo`, filtr, karty rzutu i ataku, avatary figur | 24 | 3 |
 | `serwer` | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, zgłoszenia, AI jednej sesji, klient gniazda | 33 | 21 |
 | `ui` | okna pływające, `z-index`, motyw, skróty, lewa belka, panel decyzji MG, kubek, Poradnik, panel administratora | 57 | 19 |
@@ -120,11 +121,29 @@ a nie do tego pliku.
 | `dane` | `parse-manual.py`, kompendium poza repo, tabele z podręcznika | 10 | 12 |
 | `kopie` | `snapshot`, `archive`, paczki ZIP, kopie kampanii i cofnięcie, zgłoszenie karty gracza | 24 | 6 |
 | `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm` | 0 | 133 |
-| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 197 |
+| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 200 |
 
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 22.12 (czwarta) — etap 92e: rysowanie mapy w klasach warstw
+
+**Zrobione (sam klient, bez migracji, niewdrożone).** `MapRenderer.ts` z 9617 do 7510 wierszy: tło, siatka, rysunki, osłony, dym,
+strefy, zasięg, gniazda Sieci, blask, mgła, pole widzenia, ściany, lampy i pinezki stoją w 14 plikach `client/src/map/*Layer.ts`.
+Mapa rysuje to samo — pilnuje tego nowy `40-odpornosc/t92-drzewo-mapy` (drzewo Pixi i barwy zasłon w 33 kadrach, nagrane przed
+podziałem). Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92e”, umowa na górze `mapa`.
+
+- **Jedna zmiana widoczna przy stole:** podpisy stref bronionych trzymają rozmiar na ekranie przy zbliżaniu (#97, błąd od 26f,
+  osobny commit `fix`).
+- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`. E2E: `53-wzrok` + `t8a-szew-zaslony` 16/16, `45-druzyna` +
+  `t8c-mapa` + `t8c-oslony-pod-kursorem` 15/16 — ostatni krok `t8c-mapa` padł raz przy trzech przebiegach naraz (Firefox wyłączył
+  WebGL kościom 3D), sam 7/7.
+- Wydajność: `t7c-mapa` jak w punkcie odniesienia; gracz w Firefoksie w marszu mierzony sześć razy na zmianę, bez różnicy.
+- Oglądane w Firefoksie (MG i gracz, instancja E2E): zbliżanie kółkiem, wyjście do panelu i powrót na mapę; konsola czysta.
+- `dev.db` dalej bez trzech migracji (`merchant_animals`, `chat_figure`, `campaign_ai_session`) — `pnpm dev` nie loguje, na słowo MG
+  `pnpm --filter @vtt/server exec prisma migrate deploy`.
+- **Następne: 92f** w nowym oknie kontekstu.
 
 ### Sesja 22.12 (trzecia) — etap 92d: odbiór zdarzeń gniazda po obszarach
 
@@ -139,22 +158,5 @@ i `seq`. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92d”, umowa na 
 - Pełna suita serwera miała jeden czerwony: `dark-watch.test.ts` strzelał bronią słabej jakości, która zacina się przy naturalnej 1
   (sprzed etapu, 10% przebiegów). Poprawiony sam test, plik zielony; całej suity po tej poprawce nie powtarzano.
 - Oglądane w Firefoksie (MG i gracz, instancja E2E): czat, kości, ruch figury, zerwanie serwera i powrót bez F5; konsola czysta.
-- `dev.db` dalej bez trzech migracji (notatka 92c niżej).
+- `dev.db` dalej bez trzech migracji (notatka 92e wyżej).
 - **Następne: 92e** w nowym oknie kontekstu.
-
-### Sesja 22.12 (druga) — etap 92c: wysyłanie i odmowy klienta gniazda po obszarach
-
-**Zrobione (sam klient, bez migracji i bez zmian w działaniu, niewdrożone).** `socket.ts` z 6110 do 1297 wierszy: wysyłki
-i odmowy poszły do 25 plików obszarów w `client/src/socket/` (największy 487), a `socket.ts` przekierowuje. Odmowy są tabelami
-kod → zdanie; pary sprzed podziału zapisał `refusal-texts.test.ts` i po podziale zrzut jest identyczny. Szczegóły:
-`etap-92-refaktoryzacja.md` → „Wynik 92c”, umowa na górze `serwer`.
-
-- Testy: `shared` 3914, serwer 2168, klient 644 (+1), ESLint, `tsc` klienta i serwera. E2E bez `@llm`: `01-dym` 36/37 (`t44d` bez gatewaya pominięty),
-  `47-siec` 48/48, `48-poscig` 46/46, `46-wymiana` zielone poza `t46a` 46a.8, który padł raz przy trzech przebiegach naraz —
-  wyścig sprzed etapu (#96 w `testy-rejestr.md`, B3, **aplikacja niepoprawiona**); test czeka teraz na potwierdzenie, `t46a` 17/17.
-  **Niepuszczone:** `46c.9` (`@llm`, tura bota).
-- Dwa testy `socket-roll-presentation` przekroczyły raz 5 s, gdy pięć procesów szło naraz; same zielone 3 z 3.
-- Oglądane w Firefoksie (MG, instancja E2E): stół, pięć odmów czatu, dziesięć zakładek panelu. Gracz tylko w E2E.
-- **`dev.db` nie ma trzech migracji** (`merchant_animals`, `chat_figure`, `campaign_ai_session`), więc `pnpm dev` nie loguje.
-  Nieruszone — `pnpm --filter @vtt/server exec prisma migrate deploy` na słowo MG.
-- **Następne: 92d** w nowym oknie kontekstu.

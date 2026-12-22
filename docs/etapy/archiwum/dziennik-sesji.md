@@ -1,5 +1,22 @@
 # Dziennik sesji — archiwum
 
+### Sesja 22.12 (druga) — etap 92c: wysyłanie i odmowy klienta gniazda po obszarach
+
+**Zrobione (sam klient, bez migracji i bez zmian w działaniu, niewdrożone).** `socket.ts` z 6110 do 1297 wierszy: wysyłki
+i odmowy poszły do 25 plików obszarów w `client/src/socket/` (największy 487), a `socket.ts` przekierowuje. Odmowy są tabelami
+kod → zdanie; pary sprzed podziału zapisał `refusal-texts.test.ts` i po podziale zrzut jest identyczny. Szczegóły:
+`etap-92-refaktoryzacja.md` → „Wynik 92c”, umowa na górze `serwer`.
+
+- Testy: `shared` 3914, serwer 2168, klient 644 (+1), ESLint, `tsc` klienta i serwera. E2E bez `@llm`: `01-dym` 36/37 (`t44d` bez gatewaya pominięty),
+  `47-siec` 48/48, `48-poscig` 46/46, `46-wymiana` zielone poza `t46a` 46a.8, który padł raz przy trzech przebiegach naraz —
+  wyścig sprzed etapu (#96 w `testy-rejestr.md`, B3, **aplikacja niepoprawiona**); test czeka teraz na potwierdzenie, `t46a` 17/17.
+  **Niepuszczone:** `46c.9` (`@llm`, tura bota).
+- Dwa testy `socket-roll-presentation` przekroczyły raz 5 s, gdy pięć procesów szło naraz; same zielone 3 z 3.
+- Oglądane w Firefoksie (MG, instancja E2E): stół, pięć odmów czatu, dziesięć zakładek panelu. Gracz tylko w E2E.
+- **`dev.db` nie ma trzech migracji** (`merchant_animals`, `chat_figure`, `campaign_ai_session`), więc `pnpm dev` nie loguje.
+  Nieruszone — `pnpm --filter @vtt/server exec prisma migrate deploy` na słowo MG.
+- **Następne: 92d** w nowym oknie kontekstu.
+
 ### Sesja 22.12 — etap 92b: importy w kółko, strażnik kształtu kodu, martwy CSS
 
 **Zrobione (`shared` + klient + test w serwerze, bez migracji i bez zmian w działaniu, niewdrożone).** Cykle 17 modułów

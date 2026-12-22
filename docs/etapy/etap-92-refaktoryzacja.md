@@ -9,7 +9,7 @@ Cel: ten sam VTT, ale w plikach i funkcjach, które da się przeczytać i popraw
 | 92b   | cykle w `shared` i kliencie, strażnik rozmiarów i cykli, CSS        | ✅     |
 | 92c   | `socket.ts`: wysyłanie i teksty odmów                               | ✅     |
 | 92d   | `socket.ts`: odbiór zdarzeń (`connectSocket`)                       | ✅     |
-| 92e   | `MapRenderer.ts`: rysowanie do warstw                               | ⬜     |
+| 92e   | `MapRenderer.ts`: rysowanie do warstw                               | ✅     |
 | 92f   | `MapRenderer.ts`: marsz, celowanie, linijka, przeciąganie           | ⬜     |
 | 92g   | `MapArea.tsx` i `MapTools.tsx`                                      | ⬜     |
 | 92h   | `CharacterSheet.tsx`                                                | ⬜     |
@@ -216,6 +216,23 @@ w 92e i 92f, gdy rysowanie widzenia będzie rozkładane na części.
 - **E2E:** `53-wzrok`, `50-przegladarki/t8c-mapa`, `t8c-oslony-pod-kursorem`, `t8a-szew-zaslony`, `45-druzyna`;
   `40-odpornosc/t7c-mapa` porównane z punktem odniesienia wyżej. **Gotowe, gdy** czas klatki nie jest gorszy niż w punkcie odniesienia, a zrzuty
   tej samej sceny przed i po są zgodne.
+
+### Wynik 92e (22.12)
+
+- [x] `MapRenderer.ts` 9617 → 7510 wierszy (`init` 285 → 255). 14 nowych warstw w `client/src/map/*Layer.ts`, największa
+      `VisionLayer.ts` ok. 370 wierszy. Scenę, rolę i zbliżenie czytają z `LayerView`; stan gestów (prostokąt pod palcem, łańcuch
+      ścian, pędzel) został w `MapRenderer` i podaje go funkcja — to materiał na 92f, razem z obrysem zaznaczenia i linijką.
+      Poza planem wyszły też rysunki i pierścienie zasięgu.
+- [x] Uproszczenie w osobnym commicie: `VeilSheet` zamiast czterech kopii składania zasłony w teksturę, `ShapePasses` zamiast trzech
+      kopii przebiegów pędzla, `mapLabel`, `dropMissing`.
+- [x] „Zrzuty zgodne” sprawdza `40-odpornosc/t92-drzewo-mapy`, nagrany przed podziałem: drzewo Pixi z instrukcjami grafik i barwy
+      zasłon w 33 kadrach (MG i gracz, Dynamiczna, nadpisania, mgła, gesty w pół ruchu, zmiana sceny). Po podziale bez różnicy.
+      **92f i 92g mogą go użyć od razu** (pułapki `testy`).
+- [x] Wydajność (`t7c-mapa`): osiem widoków jak w punkcie odniesienia, te same węzły i pamięć tekstur. Gracz w Firefoksie w marszu:
+      sześć pomiarów na zmianę, stary kod 98–100 kl./s, nowy 95–100, p95 38 ms w obu. Spowolnienie 137 → 101 z grudnia zostaje
+      niewyjaśnione; podział go ani nie dodał, ani nie zdjął.
+- [x] Znaleziony błąd #97 (podpis strefy nie trzymał rozmiaru przy zbliżaniu, od 26f) naprawiony osobnym commitem `fix`.
+- [x] E2E: `53-wzrok`, `t8a-szew-zaslony`, `45-druzyna`, `t8c-mapa`, `t8c-oslony-pod-kursorem` zielone.
 
 ## 92f — `MapRenderer.ts`: gesty
 
