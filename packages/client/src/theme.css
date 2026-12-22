@@ -409,10 +409,8 @@
      pilnuje tego `portrait-crop.test.ts`. */
   --map-token-backdrop: #0f172a;
 
-  /* Narzędzia z własnym znaczeniem koloru: „tylko dla mnie", noc, dzień. */
+  /* Narzędzie „tylko dla mnie" ma własny kolor. */
   --map-warn: #fbbf24;
-  --map-night: #818cf8;
-  --map-day: #fbbf24;
 
   /* Kanał komunikatów nad mapą (etap 55): pasek w kolorze rodzaju, jak „Tura
      tej figury”. Stoi nad cudzą grafiką, więc bez pary dziennej — czerwień,
@@ -705,7 +703,6 @@
   --login-on-red: #f6ead9;
   /* Kafel z imieniem gracza na ekranie dołączania: papier przybrudzony sadzą. */
   --login-chip: rgb(26 22 19 / 8%);
-  --login-chip-hover: rgb(26 22 19 / 16%);
   /* Cień pod przyciskiem. Przycisk ma ścięty róg (`clip-path`), a `clip-path`
      obcina też `box-shadow` — dlatego to wartość dla `drop-shadow()`, nie dla
      `box-shadow`, i tak trzeba jej używać. */

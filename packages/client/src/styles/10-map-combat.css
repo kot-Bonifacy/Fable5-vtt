@@ -90,16 +90,6 @@
   color: var(--map-warn);
 }
 
-/* The per-scene fog switch keeps its day/night colour at all times: it is a
-   state indicator first and a button second. */
-.map-tool--night {
-  color: var(--map-night);
-}
-
-.map-tool--day {
-  color: var(--map-day);
-}
-
 .map-tool:disabled {
   opacity: 0.35;
   cursor: not-allowed;
@@ -276,7 +266,6 @@
 
 /* Własna przeszkoda pościgu (etap 65e): nazwa i grafika na pasku narzędzi —
    wąskie pola w skórze mapy, bez osobnego okna. */
-.map-tool-options .map-tool-text,
 .map-tool-options .map-tool-select {
   width: 8rem;
   font-size: 0.75rem;

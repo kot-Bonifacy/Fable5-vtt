@@ -602,14 +602,6 @@
   color: var(--err);
 }
 
-.character-create select {
-  background: var(--bg);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 0.25rem;
-}
-
 /* Ikona urządzenia na krążku (28.10) — kafelek „Grafik” i „Zmień grafikę…”.
    Grafit krążka to `PORTRAIT_BACKDROP` z `TokenNode.ts`, sylwetka to jej tint. */
 .device-glyph {

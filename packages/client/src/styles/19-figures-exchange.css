@@ -575,20 +575,6 @@
   }
 }
 
-/* Cena przy wierszu: odkup u mnie, cena na półce, suma w polu. */
-.exchange-price {
-  flex: none;
-  min-width: 3.5rem;
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-/* Wiersz, którego handlarz nie wyceni — widać go, przeciągnąć się nie da. */
-.exchange-row--blocked {
-  opacity: 0.55;
-}
-
 .exchange-closed {
   margin: 0;
 }
@@ -1101,11 +1087,6 @@
   .gm-attention-badge {
     animation: none;
   }
-}
-
-/* Prośba o operację (#41): pole ceny Medyka obok „Operuję”, startuje od ceny domyślnej. */
-.chat-surgery-price {
-  width: 5.5rem;
 }
 
 /* Etap 64a: co zapraszający kładzie w pole — pod zdaniem zaproszenia w doku. */

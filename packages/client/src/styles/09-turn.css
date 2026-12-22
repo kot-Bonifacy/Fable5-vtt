@@ -830,10 +830,6 @@
 /* Pancerz i rany krytyczne rysują się wyłącznie w skórze arkusza (etap 27b) —
    ich reguły stoją w `sheet.css`, przy pozostałych blokach karty. */
 
-.death-save-button {
-  margin-left: 0.5rem;
-}
-
 .combat-bar-death-save {
   flex: none;
   height: 2rem;

@@ -216,11 +216,6 @@
   color: var(--text);
 }
 
-.combat-chip-held {
-  font-size: 0.7rem;
-  color: var(--warn);
-}
-
 .combat-actions {
   display: flex;
   flex-direction: column;

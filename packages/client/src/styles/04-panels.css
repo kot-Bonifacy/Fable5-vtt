@@ -646,14 +646,6 @@
   border-color: var(--text-dim);
 }
 
-.player-list {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  font-size: 0.9rem;
-}
-
 .invite-list {
   list-style: none;
   display: flex;

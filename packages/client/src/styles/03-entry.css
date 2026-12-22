@@ -295,27 +295,6 @@
   color: var(--login-ink);
 }
 
-/* Ekran dołączania: imiona graczy jako kafle wycięte z papieru. */
-.auth-screen .player-choices {
-  gap: 0.4rem;
-}
-
-.auth-screen .player-chip {
-  padding: 0.32rem 0.7rem;
-  background: var(--login-chip);
-  border: 1px solid var(--login-ink-dim);
-  border-radius: 0;
-  color: var(--login-ink);
-  font-family: var(--font-cp-cond);
-  font-size: 0.85rem;
-  letter-spacing: 0.08em;
-}
-
-.auth-screen .player-chip:hover:not(:disabled) {
-  background: var(--login-chip-hover);
-  border-color: var(--login-red);
-}
-
 /* --- Klasy pomocnicze, których używa cała aplikacja, nie tylko wejście --- */
 
 .auth-title {
@@ -440,26 +419,6 @@ button:disabled {
 .small-button--confirm {
   color: var(--warn-bright);
   border-color: var(--warn-bright);
-}
-
-/* Narzędzie w ręku — ta sama obwódka, co uzbrojona grafika w bibliotece
-   tokenów, bo to ten sam stan: następny klik w mapę coś postawi. */
-.small-button--armed {
-  border-color: var(--armed);
-  box-shadow: 0 0 0 1px var(--armed);
-}
-
-.player-choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.player-chip {
-  background: var(--bg);
-  border: 1px solid var(--border);
-  color: var(--text);
-  font-weight: 500;
 }
 
 /* --- Między sesjami (etap 44c) -------------------------------------------------

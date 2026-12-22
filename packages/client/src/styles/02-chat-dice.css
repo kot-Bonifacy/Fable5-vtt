@@ -346,11 +346,6 @@
   color: var(--npc);
 }
 
-.chat-message--pending .chat-message-text--pending {
-  color: var(--text-dim);
-  font-style: italic;
-}
-
 .chat-typing-label {
   font-size: 0.72rem;
   color: var(--text-dim);
