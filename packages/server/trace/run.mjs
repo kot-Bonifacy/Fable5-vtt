@@ -37,15 +37,21 @@ function record(name) {
 
 /** Wiersze, o których miejscu decyduje zegar albo rozłączenie gniazda, a nie kod. */
 const TIMED =
-  /^(= (Scene|Player)Exploration\.upsert |» presence:update |= User\.update .*"data":\{"lastSeenAt":"<czas>"\}\}$)/;
+  /^(= (Scene|Player)Exploration\.upsert |» (presence:update|ai:status) |= User\.update .*"data":\{"lastSeenAt":"<czas>"\}\}$)/;
 
-/** Id sygnatury ciepła to skrót losowego id figury — numeruje się w teście. */
-function numberBlips(text) {
+/**
+ * Losowe id numerowane od nowa, już bez pominiętych wierszy — inaczej jeden
+ * `presence:update` mniej przesuwa numery w całym teście. Id sygnatury ciepła
+ * to skrót id figury.
+ */
+function renumber(lines) {
   const ids = new Map();
-  return text.replace(/(?<="id":")[\w-]{16}(?=","x":)/g, (id) => {
-    if (!ids.has(id)) ids.set(id, `plama${ids.size + 1}`);
-    return ids.get(id);
-  });
+  return lines.map((line) =>
+    line.replace(/(?<="id":")[\w-]{16}(?=","x":)|\b(?:uuid|id|gn)\d+\b/g, (id) => {
+      if (!ids.has(id)) ids.set(id, `nr${ids.size + 1}`);
+      return ids.get(id);
+    }),
+  );
 }
 
 /** Nazwa testu → jego zapis. */
@@ -55,12 +61,14 @@ function sections(run, file) {
   const parts = readFileSync(path, 'utf8').split(/^## /m).slice(1);
   return new Map(
     parts.map((part) => {
-      const [name, ...lines] = numberBlips(part).trimEnd().split('\n');
+      const [name, ...lines] = part.trimEnd().split('\n');
       return [
         name,
-        lines
-          .filter((line) => !TIMED.test(line))
-          .map((line) => line.replace(/"decisionMs":\d+/g, '"decisionMs":0')),
+        renumber(
+          lines
+            .filter((line) => !TIMED.test(line))
+            .map((line) => line.replace(/"(decisionMs|totalMs)":\d+/g, '"$1":0')),
+        ),
       ];
     }),
   );

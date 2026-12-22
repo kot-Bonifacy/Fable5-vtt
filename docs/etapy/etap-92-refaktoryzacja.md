@@ -13,7 +13,7 @@ Cel: ten sam VTT, ale w plikach i funkcjach, które da się przeczytać i popraw
 | 92f   | `MapRenderer.ts`: marsz, celowanie, linijka, przeciąganie           | ✅     |
 | 92g   | `MapArea.tsx` i `MapTools.tsx`                                      | ✅     |
 | 92h   | `CharacterSheet.tsx`                                                | ✅     |
-| 92i   | serwer: `character-rolls.ts`                                        | ⬜     |
+| 92i   | serwer: `character-rolls.ts`                                        | ✅     |
 | 92j   | serwer: `attacks.ts`                                                | ⬜     |
 | 92k   | serwer: `tokens.ts`, `characters.ts` — koniec rdzenia               | ⬜     |
 | —     | **bramka MG: czy robimy dalszy ciąg**                               |        |
@@ -305,6 +305,22 @@ w 92e i 92f, gdy rysowanie widzenia będzie rozkładane na części.
   `stabilize`, `treatInjury`, Test Przeżywalności…) i wspólna rama: źródło → prośba → koszt → rzut → skutek → czat.
   `requireCallableRequest` (`checks.ts`) zostaje jedyną białą listą.
 - **E2E:** `30-rozgrywka/t4a`, `t4b`, `t6a`, `52-role`, `50-przegladarki/t8c-leczenie`, `99-kubek`, `99-klinika`.
+
+### Wynik 92i (22.12)
+
+- [x] `character-rolls.ts` 1936 → 312 wierszy: zdarzenie i wspólna rama. `performScopedRoll` (610 wierszy, 173 rozgałęzienia) ma
+      38 wierszy. Rodzaje rzutu stoją w dziesięciu plikach `realtime/rolls/` (największy `stabilize.ts` 331), każdy jako cztery
+      kroki `RollKind`. Umowa na górze `kosci`. Plik i funkcja zeszły z listy wyjątków strażnika.
+- [x] Adresy z wezwania (zamek, strefa, Wyścig, skradanie, wycięcie chromu, pies) czyta jedno miejsce, `answerCall`.
+      `requireCallableRequest` dalej jest jedyną białą listą.
+- [x] Nowe pliki trafiłyby do cyklu importów serwera, a jego limit może tylko maleć. Dlatego samo czytanie wierszy zeszło do liści
+      `scene-rows.ts`, `combat-rows.ts`, `game-clock.ts` i `campaign-lock.ts`: cykl ma 86 modułów (było 87). To także
+      początek 92p. Umowa na górze `serwer`.
+- [x] Zapis „przed” po stronie serwera: `pnpm --filter @vtt/server trace` puszcza całą suitę z ustalonymi kośćmi i zapisuje
+      odpowiedzi, zapisy do bazy i emisje po kolei (pułapki `testy`). Służy też 92j, 92k i 92p. Wynik: bez
+      różnic poza 34 testami, które już na starym kodzie wychodzą za każdym razem inaczej (głosy psa, losowe nazwy).
+- [x] E2E: `t4a`, `t4b`, `t6a`, `52-role`, `t8c-leczenie`, `99-kubek`, `99-klinika` zielone bez `@llm`; `t4b` 4.9 i końcówka
+      `52-role` dopiero w powtórce (notatka sesji w `POSTEP.md` albo w dzienniku).
 
 ## 92j — serwer: `attacks.ts`
 

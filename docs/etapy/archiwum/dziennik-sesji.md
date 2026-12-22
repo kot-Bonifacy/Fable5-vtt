@@ -1,5 +1,25 @@
 # Dziennik sesji — archiwum
 
+### Sesja 22.12 (szósta) — etap 92g: `MapArea` i pasek narzędzi
+
+**Zrobione (sam klient, bez migracji, niewdrożone).** `MapArea.tsx` z 3200 do ok. 225 wierszy, `MapTools.tsx` z 1337 do 189: haki
+stoją w `client/src/components/map-area/`, ustawienia narzędzi w `map-tools/`. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92g”,
+umowa na górze `mapa`.
+
+- **Jedna zmiana widoczna przy stole, tylko u MG** (błąd sprzed etapu, osobny commit `fix`): na ciemnej scenie nowa ściana i otwarte
+  drzwi od razu zmieniają blask lampy (#100).
+- Nowy `40-odpornosc/t92-pasek-mapy` zapisuje pasek po każdym kliknięciu i skutek każdego klawisza; z `t92-drzewo-mapy`
+  i `t92-gesty-mapy` daje komplet zapisów mapy (pułapki `testy`).
+- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`. E2E bez modelu: `01-dym` 36 + 1 pominięty, `t8c-mapa` 7/7,
+  `45-druzyna` + `t62` + `t70d` + `53-wzrok` 33/33, `48-poscig` 46/46. Przy trzech przebiegach naraz `53-admin` padł na przełączniku
+  rejestracji i pociągnął resztę `01-dym`; sam zielony.
+- Wydajność w marszu na scenie dynamicznej jak w punkcie odniesienia: MG w Chromium 159 kl./s i 29% wątku głównego, gracz w Firefoksie
+  98 kl./s (było 95–101), p95 38 ms. Reszty widoków T7c nie mierzono.
+- Oglądane w Firefoksie (instancja E2E, MG i gracz ze skryptu): blask lampy przy ścianie, pasek ścian, stref i rysowania, marsz ze
+  śladem, menu figury; konsola czysta.
+- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
+- **Następne: 92h** w nowym oknie kontekstu.
+
 ### Sesja 22.12 (piąta) — etap 92f: gesty mapy w klasach
 
 **Zrobione (sam klient, bez migracji, niewdrożone).** `MapRenderer.ts` z 7510 do 987 wierszy (cel był 3000): marsz, celownik,

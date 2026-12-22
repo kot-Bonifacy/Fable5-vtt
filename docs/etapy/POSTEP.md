@@ -40,8 +40,9 @@ kształtu kodu, martwy CSS), **92c ✅ 22.12** (wysyłanie i odmowy klienta w `c
 w klasach warstw `client/src/map/*Layer.ts`), **92f ✅ 22.12** (gesty w klasach `client/src/map/*Gesture.ts`, wspólny stan
 w `MapBoard`; `MapRenderer.ts` ma 987 wierszy i jest fasadą). **92g ✅ 22.12** (`MapArea` z haków
 `client/src/components/map-area/`, pasek narzędzi w `map-tools/`). **92h ✅ 22.12** (karta postaci w `client/src/components/sheet/`).
-**Następne: 92i** — serwer, `character-rolls.ts`; pierwsza część po stronie serwera, więc zapis „przed” trzeba dopiero
-wymyślić (np. zdarzenia i wiersze czatu przy oskryptowanych kościach).
+**92i ✅ 22.12** (rzuty z karty: jedna rama w `character-rolls.ts`, rodzaje w `server/src/realtime/rolls/`).
+**Następne: 92j** — serwer, `attacks.ts`. Zapis „przed” już jest czym zrobić: `pnpm --filter @vtt/server trace przed` na czystym
+`main` (11 minut), po podziale `trace po` (pułapki `testy`).
 **Strażnik `code-shape.test.ts` (suita serwera) czerwieni po dopisaniu choćby wiersza do pliku z listy wyjątków** — także przy
 nowych funkcjach między częściami; co wtedy: `pulapki-dev.md` → `testy`, wpis o `code-shape.test.ts`.
 
@@ -109,9 +110,9 @@ a nie do tego pliku.
 | --- | --- | --- | --- |
 | `mapa` | figury, ruch, narzędzia, ściany, światła, osłony, wzrok i optyka, urządzenia, sceny przykładowe i wzorce, pościg i auta | 136 | 34 |
 | `czat` | rodzaje wierszy, `visibleTo`, filtr, karty rzutu i ataku, avatary figur | 24 | 3 |
-| `serwer` | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, zgłoszenia, AI jednej sesji, klient gniazda | 33 | 21 |
+| `serwer` | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, zgłoszenia, AI jednej sesji, klient gniazda | 34 | 21 |
 | `ui` | okna pływające, `z-index`, motyw, skróty, lewa belka, panel decyzji MG, kubek, Poradnik, panel administratora | 57 | 19 |
-| `kosci` | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG | 30 | 3 |
+| `kosci` | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG | 31 | 3 |
 | `tura` | budżet Akcji i metrów, kolejka, inicjatywa, trasa i skok, skradanie i Percepcja, kierowca w turze | 52 | 9 |
 | `atak` | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, unik, ciemność, cyberbroń, auto jako cel | 73 | 10 |
 | `statysta` | figura z kartą, `statBlock`, Wartość bojowa, `token:stat` | 20 | 3 |
@@ -124,11 +125,30 @@ a nie do tego pliku.
 | `dane` | `parse-manual.py`, kompendium poza repo, tabele z podręcznika | 10 | 12 |
 | `kopie` | `snapshot`, `archive`, paczki ZIP, kopie kampanii i cofnięcie, zgłoszenie karty gracza | 24 | 6 |
 | `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm` | 0 | 133 |
-| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 204 |
+| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 205 |
 
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 22.12 (ósma) — etap 92i: rzuty z karty
+
+**Zrobione (sam serwer, bez migracji i bez zmian w działaniu, niewdrożone).** `character-rolls.ts` z 1936 do 312 wierszy: jedna rama
+dla każdego rzutu, a rodzaje (obrażenia, Test Przeżywalności, Ustabilizowanie, Leczenie, Prowizorka, Role, wezwania) w osobnych plikach
+`server/src/realtime/rolls/`. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92i”, umowy na górze `kosci` i `serwer`.
+
+- Nowe `pnpm --filter @vtt/server trace`: cała suita serwera przy ustalonych kościach, zapis odpowiedzi, bazy i emisji po kolei.
+  Stary i nowy kod bez różnic poza 34 testami, które już na starym wychodzą za każdym razem inaczej (głosy psa, losowe nazwy).
+- Cykl importów serwera 86 modułów (było 87).
+- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`. Klient puszczony obok trzech innych suit miał trzy czerwone testy
+  animacji kości; sam zielony.
+- E2E: bez modelu `t4a` 13 + 1 pominięty (#20), `t4b` 20/20, `t6a` 13/13, `t8c-leczenie` + `99-kubek` + `99-klinika` 11/11,
+  `52-role` wszystkie 85 w dwóch przebiegach (pierwszy urwał się po 71 zielonych, bo zniknął jego proces; przyczyna nieznana).
+  `t4b` 4.9 raz czerwony przy trzech torach naraz (Iskra nie ruszyła po kliknięciu), w powtórce zielony. **Niepuszczone** (model):
+  `t4a` 4.4, `t6a` 6.2.
+- Bez oględzin: część nie dotyka klienta.
+- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
+- **Następne: 92j** w nowym oknie kontekstu.
 
 ### Sesja 22.12 (siódma) — etap 92h: karta postaci
 
@@ -146,23 +166,3 @@ i sekcje karty stoją w 38 plikach `client/src/components/sheet/`, broń, pancer
   z pytaniem, uwagi, PW, zdjęcie łaty — zapisy doszły do bazy; konsola czysta.
 - `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
 - **Następne: 92i** w nowym oknie kontekstu.
-
-### Sesja 22.12 (szósta) — etap 92g: `MapArea` i pasek narzędzi
-
-**Zrobione (sam klient, bez migracji, niewdrożone).** `MapArea.tsx` z 3200 do ok. 225 wierszy, `MapTools.tsx` z 1337 do 189: haki
-stoją w `client/src/components/map-area/`, ustawienia narzędzi w `map-tools/`. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92g”,
-umowa na górze `mapa`.
-
-- **Jedna zmiana widoczna przy stole, tylko u MG** (błąd sprzed etapu, osobny commit `fix`): na ciemnej scenie nowa ściana i otwarte
-  drzwi od razu zmieniają blask lampy (#100).
-- Nowy `40-odpornosc/t92-pasek-mapy` zapisuje pasek po każdym kliknięciu i skutek każdego klawisza; z `t92-drzewo-mapy`
-  i `t92-gesty-mapy` daje komplet zapisów mapy (pułapki `testy`).
-- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`. E2E bez modelu: `01-dym` 36 + 1 pominięty, `t8c-mapa` 7/7,
-  `45-druzyna` + `t62` + `t70d` + `53-wzrok` 33/33, `48-poscig` 46/46. Przy trzech przebiegach naraz `53-admin` padł na przełączniku
-  rejestracji i pociągnął resztę `01-dym`; sam zielony.
-- Wydajność w marszu na scenie dynamicznej jak w punkcie odniesienia: MG w Chromium 159 kl./s i 29% wątku głównego, gracz w Firefoksie
-  98 kl./s (było 95–101), p95 38 ms. Reszty widoków T7c nie mierzono.
-- Oglądane w Firefoksie (instancja E2E, MG i gracz ze skryptu): blask lampy przy ścianie, pasek ścian, stref i rysowania, marsz ze
-  śladem, menu figury; konsola czysta.
-- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
-- **Następne: 92h** w nowym oknie kontekstu.
