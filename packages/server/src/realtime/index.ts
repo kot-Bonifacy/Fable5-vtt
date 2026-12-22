@@ -152,17 +152,12 @@ import {
 import { characterInjuryEvent, damageApplyEvent, damageUndoEvent } from './damage.js';
 import { characterStatEffectEvent } from './stat-effects.js';
 import { characterChemsEvent, characterCoatWeaponEvent } from './chems.js';
-import {
-  attackEvadeEvent,
-  attackNoEvadeEvent,
-  attackRollEvent,
-  attackSmartEvent,
-  weaponAttachmentEvent,
-  weaponClearJamEvent,
-  weaponDrawEvent,
-  visionModeEvent,
-  weaponReloadEvent,
-} from './attacks.js';
+import { attackRollEvent } from './attacks.js';
+import { attackEvadeEvent, attackNoEvadeEvent } from './attacks/evasion.js';
+import { attackSmartEvent } from './attacks/smart-round.js';
+import { weaponAttachmentEvent } from './weapons/attachments.js';
+import { visionModeEvent, weaponClearJamEvent, weaponDrawEvent } from './weapons/hands.js';
+import { weaponReloadEvent } from './weapons/reload.js';
 import { sightingLookEvent } from './sighting.js';
 import { rulerClearEvent, rulerUpdateEvent } from './ruler.js';
 import { mapPingEvent } from './ping.js';

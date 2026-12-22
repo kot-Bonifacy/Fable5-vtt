@@ -19,7 +19,7 @@ import {
 } from '@vtt/shared';
 import type { Character, Scene, Token } from '../generated/prisma/client.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
-import { outsideHandsOf } from './attacks.js';
+import { outsideHandsOf } from './weapons/rows.js';
 import { requireCampaignId } from './combat.js';
 import { requireCampaignToken, concealedFrom, concealmentFor } from './tokens.js';
 import { sheetIsContainer, toLinkedSheet } from '../sheets.js';

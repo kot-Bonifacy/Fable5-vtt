@@ -55,7 +55,8 @@ import {
 } from './netrun-io.js';
 import { roundOfScene, spendNetAction } from './netcombat.js';
 import { findCombatantForToken, loadCombat, spendTurnForCombatant } from './combat.js';
-import { outsideHandsOf, performAttackRoll } from './attacks.js';
+import { performAttackRoll } from './attacks.js';
+import { outsideHandsOf } from './weapons/rows.js';
 import { campaignEntry } from './compendium.js';
 import {
   loadNetDeviceGrants,

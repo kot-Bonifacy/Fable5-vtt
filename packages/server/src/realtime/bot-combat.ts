@@ -63,17 +63,13 @@ import { statusName } from '../statuses.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { playAnimalFigure } from './animal-hooks.js';
 import { containerTokenIds } from './containers.js';
-import { performAttackRoll, performWeaponReload } from './attacks.js';
+import { performAttackRoll } from './attacks.js';
+import { performWeaponReload } from './weapons/reload.js';
 import { botActorUser, botFailureText, logBotDecision } from './bot-runtime.js';
 import { deliverChatMessageTo, insertChatMessage } from './chat-io.js';
 import { buildCompendiumSync } from './compendium.js';
-import {
-  loadCombat,
-  moveBudgetForCombatant,
-  toCombatantView,
-  type CombatRow,
-  type CombatantRow,
-} from './combat.js';
+import { loadCombat, type CombatRow, type CombatantRow } from './combat-rows.js';
+import { moveBudgetForCombatant, toCombatantView } from './combat.js';
 import { toSceneView } from './scenes.js';
 import { gmRoom } from './state.js';
 import { warmTokenIds } from './thermal.js';

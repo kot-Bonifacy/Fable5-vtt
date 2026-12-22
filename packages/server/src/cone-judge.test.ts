@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CpredAttackMeta } from '@vtt/shared';
-import { judgeCone } from './realtime/attacks.js';
+import { judgeCone } from './realtime/attacks/verdict.js';
 import type { BlastTarget } from './realtime/areas.js';
 
 /**
