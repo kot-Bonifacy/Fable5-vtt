@@ -1,5 +1,18 @@
 # Dziennik sesji — archiwum
 
+### Sesja 21.12 (trzecia) — etap 91: wygląd pancerzy i czytelny zakup
+
+**Zrobione (`shared` + serwer + klient, bez migracji, niewdrożone; decyzje MG na starcie: jedna sztuka zostaje,
+trzy sylwetki po OB, nowe ikony zamiast rysunku MG).** Zakup był pojedynczy od 24.11 — mylił dwukrotny wiersz
+na karcie i ikona bez osłony głowy. Widok rzeczy (`CpredItemView`) niesie teraz `sp`. Rozstrzygnięcia do słowa
+MG: `etap-91-wyglad-pancerzy.md`.
+
+- Testy: `shared` 3914, serwer 2160, klient 643, ESLint, `tsc`. E2E: nowy `99-pancerz/wyglad` 4/4, regresja
+  46a, 66g, K11, K15, `99-obudowa`, `99-pancerz/pancerz` 39/39.
+- Oglądane w Firefoksie (karta, Kompendium, sklep Piotrówny) i Chromium (kreator), zrzuty z E2E. **Nie
+  obejrzane:** okno oględzin figury i karta wieżyczki („Cała maszyna”).
+- **Następne:** wdrożenie razem z 88–90; oko MG na ikony.
+
 ### Sesja 21.12 (druga) — etap 90: czytelny panel administratora
 
 **Zrobione (`shared` + serwer + klient, migracja `20261221200000_campaign_ai_session`, niewdrożone; decyzje MG na

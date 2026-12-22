@@ -34,8 +34,10 @@ część = jedna sesja; po 92k bramka MG, czy robimy resztę. **Zacznij od `etap
 bramka testów, lista plików. Kopia sprzed etapu: `C:\AI\web\VTT-kopie\przed-refaktorem`, tag `przed-refaktorem`. Nowe funkcje
 MG zleca **między** częściami.
 
-Stan: **92a ✅ 21.12** — kopia, punkt odniesienia testów, odchudzony ten plik. **Następne: 92b** — cykle importów w `shared`
-i kliencie, strażnik rozmiarów i cykli, martwy CSS.
+Stan: **92a ✅ 21.12** (kopia, punkt odniesienia testów), **92b ✅ 22.12** (bez importów w kółko w `shared` i kliencie, strażnik
+kształtu kodu, martwy CSS). **Następne: 92c** — `socket.ts`: wysyłanie i teksty odmów; katalog `client/src/socket/` już stoi.
+**Strażnik `code-shape.test.ts` (suita serwera) czerwieni po dopisaniu choćby wiersza do pliku z listy wyjątków** — także przy
+nowych funkcjach między częściami; co wtedy: `pulapki-dev.md` → `testy`, wpis o `code-shape.test.ts`.
 
 **Czeka na stół MG** (wszystko wdrożone; opis w pliku etapu, pełny akapit w `archiwum/od-czego-zaczac.md` → „Stan na 21.12”):
 
@@ -79,7 +81,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
 - Liczby testów — w notatce ostatniej sesji niżej (16.12: `shared` 3877, serwer 2135,
-  klient 619; 20.12: `shared` 3914, serwer 2152, klient 641; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
+  klient 619; 22.12: `shared` 3914, serwer 2168, klient 643; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
 
@@ -101,7 +103,7 @@ a nie do tego pliku.
 | --- | --- | --- | --- |
 | `mapa` | figury, ruch, narzędzia, ściany, światła, osłony, wzrok i optyka, urządzenia, sceny przykładowe i wzorce, pościg i auta | 133 | 34 |
 | `czat` | rodzaje wierszy, `visibleTo`, filtr, karty rzutu i ataku, avatary figur | 24 | 3 |
-| `serwer` | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, zgłoszenia, AI jednej sesji | 30 | 21 |
+| `serwer` | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, zgłoszenia, AI jednej sesji, klient gniazda | 31 | 21 |
 | `ui` | okna pływające, `z-index`, motyw, skróty, lewa belka, panel decyzji MG, kubek, Poradnik, panel administratora | 57 | 19 |
 | `kosci` | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG | 30 | 3 |
 | `tura` | budżet Akcji i metrów, kolejka, inicjatywa, trasa i skok, skradanie i Percepcja, kierowca w turze | 52 | 9 |
@@ -116,11 +118,26 @@ a nie do tego pliku.
 | `dane` | `parse-manual.py`, kompendium poza repo, tabele z podręcznika | 10 | 12 |
 | `kopie` | `snapshot`, `archive`, paczki ZIP, kopie kampanii i cofnięcie, zgłoszenie karty gracza | 24 | 6 |
 | `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm` | 0 | 133 |
-| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, środowisko dev | 0 | 193 |
+| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 195 |
 
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 22.12 — etap 92b: importy w kółko, strażnik kształtu kodu, martwy CSS
+
+**Zrobione (`shared` + klient + test w serwerze, bez migracji i bez zmian w działaniu, niewdrożone).** Cykle 17 modułów
+w `shared` oraz 10 i 8 w kliencie zniknęły. W kliencie cięcia są inne niż w planie: rdzeń gniazda i wysyłka kreatora zeszły do
+`client/src/socket/`, a `chaseErrors.ts` i `cup-calls.ts` wyszły z komponentów; stare ścieżki przekierowują. Strażnik
+`code-shape.test.ts` pilnuje cykli i rozmiarów (58 plików i 104 funkcje na liście wyjątków). Z CSS zeszły 53 klasy i trzy
+zmienne motywu. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92b”.
+
+- Testy: `shared` 3914, serwer 2168 (+8 strażnika), klient 643, ESLint, `tsc`. E2E: `01-dym` 36/37 (krok
+  `t44d` bez gatewaya pominięty), `t8a-uklad` + `t8a-macierz` + `99-kubek` 20/20, `t70b` + `t70c` 15/15, `t3a` 17/17.
+  `t3a` 3.7 padł raz, przy trzech przebiegach naraz: wyścig w teście, nie w aplikacji (poprawiony pomocnik `lifepathLeft`).
+- Oglądane w Firefoksie (MG i gracz): logowanie, stół i zakładki panelu MG, pierwsza strona karty, menu kubka — nigdzie nie ma
+  elementu z usuniętą klasą. **Nie obejrzane:** kreator i dalsze strony karty (tylko E2E).
+- **Następne: 92c** w nowym oknie kontekstu.
 
 ### Sesja 21.12 (czwarta) — etap 92a: kopia i punkt odniesienia przed refaktoryzacją
 
@@ -137,16 +154,3 @@ danych prywatnych i punktów E2E w `C:\AI\web\VTT-kopie\przed-refaktorem`, najno
   do sprawdzenia w 92e/92f.
 - Nocne zadanie „VTT pull backup” przestawione na nowy katalog (zgoda MG), próba zakończona wynikiem 0.
 - **Następne: 92b** w nowym oknie kontekstu.
-
-### Sesja 21.12 (trzecia) — etap 91: wygląd pancerzy i czytelny zakup
-
-**Zrobione (`shared` + serwer + klient, bez migracji, niewdrożone; decyzje MG na starcie: jedna sztuka zostaje,
-trzy sylwetki po OB, nowe ikony zamiast rysunku MG).** Zakup był pojedynczy od 24.11 — mylił dwukrotny wiersz
-na karcie i ikona bez osłony głowy. Widok rzeczy (`CpredItemView`) niesie teraz `sp`. Rozstrzygnięcia do słowa
-MG: `etap-91-wyglad-pancerzy.md`.
-
-- Testy: `shared` 3914, serwer 2160, klient 643, ESLint, `tsc`. E2E: nowy `99-pancerz/wyglad` 4/4, regresja
-  46a, 66g, K11, K15, `99-obudowa`, `99-pancerz/pancerz` 39/39.
-- Oglądane w Firefoksie (karta, Kompendium, sklep Piotrówny) i Chromium (kreator), zrzuty z E2E. **Nie
-  obejrzane:** okno oględzin figury i karta wieżyczki („Cała maszyna”).
-- **Następne:** wdrożenie razem z 88–90; oko MG na ikony.

@@ -6,7 +6,7 @@ Cel: ten sam VTT, ale w plikach i funkcjach, które da się przeczytać i popraw
 | część | co                                                                  | status |
 | ----- | ------------------------------------------------------------------- | ------ |
 | 92a   | kopia, punkt odniesienia testów, odchudzenie `POSTEP.md`            | ✅     |
-| 92b   | cykle w `shared` i kliencie, strażnik rozmiarów i cykli, CSS        | ⬜     |
+| 92b   | cykle w `shared` i kliencie, strażnik rozmiarów i cykli, CSS        | ✅     |
 | 92c   | `socket.ts`: wysyłanie i teksty odmów                               | ⬜     |
 | 92d   | `socket.ts`: odbiór zdarzeń (`connectSocket`)                       | ⬜     |
 | 92e   | `MapRenderer.ts`: rysowanie do warstw                               | ⬜     |
@@ -43,7 +43,9 @@ Cel: ten sam VTT, ale w plikach i funkcjach, które da się przeczytać i popraw
    `git diff --color-moved`), potem upraszczanie.
 3. **Stara ścieżka zostaje jako przekierowanie** (`export … from`). `socket.ts` importuje 135 plików — nie zmieniamy ich
    przy okazji.
-4. **Cel: plik do 1000 wierszy, funkcja do 200.** Lista wyjątków w strażniku z 92b może tylko maleć.
+4. **Cel: plik do 1000 wierszy, funkcja do 200.** Lista wyjątków w strażniku z 92b (`packages/server/src/code-shape.baseline.json`)
+   może tylko maleć; każda część kończy się jej przepisaniem w dół: `UPDATE_CODE_SHAPE=1 pnpm --filter @vtt/server exec vitest run
+src/code-shape.test.ts`.
 5. **Razem z kodem** idą ścieżki w `umowy-kodu.md` i `pulapki-dev.md` (`grep` po nazwie pliku) i testy, które czytają
    źródło jako tekst (lista niżej).
 6. **Bez nowych funkcji w środku części.** MG zleca je między częściami. Wdrożenie na VPS tylko na słowo MG.
@@ -51,8 +53,8 @@ Cel: ten sam VTT, ale w plikach i funkcjach, które da się przeczytać i popraw
 
 ### Bramka części
 
-- `tsc` wszystkich pakietów, ESLint, komplet testów. Punkt odniesienia: `shared` 3914, serwer 2160 (w tym 1 pomijany),
-  klient 643. Liczba testów nie może spaść.
+- `tsc` wszystkich pakietów, ESLint, komplet testów. Punkt odniesienia: `shared` 3914, serwer 2160 (w tym 1 pomijany;
+  od 92b 2168 — osiem testów strażnika), klient 643. Liczba testów nie może spaść.
 - E2E obszarów wymienionych przy części, porównane z tabelą „Punkt odniesienia E2E”. Test czerwony przy przebiegach
   równoległych powtarza się sam, zanim uzna się go za błąd.
 - Część dotykająca UI: oględziny w Firefoksie.
@@ -153,6 +155,18 @@ w 92e i 92f, gdy rysowanie widzenia będzie rozkładane na części.
   (`wound-badge--${…}`), zanim zniknie.
 - **E2E:** `01-dym`, `50-przegladarki/t8a-uklad`, `t8a-macierz`. **Gotowe, gdy** strażnik jest zielony i czerwienieje na
   sztucznie dodanym cyklu.
+
+### Wynik 92b (22.12)
+
+- [x] `shared`: cykl 17 modułów zniknął. Nowe liście `costbands.ts` i `scopesight.ts`, id broni statysty w `statblock.ts`,
+      `criticalInjuryEffect` w `damage.ts` (jedyny użytkownik; bez przekierowania, bo zamknęłoby nowy cykl).
+- [x] Klient: oba cykle zniknęły, ale cięcia są inne niż w planie. Zamiast odwracać `socket` → `creationStore` i `DiceCup` →
+      `DiceCupMenu`, wspólny rdzeń zszedł niżej: `socket/connection.ts` (gniazdo, `emitSceneAck`, `disconnectSocket`),
+      `socket/creation.ts` (cały kreator, zaplanowany na 92c), `socket/netrun.ts`, `socket/refusal-texts.ts`, `chaseErrors.ts`,
+      `cup-calls.ts`. **92c zaczyna więc od gotowego katalogu `socket/`.**
+- [x] Strażnik `packages/server/src/code-shape.test.ts`: na liście 58 plików i 104 funkcje, cykl serwera 87. Sprawdzony na
+      prawdziwym cyklu i na jednym dopisanym wierszu — oba czerwone.
+- [x] CSS: 53 klasy bez użycia i trzy zmienne motywu, ok. 480 wierszy mniej; najwięcej po karcie sprzed 27b.
 
 ## 92c — `socket.ts`: wysyłanie i odmowy
 
