@@ -6872,6 +6872,8 @@ export class MapRenderer {
     // A cloud's label is screen-sized for the same reason a cover's is: the
     // square is world geometry, the „−4" written on it is not.
     this.smokeLayer.draw();
+    // Podpis i kreski strefy też mają rozmiar ekranowy (#97).
+    this.zoneLayer.draw();
     this.setLights(this.lightMarkerLayer.lights);
     // Net sockets carry a screen-sized glyph and a screen-sized label too, and
     // their hit area is measured in the same units — so they have to be redrawn
