@@ -127,7 +127,7 @@ a nie do tego pliku.
 | `dane` | `parse-manual.py`, kompendium poza repo, tabele z podręcznika | 10 | 12 |
 | `kopie` | `snapshot`, `archive`, paczki ZIP, kopie kampanii i cofnięcie, zgłoszenie karty gracza | 24 | 6 |
 | `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm` | 0 | 133 |
-| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 206 |
+| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 207 |
 
 ## Notatki z dwóch ostatnich sesji
 
@@ -145,9 +145,10 @@ Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92j”, umowy na górze `a
 - Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`.
 - E2E bez modelu: `t4a` + `t4b` 33 i 1 pominięty (#20), `48-poscig` 45/46, `53-wzrok` + `99-kolo` + `99-auto-unik-poscig` + `t79-k12*`
   34/34. Czerwony był `t72c-wyscig` (Firefox wywrócił się przy zamykaniu okna, trzy przebiegi naraz); sam zielony 4/4.
-- `t5b-brama` na atrapie gatewaya: 24 kroki zielone (wieżyczka ze strefy, przejęta wieżyczka, strzał przeciwpancerny). **Niepuszczone**
-  (model): `t5b` 5.10 i dwa kroki po nim, `t4a` 4.4. Prawdziwy silnik ruszył, ale z trzema przeglądarkami zabrakło RAM-u i Claude Code
-  go zatrzymał. Turę bota strzelającego sprawdzają `bot-combat.test.ts` i `trace`.
+- `t5b-brama` na atrapie gatewaya: 24 kroki zielone (wieżyczka ze strefy, przejęta wieżyczka, strzał przeciwpancerny).
+- **Kroki z żywym modelem dopuszczone tej samej nocy (22/23.12), silnik w osobnym oknie, jeden tor naraz:** `t5b` + `t6a` 41/41
+  (5.10, 6.2 — także zaległe z 92i), `t4a` 15/15. Kod ataku bez błędów. Czerwony był raz `t4a` 4.5, z winy testu: bot trafił w #20,
+  a kubek z obrażeniami przykrył MG „Następna tura”. Poprawione razem z 4.4, który bywał zielony na pusto (pułapka na górze `testy`).
 - Bez oględzin: część nie dotyka klienta.
 - `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
 - **Następne: 92k** w nowym oknie kontekstu — ostatnia część rdzenia, po niej pełne E2E i bramka MG.
@@ -165,8 +166,8 @@ dla każdego rzutu, a rodzaje (obrażenia, Test Przeżywalności, Ustabilizowani
   animacji kości; sam zielony.
 - E2E: bez modelu `t4a` 13 + 1 pominięty (#20), `t4b` 20/20, `t6a` 13/13, `t8c-leczenie` + `99-kubek` + `99-klinika` 11/11,
   `52-role` wszystkie 85 w dwóch przebiegach (pierwszy urwał się po 71 zielonych, bo zniknął jego proces; przyczyna nieznana).
-  `t4b` 4.9 raz czerwony przy trzech torach naraz (Iskra nie ruszyła po kliknięciu), w powtórce zielony. **Niepuszczone** (model):
-  `t4a` 4.4, `t6a` 6.2.
+  `t4b` 4.9 raz czerwony przy trzech torach naraz (Iskra nie ruszyła po kliknięciu), w powtórce zielony. Kroki z modelem
+  (`t4a` 4.4, `t6a` 6.2) dopuszczone w nocy 22/23.12 — notatka 92j wyżej.
 - Bez oględzin: część nie dotyka klienta.
 - `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
 - **Następne: 92j** w nowym oknie kontekstu.

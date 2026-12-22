@@ -29,6 +29,7 @@ import {
   sceneRow,
   settledWithoutApply,
   sheet,
+  shelveDamage,
   sumOf,
   token,
   type RollJson,
@@ -654,6 +655,22 @@ test.describe.serial('T4a: walka pierwsza w „Knajpie” — inicjatywa i pierw
     const page = mg.page;
     const started = Date.now();
     const proposals = page.locator('.chat-message.chat-proposal');
+    // Karty z #20 dochodzą do MG dopiero po animacji kości: policzone za wcześnie
+    // udają propozycję tej tury i test przechodzi, choć bot nic nie zagrał.
+    const lastProposal = queryOne<{ id: number | null }>(
+      `SELECT max(id) AS id FROM ChatMessage WHERE kind = 'proposal'`,
+    )?.id;
+    if (lastProposal != null) {
+      await expect
+        .poll(
+          async () =>
+            (await mg.store<{ items: { message?: { id: number } }[] }>('chat'))?.items.some(
+              (item) => item.message?.id === lastProposal,
+            ),
+          { message: 'propozycje z #20 w czacie MG', timeout: 30_000 },
+        )
+        .toBe(true);
+    }
     const seen = await proposals.count();
     await page
       .getByRole('group', { name: 'Kolejka inicjatywy' })
@@ -687,7 +704,7 @@ test.describe.serial('T4a: walka pierwsza w „Knajpie” — inicjatywa i pierw
         { type: 'czas tury bota', description: `${Math.round((Date.now() - started) / 1000)} s` },
       );
     expect(steps.length, 'bot zaproponował choć jeden krok').toBeGreaterThan(0);
-    for (const text of steps) expect(text).not.toMatch(/POZA BUDŻETEM/);
+    for (const text of steps) expect(text).not.toMatch(/POZA BUDŻETEM|odrzucone/i);
 
     const turn = JSON.parse(combatantOf('Rzeźnik').turnState!) as {
       moveMax: number;
@@ -742,6 +759,8 @@ test.describe.serial('T4a: walka pierwsza w „Knajpie” — inicjatywa i pierw
 
   test('4.5 tura Cienia: ukryty nie wychodzi do graczy, MG odsłania go w trakcie rundy', async () => {
     const page = mg.page;
+    // Strzał Rzeźnika z #20 albo 4.4 rzuca prawdziwą kością: trafienie woła MG o obrażenia.
+    await shelveDamage(page);
     // Po Rzeźniku kolej ukrytego Cienia (9) — gracze nie widzą ani jego, ani tego, że to jego tura.
     await nextTurn(mg);
     expect(activeName()).toBe('Cień');

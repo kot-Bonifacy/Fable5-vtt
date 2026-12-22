@@ -342,7 +342,8 @@ w 92e i 92f, gdy rysowanie widzenia będzie rozkładane na części.
 - [x] `trace` na starym i nowym kodzie: żaden test ataku się nie różni, a pojedyncze „różne” to chwiejność samego zapisu (pułapki
       `testy`).
 - [x] E2E: `t4a`, `t4b`, `48-poscig`, `53-wzrok`, `99-kolo`, `99-auto-unik-poscig`, `t79-k12*` zielone bez `@llm`; `t5b` na atrapie
-      gatewaya do kroku 5.10. **Kroki z modelem (`t4a` 4.4, `t5b` 5.10 i dwa po nim) zostają na pełne E2E po 92k.**
+      gatewaya do kroku 5.10. Kroki z modelem (`t4a` 4.4, `t5b` 5.10 i dwa po nim) zielone
+      w nocy 22/23.12 na żywym silniku, razem z `t6a` 6.2.
 
 ## 92k — serwer: `tokens.ts`, `characters.ts`
 

@@ -322,6 +322,23 @@ export async function cupHoldsDamage(page: Page): Promise<boolean> {
 }
 
 /**
+ * Odkłada (`Esc`) obrażenia po trafieniach, których scenariusz nie rozlicza. Kubek
+ * z takim wołaniem leży na „Następna tura” i zjada klik; każda karta ataku woła osobno.
+ */
+export async function shelveDamage(page: Page): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        if (!(await cupHoldsDamage(page))) return true;
+        await page.keyboard.press('Escape');
+        return false;
+      },
+      { message: 'obrażenia odłożone z kubka' },
+    )
+    .toBe(true);
+}
+
+/**
  * Obrażenia za kartę ataku do kubka (14.10, MG): kubek tego, kto prowadzi
  * strzelca, woła o nie sam; każdy inny uprawniony bierze je guzikiem „Na kubek”
  * z karty. Zwraca drogę, którą poszły — po niej #38 sprawdza, kto prowadzi.
