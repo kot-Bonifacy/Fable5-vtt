@@ -41,7 +41,7 @@ import {
 } from '@vtt/shared';
 import type { Character, Merchant, Scene, Token } from '../generated/prisma/client.js';
 import { refuseAwaitingGm } from './character-io.js';
-import { requireRollableCharacter } from './character-rolls.js';
+import { requireRollableCharacter } from './rolls/roller.js';
 import { deliverChatMessageTo, insertChatMessage } from './chat-io.js';
 import { refuseInCombat } from './combat-lock.js';
 import { requireCampaignId } from './combat.js';

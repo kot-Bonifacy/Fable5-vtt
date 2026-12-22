@@ -26,7 +26,7 @@ import {
 import type { Scene, Token } from '../generated/prisma/client.js';
 import { driverCapable, emitChase, placedOnScene } from './chase.js';
 import { readRaceState, type StoredRace, type StoredRaceState } from './chase-offstage.js';
-import { rollServerSkillTest } from './character-rolls.js';
+import { rollServerSkillTest } from './rolls/situation.js';
 import { INCLUDE_CHAT_NAMES, broadcastRedactedChatMessage, toChatMessageView } from './chat-io.js';
 import { createCheckCall, emitCheckCallUpdate, requireCheckCall } from './checks.js';
 import { requireCampaignId, type CombatRow } from './combat.js';

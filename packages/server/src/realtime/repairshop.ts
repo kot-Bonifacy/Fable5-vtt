@@ -31,7 +31,8 @@ import {
 import type { Character, Scene, Token } from '../generated/prisma/client.js';
 import { toSessionUser } from '../auth/sessions.js';
 import { campaignGmUser } from './campaign-gm.js';
-import { performCharacterRoll, requireRollableCharacter } from './character-rolls.js';
+import { performCharacterRoll } from './character-rolls.js';
+import { requireRollableCharacter } from './rolls/roller.js';
 import { refuseInCombat } from './combat-lock.js';
 import { requireCampaignId } from './combat.js';
 import { campaignEntry } from './compendium.js';

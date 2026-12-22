@@ -1,6 +1,5 @@
 import type { Socket } from 'socket.io';
 import type {
-  ChaseSettings,
   SceneActivateBroadcast,
   SceneCreatePayload,
   SceneIdPayload,
@@ -16,15 +15,8 @@ import {
   CHASE_AMBIENCE,
   ROLE_GM,
   DEFAULT_CHASE_SETTINGS,
-  chaseEffectiveLanes,
   chaseRoadByUrl,
-  isChaseRole,
   defaultChaseDirection,
-  isAmbiencePreset,
-  isChaseDirection,
-  isSceneKind,
-  isPlayerMoveMode,
-  isSceneVisibility,
   normalizeGridOffset,
   sanitizeSceneName,
   sanitizeScenePatch,
@@ -39,90 +31,17 @@ import { bringPartyToScene } from './tokens.js';
 import { releaseTargetsOffScene } from './target.js';
 import { endCampaignSneaks } from './sneak.js';
 import { nudgeChaseCoast, settleChaseAfterSceneChange } from './chase.js';
-import { chaseRaceWaitView } from './chase-offstage.js';
 import { campaignRoom, gmRoom, sceneRoom } from './state.js';
+import { getActiveScene, getSceneById, requireCampaignScene, toSceneView } from './scene-rows.js';
 
-export function toSceneView(scene: Scene): SceneView {
-  return {
-    id: scene.id,
-    name: scene.name,
-    active: scene.active,
-    background:
-      scene.backgroundUrl && scene.backgroundWidth && scene.backgroundHeight
-        ? {
-            url: scene.backgroundUrl,
-            width: scene.backgroundWidth,
-            height: scene.backgroundHeight,
-          }
-        : null,
-    width: scene.width,
-    height: scene.height,
-    gridMode: scene.gridMode === 'gridless' ? 'gridless' : 'grid',
-    grid: {
-      sizePx: scene.gridSizePx,
-      offsetX: scene.gridOffsetX,
-      offsetY: scene.gridOffsetY,
-      color: scene.gridColor,
-      alpha: scene.gridAlpha,
-      visible: scene.gridVisible,
-      players: scene.gridPlayers,
-    },
-    metersPerSquare: scene.metersPerSquare,
-    // A row written before stage 18a, or edited by hand, must never fall
-    // through to „open" — an unreadable mode is treated as hand-painted fog,
-    // the setting that hides rather than reveals.
-    visibility: isSceneVisibility(scene.visibility) ? scene.visibility : 'fog',
-    dark: scene.dark,
-    darkSightM: scene.darkSightM,
-    explore: scene.explore,
-    partySight: scene.partySight,
-    // Ruch graczy (etap 45) — jedzie też do graczy, bo to ich klient ma nie
-    // podnosić figury, liczyć pulę i umieć powiedzieć, dlaczego. Nieczytelna
-    // wartość to „stop": zatrzymuje, zamiast puszczać.
-    playerMove: isPlayerMoveMode(scene.playerMove) ? scene.playerMove : 'stop',
-    ambience: isAmbiencePreset(scene.ambience) ? scene.ambience : 'none',
-    // Miejsce startu drużyny (11.09): para kolumn albo nic. Jedzie też do
-    // graczy — to ich kamera je czyta, gdy nie mają jeszcze figury na mapie.
-    spawn:
-      scene.spawnX !== null && scene.spawnY !== null ? { x: scene.spawnX, y: scene.spawnY } : null,
-    kind: isSceneKind(scene.kind) ? scene.kind : 'map',
-    chase: chaseSettingsOf(scene),
-  };
-}
-
-/** Ustawienia pościgu z wiersza sceny (etap 65b); nieczytelne pola — domyślne. */
-export function chaseSettingsOf(scene: Scene): ChaseSettings {
-  const direction = isChaseDirection(scene.chaseDirection) ? scene.chaseDirection : 'right';
-  const road =
-    scene.chaseRoadFrom !== null &&
-    scene.chaseRoadTo !== null &&
-    scene.chaseRoadTo > scene.chaseRoadFrom
-      ? { from: scene.chaseRoadFrom, to: scene.chaseRoadTo }
-      : null;
-  // Etap 72: liczba pasów wpisana przez MG albo z drogi (wbudowana niesie
-  // własną, własna mapa — z szerokości jezdni). Wbudowana droga ma pasy
-  // namalowane, więc liczba MG jej nie zmienia (72f1).
-  const lanesFromRoad = scene.chaseLanes === null;
-  const lanes = chaseEffectiveLanes(
-    scene.backgroundUrl,
-    { direction, road, lanes: scene.chaseLanes ?? 1, lanesFromRoad },
-    scene,
-  );
-  return {
-    direction,
-    tempo: scene.chaseTempo,
-    running: scene.chaseRunning,
-    road,
-    lanes,
-    lanesFromRoad: lanesFromRoad || chaseRoadByUrl(scene.backgroundUrl) !== null,
-    role: isChaseRole(scene.chaseRole) ? scene.chaseRole : 'pursue',
-    anchorId: scene.chaseAnchorId,
-    pursuitSpeed: scene.chasePursuitSpeed,
-    shiftSq: scene.chaseShiftSq,
-    race: chaseRaceWaitView(scene),
-    autopilot: scene.chaseAutopilot,
-  };
-}
+// Stary adres: treść stoi w osobnych plikach (etap 92i).
+export {
+  toSceneView,
+  chaseSettingsOf,
+  getActiveScene,
+  getSceneById,
+  requireCampaignScene,
+} from './scene-rows.js';
 
 function toSummary(scene: Scene): SceneSummary {
   return {
@@ -145,17 +64,6 @@ export async function fetchSceneList(
     orderBy: { createdAt: 'asc' },
   });
   return scenes.map(toSummary);
-}
-
-export async function getActiveScene(
-  prisma: PrismaClient,
-  campaignId: string,
-): Promise<Scene | null> {
-  return prisma.scene.findFirst({ where: { campaignId, active: true } });
-}
-
-export async function getSceneById(prisma: PrismaClient, sceneId: string): Promise<Scene | null> {
-  return prisma.scene.findUnique({ where: { id: sceneId } });
 }
 
 /** Pushes the fresh scene list to GM sockets (targeted — no seq). */
@@ -199,19 +107,6 @@ export async function emitSceneView(
 function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
   if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
   return socketData.campaign.id;
-}
-
-export async function requireCampaignScene(
-  prisma: PrismaClient,
-  campaignId: string,
-  sceneId: unknown,
-): Promise<Scene> {
-  if (typeof sceneId !== 'string' || sceneId.length === 0) {
-    throw new RealtimeError('BAD_REQUEST');
-  }
-  const scene = await getSceneById(prisma, sceneId);
-  if (!scene || scene.campaignId !== campaignId) throw new RealtimeError('SCENE_NOT_FOUND');
-  return scene;
 }
 
 /** Local and remote sockets share this shape — all we need to move viewers. */

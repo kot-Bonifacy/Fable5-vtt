@@ -27,7 +27,7 @@ import { sheetActionBlock, sheetTurnForfeit } from '../sheets.js';
 import { animalOwnerMoved } from './animal-hooks.js';
 import { campaignGmUser } from './campaign-gm.js';
 import { refuseAwaitingGm } from './character-io.js';
-import { rollSecretPerception } from './character-rolls.js';
+import { rollSecretPerception } from './rolls/situation.js';
 import { insertCheckRequest, sneakTokenIdOf } from './checks.js';
 import {
   findCombatantForToken,

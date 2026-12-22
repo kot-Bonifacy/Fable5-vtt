@@ -35,7 +35,7 @@ import {
 import { chatFigure } from './chat-figure.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { loadCombat, readTokenStatuses, requireCampaignId } from './combat.js';
-import { requireRollableCharacter, spendCharacterLuck } from './character-rolls.js';
+import { requireRollableCharacter, spendCharacterLuck } from './rolls/roller.js';
 import { emitTokensById, requireCampaignToken, toTokenView } from './tokens.js';
 import { fetchFogState } from './fog-io.js';
 import { toSceneView } from './scenes.js';

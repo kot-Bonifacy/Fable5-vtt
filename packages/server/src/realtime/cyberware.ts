@@ -72,7 +72,7 @@ import {
 } from '@vtt/shared';
 import type { Character } from '../generated/prisma/client.js';
 import { chatFigure, type ChatFigureRef } from './chat-figure.js';
-import { requireRollableCharacter } from './character-rolls.js';
+import { requireRollableCharacter } from './rolls/roller.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { INCLUDE_CHAT_NAMES, deliverRollMessage, toChatMessageView } from './chat-io.js';
 import { sanitizeGesture } from './chat.js';

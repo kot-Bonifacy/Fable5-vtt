@@ -67,7 +67,7 @@ import {
 import { findCombatantForToken, loadCombat } from './combat.js';
 import { requireTurnSpend } from './combat-actions.js';
 import { logSpentAction } from './combat-log.js';
-import { rollServerSkillTest } from './character-rolls.js';
+import { rollServerSkillTest } from './rolls/situation.js';
 import { requireCampaignScene } from './scenes.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 

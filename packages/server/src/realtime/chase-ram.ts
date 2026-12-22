@@ -41,7 +41,7 @@ import {
 import { emitTokensById } from './tokens.js';
 import { findCombatantForToken } from './combat.js';
 import { logSpentAction } from './combat-log.js';
-import { rollServerSkillTest } from './character-rolls.js';
+import { rollServerSkillTest } from './rolls/situation.js';
 import { INCLUDE_CHAT_NAMES, deliverRollMessage, toChatMessageView } from './chat-io.js';
 import { applyDamageRollTo, giveCriticalInjury } from './damage.js';
 import { emitVehicleUpsert } from './vehicles.js';

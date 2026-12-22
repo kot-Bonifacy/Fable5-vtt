@@ -21,7 +21,7 @@ import {
 import type { Scene } from '../generated/prisma/client.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { fetchSceneCovers, toCoverView } from './covers-io.js';
-import { requireCampaignScene } from './scenes.js';
+import { requireCampaignScene } from './scene-rows.js';
 import { campaignRoom, gmRoom, sceneRoom } from './state.js';
 import { rememberDeletion, scalarRow } from './undo-buffer.js';
 

@@ -70,7 +70,7 @@ import {
 } from './combat.js';
 import { requireTurnSpend } from './combat-actions.js';
 import { logSpentAction } from './combat-log.js';
-import { rollServerSkillTest } from './character-rolls.js';
+import { rollServerSkillTest } from './rolls/situation.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { emitSceneView, requireCampaignScene } from './scenes.js';
 import { emitSceneTokensToPlayers, emitTokensById } from './tokens.js';

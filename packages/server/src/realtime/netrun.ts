@@ -74,7 +74,7 @@ import type { Character, Token } from '../generated/prisma/client.js';
 import { chatFigure } from './chat-figure.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { refuseAnimal } from './animal-guard.js';
-import { spendCharacterLuck } from './character-rolls.js';
+import { spendCharacterLuck } from './rolls/roller.js';
 import { luckRows, luckOf, requireLuck } from './roll-luck.js';
 import { rememberDeletion, scalarRow } from './undo-buffer.js';
 import { emitTokensById, requireCampaignToken } from './tokens.js';

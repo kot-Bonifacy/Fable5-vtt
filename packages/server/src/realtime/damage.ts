@@ -54,7 +54,7 @@ import { chatFigure } from './chat-figure.js';
 import { createMixedRng } from './dice-rng.js';
 import { driverCapable } from './chase.js';
 import { postServerRoll } from './chase-ram.js';
-import { rollServerSkillTest } from './character-rolls.js';
+import { rollServerSkillTest } from './rolls/situation.js';
 import { animalFightVoice, animalSeesHurt } from './animal-hooks.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { clearFacedownFear, restoreFacedownFear } from './facedown.js';

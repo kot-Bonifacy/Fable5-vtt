@@ -72,7 +72,7 @@ import { createCheckCall, type CheckFrame } from './checks.js';
 import { campaignGmUser } from './campaign-gm.js';
 import { toSessionUser } from '../auth/sessions.js';
 import type { HiddenSpot } from './hidden-notice.js';
-import { rollSecretPerception } from './character-rolls.js';
+import { rollSecretPerception } from './rolls/situation.js';
 import { campaignInCombat } from './combat-lock.js';
 import { netSilencedTokenIds } from './net-control.js';
 import { advanceGameTime } from './gametime.js';

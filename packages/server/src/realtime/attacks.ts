@@ -166,11 +166,8 @@ import { refuseActBeforeSightedFight } from './foe-sighting.js';
 import { claimRoundOnce } from './round-once.js';
 import { requireTurnSpend } from './combat-actions.js';
 import { toSessionUser } from '../auth/sessions.js';
-import {
-  performCharacterRoll,
-  requireRollableCharacter,
-  spendCharacterLuck,
-} from './character-rolls.js';
+import { performCharacterRoll } from './character-rolls.js';
+import { requireRollableCharacter, spendCharacterLuck } from './rolls/roller.js';
 import { rewriteAttackCard } from './damage.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import {

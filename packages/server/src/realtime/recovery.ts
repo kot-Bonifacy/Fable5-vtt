@@ -86,7 +86,7 @@ import {
 } from './chat-io.js';
 import { sanitizeGesture } from './chat.js';
 import { createMixedRng } from './dice-rng.js';
-import { spendCharacterLuck } from './character-rolls.js';
+import { spendCharacterLuck } from './rolls/roller.js';
 import { luckOf, luckRows, requireLuck } from './roll-luck.js';
 import { applyWoundSuspension, effectClockForCharacter } from './stat-effects.js';
 import { readTokenStatuses } from './combat.js';

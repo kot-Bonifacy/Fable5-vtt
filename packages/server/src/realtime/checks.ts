@@ -33,7 +33,7 @@ import {
 } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
-import { requireCampaignId } from './combat.js';
+import { requireCampaignId } from './combat-rows.js';
 import {
   INCLUDE_CHAT_NAMES,
   deliverChatMessageTo,

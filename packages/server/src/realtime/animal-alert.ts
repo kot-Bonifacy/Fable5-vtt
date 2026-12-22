@@ -57,7 +57,7 @@ import {
 import { lookAround } from './animal-senses.js';
 import { normalizeOffset } from './bot-combat.js';
 import { logBotDecision } from './bot-runtime.js';
-import { rollServerSkillTest } from './character-rolls.js';
+import { rollServerSkillTest } from './rolls/situation.js';
 import { loadCombat, readTokenStatuses } from './combat.js';
 import { fetchSceneCovers } from './covers-io.js';
 import { createMixedRng } from './dice-rng.js';

@@ -20,7 +20,7 @@
  */
 
 import type { PrismaClient } from '../generated/prisma/client.js';
-import { findCombatantForToken } from './combat.js';
+import { findCombatantForToken } from './combat-rows.js';
 import { clearRoundOnce, markRoundOnce, roundOnceUsed, type SheetRoundOnce } from '../sheets.js';
 
 /**

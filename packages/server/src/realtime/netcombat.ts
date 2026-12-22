@@ -54,7 +54,7 @@ import {
 import type { Scene, Token } from '../generated/prisma/client.js';
 import { chatFigure, type ChatFigureRef } from './chat-figure.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
-import { spendCharacterLuck } from './character-rolls.js';
+import { spendCharacterLuck } from './rolls/roller.js';
 import { luckRows, luckOf, requireLuck } from './roll-luck.js';
 import { requireCampaignToken } from './tokens.js';
 import { emitTokensById } from './tokens.js';

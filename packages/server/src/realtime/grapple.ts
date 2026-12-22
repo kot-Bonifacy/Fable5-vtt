@@ -70,7 +70,7 @@ import {
 } from './combat.js';
 import { myCombatant, requireFigure, requireTurnSpend } from './combat-actions.js';
 import { addTokenStatus, beginGrapple, endGrapple } from './grapple-state.js';
-import { requireRollableCharacter, spendCharacterLuck } from './character-rolls.js';
+import { requireRollableCharacter, spendCharacterLuck } from './rolls/roller.js';
 import { isBodyBlocked } from './walls-io.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import {

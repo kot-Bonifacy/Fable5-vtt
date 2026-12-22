@@ -25,7 +25,7 @@ import { INCLUDE_CHAT_NAMES, deliverRollMessage, toChatMessageView } from './cha
 import { sanitizeGesture } from './chat.js';
 import { createMixedRng } from './dice-rng.js';
 import { merchantCounterBonus, requireHaggleCounter } from './merchant.js';
-import { spendCharacterLuck } from './character-rolls.js';
+import { spendCharacterLuck } from './rolls/roller.js';
 import { luckOf, luckRows, requireLuck } from './roll-luck.js';
 
 /**

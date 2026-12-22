@@ -20,7 +20,7 @@ import type { Scene, Token } from '../generated/prisma/client.js';
 import { containerTokenIds } from './containers.js';
 import { createMixedRng } from './dice-rng.js';
 import type { HiddenSpot } from './hidden-notice.js';
-import { rollSecretPerception } from './character-rolls.js';
+import { rollSecretPerception } from './rolls/situation.js';
 import type { RealtimeDeps } from './registry.js';
 import { toSceneView } from './scenes.js';
 import { fetchSightBlockers } from './walls-io.js';
