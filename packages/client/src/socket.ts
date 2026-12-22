@@ -525,7 +525,7 @@ const CARD_REVEAL_DELAY_MS = 2500;
  */
 const CATCH_UP_LAG_MS = 3000;
 
-function chatErrorText(code: string): string {
+export function chatErrorText(code: string): string {
   const animal = animalRefusalText(code);
   if (animal) return animal;
   if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
@@ -630,7 +630,7 @@ function botActionTraceText(trace: BotActionTraceBroadcast): string {
 }
 
 /** Local hints for roll-notation mistakes — matches the server's validation. */
-function rollErrorText(reason: 'MISSING_NOTATION' | RollParseError): string {
+export function rollErrorText(reason: 'MISSING_NOTATION' | RollParseError): string {
   switch (reason) {
     case 'MISSING_NOTATION':
     case 'EMPTY':
@@ -647,7 +647,7 @@ function rollErrorText(reason: 'MISSING_NOTATION' | RollParseError): string {
 }
 
 /** Polish messages for AI failures — the gateway is optional by design. */
-function aiErrorText(code: string, detail?: string): string {
+export function aiErrorText(code: string, detail?: string): string {
   if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
   switch (code) {
     case 'AI_UNAVAILABLE':
@@ -667,7 +667,7 @@ function aiErrorText(code: string, detail?: string): string {
 }
 
 /** Polish messages for rules-assistant failures (stage 19a). */
-function rulesErrorText(code: string, detail?: string): string {
+export function rulesErrorText(code: string, detail?: string): string {
   if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
   switch (code) {
     case 'RULES_EMPTY_QUESTION':
@@ -1816,7 +1816,7 @@ export function sendChatInput(text: string, gesture?: RollGesture): void {
 }
 
 /** Polish hints for the sheet-roll rejections the server can return. */
-function rollAckErrorText(code: string): string {
+export function rollAckErrorText(code: string): string {
   if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
   switch (code) {
     case 'CHARACTER_NOT_FOUND':
@@ -2356,7 +2356,7 @@ export function checkCallErrorText(code: string): string {
 }
 
 /** Polish hints for the damage rejections (GM-only actions, stage 15). */
-function damageAckErrorText(code: string): string {
+export function damageAckErrorText(code: string): string {
   if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
   switch (code) {
     case 'MESSAGE_NOT_FOUND':
@@ -2431,7 +2431,7 @@ export function setStatEffect(payload: CharacterStatEffectPayload): void {
   });
 }
 
-function statEffectAckErrorText(code: string | undefined): string {
+export function statEffectAckErrorText(code: string | undefined): string {
   if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
   switch (code) {
     case 'EFFECT_NOT_FOUND':
@@ -2471,7 +2471,7 @@ function noteAttackAck(ack: SocketAck<unknown>): void {
 }
 
 /** Polish hints for attack rejections (stage 16). */
-function attackAckErrorText(code: string): string {
+export function attackAckErrorText(code: string): string {
   if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
   const known =
     CPRED_ATTACK_PROBLEM_MESSAGES[code as keyof typeof CPRED_ATTACK_PROBLEM_MESSAGES] ??
@@ -4155,7 +4155,7 @@ export function sendReputationRecognise(characterId: string, targetTokenId: stri
   });
 }
 
-function facedownAckErrorText(code: string): string {
+export function facedownAckErrorText(code: string): string {
   if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
   const known =
     CPRED_FACEDOWN_PROBLEM_MESSAGES[code as keyof typeof CPRED_FACEDOWN_PROBLEM_MESSAGES];
@@ -4172,7 +4172,7 @@ function facedownAckErrorText(code: string): string {
   }
 }
 
-function grappleAckErrorText(code: string): string {
+export function grappleAckErrorText(code: string): string {
   if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
   const known = CPRED_GRAPPLE_PROBLEM_MESSAGES[code as keyof typeof CPRED_GRAPPLE_PROBLEM_MESSAGES];
   if (known) return known;
@@ -4367,7 +4367,7 @@ export async function swapChromeShield(
   );
 }
 
-function armorWearErrorText(code: string): string {
+export function armorWearErrorText(code: string): string {
   if (code in CPRED_ARMOR_WEAR_MESSAGES) {
     return CPRED_ARMOR_WEAR_MESSAGES[code as keyof typeof CPRED_ARMOR_WEAR_MESSAGES];
   }
@@ -4748,7 +4748,7 @@ export async function removePublication(
   return noteAck('check', ack, roleRecordErrorText);
 }
 
-function roleRecordErrorText(code: string): string {
+export function roleRecordErrorText(code: string): string {
   if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
   if (code in CPRED_FANS_PROBLEMS) {
     return CPRED_FANS_PROBLEMS[code as keyof typeof CPRED_FANS_PROBLEMS];
@@ -5099,7 +5099,7 @@ export function loadOlderHistory(): void {
  * ciele (etap 76d: montaż z „+" w oknie sylwetki) odmowa gniazd mówi, gdzie —
  * „W prawej cyberręce nie ma wolnych gniazd", tak samo jak karta czatu.
  */
-function cyberwareErrorText(code: string | undefined, bodySlot?: CyberwareBodySlot): string {
+export function cyberwareErrorText(code: string | undefined, bodySlot?: CyberwareBodySlot): string {
   const animal = animalRefusalText(code);
   if (animal) return animal;
   if (code === 'COMBAT_LOCKED') return COMBAT_LOCKED_TEXT;
@@ -5320,7 +5320,7 @@ export function surgeryErrorText(code: string | undefined, bodySlot?: CyberwareB
  * code. Both numbers travel because „nie wolno" alone sends the player to ask
  * the GM without knowing what to ask for.
  */
-function shopTierErrorText(code: string | undefined): string | null {
+export function shopTierErrorText(code: string | undefined): string | null {
   if (!code?.startsWith('SHOP_TIER_LOCKED')) return null;
   const [, entryTier, unlocked] = code.split(':');
   const wanted = clampShopTier(Number(entryTier));
