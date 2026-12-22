@@ -1,10 +1,9 @@
-import { Container, Graphics, RenderTexture, Sprite, Texture } from 'pixi.js';
+import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { FogShape, FogShapeView, FogState, SceneView, TokenView } from '@vtt/shared';
-import { drawFogShape, FOG_TEXTURE_MAX_PX } from './fog-shape.js';
 import type { LayerView } from './layer-view.js';
-import { DESTROY_TREE } from './pixi-destroy.js';
 import { FOG_PEEP_CORE_RATIO, fogPeepRadius } from './token-ring.js';
 import type { TokenNode } from './TokenNode.js';
+import { eraseOrCover, ShapePasses, VeilSheet } from './veil-sheet.js';
 
 /** Fog opacity for the GM — dark enough to read as fog, light enough to plan through. */
 const FOG_GM_ALPHA = 0.55;
@@ -27,13 +26,9 @@ const OVERRIDE_GM_REVEAL_COLOR = 0x38bdf8;
 /** Ręczna mgła z okienkami własnych figur, a u MG także podgląd nadpisań na scenie dynamicznej. */
 export class FogLayer {
   readonly layer = new Container();
-  private readonly sprite = new Sprite();
-  /** Off-stage container rendered into `texture`; scaled down for memory. */
-  private readonly scratch = new Container();
+  private readonly sheet: VeilSheet;
   private readonly cover = new Graphics();
-  /** One Graphics per run of same-mode shapes — blend mode lives on the node. */
-  private readonly passes: Graphics[] = [];
-  private texture: RenderTexture | null = null;
+  private readonly passes: ShapePasses;
   /** Okienka własnych figur, tak jak siedzą w ostatnio złożonej mgle (12.09). */
   private peepKey = '';
   /** Gradient okienka — jedna kanwa na cały renderer, patrz `peepTexture`. */
@@ -48,13 +43,13 @@ export class FogLayer {
     private readonly view: LayerView,
     private readonly figures: () => Iterable<TokenNode>,
   ) {
-    this.layer.addChild(this.sprite);
+    this.sheet = new VeilSheet(view);
+    this.passes = new ShapePasses(this.sheet.scratch);
+    this.layer.addChild(this.sheet.sprite);
     // Ta sama zasłona co pole widzenia niżej, więc i ta sama ochrona przed
     // szwem na przekątnej (#53).
     this.layer.isRenderGroup = true;
-    // Scratch container: the fog is rendered into a texture at reduced scale,
-    // never added to the stage.
-    this.scratch.addChild(this.cover);
+    this.sheet.scratch.addChild(this.cover);
   }
 
   /**
@@ -76,7 +71,7 @@ export class FogLayer {
     const scene = this.view.scene();
 
     if (!scene || !fog) {
-      this.sprite.visible = false;
+      this.sheet.sprite.visible = false;
       return;
     }
     // A dynamic scene draws no fog. What it may have is the GM's overrides, and
@@ -89,37 +84,17 @@ export class FogLayer {
       if (isGm) {
         this.drawOverridePreview(scene, fog.overrides, pending);
       } else {
-        this.sprite.visible = false;
+        this.sheet.sprite.visible = false;
       }
       return;
     }
 
-    const factor = Math.max(1, Math.max(scene.width, scene.height) / FOG_TEXTURE_MAX_PX);
-    const width = Math.max(1, Math.ceil(scene.width / factor));
-    const height = Math.max(1, Math.ceil(scene.height / factor));
-    if (!this.texture || this.texture.width !== width || this.texture.height !== height) {
-      this.texture?.destroy(true);
-      this.texture = RenderTexture.create({ width, height, antialias: true });
-      this.sprite.texture = this.texture;
-    }
-    this.scratch.scale.set(1 / factor);
-
     // The sheet everything else is carved out of.
     this.cover.clear().rect(0, 0, scene.width, scene.height).fill({ color: 0x000000, alpha: 1 });
 
-    const shapes: FogShape[] = pending ? [...fog.shapes, pending] : [...fog.shapes];
-    let pass = 0;
-    for (let i = 0; i < shapes.length;) {
-      const mode = shapes[i]!.mode;
-      const graphics = this.pass(pass++);
-      // `erase` removes the sheet's alpha where a reveal was painted; a
-      // re-cover is an ordinary opaque draw on top of it.
-      graphics.blendMode = mode === 'reveal' ? 'erase' : 'normal';
-      while (i < shapes.length && shapes[i]!.mode === mode) {
-        drawFogShape(graphics, shapes[i]!);
-        i++;
-      }
-    }
+    // `erase` removes the sheet's alpha where a reveal was painted; a re-cover is
+    // an ordinary opaque draw on top of it.
+    this.passes.draw(pending ? [...fog.shapes, pending] : fog.shapes, eraseOrCover);
     // Obietnica serwera, dotrzymana wreszcie po stronie rysunku (12.09):
     // `concealedFrom` zwalnia własną figurę gracza z filtra mgły, więc ona
     // *przyjeżdża* — ale leżała pod nieprzezroczystym prześcieradłem. Okienko
@@ -127,14 +102,8 @@ export class FogLayer {
     // to samo pierwszeństwo, które ma na serwerze.
     this.drawPeepholes(isGm ? null : scene);
     this.peepKey = this.peepSignature();
-    for (let i = pass; i < this.passes.length; i++) this.passes[i]!.clear();
-
-    this.view.render(this.scratch, this.texture);
-    this.sprite.visible = true;
-    this.sprite.position.set(0, 0);
-    this.sprite.setSize(scene.width, scene.height);
     // The GM plans through the fog; players get the real thing.
-    this.sprite.alpha = isGm ? FOG_GM_ALPHA : 1;
+    this.sheet.compose(scene, isGm ? FOG_GM_ALPHA : 1);
   }
 
   /**
@@ -165,9 +134,9 @@ export class FogLayer {
         sprite.visible = true;
         sprite.setSize(radius * 2, radius * 2);
         sprite.position.set(node.x + extent / 2, node.y + extent / 2);
-        // Na wierzch całego kompozytu: fogPass dokłada się do tego samego
+        // Na wierzch całego kompozytu: `ShapePasses` dokłada się do tego samego
         // kontenera, więc bez tego świeży przebieg `hide` zamalowałby okienko.
-        this.scratch.addChild(sprite);
+        this.sheet.scratch.addChild(sprite);
       }
     }
     for (let i = used; i < this.peepSprites.length; i++) {
@@ -183,7 +152,7 @@ export class FogLayer {
       sprite.anchor.set(0.5);
       sprite.blendMode = 'erase';
       this.peepSprites[index] = sprite;
-      this.scratch.addChild(sprite);
+      this.sheet.scratch.addChild(sprite);
     }
     return sprite;
   }
@@ -291,61 +260,19 @@ export class FogLayer {
   ): void {
     const shapes: FogShape[] = pending ? [...overrides, pending] : overrides;
     if (shapes.length === 0) {
-      this.sprite.visible = false;
+      this.sheet.sprite.visible = false;
       return;
     }
-    const factor = Math.max(1, Math.max(scene.width, scene.height) / FOG_TEXTURE_MAX_PX);
-    const width = Math.max(1, Math.ceil(scene.width / factor));
-    const height = Math.max(1, Math.ceil(scene.height / factor));
-    if (!this.texture || this.texture.width !== width || this.texture.height !== height) {
-      this.texture?.destroy(true);
-      this.texture = RenderTexture.create({ width, height, antialias: true });
-      this.sprite.texture = this.texture;
-    }
-    this.scratch.scale.set(1 / factor);
     // No sheet at all here: the base is transparent and each shape adds its own
     // tint, so „reveal" is visible as itself rather than as a hole in nothing.
     this.cover.clear();
 
-    let pass = 0;
-    for (let i = 0; i < shapes.length;) {
-      const mode = shapes[i]!.mode;
-      const graphics = this.pass(pass++);
-      graphics.blendMode = 'normal';
-      graphics.alpha = mode === 'reveal' ? OVERRIDE_GM_REVEAL_ALPHA : OVERRIDE_GM_HIDE_ALPHA;
-      graphics.tint = mode === 'reveal' ? OVERRIDE_GM_REVEAL_COLOR : 0x000000;
-      while (i < shapes.length && shapes[i]!.mode === mode) {
-        drawFogShape(graphics, shapes[i]!);
-        i++;
-      }
-    }
-    for (let i = pass; i < this.passes.length; i++) this.passes[i]!.clear();
-
-    this.view.render(this.scratch, this.texture);
-    this.sprite.visible = true;
-    this.sprite.position.set(0, 0);
-    this.sprite.setSize(scene.width, scene.height);
-    this.sprite.alpha = 1;
-  }
-
-  /**
-   * Lazily grows the pool of blend passes and hands back a cleared one.
-   *
-   * Alpha and tint are reset along with the geometry: the same pool draws the
-   * fog (opaque black) and the GM's override preview (tinted and translucent),
-   * and a pass that kept last frame's tint would paint the fog blue.
-   */
-  private pass(index: number): Graphics {
-    let graphics = this.passes[index];
-    if (!graphics) {
-      graphics = new Graphics();
-      this.passes[index] = graphics;
-      this.scratch.addChild(graphics);
-    }
-    graphics.clear();
-    graphics.alpha = 1;
-    graphics.tint = 0xffffff;
-    return graphics;
+    this.passes.draw(shapes, (pass, mode) => {
+      pass.blendMode = 'normal';
+      pass.alpha = mode === 'reveal' ? OVERRIDE_GM_REVEAL_ALPHA : OVERRIDE_GM_HIDE_ALPHA;
+      pass.tint = mode === 'reveal' ? OVERRIDE_GM_REVEAL_COLOR : 0x000000;
+    });
+    this.sheet.compose(scene);
   }
 
   /** Ta sama mgła od nowa — scena zmieniła rozmiar. */
@@ -354,18 +281,12 @@ export class FogLayer {
   }
 
   hide(): void {
-    this.sprite.visible = false;
+    this.sheet.sprite.visible = false;
   }
 
-  /**
-   * The fog scratch container is off-stage, so the viewport's teardown never
-   * reaches it — and its render texture is real VRAM.
-   */
   destroy(): void {
     this.peepTex?.destroy(true);
     this.peepTex = null;
-    this.scratch.destroy(DESTROY_TREE);
-    this.texture?.destroy(true);
-    this.texture = null;
+    this.sheet.destroy();
   }
 }

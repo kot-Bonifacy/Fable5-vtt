@@ -1,4 +1,4 @@
-import { Container, Graphics, RenderTexture, Sprite, Texture } from 'pixi.js';
+import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import {
   decodeFlagRuns,
   decodeLevelRuns,
@@ -9,9 +9,14 @@ import {
   type LightMask,
   type ScenePoint,
 } from '@vtt/shared';
-import { DIM_COVER_ALPHA, drawFogShape, FOG_TEXTURE_MAX_PX } from './fog-shape.js';
 import type { LayerView } from './layer-view.js';
-import { DESTROY_TREE } from './pixi-destroy.js';
+import {
+  DIM_COVER_ALPHA,
+  drawFogShape,
+  eraseOrCover,
+  ShapePasses,
+  VeilSheet,
+} from './veil-sheet.js';
 
 /**
  * How much of the cover an explored cell lifts (stage 18c).
@@ -57,17 +62,15 @@ export class VisionLayer {
    * with the polygons erased out of it.
    */
   readonly layer = new Container();
-  private readonly sprite = new Sprite();
-  private readonly figureSprite = new Sprite();
-  private readonly figureScratch = new Container();
+  /** Teren, którego gracz w ogóle nie widzi. */
+  private readonly sheet: VeilSheet;
+  /** Teren widoczny, na którym barierka zasłania mu figury (półcień). */
+  private readonly figureSheet: VeilSheet;
   private readonly figureCover = new Graphics();
   private readonly figureCutout = new Graphics();
-  private figureTexture: RenderTexture | null = null;
   private figurePolygons: ScenePoint[][] | null = null;
-  private readonly scratch = new Container();
   private readonly cover = new Graphics();
   private readonly cutout = new Graphics();
-  private texture: RenderTexture | null = null;
   /**
    * The unlit part of what this viewer can see (stage 18b): the light mask drawn
    * back over the holes the polygons punched, so only the *lit* part of the field
@@ -100,7 +103,7 @@ export class VisionLayer {
    * outrank the walls, the light and the memory, exactly as they do on the
    * server when it decides which tokens a player may receive.
    */
-  private readonly overridePasses: Graphics[] = [];
+  private readonly overridePasses: ShapePasses;
   overrides: FogShapeView[] = [];
   polygons: ScenePoint[][] = [];
   active = false;
@@ -109,23 +112,26 @@ export class VisionLayer {
   nightCells = 0;
 
   constructor(private readonly view: LayerView) {
-    this.figureScratch.addChild(this.figureCover, this.figureCutout);
-    this.layer.addChild(this.figureSprite, this.sprite);
+    this.sheet = new VeilSheet(view);
+    this.figureSheet = new VeilSheet(view);
+    this.overridePasses = new ShapePasses(this.sheet.scratch);
+    this.figureSheet.scratch.addChild(this.figureCover, this.figureCutout);
+    this.layer.addChild(this.figureSheet.sprite, this.sheet.sprite);
     // Własna grupa renderowania (#53, 03.10): przekształcenie kamery liczy wtedy
     // GPU, a nie batcher. Bez tego czworokąt zasłony rysowany na płótno z MSAA
     // miał szew na przekątnej — gracz bez figury widział przez czarną zasłonę
     // „Knajpy” nitkę mapy od rogu (0, 0) sceny. Tekstura zasłony była szczelna;
     // szew znikał też po przesunięciu sprite'a, więc to nie treść, tylko rysunek.
     this.layer.isRenderGroup = true;
-    this.scratch.addChild(this.cover);
-    this.scratch.addChild(this.cutout);
+    this.sheet.scratch.addChild(this.cover);
+    this.sheet.scratch.addChild(this.cutout);
     // Order inside the cover: black sheet, holes for what is in view, the unlit
     // part painted back in, the party's memory lifted to a dim grey, and last
     // the GM's overrides — which win over all of it. What survives is „seen and
     // lit", „seen once", or „the GM said so".
-    this.scratch.addChild(this.unlitSprite);
+    this.sheet.scratch.addChild(this.unlitSprite);
     this.exploredSprite.blendMode = 'erase';
-    this.scratch.addChild(this.exploredSprite);
+    this.sheet.scratch.addChild(this.exploredSprite);
   }
 
   /**
@@ -159,21 +165,8 @@ export class VisionLayer {
   private redrawFigures(): void {
     const scene = this.view.scene();
     const polygons = this.figurePolygons;
-    this.figureSprite.visible = !!scene && polygons !== null;
+    this.figureSheet.sprite.visible = !!scene && polygons !== null;
     if (!scene || !polygons) return;
-    const factor = Math.max(1, Math.max(scene.width, scene.height) / FOG_TEXTURE_MAX_PX);
-    const width = Math.max(1, Math.ceil(scene.width / factor));
-    const height = Math.max(1, Math.ceil(scene.height / factor));
-    if (
-      !this.figureTexture ||
-      this.figureTexture.width !== width ||
-      this.figureTexture.height !== height
-    ) {
-      this.figureTexture?.destroy(true);
-      this.figureTexture = RenderTexture.create({ width, height, antialias: true });
-      this.figureSprite.texture = this.figureTexture;
-    }
-    this.figureScratch.scale.set(1 / factor);
     this.figureCover.clear();
     if (this.active) {
       for (const polygon of this.polygons) {
@@ -188,10 +181,7 @@ export class VisionLayer {
     for (const polygon of polygons) {
       if (polygon.length >= 3) this.figureCutout.poly(polygon).fill(0x000000);
     }
-    this.view.render(this.figureScratch, this.figureTexture);
-    this.figureSprite.alpha = DIM_COVER_ALPHA;
-    this.figureSprite.position.set(0, 0);
-    this.figureSprite.setSize(scene.width, scene.height);
+    this.figureSheet.compose(scene, DIM_COVER_ALPHA);
   }
 
   /**
@@ -221,21 +211,11 @@ export class VisionLayer {
     const polygons = this.polygons;
 
     if (!scene || !this.active) {
-      this.sprite.visible = false;
+      this.sheet.sprite.visible = false;
       this.unlitSprite.visible = false;
       this.exploredSprite.visible = false;
       return;
     }
-
-    const factor = Math.max(1, Math.max(scene.width, scene.height) / FOG_TEXTURE_MAX_PX);
-    const width = Math.max(1, Math.ceil(scene.width / factor));
-    const height = Math.max(1, Math.ceil(scene.height / factor));
-    if (!this.texture || this.texture.width !== width || this.texture.height !== height) {
-      this.texture?.destroy(true);
-      this.texture = RenderTexture.create({ width, height, antialias: true });
-      this.sprite.texture = this.texture;
-    }
-    this.scratch.scale.set(1 / factor);
 
     this.cover.clear().rect(0, 0, scene.width, scene.height).fill({ color: 0x000000, alpha: 1 });
     this.cutout.clear();
@@ -247,12 +227,13 @@ export class VisionLayer {
     }
     this.updateUnlitSheet(this.mask);
     this.updateExploredSheet(this.exploration);
-    this.drawOverrides();
+    // Last word on the sheet, matching what the server already decided about the
+    // tokens: `hide` is an opaque draw that no amount of light undoes, `reveal` an
+    // erase that no wall undoes. Same two blend modes the fog uses, for the same
+    // reason — and the same rule that the newest shape covering a point wins.
+    this.overridePasses.draw(this.overrides, eraseOrCover);
 
-    this.view.render(this.scratch, this.texture);
-    this.sprite.visible = true;
-    this.sprite.position.set(0, 0);
-    this.sprite.setSize(scene.width, scene.height);
+    this.sheet.compose(scene);
   }
 
   /**
@@ -377,47 +358,9 @@ export class VisionLayer {
     this.exploredSprite.setSize(mask.cols * mask.cell, mask.rows * mask.cell);
   }
 
-  /**
-   * Draws the GM's overrides into the cover (stage 18c), in paint order.
-   *
-   * Last word on the sheet, matching what the server already decided about the
-   * tokens: `hide` is an opaque draw that no amount of light undoes, `reveal` an
-   * erase that no wall undoes. Same two blend modes the fog uses, for the same
-   * reason — and the same rule that the newest shape covering a point wins.
-   */
-  private drawOverrides(): void {
-    const shapes = this.overrides;
-    let pass = 0;
-    for (let i = 0; i < shapes.length;) {
-      const mode = shapes[i]!.mode;
-      const graphics = this.overridePass(pass++);
-      graphics.blendMode = mode === 'reveal' ? 'erase' : 'normal';
-      while (i < shapes.length && shapes[i]!.mode === mode) {
-        drawFogShape(graphics, shapes[i]!);
-        i++;
-      }
-    }
-    for (let i = pass; i < this.overridePasses.length; i++) this.overridePasses[i]!.clear();
-  }
-
-  /** Lazily grows the override blend passes and hands back a cleared one. */
-  private overridePass(index: number): Graphics {
-    let graphics = this.overridePasses[index];
-    if (!graphics) {
-      graphics = new Graphics();
-      this.overridePasses[index] = graphics;
-      this.scratch.addChild(graphics);
-    }
-    graphics.clear();
-    return graphics;
-  }
-
   destroy(): void {
-    this.scratch.destroy(DESTROY_TREE);
-    this.figureScratch.destroy(DESTROY_TREE);
-    this.figureTexture?.destroy(true);
-    this.texture?.destroy(true);
-    this.texture = null;
+    this.sheet.destroy();
+    this.figureSheet.destroy();
     // The unlit sheet's texture wraps a canvas of its own, and it lives inside
     // the off-stage scratch container — so nothing above reaches it either.
     this.unlitTexture?.destroy(true);

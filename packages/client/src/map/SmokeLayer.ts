@@ -1,6 +1,7 @@
-import { Container, Graphics, Text } from 'pixi.js';
+import { Container, Graphics, type Text } from 'pixi.js';
 import { smokeSidePx, type SmokeView } from '@vtt/shared';
 import type { LayerView } from './layer-view.js';
+import { mapLabel } from './map-label.js';
 
 /**
  * Smoke (stage 16h). Deliberately close to the cover grey and deliberately
@@ -54,16 +55,7 @@ const SMOKE_STROKE_COLOR = 0xd7dce2;
 
       let label = this.labels.get(cloud.id);
       if (!label) {
-        label = new Text({
-          text: '',
-          style: {
-            fontFamily: 'system-ui, sans-serif',
-            fontSize: 14,
-            fill: 0xe6e8ec,
-            stroke: { color: 0x000000, width: 3 },
-          },
-        });
-        label.anchor.set(0.5, 0.5);
+        label = mapLabel(0xe6e8ec);
         this.labels.set(cloud.id, label);
         this.layer.addChild(label);
       }

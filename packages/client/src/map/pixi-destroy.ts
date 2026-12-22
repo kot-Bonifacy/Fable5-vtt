@@ -1,4 +1,4 @@
-import { BigPool, GraphicsContextRenderData, type DestroyOptions } from 'pixi.js';
+import { BigPool, GraphicsContextRenderData, type Container, type DestroyOptions } from 'pixi.js';
 
 /**
  * Jak zdejmuje się z mapy węzeł razem z całym jego poddrzewem (#50, 02.10).
@@ -26,4 +26,13 @@ export const DESTROY_TREE: DestroyOptions = { children: true, context: true };
  */
 export function releasePooledGraphicsData(): void {
   BigPool.getPool(GraphicsContextRenderData).clear();
+}
+
+/** Zdejmuje z mapy uchwyty, których lista obiektów już nie ma. */
+export function dropMissing<Id>(nodes: Map<Id, Container>, seen: ReadonlySet<Id>): void {
+  for (const [id, node] of nodes) {
+    if (seen.has(id)) continue;
+    nodes.delete(id);
+    node.destroy(DESTROY_TREE);
+  }
 }

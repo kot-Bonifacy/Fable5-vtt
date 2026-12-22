@@ -1,4 +1,4 @@
-import { Container, Graphics, Text } from 'pixi.js';
+import { Container, Graphics, type Text } from 'pixi.js';
 import { coverStanding, type CoverView, type Rect, type ScenePoint } from '@vtt/shared';
 import {
   coversAtPoint,
@@ -9,6 +9,7 @@ import {
 } from './cover-reveal.js';
 import { strokeDashedRect } from './dashed-rect.js';
 import type { LayerView } from './layer-view.js';
+import { mapLabel } from './map-label.js';
 import { DESTROY_TREE } from './pixi-destroy.js';
 
 /**
@@ -119,16 +120,7 @@ export class CoverLayer {
       if (!entry) {
         const node = new Container();
         const graphics = new Graphics();
-        const label = new Text({
-          text: '',
-          style: {
-            fontFamily: 'system-ui, sans-serif',
-            fontSize: 14,
-            fill: 0xf2f4f8,
-            stroke: { color: 0x000000, width: 3 },
-          },
-        });
-        label.anchor.set(0.5, 0.5);
+        const label = mapLabel(0xf2f4f8);
         node.addChild(graphics, label);
         const reveal = newCoverRevealState(this.view.isGm());
         // A cover that appears under a pointer already standing there (a GM

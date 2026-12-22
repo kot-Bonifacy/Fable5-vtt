@@ -1,6 +1,6 @@
 import { Container, Graphics, Text, type FederatedPointerEvent } from 'pixi.js';
 import type { HandleClicks, LayerView } from './layer-view.js';
-import { DESTROY_TREE } from './pixi-destroy.js';
+import { dropMissing } from './pixi-destroy.js';
 
 /**
  * One lamp handle on the GM's layer (stage 18b). Already in scene pixels — the
@@ -87,11 +87,7 @@ export class LightMarkerLayer {
       node.alpha = light.enabled ? 1 : 0.4;
     }
 
-    for (const [id, node] of this.nodes) {
-      if (seen.has(id)) continue;
-      this.nodes.delete(id);
-      node.destroy(DESTROY_TREE);
-    }
+    dropMissing(this.nodes, seen);
   }
 
   destroy(): void {

@@ -1,7 +1,7 @@
 import { Container, Graphics, Text, type FederatedPointerEvent } from 'pixi.js';
 import type { MapNoteView, ScenePoint } from '@vtt/shared';
 import type { HandleClicks, LayerView } from './layer-view.js';
-import { DESTROY_TREE } from './pixi-destroy.js';
+import { DESTROY_TREE, dropMissing } from './pixi-destroy.js';
 
 /** Pinezki MG (etap 14) i chorągiewka miejsca startu (11.09) — gracz nie dostaje żadnej. */
 export class NoteLayer {
@@ -55,11 +55,7 @@ export class NoteLayer {
       node.scale.set(k);
     }
 
-    for (const [id, node] of this.nodes) {
-      if (seen.has(id)) continue;
-      this.nodes.delete(id);
-      node.destroy(DESTROY_TREE);
-    }
+    dropMissing(this.nodes, seen);
   }
 
   /**

@@ -1,4 +1,4 @@
-import { Assets, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
+import { Assets, Container, Graphics, Sprite, type Text, Texture } from 'pixi.js';
 import {
   zoneLabel,
   zoneStanding,
@@ -9,6 +9,7 @@ import {
 } from '@vtt/shared';
 import { strokeDashedRect } from './dashed-rect.js';
 import type { LayerView } from './layer-view.js';
+import { mapLabel } from './map-label.js';
 
 /**
  * Defended zones (stage 26f). Hazard amber, deliberately the only warm colour in
@@ -146,16 +147,7 @@ export class ZoneLayer {
 
       let label = this.labels.get(zone.id);
       if (!label) {
-        label = new Text({
-          text: '',
-          style: {
-            fontFamily: 'system-ui, sans-serif',
-            fontSize: 14,
-            fill: 0xffe2b0,
-            stroke: { color: 0x000000, width: 3 },
-          },
-        });
-        label.anchor.set(0.5, 0.5);
+        label = mapLabel(0xffe2b0);
         this.labels.set(zone.id, label);
         this.layer.addChild(label);
       }

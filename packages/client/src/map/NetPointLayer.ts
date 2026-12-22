@@ -10,7 +10,7 @@ import {
 } from 'pixi.js';
 import { NET_ACCESS_RANGE_M, type ScenePoint } from '@vtt/shared';
 import type { HandleClicks, LayerView } from './layer-view.js';
-import { DESTROY_TREE } from './pixi-destroy.js';
+import { dropMissing } from './pixi-destroy.js';
 
 /**
  * Net access point on the map (stage 26b). Unlike a lamp, this one is drawn for
@@ -172,11 +172,7 @@ export class NetPointLayer {
       node.alpha = point.hidden ? 0.45 : 1;
     }
 
-    for (const [id, node] of this.nodes) {
-      if (seen.has(id)) continue;
-      this.nodes.delete(id);
-      node.destroy(DESTROY_TREE);
-    }
+    dropMissing(this.nodes, seen);
     this.drawScanned(points, k);
   }
 
@@ -207,11 +203,7 @@ export class NetPointLayer {
       label.scale.set(k);
       label.position.set(0, 14 * k);
     }
-    for (const [id, node] of this.scannedNodes) {
-      if (seen.has(id)) continue;
-      this.scannedNodes.delete(id);
-      node.destroy(DESTROY_TREE);
-    }
+    dropMissing(this.scannedNodes, seen);
     this.refreshScanned();
   }
 

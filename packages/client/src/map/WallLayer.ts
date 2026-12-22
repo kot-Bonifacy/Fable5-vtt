@@ -7,7 +7,7 @@ import {
   type WallView,
 } from '@vtt/shared';
 import type { HandleClicks, LayerView } from './layer-view.js';
-import { DESTROY_TREE } from './pixi-destroy.js';
+import { dropMissing } from './pixi-destroy.js';
 
 /**
  * How each kind of wall is drawn on the GM's layer. Players never receive a
@@ -192,11 +192,7 @@ export class WallLayer {
       if (bolt) bolt.visible = opening.locked;
     }
 
-    for (const [id, node] of this.openingNodes) {
-      if (seen.has(id)) continue;
-      this.openingNodes.delete(id);
-      node.destroy(DESTROY_TREE);
-    }
+    dropMissing(this.openingNodes, seen);
   }
 
   destroy(): void {
