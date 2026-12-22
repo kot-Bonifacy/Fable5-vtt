@@ -12,26 +12,17 @@ import { useNoticeStore } from '../../stores/noticeStore.js';
 import { usePaceStore } from '../../stores/paceStore.js';
 import { useTargetStore } from '../../stores/targetStore.js';
 import { noteMoveFrame } from '../../stores/tokenStore.js';
-import { socket } from '../connection.js';
 import type { Wire } from './wire.js';
 import { chat, tokens, viewer, viewingScene } from './wire.js';
 
 /** Figury na oglądanej scenie i kolejka tury. */
-export function registerTokenEvents({ onPresented }: Wire): void {
-  onPresented('token:upsert', (broadcast: TokenUpsertBroadcast) => {
-    if (chat().applySeq(broadcast.seq)) {
-      socket?.emit('state:request');
-      return;
-    }
+export function registerTokenEvents({ onPresented, onSequenced }: Wire): void {
+  onSequenced('token:upsert', (broadcast: TokenUpsertBroadcast) => {
     if (viewingScene(broadcast.token.sceneId)) {
       tokens().upsert(broadcast.token, viewer(), broadcast.moved === true);
     }
   });
-  onPresented('token:delete', (broadcast: TokenDeleteBroadcast) => {
-    if (chat().applySeq(broadcast.seq)) {
-      socket?.emit('state:request');
-      return;
-    }
+  onSequenced('token:delete', (broadcast: TokenDeleteBroadcast) => {
     if (viewingScene(broadcast.sceneId)) {
       tokens().remove(broadcast.tokenId);
       useTargetStore.getState().forget(broadcast.tokenId);
@@ -39,11 +30,7 @@ export function registerTokenEvents({ onPresented }: Wire): void {
   });
   // The tracker arrives as a whole: the public view campaign-wide (with a
   // seq), the GM's full view targeted right after it (no seq, like whispers).
-  onPresented('combat:update', (broadcast: CombatUpdateBroadcast) => {
-    if (broadcast.seq !== undefined && chat().applySeq(broadcast.seq)) {
-      socket?.emit('state:request');
-      return;
-    }
+  onSequenced('combat:update', (broadcast: CombatUpdateBroadcast) => {
     if (viewingScene(broadcast.sceneId)) {
       const user = useAuthStore.getState().user;
       if (
@@ -61,12 +48,8 @@ export function registerTokenEvents({ onPresented }: Wire): void {
     }
   });
 
-  onPresented('token:move', (broadcast: TokenMoveBroadcast) => {
-    // Intermediate frames carry no seq on purpose — never gap-check them.
-    if (broadcast.seq !== undefined && chat().applySeq(broadcast.seq)) {
-      socket?.emit('state:request');
-      return;
-    }
+  // Intermediate frames carry no seq on purpose — `onSequenced` never gap-checks them.
+  onSequenced('token:move', (broadcast: TokenMoveBroadcast) => {
     if (viewingScene(broadcast.sceneId)) {
       noteMoveFrame(broadcast.tokenId, broadcast.final);
       tokens().applyMove(broadcast.tokenId, broadcast.x, broadcast.y, broadcast.facing);

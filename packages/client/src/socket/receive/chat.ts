@@ -1,4 +1,9 @@
-import type { ChatMessageBroadcast, ChatRecolorPush, PresenceBroadcast } from '@vtt/shared';
+import type {
+  ChatMessageBroadcast,
+  ChatRecolorPush,
+  PresenceBroadcast,
+  RollResult,
+} from '@vtt/shared';
 import { receiveCreatureVoice } from '../../creature-voice.js';
 import { playRollAnimation, toAnimationNotation } from '../../dice3d.js';
 import { chatNotification, notifyGame } from '../../game-notifications.js';
@@ -20,6 +25,20 @@ const CARD_REVEAL_DELAY_MS = 2500;
  * minutes behind the server; this keeps it a few seconds behind at most.
  */
 const CATCH_UP_LAG_MS = 3000;
+
+/** Rzuca kośćmi i zatrzymuje kolejkę, dopóki stół ich nie odczyta; potem `reveal`. */
+function holdForDice(roll: RollResult, reveal: () => void): void {
+  const presentation = playRollAnimation(roll).then(async (played) => {
+    // The pause is for reading the dice — cut short when the next roll is
+    // already waiting for the table (#48).
+    if (played)
+      await Promise.race([
+        new Promise((resolve) => window.setTimeout(resolve, CARD_REVEAL_DELAY_MS)),
+        rollPresentation.untilRollWaiting(),
+      ]);
+  });
+  rollPresentation.hold(presentation, reveal);
+}
 
 /** Kanał czatu — jedyne miejsce, które zatrzymuje kolejkę prezentacji na czas kości. */
 export function registerChatEvents({ onPresented }: Wire): void {
@@ -60,21 +79,11 @@ export function registerChatEvents({ onPresented }: Wire): void {
         return;
       }
       if (hold && roll) {
-        const reveal = () => {
+        holdForDice(roll, () => {
           useChatStore.getState().revealMessage(broadcast.message.id);
           // …and with the card, whatever the map was holding behind it (27i).
           releaseMapFx(broadcast.message.id);
-        };
-        const presentation = playRollAnimation(roll).then(async (played) => {
-          // The pause is for reading the dice — cut short when the next roll is
-          // already waiting for the table (#48).
-          if (played)
-            await Promise.race([
-              new Promise((resolve) => window.setTimeout(resolve, CARD_REVEAL_DELAY_MS)),
-              rollPresentation.untilRollWaiting(),
-            ]);
         });
-        rollPresentation.hold(presentation, reveal);
         return;
       }
       // No dice to wait for — an ordinary message, or a table with the animation
@@ -106,14 +115,7 @@ export function registerChatEvents({ onPresented }: Wire): void {
         apply();
         return;
       }
-      const presentation = playRollAnimation(dice).then(async (played) => {
-        if (played)
-          await Promise.race([
-            new Promise((resolve) => window.setTimeout(resolve, CARD_REVEAL_DELAY_MS)),
-            rollPresentation.untilRollWaiting(),
-          ]);
-      });
-      rollPresentation.hold(presentation, apply);
+      holdForDice(dice, apply);
     },
     (broadcast) => broadcast.dice !== undefined && toAnimationNotation(broadcast.dice) !== null,
   );

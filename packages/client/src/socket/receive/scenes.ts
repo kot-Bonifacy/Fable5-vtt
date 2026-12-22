@@ -8,22 +8,14 @@ import { ROLE_GM } from '@vtt/shared';
 import { useAuthStore } from '../../stores/authStore.js';
 import { socket } from '../connection.js';
 import type { Wire } from './wire.js';
-import { chat, scenes } from './wire.js';
+import { scenes } from './wire.js';
 
 /** Sceny: zmiana, uruchomienie, lista i podgląd MG. */
-export function registerSceneEvents({ onPresented }: Wire): void {
-  onPresented('scene:update', (broadcast: SceneUpdateBroadcast) => {
-    if (chat().applySeq(broadcast.seq)) {
-      socket?.emit('state:request');
-      return;
-    }
+export function registerSceneEvents({ onPresented, onSequenced }: Wire): void {
+  onSequenced('scene:update', (broadcast: SceneUpdateBroadcast) => {
     scenes().applyScene(broadcast.scene);
   });
-  onPresented('scene:activate', (broadcast: SceneActivateBroadcast) => {
-    if (chat().applySeq(broadcast.seq)) {
-      socket?.emit('state:request');
-      return;
-    }
+  onSequenced('scene:activate', (broadcast: SceneActivateBroadcast) => {
     // Who follows the activation is decided by the store (`followActivation`);
     // a scene switch means a new token set — refetch the filtered state.
     const isGm = useAuthStore.getState().user?.role === ROLE_GM;

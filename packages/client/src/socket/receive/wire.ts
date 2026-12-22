@@ -21,6 +21,12 @@ export interface Wire {
     listener: (payload: T) => void,
     isRoll?: (payload: T) => boolean,
   ) => void;
+  /**
+   * Za kośćmi, ze zdarzeniem policzonym w numeracji stołu: po luce klient prosi
+   * o pełny stan, a `apply` nie biegnie. Kopia celowana (podgląd MG) idzie bez
+   * `seq` i niczego nie liczy.
+   */
+  onSequenced: <T extends { seq?: number }>(event: string, apply: (payload: T) => void) => void;
   /** Ustawienie MG: od razu i drugi raz na swoim miejscu w kolejce. */
   onDial: <T extends { seq?: number }>(event: string, apply: (payload: T) => void) => void;
 }
@@ -63,6 +69,13 @@ export const watchGmAttention = <T>(apply: () => T): T => {
   return result;
 };
 
+/** Liczy `seq` zdarzenia; po luce prosi serwer o pełny stan i oddaje `true`. */
+function lostSequence(seq: number | undefined): boolean {
+  if (seq === undefined || !chat().applySeq(seq)) return false;
+  socket?.emit('state:request');
+  return true;
+}
+
 export function openWire(live: Socket): Wire {
   // Keep every state broadcast in wire order, including resync and chat updates.
   // A roll pauses presentation, never the network or the authoritative server.
@@ -74,6 +87,10 @@ export function openWire(live: Socket): Wire {
     live.on(event, (payload: T) =>
       rollPresentation.deliver(() => listener(payload), undefined, isRoll(payload)),
     );
+  const onSequenced = <T extends { seq?: number }>(event: string, apply: (payload: T) => void) =>
+    onPresented(event, (payload: T) => {
+      if (!lostSequence(payload.seq)) apply(payload);
+    });
   /**
    * A campaign dial the GM turned (16.12): it gives no roll away, so it does
    * not wait for the dice — a crit holds the queue for up to 11 s, and the
@@ -85,12 +102,8 @@ export function openWire(live: Socket): Wire {
     live.on(event, (payload: T) => {
       if (rollPresentation.waiting) apply(payload);
       rollPresentation.deliver(() => {
-        if (chat().applySeq(payload.seq)) {
-          socket?.emit('state:request');
-          return;
-        }
-        apply(payload);
+        if (!lostSequence(payload.seq)) apply(payload);
       });
     });
-  return { live, onPresented, onDial };
+  return { live, onPresented, onSequenced, onDial };
 }

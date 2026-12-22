@@ -35,30 +35,21 @@ import { useSmokeStore } from '../../stores/smokeStore.js';
 import { useThermalStore } from '../../stores/thermalStore.js';
 import { useWallStore } from '../../stores/wallStore.js';
 import { useZoneStore } from '../../stores/zoneStore.js';
-import { socket } from '../connection.js';
 import type { Wire } from './wire.js';
-import { chat, tokens, viewer, viewingScene } from './wire.js';
+import { tokens, viewer, viewingScene } from './wire.js';
 
 /** Obiekty i widoczność sceny: mgła, rysunki, ściany, wzrok, światła, osłony, dym, strefy, notatki. */
-export function registerMapEvents({ onPresented }: Wire): void {
+export function registerMapEvents({ onPresented, onSequenced }: Wire): void {
   // Fog of war (stage 17). The mask is campaign-wide state on the active
   // scene, so it is sequenced like tokens; a GM previewing another map gets
   // targeted, seq-less copies which must not be gap-checked.
   const fog = () => useFogStore.getState();
-  onPresented('fog:paint', (broadcast: FogPaintBroadcast) => {
-    if (broadcast.seq !== undefined && chat().applySeq(broadcast.seq)) {
-      socket?.emit('state:request');
-      return;
-    }
+  onSequenced('fog:paint', (broadcast: FogPaintBroadcast) => {
     if (viewingScene(broadcast.sceneId)) {
       fog().append(broadcast.sceneId, broadcast.shape, broadcast.override === true);
     }
   });
-  onPresented('fog:sync', (broadcast: FogSyncBroadcast) => {
-    if (broadcast.seq !== undefined && chat().applySeq(broadcast.seq)) {
-      socket?.emit('state:request');
-      return;
-    }
+  onSequenced('fog:sync', (broadcast: FogSyncBroadcast) => {
     if (viewingScene(broadcast.fog.sceneId)) fog().setFog(broadcast.fog);
   });
 
@@ -72,25 +63,13 @@ export function registerMapEvents({ onPresented }: Wire): void {
   // seq; the GM layer arrives targeted at the GM room, so — like whispers and
   // note pins — those must never be gap-checked.
   const drawings = () => useDrawingStore.getState();
-  onPresented('drawing:upsert', (broadcast: DrawingUpsertBroadcast) => {
-    if (broadcast.seq !== undefined && chat().applySeq(broadcast.seq)) {
-      socket?.emit('state:request');
-      return;
-    }
+  onSequenced('drawing:upsert', (broadcast: DrawingUpsertBroadcast) => {
     if (viewingScene(broadcast.drawing.sceneId)) drawings().upsert(broadcast.drawing);
   });
-  onPresented('drawing:delete', (broadcast: DrawingDeleteBroadcast) => {
-    if (broadcast.seq !== undefined && chat().applySeq(broadcast.seq)) {
-      socket?.emit('state:request');
-      return;
-    }
+  onSequenced('drawing:delete', (broadcast: DrawingDeleteBroadcast) => {
     if (viewingScene(broadcast.sceneId)) drawings().remove(broadcast.drawingId);
   });
-  onPresented('drawing:clear', (broadcast: DrawingClearBroadcast) => {
-    if (broadcast.seq !== undefined && chat().applySeq(broadcast.seq)) {
-      socket?.emit('state:request');
-      return;
-    }
+  onSequenced('drawing:clear', (broadcast: DrawingClearBroadcast) => {
     // The sweep carries a rule, not a list: „drop this author's drawings" (or
     // all of them) lands correctly on every client, each of which already
     // holds only what it may see.
@@ -134,11 +113,7 @@ export function registerMapEvents({ onPresented }: Wire): void {
   // `wall:sync` this one goes to the room and carries a seq on the active
   // scene — a missed edit would leave somebody planning a route through a car
   // that is no longer there.
-  onPresented('cover:sync', (broadcast: CoverSyncBroadcast & { seq?: number }) => {
-    if (chat().applySeq(broadcast.seq)) {
-      socket?.emit('state:request');
-      return;
-    }
+  onSequenced('cover:sync', (broadcast: CoverSyncBroadcast & { seq?: number }) => {
     // The players' copy with the GM's full list behind it (10.12.2026): the
     // GM keeps the seq and waits for the list that has the hidden covers.
     if (broadcast.gmCopyFollows && useAuthStore.getState().user?.role === ROLE_GM) return;
@@ -158,11 +133,7 @@ export function registerMapEvents({ onPresented }: Wire): void {
         .setVehicles(broadcast.sceneId, broadcast.vehicles, broadcast.obstacles, broadcast.plan);
     }
   });
-  onPresented('smoke:sync', (broadcast: SmokeSyncBroadcast & { seq?: number }) => {
-    if (chat().applySeq(broadcast.seq)) {
-      socket?.emit('state:request');
-      return;
-    }
+  onSequenced('smoke:sync', (broadcast: SmokeSyncBroadcast & { seq?: number }) => {
     if (viewingScene(broadcast.sceneId)) {
       useSmokeStore.getState().setSmoke(broadcast.sceneId, broadcast.smoke);
     }

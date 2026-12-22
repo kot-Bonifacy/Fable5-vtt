@@ -10,12 +10,10 @@ import type {
 import { useCompendiumStore } from '../../stores/compendiumStore.js';
 import { useGameTimeStore } from '../../stores/gameTimeStore.js';
 import { applyPortraitBroadcast } from '../characters.js';
-import { socket } from '../connection.js';
 import type { Wire } from './wire.js';
-import { chat } from './wire.js';
 
 /** Kompendium i ustawienia kampanii, które przestawia MG, oraz zegar świata. */
-export function registerCompendiumEvents({ onPresented, onDial }: Wire): void {
+export function registerCompendiumEvents({ onSequenced, onDial }: Wire): void {
   // The compendium is shared data: room broadcasts with a seq, like chat.
   //
   // Rozgłoszenie, które **rysuje** `seq` na serwerze, musi go u klienta
@@ -52,11 +50,7 @@ export function registerCompendiumEvents({ onPresented, onDial }: Wire): void {
   );
   // Zegar świata (etap 37): rozgłoszenie, nie resynchronizacja — data w pasku
   // ma zmienić się u wszystkich w chwili, w której MG kliknął „+1 dzień".
-  onPresented('time:set', (broadcast: GameTimeBroadcast) => {
-    if (chat().applySeq(broadcast.seq)) {
-      socket?.emit('state:request');
-      return;
-    }
+  onSequenced('time:set', (broadcast: GameTimeBroadcast) => {
     useGameTimeStore.getState().applyTime(broadcast.time);
   });
 }
