@@ -11,7 +11,7 @@ Cel: ten sam VTT, ale w plikach i funkcjach, które da się przeczytać i popraw
 | 92d   | `socket.ts`: odbiór zdarzeń (`connectSocket`)                       | ✅     |
 | 92e   | `MapRenderer.ts`: rysowanie do warstw                               | ✅     |
 | 92f   | `MapRenderer.ts`: marsz, celowanie, linijka, przeciąganie           | ✅     |
-| 92g   | `MapArea.tsx` i `MapTools.tsx`                                      | 🟨     |
+| 92g   | `MapArea.tsx` i `MapTools.tsx`                                      | ✅     |
 | 92h   | `CharacterSheet.tsx`                                                | ⬜     |
 | 92i   | serwer: `character-rolls.ts`                                        | ⬜     |
 | 92j   | serwer: `attacks.ts`                                                | ⬜     |
@@ -67,8 +67,8 @@ Przeniesienie kodu wywraca je bez błędu w aplikacji. Zmienia się w nich ście
 | źródło                                | testy (`packages/client/src/`, chyba że podano inaczej)                                                                                                                            | część    |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | gesty mapy (`client/src/map/`)        | `map-click`, `scene-edit`, `token-ring`, `walk-bands`, `walk-click`, `walk-trail` — od 92f przez `mapSource('NazwaPliku')`                                                         | 92e, 92f |
-| `MapArea.tsx`                         | `portrait-crop`, `scene-edit`, `shortcuts`                                                                                                                                         | 92g      |
-| `MapTools.tsx`                        | `scene-edit`                                                                                                                                                                       | 92g      |
+| `MapArea.tsx` i `map-area/`           | `portrait-crop`, `scene-edit`, `shortcuts`                                                                                                                                         | 92g      |
+| `MapTools.tsx` i `map-tools/`         | `scene-edit`                                                                                                                                                                       | 92g      |
 | `CharacterSheet.tsx`                  | `check-request-dialogs`, `portrait-crop`, `role-chores`                                                                                                                            | 92h      |
 | `CharacterCreator.tsx`, `DiceCup.tsx` | `portrait-crop`, `tables-cup`                                                                                                                                                      | 92o      |
 | `roleability.ts`                      | `packages/server/src/licensing.test.ts` — strażnik cytatów z podręcznika; **po podziale lista `guarded` musi objąć każdy nowy plik**, inaczej strażnik milcząco przestaje pilnować | 92m      |
@@ -268,19 +268,18 @@ w 92e i 92f, gdy rysowanie widzenia będzie rozkładane na części.
 - **E2E:** `01-dym`, `45-druzyna`, `47-siec/t62`, `t70d`, `50-przegladarki/t8c-mapa`. **Gotowe, gdy** każda funkcja ma do
   300 wierszy.
 
-### Stan 92g (22.12, w toku)
+### Wynik 92g (22.12)
 
 - [x] `MapArea.tsx` 3200 → ok. 225 wierszy, haki w `components/map-area/`; `MapTools.tsx` 1337 → 189, plik na narzędzie
-      w `components/map-tools/`. Oba zeszły z listy wyjątków strażnika. Przeniesienie sprawdzone skryptem: nic nie zniknęło.
-- [x] Uproszczenie osobno: `useStorePush` (stan z magazynów do renderera) zamiast ok. 15 kopii, `ToolToggle`/`ToolAction` zamiast
-      ok. 50 kopii guzika, klawisze mapy pocięte na kroki.
+      w `components/map-tools/`. Oba pliki i ich funkcje zeszły z listy wyjątków strażnika, żadna funkcja nie ma 200 wierszy.
+      Przeniesienie sprawdzone skryptem: z treści nic nie zniknęło.
+- [x] Uproszczenie w osobnym commicie: `useStorePush` (stan z magazynów do renderera) zamiast ok. 15 kopii, `ToolToggle`
+      i `ToolAction` zamiast ok. 50 kopii guzika, klawisze mapy pocięte na kroki. Umowa na górze `mapa`.
 - [x] Nowy `40-odpornosc/t92-pasek-mapy`: DOM paska po każdym kliknięciu i skutek każdego klawisza, MG i gracz. Zapis „przed”
-      ze starego kodu. `t92-drzewo-mapy` 8/8 i `t92-gesty-mapy` 9/9 bez różnicy na końcowym kodzie.
-- [ ] E2E części: `01-dym`, `45-druzyna`, `47-siec/t62`, `t70d`, `50-przegladarki/t8c-mapa`; warto też `53-wzrok` i `48-poscig`.
-- [ ] Oględziny w Firefoksie (MG i gracz).
-- [ ] Błąd sprzed etapu: `pushLights` (`useSceneLayers.ts`) nie słucha `useWallStore`, więc u MG nowa ściana nie przycina blasku lamp do
-      następnej zmiany lampy albo figury. Znaleziony w kodzie, niepotwierdzony na mapie; do rejestru i osobnego commita `fix`.
-- [ ] Ścieżki `MapArea`/`MapTools` w `umowy-kodu.md` i `pulapki-dev.md`, nowa umowa w `mapa`, pułapka o `t92-pasek` w `testy`.
+      ze starego kodu; razem z `t92-drzewo-mapy` i `t92-gesty-mapy` bez różnicy na końcowym kodzie.
+- [x] Znaleziony błąd #100 (blask lamp u MG nie słuchał ścian i drzwi) naprawiony osobnym commitem `fix`, z testem.
+- [x] E2E: `01-dym` 36 + 1 pominięty (bez gatewaya), `t8c-mapa` 7/7, `45-druzyna` + `t62` + `t70d` + `53-wzrok` 33/33,
+      `48-poscig` 46/46.
 
 ## 92h — `CharacterSheet.tsx`
 

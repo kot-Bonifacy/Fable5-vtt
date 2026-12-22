@@ -1,5 +1,23 @@
 # Dziennik sesji — archiwum
 
+### Sesja 22.12 (czwarta) — etap 92e: rysowanie mapy w klasach warstw
+
+**Zrobione (sam klient, bez migracji, niewdrożone).** `MapRenderer.ts` z 9617 do 7510 wierszy: tło, siatka, rysunki, osłony, dym,
+strefy, zasięg, gniazda Sieci, blask, mgła, pole widzenia, ściany, lampy i pinezki stoją w 14 plikach `client/src/map/*Layer.ts`.
+Mapa rysuje to samo — pilnuje tego nowy `40-odpornosc/t92-drzewo-mapy` (drzewo Pixi i barwy zasłon w 33 kadrach, nagrane przed
+podziałem). Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92e”, umowa na górze `mapa`.
+
+- **Jedna zmiana widoczna przy stole:** podpisy stref bronionych trzymają rozmiar na ekranie przy zbliżaniu (#97, błąd od 26f,
+  osobny commit `fix`).
+- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`. E2E: `53-wzrok` + `t8a-szew-zaslony` 16/16, `45-druzyna` +
+  `t8c-mapa` + `t8c-oslony-pod-kursorem` 15/16 — ostatni krok `t8c-mapa` padł raz przy trzech przebiegach naraz (Firefox wyłączył
+  WebGL kościom 3D), sam 7/7.
+- Wydajność: `t7c-mapa` jak w punkcie odniesienia; gracz w Firefoksie w marszu mierzony sześć razy na zmianę, bez różnicy.
+- Oglądane w Firefoksie (MG i gracz, instancja E2E): zbliżanie kółkiem, wyjście do panelu i powrót na mapę; konsola czysta.
+- `dev.db` dalej bez trzech migracji (`merchant_animals`, `chat_figure`, `campaign_ai_session`) — `pnpm dev` nie loguje, na słowo MG
+  `pnpm --filter @vtt/server exec prisma migrate deploy`.
+- **Następne: 92f** w nowym oknie kontekstu.
+
 ### Sesja 22.12 (trzecia) — etap 92d: odbiór zdarzeń gniazda po obszarach
 
 **Zrobione (sam klient, bez migracji i bez zmian w działaniu, niewdrożone).** `socket.ts` z 1297 do 88 wierszy: nasłuchy poszły

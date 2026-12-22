@@ -38,9 +38,9 @@ Stan: **92a ✅ 21.12** (kopia, punkt odniesienia testów), **92b ✅ 22.12** (b
 kształtu kodu, martwy CSS), **92c ✅ 22.12** (wysyłanie i odmowy klienta w `client/src/socket/` po obszarach),
 **92d ✅ 22.12** (odbiór zdarzeń w `client/src/socket/receive/`; `socket.ts` ma 88 wierszy), **92e ✅ 22.12** (rysowanie
 w klasach warstw `client/src/map/*Layer.ts`), **92f ✅ 22.12** (gesty w klasach `client/src/map/*Gesture.ts`, wspólny stan
-w `MapBoard`; `MapRenderer.ts` ma 987 wierszy i jest fasadą). **92g 🟨 w toku (22.12)**: podział
-`MapArea.tsx` i `MapTools.tsx` zrobiony i zacommitowany, zostały E2E części, oględziny w Firefoksie, jeden `fix` i dokumenty — lista
-w `etap-92-refaktoryzacja.md` → „Stan 92g”. Zacznij od niej.
+w `MapBoard`; `MapRenderer.ts` ma 987 wierszy i jest fasadą). **92g ✅ 22.12** (`MapArea` z haków
+`client/src/components/map-area/`, pasek narzędzi w `map-tools/`). **Następne: 92h** — `CharacterSheet.tsx` do
+`client/src/components/sheet/`. Karta nie ma jeszcze zapisu „przed”: wzorem `t92-pasek-mapy` nagraj jej DOM na starym kodzie.
 **Strażnik `code-shape.test.ts` (suita serwera) czerwieni po dopisaniu choćby wiersza do pliku z listy wyjątków** — także przy
 nowych funkcjach między częściami; co wtedy: `pulapki-dev.md` → `testy`, wpis o `code-shape.test.ts`.
 
@@ -72,7 +72,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
 - Sceny testowe i konta: `poligon.md`. „Korytarza 16e” nie kasuj (jedyna widoczność Dynamiczna).
   Zaproszenie `tester-dev` unieważnione — wchodzi się zaproszeniem aktywnej kampanii.
 - Największe pliki (`CharacterSheet.tsx`, `roleability.ts`, `CharacterCreator.tsx`,
-  `MapArea.tsx`) czytaj fragmentami (`grep` + zakres); dzieli je etap 92.
+  `CompendiumEditor.tsx`) czytaj fragmentami (`grep` + zakres); dzieli je etap 92.
 - Nie proponuj makr (36) ani głosu (12, 21, 22). Safari i iPada nie testujemy.
 - „Gracz nie może chodzić” — najpierw znaczek „⚠” i przełącznik „Ruch graczy” w górnym pasku MG
   (każdy start sesji stawia Stop), potem mgła (`refuseWalkIntoFog`) i `Token.ownerId`.
@@ -106,7 +106,7 @@ a nie do tego pliku.
 
 | obszar | co obejmuje | umów | pułapek |
 | --- | --- | --- | --- |
-| `mapa` | figury, ruch, narzędzia, ściany, światła, osłony, wzrok i optyka, urządzenia, sceny przykładowe i wzorce, pościg i auta | 135 | 34 |
+| `mapa` | figury, ruch, narzędzia, ściany, światła, osłony, wzrok i optyka, urządzenia, sceny przykładowe i wzorce, pościg i auta | 136 | 34 |
 | `czat` | rodzaje wierszy, `visibleTo`, filtr, karty rzutu i ataku, avatary figur | 24 | 3 |
 | `serwer` | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, zgłoszenia, AI jednej sesji, klient gniazda | 33 | 21 |
 | `ui` | okna pływające, `z-index`, motyw, skróty, lewa belka, panel decyzji MG, kubek, Poradnik, panel administratora | 57 | 19 |
@@ -123,11 +123,31 @@ a nie do tego pliku.
 | `dane` | `parse-manual.py`, kompendium poza repo, tabele z podręcznika | 10 | 12 |
 | `kopie` | `snapshot`, `archive`, paczki ZIP, kopie kampanii i cofnięcie, zgłoszenie karty gracza | 24 | 6 |
 | `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm` | 0 | 133 |
-| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 202 |
+| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 203 |
 
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 22.12 (szósta) — etap 92g: `MapArea` i pasek narzędzi
+
+**Zrobione (sam klient, bez migracji, niewdrożone).** `MapArea.tsx` z 3200 do ok. 225 wierszy, `MapTools.tsx` z 1337 do 189: haki
+stoją w `client/src/components/map-area/`, ustawienia narzędzi w `map-tools/`. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92g”,
+umowa na górze `mapa`.
+
+- **Jedna zmiana widoczna przy stole, tylko u MG** (błąd sprzed etapu, osobny commit `fix`): na ciemnej scenie nowa ściana i otwarte
+  drzwi od razu zmieniają blask lampy (#100).
+- Nowy `40-odpornosc/t92-pasek-mapy` zapisuje pasek po każdym kliknięciu i skutek każdego klawisza; z `t92-drzewo-mapy`
+  i `t92-gesty-mapy` daje komplet zapisów mapy (pułapki `testy`).
+- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`. E2E bez modelu: `01-dym` 36 + 1 pominięty, `t8c-mapa` 7/7,
+  `45-druzyna` + `t62` + `t70d` + `53-wzrok` 33/33, `48-poscig` 46/46. Przy trzech przebiegach naraz `53-admin` padł na przełączniku
+  rejestracji i pociągnął resztę `01-dym`; sam zielony.
+- Wydajność w marszu na scenie dynamicznej jak w punkcie odniesienia: MG w Chromium 159 kl./s i 29% wątku głównego, gracz w Firefoksie
+  98 kl./s (było 95–101), p95 38 ms. Reszty widoków T7c nie mierzono.
+- Oglądane w Firefoksie (instancja E2E, MG i gracz ze skryptu): blask lampy przy ścianie, pasek ścian, stref i rysowania, marsz ze
+  śladem, menu figury; konsola czysta.
+- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
+- **Następne: 92h** w nowym oknie kontekstu.
 
 ### Sesja 22.12 (piąta) — etap 92f: gesty mapy w klasach
 
@@ -145,23 +165,5 @@ stan, a `MapPointer` rozstrzyga tylko, czyj jest klik. Szczegóły: `etap-92-ref
 - Wydajność jak w punkcie odniesienia, także gracz w Firefoksie w marszu (100 kl./s przy 101).
 - Oglądane w Firefoksie (instancja E2E, MG ze skryptu): zaznaczenie, ramka, przeciąganie, linijka, osłona z uchwytami w dwóch
   zbliżeniach, marsz ze śladem; konsola czysta. Gracz: jeden kadr z `t92-drzewo-mapy`.
-- `dev.db` dalej bez trzech migracji (notatka 92e niżej).
+- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
 - **Następne: 92g** w nowym oknie kontekstu.
-
-### Sesja 22.12 (czwarta) — etap 92e: rysowanie mapy w klasach warstw
-
-**Zrobione (sam klient, bez migracji, niewdrożone).** `MapRenderer.ts` z 9617 do 7510 wierszy: tło, siatka, rysunki, osłony, dym,
-strefy, zasięg, gniazda Sieci, blask, mgła, pole widzenia, ściany, lampy i pinezki stoją w 14 plikach `client/src/map/*Layer.ts`.
-Mapa rysuje to samo — pilnuje tego nowy `40-odpornosc/t92-drzewo-mapy` (drzewo Pixi i barwy zasłon w 33 kadrach, nagrane przed
-podziałem). Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92e”, umowa na górze `mapa`.
-
-- **Jedna zmiana widoczna przy stole:** podpisy stref bronionych trzymają rozmiar na ekranie przy zbliżaniu (#97, błąd od 26f,
-  osobny commit `fix`).
-- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`. E2E: `53-wzrok` + `t8a-szew-zaslony` 16/16, `45-druzyna` +
-  `t8c-mapa` + `t8c-oslony-pod-kursorem` 15/16 — ostatni krok `t8c-mapa` padł raz przy trzech przebiegach naraz (Firefox wyłączył
-  WebGL kościom 3D), sam 7/7.
-- Wydajność: `t7c-mapa` jak w punkcie odniesienia; gracz w Firefoksie w marszu mierzony sześć razy na zmianę, bez różnicy.
-- Oglądane w Firefoksie (MG i gracz, instancja E2E): zbliżanie kółkiem, wyjście do panelu i powrót na mapę; konsola czysta.
-- `dev.db` dalej bez trzech migracji (`merchant_animals`, `chat_figure`, `campaign_ai_session`) — `pnpm dev` nie loguje, na słowo MG
-  `pnpm --filter @vtt/server exec prisma migrate deploy`.
-- **Następne: 92f** w nowym oknie kontekstu.
