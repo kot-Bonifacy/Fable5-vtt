@@ -35,6 +35,19 @@ function record(name) {
   if (result.status !== 0) console.error(`Suita w przebiegu „${name}” nie jest zielona.`);
 }
 
+/** Wiersze, o których miejscu decyduje zegar albo rozłączenie gniazda, a nie kod. */
+const TIMED =
+  /^(= (Scene|Player)Exploration\.upsert |» presence:update |= User\.update .*"data":\{"lastSeenAt":"<czas>"\}\}$)/;
+
+/** Id sygnatury ciepła to skrót losowego id figury — numeruje się w teście. */
+function numberBlips(text) {
+  const ids = new Map();
+  return text.replace(/(?<="id":")[\w-]{16}(?=","x":)/g, (id) => {
+    if (!ids.has(id)) ids.set(id, `plama${ids.size + 1}`);
+    return ids.get(id);
+  });
+}
+
 /** Nazwa testu → jego zapis. */
 function sections(run, file) {
   const path = join(ROOT, run, file);
@@ -42,8 +55,13 @@ function sections(run, file) {
   const parts = readFileSync(path, 'utf8').split(/^## /m).slice(1);
   return new Map(
     parts.map((part) => {
-      const [name, ...lines] = part.trimEnd().split('\n');
-      return [name, lines];
+      const [name, ...lines] = numberBlips(part).trimEnd().split('\n');
+      return [
+        name,
+        lines
+          .filter((line) => !TIMED.test(line))
+          .map((line) => line.replace(/"decisionMs":\d+/g, '"decisionMs":0')),
+      ];
     }),
   );
 }
@@ -82,6 +100,6 @@ function compare() {
 
 if (mode === 'przed') for (const run of BASE_RUNS) record(run);
 else {
-  record('po');
+  if (!process.env.TRACE_COMPARE_ONLY) record('po');
   compare();
 }
