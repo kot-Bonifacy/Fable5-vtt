@@ -1,5 +1,21 @@
 # Dziennik sesji — archiwum
 
+### Sesja 21.12 (czwarta) — etap 92a: kopia i punkt odniesienia przed refaktoryzacją
+
+**Zrobione (kod aplikacji bez zmian; tylko `E2E_PORT_SHIFT` w suicie, skrypt kopii i dokumenty).** Kopia kodu, bazy dev,
+danych prywatnych i punktów E2E w `C:\AI\web\VTT-kopie\przed-refaktorem`, najnowsza kopia VPS w `VTT-kopie\vps`, `main` i tag
+`przed-refaktorem` na GitHubie. Dysku `D:` już nie ma (MG), więc `pull-backup.ps1` i `DEPLOY.md` wskazują katalog obok projektu.
+`POSTEP.md` z 50 KB do 14 KB — stara treść dosłownie w `archiwum/od-czego-zaczac.md` („Stan na 21.12”).
+
+- Próba odtworzenia z kopii: `shared` 3914, serwer 2159 + 1 pomijany, klient 643 — zielone.
+- Pełne E2E na `e27a4bad`: wszystkie 963 testy zielone, także `@llm` na żywym Basalcie. Po drodze cztery czerwone: `t70c` 4b
+  (obrót kamery na czas, trzy przebiegi naraz, sam zielony 7/7) i `t5b` → `t6a` → `t6b` puszczone bez gatewaya. Tabela
+  i podział na przebiegi: `etap-92-refaktoryzacja.md`.
+- Świeży pomiar mapy (`t7c-mapa`): 160 kl./s, a gracz w Firefoksie w marszu przy widoczności dynamicznej 101 (18.10: 137) —
+  do sprawdzenia w 92e/92f.
+- Nocne zadanie „VTT pull backup” przestawione na nowy katalog (zgoda MG), próba zakończona wynikiem 0.
+- **Następne: 92b** w nowym oknie kontekstu.
+
 ### Sesja 21.12 (trzecia) — etap 91: wygląd pancerzy i czytelny zakup
 
 **Zrobione (`shared` + serwer + klient, bez migracji, niewdrożone; decyzje MG na starcie: jedna sztuka zostaje,

@@ -35,7 +35,8 @@ bramka testów, lista plików. Kopia sprzed etapu: `C:\AI\web\VTT-kopie\przed-re
 MG zleca **między** częściami.
 
 Stan: **92a ✅ 21.12** (kopia, punkt odniesienia testów), **92b ✅ 22.12** (bez importów w kółko w `shared` i kliencie, strażnik
-kształtu kodu, martwy CSS). **Następne: 92c** — `socket.ts`: wysyłanie i teksty odmów; katalog `client/src/socket/` już stoi.
+kształtu kodu, martwy CSS), **92c ✅ 22.12** (wysyłanie i odmowy klienta w `client/src/socket/` po obszarach). **Następne: 92d** —
+`socket.ts`: odbiór zdarzeń, czyli podział `connectSocket` (1049 wierszy); reszta pliku to już tylko przekierowania.
 **Strażnik `code-shape.test.ts` (suita serwera) czerwieni po dopisaniu choćby wiersza do pliku z listy wyjątków** — także przy
 nowych funkcjach między częściami; co wtedy: `pulapki-dev.md` → `testy`, wpis o `code-shape.test.ts`.
 
@@ -81,7 +82,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
 - Liczby testów — w notatce ostatniej sesji niżej (16.12: `shared` 3877, serwer 2135,
-  klient 619; 22.12: `shared` 3914, serwer 2168, klient 643; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
+  klient 619; 22.12: `shared` 3914, serwer 2168, klient 644; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
 
@@ -103,7 +104,7 @@ a nie do tego pliku.
 | --- | --- | --- | --- |
 | `mapa` | figury, ruch, narzędzia, ściany, światła, osłony, wzrok i optyka, urządzenia, sceny przykładowe i wzorce, pościg i auta | 133 | 34 |
 | `czat` | rodzaje wierszy, `visibleTo`, filtr, karty rzutu i ataku, avatary figur | 24 | 3 |
-| `serwer` | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, zgłoszenia, AI jednej sesji, klient gniazda | 31 | 21 |
+| `serwer` | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, zgłoszenia, AI jednej sesji, klient gniazda | 32 | 21 |
 | `ui` | okna pływające, `z-index`, motyw, skróty, lewa belka, panel decyzji MG, kubek, Poradnik, panel administratora | 57 | 19 |
 | `kosci` | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG | 30 | 3 |
 | `tura` | budżet Akcji i metrów, kolejka, inicjatywa, trasa i skok, skradanie i Percepcja, kierowca w turze | 52 | 9 |
@@ -118,11 +119,28 @@ a nie do tego pliku.
 | `dane` | `parse-manual.py`, kompendium poza repo, tabele z podręcznika | 10 | 12 |
 | `kopie` | `snapshot`, `archive`, paczki ZIP, kopie kampanii i cofnięcie, zgłoszenie karty gracza | 24 | 6 |
 | `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm` | 0 | 133 |
-| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 195 |
+| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 196 |
 
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 22.12 (druga) — etap 92c: wysyłanie i odmowy klienta gniazda po obszarach
+
+**Zrobione (sam klient, bez migracji i bez zmian w działaniu, niewdrożone).** `socket.ts` z 6110 do 1297 wierszy: wysyłki
+i odmowy poszły do 25 plików obszarów w `client/src/socket/` (największy 487), a `socket.ts` przekierowuje. Odmowy są tabelami
+kod → zdanie; pary sprzed podziału zapisał `refusal-texts.test.ts` i po podziale zrzut jest identyczny. Szczegóły:
+`etap-92-refaktoryzacja.md` → „Wynik 92c”, umowa na górze `serwer`.
+
+- Testy: `shared` 3914, serwer 2168, klient 644 (+1), ESLint, `tsc` klienta i serwera. E2E bez `@llm`: `01-dym` 36/37 (`t44d` bez gatewaya pominięty),
+  `47-siec` 48/48, `48-poscig` 46/46, `46-wymiana` zielone poza `t46a` 46a.8, który padł raz przy trzech przebiegach naraz —
+  wyścig sprzed etapu (#96 w `testy-rejestr.md`, B3, **aplikacja niepoprawiona**); test czeka teraz na potwierdzenie, `t46a` 17/17.
+  **Niepuszczone:** `46c.9` (`@llm`, tura bota).
+- Dwa testy `socket-roll-presentation` przekroczyły raz 5 s, gdy pięć procesów szło naraz; same zielone 3 z 3.
+- Oglądane w Firefoksie (MG, instancja E2E): stół, pięć odmów czatu, dziesięć zakładek panelu. Gracz tylko w E2E.
+- **`dev.db` nie ma trzech migracji** (`merchant_animals`, `chat_figure`, `campaign_ai_session`), więc `pnpm dev` nie loguje.
+  Nieruszone — `pnpm --filter @vtt/server exec prisma migrate deploy` na słowo MG.
+- **Następne: 92d** w nowym oknie kontekstu.
 
 ### Sesja 22.12 — etap 92b: importy w kółko, strażnik kształtu kodu, martwy CSS
 
@@ -138,19 +156,3 @@ zmienne motywu. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92b”.
 - Oglądane w Firefoksie (MG i gracz): logowanie, stół i zakładki panelu MG, pierwsza strona karty, menu kubka — nigdzie nie ma
   elementu z usuniętą klasą. **Nie obejrzane:** kreator i dalsze strony karty (tylko E2E).
 - **Następne: 92c** w nowym oknie kontekstu.
-
-### Sesja 21.12 (czwarta) — etap 92a: kopia i punkt odniesienia przed refaktoryzacją
-
-**Zrobione (kod aplikacji bez zmian; tylko `E2E_PORT_SHIFT` w suicie, skrypt kopii i dokumenty).** Kopia kodu, bazy dev,
-danych prywatnych i punktów E2E w `C:\AI\web\VTT-kopie\przed-refaktorem`, najnowsza kopia VPS w `VTT-kopie\vps`, `main` i tag
-`przed-refaktorem` na GitHubie. Dysku `D:` już nie ma (MG), więc `pull-backup.ps1` i `DEPLOY.md` wskazują katalog obok projektu.
-`POSTEP.md` z 50 KB do 14 KB — stara treść dosłownie w `archiwum/od-czego-zaczac.md` („Stan na 21.12”).
-
-- Próba odtworzenia z kopii: `shared` 3914, serwer 2159 + 1 pomijany, klient 643 — zielone.
-- Pełne E2E na `e27a4bad`: wszystkie 963 testy zielone, także `@llm` na żywym Basalcie. Po drodze cztery czerwone: `t70c` 4b
-  (obrót kamery na czas, trzy przebiegi naraz, sam zielony 7/7) i `t5b` → `t6a` → `t6b` puszczone bez gatewaya. Tabela
-  i podział na przebiegi: `etap-92-refaktoryzacja.md`.
-- Świeży pomiar mapy (`t7c-mapa`): 160 kl./s, a gracz w Firefoksie w marszu przy widoczności dynamicznej 101 (18.10: 137) —
-  do sprawdzenia w 92e/92f.
-- Nocne zadanie „VTT pull backup” przestawione na nowy katalog (zgoda MG), próba zakończona wynikiem 0.
-- **Następne: 92b** w nowym oknie kontekstu.

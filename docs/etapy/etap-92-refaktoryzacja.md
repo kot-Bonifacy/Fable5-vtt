@@ -7,7 +7,7 @@ Cel: ten sam VTT, ale w plikach i funkcjach, które da się przeczytać i popraw
 | ----- | ------------------------------------------------------------------- | ------ |
 | 92a   | kopia, punkt odniesienia testów, odchudzenie `POSTEP.md`            | ✅     |
 | 92b   | cykle w `shared` i kliencie, strażnik rozmiarów i cykli, CSS        | ✅     |
-| 92c   | `socket.ts`: wysyłanie i teksty odmów                               | ⬜     |
+| 92c   | `socket.ts`: wysyłanie i teksty odmów                               | ✅     |
 | 92d   | `socket.ts`: odbiór zdarzeń (`connectSocket`)                       | ⬜     |
 | 92e   | `MapRenderer.ts`: rysowanie do warstw                               | ⬜     |
 | 92f   | `MapRenderer.ts`: marsz, celowanie, linijka, przeciąganie           | ⬜     |
@@ -54,7 +54,7 @@ src/code-shape.test.ts`.
 ### Bramka części
 
 - `tsc` wszystkich pakietów, ESLint, komplet testów. Punkt odniesienia: `shared` 3914, serwer 2160 (w tym 1 pomijany;
-  od 92b 2168 — osiem testów strażnika), klient 643. Liczba testów nie może spaść.
+  od 92b 2168 — osiem testów strażnika), klient 643 (od 92c 644). Liczba testów nie może spaść.
 - E2E obszarów wymienionych przy części, porównane z tabelą „Punkt odniesienia E2E”. Test czerwony przy przebiegach
   równoległych powtarza się sam, zanim uzna się go za błąd.
 - Część dotykająca UI: oględziny w Firefoksie.
@@ -176,6 +176,17 @@ w 92e i 92f, gdy rysowanie widzenia będzie rozkładane na części.
 - Teksty odmów (`…ErrorText`): wspólne kody (`FORBIDDEN` 27 razy, `CHARACTER_NOT_FOUND` 15, `TOKEN_NOT_FOUND` 13) do jednej
   tabeli, w obszarze zostają tylko różnice. **Teksty bez zmian** — przed podziałem test zapisuje dzisiejsze pary kod → tekst.
 - **E2E:** `01-dym`, `46-wymiana`, `47-siec`, `48-poscig`. **Gotowe, gdy** zrzut kod → tekst jest identyczny.
+
+### Wynik 92c (22.12)
+
+- [x] `socket.ts` 6110 → 1297 wierszy: został `connectSocket` (1049) i przekierowania `export *`. 25 plików obszarów, największy
+      `socket/attacks.ts` 487. Najpierw przeniesienie co do słowa, potem w osobnym commicie tabele.
+- [x] Odmowy: `switch` → `…_REFUSALS` i `refusalText`. **Wspólnych zdań jest mniej, niż zakładał plan:** `FORBIDDEN` ma 16 różnych
+      tekstów, `CHARACTER_NOT_FOUND` 10, więc w `COMMON_REFUSALS` stoi 18 kodów, a reszta to różnice obszarów.
+- [x] `refusal-texts.test.ts` i zrzut 50 funkcji (`refusal-texts.snapshot.json`), nagrany przed podziałem; po nim bez różnicy.
+      Zostaje na dalsze części, bo 92l i 92m przenoszą tabele odmów w `shared`.
+- [x] Powtórzona obsługa odpowiedzi zeszła do `emitDirect` i `fetchInto` (`socket/connection.ts`).
+- [x] E2E: `01-dym`, `46-wymiana`, `47-siec`, `48-poscig` zielone bez `@llm`; `46a.8` po poprawce wyścigu w teście (#96).
 
 ## 92d — `socket.ts`: odbiór
 
