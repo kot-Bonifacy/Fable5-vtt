@@ -10,7 +10,7 @@ Cel: ten sam VTT, ale w plikach i funkcjach, które da się przeczytać i popraw
 | 92c   | `socket.ts`: wysyłanie i teksty odmów                               | ✅     |
 | 92d   | `socket.ts`: odbiór zdarzeń (`connectSocket`)                       | ✅     |
 | 92e   | `MapRenderer.ts`: rysowanie do warstw                               | ✅     |
-| 92f   | `MapRenderer.ts`: marsz, celowanie, linijka, przeciąganie           | ⬜     |
+| 92f   | `MapRenderer.ts`: marsz, celowanie, linijka, przeciąganie           | ✅     |
 | 92g   | `MapArea.tsx` i `MapTools.tsx`                                      | ⬜     |
 | 92h   | `CharacterSheet.tsx`                                                | ⬜     |
 | 92i   | serwer: `character-rolls.ts`                                        | ⬜     |
@@ -66,7 +66,7 @@ Przeniesienie kodu wywraca je bez błędu w aplikacji. Zmienia się w nich ście
 
 | źródło                                | testy (`packages/client/src/`, chyba że podano inaczej)                                                                                                                            | część    |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| `MapRenderer.ts`                      | `map-click`, `scene-edit`, `token-ring`, `walk-bands`, `walk-click`, `walk-trail`                                                                                                  | 92e, 92f |
+| gesty mapy (`client/src/map/`)        | `map-click`, `scene-edit`, `token-ring`, `walk-bands`, `walk-click`, `walk-trail` — od 92f przez `mapSource('NazwaPliku')`                                                         | 92e, 92f |
 | `MapArea.tsx`                         | `portrait-crop`, `scene-edit`, `shortcuts`                                                                                                                                         | 92g      |
 | `MapTools.tsx`                        | `scene-edit`                                                                                                                                                                       | 92g      |
 | `CharacterSheet.tsx`                  | `check-request-dialogs`, `portrait-crop`, `role-chores`                                                                                                                            | 92h      |
@@ -240,6 +240,26 @@ w 92e i 92f, gdy rysowanie widzenia będzie rozkładane na części.
   przeciąganie figur i grup, uchwyty obiektów sceny. Jeden właściciel stanu gestu, dziś rozsianego po polach klasy.
 - **E2E:** `30-rozgrywka/t4a`, `t4b`, `45-druzyna`, `48-poscig`, `50-przegladarki/t8c-mapa`,
   `40-odpornosc/t7c-marsz-pod-figura`. **Gotowe, gdy** `MapRenderer.ts` ma do 3000 wierszy.
+
+### Wynik 92f (22.12)
+
+- [x] `MapRenderer.ts` 7510 → 987 wierszy; plik i wszystkie jego funkcje zeszły z listy wyjątków strażnika. Został fasadą dla
+      `MapArea`: scena, figury, zegary i przekazania. Wspólny stan i gesty trzyma `MapBoard`, każdy gest ma własny plik i jest
+      jedynym właścicielem swojego stanu (21 plików, największy `TokenDragGesture.ts` 691). Kto czego pilnuje: umowa na górze `mapa`.
+- [x] `wireRuler` (481 wierszy) i obsługa `clicked` to dziś `MapPointer`: sama kolejność pierwszeństwa, a zaczyna, prowadzi
+      i kończy gest jego klasa. Osobny commit po przeniesieniu; samo przeniesienie sprawdzone skryptem — 426 z 428 członków klasy
+      co do znaku, dwa różne celowo.
+- [x] Poza planem wyszły też kamera (`MapCamera`), pingi, zegary figur (`FigureFx`), wywołania do `MapArea` (`map-callbacks.ts`)
+      i uzbrojone narzędzie z kursorem (`map-tools.ts`).
+- [x] Rysunek: `t92-drzewo-mapy` bez różnicy w 33 kadrach. Znaczenie kliknięć: nowy `40-odpornosc/t92-gesty-mapy` — 26 zapisów
+      tego, co gest wysyła na serwer, nagranych na kodzie sprzed 92f i identycznych po nim. **92g może użyć obu.**
+- [x] Znaleziony błąd #98 (obrys zaznaczonej ściany, osłony, strefy i rysunku nie trzymał grubości przy zbliżaniu, od 27k)
+      naprawiony osobnym commitem `fix`; tak samo #99 (okrąg zasięgu lampy łapał kliknięcia figur, od 18b), znaleziony przy
+      oględzinach w Firefoksie. Po #99 zapis „przed” `t92-drzewo-mapy` jest nowy.
+- [x] Wydajność (`t7c-mapa`, sam): osiem widoków jak w punkcie odniesienia, gracz w Firefoksie w marszu 100 kl./s i p95 38 ms
+      (przed etapem 101 i 38), te same liczby węzłów.
+- [x] E2E bez modelu: `t4a` 13 zielonych i 1 pominięty, `t4b` 20/20, `45-druzyna` + `t8c-mapa` + `t8c-oslony-pod-kursorem` 16/16, `48-poscig` 46/46,
+      `t7c-marsz-pod-figura` 2/2.
 
 ## 92g — `MapArea.tsx` i `MapTools.tsx`
 

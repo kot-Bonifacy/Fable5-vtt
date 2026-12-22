@@ -1,5 +1,21 @@
 # Dziennik sesji — archiwum
 
+### Sesja 22.12 (trzecia) — etap 92d: odbiór zdarzeń gniazda po obszarach
+
+**Zrobione (sam klient, bez migracji i bez zmian w działaniu, niewdrożone).** `socket.ts` z 1297 do 88 wierszy: nasłuchy poszły
+do 17 plików w `client/src/socket/receive/`, w tej samej kolejności, a drogi zdarzenia (`onPresented`, `onSequenced`, `onDial`)
+trzyma `receive/wire.ts`. `socket-events.test.ts`, nagrany przed podziałem, pilnuje 125 zdarzeń: kolejności, drogi
+i `seq`. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92d”, umowa na górze `serwer`.
+
+- Testy: `shared` 3914, serwer 2168 (z poprawką niżej), klient 645 (+1), ESLint, `tsc`. E2E bez modelu: `01-dym` 36/37 (`t44d` bez
+  gatewaya pominięty), `t3a` 17/17, `t3b` 12/13, `t4a` 13/15, `t4b` 20/20, `t7a-*` 17/17. **Niepuszczone** (potrzebują modelu):
+  `t3b` 3.14, `t4a` #20 i 4.4.
+- Pełna suita serwera miała jeden czerwony: `dark-watch.test.ts` strzelał bronią słabej jakości, która zacina się przy naturalnej 1
+  (sprzed etapu, 10% przebiegów). Poprawiony sam test, plik zielony; całej suity po tej poprawce nie powtarzano.
+- Oglądane w Firefoksie (MG i gracz, instancja E2E): czat, kości, ruch figury, zerwanie serwera i powrót bez F5; konsola czysta.
+- `dev.db` dalej bez trzech migracji (notatka 92e wyżej).
+- **Następne: 92e** w nowym oknie kontekstu.
+
 ### Sesja 22.12 (druga) — etap 92c: wysyłanie i odmowy klienta gniazda po obszarach
 
 **Zrobione (sam klient, bez migracji i bez zmian w działaniu, niewdrożone).** `socket.ts` z 6110 do 1297 wierszy: wysyłki

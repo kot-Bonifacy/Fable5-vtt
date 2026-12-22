@@ -37,8 +37,9 @@ MG zleca **między** częściami.
 Stan: **92a ✅ 21.12** (kopia, punkt odniesienia testów), **92b ✅ 22.12** (bez importów w kółko w `shared` i kliencie, strażnik
 kształtu kodu, martwy CSS), **92c ✅ 22.12** (wysyłanie i odmowy klienta w `client/src/socket/` po obszarach),
 **92d ✅ 22.12** (odbiór zdarzeń w `client/src/socket/receive/`; `socket.ts` ma 88 wierszy), **92e ✅ 22.12** (rysowanie
-w klasach warstw `client/src/map/*Layer.ts`; `MapRenderer.ts` ma 7510 wierszy). **Następne: 92f** — gesty z `MapRenderer.ts`
-(marsz, celowanie, linijka, przeciąganie, uchwyty), cel do 3000 wierszy. Zacznij od zapisu `t92-drzewo-mapy` „przed”.
+w klasach warstw `client/src/map/*Layer.ts`), **92f ✅ 22.12** (gesty w klasach `client/src/map/*Gesture.ts`, wspólny stan
+w `MapBoard`; `MapRenderer.ts` ma 987 wierszy i jest fasadą). **Następne: 92g** — `MapArea.tsx` (hooki) i `MapTools.tsx` (plik
+na narzędzie). Zacznij od zapisów „przed”: `t92-drzewo-mapy` i `t92-gesty-mapy` (pułapki `testy`).
 **Strażnik `code-shape.test.ts` (suita serwera) czerwieni po dopisaniu choćby wiersza do pliku z listy wyjątków** — także przy
 nowych funkcjach między częściami; co wtedy: `pulapki-dev.md` → `testy`, wpis o `code-shape.test.ts`.
 
@@ -69,8 +70,8 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
   ~11,6 GB — na GPU nic nie dokładamy, przy E2E pilnuj wolnego RAM-u).
 - Sceny testowe i konta: `poligon.md`. „Korytarza 16e” nie kasuj (jedyna widoczność Dynamiczna).
   Zaproszenie `tester-dev` unieważnione — wchodzi się zaproszeniem aktywnej kampanii.
-- Największe pliki (`MapRenderer.ts`, `CharacterSheet.tsx`, `roleability.ts`,
-  `CharacterCreator.tsx`) czytaj fragmentami (`grep` + zakres); dzieli je etap 92.
+- Największe pliki (`CharacterSheet.tsx`, `roleability.ts`, `CharacterCreator.tsx`,
+  `MapArea.tsx`) czytaj fragmentami (`grep` + zakres); dzieli je etap 92.
 - Nie proponuj makr (36) ani głosu (12, 21, 22). Safari i iPada nie testujemy.
 - „Gracz nie może chodzić” — najpierw znaczek „⚠” i przełącznik „Ruch graczy” w górnym pasku MG
   (każdy start sesji stawia Stop), potem mgła (`refuseWalkIntoFog`) i `Token.ownerId`.
@@ -104,7 +105,7 @@ a nie do tego pliku.
 
 | obszar | co obejmuje | umów | pułapek |
 | --- | --- | --- | --- |
-| `mapa` | figury, ruch, narzędzia, ściany, światła, osłony, wzrok i optyka, urządzenia, sceny przykładowe i wzorce, pościg i auta | 134 | 34 |
+| `mapa` | figury, ruch, narzędzia, ściany, światła, osłony, wzrok i optyka, urządzenia, sceny przykładowe i wzorce, pościg i auta | 135 | 34 |
 | `czat` | rodzaje wierszy, `visibleTo`, filtr, karty rzutu i ataku, avatary figur | 24 | 3 |
 | `serwer` | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, zgłoszenia, AI jednej sesji, klient gniazda | 33 | 21 |
 | `ui` | okna pływające, `z-index`, motyw, skróty, lewa belka, panel decyzji MG, kubek, Poradnik, panel administratora | 57 | 19 |
@@ -121,11 +122,30 @@ a nie do tego pliku.
 | `dane` | `parse-manual.py`, kompendium poza repo, tabele z podręcznika | 10 | 12 |
 | `kopie` | `snapshot`, `archive`, paczki ZIP, kopie kampanii i cofnięcie, zgłoszenie karty gracza | 24 | 6 |
 | `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm` | 0 | 133 |
-| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 200 |
+| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 202 |
 
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 22.12 (piąta) — etap 92f: gesty mapy w klasach
+
+**Zrobione (sam klient, bez migracji, niewdrożone).** `MapRenderer.ts` z 7510 do 987 wierszy (cel był 3000): marsz, celownik,
+linijka, przeciąganie, uchwyty, kreślenie, kamera i pingi stoją w osobnych plikach `client/src/map/`, każdy gest sam trzyma swój
+stan, a `MapPointer` rozstrzyga tylko, czyj jest klik. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92f”, umowa na górze `mapa`.
+
+- **Dwie zmiany widoczne przy stole, tylko u MG** (błędy sprzed etapu, osobne commity `fix`): żółty obrys i uchwyty zaznaczonej
+  ściany, osłony, strefy albo rysunku trzymają rozmiar na ekranie przy zbliżaniu (#98); okrąg zasięgu lampy nie łapie już
+  kliknięć, więc figurę stojącą na nim da się zaznaczyć i przeciągnąć (#99).
+- Nowy `40-odpornosc/t92-gesty-mapy` zapisuje, co każdy gest wysyła na serwer: stary i nowy kod identycznie. `t92-drzewo-mapy`
+  bez różnicy (po #99 zapis „przed” nowy: `eventMode` okręgów lamp).
+- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`. E2E bez modelu: `t4a` 13 + 1 pominięty, `t4b` 20/20, `45-druzyna`
+  + `t8c-mapa` + osłony 16/16, `48-poscig` 46/46, marsz pod figurą 2/2. **Niepuszczone** (potrzebują modelu): `t4a` #20 i 4.4.
+- Wydajność jak w punkcie odniesienia, także gracz w Firefoksie w marszu (100 kl./s przy 101).
+- Oglądane w Firefoksie (instancja E2E, MG ze skryptu): zaznaczenie, ramka, przeciąganie, linijka, osłona z uchwytami w dwóch
+  zbliżeniach, marsz ze śladem; konsola czysta. Gracz: jeden kadr z `t92-drzewo-mapy`.
+- `dev.db` dalej bez trzech migracji (notatka 92e niżej).
+- **Następne: 92g** w nowym oknie kontekstu.
 
 ### Sesja 22.12 (czwarta) — etap 92e: rysowanie mapy w klasach warstw
 
@@ -144,19 +164,3 @@ podziałem). Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92e”, umowa
 - `dev.db` dalej bez trzech migracji (`merchant_animals`, `chat_figure`, `campaign_ai_session`) — `pnpm dev` nie loguje, na słowo MG
   `pnpm --filter @vtt/server exec prisma migrate deploy`.
 - **Następne: 92f** w nowym oknie kontekstu.
-
-### Sesja 22.12 (trzecia) — etap 92d: odbiór zdarzeń gniazda po obszarach
-
-**Zrobione (sam klient, bez migracji i bez zmian w działaniu, niewdrożone).** `socket.ts` z 1297 do 88 wierszy: nasłuchy poszły
-do 17 plików w `client/src/socket/receive/`, w tej samej kolejności, a drogi zdarzenia (`onPresented`, `onSequenced`, `onDial`)
-trzyma `receive/wire.ts`. `socket-events.test.ts`, nagrany przed podziałem, pilnuje 125 zdarzeń: kolejności, drogi
-i `seq`. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92d”, umowa na górze `serwer`.
-
-- Testy: `shared` 3914, serwer 2168 (z poprawką niżej), klient 645 (+1), ESLint, `tsc`. E2E bez modelu: `01-dym` 36/37 (`t44d` bez
-  gatewaya pominięty), `t3a` 17/17, `t3b` 12/13, `t4a` 13/15, `t4b` 20/20, `t7a-*` 17/17. **Niepuszczone** (potrzebują modelu):
-  `t3b` 3.14, `t4a` #20 i 4.4.
-- Pełna suita serwera miała jeden czerwony: `dark-watch.test.ts` strzelał bronią słabej jakości, która zacina się przy naturalnej 1
-  (sprzed etapu, 10% przebiegów). Poprawiony sam test, plik zielony; całej suity po tej poprawce nie powtarzano.
-- Oglądane w Firefoksie (MG i gracz, instancja E2E): czat, kości, ruch figury, zerwanie serwera i powrót bez F5; konsola czysta.
-- `dev.db` dalej bez trzech migracji (notatka 92e wyżej).
-- **Następne: 92e** w nowym oknie kontekstu.
