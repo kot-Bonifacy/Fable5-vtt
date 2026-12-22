@@ -343,7 +343,6 @@ export class MapBoard {
     this.marching.drawTrail();
     this.rangeLayer.redraw();
     this.noteLayer.set(this.noteLayer.notes);
-    this.scenePick.refreshSceneSelectOutline('note');
     this.noteLayer.setSpawn(this.noteLayer.spawn);
     // Wall handles, door glyphs and lamp handles are screen-sized, like the note
     // pins: at a typical 0.18x map zoom a world-scaled handle is a few pixels.
@@ -354,15 +353,15 @@ export class MapBoard {
     // A cloud's label is screen-sized for the same reason a cover's is: the
     // square is world geometry, the „−4" written on it is not.
     this.smokeLayer.draw();
+    // Obrys i uchwyty zaznaczonego obiektu, czymkolwiek jest (#98).
+    this.scenePick.drawSceneSelectOutline();
     // Podpis i kreski strefy też mają rozmiar ekranowy (#97).
     this.zoneLayer.draw();
     this.lightMarkerLayer.set(this.lightMarkerLayer.lights);
-    this.scenePick.refreshSceneSelectOutline('light');
     // Net sockets carry a screen-sized glyph and a screen-sized label too, and
     // their hit area is measured in the same units — so they have to be redrawn
     // with the rest of the handles rather than only when the list changes.
     this.netPointLayer.set(this.netPointLayer.points);
-    this.scenePick.refreshSceneSelectOutline('netpoint');
   }
 
   snapScene(): TokenSnapScene | null {
