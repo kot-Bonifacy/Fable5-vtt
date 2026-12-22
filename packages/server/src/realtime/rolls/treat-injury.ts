@@ -3,9 +3,11 @@ import type {
   CpredCriticalInjuryRow,
   CpredPatchedInjury,
   CpredRollRequest,
-  SessionUser,
 } from '@vtt/shared';
 import {
+  CPRED_CARE_MODE_LABELS,
+  CPRED_QUICK_FIX_MINUTES,
+  CPRED_TREATMENT_MINUTES,
   ROLE_GM,
   cpredCareOptions,
   cpredCarePermanent,
@@ -19,6 +21,9 @@ import { emitCharacterUpsert, toCharacterView } from '../character-io.js';
 import type { RealtimeDeps } from '../registry.js';
 import { RealtimeError } from '../registry.js';
 import { emitTokensOfCharacter, requireCampaignToken } from '../tokens.js';
+import { animalWasHealed } from '../animal-hooks.js';
+import { healerOf, rollSourceName } from './roller.js';
+import { type RollAsk, type RollKind } from './kind.js';
 
 /** „Leczenie” i „Łatanie” Ran Krytycznych (s. 223) (etap 92i). */
 
@@ -32,13 +37,13 @@ import { emitTokensOfCharacter, requireCampaignToken } from '../tokens.js';
  * rulebook offers two on half the table — so `treatSkillId` is honoured, and
  * refused when the wound does not offer it.
  */
-export async function resolveTreatInjuryRequest(
-  deps: RealtimeDeps,
-  campaignId: string,
-  user: SessionUser,
-  request: CpredRollRequest,
-  healerCharacterId: string | undefined,
-): Promise<CpredRollRequest> {
+async function resolveTreatInjuryRequest({
+  deps,
+  campaignId,
+  user,
+  request,
+  characterId,
+}: RollAsk): Promise<CpredRollRequest> {
   const tokenId = request.treatTokenId;
   const injuryId = request.treatInjuryId;
   if (typeof tokenId !== 'string' || typeof injuryId !== 'string') {
@@ -52,11 +57,7 @@ export async function resolveTreatInjuryRequest(
   const mode: CpredCareMode = request.treatMode === 'quickFix' ? 'quickFix' : 'treatment';
   // „Można łatać samego siebie … Nie można leczyć samego siebie" (s. 223) —
   // the one place the two modes differ before the dice are rolled.
-  if (
-    mode === 'treatment' &&
-    healerCharacterId !== undefined &&
-    token.characterId === healerCharacterId
-  ) {
+  if (mode === 'treatment' && characterId !== undefined && token.characterId === characterId) {
     throw new RealtimeError('SELF_TREATMENT');
   }
   const injury = (await treatableInjuries(deps, token)).find((row) => row.id === injuryId);
@@ -108,7 +109,7 @@ async function treatableInjuries(
  * rather than filtered out in the second case, so the sheet keeps saying the
  * arm is broken — which it is.
  */
-export async function applyTreatment(
+async function applyTreatment(
   deps: RealtimeDeps,
   campaignId: string,
   targetTokenId: string,
@@ -145,3 +146,46 @@ export async function applyTreatment(
   // Figura bez karty nie nosi ran, więc nie ma czego zapisać (etap 38a).
   return false;
 }
+
+/**
+ * „Leczenie" (stage 30b) reads exactly like Stabilizing, down to the
+ * strictly-greater comparison — the difference is what a success takes away.
+ * „Łatanie" (stage 15) is the same roll against the other sentence, and its
+ * success leaves the wound where it is with its effects talked down.
+ */
+export const treatInjuryRoll: RollKind = {
+  resolve: resolveTreatInjuryRequest,
+
+  async settle({ deps, campaignId, source, plan }, result) {
+    const treat = plan.treatInjury;
+    if (!treat) return;
+    const success = result.total > treat.dv;
+    const patch: CpredPatchedInjury | null = treat.permanent
+      ? null
+      : { skill: treat.skillName, by: rollSourceName(source) };
+    const applied =
+      success &&
+      (await applyTreatment(deps, campaignId, treat.targetTokenId, treat.injuryId, patch));
+    if (applied) await animalWasHealed(deps, campaignId, treat.targetTokenId, healerOf(source));
+
+    const quickFix = treat.mode === 'quickFix';
+    const effect =
+      patch === null
+        ? ` · „${treat.injuryName}" schodzi z karty`
+        : ` · efekt rany „${treat.injuryName}" milczy do końca dnia`;
+    result.outcome = {
+      success,
+      label: success ? (patch === null ? 'Wyleczona' : 'Załatana') : 'Nie udało się',
+      detail:
+        `${treat.skillName} ${result.total} vs PT ${treat.dv}` +
+        (applied ? effect : '') +
+        (quickFix && !success ? ' · można próbować dalej, każda próba to minuta' : ''),
+    };
+    // Etap 71d1 (G18): „każda próba zajmuje minutę” / „cztery godziny”
+    // (s. 223) — propozycja przesunięcia zegara dla MG, nie automat.
+    result.clock = {
+      minutes: quickFix ? CPRED_QUICK_FIX_MINUTES : CPRED_TREATMENT_MINUTES,
+      label: `${CPRED_CARE_MODE_LABELS[treat.mode]}: ${treat.injuryName} → ${treat.targetName}`,
+    };
+  },
+};

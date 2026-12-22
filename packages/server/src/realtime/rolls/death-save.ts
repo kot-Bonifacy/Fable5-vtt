@@ -1,5 +1,11 @@
 import type { CpredCharacterData, RollResult, SessionUser } from '@vtt/shared';
-import { DEATH_SAVES_MAX, ROLE_GM, cpredSheetWoundState, mergeCharacterData } from '@vtt/shared';
+import {
+  DEATH_SAVES_MAX,
+  ROLE_GM,
+  cpredSheetWoundState,
+  mergeCharacterData,
+  resolveCpredDeathSave,
+} from '@vtt/shared';
 import type { Character } from '../../generated/prisma/client.js';
 import {
   SHEET_DEAD_STATUS_ID,
@@ -13,11 +19,12 @@ import { emitCombatOfScene, findCombatantForToken } from '../combat.js';
 import type { RealtimeDeps } from '../registry.js';
 import { RealtimeError } from '../registry.js';
 import { emitTokensById, emitTokensOfCharacter } from '../tokens.js';
+import { rollingCharacter, type RollKind } from './kind.js';
 
 /** Test Przeżywalności (s. 187): kiedy się należy i co zostawia po sobie (etap 92i). */
 
 /** The natural die of a roll — the first die of the first dice term. */
-export function firstDieRoll(result: RollResult): number {
+function firstDieRoll(result: RollResult): number {
   for (const term of result.terms) {
     if (term.kind === 'dice' && term.rolls.length > 0) return term.rolls[0]!;
   }
@@ -29,7 +36,7 @@ export function firstDieRoll(result: RollResult): number {
  * (RAW +1 each), and a failed one marks the character dead — a status the GM
  * can lift, because at the table „umierasz" is still a scene, not a checkbox.
  */
-export async function recordDeathSave(
+async function recordDeathSave(
   deps: RealtimeDeps,
   campaignId: string,
   character: Character,
@@ -49,7 +56,7 @@ export async function recordDeathSave(
 }
 
 /** The fight a character's Death Save belongs to, when one is running. */
-interface DeathSaveTurn {
+export interface DeathSaveTurn {
   combat: CombatRow;
   combatant: CombatantRow;
 }
@@ -90,7 +97,7 @@ async function deathSaveTurnOf(
  * Outside a fight there is no turn to start, so a player may roll whenever the
  * GM asks. The GM is never refused: an NPC's fate is theirs to rule on.
  */
-export async function requireDeathSaveDue(
+async function requireDeathSaveDue(
   deps: RealtimeDeps,
   user: SessionUser,
   character: Character,
@@ -109,7 +116,7 @@ export async function requireDeathSaveDue(
  * The save is down: the turn is the participant's to play, and the Round is
  * stamped so stepping the queue back and forward does not ask again.
  */
-export async function settleDeathSaveTurn(
+async function settleDeathSaveTurn(
   deps: RealtimeDeps,
   campaignId: string,
   turn: DeathSaveTurn,
@@ -157,3 +164,35 @@ async function markTokensDead(
   }
   if (changed.length > 0) await emitTokensById(deps, campaignId, changed);
 }
+
+export const deathSaveRoll: RollKind = {
+  async start(roll) {
+    // Etap 71d2 (G19): w worku kriopompy nie rzuca się przeciw śmierci (s. 353).
+    if (roll.data.cryo) throw new RealtimeError('IN_CRYO');
+    roll.deathSaveTurn = await requireDeathSaveDue(
+      roll.deps,
+      roll.user,
+      rollingCharacter(roll),
+      roll.data,
+    );
+  },
+
+  // A Death Save is judged by the rules, not by the reader: the card shows
+  // the verdict, and the sheet's counter makes the next save harder.
+  async settle(roll, result) {
+    const { deps, campaignId, plan, data } = roll;
+    if (!plan.deathSave) return;
+    const outcome = resolveCpredDeathSave(firstDieRoll(result), plan.deathSave);
+    result.outcome = {
+      success: outcome.survived,
+      label: outcome.survived ? 'Przeżywa' : 'Śmierć',
+      detail: outcome.automaticFailure
+        ? 'Naturalna 10 — automatyczna porażka'
+        : outcome.modifier > 0
+          ? `${outcome.natural} + ${outcome.modifier} = ${outcome.total} · próg BC ${outcome.target}`
+          : `${outcome.natural} · próg BC ${outcome.target}`,
+    };
+    await recordDeathSave(deps, campaignId, rollingCharacter(roll), data, outcome.survived);
+    if (roll.deathSaveTurn) await settleDeathSaveTurn(deps, campaignId, roll.deathSaveTurn);
+  },
+};

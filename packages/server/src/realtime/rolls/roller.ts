@@ -26,15 +26,6 @@ import { emitTokensOfCharacter, requireCampaignToken } from '../tokens.js';
  * Szczęścia, z której płaci.
  */
 
-/**
- * Sheet-driven checks (stage 08). The client only sends an intention — which
- * skill/stat, the situational modifier, how much Luck to spend and whether
- * the result is public. The server re-derives every modifier from the stored
- * sheet (including the automatic wound penalty), spends the Luck, rolls with
- * its own RNG and delivers the result like any other roll:
- * public → campaign broadcast with a seq, GM → targeted to the author and GMs.
- */
-
 /** Rolling a character requires owning it (the GM may roll anything). */
 export async function requireRollableCharacter(
   deps: RealtimeDeps,
@@ -103,12 +94,6 @@ export type RollSource =
   | { kind: 'character'; character: Character; data: CpredCharacterData }
   | { kind: 'statist'; token: Token; data: CpredCharacterData };
 
-/**
- * Name the card names as the actor — the sheet's, or the token's.
- *
- * Only the token arm can carry an alias: a roll made from a sheet points at no
- * figure, so it keeps the sheet's name (decyzja MG z 13.09).
- */
 /** Kim lekarz jest dla pamięci psa (88b): karta albo figura statysty. */
 export function healerOf(source: RollSource): { who: string; label: string } {
   return source.kind === 'character'
@@ -126,6 +111,12 @@ export function sourceFigure(source: RollSource): ChatFigureRef {
     : { tokenId: source.token.id };
 }
 
+/**
+ * Name the card names as the actor — the sheet's, or the token's.
+ *
+ * Only the token arm can carry an alias: a roll made from a sheet points at no
+ * figure, so it keeps the sheet's name (decyzja MG z 13.09).
+ */
 export function rollSourceName(source: RollSource): string {
   return source.kind === 'character'
     ? source.character.name

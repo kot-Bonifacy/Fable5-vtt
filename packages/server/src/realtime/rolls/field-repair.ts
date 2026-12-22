@@ -1,5 +1,6 @@
 import type { CpredRollRequest } from '@vtt/shared';
 import {
+  CPRED_ACTION_FIELD_REPAIR,
   cpredFieldRepairMinutes,
   cpredRepairDv,
   cpredStatEffectDeadlines,
@@ -12,6 +13,8 @@ import type { RealtimeDeps } from '../registry.js';
 import { RealtimeError } from '../registry.js';
 import { effectClockForCharacter } from '../stat-effects.js';
 import { emitTokensOfCharacter } from '../tokens.js';
+import { characterFigure, requireTurnSpend } from '../combat-actions.js';
+import { rollingCharacter, type RollAsk, type RollKind } from './kind.js';
 
 /** Prowizorka Technika (s. 147): łata na pancerzu (etap 92i). */
 
@@ -21,12 +24,12 @@ import { emitTokensOfCharacter } from '../tokens.js';
  * Kompendium, z którego wiersz pochodzi — klient go nie podaje, jak PT
  * Ustabilizowania. Wiersz wpisany ręką dostaje Codzienny szczebel.
  */
-export async function resolveFieldRepairRequest(
-  deps: RealtimeDeps,
-  campaignId: string,
-  request: CpredRollRequest,
-  characterId: string | undefined,
-): Promise<CpredRollRequest> {
+async function resolveFieldRepairRequest({
+  deps,
+  campaignId,
+  request,
+  characterId,
+}: RollAsk): Promise<CpredRollRequest> {
   if (typeof characterId !== 'string') throw new RealtimeError('BAD_REQUEST');
   const character = await deps.ctx.prisma.character.findUnique({ where: { id: characterId } });
   if (!character || character.campaignId !== campaignId) {
@@ -46,7 +49,7 @@ export async function resolveFieldRepairRequest(
  * Udana Prowizorka (etap 71c0): pełne OB na 10 minut za poziom Naprawy,
  * z zapamiętanym stanem sprzed łaty — to, co do 71c0 robił sam guzik.
  */
-export async function applyFieldRepair(
+async function applyFieldRepair(
   deps: RealtimeDeps,
   campaignId: string,
   characterId: string,
@@ -86,3 +89,49 @@ export async function applyFieldRepair(
   await emitTokensOfCharacter(deps, campaignId, saved);
   return { from: row.spCurrent, to: row.sp, minutes };
 }
+
+export const fieldRepairRoll: RollKind = {
+  resolve: resolveFieldRepairRequest,
+
+  // Prowizorka to Akcja (s. 147) — przed kośćmi, jak Ustabilizowanie. Figurę
+  // w walce szuka serwer (#84), a PT musiał wpisać `resolveFieldRepairRequest`.
+  async start(roll) {
+    const { deps, campaignId, sceneId, user, plan } = roll;
+    const { id } = rollingCharacter(roll);
+    if (!plan.fieldRepair || plan.fieldRepair.dv === null) throw new RealtimeError('BAD_REQUEST');
+    const figure = await characterFigure(deps, campaignId, id, undefined, sceneId);
+    if (!figure) return;
+    await requireTurnSpend(
+      deps,
+      campaignId,
+      figure.scene,
+      figure.token.id,
+      { kind: 'action', actionId: CPRED_ACTION_FIELD_REPAIR },
+      user,
+      CPRED_ACTION_FIELD_REPAIR,
+      // Karta rzutu niżej mówi „Prowizorka: Kurtka” sama.
+      { silent: true },
+    );
+  },
+
+  // Ta sama ostra nierówność co Ustabilizowanie.
+  async settle(roll, result) {
+    const { deps, campaignId, plan } = roll;
+    if (!plan.fieldRepair || plan.fieldRepair.dv === null) return;
+    const { dv, armorName, armorRowId, repairLevel } = plan.fieldRepair;
+    const { id } = rollingCharacter(roll);
+    const success = result.total > dv;
+    const applied = success
+      ? await applyFieldRepair(deps, campaignId, id, armorRowId, repairLevel)
+      : null;
+    result.outcome = {
+      success,
+      label: success ? 'Załatane' : 'Nie trzyma',
+      detail: applied
+        ? `${result.total} > PT ${dv} · ${armorName}: OB ${applied.from} → ${applied.to} na ${applied.minutes} min`
+        : success
+          ? `${result.total} > PT ${dv} · ${armorName} nie potrzebuje już łaty`
+          : `${result.total} ≤ PT ${dv} · ${armorName} bez zmian — można spróbować w kolejnej Akcji`,
+    };
+  },
+};

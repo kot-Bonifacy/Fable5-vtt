@@ -30,13 +30,17 @@ import {
   requireCampaignToken,
   toTokenView,
 } from '../tokens.js';
+import { animalWasHealed } from '../animal-hooks.js';
+import { emitMapFx, fxCentre } from '../fx.js';
+import { healerOf } from './roller.js';
+import { rollingCharacter, type RollAsk, type RollKind } from './kind.js';
 
 /** „Ustabilizowanie” (s. 222): zasięg, Akcja, PT z rany celu i skutek (etap 92i). */
 
 /** Status id from `data/public/cpred/statuses.json`. */
 
 /** Charges the Action „Ustabilizowanie" costs to the medic's own token. */
-export async function spendStabilizeAction(
+async function spendStabilizeAction(
   deps: RealtimeDeps,
   campaignId: string,
   sceneId: string | null,
@@ -71,12 +75,12 @@ export async function spendStabilizeAction(
  * A hidden token is invisible to a player in every other path, and stabilizing
  * is no exception: they may not even confirm it exists.
  */
-export async function resolveStabilizeRequest(
-  deps: RealtimeDeps,
-  campaignId: string,
-  user: SessionUser,
-  request: CpredRollRequest,
-): Promise<CpredRollRequest> {
+async function resolveStabilizeRequest({
+  deps,
+  campaignId,
+  user,
+  request,
+}: RollAsk): Promise<CpredRollRequest> {
   const tokenId = request.stabilizeTokenId;
   if (typeof tokenId !== 'string' || tokenId.length === 0) throw new RealtimeError('BAD_REQUEST');
   const { token } = await requireCampaignToken(deps.ctx.prisma, campaignId, tokenId);
@@ -127,7 +131,7 @@ export async function resolveStabilizeRequest(
  * Medyk bez żetonu na scenie pacjenta dostaje odmowę, a nie zwolnienie:
  * karta postaci, która nigdzie nie stoi, nie stoi też przy rannym.
  */
-export async function requireStabilizeReach(
+async function requireStabilizeReach(
   deps: RealtimeDeps,
   campaignId: string,
   character: Character,
@@ -166,7 +170,7 @@ export async function requireStabilizeReach(
  * Applied by the server rather than handed to the GM as a button: unlike damage
  * there is nothing to adjudicate here — no armor, no location, no override.
  */
-export async function applyStabilization(
+async function applyStabilization(
   deps: RealtimeDeps,
   campaignId: string,
   targetTokenId: string,
@@ -262,3 +266,66 @@ async function knockOutStabilized(
     ...(expires === null ? {} : { expiresAtRound: expires }),
   });
 }
+
+export const stabilizeRoll: RollKind = {
+  resolve: resolveStabilizeRequest,
+
+  // Stabilizing is an Action (s. 169) — booked before the dice, so a medic
+  // with nothing left in the turn does not roll and then get told no. Zasięg
+  // sprawdza się **przed** księgowaniem Akcji z tego samego powodu: odmowa
+  // „za daleko" nie ma prawa kosztować tury.
+  async start(roll) {
+    const { deps, campaignId, sceneId, user, plan } = roll;
+    if (!plan.stabilize) return;
+    const medic = rollingCharacter(roll);
+    await requireStabilizeReach(deps, campaignId, medic, plan.stabilize.targetTokenId);
+    await spendStabilizeAction(deps, campaignId, sceneId, medic, user);
+  },
+
+  // „Jeśli wynik Testu jest wyższy od PT, udało ci się" (s. 165) — the same
+  // strictly-greater rule attacks use, in the one place it is written down.
+  async settle(roll, result) {
+    const { deps, campaignId, source } = roll;
+    const { stabilize } = roll.plan;
+    if (!stabilize) return;
+    const success = result.total > stabilize.dv;
+    const applied = success
+      ? await applyStabilization(deps, campaignId, stabilize.targetTokenId)
+      : { healed: false, opened: false, token: null, gained: 0 };
+    if (applied.healed && applied.token) {
+      roll.healed = { token: applied.token, gained: applied.gained };
+    }
+    // Pies pamięta, kto go opatrzył (88b).
+    if (success) {
+      await animalWasHealed(deps, campaignId, stabilize.targetTokenId, healerOf(source));
+    }
+    result.outcome = {
+      success,
+      label: success ? 'Ustabilizowany' : 'Nie udało się',
+      detail:
+        `${stabilize.skillName} ${result.total} vs PT ${stabilize.dv}` +
+        (applied.healed ? ' · cel wraca do 1 PW' : '') +
+        // Zdanie mówi o skutku, którego nie widać na żadnym pasku: od tej
+        // chwili dzień odpoczynku coś daje. Bez niego udany rzut na kimś,
+        // kto stoi, wyglądałby dokładnie jak rzut w próżnię.
+        (applied.opened ? ' · rusza naturalne leczenie' : ''),
+    };
+  },
+
+  // Somebody coming off the floor is the one green number the map draws
+  // (stage 27i). It waits for the card exactly as an attack's does — the
+  // Test is still rolling in 3D on everyone's screen.
+  async afterCard({ deps, campaignId, healed }, _result, messageId) {
+    if (!healed) return;
+    const scene = await deps.ctx.prisma.scene.findUnique({ where: { id: healed.token.sceneId } });
+    if (!scene) return;
+    const at = fxCentre(healed.token, scene);
+    await emitMapFx(
+      deps,
+      campaignId,
+      scene,
+      [{ kind: 'float', at, text: `+${healed.gained}`, tone: 'heal' }],
+      messageId,
+    );
+  },
+};
