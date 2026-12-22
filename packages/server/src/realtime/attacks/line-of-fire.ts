@@ -1,11 +1,13 @@
-import type { CoverView, ScenePoint } from '@vtt/shared';
-import { tokenCentre, tokenTableName } from '@vtt/shared';
+import type { AttackBlocked, CoverView, ScenePoint } from '@vtt/shared';
+import { ROLE_GM, tokenCentre, tokenTableName } from '@vtt/shared';
 import type { Scene, Token } from '../../generated/prisma/client.js';
 import { sheetHumanShieldCovers } from '../../sheets.js';
 import { grappleStateForToken } from '../combat-rows.js';
+import { emitCovers } from '../covers.js';
 import type { RealtimeDeps } from '../registry.js';
 import { toSceneView } from '../scene-rows.js';
 import { toTokenView } from '../token-rows.js';
+import { windowBlockFor } from '../vehicle-targets.js';
 import {
   coverBetween,
   hasClearShot,
@@ -13,6 +15,7 @@ import {
   loadVisionContext,
   type SceneVisionContext,
 } from '../vision.js';
+import type { Shot } from './shot.js';
 
 /**
  * Co stoi między strzelcem a celem (etap 92j): ściana, osłona, Ludzka tarcza.
@@ -26,6 +29,14 @@ import {
  */
 export interface FireContext {
   loaded: SceneVisionContext | null;
+}
+
+export async function sceneGeometry(
+  deps: RealtimeDeps,
+  scene: Scene,
+  fire: FireContext,
+): Promise<SceneVisionContext> {
+  return (fire.loaded ??= await loadVisionContext(deps.ctx.prisma, scene));
 }
 
 /**
@@ -44,8 +55,7 @@ export async function clearShotBetween(
   to: Token,
   fire: FireContext,
 ): Promise<boolean> {
-  const context = fire.loaded ?? (await loadVisionContext(deps.ctx.prisma, scene));
-  fire.loaded = context;
+  const context = await sceneGeometry(deps, scene, fire);
   if (context.walls.length === 0 && context.covers.length === 0) return true;
   const view = toSceneView(scene);
   return hasClearShot(
@@ -63,8 +73,7 @@ export async function lineOfFireTo(
   to: ScenePoint,
   fire: FireContext,
 ): Promise<boolean> {
-  const context = fire.loaded ?? (await loadVisionContext(deps.ctx.prisma, scene));
-  fire.loaded = context;
+  const context = await sceneGeometry(deps, scene, fire);
   // A scene nobody has drawn walls on cannot block anything, and paying for the
   // raycast there would tax every attack in the campaign for nothing.
   if (context.walls.length === 0) return true;
@@ -78,7 +87,7 @@ export async function lineOfFireTo(
  * would otherwise be refused because of the car, since a segment that ends
  * inside a rectangle counts as crossing it.
  */
-export async function blockingCoverFor(
+async function blockingCoverFor(
   deps: RealtimeDeps,
   scene: Scene,
   from: ScenePoint,
@@ -86,8 +95,7 @@ export async function blockingCoverFor(
   fire: FireContext,
   exceptCoverId: number | null,
 ): Promise<CoverView | null> {
-  const context = fire.loaded ?? (await loadVisionContext(deps.ctx.prisma, scene));
-  fire.loaded = context;
+  const context = await sceneGeometry(deps, scene, fire);
   if (context.covers.length === 0) return null;
   const found = coverBetween(context, from, to);
   if (!found || found.id === exceptCoverId) return null;
@@ -103,7 +111,7 @@ export async function blockingCoverFor(
  * the shield counts: it does nothing against a melee swing, and nothing against
  * a shot aimed at the head above it.
  */
-export async function humanShieldOf(
+async function humanShieldOf(
   deps: RealtimeDeps,
   sceneId: string,
   targetTokenId: string,
@@ -115,4 +123,55 @@ export async function humanShieldOf(
   const shield = state.shieldOf;
   if (!shield || !shield.token || !shield.tokenId) return null;
   return { tokenId: shield.tokenId, name: tokenTableName(shield.token, shield.token.name) };
+}
+
+/**
+ * Co zatrzyma ten strzał, zanim doleci — odpowiedź z wyborem, a nie odmowa.
+ *
+ * Cover, unlike a wall, *is* client-visible, so the obstacle is reported by name.
+ * A wall outranks it: with both a wall and a car in the way, offering „ostrzelaj
+ * samochód" would send somebody through a whole exchange to arrive at „cel za
+ * przeszkodą" anyway. So the cover is only looked for once the geometry has
+ * already said the shot could get there. And nothing blocks a grenade on the way
+ * out (stage 16d): it is lobbed over the bonnet, and the car has its say where
+ * the charge goes off instead.
+ */
+export async function obstacleOf(shot: Shot): Promise<AttackBlocked | null> {
+  const { ask, target, scene, attacker, weapon, origin, aimPoint } = shot;
+  const { deps, campaignId, request } = ask;
+  const explosive = weapon.resolved?.explosive === true;
+  const exceptCoverId = target.kind === 'cover' ? target.cover.id : null;
+  const cover =
+    shot.lineOfFire && !explosive
+      ? await blockingCoverFor(deps, scene, origin, aimPoint, shot.fire, exceptCoverId)
+      : null;
+  // A cover the GM hid (21.10.2026) is found the hard way: the first player
+  // shot it stops shows it to the table, since the card names it and offers it
+  // as a target anyway.
+  if (cover?.hidden && ask.user.role !== ROLE_GM) {
+    await deps.ctx.prisma.cover.update({ where: { id: cover.id }, data: { hidden: false } });
+    await emitCovers(deps, campaignId, scene);
+  }
+  if (request.ignoreCover === true) return null;
+  if (cover) {
+    const { id, name, hpCurrent, hpMax } = cover;
+    return { kind: 'cover', coverId: id, name, hpCurrent, hpMax };
+  }
+  if (target.kind !== 'token') return null;
+
+  // „Dopóki zasłaniasz się Ludzką tarczą, uznaje się, że jesteś za osłoną"
+  // (s. 181). Since stage 16c that sentence has teeth: the shot is stopped by
+  // the person in the way, and the card offers them as the target — their
+  // body points are the cover's, because they *are* the cover.
+  const shield = await humanShieldOf(deps, scene.id, target.token.id, {
+    melee: weapon.resolved?.melee ?? false,
+    // „nie można nimi zasłaniać się … przed atakami dystansowymi
+    // wycelowanymi w twoją **głowę**" (s. 181) — a shot aimed at the leg
+    // or at a held gun goes into the shield like any other.
+    aimedAtHead: request.aimedAt === 'head',
+  });
+  if (shield) return { kind: 'shield', tokenId: shield.tokenId, name: shield.name };
+  // Szyba kuloodporna burty zwróconej do strzelca (65d1) — osłona pasażera,
+  // dopóki ma PW. Granat leci nad nią jak nad osłoną (16d).
+  return explosive ? null : windowBlockFor(deps.ctx.prisma, target.token, attacker, origin);
 }

@@ -308,7 +308,7 @@ async function performFigureReload(
     sceneId,
     payload?.attackerTokenId,
   );
-  const { character, data } = await requireFigureSheet(deps, campaignId, deps.ctx.cpred, token);
+  const { character, data } = await requireFigureSheet(deps, campaignId, token);
   if (payload?.weaponRowId !== SHEET_STATIST_WEAPON_ROW_ID) {
     throw new RealtimeError('UNKNOWN_WEAPON');
   }

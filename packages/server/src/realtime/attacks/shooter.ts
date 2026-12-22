@@ -1,7 +1,6 @@
 import type {
   CpredAttackRequest,
   CpredCharacterData,
-  CpredRegistry,
   CpredSightUser,
   SessionUser,
 } from '@vtt/shared';
@@ -18,17 +17,85 @@ import type { Character, Scene, Token } from '../../generated/prisma/client.js';
 import { SHEET_STATIST_WEAPON_ROW_ID, isNpcSheet, sheetForRoll } from '../../sheets.js';
 import { RealtimeError, type RealtimeDeps } from '../registry.js';
 import { requireCampaignToken } from '../token-rows.js';
-import { withMountedShot, type MountedShot } from '../vehicle-mounts.js';
+import { mountedShotFor, withMountedShot, type MountedShot } from '../vehicle-mounts.js';
 import { usesDarkness } from '../vision.js';
 import { attackSkillId, resolveWeaponRow } from '../weapons/rows.js';
+import type { AttackAsk } from './shot.js';
+import type { AttackTarget } from './target.js';
 
 /**
  * Kto strzela (etap 92j): figura na scenie, prawo do niej i karta, z której liczy
  * się atak.
  */
 
+/**
+ * Whose hand is on the trigger, when it is not the figure's own.
+ *
+ * Stage 26d: a netrunner's Skills — „rzucając na Umiejętności tego
+ * Netrunnera" (s. 213). Stage 26e: a Demon's single „Wartość bojowa", the one
+ * number a machine rolls with (s. 212, s. 214). The magazine and the plating
+ * stay the turret's in both cases, which is why the *stored* card of the
+ * attack source is never the substituted one.
+ */
+export interface FiringHands {
+  operator?: CpredCharacterData;
+  combatValue?: number;
+  /**
+   * Etap 70b: figura przejęta w Sieci strzela **własną** Wartością bojową
+   * (decyzja MG nr 7). Bez niej — ani z wpisu, ani z karty — nie ma czym
+   * rzucić, i to jest odmowa z podpowiedzią dla MG, a nie strzał zerem.
+   */
+  requireValue?: boolean;
+}
+
+/** Figura na scenie, karta, z której strzela, i broń pokładowa, gdy to z niej. */
+export interface Shooter {
+  attacker: Token;
+  source: AttackSource;
+  mounted: MountedShot | null;
+}
+
+export async function resolveShooter(ask: AttackAsk, target: AttackTarget): Promise<Shooter> {
+  const { deps, campaignId, character, request } = ask;
+  const tokenId = ask.payload?.attackerTokenId;
+  const sceneId = target.scene.id;
+  const attacker = character
+    ? await resolveAttackerToken(deps, campaignId, character, sceneId, tokenId)
+    : await resolveStatistToken(
+        deps,
+        campaignId,
+        ask.user,
+        sceneId,
+        tokenId,
+        ask.hands !== undefined,
+      );
+  if (target.kind === 'token' && attacker.id === target.token.id) {
+    throw new RealtimeError('BAD_REQUEST');
+  }
+  // Własnego auta się nie ostrzeliwuje — strzał z fotela idzie na zewnątrz.
+  if (target.kind === 'vehicle' && attacker.sceneVehicleId === target.vehicle.placed.id) {
+    throw new RealtimeError('OWN_VEHICLE');
+  }
+
+  if (!character) {
+    const source = await buildFigureSource(deps, campaignId, attacker, request, ask.hands);
+    return { attacker, source, mounted: null };
+  }
+  // Broń pokładowa (65d2): wiersz z ulepszenia auta, z którego strzela kierowca.
+  const mounted = await mountedShotFor(deps, campaignId, attacker, request.weaponRowId);
+  const source = await buildCharacterSource(
+    deps,
+    campaignId,
+    character,
+    attacker,
+    request,
+    mounted,
+  );
+  return { attacker, source, mounted };
+}
+
 /** The token doing the shooting: the one named, or the character's on that scene. */
-export async function resolveAttackerToken(
+async function resolveAttackerToken(
   deps: RealtimeDeps,
   campaignId: string,
   character: Character,
@@ -85,20 +152,19 @@ export async function requireAttackerScene(
  * the card raw shot „Broń krótka (nietrenowana) +0" instead of +6 (#16). A
  * character without a stat block comes back untouched.
  */
-export async function buildCharacterSource(
+async function buildCharacterSource(
   deps: RealtimeDeps,
   campaignId: string,
-  registry: CpredRegistry,
   character: Character,
   token: Token,
-  request: CpredAttackRequest | undefined,
+  request: CpredAttackRequest,
   /** Broń pokładowa auta (65d2) — dokładana do listy na czas strzału, nie na kartę. */
-  mounted: MountedShot | null = null,
+  mounted: MountedShot | null,
 ): Promise<AttackSource> {
-  const stored = parseCharacterData(character.data, registry);
+  const stored = parseCharacterData(character.data, deps.ctx.cpred);
   const data = mounted ? withMountedShot(stored, mounted) : stored;
   if (!data.statBlock) return { character, token, data, stored };
-  const weapon = await resolveWeaponRow(deps, campaignId, data, request?.weaponRowId);
+  const weapon = await resolveWeaponRow(deps, campaignId, data, request.weaponRowId);
   return {
     character,
     token,
@@ -188,7 +254,6 @@ export async function resolveStatistToken(
 export async function requireFigureSheet(
   deps: RealtimeDeps,
   campaignId: string,
-  registry: CpredRegistry,
   token: Token,
 ): Promise<{ character: Character; data: CpredCharacterData }> {
   if (!token.characterId) throw new RealtimeError('TOKEN_HAS_NO_PROFILE');
@@ -198,7 +263,7 @@ export async function requireFigureSheet(
   if (!character || character.campaignId !== campaignId) {
     throw new RealtimeError('TOKEN_HAS_NO_PROFILE');
   }
-  return { character, data: parseCharacterData(character.data, registry) };
+  return { character, data: parseCharacterData(character.data, deps.ctx.cpred) };
 }
 
 /**
@@ -212,38 +277,19 @@ export async function requireFigureSheet(
  * every skill at once — and „trained in everything" is exactly what a figure
  * statted from the token menu must not be.
  */
-export async function buildFigureSource(
+async function buildFigureSource(
   deps: RealtimeDeps,
   campaignId: string,
-  registry: CpredRegistry,
   token: Token,
-  request: CpredAttackRequest | undefined,
-  /**
-   * Whose hand is on the trigger, when it is not the figure's own.
-   *
-   * Stage 26d: a netrunner's Skills — „rzucając na Umiejętności tego
-   * Netrunnera" (s. 213). Stage 26e: a Demon's single „Wartość bojowa", the one
-   * number a machine rolls with (s. 212, s. 214). The magazine and the plating
-   * stay the turret's in both cases, which is why the *stored* card below is
-   * never the substituted one.
-   */
-  hands?: {
-    operator?: CpredCharacterData;
-    combatValue?: number;
-    /**
-     * Etap 70b: figura przejęta w Sieci strzela **własną** Wartością bojową
-     * (decyzja MG nr 7). Bez niej — ani z wpisu, ani z karty — nie ma czym
-     * rzucić, i to jest odmowa z podpowiedzią dla MG, a nie strzał zerem.
-     */
-    requireValue?: boolean;
-  },
+  request: CpredAttackRequest,
+  hands: FiringHands | undefined,
 ): Promise<AttackSource> {
-  const { character, data } = await requireFigureSheet(deps, campaignId, registry, token);
+  const { character, data } = await requireFigureSheet(deps, campaignId, token);
 
   // Pass one: a sheet good enough to look the weapon up with. A statist carries
   // one row and that is the barrel; a full NPC card (a scene template's drone,
   // 66b) names its own row in the request (`deviceWeaponRowId`, 07.11).
-  const asked = request?.weaponRowId;
+  const asked = request.weaponRowId;
   const rowId =
     typeof asked === 'string' && data.weapons.some((row) => row.id === asked)
       ? asked

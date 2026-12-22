@@ -1,17 +1,19 @@
-import type { AttackSmartPayload, CpredAttackMeta, RollGesture, RollResult } from '@vtt/shared';
+import type { AttackSmartPayload, RollGesture, RollResult } from '@vtt/shared';
 import { parseCharacterData, resolveCpredAttack, rollFormula } from '@vtt/shared';
-import {
-  INCLUDE_CHAT_NAMES,
-  broadcastRedactedChatMessage,
-  inPlaceDice,
-  toChatMessageView,
-} from '../chat-io.js';
 import { requireCampaignId } from '../combat-rows.js';
 import { createMixedRng } from '../dice-rng.js';
 import { sanitizeGesture } from '../gesture.js';
 import { RealtimeError, defineEvent } from '../registry.js';
 import { requireRollableCharacter, spendCharacterLuck } from '../rolls/roller.js';
-import { evasionPendingOf, luckNote, markAutoEvasions, runAutoEvasions } from './evasion.js';
+import { requireRollCard, rewriteRollCard } from './card.js';
+import {
+  NO_DAMAGE,
+  evasionPendingOf,
+  luckNote,
+  markAutoEvasions,
+  runAutoEvasions,
+} from './evasion.js';
+import { damageOffer } from './verdict.js';
 
 /**
  * The round corrects a near miss (stage 16h, „Amunicja inteligentna").
@@ -34,27 +36,16 @@ export const attackSmartEvent = defineEvent<AttackSmartPayload, { total: number;
   name: 'attack:smart',
   handler: async ({ deps, socket, user, payload }) => {
     const campaignId = requireCampaignId(socket.data);
-    if (typeof payload?.messageId !== 'number' || !Number.isInteger(payload.messageId)) {
-      throw new RealtimeError('BAD_REQUEST');
-    }
-    const message = await deps.ctx.prisma.chatMessage.findUnique({
-      where: { id: payload.messageId },
-      include: INCLUDE_CHAT_NAMES,
-    });
-    if (!message || message.campaignId !== campaignId || !message.payload) {
-      throw new RealtimeError('MESSAGE_NOT_FOUND');
-    }
-    const roll = JSON.parse(message.payload) as RollResult;
-    const meta = roll.attack?.system as CpredAttackMeta | undefined;
+    const { messageId, roll, meta } = await requireRollCard(deps, campaignId, payload?.messageId);
     const smart = roll.attack?.smart;
-    if (!roll.attack || !meta || meta.dv === null) throw new RealtimeError('NOT_AN_ATTACK');
+    if (!payload || !roll.attack || !meta || meta.dv === null)
+      throw new RealtimeError('NOT_AN_ATTACK');
     // Offered once. The offer is taken off the card below, so a second press
     // finds nothing to take — which is also what a reloaded page will see.
     if (!smart) throw new RealtimeError('NO_SECOND_ROLL');
     // Only the shooter may steer their own bullet.
     const character = await requireRollableCharacter(deps, campaignId, user, payload.characterId);
-    const registry = deps.ctx.cpred;
-    const data = parseCharacterData(character.data, registry);
+    const data = parseCharacterData(character.data, deps.ctx.cpred);
     if (!data.weapons.some((weapon) => weapon.id === meta.weaponRowId)) {
       throw new RealtimeError('NOT_THE_SHOOTER');
     }
@@ -98,34 +89,17 @@ export const attackSmartEvent = defineEvent<AttackSmartPayload, { total: number;
         detail: `${roll.attack.detail} · poprawka naboju: 1k10+${modifier} = ${second.total}${luckNote(
           luckSpent,
         )} → ${outcome.hit ? 'trafienie' : 'znowu pudło'}`,
-        ...(outcome.hit
-          ? {
-              damageNotation: meta.damage,
-              ...(outcome.multiplier && outcome.multiplier > 1
-                ? { damageMultiplier: outcome.multiplier }
-                : {}),
-            }
-          : { damageNotation: undefined, damageMultiplier: undefined }),
+        ...(outcome.hit ? damageOffer(meta, outcome) : NO_DAMAGE),
       },
     };
     // A miss had nobody to wait for; a corrected hit may (03.10) — „cel mogący
     // Unikać dalej może Unikać", and now the damage holds still while they do.
-    const pending = await evasionPendingOf(deps, campaignId, registry, updated.attack!, meta);
+    const pending = await evasionPendingOf(deps, campaignId, updated.attack!, meta);
     updated.attack!.evasionPending = pending.length > 0 ? pending : undefined;
     const autoEvasions = await markAutoEvasions(deps, campaignId, updated.attack!);
-    const saved = await deps.ctx.prisma.chatMessage.update({
-      where: { id: message.id },
-      data: { payload: JSON.stringify(updated) },
-      include: INCLUDE_CHAT_NAMES,
-    });
-    await broadcastRedactedChatMessage(
-      deps,
-      campaignId,
-      toChatMessageView(saved),
-      'chat:update',
-      inPlaceDice(second, 'Poprawka naboju', character.name, user, gesture),
-    );
-    await runAutoEvasions(deps, campaignId, message.id, autoEvasions);
+    const dice = { roll: second, label: 'Poprawka naboju', actor: character.name, user, gesture };
+    await rewriteRollCard(deps, campaignId, messageId, updated, dice);
+    await runAutoEvasions(deps, campaignId, messageId, autoEvasions);
     return { total: second.total, hit: outcome.hit };
   },
 });

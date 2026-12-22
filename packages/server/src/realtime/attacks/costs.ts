@@ -1,14 +1,69 @@
-import type { CpredAttackMeta, CpredGearRow, ResolvedWeapon, RollResult } from '@vtt/shared';
-import { mergeCharacterData } from '@vtt/shared';
+import type { CpredAttackMeta, CpredGearRow, RollResult } from '@vtt/shared';
+import { CPRED_ACTION_ATTACK, mergeCharacterData } from '@vtt/shared';
 import { emitCharacterUpsert, toCharacterView } from '../character-io.js';
+import { requireTurnSpend } from '../combat-actions.js';
 import type { RealtimeDeps } from '../registry.js';
 import { emitTokensOfCharacter } from '../tokens.js';
+import { saveMountedAmmo } from '../vehicle-mounts.js';
 import { saveWeaponRow } from '../weapons/rows.js';
+import type { PlannedShot } from './plan.js';
 import type { AttackSource } from './shooter.js';
+import type { Shot } from './shot.js';
 
 /**
  * Co atak kosztuje kartę (etap 92j): naboje, Szczęście, zacięta broń.
  */
+
+/**
+ * The turn budget is charged *before* anything is spent for real: an attack
+ * that has no Action left must not eat ammunition or Luck on its way to the
+ * refusal.
+ */
+export async function payForShot(shot: Shot, plan: PlannedShot): Promise<void> {
+  const { deps, campaignId } = shot.ask;
+  const meta = plan.attack;
+  await billTurn(shot, meta);
+  await spendAttackCosts(deps, campaignId, shot.source, meta, plan.luckSpent, plan.thrownGear);
+  // Magazynek broni pokładowej mieszka w aucie (65d2), nie na karcie kierowcy.
+  if (shot.mounted && meta.ammoCost > 0) {
+    await saveMountedAmmo(deps, campaignId, shot.mounted, meta.ammoAfter);
+  }
+}
+
+/**
+ * „Liczba Ataków" decides whether this one fits (stage 14b).
+ *
+ * A turret fired from a control node is the one exception (stage 26d): the
+ * Net Action that bought the shot has already been charged to the
+ * netrunner, and the turret is a device, not a combatant with a Turn of
+ * its own. Billing it twice would make one Action cost two.
+ *
+ * Figura przejęta (70b) płaci tutaj — po wszystkich odmowach i po pytaniu
+ * o osłonę, jak strzelec przy mapie — ale Akcją Sieciową netrunnera.
+ */
+async function billTurn(shot: Shot, meta: CpredAttackMeta): Promise<void> {
+  const { deps, campaignId, user, device, operated } = shot.ask;
+  if (operated) return operated.bill();
+  if (device) return;
+  await requireTurnSpend(
+    deps,
+    campaignId,
+    shot.scene,
+    shot.attacker.id,
+    {
+      kind: 'attack',
+      weaponRowId: meta.weaponRowId,
+      weaponName: meta.weaponName,
+      rof: shot.weapon.resolved?.rof ?? 1,
+      ...(meta.aimed ? { aimed: true } : {}),
+    },
+    user,
+    CPRED_ACTION_ATTACK,
+    // The roll card that follows says „Zgrzyt → Kurier" already; a second
+    // line reading „Vex — Atak" underneath it is noise.
+    { silent: true },
+  );
+}
 
 /**
  * Spends Luck and ammunition in one write, and re-emits whatever holds them.
@@ -17,14 +72,14 @@ import type { AttackSource } from './shooter.js';
  * Figura ostatystykowana szybkim edytorem nie wydaje Szczęścia — jej karta go
  * nie ma, a planer odmawia takiej prośbie na długo przed tym miejscem.
  */
-export async function spendAttackCosts(
+async function spendAttackCosts(
   deps: RealtimeDeps,
   campaignId: string,
   source: AttackSource,
   meta: CpredAttackMeta,
   luckSpent: number,
   /** Etap 46c: ekwipunek po rzucie granatem z zapasu, gdy rzut go zużył. */
-  thrownGear: CpredGearRow[] | null = null,
+  thrownGear: CpredGearRow[] | null,
 ): Promise<void> {
   if (luckSpent === 0 && meta.ammoCost === 0 && !thrownGear) return;
 
@@ -77,20 +132,18 @@ export const CPRED_JAM_DETAIL = 'broń niskiej jakości zacięła się — usuń
  * Returns whether the gun jammed, so the card can say so.
  */
 export async function jamPoorWeapon(
-  deps: RealtimeDeps,
-  campaignId: string,
-  source: AttackSource,
+  shot: Shot,
   meta: CpredAttackMeta,
-  resolved: ResolvedWeapon | null | undefined,
   result: RollResult,
 ): Promise<boolean> {
   if (meta.attachmentId) return false;
-  if (resolved?.quality !== 'poor') return false;
+  if (shot.weapon.resolved?.quality !== 'poor') return false;
   const critical = result.critical;
   if (!critical || critical.type !== 'fumble' || critical.ignored === true) return false;
-  const { character, stored: data } = source;
+  const { character, stored: data } = shot.source;
   const row = data.weapons.find((weapon) => weapon.id === meta.weaponRowId);
   if (!row || row.jammed === true) return false;
+  const { deps, campaignId } = shot.ask;
   await saveWeaponRow(deps, campaignId, character, data, row.id, { jammed: true });
   return true;
 }

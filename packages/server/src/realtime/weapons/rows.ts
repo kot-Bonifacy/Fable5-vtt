@@ -61,7 +61,7 @@ export async function throwProfileOf(
  * by hand resolves to nothing, which the planner rejects for ranged attacks —
  * without a range table there is no DV.
  */
-interface ResolvedWeaponRow {
+export interface ResolvedWeaponRow {
   row: CpredCharacterData['weapons'][number];
   resolved: ResolvedWeapon | null;
   typeId: string | null;

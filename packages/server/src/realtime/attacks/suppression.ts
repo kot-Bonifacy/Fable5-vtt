@@ -1,4 +1,4 @@
-import type { CpredRegistry, RollForcedCheck } from '@vtt/shared';
+import type { RollForcedCheck } from '@vtt/shared';
 import {
   CPRED_SUPPRESSIVE_RANGE_M,
   concentrationBase,
@@ -16,6 +16,7 @@ import type { RealtimeDeps } from '../registry.js';
 import { toSceneView } from '../scene-rows.js';
 import { pinToken } from '../turn-effects.js';
 import { clearShotBetween, type FireContext } from './line-of-fire.js';
+import type { Shot } from './shot.js';
 
 /**
  * Ogień zaporowy (etap 92j): kogo sięga i kto się przed nim chowa.
@@ -30,7 +31,7 @@ import { clearShotBetween, type FireContext } from './line-of-fire.js';
  * and until now the radius was the whole of it, so a burst down a corridor
  * pinned everyone in the neighbouring flat.
  */
-export async function suppressionTargets(
+async function suppressionTargets(
   deps: RealtimeDeps,
   scene: Scene,
   attacker: Token,
@@ -60,13 +61,10 @@ export async function suppressionTargets(
  * that suppressive fire *forces* the checks and logs them. Targets with no
  * sheet use their bare WILL of 5, the statist default.
  */
-export async function resolveSuppression(
-  deps: RealtimeDeps,
-  campaignId: string,
-  registry: CpredRegistry,
-  targets: { token: Token; metres: number }[],
-  dv: number,
-): Promise<RollForcedCheck[]> {
+export async function resolveSuppression(shot: Shot, dv: number): Promise<RollForcedCheck[]> {
+  const { deps, campaignId } = shot.ask;
+  const registry = deps.ctx.cpred;
+  const targets = await suppressionTargets(deps, shot.scene, shot.attacker, shot.fire);
   const rng = createMixedRng();
   const checks: RollForcedCheck[] = [];
   for (const { token, metres } of targets) {

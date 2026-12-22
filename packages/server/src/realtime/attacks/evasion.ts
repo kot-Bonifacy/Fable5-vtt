@@ -3,7 +3,6 @@ import type {
   AttackNoEvadePayload,
   CpredAttackMeta,
   CpredCharacterData,
-  CpredRegistry,
   RollAttackMeta,
   RollGesture,
   RollResult,
@@ -21,14 +20,9 @@ import {
   rollFormula,
   tokenTableName,
 } from '@vtt/shared';
+import type { Token } from '../../generated/prisma/client.js';
 import { sheetDodgeBlock, sheetForRoll } from '../../sheets.js';
 import { autoEvasionHandsOf, type AutoEvasionHand } from '../auto-evasion.js';
-import {
-  INCLUDE_CHAT_NAMES,
-  broadcastRedactedChatMessage,
-  inPlaceDice,
-  toChatMessageView,
-} from '../chat-io.js';
 import { grappleStateForToken, readTokenStatuses, requireCampaignId } from '../combat-rows.js';
 import { createMixedRng } from '../dice-rng.js';
 import { sanitizeGesture } from '../gesture.js';
@@ -36,7 +30,9 @@ import { RealtimeError, defineEvent, type RealtimeDeps } from '../registry.js';
 import { requireRollableCharacter, spendCharacterLuck } from '../rolls/roller.js';
 import { evasionDefenderFor } from '../vehicle-targets.js';
 import { settleAutoDamage } from './auto-damage.js';
+import { requireRollCard, rewriteRollCard } from './card.js';
 import { requireFigureSheet } from './shooter.js';
+import { damageOffer } from './verdict.js';
 
 /**
  * Odpowiedź obrońcy (etap 92j): Unik, Odskok z obszaru, „Bez uniku” i to, na kogo
@@ -58,7 +54,6 @@ import { requireFigureSheet } from './shooter.js';
 export async function evasionPendingOf(
   deps: RealtimeDeps,
   campaignId: string,
-  registry: CpredRegistry,
   attack: RollAttackMeta,
   meta: {
     melee: boolean;
@@ -85,7 +80,7 @@ export async function evasionPendingOf(
   if (!target?.characterId) return [];
   let data: CpredCharacterData;
   try {
-    data = (await requireFigureSheet(deps, campaignId, registry, target)).data;
+    data = (await requireFigureSheet(deps, campaignId, target)).data;
   } catch {
     return [];
   }
@@ -111,11 +106,16 @@ export function luckNote(luckSpent: number): string {
  * for ranged attacks and always for melee; the check on REF is deliberately
  * left to the table, because a GM may rule that a target saw the shot coming.
  */
-export const attackEvadeEvent = defineEvent<AttackEvadePayload, { total: number; hit: boolean }>({
+export const attackEvadeEvent = defineEvent<AttackEvadePayload, EvasionResult>({
   name: 'attack:evade',
   handler: async ({ deps, socket, user, payload }) =>
     performEvasion(deps, { campaignId: requireCampaignId(socket.data), user, payload }),
 });
+
+interface EvasionResult {
+  total: number;
+  hit: boolean;
+}
 
 /**
  * One dodge or jump clear, from the request to the rewritten card — split out
@@ -127,158 +127,187 @@ export const attackEvadeEvent = defineEvent<AttackEvadePayload, { total: number;
 async function performEvasion(
   deps: RealtimeDeps,
   options: { campaignId: string; user: SessionUser; payload: AttackEvadePayload | undefined },
-): Promise<{ total: number; hit: boolean }> {
-  {
-    const { campaignId, user, payload } = options;
-    if (typeof payload?.messageId !== 'number' || !Number.isInteger(payload.messageId)) {
-      throw new RealtimeError('BAD_REQUEST');
-    }
-    const message = await deps.ctx.prisma.chatMessage.findUnique({
-      where: { id: payload.messageId },
-      include: INCLUDE_CHAT_NAMES,
-    });
-    if (!message || message.campaignId !== campaignId || !message.payload) {
-      throw new RealtimeError('MESSAGE_NOT_FOUND');
-    }
-    const roll = JSON.parse(message.payload) as RollResult;
-    const meta = roll.attack?.system as CpredAttackMeta | undefined;
-    if (!roll.attack || !meta || meta.dv === null) throw new RealtimeError('NOT_AN_ATTACK');
-    // The damage already landed (03.10: it settles itself), so a dodge now would
-    // only rewrite history the sheet has moved past (#56).
-    if (roll.attack.damageRollId !== undefined) throw new RealtimeError('DAMAGE_ALREADY_ROLLED');
+): Promise<EvasionResult> {
+  const { campaignId, user, payload } = options;
+  const { messageId, roll, meta } = await requireRollCard(deps, campaignId, payload?.messageId);
+  const { attack } = roll;
+  if (!payload || !attack || !meta || meta.dv === null) throw new RealtimeError('NOT_AN_ATTACK');
+  // The damage already landed (03.10: it settles itself), so a dodge now would
+  // only rewrite history the sheet has moved past (#56).
+  if (attack.damageRollId !== undefined) throw new RealtimeError('DAMAGE_ALREADY_ROLLED');
 
-    // Jumping clear of a blast is the same roll against the same total, but it
-    // belongs to one figure out of many rather than to the attack (stage 16d),
-    // so it forks before the single-target checks — which all assume there is
-    // exactly one defender to talk about.
-    if (roll.attack.area && typeof payload.tokenId === 'string') {
-      return evadeArea(deps, campaignId, user, message, roll, payload);
-    }
-
-    if (roll.attack.evaded || roll.attack.noEvade) throw new RealtimeError('ALREADY_EVADED');
-    // A car does not duck (stage 16c) — chyba że to motocykl z Ulepszonym
-    // zespoleniem: wtedy unika kierowca, za siebie, pasażera i motocykl (65d1).
-    const defenderId = roll.attack.evasionBy ?? meta.targetTokenId;
-    if (!defenderId) throw new RealtimeError('NOT_THE_TARGET');
-
-    // Whoever is being shot at may duck — and only their owner or the GM says
-    // so. Until the repair session of 22.08 this asked for a **sheet**, which
-    // meant a statist could never press the button: their defence DV was read
-    // off their combat profile (stage 16b) but the dodge was not.
-    const target = await deps.ctx.prisma.token.findUnique({
-      where: { id: defenderId },
-      include: { scene: true },
-    });
-    if (!target || target.scene.campaignId !== campaignId) {
-      throw new RealtimeError('NOT_THE_TARGET');
-    }
-
-    const registry = deps.ctx.cpred;
-    let defenderName: string;
-    let data: CpredCharacterData;
-    /** Sheet that pays for declared Luck; a figure dodging off its token has none. */
-    let luckSheetId: string | null = null;
-    // Kartą czy żetonem — o tym rozstrzyga **prośba**, a nie to, czy figura ma
-    // kartę (etap 38a: ma ją każda ostatystykowana). Gracz uchylający się swoją
-    // postacią podaje jej id; MG kliknięciem na figurze nie podaje żadnego,
-    // i wtedy uprawnienie płynie z żetonu, tak jak od 22.08.
-    if (typeof payload.characterId === 'string') {
-      const character = await requireRollableCharacter(deps, campaignId, user, payload.characterId);
-      if (target.characterId !== character.id) throw new RealtimeError('NOT_THE_TARGET');
-      defenderName = tokenTableName(target, character.name);
-      data = parseCharacterData(character.data, registry);
-      luckSheetId = character.id;
-    } else {
-      // Figura prowadzona przez żeton uchyla się swoją kartą — tą samą, z której
-      // `attack:roll` liczy jej strzały, więc bierne PT, które pobił strzelec,
-      // i czynny rzut nie mają jak się rozjechać.
-      if (user.role !== ROLE_GM && target.ownerId !== user.id) {
-        throw new RealtimeError('NOT_THE_TARGET');
-      }
-      const figure = await requireFigureSheet(deps, campaignId, registry, target);
-      // „Funkcjonariusze Wsparcia nie mogą Unikać pocisków" (s. 158, stage 30c).
-      // Ranged only, exactly as printed — an officer parries a machete with his
-      // Wartość bojowa like anybody else. Checked here rather than by zeroing
-      // Unik, because a zero would still buy them a 1k10 against the shot.
-      if (figure.data.statBlock?.noBulletDodge === true && !meta.melee) {
-        throw new RealtimeError('BACKUP_CANNOT_DODGE');
-      }
-      defenderName = tokenTableName(target, target.name);
-      data = sheetForRoll(figure.data, null);
-    }
-
-    // „Dopóki ją trzymasz, twoja Ludzka tarcza nie może unikać Ataków
-    // dystansowych, nawet jeśli jej REF wynosi 8 lub więcej" (s. 178). Melee is
-    // untouched: being a shield does not stop you ducking a machete.
-    const defence = await grappleStateForToken(deps.ctx.prisma, target.sceneId, target.id);
-    if (defence.humanShield && !meta.melee) throw new RealtimeError('SHIELD_CANNOT_DODGE');
-    // A dodge is a reaction, not an Action, so the Hold's −2 stays off it
-    // (stage 14d decision) — but the status table still gets a say, and from
-    // stage 14e so do the Critical Injuries: „Odcięta noga … nie możesz Unikać
-    // ataków" lives on the sheet, not on the token. A statist carries none of
-    // the latter, which is the same simplification stage 16b made of their gear.
-    const dodgeBlock = sheetDodgeBlock(readTokenStatuses(target.statuses), data.criticalInjuries);
-    if (dodgeBlock) throw new RealtimeError('DODGE_BLOCKED');
-
-    // Unik to zwykły Test ZW + Unik, więc Szczęście wolno do niego dorzucić jak
-    // do każdego Testu (s. 74). Figura prowadzona żetonem puli nie ma: jej
-    // prośba z punktami odbija się od planera (`NOT_ENOUGH_LUCK`).
-    const planned = planCpredRoll(data, registry, {
-      kind: 'skill',
-      skillId: CPRED_EVASION_SKILL_ID,
-      ...(payload.luckSpent !== undefined ? { luckSpent: payload.luckSpent } : {}),
-    });
-    if (!planned.ok) throw new RealtimeError(planned.error);
-    if (luckSheetId)
-      await spendCharacterLuck(deps, campaignId, luckSheetId, planned.plan.luckSpent);
-
-    const gesture: RollGesture | undefined = sanitizeGesture(payload.gesture);
-    const evasion = rollFormula(planned.plan.formula, createMixedRng(gesture?.entropy), {
-      checkRule: true,
-    });
-
-    // The dodge replaces the DV: the attacker's original total now has to beat
-    // the defender's roll, and ties still go to the defender.
-    const outcome = resolveCpredAttack(roll.total, evasion.total, meta.autofireMax);
-    const updated: RollResult = {
-      ...roll,
-      attack: {
-        ...roll.attack,
-        hit: outcome.hit,
-        evaded: true,
-        // The defender has answered — the damage stops waiting (03.10).
-        evasionPending: undefined,
-        autoEvasion: undefined,
-        // Obie liczby obok siebie (14.10): samo „Unik: 14 → pudło" nie mówiło,
-        // z czym 14 przegrało, a „pudło" brzmiało jak chybienie strzelca.
-        detail: `${roll.attack.detail} · Unik ${defenderName}: ${evasion.total}${luckNote(
-          planned.plan.luckSpent,
-        )} vs ${roll.total} → ${outcome.hit ? 'trafienie mimo uniku' : 'unik udany'}`,
-        ...(outcome.hit
-          ? {
-              damageNotation: meta.damage,
-              ...(outcome.multiplier && outcome.multiplier > 1
-                ? { damageMultiplier: outcome.multiplier }
-                : {}),
-            }
-          : { damageNotation: undefined, damageMultiplier: undefined }),
-      },
-    };
-    const saved = await deps.ctx.prisma.chatMessage.update({
-      where: { id: message.id },
-      data: { payload: JSON.stringify(updated) },
-      include: INCLUDE_CHAT_NAMES,
-    });
-    await broadcastRedactedChatMessage(
-      deps,
-      campaignId,
-      toChatMessageView(saved),
-      'chat:update',
-      inPlaceDice(evasion, `Unik: ${defenderName}`, defenderName, user, gesture),
-    );
-    await settleAutoDamage(deps, campaignId, message.id);
-    return { total: evasion.total, hit: outcome.hit };
+  // Jumping clear of a blast is the same roll against the same total, but it
+  // belongs to one figure out of many rather than to the attack (stage 16d),
+  // so it forks before the single-target checks — which all assume there is
+  // exactly one defender to talk about.
+  if (attack.area && typeof payload.tokenId === 'string') {
+    return evadeArea(deps, campaignId, user, messageId, roll, payload);
   }
+  if (attack.evaded || attack.noEvade) throw new RealtimeError('ALREADY_EVADED');
+
+  const defender = await requireDefender(deps, campaignId, user, attack, meta, payload.characterId);
+  const { name } = defender;
+  const { evasion, gesture, note } = await rollEvasion(deps, campaignId, defender, payload);
+
+  // The dodge replaces the DV: the attacker's original total now has to beat
+  // the defender's roll, and ties still go to the defender.
+  const outcome = resolveCpredAttack(roll.total, evasion.total, meta.autofireMax);
+  const updated: RollResult = {
+    ...roll,
+    attack: {
+      ...attack,
+      hit: outcome.hit,
+      evaded: true,
+      // The defender has answered — the damage stops waiting (03.10).
+      evasionPending: undefined,
+      autoEvasion: undefined,
+      // Obie liczby obok siebie (14.10): samo „Unik: 14 → pudło" nie mówiło,
+      // z czym 14 przegrało, a „pudło" brzmiało jak chybienie strzelca.
+      detail: `${attack.detail} · Unik ${name}: ${evasion.total}${note} vs ${roll.total} → ${
+        outcome.hit ? 'trafienie mimo uniku' : 'unik udany'
+      }`,
+      ...(outcome.hit ? damageOffer(meta, outcome) : NO_DAMAGE),
+    },
+  };
+  const dice = { roll: evasion, label: `Unik: ${name}`, actor: name, user, gesture };
+  await rewriteRollCard(deps, campaignId, messageId, updated, dice);
+  await settleAutoDamage(deps, campaignId, messageId);
+  return { total: evasion.total, hit: outcome.hit };
+}
+
+/** Karta po pudle: guzik obrażeń z niej schodzi. */
+export const NO_DAMAGE = { damageNotation: undefined, damageMultiplier: undefined } as const;
+
+interface Defender {
+  name: string;
+  data: CpredCharacterData;
+  /** Sheet that pays for declared Luck; a figure dodging off its token has none. */
+  luckSheetId: string | null;
+}
+
+/**
+ * Whoever is being shot at may duck — and only their owner or the GM says so.
+ *
+ * Kartą czy żetonem — o tym rozstrzyga **prośba**, a nie to, czy figura ma
+ * kartę (etap 38a: ma ją każda ostatystykowana). Gracz uchylający się swoją
+ * postacią podaje jej id; MG kliknięciem na figurze nie podaje żadnego,
+ * i wtedy uprawnienie płynie z żetonu, tak jak od 22.08.
+ */
+async function requireDefender(
+  deps: RealtimeDeps,
+  campaignId: string,
+  user: SessionUser,
+  attack: RollAttackMeta,
+  meta: CpredAttackMeta,
+  characterId: unknown,
+): Promise<Defender> {
+  // A car does not duck (stage 16c) — chyba że to motocykl z Ulepszonym
+  // zespoleniem: wtedy unika kierowca, za siebie, pasażera i motocykl (65d1).
+  const defenderId = attack.evasionBy ?? meta.targetTokenId;
+  if (!defenderId) throw new RealtimeError('NOT_THE_TARGET');
+  const target = await deps.ctx.prisma.token.findUnique({
+    where: { id: defenderId },
+    include: { scene: true },
+  });
+  if (!target || target.scene.campaignId !== campaignId) {
+    throw new RealtimeError('NOT_THE_TARGET');
+  }
+
+  const defender =
+    typeof characterId === 'string'
+      ? await defenderBySheet(deps, campaignId, user, target, characterId)
+      : await defenderByToken(deps, campaignId, user, target, meta.melee);
+
+  // „Dopóki ją trzymasz, twoja Ludzka tarcza nie może unikać Ataków
+  // dystansowych, nawet jeśli jej REF wynosi 8 lub więcej" (s. 178). Melee is
+  // untouched: being a shield does not stop you ducking a machete.
+  const defence = await grappleStateForToken(deps.ctx.prisma, target.sceneId, target.id);
+  if (defence.humanShield && !meta.melee) throw new RealtimeError('SHIELD_CANNOT_DODGE');
+  refuseBlockedDodge(target, defender.data);
+  return defender;
+}
+
+async function defenderBySheet(
+  deps: RealtimeDeps,
+  campaignId: string,
+  user: SessionUser,
+  target: Token,
+  characterId: string,
+): Promise<Defender> {
+  const character = await requireRollableCharacter(deps, campaignId, user, characterId);
+  if (target.characterId !== character.id) throw new RealtimeError('NOT_THE_TARGET');
+  return {
+    name: tokenTableName(target, character.name),
+    data: parseCharacterData(character.data, deps.ctx.cpred),
+    luckSheetId: character.id,
+  };
+}
+
+/**
+ * Figura prowadzona przez żeton uchyla się swoją kartą — tą samą, z której
+ * `attack:roll` liczy jej strzały, więc bierne PT, które pobił strzelec,
+ * i czynny rzut nie mają jak się rozjechać.
+ */
+async function defenderByToken(
+  deps: RealtimeDeps,
+  campaignId: string,
+  user: SessionUser,
+  target: Token,
+  melee: boolean,
+): Promise<Defender> {
+  if (user.role !== ROLE_GM && target.ownerId !== user.id) {
+    throw new RealtimeError('NOT_THE_TARGET');
+  }
+  const { data } = await requireFigureSheet(deps, campaignId, target);
+  // „Funkcjonariusze Wsparcia nie mogą Unikać pocisków" (s. 158, stage 30c).
+  // Ranged only, exactly as printed — an officer parries a machete with his
+  // Wartość bojowa like anybody else. Checked here rather than by zeroing
+  // Unik, because a zero would still buy them a 1k10 against the shot.
+  if (data.statBlock?.noBulletDodge === true && !melee) {
+    throw new RealtimeError('BACKUP_CANNOT_DODGE');
+  }
+  return {
+    name: tokenTableName(target, target.name),
+    data: sheetForRoll(data, null),
+    luckSheetId: null,
+  };
+}
+
+/**
+ * A dodge is a reaction, not an Action, so the Hold's −2 stays off it
+ * (stage 14d decision) — but the status table still gets a say, and from
+ * stage 14e so do the Critical Injuries: „Odcięta noga … nie możesz Unikać
+ * ataków" lives on the sheet, not on the token.
+ */
+function refuseBlockedDodge(target: Token, data: CpredCharacterData): void {
+  const block = sheetDodgeBlock(readTokenStatuses(target.statuses), data.criticalInjuries);
+  if (block) throw new RealtimeError('DODGE_BLOCKED');
+}
+
+/**
+ * Unik to zwykły Test ZW + Unik, więc Szczęście wolno do niego dorzucić jak
+ * do każdego Testu (s. 74). Figura prowadzona żetonem puli nie ma: jej
+ * prośba z punktami odbija się od planera (`NOT_ENOUGH_LUCK`).
+ */
+async function rollEvasion(
+  deps: RealtimeDeps,
+  campaignId: string,
+  defender: Defender,
+  payload: AttackEvadePayload,
+): Promise<{ evasion: RollResult; gesture: RollGesture | undefined; note: string }> {
+  const planned = planCpredRoll(defender.data, deps.ctx.cpred, {
+    kind: 'skill',
+    skillId: CPRED_EVASION_SKILL_ID,
+    ...(payload.luckSpent !== undefined ? { luckSpent: payload.luckSpent } : {}),
+  });
+  if (!planned.ok) throw new RealtimeError(planned.error);
+  const { formula, luckSpent } = planned.plan;
+  if (defender.luckSheetId) {
+    await spendCharacterLuck(deps, campaignId, defender.luckSheetId, luckSpent);
+  }
+  const gesture = sanitizeGesture(payload.gesture);
+  const evasion = rollFormula(formula, createMixedRng(gesture?.entropy), { checkRule: true });
+  return { evasion, gesture, note: luckNote(luckSpent) };
 }
 
 /**
@@ -319,12 +348,7 @@ async function dropAutoEvasion(
   const roll = JSON.parse(message.payload) as RollResult;
   if (!roll.attack?.autoEvasion?.includes(tokenId)) return;
   const attack = { ...roll.attack, autoEvasion: withoutPending(roll.attack.autoEvasion, tokenId) };
-  const saved = await deps.ctx.prisma.chatMessage.update({
-    where: { id: message.id },
-    data: { payload: JSON.stringify({ ...roll, attack }) },
-    include: INCLUDE_CHAT_NAMES,
-  });
-  await broadcastRedactedChatMessage(deps, campaignId, toChatMessageView(saved), 'chat:update');
+  await rewriteRollCard(deps, campaignId, messageId, { ...roll, attack });
 }
 
 /**
@@ -364,59 +388,42 @@ export const attackNoEvadeEvent = defineEvent<AttackNoEvadePayload, void>({
   name: 'attack:no-evade',
   handler: async ({ deps, socket, user, payload }) => {
     const campaignId = requireCampaignId(socket.data);
-    if (typeof payload?.messageId !== 'number' || !Number.isInteger(payload.messageId)) {
+    if (payload?.tokenId !== undefined && typeof payload.tokenId !== 'string') {
       throw new RealtimeError('BAD_REQUEST');
     }
-    if (payload.tokenId !== undefined && typeof payload.tokenId !== 'string') {
-      throw new RealtimeError('BAD_REQUEST');
-    }
-    const message = await deps.ctx.prisma.chatMessage.findUnique({
-      where: { id: payload.messageId },
-      include: INCLUDE_CHAT_NAMES,
-    });
-    if (!message || message.campaignId !== campaignId || !message.payload) {
-      throw new RealtimeError('MESSAGE_NOT_FOUND');
-    }
-    const roll = JSON.parse(message.payload) as RollResult;
-    const meta = roll.attack?.system as CpredAttackMeta | undefined;
+    const { messageId, roll, meta } = await requireRollCard(deps, campaignId, payload?.messageId);
     if (!roll.attack || !meta) throw new RealtimeError('NOT_AN_ATTACK');
-    const tokenId = roll.attack.area
-      ? payload.tokenId
-      : (roll.attack.evasionBy ?? meta.targetTokenId);
-    if (!tokenId || !(roll.attack.evasionPending ?? []).includes(tokenId)) {
+    const { area, evasionPending, autoEvasion } = roll.attack;
+    const tokenId = area ? payload?.tokenId : (roll.attack.evasionBy ?? meta.targetTokenId);
+    if (!tokenId || !(evasionPending ?? []).includes(tokenId)) {
       throw new RealtimeError('NOT_THE_TARGET');
     }
     if (user.role !== ROLE_GM) throw new RealtimeError('FORBIDDEN');
     const target = await deps.ctx.prisma.token.findUnique({ where: { id: tokenId } });
     if (!target) throw new RealtimeError('NOT_THE_TARGET');
-    const name = tokenTableName(target, target.name);
-    const attack: RollAttackMeta = roll.attack.area
+    const detail = `${roll.attack.detail} · ${tokenTableName(target, target.name)}: bez uniku`;
+    const attack: RollAttackMeta = area
       ? {
           ...roll.attack,
           area: {
-            ...roll.attack.area,
-            targets: roll.attack.area.targets.map((row) =>
+            ...area,
+            targets: area.targets.map((row) =>
               row.tokenId === tokenId ? { ...row, canEvade: false } : row,
             ),
           },
-          evasionPending: withoutPending(roll.attack.evasionPending, tokenId),
-          autoEvasion: withoutPending(roll.attack.autoEvasion, tokenId),
-          detail: `${roll.attack.detail} · ${name}: bez uniku`,
+          evasionPending: withoutPending(evasionPending, tokenId),
+          autoEvasion: withoutPending(autoEvasion, tokenId),
+          detail,
         }
       : {
           ...roll.attack,
           noEvade: true,
           evasionPending: undefined,
           autoEvasion: undefined,
-          detail: `${roll.attack.detail} · ${name}: bez uniku`,
+          detail,
         };
-    const saved = await deps.ctx.prisma.chatMessage.update({
-      where: { id: message.id },
-      data: { payload: JSON.stringify({ ...roll, attack }) },
-      include: INCLUDE_CHAT_NAMES,
-    });
-    await broadcastRedactedChatMessage(deps, campaignId, toChatMessageView(saved), 'chat:update');
-    await settleAutoDamage(deps, campaignId, message.id);
+    await rewriteRollCard(deps, campaignId, messageId, { ...roll, attack });
+    await settleAutoDamage(deps, campaignId, messageId);
   },
 });
 
@@ -434,14 +441,14 @@ async function evadeArea(
   deps: RealtimeDeps,
   campaignId: string,
   user: SessionUser,
-  message: { id: number },
+  messageId: number,
   roll: RollResult,
   payload: AttackEvadePayload,
-): Promise<{ total: number; hit: boolean }> {
-  const area = roll.attack!.area!;
-  const index = area.targets.findIndex((entry) => entry.tokenId === payload.tokenId);
-  const entry = index === -1 ? undefined : area.targets[index]!;
-  if (!entry) throw new RealtimeError('NOT_THE_TARGET');
+): Promise<EvasionResult> {
+  const attack = roll.attack!;
+  const area = attack.area!;
+  const entry = area.targets.find((row) => row.tokenId === payload.tokenId);
+  if (!entry?.tokenId) throw new RealtimeError('NOT_THE_TARGET');
   // Somebody a wall already saved has nothing to jump out of, and nobody jumps
   // twice out of the same explosion.
   if (entry.spared) throw new RealtimeError('ALREADY_EVADED');
@@ -452,64 +459,46 @@ async function evadeArea(
   const character = await requireRollableCharacter(deps, campaignId, user, payload.characterId);
   const target = await deps.ctx.prisma.token.findUnique({ where: { id: entry.tokenId } });
   if (!target || target.characterId !== character.id) throw new RealtimeError('NOT_THE_TARGET');
+  const data = parseCharacterData(character.data, deps.ctx.cpred);
+  refuseBlockedDodge(target, data);
 
-  const registry = deps.ctx.cpred;
-  const data = parseCharacterData(character.data, registry);
-  const dodgeBlock = sheetDodgeBlock(readTokenStatuses(target.statuses), data.criticalInjuries);
-  if (dodgeBlock) throw new RealtimeError('DODGE_BLOCKED');
-
-  const planned = planCpredRoll(data, registry, {
-    kind: 'skill',
-    skillId: CPRED_EVASION_SKILL_ID,
-    ...(payload.luckSpent !== undefined ? { luckSpent: payload.luckSpent } : {}),
-  });
-  if (!planned.ok) throw new RealtimeError(planned.error);
-  await spendCharacterLuck(deps, campaignId, character.id, planned.plan.luckSpent);
-
-  const gesture: RollGesture | undefined = sanitizeGesture(payload.gesture);
-  const evasion = rollFormula(planned.plan.formula, createMixedRng(gesture?.entropy), {
-    checkRule: true,
-  });
+  const name = tokenTableName(target, character.name);
+  const { evasion, gesture, note } = await rollEvasion(
+    deps,
+    campaignId,
+    { name, data, luckSheetId: character.id },
+    payload,
+  );
   // Ties: a blast keeps them, a dodge of shot wins them (`cpredAreaEvasionClears`).
   const cone = area.shape === 'cone';
   const cleared = cpredAreaEvasionClears(cone ? 'cone' : 'blast', evasion.total, roll.total);
-  const dodgerName = tokenTableName(target, character.name);
+  const verdict = cone
+    ? { roll: 'Unik', cleared: 'uniknął', caught: 'trafiony' }
+    : { roll: 'Odskok', cleared: 'poza obszarem', caught: 'nie zdążył' };
 
-  const targets = area.targets.map((candidate, position) =>
-    position === index
+  const targets = area.targets.map((row) =>
+    row === entry
       ? {
-          ...candidate,
-          ...(cleared ? { spared: 'evaded' as const, sparedBy: dodgerName } : {}),
+          ...row,
+          ...(cleared ? { spared: 'evaded' as const, sparedBy: name } : {}),
           canEvade: false,
         }
-      : candidate,
+      : row,
   );
   const updated: RollResult = {
     ...roll,
     attack: {
-      ...roll.attack!,
+      ...attack,
       area: { ...area, targets },
       // One answer fewer for the grenade's damage to wait on (03.10).
-      evasionPending: withoutPending(roll.attack!.evasionPending, entry.tokenId!),
-      autoEvasion: withoutPending(roll.attack!.autoEvasion, entry.tokenId!),
-      detail: `${roll.attack!.detail} · ${cone ? 'Unik' : 'Odskok'} ${dodgerName}: ${
-        evasion.total
-      }${luckNote(planned.plan.luckSpent)} vs ${roll.total} → ${
-        cleared ? (cone ? 'uniknął' : 'poza obszarem') : cone ? 'trafiony' : 'nie zdążył'
-      }`,
+      evasionPending: withoutPending(attack.evasionPending, entry.tokenId),
+      autoEvasion: withoutPending(attack.autoEvasion, entry.tokenId),
+      detail: `${attack.detail} · ${verdict.roll} ${name}: ${evasion.total}${note} vs ${
+        roll.total
+      } → ${cleared ? verdict.cleared : verdict.caught}`,
     },
   };
-  const saved = await deps.ctx.prisma.chatMessage.update({
-    where: { id: message.id },
-    data: { payload: JSON.stringify(updated) },
-    include: INCLUDE_CHAT_NAMES,
-  });
-  await broadcastRedactedChatMessage(
-    deps,
-    campaignId,
-    toChatMessageView(saved),
-    'chat:update',
-    inPlaceDice(evasion, `Odskok: ${dodgerName}`, dodgerName, user, gesture),
-  );
+  const dice = { roll: evasion, label: `Odskok: ${name}`, actor: name, user, gesture };
+  await rewriteRollCard(deps, campaignId, messageId, updated, dice);
   return { total: evasion.total, hit: !cleared };
 }
