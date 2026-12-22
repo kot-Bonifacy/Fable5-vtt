@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { blockAfter, mapSource } from './map/source-text.js';
 import {
   WALK_CONFIRM_NOTE,
   walkClickBand,
@@ -63,44 +64,32 @@ describe('pas celu kliknięcia', () => {
 });
 
 describe('gest marszu w rendererze (etap 54)', () => {
-  const SOURCE = readFileSync(join(import.meta.dirname, 'map', 'MapRenderer.ts'), 'utf8');
-
-  function blockAfter(header: string): string {
-    const start = SOURCE.indexOf(header);
-    expect(start, `nie znalazłem w MapRenderer.ts: ${header}`).toBeGreaterThan(0);
-    let depth = 0;
-    for (let i = SOURCE.indexOf('{', start); i < SOURCE.length; i += 1) {
-      if (SOURCE[i] === '{') depth += 1;
-      else if (SOURCE[i] === '}') {
-        depth -= 1;
-        if (depth === 0) return SOURCE.slice(start, i + 1);
-      }
-    }
-    throw new Error(`niedomknięty blok: ${header}`);
-  }
-
   it('podgląd pod kursorem i jego rysunek pytają o turę figury', () => {
     for (const header of [
-      'private trackWalkHover(point: ScenePoint): void {',
-      'private drawWalkPreview(): void {',
+      'trackWalkHover(point: ScenePoint): void {',
+      'drawWalkPreview(): void {',
     ]) {
-      expect(blockAfter(header), header).toContain('this.walkPreviewShown()');
+      expect(blockAfter(mapSource('WalkPreview'), header), header).toContain(
+        'this.walkPreviewShown()',
+      );
     }
   });
 
   it('klik planuje trasę sam, zamiast brać ją z podglądu', () => {
     const walkTo = blockAfter(
-      'private walkTo(worldX: number, worldY: number, options?: WalkClickOptions): void {',
+      mapSource('WalkOrder'),
+      'walkTo(worldX: number, worldY: number, options?: WalkClickOptions): void {',
     );
-    expect(walkTo).toContain('this.planWalkRoute(goal)');
+    expect(walkTo).toContain('this.map.planner.planWalkRoute(goal)');
     expect(walkTo).toContain('walkClickNeedsConfirm(');
   });
 
   it('prawy klik w puste zdejmuje najpierw cel marszu', () => {
+    const SOURCE = mapSource('MapPointer');
     const rightClick = SOURCE.indexOf('if (event.button === 2 && !isTokenTarget(event.target)) {');
     expect(rightClick).toBeGreaterThan(0);
-    const cancel = SOURCE.indexOf('this.cancelWalkTarget()', rightClick);
-    const dismiss = SOURCE.indexOf("this.setSelection(null, 'dismiss')", rightClick);
+    const cancel = SOURCE.indexOf('this.map.walkPreview.cancelWalkTarget()', rightClick);
+    const dismiss = SOURCE.indexOf("this.map.selection.setSelection(null, 'dismiss')", rightClick);
     expect(cancel).toBeGreaterThan(rightClick);
     expect(cancel).toBeLessThan(dismiss);
   });

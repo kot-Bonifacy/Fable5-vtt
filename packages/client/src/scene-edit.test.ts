@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MAP_TOOLS } from './stores/mapToolStore.js';
 import { SCENE_OBJECT_KINDS } from '@vtt/shared';
+import { mapSource } from './map/source-text.js';
 
 /**
  * Strażnik gramatyki edycji sceny (etap 27k).
@@ -19,7 +20,15 @@ import { SCENE_OBJECT_KINDS } from '@vtt/shared';
 
 const MAP_AREA = readFileSync(join(import.meta.dirname, 'components', 'MapArea.tsx'), 'utf8');
 const MAP_TOOLS_SRC = readFileSync(join(import.meta.dirname, 'components', 'MapTools.tsx'), 'utf8');
-const RENDERER = readFileSync(join(import.meta.dirname, 'map', 'MapRenderer.ts'), 'utf8');
+const RENDERER = mapSource(
+  'MapRenderer',
+  'map-board',
+  'map-callbacks',
+  'map-tools',
+  'MapPointer',
+  'SketchGesture',
+  'ScenePickGesture',
+);
 const CARD = readFileSync(join(import.meta.dirname, 'components', 'SceneObjectCard.tsx'), 'utf8');
 
 describe('edycja sceny: jedna gramatyka (etap 27k)', () => {

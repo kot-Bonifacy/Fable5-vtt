@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { mapSource } from './map/source-text.js';
 import {
   FOG_PEEP_CORE_RATIO,
   FOG_PEEP_GRID_RADIUS,
@@ -88,20 +89,25 @@ describe('żaden okrąg nie wchodzi na portret', () => {
 });
 
 /**
- * Pierścień grupy i uchwyt obrotu rysują się w `MapRenderer`, na warstwie
+ * Pierścień grupy i uchwyt obrotu rysują się w gestach mapy, na warstwie
  * nakładki, w pikselach **ekranu** — więc ich odstęp od figury topnieje
  * w pikselach świata wraz ze zbliżeniem. Przy zoomie 2 dawne `half + 8 * k`
  * siadało dokładnie na pasku życia. Obie muszą więc pytać `node.outerRadius`.
  */
 describe('nakładki liczą się od brzegu oprawy, nie od kratki', () => {
-  const RENDERER = readFileSync(join(import.meta.dirname, 'map', 'MapRenderer.ts'), 'utf8');
+  const FACING = mapSource('FacingGesture');
 
-  it.each(['drawGroupRings', 'facingKnob'])('`%s` pyta o `outerRadius`', (method) => {
-    // `private`, bo samo imię metody trafia najpierw w jej wywołanie.
-    const start = RENDERER.indexOf(`private ${method}(`);
-    expect(start, `nie znalazłem ${method} w MapRenderer.ts`).toBeGreaterThan(0);
-    const body = RENDERER.slice(start, start + 1600);
-    expect(body).toContain('node.outerRadius');
+  it.each([
+    ['TokenSelection', 'drawGroupRings(): void {'],
+    [
+      'FacingGesture',
+      'private facingKnob(): (ScenePoint & { centre: ScenePoint; reach: number }) | null {',
+    ],
+  ])('`%s` pyta o `outerRadius` w `%s`', (file, method) => {
+    const source = mapSource(file);
+    const start = source.indexOf(method);
+    expect(start, `nie znalazłem ${method} w ${file}.ts`).toBeGreaterThan(0);
+    expect(source.slice(start, start + 1700)).toContain('node.outerRadius');
   });
 
   /**
@@ -118,15 +124,13 @@ describe('nakładki liczą się od brzegu oprawy, nie od kratki', () => {
    * przy stole (patrz komentarz na górze `TokenNode.ts`).
    */
   it('„prowadzę tę figurę" rysuje pogrubioną obwódkę właściciela, nie biały okrąg', () => {
-    const start = RENDERER.indexOf('private drawSelectionRing(');
-    expect(start, 'nie znalazłem drawSelectionRing w MapRenderer.ts').toBeGreaterThan(0);
-    const body = RENDERER.slice(start, start + 1600);
+    const start = FACING.indexOf('drawSelectionRing(): void {');
+    expect(start, 'nie znalazłem drawSelectionRing w FacingGesture.ts').toBeGreaterThan(0);
+    const body = FACING.slice(start, start + 1700);
     expect(body, 'podświetlenie zeszło z obwódki właściciela').toContain('node.ownerRingRadius');
     expect(body, 'podświetlenie nie bierze koloru z figury').toContain('node.ownerRingTint');
     expect(body, 'grubość bez sufitu — przy oddaleniu zje portret').toContain('Math.min(');
-    expect(RENDERER, 'wrócił biały przerywany okrąg zaznaczenia').not.toContain(
-      'SELECT_RING_DASHES',
-    );
+    expect(FACING, 'wrócił biały przerywany okrąg zaznaczenia').not.toContain('SELECT_RING_DASHES');
   });
 });
 
