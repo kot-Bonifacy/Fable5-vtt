@@ -72,3 +72,40 @@ export function noteRateLimited(): void {
   rateLimitedNotedAt = now;
   notifyInfo(RATE_LIMITED_TEXT, { title: 'Za szybko' });
 }
+
+/**
+ * Zapis i usunięcie tabeli potwierdzają się od razu (#72, decyzja MG z 10.10):
+ * do 10.10 szły przez `emitSceneAck`, więc formularz MG stał otwarty, dopóki
+ * kości wcześniejszego jawnego losowania się nie dokręciły, i drugi klik
+ * „Dodaj tabelę” trafiał w próżnię. Samo losowanie zostaje w kolejce kości.
+ */
+export function emitTableAck<T = undefined>(
+  event: string,
+  payload: unknown,
+): Promise<SocketAck<T>> {
+  return new Promise((resolve) => {
+    if (!socket) {
+      resolve({ ok: false, error: 'NOT_CONNECTED' });
+      return;
+    }
+    socket.emit(event, payload, (ack: SocketAck<T>) => {
+      if (!ack.ok && ack.error === 'RATE_LIMITED') noteRateLimited();
+      resolve(ack);
+    });
+  });
+}
+
+export function emitEconomy<T>(event: string, payload: unknown): Promise<SocketAck<T>> {
+  return new Promise((resolve) => {
+    if (!socket) {
+      resolve({ ok: false, error: 'OFFLINE' });
+      return;
+    }
+    socket.emit(event, payload, (ack: SocketAck<T>) =>
+      rollPresentation.deliver(
+        () => resolve(ack),
+        () => resolve({ ok: false, error: 'NOT_CONNECTED' }),
+      ),
+    );
+  });
+}
