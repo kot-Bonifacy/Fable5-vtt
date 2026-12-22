@@ -1,4 +1,3 @@
-import { useCallback, useEffect } from 'react';
 import { type CombatView, ROLE_GM } from '@vtt/shared';
 import type { MoveAllowance } from '../../map/MapRenderer.js';
 import { useAuthStore } from '../../stores/authStore.js';
@@ -10,7 +9,9 @@ import {
 } from '../../net-operated.js';
 import { useSelectionStore } from '../../stores/selectionStore.js';
 import { useNetRunStore } from '../../stores/netRunStore.js';
-import type { MapRendererRef } from './map-ref.js';
+import { only, useStorePush } from './useStorePush.js';
+import type { MapRenderer } from '../../map/MapRenderer.js';
+import type { MapHandle } from './map-ref.js';
 
 /**
  * What is left of the acting participant's movement, as the reach circle needs
@@ -59,37 +60,26 @@ function moveAllowanceOf(
 }
 
 /** Ile metrów zostało figurze w tej turze — krąg zasięgu na mapie. */
-export function useMoveAllowance(rendererRef: MapRendererRef, ready: boolean): void {
+export function useMoveAllowance(map: MapHandle): void {
   // The reach circle follows the tracker: every spent metre comes back as a
   // fresh budget, so the ring shrinks as the token walks (stage 14c).
-  const pushMoveAllowance = useCallback(() => {
-    const state = useCombatStore.getState();
-    const user = useAuthStore.getState().user;
-    const isGm = user?.role === ROLE_GM;
-    const allowance = moveAllowanceOf(
-      state.combat,
-      user?.id ?? null,
-      isGm,
-      useSelectionStore.getState().tokenId,
-    );
-    rendererRef.current?.setMoveAllowance(allowance && { ...allowance, showReach: isGm });
-  }, []);
-
-  useEffect(() => {
-    if (!ready) return;
-    pushMoveAllowance();
-    const unsubCombat = useCombatStore.subscribe(pushMoveAllowance);
+  useStorePush(map, pushMoveAllowance, [
+    useCombatStore,
     // Etap 70c: zasięg przejętego drona zależy od zaznaczenia i od księgi runu.
-    const unsubSelection = useSelectionStore.subscribe((state, previous) => {
-      if (state.tokenId !== previous.tokenId) pushMoveAllowance();
-    });
-    const unsubRuns = useNetRunStore.subscribe((state, previous) => {
-      if (state.runs !== previous.runs) pushMoveAllowance();
-    });
-    return () => {
-      unsubCombat();
-      unsubSelection();
-      unsubRuns();
-    };
-  }, [ready, pushMoveAllowance]);
+    only(useSelectionStore, (state) => state.tokenId),
+    only(useNetRunStore, (state) => state.runs),
+  ]);
+}
+
+function pushMoveAllowance(renderer: MapRenderer): void {
+  const state = useCombatStore.getState();
+  const user = useAuthStore.getState().user;
+  const isGm = user?.role === ROLE_GM;
+  const allowance = moveAllowanceOf(
+    state.combat,
+    user?.id ?? null,
+    isGm,
+    useSelectionStore.getState().tokenId,
+  );
+  renderer.setMoveAllowance(allowance && { ...allowance, showReach: isGm });
 }

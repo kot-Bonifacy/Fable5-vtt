@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useEffect } from 'react';
 import { type CombatView, conditionRegistry, ROLE_GM, type TokenView } from '@vtt/shared';
 import { useSceneStore } from '../../stores/sceneStore.js';
 import { useAuthStore } from '../../stores/authStore.js';
@@ -9,7 +9,9 @@ import { dropLostOperated, myOperatedTokenIds, operatedEntries } from '../../net
 import { useSelectionStore } from '../../stores/selectionStore.js';
 import { useNetRunStore } from '../../stores/netRunStore.js';
 import { useChaseStore } from '../../stores/chaseStore.js';
-import type { MapRendererRef } from './map-ref.js';
+import { useStorePush } from './useStorePush.js';
+import type { MapRenderer } from '../../map/MapRenderer.js';
+import type { MapHandle } from './map-ref.js';
 
 const NO_COMBAT_TOKENS: ReadonlySet<string> = new Set();
 
@@ -40,72 +42,59 @@ function combatTokenIdsFor(combat: CombatView | null, isGm: boolean): ReadonlySe
   return new Set(combat.combatants.flatMap((c) => (c.tokenId ? [c.tokenId] : [])));
 }
 
-/** Figury z magazynu do renderera — jedna funkcja dla subskrypcji i dla zmiany sceny. */
-export function usePushTokens(rendererRef: MapRendererRef): () => void {
-  // The token layer bypasses React: the renderer diffs store snapshots
-  // directly, so 20 Hz drag updates never re-render the component tree.
-  return useCallback(() => {
-    const tokenState = useTokenStore.getState();
-    const current = useSceneStore.getState().effectiveScene;
-    // Portret NPC (23.09) dochodzi do gracza, dopiero gdy coś go nosi — figura
-    // z nieznanym plikiem dociąga pulę raz, po kadr.
-    usePortraitStore.getState().notice(Object.values(tokenState.tokens).map((t) => t.imageUrl));
-    const user = useAuthStore.getState().user;
-    rendererRef.current?.setTokens(current ? Object.values(tokenState.tokens) : [], {
-      gridSizePx: current?.grid.sizePx ?? 100,
-      myUserId: user?.id ?? null,
-      isGm: user?.role === ROLE_GM,
-      statusIcons: new Map(tokenState.statuses.map((s) => [s.id, s.icon])),
-      // What a sticker does to the figure comes from the same registry the
-      // icon does (stage 27j) — the map never learns what „unconscious" means.
-      conditions: conditionRegistry(tokenState.statuses),
-      // Etap 70c: „Wyłączony” z Sieci szarzy figurę — rejestr mówi które.
-      dimmedStatuses: new Set(
-        tokenState.statuses.filter((status) => status.dims).map((status) => status.id),
-      ),
-      activeTokenId: activeTokenIdOf(useCombatStore.getState().combat),
-      // Znaczek „⚔ W starciu” (etap 50a) — tylko u MG.
-      combatTokenIds: combatTokenIdsFor(useCombatStore.getState().combat, user?.role === ROLE_GM),
-      // Kadr portretu (12.09) jest cechą obrazka, więc jedzie tu jako
-      // odwzorowanie adres → ujęcie, a nie polem figury: ten sam plik na dwóch
-      // żetonach ma być ujęty tak samo.
-      portraitCrops: usePortraitStore.getState().crops,
-      captionAbove: seatCaptionsAbove(
-        Object.values(tokenState.tokens),
-        current?.grid.sizePx ?? 100,
-      ),
-      operatedTokenIds: myOperatedTokenIds(useNetRunStore.getState().runs),
-    });
-  }, []);
+/**
+ * Figury z magazynu do renderera. The token layer bypasses React: the renderer
+ * diffs store snapshots directly, so 20 Hz drag updates never re-render the
+ * component tree.
+ */
+export function pushTokens(renderer: MapRenderer): void {
+  const tokenState = useTokenStore.getState();
+  const current = useSceneStore.getState().effectiveScene;
+  // Portret NPC (23.09) dochodzi do gracza, dopiero gdy coś go nosi — figura
+  // z nieznanym plikiem dociąga pulę raz, po kadr.
+  usePortraitStore.getState().notice(Object.values(tokenState.tokens).map((t) => t.imageUrl));
+  const user = useAuthStore.getState().user;
+  renderer.setTokens(current ? Object.values(tokenState.tokens) : [], {
+    gridSizePx: current?.grid.sizePx ?? 100,
+    myUserId: user?.id ?? null,
+    isGm: user?.role === ROLE_GM,
+    statusIcons: new Map(tokenState.statuses.map((s) => [s.id, s.icon])),
+    // What a sticker does to the figure comes from the same registry the
+    // icon does (stage 27j) — the map never learns what „unconscious" means.
+    conditions: conditionRegistry(tokenState.statuses),
+    // Etap 70c: „Wyłączony” z Sieci szarzy figurę — rejestr mówi które.
+    dimmedStatuses: new Set(
+      tokenState.statuses.filter((status) => status.dims).map((status) => status.id),
+    ),
+    activeTokenId: activeTokenIdOf(useCombatStore.getState().combat),
+    // Znaczek „⚔ W starciu” (etap 50a) — tylko u MG.
+    combatTokenIds: combatTokenIdsFor(useCombatStore.getState().combat, user?.role === ROLE_GM),
+    // Kadr portretu (12.09) jest cechą obrazka, więc jedzie tu jako
+    // odwzorowanie adres → ujęcie, a nie polem figury: ten sam plik na dwóch
+    // żetonach ma być ujęty tak samo.
+    portraitCrops: usePortraitStore.getState().crops,
+    captionAbove: seatCaptionsAbove(Object.values(tokenState.tokens), current?.grid.sizePx ?? 100),
+    operatedTokenIds: myOperatedTokenIds(useNetRunStore.getState().runs),
+  });
+}
+
+/**
+ * Zaznaczenie grupowe do renderera (etap 35) — obwódki rysuje Pixi, a lista
+ * zmienia się przy każdym `Shift`+kliknięciu.
+ */
+function pushGroupSelection(renderer: MapRenderer): void {
+  const selection = useSelectionStore.getState();
+  renderer.setGroupSelection(selection.groupIds);
+  // Kotwicę grupy wybiera **store** (tylko on wie, co wyszło z `Shift`
+  // +kliknięcia), więc mapa musi się do niej wyrównać — i musi to zrobić
+  // drogą, która nie odsyła zmiany z powrotem, bo zwykły wybór figury
+  // świadomie zeruje grupę.
+  if (selection.groupIds.length > 0) renderer.syncSteering(selection.tokenId);
 }
 
 /** Figury i ich zaznaczenie grupowe; reguły ruchu są w `useWalkGround`. */
-export function useMapTokens(
-  rendererRef: MapRendererRef,
-  ready: boolean,
-  pushTokens: () => void,
-): void {
-  /**
-   * Zaznaczenie grupowe do renderera (etap 35) — obwódki na mapie.
-   *
-   * Bez React state: obwódki rysuje Pixi, a lista zmienia się przy każdym
-   * `Shift`+kliknięciu. Ta sama umowa, co przy żetonach kilkaset linijek wyżej.
-   */
-  useEffect(() => {
-    if (!ready) return;
-    const push = () => {
-      const selection = useSelectionStore.getState();
-      const renderer = rendererRef.current;
-      renderer?.setGroupSelection(selection.groupIds);
-      // Kotwicę grupy wybiera **store** (tylko on wie, co wyszło z `Shift`
-      // +kliknięcia), więc mapa musi się do niej wyrównać — i musi to zrobić
-      // drogą, która nie odsyła zmiany z powrotem, bo zwykły wybór figury
-      // świadomie zeruje grupę.
-      if (selection.groupIds.length > 0) renderer?.syncSteering(selection.tokenId);
-    };
-    push();
-    return useSelectionStore.subscribe(push);
-  }, [ready]);
+export function useMapTokens(map: MapHandle): void {
+  useStorePush(map, pushGroupSelection, [useSelectionStore]);
 
   /**
    * Czy wolno teraz ciągnąć całą grupę naraz (rozstrzygnięcie MG z 05.09).
@@ -115,25 +104,29 @@ export function useMapTokens(
    * jest **gest**, a nie reguła — serwer i tak sądzi każdy `token:move` osobno,
    * więc żadna dziura w zasadach się tu nie otwiera.
    */
-  useEffect(() => {
-    if (!ready) return;
-    const push = () =>
-      rendererRef.current?.setGroupDragAllowed(useCombatStore.getState().combat === null);
-    push();
-    return useCombatStore.subscribe(push);
-  }, [ready]);
+  useStorePush(
+    map,
+    (renderer) => renderer.setGroupDragAllowed(useCombatStore.getState().combat === null),
+    [useCombatStore],
+  );
 
-  useEffect(() => {
-    if (!ready) return;
-    pushTokens();
-    const unsubTokens = useTokenStore.subscribe(pushTokens);
-    const unsubScene = useSceneStore.subscribe(pushTokens);
-    const unsubCombat = useCombatStore.subscribe(pushTokens);
+  useStorePush(map, pushTokens, [
+    useTokenStore,
+    useSceneStore,
+    useCombatStore,
     // MG przestawia kadr w oknie puli — figury mają zmienić ujęcie od razu,
     // a nie po przeładowaniu strony.
-    const unsubPortraits = usePortraitStore.subscribe(pushTokens);
+    usePortraitStore,
     // Podpisy figur w fotelach (04.11) zależą od położenia auta.
-    const unsubChase = useChaseStore.subscribe(pushTokens);
+    useChaseStore,
+  ]);
+
+  useEffect(() => {
+    if (!map.ready) return;
+    // Pula jest publiczna dla każdego zalogowanego, więc gracz czyta kadry tą
+    // samą drogą co MG. Nieudane pobranie nie psuje mapy: bez wpisu figura
+    // dostaje kadr domyślny.
+    void usePortraitStore.getState().load();
     // Etap 70b: przejęte figury jadą z runem — nowa kontrola daje zaznaczanie,
     // utracona zdejmuje je i oddaje belkę netrunnerowi.
     let operatedBefore = myOperatedTokenIds(useNetRunStore.getState().runs);
@@ -143,7 +136,7 @@ export function useMapTokens(
         entry.run.tokenId,
       ]),
     );
-    const unsubRuns = useNetRunStore.subscribe((state, previous) => {
+    return useNetRunStore.subscribe((state, previous) => {
       if (state.runs === previous.runs) return;
       const now = myOperatedTokenIds(state.runs);
       const lostRunner = runnerOf;
@@ -151,25 +144,13 @@ export function useMapTokens(
         operatedBefore,
         now,
         (tokenId) => lostRunner.get(tokenId) ?? null,
-        (tokenId) => rendererRef.current?.setSelection(tokenId),
+        (tokenId) => map.ref.current?.setSelection(tokenId),
       );
       operatedBefore = now;
       runnerOf = new Map(
         operatedEntries(state.runs).map((entry) => [entry.figure.tokenId, entry.run.tokenId]),
       );
-      pushTokens();
+      if (map.ref.current) pushTokens(map.ref.current);
     });
-    // Pula jest publiczna dla każdego zalogowanego, więc gracz czyta kadry tą
-    // samą drogą co MG. Nieudane pobranie nie psuje mapy: bez wpisu figura
-    // dostaje kadr domyślny.
-    void usePortraitStore.getState().load();
-    return () => {
-      unsubTokens();
-      unsubScene();
-      unsubCombat();
-      unsubPortraits();
-      unsubChase();
-      unsubRuns();
-    };
-  }, [ready, pushTokens]);
+  }, [map.ready]);
 }

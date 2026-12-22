@@ -7,6 +7,7 @@ import { useNetStore } from '../../stores/netStore.js';
 import { useNetRunStore } from '../../stores/netRunStore.js';
 import { clearNetAccessPoints, fetchNetArchitectures } from '../../socket.js';
 import { IconEye, IconEyeOff, IconTrashAll } from '../MapIcons.js';
+import { ToolAction, ToolToggle } from './ToolButton.js';
 
 /** Ustawienia punktów dostępu do Sieci. */
 export function NetPointOptions() {
@@ -45,34 +46,31 @@ export function NetPointOptions() {
           ))}
         </select>
       </label>
-      <button
-        type="button"
-        className={`map-tool${netPointHidden ? ' map-tool--active' : ''}`}
+      <ToolToggle
+        pressed={netPointHidden}
         title={
           netPointHidden
             ? 'Ukryte — gracz nie dostanie tego gniazda, dopóki nie znajdzie go Skanerem'
             : 'Widoczne od razu — gniazdo jedzie do graczy bez skanowania'
         }
-        aria-pressed={netPointHidden}
         onClick={() => setNetPointHidden(!netPointHidden)}
       >
         {netPointHidden ? <IconEyeOff /> : <IconEye />}
-      </button>
+      </ToolToggle>
       {/* Kosz warstwy gniazd (27k) — do tej sesji jedynym sposobem na
           sprzątnięcie sceny było klikanie ich po jednym. */}
       <span className="map-tools-sep" aria-hidden />
       <span className="map-tool-hint">
         {netPointCount === 0 ? 'brak gniazd' : `gniazd: ${netPointCount}`}
       </span>
-      <button
-        type="button"
-        className="map-tool map-tool--warn"
+      <ToolAction
+        warn
         title="Usuń wszystkie punkty dostępu z tej sceny (kończy też runy, które przez nie szły). Ctrl+Z cofa"
         disabled={!sceneId || netPointCount === 0}
         onClick={() => sceneId && void clearNetAccessPoints(sceneId)}
       >
         <IconTrashAll />
-      </button>
+      </ToolAction>
     </div>
   );
 }

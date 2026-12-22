@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useEffect } from 'react';
 import { type CombatView, CPRED_BLAST_SIDE_M, ROLE_GM } from '@vtt/shared';
 import type { MapRenderer } from '../../map/MapRenderer.js';
 import { useAuthStore } from '../../stores/authStore.js';
@@ -14,7 +14,8 @@ import {
   playerTurnSteer,
 } from '../../combat-steer.js';
 import { notifyRefusal } from '../../notices.js';
-import type { MapRendererRef } from './map-ref.js';
+import { useStorePush } from './useStorePush.js';
+import type { MapHandle } from './map-ref.js';
 
 /** Runda i czyja tura — zmiana któregokolwiek to nowa tura przy stole. */
 function turnKeyOf(combat: CombatView | null): string {
@@ -41,36 +42,36 @@ function steerTurnForGm(combat: CombatView | null, renderer: MapRenderer): void 
   if (steer.tokenId) selection.focus(steer.tokenId);
 }
 
-/** Celownik, nowa tura, skok w ręku i blokada prowadzenia u MG. */
-export function useTurnAim(rendererRef: MapRendererRef, ready: boolean, isGm: boolean): void {
-  /**
-   * Does the steered figure have a weapon in hand (stage 16f)? That single flag
-   * is the whole of what turns the pointer into a crosshair over an enemy —
-   * which weapon it is stays in the action bar, where the rules are.
-   */
-  const pushAimReady = useCallback(() => {
-    const selected = useSelectionStore.getState().tokenId;
-    const weapon = activeWeaponOf(useHudStore.getState().activeWeapon, selected);
-    rendererRef.current?.setAimReady(weapon !== null);
-    // A charge in hand asks for a square instead of a figure (stage 16d), so
-    // the renderer draws the blast under the cursor rather than a crosshair.
-    // A shell is an ordinary shot at a figure — no wedge under the cursor (17.10).
-    rendererRef.current?.setAreaPreview(
-      weapon?.pointTarget ? { kind: 'blast', sideM: CPRED_BLAST_SIDE_M } : null,
-    );
-  }, []);
+/**
+ * Does the steered figure have a weapon in hand (stage 16f)? That single flag
+ * is the whole of what turns the pointer into a crosshair over an enemy —
+ * which weapon it is stays in the action bar, where the rules are.
+ */
+function pushAimReady(renderer: MapRenderer): void {
+  const selected = useSelectionStore.getState().tokenId;
+  const weapon = activeWeaponOf(useHudStore.getState().activeWeapon, selected);
+  renderer.setAimReady(weapon !== null);
+  // A charge in hand asks for a square instead of a figure (stage 16d), so
+  // the renderer draws the blast under the cursor rather than a crosshair.
+  // A shell is an ordinary shot at a figure — no wedge under the cursor (17.10).
+  renderer.setAreaPreview(
+    weapon?.pointTarget ? { kind: 'blast', sideM: CPRED_BLAST_SIDE_M } : null,
+  );
+}
 
+/** Celownik, nowa tura, skok w ręku i blokada prowadzenia u MG. */
+export function useTurnAim(map: MapHandle, isGm: boolean): void {
   // Nowa tura zdejmuje celownik (#64): stary dymek nad celem mówiłby o turze,
   // która już minęła. U MG (etap 50b) zmienia też prowadzoną figurę, a gracz
   // w turze swojej postaci dostaje ją zaznaczoną i w kadrze.
   useEffect(() => {
-    if (!ready) return;
+    if (!map.ready) return;
     let previous = useCombatStore.getState().combat;
     return useCombatStore.subscribe((state) => {
       if (turnKeyOf(state.combat) === turnKeyOf(previous)) return;
       const turnPassed = isTurnChangeInFight(previous, state.combat);
       previous = state.combat;
-      const renderer = rendererRef.current;
+      const renderer = map.ref.current;
       if (!renderer) return;
       renderer.dropAim();
       // Pola skoku liczono z budżetu tamtej tury.
@@ -89,7 +90,7 @@ export function useTurnAim(rendererRef: MapRendererRef, ready: boolean, isGm: bo
         renderer.frameToken(own);
       }
     });
-  }, [ready]);
+  }, [map.ready]);
 
   /**
    * Skok w ręku (19.10.2026): pola lądowania na mapie, póki prowadzi się tę
@@ -97,10 +98,10 @@ export function useTurnAim(rendererRef: MapRendererRef, ready: boolean, isGm: bo
    * miejsca. Inna figura, jej ruch, zmiana sceny i marsz odkładają skok.
    */
   useEffect(() => {
-    if (!ready) return;
+    if (!map.ready) return;
     let armed: { jump: HudJump; x: number; y: number } | null = null;
     const push = () => {
-      const renderer = rendererRef.current;
+      const renderer = map.ref.current;
       const jump = useHudStore.getState().jump;
       if (!jump) {
         armed = null;
@@ -133,26 +134,15 @@ export function useTurnAim(rendererRef: MapRendererRef, ready: boolean, isGm: bo
     return () => {
       for (const stop of stops) stop();
     };
-  }, [ready]);
+  }, [map.ready]);
 
   // MG w trwającej walce prowadzi jedną figurę (etap 50b) — od rundy 1, bo
   // w „Przed walką” MG układa starcie i zaznacza klikiem jak zawsze.
-  useEffect(() => {
-    if (!ready) return;
-    const push = () =>
-      rendererRef.current?.setSteerLock(gmSteerLocked(isGm, useCombatStore.getState().combat));
-    push();
-    return useCombatStore.subscribe(push);
-  }, [ready, isGm]);
-
-  useEffect(() => {
-    if (!ready) return;
-    pushAimReady();
-    const unsubHud = useHudStore.subscribe(pushAimReady);
-    const unsubSelection = useSelectionStore.subscribe(pushAimReady);
-    return () => {
-      unsubHud();
-      unsubSelection();
-    };
-  }, [ready, pushAimReady]);
+  useStorePush(
+    map,
+    (renderer) => renderer.setSteerLock(gmSteerLocked(isGm, useCombatStore.getState().combat)),
+    [useCombatStore],
+    isGm,
+  );
+  useStorePush(map, pushAimReady, [useHudStore, useSelectionStore]);
 }

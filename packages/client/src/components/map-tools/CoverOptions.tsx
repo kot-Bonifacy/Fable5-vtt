@@ -5,6 +5,7 @@ import { useCoverStore } from '../../stores/coverStore.js';
 import { useSmokeStore } from '../../stores/smokeStore.js';
 import { clearCovers, clearSmoke } from '../../socket.js';
 import { IconEye, IconEyeOff, IconTrashAll } from '../MapIcons.js';
+import { ToolAction, ToolToggle } from './ToolButton.js';
 
 /** Ustawienia osłon i kosz dymu. */
 export function CoverOptions() {
@@ -37,34 +38,31 @@ export function CoverOptions() {
           aria-label="PW nowej osłony"
         />
       </label>
-      <button
-        type="button"
-        className={`map-tool${coverHidden ? ' map-tool--active' : ''}`}
+      <ToolToggle
+        pressed={coverHidden}
         title={
           coverHidden
             ? 'Ukryta — gracze jej nie widzą, ale zatrzymuje kule i ruch; odsłoni się, gdy zatrzyma strzał gracza'
             : 'Widoczna — gracze widzą osłonę na mapie'
         }
-        aria-pressed={coverHidden}
-        aria-label="Osłona ukryta przed graczami"
+        label="Osłona ukryta przed graczami"
         onClick={() => setCoverHidden(!coverHidden)}
       >
         {coverHidden ? <IconEyeOff /> : <IconEye />}
-      </button>
+      </ToolToggle>
 
       <span className="map-tools-sep" aria-hidden />
       <span className="map-tool-hint">
         {coverCount === 0 ? 'brak osłon' : `osłon: ${coverCount}`}
       </span>
-      <button
-        type="button"
-        className="map-tool map-tool--warn"
+      <ToolAction
+        warn
         title="Usuń wszystkie osłony z tej sceny. Ctrl+Z cofa"
         disabled={!sceneId || coverCount === 0}
         onClick={() => sceneId && void clearCovers(sceneId)}
       >
         <IconTrashAll />
-      </button>
+      </ToolAction>
 
       {/*
         The smoke eraser lives with the cover tool (stage 16h) rather than
@@ -76,15 +74,14 @@ export function CoverOptions() {
       <span className="map-tool-hint">
         {smokeCount === 0 ? 'brak dymu' : `dymu: ${smokeCount}`}
       </span>
-      <button
-        type="button"
-        className="map-tool map-tool--warn"
+      <ToolAction
+        warn
         title="Rozwiej cały dym na tej scenie (podręcznik nie mówi, kiedy dym opada — decyduje MG)"
         disabled={!sceneId || smokeCount === 0}
         onClick={() => sceneId && clearSmoke(sceneId)}
       >
         <IconTrashAll />
-      </button>
+      </ToolAction>
     </div>
   );
 }

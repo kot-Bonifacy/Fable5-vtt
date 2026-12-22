@@ -1,14 +1,13 @@
 import {
   chaseBodyContains,
-  type ChaseObstacleView,
   type CombatView,
   ROLE_GM,
-  type ScenePoint,
   type SceneVehicleView,
   type SceneView,
   seatAtPoint,
   type TokenView,
 } from '@vtt/shared';
+import type { MapRenderer } from '../../map/MapRenderer.js';
 import { useSceneStore } from '../../stores/sceneStore.js';
 import { useAuthStore } from '../../stores/authStore.js';
 import { useTokenStore } from '../../stores/tokenStore.js';
@@ -25,18 +24,13 @@ import { clearNotices, notifyRefusal } from '../../notices.js';
  * menu. Wypuszcza się je z okna „Pościg” (72f2, pas i odległość — decyzja MG
  * 21.11: bez klikania w drogę). Gracz przeszkody nie klika — widzi ją i tyle.
  */
-export function obstacleClickAt(
-  worldX: number,
-  worldY: number,
-  toClient: (point: ScenePoint) => ScenePoint | null,
-  obstacleAt: (x: number, y: number) => ChaseObstacleView | null,
-): boolean {
+export function obstacleClickAt(renderer: MapRenderer, worldX: number, worldY: number): boolean {
   const scene = useSceneStore.getState().scene;
   if (!scene || scene.kind !== 'chase') return false;
   if (useAuthStore.getState().user?.role !== ROLE_GM) return false;
-  const obstacle = obstacleAt(worldX, worldY);
+  const obstacle = renderer.obstacleAt(worldX, worldY);
   if (!obstacle) return false;
-  const client = toClient({ x: worldX, y: worldY });
+  const client = renderer.worldToClient({ x: worldX, y: worldY });
   if (client) useChaseStore.getState().openObstacleMenu(obstacle.id, client.x, client.y);
   return true;
 }
@@ -75,11 +69,7 @@ export function vehicleMenuAt(
  * Klik w auto na scenie pościgu (etap 65b). Wolny fotel pod kursorem i figura
  * do posadzenia (prowadzona albo jedyna własna) — siada; reszta auta — menu.
  */
-export function vehicleClickAt(
-  worldX: number,
-  worldY: number,
-  toClient: (point: ScenePoint) => ScenePoint | null,
-): boolean {
+export function vehicleClickAt(renderer: MapRenderer, worldX: number, worldY: number): boolean {
   const scene = useSceneStore.getState().scene;
   const vehicle = chaseVehicleAt(worldX, worldY);
   if (!scene || scene.kind !== 'chase' || !vehicle) return false;
@@ -114,7 +104,7 @@ export function vehicleClickAt(
   // decyzja MG) — w auto strzela klikiem w kadłub poza wolnym fotelem.
   if (free && !figure.vehicleSeat) return sit();
   // Broń w ręku (65d1): klik w cudze auto to strzał w nie, jak w osłonę.
-  const client = toClient(point);
+  const client = renderer.worldToClient(point);
   if (client) useAimMenuStore.getState().placeAt(client.x, client.y);
   if (shootVehicleAt(vehicle.id, point)) return true;
   if (free) return sit();

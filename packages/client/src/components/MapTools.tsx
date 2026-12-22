@@ -28,6 +28,7 @@ import { SpawnOptions } from './map-tools/SpawnOptions.js';
 import { WallOptions } from './map-tools/WallOptions.js';
 import { GuardAreaHint, ZoneOptions } from './map-tools/ZoneOptions.js';
 import { useToolbarBottom } from './map-tools/useToolbarBottom.js';
+import { ToolToggle } from './map-tools/ToolButton.js';
 
 /**
  * The map's own toolbar (stages 16–17b): tool selection plus the settings of
@@ -85,35 +86,31 @@ export function MapTools() {
 
   return (
     <div ref={toolbarRef} className="map-tools" role="toolbar" aria-label="Narzędzia mapy">
-      <button
-        type="button"
-        className={`map-tool${tool === 'ruler' ? ' map-tool--active' : ''}`}
+      <ToolToggle
+        pressed={tool === 'ruler'}
         title="Linijka (M) — przeciągnij po mapie, Spacja dokłada załamanie, Esc kończy"
-        aria-pressed={tool === 'ruler'}
         onClick={() => toggleTool('ruler')}
       >
         <IconRuler />
-      </button>
+      </ToolToggle>
       {isGm && (
-        <button
-          type="button"
-          className={`map-tool${privateMode ? ' map-tool--active map-tool--warn' : ''}`}
+        <ToolToggle
+          pressed={privateMode}
+          warn={privateMode}
           title={
             privateMode
               ? 'Pomiar prywatny: gracze nie widzą twojej linijki'
               : 'Pomiar widoczny dla wszystkich przy stole'
           }
-          aria-pressed={privateMode}
           onClick={() => setPrivateMode(!privateMode)}
         >
           {privateMode ? <IconEyeOff /> : <IconEye />}
-        </button>
+        </ToolToggle>
       )}
 
       <span className="map-tools-sep" aria-hidden />
-      <button
-        type="button"
-        className={`map-tool${tool === 'draw' ? ' map-tool--active' : ''}`}
+      <ToolToggle
+        pressed={tool === 'draw'}
         // Bez sceny nie ma na czym rysować — a od 11.09 gracz bez sceny **widzi
         // mapę** (tło powitalne), więc kreska bez tej blokady wyglądałaby na
         // zjedzoną przez program, nie na niemożliwą.
@@ -122,12 +119,11 @@ export function MapTools() {
             ? 'Rysowanie (R) — przeciągnij po mapie; ustawienia poniżej'
             : 'Rysowanie — dopiero na aktywnej scenie'
         }
-        aria-pressed={tool === 'draw'}
         disabled={!sceneId}
         onClick={() => toggleTool('draw')}
       >
         <IconPencil />
-      </button>
+      </ToolToggle>
 
       {isGm && (
         <GmTools
@@ -146,16 +142,14 @@ export function MapTools() {
           list needs no ownership check of its own. */}
       {!isGm &&
         myTorches.map((torch) => (
-          <button
+          <ToolToggle
             key={torch.id}
-            type="button"
-            className={`map-tool${torch.light?.on ? ' map-tool--active' : ''}`}
+            pressed={torch.light?.on ?? false}
             title={torch.light?.on ? `Zgaś latarkę: ${torch.name}` : `Zapal latarkę: ${torch.name}`}
-            aria-pressed={torch.light?.on ?? false}
             onClick={() => void toggleTokenLight(torch.id)}
           >
             <IconLamp />
-          </button>
+          </ToolToggle>
         ))}
 
       {overlay && (

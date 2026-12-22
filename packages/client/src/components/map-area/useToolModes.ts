@@ -3,10 +3,11 @@ import { useAttackStore } from '../../stores/attackStore.js';
 import { useAnimalTurnStore } from '../../stores/animalTurnStore.js';
 import { useSceneSelectionStore } from '../../stores/sceneSelectionStore.js';
 import { useMapToolStore } from '../../stores/mapToolStore.js';
-import type { MapRendererRef } from './map-ref.js';
+import { useStorePush } from './useStorePush.js';
+import type { MapHandle } from './map-ref.js';
 
 /** Uzbrojone narzędzie i zaznaczony obiekt sceny: tryby renderera z magazynów. */
-export function useToolModes(rendererRef: MapRendererRef, ready: boolean, isGm: boolean): void {
+export function useToolModes(map: MapHandle, isGm: boolean): void {
   const placement = useMapToolStore((s) => s.tokenPlacement);
   const tool = useMapToolStore((s) => s.tool);
   const fogMode = useMapToolStore((s) => s.fogMode);
@@ -34,34 +35,34 @@ export function useToolModes(rendererRef: MapRendererRef, ready: boolean, isGm: 
 
   // Tools are renderer modes, not React state — push the flags.
   useEffect(() => {
-    if (!ready) return;
-    rendererRef.current?.setRulerMode(tool === 'ruler');
-    rendererRef.current?.setNotePlacing(tool === 'note' && isGm);
-    rendererRef.current?.setSpawnPlacing(tool === 'spawn' && isGm);
-    rendererRef.current?.setFogBrush({
+    if (!map.ready) return;
+    map.ref.current?.setRulerMode(tool === 'ruler');
+    map.ref.current?.setNotePlacing(tool === 'note' && isGm);
+    map.ref.current?.setSpawnPlacing(tool === 'spawn' && isGm);
+    map.ref.current?.setFogBrush({
       armed: tool === 'fog' && isGm,
       mode: fogMode,
       shape: fogShape,
       radius: fogRadius,
     });
-    rendererRef.current?.setDrawMode({
+    map.ref.current?.setDrawMode({
       armed: tool === 'draw',
       tool: drawTool,
       style: { color: drawColor, width: drawWidth, filled: drawFilled },
       gmOnly: isGm && drawGmOnly,
       fontSize: drawFontSize,
     });
-    rendererRef.current?.setWallTool({
+    map.ref.current?.setWallTool({
       armed: tool === 'wall' && isGm,
       kind: wallKind,
       snapGrid: wallSnapGrid,
     });
-    rendererRef.current?.setCoverTool({ armed: tool === 'cover' && isGm });
-    rendererRef.current?.setZoneTool({ armed: tool === 'zone' && isGm });
-    rendererRef.current?.setLightTool({ armed: tool === 'light' && isGm });
-    rendererRef.current?.setAccessPointTool({ armed: tool === 'netpoint' && isGm });
+    map.ref.current?.setCoverTool({ armed: tool === 'cover' && isGm });
+    map.ref.current?.setZoneTool({ armed: tool === 'zone' && isGm });
+    map.ref.current?.setLightTool({ armed: tool === 'light' && isGm });
+    map.ref.current?.setAccessPointTool({ armed: tool === 'netpoint' && isGm });
   }, [
-    ready,
+    map.ready,
     tool,
     isGm,
     fogMode,
@@ -78,9 +79,9 @@ export function useToolModes(rendererRef: MapRendererRef, ready: boolean, isGm: 
   ]);
 
   useEffect(() => {
-    if (!ready) return;
-    rendererRef.current?.setTargeting(targeting !== null || animalOrder !== null);
-  }, [ready, targeting, animalOrder]);
+    if (!map.ready) return;
+    map.ref.current?.setTargeting(targeting !== null || animalOrder !== null);
+  }, [map.ready, targeting, animalOrder]);
 
   /**
    * Zaznaczenie obiektu należy do warstwy (27k): odłożenie narzędzia albo
@@ -93,11 +94,9 @@ export function useToolModes(rendererRef: MapRendererRef, ready: boolean, isGm: 
 
   // Store jest źródłem prawdy, renderer maluje. Esc i klik w figurę zmieniają
   // zaznaczenie z pominięciem renderera, więc obrys musi iść za store'em.
-  useEffect(() => {
-    if (!ready) return;
-    const push = () =>
-      rendererRef.current?.setSceneSelection(useSceneSelectionStore.getState().selected);
-    push();
-    return useSceneSelectionStore.subscribe(push);
-  }, [ready]);
+  useStorePush(
+    map,
+    (renderer) => renderer.setSceneSelection(useSceneSelectionStore.getState().selected),
+    [useSceneSelectionStore],
+  );
 }

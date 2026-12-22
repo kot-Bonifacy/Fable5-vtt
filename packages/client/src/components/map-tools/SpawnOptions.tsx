@@ -1,6 +1,7 @@
 import { useSceneStore } from '../../stores/sceneStore.js';
 import { updateScene } from '../../socket.js';
 import { IconTrashAll } from '../MapIcons.js';
+import { ToolAction } from './ToolButton.js';
 
 /** Miejsce startu drużyny. */
 export function SpawnOptions() {
@@ -14,15 +15,14 @@ export function SpawnOptions() {
           ? `punkt startu: ${Math.round(spawn.x)}, ${Math.round(spawn.y)} px`
           : 'brak punktu — gracz zaczyna pośrodku dolnej krawędzi mapy'}
       </span>
-      <button
-        type="button"
-        className="map-tool map-tool--warn"
+      <ToolAction
+        warn
         title="Usuń wyznaczony punkt startu — gracze wrócą do środka dolnej krawędzi mapy"
         disabled={!sceneId || !spawn}
         onClick={() => sceneId && void updateScene(sceneId, { spawn: null })}
       >
         <IconTrashAll />
-      </button>
+      </ToolAction>
     </div>
   );
 }

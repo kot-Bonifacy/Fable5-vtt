@@ -2,8 +2,14 @@ import type { RefObject } from 'react';
 import type { MapRenderer } from '../../map/MapRenderer.js';
 import type { BackgroundLoad } from '../../map/background-load.js';
 
-/** Renderer mapy w ręku Reacta — `null` przed startem i po zdjęciu mapy. */
-export type MapRendererRef = RefObject<MapRenderer | null>;
+/**
+ * Mapa w ręku haków `MapArea`: renderer (`null` przed startem i po zdjęciu mapy)
+ * i to, czy Pixi już stoi — do tej chwili nie ma komu podawać stanu.
+ */
+export interface MapHandle {
+  ref: RefObject<MapRenderer | null>;
+  ready: boolean;
+}
 
 export interface TokenMenuState {
   tokenId: string;

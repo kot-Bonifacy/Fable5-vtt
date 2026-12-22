@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react';
 import { useMemo } from 'react';
 import {
   DRAWING_COLORS,
@@ -9,7 +10,7 @@ import {
 } from '@vtt/shared';
 import { useAuthStore } from '../../stores/authStore.js';
 import { useDrawingStore } from '../../stores/drawingStore.js';
-import { useMapToolStore } from '../../stores/mapToolStore.js';
+import { type DrawTool, useMapToolStore } from '../../stores/mapToolStore.js';
 import { useSceneStore } from '../../stores/sceneStore.js';
 import { clearDrawings, deleteDrawing } from '../../socket.js';
 import {
@@ -25,6 +26,19 @@ import {
   IconTrashAll,
   IconUndo,
 } from '../MapIcons.js';
+import { ToolAction, ToolToggle } from './ToolButton.js';
+
+const DRAW_TOOL_BUTTONS: readonly { tool: DrawTool; title: string; Icon: ComponentType }[] = [
+  { tool: 'pencil', title: 'Ołówek — rysuj odręcznie', Icon: IconPencil },
+  { tool: 'line', title: 'Linia prosta', Icon: IconLine },
+  { tool: 'rect', title: 'Prostokąt', Icon: IconRectSolid },
+  { tool: 'ellipse', title: 'Elipsa', Icon: IconEllipse },
+  {
+    tool: 'text',
+    title: 'Tekst — kliknij na mapie i wpisz podpis (skaluje się razem z mapą)',
+    Icon: IconText,
+  },
+];
 
 /** Ustawienia rysowania i kosze rysunków. */
 export function DrawOptions() {
@@ -62,85 +76,45 @@ export function DrawOptions() {
 
   const drawingButtons = (
     <>
-      <button
-        type="button"
-        className="map-tool"
+      <ToolAction
         title="Cofnij mój ostatni rysunek"
         disabled={!myNewest}
         onClick={() => myNewest && void deleteDrawing(myNewest.id)}
       >
         <IconUndo />
-      </button>
-      <button
-        type="button"
-        className="map-tool"
+      </ToolAction>
+      <ToolAction
         title="Usuń wszystkie moje rysunki z tej sceny. Ctrl+Z cofa"
         disabled={!sceneId || !myNewest}
         onClick={() => sceneId && void clearDrawings(sceneId, 'mine')}
       >
         <IconTrash />
-      </button>
+      </ToolAction>
       {isGm && (
-        <button
-          type="button"
-          className="map-tool map-tool--warn"
+        <ToolAction
+          warn
           title="Usuń wszystkie rysunki z tej sceny — także cudze. Ctrl+Z cofa"
           disabled={!sceneId || !anyDrawings}
           onClick={() => sceneId && void clearDrawings(sceneId, 'all')}
         >
           <IconTrashAll />
-        </button>
+        </ToolAction>
       )}
     </>
   );
 
   return (
     <div className="map-tool-options" role="group" aria-label="Ustawienia rysowania">
-      <button
-        type="button"
-        className={`map-tool${drawTool === 'pencil' ? ' map-tool--active' : ''}`}
-        title="Ołówek — rysuj odręcznie"
-        aria-pressed={drawTool === 'pencil'}
-        onClick={() => setDrawTool('pencil')}
-      >
-        <IconPencil />
-      </button>
-      <button
-        type="button"
-        className={`map-tool${drawTool === 'line' ? ' map-tool--active' : ''}`}
-        title="Linia prosta"
-        aria-pressed={drawTool === 'line'}
-        onClick={() => setDrawTool('line')}
-      >
-        <IconLine />
-      </button>
-      <button
-        type="button"
-        className={`map-tool${drawTool === 'rect' ? ' map-tool--active' : ''}`}
-        title="Prostokąt"
-        aria-pressed={drawTool === 'rect'}
-        onClick={() => setDrawTool('rect')}
-      >
-        <IconRectSolid />
-      </button>
-      <button
-        type="button"
-        className={`map-tool${drawTool === 'ellipse' ? ' map-tool--active' : ''}`}
-        title="Elipsa"
-        aria-pressed={drawTool === 'ellipse'}
-        onClick={() => setDrawTool('ellipse')}
-      >
-        <IconEllipse />
-      </button>
-      <button
-        type="button"
-        className={`map-tool${drawTool === 'text' ? ' map-tool--active' : ''}`}
-        title="Tekst — kliknij na mapie i wpisz podpis (skaluje się razem z mapą)"
-        aria-pressed={drawTool === 'text'}
-        onClick={() => setDrawTool('text')}
-      >
-        <IconText />
-      </button>
+      {DRAW_TOOL_BUTTONS.map(({ tool, title, Icon }) => (
+        <ToolToggle
+          key={tool}
+          pressed={drawTool === tool}
+          title={title}
+          onClick={() => setDrawTool(tool)}
+        >
+          <Icon />
+        </ToolToggle>
+      ))}
 
       <span className="map-tools-sep" aria-hidden />
       <div className="map-color-row" role="group" aria-label="Kolor rysunku">

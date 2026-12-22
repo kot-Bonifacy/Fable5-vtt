@@ -13,6 +13,7 @@ import {
   IconSun,
   IconUndo,
 } from '../MapIcons.js';
+import { ToolAction, ToolToggle } from './ToolButton.js';
 
 /** Pędzel mgły albo nadpisania widoczności. */
 export function FogOptions({ brushPaintsOverride }: { brushPaintsOverride: boolean }) {
@@ -34,43 +35,35 @@ export function FogOptions({ brushPaintsOverride }: { brushPaintsOverride: boole
       role="group"
       aria-label={brushPaintsOverride ? 'Ustawienia nadpisania' : 'Ustawienia mgły'}
     >
-      <button
-        type="button"
-        className={`map-tool${fogMode === 'reveal' ? ' map-tool--active' : ''}`}
+      <ToolToggle
+        pressed={fogMode === 'reveal'}
         title={brushPaintsOverride ? 'Odsłoń mimo ścian i ciemności' : 'Odsłanianie mapy'}
-        aria-pressed={fogMode === 'reveal'}
         onClick={() => setFogMode('reveal')}
       >
         <IconSun />
-      </button>
-      <button
-        type="button"
-        className={`map-tool${fogMode === 'hide' ? ' map-tool--active' : ''}`}
+      </ToolToggle>
+      <ToolToggle
+        pressed={fogMode === 'hide'}
         title={brushPaintsOverride ? 'Zakryj mimo światła i linii wzroku' : 'Zakrywanie z powrotem'}
-        aria-pressed={fogMode === 'hide'}
         onClick={() => setFogMode('hide')}
       >
         <IconCloud />
-      </button>
+      </ToolToggle>
       <span className="map-tools-sep" aria-hidden />
-      <button
-        type="button"
-        className={`map-tool${fogShape === 'brush' ? ' map-tool--active' : ''}`}
+      <ToolToggle
+        pressed={fogShape === 'brush'}
         title="Pędzel — maluj ruchem myszy"
-        aria-pressed={fogShape === 'brush'}
         onClick={() => setFogShape('brush')}
       >
         <IconBrush />
-      </button>
-      <button
-        type="button"
-        className={`map-tool${fogShape === 'rect' ? ' map-tool--active' : ''}`}
+      </ToolToggle>
+      <ToolToggle
+        pressed={fogShape === 'rect'}
         title="Prostokąt — przeciągnij, by objąć pomieszczenie"
-        aria-pressed={fogShape === 'rect'}
         onClick={() => setFogShape('rect')}
       >
         <IconRect />
-      </button>
+      </ToolToggle>
       {fogShape === 'brush' && (
         <label className="map-tool-slider" title="Promień pędzla">
           <input
@@ -86,43 +79,35 @@ export function FogOptions({ brushPaintsOverride }: { brushPaintsOverride: boole
         </label>
       )}
       <span className="map-tools-sep" aria-hidden />
-      <button
-        type="button"
-        className="map-tool"
+      <ToolAction
         title="Cofnij ostatnie pociągnięcie"
         disabled={!sceneId || !hasShapes}
         onClick={() => sceneId && void undoFog(sceneId)}
       >
         <IconUndo />
-      </button>
-      <button
-        type="button"
-        className="map-tool"
+      </ToolAction>
+      <ToolAction
         title={brushPaintsOverride ? 'Pokaż graczom całą mapę' : 'Odsłoń całą mapę'}
         disabled={!sceneId}
         onClick={() => sceneId && void resetFog(sceneId, 'reveal')}
       >
         <IconRevealAll />
-      </button>
-      <button
-        type="button"
-        className="map-tool"
+      </ToolAction>
+      <ToolAction
         title={brushPaintsOverride ? 'Oślep wszystkich' : 'Zakryj całą mapę'}
         disabled={!sceneId}
         onClick={() => sceneId && void resetFog(sceneId, 'hide')}
       >
         <IconCoverAll />
-      </button>
+      </ToolAction>
       {brushPaintsOverride && (
-        <button
-          type="button"
-          className="map-tool"
+        <ToolAction
           title="Wyczyść nadpisania — o widoczności znów decydują ściany i światła"
           disabled={!sceneId || overrideCount === 0}
           onClick={() => sceneId && void resetFog(sceneId, 'clear')}
         >
           <IconEraser />
-        </button>
+        </ToolAction>
       )}
     </div>
   );

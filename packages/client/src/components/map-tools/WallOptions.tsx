@@ -1,4 +1,5 @@
-import { WALL_ARMOR_MAX } from '@vtt/shared';
+import type { ComponentType } from 'react';
+import { WALL_ARMOR_MAX, type WallKind } from '@vtt/shared';
 import { useMapToolStore } from '../../stores/mapToolStore.js';
 import { useSceneStore } from '../../stores/sceneStore.js';
 import { useWallStore } from '../../stores/wallStore.js';
@@ -14,6 +15,34 @@ import {
   IconWall,
   IconWindow,
 } from '../MapIcons.js';
+import { ToolAction, ToolToggle } from './ToolButton.js';
+
+const WALL_KIND_TOOLS: readonly { kind: WallKind; title: string; Icon: ComponentType }[] = [
+  { kind: 'wall', title: 'Ściana pełna — zawsze blokuje widok', Icon: IconWall },
+  {
+    kind: 'door',
+    title: 'Drzwi — blokują widok, dopóki są zamknięte; kliknięcie na mapie je otwiera',
+    Icon: IconDoor,
+  },
+  {
+    kind: 'window',
+    title:
+      'Okno — z dystansu zasłania jak ściana („firanka”), przepuszcza przygaszone światło; otwarte jest dziurą w ścianie',
+    Icon: IconWindow,
+  },
+  {
+    kind: 'barrier',
+    title:
+      'Bariera — mapa za nią pozostaje widoczna; może zasłaniać figury. Blokuje przejście i wręcz, strzał i wybuch tracą jej OB',
+    Icon: IconBarrier,
+  },
+  {
+    kind: 'gate',
+    title:
+      'Brama — przezierna jak bariera; zamknięta blokuje przejście i wręcz i zabiera strzałom OB, kliknięcie na mapie ją otwiera',
+    Icon: IconGate,
+  },
+];
 
 /** Ustawienia ścian: rodzaj, udostępnienie, OB i zasłanianie figur. */
 export function WallOptions() {
@@ -39,58 +68,23 @@ export function WallOptions() {
           i „Udostępnij" — ostatni ślad gramatyki „tryb wewnątrz narzędzia"
           po 27k. Rygiel i „gracze mogą otwierać" przeszły na kartę
           segmentu (dwuklik), więc pasek robi już tylko jedno: rysuje. */}
-      <button
-        type="button"
-        className={`map-tool${wallKind === 'wall' ? ' map-tool--active' : ''}`}
-        title="Ściana pełna — zawsze blokuje widok"
-        aria-pressed={wallKind === 'wall'}
-        onClick={() => setWallKind('wall')}
-      >
-        <IconWall />
-      </button>
-      <button
-        type="button"
-        className={`map-tool${wallKind === 'door' ? ' map-tool--active' : ''}`}
-        title="Drzwi — blokują widok, dopóki są zamknięte; kliknięcie na mapie je otwiera"
-        aria-pressed={wallKind === 'door'}
-        onClick={() => setWallKind('door')}
-      >
-        <IconDoor />
-      </button>
-      <button
-        type="button"
-        className={`map-tool${wallKind === 'window' ? ' map-tool--active' : ''}`}
-        title="Okno — z dystansu zasłania jak ściana („firanka”), przepuszcza przygaszone światło; otwarte jest dziurą w ścianie"
-        aria-pressed={wallKind === 'window'}
-        onClick={() => setWallKind('window')}
-      >
-        <IconWindow />
-      </button>
-      <button
-        type="button"
-        className={`map-tool${wallKind === 'barrier' ? ' map-tool--active' : ''}`}
-        title="Bariera — mapa za nią pozostaje widoczna; może zasłaniać figury. Blokuje przejście i wręcz, strzał i wybuch tracą jej OB"
-        aria-pressed={wallKind === 'barrier'}
-        onClick={() => setWallKind('barrier')}
-      >
-        <IconBarrier />
-      </button>
-      <button
-        type="button"
-        className={`map-tool${wallKind === 'gate' ? ' map-tool--active' : ''}`}
-        title="Brama — przezierna jak bariera; zamknięta blokuje przejście i wręcz i zabiera strzałom OB, kliknięcie na mapie ją otwiera"
-        aria-pressed={wallKind === 'gate'}
-        onClick={() => setWallKind('gate')}
-      >
-        <IconGate />
-      </button>
+      {WALL_KIND_TOOLS.map(({ kind, title, Icon }) => (
+        <ToolToggle
+          key={kind}
+          pressed={wallKind === kind}
+          title={title}
+          onClick={() => setWallKind(kind)}
+        >
+          <Icon />
+        </ToolToggle>
+      ))}
 
       {/* Brama dzieli przełącznik z drzwiami: jedne i drugie stawia się
           pojedynczo, w przejściu, i zwykle są dla graczy (42a). */}
       {(wallKind === 'door' || wallKind === 'gate') && (
-        <button
-          type="button"
-          className={`map-tool${wallPlayerToggle ? ' map-tool--active' : ' map-tool--warn'}`}
+        <ToolToggle
+          pressed={wallPlayerToggle}
+          warn={!wallPlayerToggle}
           title={
             wallKind === 'gate'
               ? wallPlayerToggle
@@ -100,11 +94,10 @@ export function WallOptions() {
                 ? 'Gracze mogą otwierać te drzwi (widzą je, gdy są w polu widzenia)'
                 : 'Drzwi tylko dla MG — gracze ich nie zobaczą ani nie otworzą'
           }
-          aria-pressed={wallPlayerToggle}
           onClick={() => setWallPlayerToggle(!wallPlayerToggle)}
         >
           {wallPlayerToggle ? <IconEye /> : <IconEyeOff />}
-        </button>
+        </ToolToggle>
       )}
 
       {/* OB bariery i bramy (etap 42b) — ile obrażeń traci strzał i wybuch
@@ -164,46 +157,42 @@ export function WallOptions() {
               to „no": a whole elevation of them would otherwise be a wall of
               handles inviting the party to climb in anywhere. */}
       {wallKind === 'window' && (
-        <button
-          type="button"
-          className={`map-tool${windowPlayerToggle ? ' map-tool--active' : ' map-tool--warn'}`}
+        <ToolToggle
+          pressed={windowPlayerToggle}
+          warn={!windowPlayerToggle}
           title={
             windowPlayerToggle
               ? 'Gracze mogą otwierać to okno (widzą je, gdy jest w polu widzenia) — otwarte przestaje zasłaniać i przepuszcza pełne światło'
               : 'Okno tylko dla MG — gracze go nie ruszą ani nie zobaczą jako uchwytu'
           }
-          aria-pressed={windowPlayerToggle}
           onClick={() => setWindowPlayerToggle(!windowPlayerToggle)}
         >
           {windowPlayerToggle ? <IconEye /> : <IconEyeOff />}
-        </button>
+        </ToolToggle>
       )}
 
       <span className="map-tools-sep" aria-hidden />
-      <button
-        type="button"
-        className={`map-tool${wallSnapGrid ? ' map-tool--active' : ''}`}
+      <ToolToggle
+        pressed={wallSnapGrid}
         title={
           wallSnapGrid
             ? 'Przyciąganie do siatki włączone (końce istniejących ścian mają pierwszeństwo)'
             : 'Bez przyciągania do siatki — końce ścian nadal łapią'
         }
-        aria-pressed={wallSnapGrid}
         onClick={() => setWallSnapGrid(!wallSnapGrid)}
       >
         <IconSnap />
-      </button>
+      </ToolToggle>
 
       <span className="map-tools-sep" aria-hidden />
-      <button
-        type="button"
-        className="map-tool map-tool--warn"
+      <ToolAction
+        warn
         title="Usuń wszystkie ściany z tej sceny. Ctrl+Z cofa"
         disabled={!sceneId || !hasWalls}
         onClick={() => sceneId && void clearWalls(sceneId)}
       >
         <IconTrashAll />
-      </button>
+      </ToolAction>
       {visibility !== 'dynamic' && (
         <span className="map-tool-hint">
           Poza trybem Dynamiczna ściany nie zasłaniają mapy; zasłanianie figur przez bariery nadal

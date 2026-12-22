@@ -17,7 +17,7 @@ import { useTokenStore } from '../../stores/tokenStore.js';
 import { activeTokenIdOf, useCombatStore } from '../../stores/combatStore.js';
 import { useWallStore } from '../../stores/wallStore.js';
 import { dispositionOf } from '../../disposition.js';
-import type { MapRendererRef } from './map-ref.js';
+import type { MapHandle } from './map-ref.js';
 
 /**
  * Whether sighting `spotted` should stop `marcher`'s march (MG 25.11.2026):
@@ -75,14 +75,10 @@ function tokensSeenFrom(
  * All of them are watched only *while* somebody is walking: outside a march
  * this effect does not exist, so the subscriptions cost nothing at rest.
  */
-export function useMarchStops(
-  rendererRef: MapRendererRef,
-  ready: boolean,
-  marchingTokenId: string | null,
-): void {
+export function useMarchStops(map: MapHandle, marchingTokenId: string | null): void {
   useEffect(() => {
-    const renderer = rendererRef.current;
-    if (!ready || !renderer || !marchingTokenId) return;
+    const renderer = map.ref.current;
+    if (!map.ready || !renderer || !marchingTokenId) return;
     const isGm = useAuthStore.getState().user?.role === ROLE_GM;
     const startTokens = useTokenStore.getState().tokens;
     const known = new Set(Object.keys(startTokens));
@@ -182,5 +178,5 @@ export function useMarchStops(
       unsubCombat();
       if (timer !== null) window.clearInterval(timer);
     };
-  }, [ready, marchingTokenId]);
+  }, [map.ready, marchingTokenId]);
 }

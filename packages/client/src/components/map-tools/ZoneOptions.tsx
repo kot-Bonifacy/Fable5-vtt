@@ -8,6 +8,7 @@ import { ZoneSystemPicker } from '../ZoneSystemPicker.js';
 import { clearZones } from '../../socket.js';
 import { IconEye, IconEyeOff, IconTrashAll } from '../MapIcons.js';
 import type { ZoneGuardDraft } from '../../stores/mapToolStore.js';
+import { ToolAction, ToolToggle } from './ToolButton.js';
 
 /** PT wpisane w pasku strefy: puste — PT z wpisu, reszta przycięta do zakresu wezwania. */
 function zoneDvInput(raw: string): number | null {
@@ -71,19 +72,17 @@ export function ZoneOptions() {
         value={zoneEntry ? zoneEntryId : ''}
         onChange={setZoneEntryId}
       />
-      <button
-        type="button"
-        className={`map-tool${zoneHidden ? ' map-tool--active' : ''}`}
+      <ToolToggle
+        pressed={zoneHidden}
         title={
           zoneHidden
             ? 'Ukryta — gracz nie dostanie tej strefy, dopóki jej nie zauważy Percepcją'
             : 'Widoczna od razu — strefa jedzie do graczy bez rzutu'
         }
-        aria-pressed={zoneHidden}
         onClick={() => setZoneHidden(!zoneHidden)}
       >
         {zoneHidden ? <IconEyeOff /> : <IconEye />}
-      </button>
+      </ToolToggle>
       {/* PT nowej strefy (23.10, MG): puste — PT z wpisu, który widać w podpowiedzi. */}
       <label
         className="map-tool-slider"
@@ -123,15 +122,14 @@ export function ZoneOptions() {
       <span className="map-tool-hint">
         {zoneCount === 0 ? 'brak stref' : `stref: ${zoneCount}`}
       </span>
-      <button
-        type="button"
-        className="map-tool map-tool--warn"
+      <ToolAction
+        warn
         title="Usuń wszystkie strefy bronione z tej sceny. Ctrl+Z cofa"
         disabled={!sceneId || zoneCount === 0}
         onClick={() => sceneId && void clearZones(sceneId)}
       >
         <IconTrashAll />
-      </button>
+      </ToolAction>
       {environmentEntries.length === 0 && (
         <span className="map-tool-hint">
           Kompendium nie ma systemów środowiskowych „Obrona Sieci” — zaimportuj rozdział 11

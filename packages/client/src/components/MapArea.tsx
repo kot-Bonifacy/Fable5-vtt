@@ -43,7 +43,7 @@ import { useMapKeys } from './map-area/useMapKeys.js';
 import { useDetectedTargets, useMapLinks } from './map-area/useMapLinks.js';
 import { useMapOverlays } from './map-area/useMapOverlays.js';
 import { useMapRenderer } from './map-area/useMapRenderer.js';
-import { useMapTokens, usePushTokens } from './map-area/useMapTokens.js';
+import { useMapTokens } from './map-area/useMapTokens.js';
 import { useMarchStops } from './map-area/useMarchStops.js';
 import { useMoveAllowance } from './map-area/useMoveAllowance.js';
 import { useSceneLayers } from './map-area/useSceneLayers.js';
@@ -97,30 +97,29 @@ export function MapArea() {
     ensureCpredDataLoaded();
   }, []);
 
-  const { rendererRef, ready } = useMapRenderer(hostRef, {
+  const map = useMapRenderer(hostRef, {
     setBackgroundLoad,
     setMenu,
     setMarchingTokenId,
     setWalkPreviewFor,
     setWalkLearned,
   });
-  const { onTokenDragOver, onTokenDragLeave, onTokenDrop } = useTokenDrop(rendererRef, isGm);
+  const { onTokenDragOver, onTokenDragLeave, onTokenDrop } = useTokenDrop(map, isGm);
   // Kolejność haków jest kolejnością efektów: scena przed figurami, figury przed
   // regułami ruchu, warstwy obiektów na końcu. `setScene` czyści warstwy figur,
   // więc nic, co je zapełnia, nie może stanąć przed `useSceneView`.
-  const pushTokens = usePushTokens(rendererRef);
-  const welcome = useSceneView(rendererRef, ready, scene, isGm, pushTokens);
-  useMapLinks(rendererRef, ready, scene);
-  const { frameDetected, markDetected } = useDetectedTargets(rendererRef);
-  useMapTokens(rendererRef, ready, pushTokens);
-  useWalkGround(rendererRef, ready);
-  useMarchStops(rendererRef, ready, marchingTokenId);
-  useMoveAllowance(rendererRef, ready);
-  useToolModes(rendererRef, ready, isGm);
-  useTurnAim(rendererRef, ready, isGm);
-  useMapOverlays(rendererRef, ready, scene);
-  useSceneLayers(rendererRef, ready, scene);
-  useMapKeys(rendererRef, isGm);
+  const welcome = useSceneView(map, scene, isGm);
+  useMapLinks(map, scene);
+  const { frameDetected, markDetected } = useDetectedTargets(map);
+  useMapTokens(map);
+  useWalkGround(map);
+  useMarchStops(map, marchingTokenId);
+  useMoveAllowance(map);
+  useToolModes(map, isGm);
+  useTurnAim(map, isGm);
+  useMapOverlays(map, scene);
+  useSceneLayers(map, scene);
+  useMapKeys(map, isGm);
 
   // Stop mówi raz, przy włączeniu i przy wejściu na zatrzymaną scenę (także
   // z innej zatrzymanej), a zdjęty zabiera swoje zdanie, jeśli jeszcze stoi.
@@ -212,7 +211,7 @@ export function MapArea() {
       <AimMenu />
       <TargetPickMenu onPick={fireAtToken} />
       <ZoneAskMenu
-        onProceed={(tokenId, goal) => rendererRef.current?.walkToWaived(tokenId, goal.x, goal.y)}
+        onProceed={(tokenId, goal) => map.ref.current?.walkToWaived(tokenId, goal.x, goal.y)}
       />
       <ChaseVehicleMenu />
       <ChaseObstacleMenu />

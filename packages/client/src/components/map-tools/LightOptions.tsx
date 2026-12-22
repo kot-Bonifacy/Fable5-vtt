@@ -5,6 +5,7 @@ import { useWallStore } from '../../stores/wallStore.js';
 import { useLightStore } from '../../stores/lightStore.js';
 import { clearLights } from '../../socket.js';
 import { IconFlicker, IconRoomLight, IconTrashAll } from '../MapIcons.js';
+import { ToolAction, ToolToggle } from './ToolButton.js';
 
 /** Ustawienia świateł. */
 export function LightOptions() {
@@ -26,19 +27,17 @@ export function LightOptions() {
 
   return (
     <div className="map-tool-options" role="group" aria-label="Ustawienia świateł">
-      <button
-        type="button"
-        className={`map-tool${lightFitRoom ? ' map-tool--active' : ''}`}
+      <ToolToggle
+        pressed={lightFitRoom}
         title={
           lightFitRoom
             ? 'Dopasowanie do pomieszczenia włączone — zasięg liczą ściany, suwaki nie mają nic do powiedzenia'
             : 'Zapal pomieszczenie — kliknij w środku pokoju, a zasięg dobierze się do jego ścian'
         }
-        aria-pressed={lightFitRoom}
         onClick={() => setLightFitRoom(!lightFitRoom)}
       >
         <IconRoomLight />
-      </button>
+      </ToolToggle>
       {/* Left out rather than hidden while the walls do the measuring:
               `hidden` loses to the class's own `display`, and two sliders
               that visibly do nothing are worse than no sliders. */}
@@ -106,15 +105,14 @@ export function LightOptions() {
         {lightCount === 0 ? 'brak świateł' : `świateł: ${lightCount}`}
       </span>
       {/* Kosz warstwy świateł (27k) — bliźniak kosza gniazd. */}
-      <button
-        type="button"
-        className="map-tool map-tool--warn"
+      <ToolAction
+        warn
         title="Usuń wszystkie światła z tej sceny. Ctrl+Z cofa"
         disabled={!sceneId || lightCount === 0}
         onClick={() => sceneId && void clearLights(sceneId)}
       >
         <IconTrashAll />
-      </button>
+      </ToolAction>
       {lightFitRoom && !hasWalls && (
         <span className="map-tool-hint">
           Scena nie ma ścian — dopasowanie do pomieszczenia zwróci maksymalny zasięg

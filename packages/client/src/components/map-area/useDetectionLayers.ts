@@ -6,17 +6,17 @@ import { useCombatStore } from '../../stores/combatStore.js';
 import { useThermalStore } from '../../stores/thermalStore.js';
 import { useRadarStore } from '../../stores/radarStore.js';
 import { liveThermalGhosts, rebaseThermalGhosts } from '../../map/thermal-ghosts.js';
-import type { MapRendererRef } from './map-ref.js';
+import type { MapHandle } from './map-ref.js';
 
 /** Termowizja i Radar/Sonar — to, co widać bez oczu. */
-export function useDetectionLayers(rendererRef: MapRendererRef, ready: boolean): void {
+export function useDetectionLayers(map: MapHandle): void {
   // Termowizja (etap 75b): sygnatury, „?” po zgubionych i obwódki ciepła.
   // „?” gaśnie samo (koniec następnej rundy, poza walką 10 s), więc obok
   // subskrypcji chodzi sekundowy zegar — tylko gdy jakieś „?” wisi.
   useEffect(() => {
-    if (!ready) return;
+    if (!map.ready) return;
     const push = () => {
-      const renderer = rendererRef.current;
+      const renderer = map.ref.current;
       const current = useSceneStore.getState().effectiveScene;
       if (!renderer) return;
       const thermal = useThermalStore.getState();
@@ -71,14 +71,14 @@ export function useDetectionLayers(rendererRef: MapRendererRef, ready: boolean):
       offCombat();
       window.clearInterval(timer);
     };
-  }, [ready]);
+  }, [map.ready]);
 
   // Radar/Sonar (etap 79h1, G10): każdy nowy pik staje strzałką przy figurze;
   // gaśnie sam w warstwie mapy, magazyn tylko podaje nowe.
   useEffect(() => {
-    if (!ready) return;
+    if (!map.ready) return;
     const push = () => {
-      const renderer = rendererRef.current;
+      const renderer = map.ref.current;
       const current = useSceneStore.getState().effectiveScene;
       if (!renderer || !current) return;
       renderer.addRadarPings(
@@ -87,5 +87,5 @@ export function useDetectionLayers(rendererRef: MapRendererRef, ready: boolean):
     };
     push();
     return useRadarStore.subscribe(push);
-  }, [ready]);
+  }, [map.ready]);
 }

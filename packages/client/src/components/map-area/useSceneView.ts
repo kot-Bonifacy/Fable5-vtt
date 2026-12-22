@@ -7,7 +7,8 @@ import { useAuthStore } from '../../stores/authStore.js';
 import { useTokenStore } from '../../stores/tokenStore.js';
 import { useDeviceTurnPreview } from '../../net-operated.js';
 import { peopleFirst } from '../../creature-cards.js';
-import type { MapRendererRef } from './map-ref.js';
+import { pushTokens } from './useMapTokens.js';
+import type { MapHandle } from './map-ref.js';
 
 /**
  * Ile czasu po wejściu na scenę kadr wolno jeszcze przesunąć na figurę gracza,
@@ -22,11 +23,9 @@ const CAMERA_REANCHOR_MS = 2500;
  * i obrót przejętej kamery. Zwraca scenę powitalną (trzy stany, niżej).
  */
 export function useSceneView(
-  rendererRef: MapRendererRef,
-  ready: boolean,
+  map: MapHandle,
   scene: SceneView | null,
   isGm: boolean,
-  pushTokens: () => void,
 ): SceneView | null | undefined {
   /**
    * Mapa powitalna gracza w trzech stanach: `undefined` — sonda jeszcze
@@ -68,7 +67,7 @@ export function useSceneView(
   const framedRef = useRef<{ sceneId: string; onOwnToken: boolean; at: number } | null>(null);
 
   const frameStart = useCallback((displayed: SceneView | null) => {
-    const renderer = rendererRef.current;
+    const renderer = map.ref.current;
     if (!renderer || !displayed) return;
     const user = useAuthStore.getState().user;
     // MG zostaje z `fitScene`: on ogląda całą mapę, bo ma nią zarządzać.
@@ -108,41 +107,42 @@ export function useSceneView(
   // włączany przez `SceneEditor`; renderer przerysowuje tylko siatkę.
   const gridContrast = useSceneStore((s) => s.gridContrast);
   useEffect(() => {
-    if (!ready) return;
-    rendererRef.current?.setGridContrast(gridContrast);
-  }, [ready, gridContrast]);
+    if (!map.ready) return;
+    map.ref.current?.setGridContrast(gridContrast);
+  }, [map.ready, gridContrast]);
 
-  // Uchwyty pasa jezdni (kreator pościgu, 03.11) — włącza je zakładka „Pościg”
-  // albo krok „Droga” kreatora.
+  // Prośba o kadr całej sceny (kreator pościgu) — z marginesem na jego okno.
   const frameRequest = useSceneStore((s) => s.frameRequest);
   useEffect(() => {
-    if (!ready || !frameRequest) return;
-    rendererRef.current?.frameScene(frameRequest.inset, frameRequest.refit);
-  }, [ready, frameRequest]);
+    if (!map.ready || !frameRequest) return;
+    map.ref.current?.frameScene(frameRequest.inset, frameRequest.refit);
+  }, [map.ready, frameRequest]);
 
   // Obrót przejętej kamery przytrzymanym przyciskiem belki (10.12): grot
   // kręci się co klatkę, zanim serwer potwierdzi krok.
   useEffect(() => {
-    if (!ready) return;
+    if (!map.ready) return;
     return useDeviceTurnPreview.subscribe((state, previous) => {
-      const renderer = rendererRef.current;
+      const renderer = map.ref.current;
       if (!renderer) return;
       if (previous.tokenId && previous.tokenId !== state.tokenId) {
         renderer.holdTokenFacing(previous.tokenId, null);
       }
       if (state.tokenId) renderer.holdTokenFacing(state.tokenId, state.facing);
     });
-  }, [ready]);
+  }, [map.ready]);
 
+  // Uchwyty pasa jezdni (kreator pościgu, 03.11) — włącza je zakładka „Pościg”
+  // albo krok „Droga” kreatora.
   const chaseBandEdit = useSceneStore((s) => s.chaseBandEdit);
   useEffect(() => {
-    if (!ready) return;
-    rendererRef.current?.setChaseBandEdit(chaseBandEdit);
-  }, [ready, chaseBandEdit]);
+    if (!map.ready) return;
+    map.ref.current?.setChaseBandEdit(chaseBandEdit);
+  }, [map.ready, chaseBandEdit]);
 
   useEffect(() => {
-    if (!ready) return;
-    const renderer = rendererRef.current;
+    if (!map.ready) return;
+    const renderer = map.ref.current;
     renderer?.setScene(displayScene);
     // Kamera gracza nie wyjeżdża poza mapę (decyzja MG, 11.09); MG zostaje
     // z marginesem, bo ścianę na krawędzi rysuje się, mając dokąd wyjechać.
@@ -154,12 +154,12 @@ export function useSceneView(
     // may have already delivered this scene's tokens (state:sync fills the
     // stores before React runs this effect) — re-push, or the map stays empty
     // until the next token event.
-    pushTokens();
+    if (renderer) pushTokens(renderer);
     frameStart(displayScene);
     // Figury bywają o krok za sceną (patrz `frameStart`), więc kadr dostaje
     // jeszcze jedną szansę, gdy przyjadą.
     return useTokenStore.subscribe(() => frameStart(displayScene));
-  }, [ready, displayScene, isGm, pushTokens, frameStart]);
+  }, [map.ready, displayScene, isGm, frameStart]);
 
   return welcome;
 }

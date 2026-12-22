@@ -5,10 +5,10 @@ import { placeChaseVehicle } from '../../socket.js';
 import { chaseErrorText } from '../ChaseVehicleMenu.js';
 import { isVehicleDrag, readVehicleDrag } from '../../map/vehicle-drag.js';
 import { notifyRefusal } from '../../notices.js';
-import type { MapRendererRef } from './map-ref.js';
+import type { MapHandle } from './map-ref.js';
 import { createPlacedToken } from './token-clicks.js';
 
-export function useTokenDrop(rendererRef: MapRendererRef, isGm: boolean) {
+export function useTokenDrop(map: MapHandle, isGm: boolean) {
   /**
    * Żeton przeciągnięty z panelu (26.09): nad mapą obrys pola lądowania,
    * po upuszczeniu ten sam `token:create` co z kliknięcia. Tylko MG — panele,
@@ -25,7 +25,7 @@ export function useTokenDrop(rendererRef: MapRendererRef, isGm: boolean) {
       if (!isGm || !isTokenDrag(event)) return;
       event.preventDefault();
       event.dataTransfer.dropEffect = 'copy';
-      const renderer = rendererRef.current;
+      const renderer = map.ref.current;
       renderer?.showDropGhost(renderer.clientToWorld(event.clientX, event.clientY));
     },
     [isGm],
@@ -36,7 +36,7 @@ export function useTokenDrop(rendererRef: MapRendererRef, isGm: boolean) {
     // spinner) — obrys gaśnie dopiero, gdy kursor naprawdę opuścił mapę.
     const next = event.relatedTarget;
     if (next instanceof Node && event.currentTarget.contains(next)) return;
-    rendererRef.current?.showDropGhost(null);
+    map.ref.current?.showDropGhost(null);
   }, []);
 
   const onTokenDrop = useCallback(
@@ -45,7 +45,7 @@ export function useTokenDrop(rendererRef: MapRendererRef, isGm: boolean) {
         event.preventDefault();
         const scene = useSceneStore.getState().scene;
         const vehicleId = readVehicleDrag(event);
-        const world = rendererRef.current?.clientToWorld(event.clientX, event.clientY);
+        const world = map.ref.current?.clientToWorld(event.clientX, event.clientY);
         if (!scene || scene.kind !== 'chase' || !vehicleId || !world) return;
         void placeChaseVehicle({ sceneId: scene.id, vehicleId, x: world.x, y: world.y }).then(
           (ack) => {
@@ -56,7 +56,7 @@ export function useTokenDrop(rendererRef: MapRendererRef, isGm: boolean) {
       }
       if (!isGm || !isTokenDrag(event)) return;
       event.preventDefault();
-      const renderer = rendererRef.current;
+      const renderer = map.ref.current;
       renderer?.showDropGhost(null);
       const pending = readTokenDrag(event);
       const world = renderer?.clientToWorld(event.clientX, event.clientY);

@@ -66,10 +66,12 @@ describe('mapa dostaje kadry i słucha puli', () => {
   });
 
   it('zmiana w puli przerysowuje figury bez przeładowania strony', () => {
-    expect(MAP_AREA).toContain('usePortraitStore.subscribe(pushTokens)');
-    // Subskrypcja bez odwołania zostawiłaby wiszące nasłuchy przy każdej
-    // wymianie renderera — a ten wymienia się przy zmianie narzędzia mapy.
-    expect(MAP_AREA).toContain('unsubPortraits()');
+    // Magazyn portretów stoi wśród źródeł warstwy figur; subskrypcję i jej
+    // odwołanie trzyma `useStorePush`, jeden dla wszystkich warstw.
+    const start = MAP_AREA.indexOf('useStorePush(map, pushTokens, [');
+    expect(start, 'nie znalazłem źródeł warstwy figur').toBeGreaterThan(0);
+    expect(MAP_AREA.slice(start, MAP_AREA.indexOf(']);', start))).toContain('usePortraitStore,');
+    expect(MAP_AREA).toContain('for (const stop of stops) stop();');
   });
 });
 

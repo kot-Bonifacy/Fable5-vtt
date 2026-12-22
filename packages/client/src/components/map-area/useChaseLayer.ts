@@ -5,7 +5,7 @@ import { useAuthStore } from '../../stores/authStore.js';
 import { useTokenStore } from '../../stores/tokenStore.js';
 import { useChaseStore } from '../../stores/chaseStore.js';
 import { chaseMapNotes, chaseViewerVehicle } from '../../chase-map-notes.js';
-import type { MapRendererRef } from './map-ref.js';
+import type { MapHandle } from './map-ref.js';
 
 /**
  * Auta na scenie pościgu (65b) z zajętymi fotelami — fotel zajmuje figura,
@@ -14,16 +14,16 @@ import type { MapRendererRef } from './map-ref.js';
  * klatce za autem takim, jakie widać (`setFollowedVehicle`). Od 72d2 także
  * dopiski pod podpisami (prędkość aut, prognoza przeszkód) i duch auta.
  */
-export function useChaseLayer(rendererRef: MapRendererRef, ready: boolean): void {
+export function useChaseLayer(map: MapHandle): void {
   useEffect(() => {
-    if (!ready) return;
+    if (!map.ready) return;
     const pushNotes = () => {
       const user = useAuthStore.getState().user;
       const scene = useSceneStore.getState().scene;
       const { vehicles, obstacles } = useChaseStore.getState();
       const tokens = Object.values(useTokenStore.getState().tokens);
       const viewer = chaseViewerVehicle(vehicles, tokens, user, scene?.chase.anchorId ?? null);
-      rendererRef.current?.setChaseNotes(chaseMapNotes(scene, vehicles, obstacles, viewer));
+      map.ref.current?.setChaseNotes(chaseMapNotes(scene, vehicles, obstacles, viewer));
     };
     const push = () => {
       const occupied = new Map<string, Set<number>>();
@@ -37,7 +37,7 @@ export function useChaseLayer(rendererRef: MapRendererRef, ready: boolean): void
       }
       const user = useAuthStore.getState().user;
       const vehicles = useChaseStore.getState().vehicles;
-      rendererRef.current?.setChaseVehicles(vehicles, occupied, user?.role === ROLE_GM);
+      map.ref.current?.setChaseVehicles(vehicles, occupied, user?.role === ROLE_GM);
       const ridden =
         user && user.role !== ROLE_GM
           ? vehicles.find((vehicle) =>
@@ -47,16 +47,16 @@ export function useChaseLayer(rendererRef: MapRendererRef, ready: boolean): void
               ),
             )
           : undefined;
-      rendererRef.current?.setFollowedVehicle(ridden?.id ?? null);
+      map.ref.current?.setFollowedVehicle(ridden?.id ?? null);
       pushNotes();
     };
     push();
-    rendererRef.current?.setChaseObstacles(useChaseStore.getState().obstacles);
-    rendererRef.current?.setChaseGhost(useChaseStore.getState().ghost);
+    map.ref.current?.setChaseObstacles(useChaseStore.getState().obstacles);
+    map.ref.current?.setChaseGhost(useChaseStore.getState().ghost);
     const offChase = useChaseStore.subscribe((state, previous) => {
-      if (state.ghost !== previous.ghost) rendererRef.current?.setChaseGhost(state.ghost);
+      if (state.ghost !== previous.ghost) map.ref.current?.setChaseGhost(state.ghost);
       if (state.obstacles !== previous.obstacles) {
-        rendererRef.current?.setChaseObstacles(state.obstacles);
+        map.ref.current?.setChaseObstacles(state.obstacles);
         if (state.vehicles === previous.vehicles) pushNotes();
       }
       if (state.vehicles === previous.vehicles) return;
@@ -73,5 +73,5 @@ export function useChaseLayer(rendererRef: MapRendererRef, ready: boolean): void
       offTokens();
       offScene();
     };
-  }, [ready]);
+  }, [map.ready]);
 }
