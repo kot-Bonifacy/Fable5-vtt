@@ -3,7 +3,13 @@ import { join } from 'node:path';
 import { expect, test, type Actor } from '../../fixtures/actors.ts';
 import { query } from '../../fixtures/db.ts';
 import { SHEETS, seedSheets } from '../../fixtures/karta.ts';
-import { holdSocket, READS, sweepSheet } from '../../fixtures/karta-zapis.ts';
+import {
+  holdSocket,
+  READS,
+  sweepSheet,
+  type SheetStep,
+  type SheetSweep,
+} from '../../fixtures/karta-zapis.ts';
 import { apiGm, characterId, invite } from '../../fixtures/nocna-zmiana.ts';
 import { MEASUREMENTS_DIR } from '../../fixtures/pomiary.ts';
 import { DEAD_GATEWAY } from '../../fixtures/security.ts';
@@ -29,8 +35,9 @@ const SINGLE = new Set<string>(['Reks', 'Skrzynia']);
 const PLAYER_SHEETS = ['Kowal', 'Ranny', 'Kriosen', 'Czekający', 'Reks'];
 
 test.describe.serial('Etap 92h: karta postaci bez zmian @odpornosc', () => {
-  let mg: Actor;
-  let marek: Actor;
+  /** Kilka okien tej samej osoby — tyle kart idzie naraz. */
+  const gms: Actor[] = [];
+  const players: Actor[] = [];
   const names = new Map<string, string>();
 
   test.beforeAll(async ({ cast }) => {
@@ -39,17 +46,19 @@ test.describe.serial('Etap 92h: karta postaci bez zmian @odpornosc', () => {
     await restoreCheckpoint('po-T6');
     seedSheets('Marek');
     await startInstance(DEAD_GATEWAY);
-    const player = await invite(await apiGm(), 'Marek');
+    const api = await apiGm();
     const hold = (context: Parameters<NonNullable<Parameters<typeof cast.mg>[1]>>[0]) =>
       context.addInitScript(holdSocket, READS);
-    mg = await cast.mg('chromium', hold);
-    marek = await cast.gracz('Marek', 'firefox', player, hold);
+    for (let i = 0; i < 5; i += 1) gms.push(await cast.mg('chromium', hold));
+    for (let i = 0; i < 3; i += 1) {
+      players.push(await cast.gracz('Marek', 'firefox', await invite(api, 'Marek'), hold));
+    }
     for (const table of ['Character', 'Token', 'User', 'Scene']) {
       for (const row of query<{ id: string; name: string }>(`SELECT id, name FROM "${table}"`)) {
         names.set(row.id, `${table}:${row.name}`);
       }
     }
-    await mg.page.waitForTimeout(3_000);
+    await gms[0]!.page.waitForTimeout(3_000);
   });
 
   test.afterAll(async ({ cast }) => {
@@ -63,13 +72,14 @@ test.describe.serial('Etap 92h: karta postaci bez zmian @odpornosc', () => {
       .replaceAll(new Date().toISOString().slice(0, 10), 'dziś')
       .replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, 'chwila')
       .replace(/\b\d{13}\b/g, 'ms')
-      .replace(/"raised": \d+/g, '"raised": 0')
+      .replace(/"raised":\d+/g, '"raised":0')
+      .replace(/notice-\d+/g, 'notice')
       .replace(/_r_\w+_|«r\w+»|:r\w+:/g, 'react');
   }
 
   /** Formularze, których pojedynczy klik nie wyśle: efekt na Cesze i przelew. */
-  function formsOf(actor: Actor, tab: string | null): Parameters<typeof sweepSheet>[0]['forms'] {
-    if (tab === 'Karta' && actor === mg) {
+  function formsOf(player: boolean, tab: string | null): Parameters<typeof sweepSheet>[0]['forms'] {
+    if (tab === 'Karta' && !player) {
       return ['−2', '-1k6', '+3', '99', 'dużo'].map((amount) => ({
         fields: [
           ['Cecha efektu', '2'],
@@ -95,52 +105,86 @@ test.describe.serial('Etap 92h: karta postaci bez zmian @odpornosc', () => {
     ];
   }
 
-  async function check(actor: Actor, sheet: string, tab: string | null): Promise<void> {
-    const sweep = await actor.page.evaluate(sweepSheet, {
+  interface Job {
+    sheet: string;
+    tab: string | null;
+    player: boolean;
+    part: [number, number];
+  }
+  const sweeps = new Map<string, SheetSweep[]>();
+
+  async function sweep(actor: Actor, { sheet, tab, player, part }: Job): Promise<void> {
+    const done = await actor.page.evaluate(sweepSheet, {
       characterId: characterId(sheet),
       tab,
       skipSkills: sheet !== 'Kowal',
-      forms: sheet === 'Kowal' ? formsOf(actor, tab) : [],
+      forms: sheet === 'Kowal' ? formsOf(player, tab) : [],
+      part,
     });
-    expect(sweep.base.length, `${sheet} ${tab}: karta stoi`).toBeGreaterThan(20);
-    const name = `${actor === mg ? 'mg' : 'gracz'}-${sheet}${tab ? `-${tab}` : ''}`;
-    const now = tidy(JSON.stringify(sweep, null, 1));
+    const name = `${player ? 'gracz' : 'mg'}-${sheet}${tab ? `-${tab}` : ''}`;
+    if (!sweeps.has(name)) sweeps.set(name, []);
+    sweeps.get(name)!.push(JSON.parse(tidy(JSON.stringify(done))) as SheetSweep);
+  }
+
+  function check(name: string, parts: SheetSweep[]): void {
+    const base = parts[0]!.base;
+    expect(base.length, `${name}: karta stoi`).toBeGreaterThan(20);
+    for (const part of parts) expect.soft(part.base, `${name}: DOM między oknami`).toEqual(base);
+    const steps = parts
+      .flatMap((part) => part.steps)
+      .sort((a, b) => (a.control < b.control ? -1 : a.control > b.control ? 1 : 0));
+    const now = JSON.stringify({ base, steps }, null, 1);
     const file = join(DIR, `${name}.json`);
     if (RECORD || !existsSync(file)) {
       writeFileSync(file, now);
       return;
     }
     writeFileSync(join(DIR, `${name}-po.json`), now);
-    const old = JSON.parse(readFileSync(file, 'utf8')) as typeof sweep;
-    const fresh = JSON.parse(now) as typeof sweep;
-    expect.soft(fresh.base, `${name}: DOM`).toEqual(old.base);
-    expect
-      .soft(
-        fresh.steps.map((step) => step.control),
-        `${name}: guziki`,
-      )
-      .toEqual(old.steps.map((step) => step.control));
+    const old = JSON.parse(readFileSync(file, 'utf8')) as SheetSweep;
+    expect.soft(base, `${name}: DOM`).toEqual(old.base);
+    const names = (all: SheetStep[]) => all.map((step) => step.control);
+    expect.soft(names(steps), `${name}: guziki`).toEqual(names(old.steps));
     const before = new Map(old.steps.map((step) => [step.control, step]));
-    for (const step of fresh.steps) {
+    for (const step of steps) {
       const was = before.get(step.control);
       if (was) expect.soft(step, `${name}: ${step.control}`).toEqual(was);
     }
   }
 
-  for (const sheet of SHEETS) {
-    test(`karta „${sheet}”`, async () => {
-      test.setTimeout(15 * 60_000);
-      for (const tab of SINGLE.has(sheet) ? [null] : TABS) {
-        await Promise.all([
-          check(mg, sheet, tab),
-          ...(PLAYER_SHEETS.includes(sheet) ? [check(marek, sheet, tab)] : []),
-        ]);
+  test('każda karta, zakładka, guzik i pole', async () => {
+    test.setTimeout(10 * 60_000);
+    // Zdarzenia nie dochodzą do serwera, więc okna nie widzą się nawzajem.
+    // „Kowal” ma połowę wszystkich kroków — idzie pierwszy i w kawałkach.
+    const jobs: Job[] = SHEETS.flatMap((sheet) =>
+      (SINGLE.has(sheet) ? [null] : TABS.toReversed()).flatMap((tab) =>
+        [false, true]
+          .filter((player) => !player || PLAYER_SHEETS.includes(sheet))
+          .flatMap((player) => {
+            const parts = sheet === 'Kowal' ? 6 : 1;
+            return Array.from({ length: parts }, (_, i): Job => ({
+              sheet,
+              tab,
+              player,
+              part: [i, parts],
+            }));
+          }),
+      ),
+    );
+    const work = async (actor: Actor, player: boolean) => {
+      for (;;) {
+        const next = jobs.findIndex((job) => job.player === player);
+        if (next < 0) return;
+        await sweep(actor, jobs.splice(next, 1)[0]!);
       }
-    });
-  }
+    };
+    await Promise.all([
+      ...gms.map((one) => work(one, false)),
+      ...players.map((one) => work(one, true)),
+    ]);
+    for (const [name, parts] of sweeps) check(name, parts);
+  });
 
   test('konsola czysta', () => {
-    expect(mg.unexpectedErrors()).toEqual([]);
-    expect(marek.unexpectedErrors()).toEqual([]);
+    for (const actor of [...gms, ...players]) expect(actor.unexpectedErrors()).toEqual([]);
   });
 });

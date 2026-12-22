@@ -75,6 +75,8 @@ export async function sweepSheet(options: {
   skipSkills: boolean;
   /** Formularze: pola (nazwa → wartość) po kolei, na końcu napis guzika. */
   forms: { open?: string; fields: [string, string][]; send: string }[];
+  /** Co która kontrolka idzie w tym oknie: numer kawałka i ile ich jest. */
+  part: [number, number];
 }): Promise<SheetSweep> {
   const scope = globalThis as any;
   const stores = scope.__vttE2E.stores as Record<
@@ -83,8 +85,12 @@ export async function sweepSheet(options: {
   >;
   const watched = ['attack', 'check', 'help', 'portrait', 'roll', 'exchange', 'notice'];
   const random = Math.random;
+  // Mapa pod kartą rysuje się sześćdziesiąt razy na sekundę, a nikt na nią nie patrzy.
+  const nextFrame = window.requestAnimationFrame;
+  window.requestAnimationFrame = (draw) => window.setTimeout(() => draw(performance.now()), 400);
+  // Nie klatki: te w oknie bez ekranu idą co 16 ms, a React kończy rysunek wcześniej.
   const frames = async (count = 2) => {
-    for (let i = 0; i < count; i += 1) await new Promise((r) => requestAnimationFrame(r));
+    for (let i = 0; i < count; i += 1) await new Promise((r) => setTimeout(r, 4));
   };
   const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const root = () => document.querySelector<HTMLElement>('.sheet-window')!;
@@ -98,7 +104,8 @@ export async function sweepSheet(options: {
       }
       if (!(node instanceof Element)) return;
       const attributes = Array.from(node.attributes)
-        .map((entry) => `${entry.name}=${JSON.stringify(entry.value)}`)
+        // Która z otwieranych kart stoi wyżej, zależy od kolejności przejścia.
+        .map((entry) => `${entry.name}=${JSON.stringify(entry.value.replace(/z-index: \d+/, ''))}`)
         .sort();
       if (node instanceof HTMLInputElement) {
         attributes.push(`→ ${node.type === 'checkbox' ? node.checked : node.value}`);
@@ -186,13 +193,16 @@ export async function sweepSheet(options: {
       if (!pending) return;
     }
   };
+  const reset = () => {
+    for (const [name, state] of before) stores[name]!.setState(state);
+    stores.character!.setState({ saveErrors: {}, saveStates: {} });
+    scope.__held.log.length = 0;
+  };
   const open = async () => {
     const sheets = stores.character!;
     for (const id of sheets.getState().openSheets) sheets.getState().closeSheet(id);
     await settle();
-    for (const [name, state] of before) stores[name]!.setState(state);
-    sheets.setState({ saveErrors: {}, saveStates: {} });
-    scope.__held.log.length = 0;
+    reset();
     sheets.getState().openSheet(options.characterId);
     await frames();
     if (options.tab) {
@@ -244,6 +254,11 @@ export async function sweepSheet(options: {
       now: now.slice(head, now.length - tail),
     };
   };
+  /** Karta po poprzednim kroku wróciła do `base` co do znaku — nie ma po co jej otwierać. */
+  let clean = false;
+  const ready = async () => {
+    if (!clean) await open();
+  };
   const record = async (control: string): Promise<SheetStep> => {
     const sheet = diff(dump());
     const changed: Record<string, unknown> = {};
@@ -251,26 +266,31 @@ export async function sweepSheet(options: {
       const now = stores[name]!.getState() as Record<string, unknown>;
       for (const key of Object.keys(now)) {
         if (typeof now[key] === 'function' || now[key] === state[key]) continue;
+        // Pula portretów dochodzi po HTTP, kiedy chce — to pamięć podręczna, nie skutek guzika.
+        if (name === 'portrait' && key !== 'cropping') continue;
         changed[`${name}.${key}`] = plain(now[key]);
       }
     }
     changed.karty = plain(stores.character!.getState().openSheets);
-    // Zamknięcie karty wysyła zapis, który czekał na koniec pisania.
-    stores.character!.getState().closeSheet(options.characterId);
+    // Klik w otwartą zakładkę wysyła zapis, który czekał na koniec pisania; karta
+    // bez zakładek robi to przy zamknięciu.
+    const tab = root()?.querySelector<HTMLElement>('.sheet-tab--active');
+    if (tab) tab.click();
+    else stores.character!.getState().closeSheet(options.characterId);
     await settle();
-    return {
-      control,
-      sent: plain(scope.__held.log) as [string, unknown][],
-      sheet,
-      stores: changed,
-    };
+    const sent = plain(scope.__held.log) as [string, unknown][];
+    reset();
+    await frames();
+    const sheets = stores.character!.getState().openSheets as string[];
+    clean = sheets.length === 1 && root() !== null && diff(dump()) === null;
+    return { control, sent, sheet, stores: changed };
   };
 
   const steps: SheetStep[] = [];
   const list = controls().map((one) => ({ name: nameOf(one), variants: variants(one) }));
-  for (let i = 0; i < list.length; i += 1) {
+  for (let i = options.part[0]; i < list.length; i += options.part[1]) {
     for (const variant of list[i]!.variants) {
-      await open();
+      await ready();
       const seen = new Set(controls());
       const one = controls()[i];
       const label = `${i} ${list[i]!.name} ${variant}`;
@@ -286,7 +306,7 @@ export async function sweepSheet(options: {
       const inner = opened.length > 8 ? [0, 1, 2, 3, 4, -3, -2, -1] : opened.map((_, n) => n);
       for (const n of inner) {
         const name = opened.at(n)!;
-        await open();
+        await ready();
         seen.clear();
         for (const it of controls()) seen.add(it);
         const again = controls()[i];
@@ -301,7 +321,7 @@ export async function sweepSheet(options: {
   }
   const button = (text: string) =>
     controls().find((one) => one.tagName === 'BUTTON' && one.textContent?.trim() === text);
-  for (const form of options.forms) {
+  for (const form of options.part[0] === 0 ? options.forms : []) {
     await open();
     if (form.open) await run(button(form.open)!, 'do');
     for (const [label, value] of form.fields) {
@@ -319,5 +339,6 @@ export async function sweepSheet(options: {
   }
   for (const [name, state] of before) stores[name]!.setState(state);
   scope.__held.on = false;
+  window.requestAnimationFrame = nextFrame;
   return { base, steps };
 }
