@@ -14,7 +14,7 @@ Cel: ten sam VTT, ale w plikach i funkcjach, które da się przeczytać i popraw
 | 92g   | `MapArea.tsx` i `MapTools.tsx`                                      | ✅     |
 | 92h   | `CharacterSheet.tsx`                                                | ✅     |
 | 92i   | serwer: `character-rolls.ts`                                        | ✅     |
-| 92j   | serwer: `attacks.ts`                                                | ⬜     |
+| 92j   | serwer: `attacks.ts`                                                | ✅     |
 | 92k   | serwer: `tokens.ts`, `characters.ts` — koniec rdzenia               | ⬜     |
 | —     | **bramka MG: czy robimy dalszy ciąg**                               |        |
 | 92l   | `shared`: `attacks.ts`, `character.ts`                              | ⬜     |
@@ -329,9 +329,24 @@ w 92e i 92f, gdy rysowanie widzenia będzie rozkładane na części.
 - **E2E:** `30-rozgrywka/t4a`, `t4b`, `t5b`, `48-poscig`, `53-wzrok`, `99-kolo`, `99-auto-unik-poscig`,
   `54-cyborgizacje/t79-k12*`.
 
+### Wynik 92j (22.12)
+
+- [x] `attacks.ts` 3346 → 198 wierszy: zdarzenie i kolejność kroków. `performAttackRoll` (585 wierszy, 120 rozgałęzień) ma 25.
+      Kroki stoją w 14 plikach `realtime/attacks/` (największy `evasion.ts` 504), a przeładowanie, dobycie, usterka, tryb wzroku
+      i dodatki w pięciu plikach `realtime/weapons/`. Umowy na górze `atak`. Plik i funkcja zeszły z listy wyjątków strażnika.
+- [x] Przeniesienie sprawdzone skryptem: z treści nic nie zniknęło. Uproszczenie w osobnych commitach: cel jako jeden typ z polem
+      `kind` zamiast czterech zmiennych, `Shot` zamiast dziesięciu parametrów, jedno przepisywanie karty zamiast pięciu kopii, jeden
+      rzut na Unik dla celu i dla obszaru, przeładowanie czyta katalog raz.
+- [x] Cykl importów serwera 86 → 80 modułów: widok figury (`token-rows.ts`), auto w pościgu (`chase-rows.ts`) i cztery drobne
+      liście. `tokens.ts` ma przez to 2400 wierszy (było 2818), więc **widok figury i odbiorców z 92k jest już zrobiony**.
+- [x] `trace` na starym i nowym kodzie: żaden test ataku się nie różni, a pojedyncze „różne” to chwiejność samego zapisu (pułapki
+      `testy`).
+- [x] E2E: `t4a`, `t4b`, `48-poscig`, `53-wzrok`, `99-kolo`, `99-auto-unik-poscig`, `t79-k12*` zielone bez `@llm`; `t5b` na atrapie
+      gatewaya do kroku 5.10. **Kroki z modelem (`t4a` 4.4, `t5b` 5.10 i dwa po nim) zostają na pełne E2E po 92k.**
+
 ## 92k — serwer: `tokens.ts`, `characters.ts`
 
-- `tokens.ts`: widok figury i odbiorcy (co wolno zobaczyć graczowi), tworzenie, edycja, ruch (`performTokenMove`,
+- `tokens.ts` (widok figury i odbiorcy wyszli w 92j do `token-rows.ts`): tworzenie, edycja, ruch (`performTokenMove`,
   357 wierszy) do osobnych plików. `characters.ts`: `character:update` (450 wierszy, 134 rozgałęzienia) na kroki według
   grup pól.
 - **E2E:** pełne (koniec rdzenia), ze szczególną uwagą na `35-bezpieczenstwo` — filtr widoczności siedzi w `tokens.ts`.

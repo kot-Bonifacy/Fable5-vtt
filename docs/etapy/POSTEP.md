@@ -41,8 +41,10 @@ w klasach warstw `client/src/map/*Layer.ts`), **92f ✅ 22.12** (gesty w klasach
 w `MapBoard`; `MapRenderer.ts` ma 987 wierszy i jest fasadą). **92g ✅ 22.12** (`MapArea` z haków
 `client/src/components/map-area/`, pasek narzędzi w `map-tools/`). **92h ✅ 22.12** (karta postaci w `client/src/components/sheet/`).
 **92i ✅ 22.12** (rzuty z karty: jedna rama w `character-rolls.ts`, rodzaje w `server/src/realtime/rolls/`).
-**Następne: 92j** — serwer, `attacks.ts`. Zapis „przed” już jest czym zrobić: `pnpm --filter @vtt/server trace przed` na czystym
-`main` (11 minut), po podziale `trace po` (pułapki `testy`).
+**92j ✅ 22.12** (atak krokami w `server/src/realtime/attacks/`, broń w `realtime/weapons/`).
+**Następne: 92k** — serwer, `tokens.ts` i `characters.ts`, koniec rdzenia; po niej pełne E2E i bramka MG. Zapis „przed”:
+`pnpm --filter @vtt/server trace przed` na czystym `main` (11 minut; z klonu, wtedy w repo można już pracować), po podziale
+`trace po` (pułapki `testy`).
 **Strażnik `code-shape.test.ts` (suita serwera) czerwieni po dopisaniu choćby wiersza do pliku z listy wyjątków** — także przy
 nowych funkcjach między częściami; co wtedy: `pulapki-dev.md` → `testy`, wpis o `code-shape.test.ts`.
 
@@ -73,7 +75,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
   ~11,6 GB — na GPU nic nie dokładamy, przy E2E pilnuj wolnego RAM-u).
 - Sceny testowe i konta: `poligon.md`. „Korytarza 16e” nie kasuj (jedyna widoczność Dynamiczna).
   Zaproszenie `tester-dev` unieważnione — wchodzi się zaproszeniem aktywnej kampanii.
-- Największe pliki (serwerowe `attacks.ts`, `roleability.ts`, `CharacterCreator.tsx`,
+- Największe pliki (`character.ts` i `roleability.ts` w `shared`, `CharacterCreator.tsx`,
   `CompendiumEditor.tsx`) czytaj fragmentami (`grep` + zakres); dzieli je etap 92.
 - Nie proponuj makr (36) ani głosu (12, 21, 22). Safari i iPada nie testujemy.
 - „Gracz nie może chodzić” — najpierw znaczek „⚠” i przełącznik „Ruch graczy” w górnym pasku MG
@@ -114,7 +116,7 @@ a nie do tego pliku.
 | `ui` | okna pływające, `z-index`, motyw, skróty, lewa belka, panel decyzji MG, kubek, Poradnik, panel administratora | 57 | 19 |
 | `kosci` | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG | 31 | 3 |
 | `tura` | budżet Akcji i metrów, kolejka, inicjatywa, trasa i skok, skradanie i Percepcja, kierowca w turze | 52 | 9 |
-| `atak` | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, unik, ciemność, cyberbroń, auto jako cel | 73 | 10 |
+| `atak` | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, unik, ciemność, cyberbroń, auto jako cel | 75 | 10 |
 | `statysta` | figura z kartą, `statBlock`, Wartość bojowa, `token:stat` | 20 | 3 |
 | `karta` | strony i zakładki, panele, `sheet.css`, walidacja list, plecak, autozapis | 16 | 13 |
 | `postac` | kreator, PD i awanse, Role, cyborgizacje i Medyk, ekonomia, pojazdy, praca Technika | 95 | 4 |
@@ -125,11 +127,30 @@ a nie do tego pliku.
 | `dane` | `parse-manual.py`, kompendium poza repo, tabele z podręcznika | 10 | 12 |
 | `kopie` | `snapshot`, `archive`, paczki ZIP, kopie kampanii i cofnięcie, zgłoszenie karty gracza | 24 | 6 |
 | `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm` | 0 | 133 |
-| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 205 |
+| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 206 |
 
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 22.12 (dziewiąta) — etap 92j: atak
+
+**Zrobione (sam serwer, bez migracji i bez zmian w działaniu, niewdrożone).** `attacks.ts` z 3346 do 198 wierszy: atak to ciąg
+kroków w `server/src/realtime/attacks/`, a przeładowanie, dobycie, usterka, tryb wzroku i dodatki stoją w `realtime/weapons/`.
+Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92j”, umowy na górze `atak` i `serwer`.
+
+- Zapis `trace` starego i nowego kodu zgodny. Trzy przebiegi pokazały razem pięć „różnych” testów, żaden z ataku; wszystkie
+  powtórzyły się na starym kodzie poza jednym pojedynczym (`animal-peace`, „w walce i »Przed walką«”: numer wiersza o jeden niżej).
+- Cykl importów serwera 80 modułów (było 86). Widok figury z planu 92k stoi już w `token-rows.ts`.
+- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`.
+- E2E bez modelu: `t4a` + `t4b` 33 i 1 pominięty (#20), `48-poscig` 45/46, `53-wzrok` + `99-kolo` + `99-auto-unik-poscig` + `t79-k12*`
+  34/34. Czerwony był `t72c-wyscig` (Firefox wywrócił się przy zamykaniu okna, trzy przebiegi naraz); sam zielony 4/4.
+- `t5b-brama` na atrapie gatewaya: 24 kroki zielone (wieżyczka ze strefy, przejęta wieżyczka, strzał przeciwpancerny). **Niepuszczone**
+  (model): `t5b` 5.10 i dwa kroki po nim, `t4a` 4.4. Prawdziwy silnik ruszył, ale z trzema przeglądarkami zabrakło RAM-u i Claude Code
+  go zatrzymał. Turę bota strzelającego sprawdzają `bot-combat.test.ts` i `trace`.
+- Bez oględzin: część nie dotyka klienta.
+- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
+- **Następne: 92k** w nowym oknie kontekstu — ostatnia część rdzenia, po niej pełne E2E i bramka MG.
 
 ### Sesja 22.12 (ósma) — etap 92i: rzuty z karty
 
@@ -149,20 +170,3 @@ dla każdego rzutu, a rodzaje (obrażenia, Test Przeżywalności, Ustabilizowani
 - Bez oględzin: część nie dotyka klienta.
 - `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
 - **Następne: 92j** w nowym oknie kontekstu.
-
-### Sesja 22.12 (siódma) — etap 92h: karta postaci
-
-**Zrobione (sam klient, bez migracji i bez zmian w działaniu, niewdrożone).** `CharacterSheet.tsx` z 6321 do 290 wierszy: strony
-i sekcje karty stoją w 38 plikach `client/src/components/sheet/`, broń, pancerz i rany są pocięte na wiersze i komórki. Szczegóły:
-`etap-92-refaktoryzacja.md` → „Wynik 92h”, umowa na górze `karta`.
-
-- Nowy `40-odpornosc/t92-karta-postaci` zapisuje każdą zakładkę dziewięciu kart i skutek każdego guzika i pola (3908 kroków, dwie
-  minuty): stary i nowy kod identycznie (pułapki `testy`).
-- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`. E2E bez modelu 119/119: `52-role`, `t76`, `t84`, `t83-pies-reka`,
-  `99-pancerz`, `t46c`. **Niepuszczone** (model): `46c.9`.
-- Suita serwera raz miała czerwony `netdevices.test.ts`, powtórzona zielona: test losuje kość i raz na sto przebiegów nie udaje mu
-  się hak (sprzed etapu, `zaleglosci.md`).
-- Oglądane w Firefoksie (instancja E2E, MG i gracz ze skryptu): cztery zakładki, karta psa i NPC-a, dobycie broni, usunięcie
-  z pytaniem, uwagi, PW, zdjęcie łaty — zapisy doszły do bazy; konsola czysta.
-- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
-- **Następne: 92i** w nowym oknie kontekstu.

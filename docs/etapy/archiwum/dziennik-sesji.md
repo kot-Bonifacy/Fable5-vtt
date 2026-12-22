@@ -1,5 +1,22 @@
 # Dziennik sesji — archiwum
 
+### Sesja 22.12 (siódma) — etap 92h: karta postaci
+
+**Zrobione (sam klient, bez migracji i bez zmian w działaniu, niewdrożone).** `CharacterSheet.tsx` z 6321 do 290 wierszy: strony
+i sekcje karty stoją w 38 plikach `client/src/components/sheet/`, broń, pancerz i rany są pocięte na wiersze i komórki. Szczegóły:
+`etap-92-refaktoryzacja.md` → „Wynik 92h”, umowa na górze `karta`.
+
+- Nowy `40-odpornosc/t92-karta-postaci` zapisuje każdą zakładkę dziewięciu kart i skutek każdego guzika i pola (3908 kroków, dwie
+  minuty): stary i nowy kod identycznie (pułapki `testy`).
+- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`. E2E bez modelu 119/119: `52-role`, `t76`, `t84`, `t83-pies-reka`,
+  `99-pancerz`, `t46c`. **Niepuszczone** (model): `46c.9`.
+- Suita serwera raz miała czerwony `netdevices.test.ts`, powtórzona zielona: test losuje kość i raz na sto przebiegów nie udaje mu
+  się hak (sprzed etapu, `zaleglosci.md`).
+- Oglądane w Firefoksie (instancja E2E, MG i gracz ze skryptu): cztery zakładki, karta psa i NPC-a, dobycie broni, usunięcie
+  z pytaniem, uwagi, PW, zdjęcie łaty — zapisy doszły do bazy; konsola czysta.
+- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
+- **Następne: 92i** w nowym oknie kontekstu.
+
 ### Sesja 22.12 (szósta) — etap 92g: `MapArea` i pasek narzędzi
 
 **Zrobione (sam klient, bez migracji, niewdrożone).** `MapArea.tsx` z 3200 do ok. 225 wierszy, `MapTools.tsx` z 1337 do 189: haki
