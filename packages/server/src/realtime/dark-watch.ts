@@ -3,10 +3,10 @@ import { readTokenSneak, tokenCentre, tokenTableName } from '@vtt/shared';
 import type { Scene, Token } from '../generated/prisma/client.js';
 import type { LivePosition } from './foe-sighting.js';
 import type { RealtimeDeps } from './registry.js';
-import { toSceneView } from './scenes.js';
+import { toSceneView } from './scene-rows.js';
 import { gmRoom } from './state.js';
 import { warmTokenIds } from './thermal.js';
-import { toTokenView } from './tokens.js';
+import { toTokenView } from './token-rows.js';
 import {
   figureObserves,
   isPointObservable,

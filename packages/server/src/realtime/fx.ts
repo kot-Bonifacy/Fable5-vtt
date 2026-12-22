@@ -2,7 +2,7 @@ import { deferView } from './presentation.js';
 import type { Scene } from '../generated/prisma/client.js';
 import type { MapFxBroadcast, MapFxEffect, ScenePoint, SessionUser } from '@vtt/shared';
 import { ROLE_GM, isPointRevealed, isPointVisible, trimMapFxBatch } from '@vtt/shared';
-import { concealmentFor, type Concealment } from './tokens.js';
+import { concealmentFor, type Concealment } from './token-rows.js';
 import type { RealtimeDeps } from './registry.js';
 import { campaignRoom } from './state.js';
 import { isPointObservable, loadVisionContext } from './vision.js';

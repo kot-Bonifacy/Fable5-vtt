@@ -20,7 +20,7 @@ import {
   deliverRollMessage,
   toChatMessageView,
 } from './chat-io.js';
-import { sanitizeGesture } from './chat.js';
+import { sanitizeGesture } from './gesture.js';
 import { requireWorkStart, resolveWorkRequest, settleWork } from './repair-work.js';
 import {
   answerCall,

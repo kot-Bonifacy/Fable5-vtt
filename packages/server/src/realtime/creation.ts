@@ -89,7 +89,7 @@ import { RealtimeError, defineEvent, type RealtimeDeps, type RealtimeEvent } fro
 import { refuseInCombat } from './combat-lock.js';
 import { requireOwnUploadUrl } from '../campaign-uploads.js';
 import { createMixedRng } from './dice-rng.js';
-import { sanitizeGesture } from './chat.js';
+import { sanitizeGesture } from './gesture.js';
 import { INCLUDE_CHAT_NAMES, deliverRollMessage, toChatMessageView } from './chat-io.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { campaignEntry } from './compendium.js';

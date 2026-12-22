@@ -17,7 +17,7 @@ import { chatFigure } from './chat-figure.js';
 import { deliverChatMessageTo, insertChatMessage } from './chat-io.js';
 import { campaignRoom } from './state.js';
 import type { RealtimeDeps } from './registry.js';
-import { controllerIds, fetchSceneTokensFor, loadLinkedSheets } from './tokens.js';
+import { controllerIds, fetchSceneTokensFor, loadLinkedSheets } from './token-rows.js';
 import { hasClearShot, loadVisionContext, toMeasureScene } from './vision.js';
 
 /**

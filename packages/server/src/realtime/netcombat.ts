@@ -61,7 +61,7 @@ import { emitTokensById } from './tokens.js';
 import { requireTurnSpend } from './combat-actions.js';
 import { emitCombatOfScene, loadCombat } from './combat.js';
 import { createMixedRng } from './dice-rng.js';
-import { sanitizeGesture } from './chat.js';
+import { sanitizeGesture } from './gesture.js';
 import { INCLUDE_CHAT_NAMES, deliverChatMessageTo, toChatMessageView } from './chat-io.js';
 import { campaignEntry } from './compendium.js';
 import {

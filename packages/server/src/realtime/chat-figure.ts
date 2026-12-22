@@ -3,7 +3,7 @@ import { ROLE_GM, sanitizeTokenGlyph } from '@vtt/shared';
 import { toSessionUser } from '../auth/sessions.js';
 import type { Token } from '../generated/prisma/client.js';
 import type { RealtimeDeps } from './registry.js';
-import { fetchSceneTokensFor } from './tokens.js';
+import { fetchSceneTokensFor } from './token-rows.js';
 import { loadVisionContext } from './vision.js';
 
 /**

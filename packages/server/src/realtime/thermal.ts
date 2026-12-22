@@ -20,7 +20,7 @@ import type { PrismaClient } from '../db.js';
 import type { Character, Scene, Token } from '../generated/prisma/client.js';
 import { readSheetHpCurrent, sheetIsContainer } from '../sheets.js';
 import { operatedTokenIdsOf } from './net-control.js';
-import { concealedFrom, controllerIds, sharesVision, type Concealment } from './tokens.js';
+import { concealedFrom, controllerIds, sharesVision, type Concealment } from './token-rows.js';
 import {
   toMeasureScene,
   usesDarkness,

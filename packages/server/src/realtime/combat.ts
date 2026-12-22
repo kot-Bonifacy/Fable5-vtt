@@ -78,7 +78,7 @@ import { refreshChaseOnTurn } from './chase-crew.js';
 import { campaignRoom, gmRoom, sceneRoom } from './state.js';
 import { emitSceneView, requireCampaignScene } from './scenes.js';
 import { INCLUDE_CHAT_NAMES, deliverRollMessage, toChatMessageView } from './chat-io.js';
-import { sanitizeGesture } from './chat.js';
+import { sanitizeGesture } from './gesture.js';
 import type { CombatRow, CombatantRow } from './combat-rows.js';
 import {
   combatantName,

@@ -47,7 +47,7 @@ import {
   toChatMessageView,
 } from './chat-io.js';
 import { createMixedRng } from './dice-rng.js';
-import { sanitizeGesture } from './chat.js';
+import { sanitizeGesture } from './gesture.js';
 import { findGrapple } from './combat.js';
 
 /**
