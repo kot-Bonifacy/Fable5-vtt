@@ -330,6 +330,31 @@ test.describe.serial('Etap 92f: gesty mapy bez zmian @odpornosc', () => {
     await panBack('stawianie');
   });
 
+  test('nowa ściana od razu przycina blask lampy u MG (#100)', async () => {
+    await ok('scene:visibility', { sceneId, visibility: 'dynamic' });
+    await ok('scene:lighting', { sceneId, dark: true });
+    // Przycięcie blasku to biały wielokąt — maska w warstwie poświaty.
+    const clips = async () =>
+      (await readMapTree(mg.page)).lines
+        .filter((line) => line.includes('"poly"') && line.includes('"color":16777215'))
+        .join('\n');
+    await expect.poll(clips).not.toBe('');
+    await mg.page.waitForTimeout(800);
+    const open = await clips();
+    // Ściana tuż przy lampie z testu wyżej (pole 6, 0).
+    await ok('wall:create', {
+      sceneId,
+      kind: 'wall',
+      points: [
+        { x: HERE.x + 5 * CELL, y: HERE.y - 2 * CELL },
+        { x: HERE.x + 5 * CELL, y: HERE.y + 2 * CELL },
+      ],
+    });
+    await expect.poll(clips).not.toBe(open);
+    await ok('scene:lighting', { sceneId, dark: false });
+    sent.length = 0;
+  });
+
   test('mgła: pędzel', async () => {
     await ok('scene:visibility', { sceneId, visibility: 'fog' });
     await mg.page.waitForTimeout(800);

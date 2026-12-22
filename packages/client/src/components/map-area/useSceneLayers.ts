@@ -62,7 +62,9 @@ export function useSceneLayers(map: MapHandle, scene: SceneView | null): void {
     [useWallStore, useSceneStore, useLightStore, useExplorationStore, useFogStore],
     scene,
   );
-  useStorePush(map, pushLights, [useLightStore, useSceneStore, useTokenStore], scene);
+  // Ściany też: podgląd światła u MG przycina się o nie, więc nowa ściana
+  // i otwarte drzwi zmieniają blask bez żadnej zmiany lampy (#100).
+  useStorePush(map, pushLights, [useLightStore, useSceneStore, useTokenStore, useWallStore], scene);
   useStorePush(map, pushAccessPoints, [useNetRunStore, useSceneStore], scene);
   useStorePush(map, (renderer) => renderer.setNotes(Object.values(useNoteStore.getState().notes)), [
     useNoteStore,
