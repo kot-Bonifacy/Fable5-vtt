@@ -35,7 +35,8 @@ import {
 import { animalRefusalText } from '../animal-errors.js';
 import { useExchangeStore } from '../stores/exchangeStore.js';
 import { emitSceneAck } from './connection.js';
-import { CHARACTER_AWAITING_GM_TEXT, COMBAT_LOCKED_TEXT } from './refusal-texts.js';
+import type { RefusalTable } from './refusal-texts.js';
+import { common, refusalText } from './refusal-texts.js';
 
 /** Przedmioty między kartami: przekazanie, łup, pojemniki, handel i sklepy. */
 
@@ -150,37 +151,28 @@ export function refreshMerchants(): void {
   }
 }
 
+const MERCHANT_REFUSALS: RefusalTable = {
+  ...common('COMBAT_LOCKED'),
+  MERCHANT_NOT_FOUND: 'Tego sklepu tu nie ma.',
+  MERCHANT_CLOSED: 'Sklep jest zamknięty — handlarz teraz nie obsługuje.',
+  QUOTE_CHANGED:
+    'Ceny albo towar zmieniły się, zanim zapłaciłeś — sprawdź nową sumę i zapłać jeszcze raz.',
+  OUT_OF_REACH: 'Za daleko — do handlarza trzeba podejść na wyciągnięcie ręki.',
+  SESSION_NOT_RUNNING: 'Ten sklep działa tylko w trakcie sesji.',
+  NOT_NPC: 'Sklepem może być wyłącznie karta NPC-a.',
+  PORTRAIT_TAKEN: 'Ten portret już ktoś nosi — każde zwierzę ma własny.',
+  TOO_MANY_ANIMALS: `Na ladzie mieści się najwyżej ${CPRED_ANIMAL_STOCK_MAX} zwierząt.`,
+};
+
 /** Polskie komunikaty odmowy sklepu; kody wyceny mówią zdaniami z `shared`. */
 export function merchantErrorText(code: string): string {
-  const animal = animalRefusalText(code);
-  if (animal) return animal;
-  if (code === 'COMBAT_LOCKED') return COMBAT_LOCKED_TEXT;
-  if (code in CPRED_MERCHANT_PROBLEM_TEXTS) {
-    return CPRED_MERCHANT_PROBLEM_TEXTS[code as keyof typeof CPRED_MERCHANT_PROBLEM_TEXTS];
-  }
-  switch (code) {
-    case 'MERCHANT_NOT_FOUND':
-      return 'Tego sklepu tu nie ma.';
-    case 'MERCHANT_CLOSED':
-      return 'Sklep jest zamknięty — handlarz teraz nie obsługuje.';
-    case 'QUOTE_CHANGED':
-      return 'Ceny albo towar zmieniły się, zanim zapłaciłeś — sprawdź nową sumę i zapłać jeszcze raz.';
-    case 'OUT_OF_REACH':
-      return 'Za daleko — do handlarza trzeba podejść na wyciągnięcie ręki.';
-    case 'SESSION_NOT_RUNNING':
-      return 'Ten sklep działa tylko w trakcie sesji.';
-    case 'NOT_NPC':
-      return 'Sklepem może być wyłącznie karta NPC-a.';
-    case 'PORTRAIT_TAKEN':
-      return 'Ten portret już ktoś nosi — każde zwierzę ma własny.';
-    case 'TOO_MANY_ANIMALS':
-      return `Na ladzie mieści się najwyżej ${CPRED_ANIMAL_STOCK_MAX} zwierząt.`;
-    default:
-      return inventoryErrorText(code);
-  }
+  return (
+    animalRefusalText(code) ??
+    refusalText(code, MERCHANT_REFUSALS, CPRED_MERCHANT_PROBLEM_TEXTS) ??
+    inventoryErrorText(code)
+  );
 }
 
-/** Polskie komunikaty odmowy przy handlu — wspólne kody z 38b idą przez `inventoryErrorText`. */
 /** Ślad po zakończonym handlu: „Wymienione: A ⇄ B” albo „Handel przerwany — kto (dlaczego)”. */
 export function tradeClosedText(trade: TradeView): string {
   if (trade.status === 'done') return `Wymienione: ${trade.sides[0].name} ⇄ ${trade.sides[1].name}`;
@@ -190,97 +182,63 @@ export function tradeClosedText(trade: TradeView): string {
   return `Handel przerwany${by}${why}`;
 }
 
+const TRADE_REFUSALS: RefusalTable = {
+  ...common('CHARACTER_AWAITING_GM'),
+  TRADE_NOT_FOUND: 'Tego handlu już nie ma.',
+  TRADE_NOT_OPEN:
+    'Ten handel nie jest otwarty — czeka na przyjęcie zaproszenia albo już się skończył.',
+  TRADE_CHANGED: 'Pole wymiany zmieniło się przed twoją zgodą — sprawdź je jeszcze raz.',
+  TRADE_EMPTY: 'Oba pola wymiany są puste — nie ma na co się zgadzać.',
+  TRADE_BUSY: 'Wymiana właśnie się wykonuje.',
+  TRADE_FAILED: 'Wymiana nie zapisała się — nic się nie zmieniło. Spróbujcie jeszcze raz.',
+  CHARACTER_BUSY: 'Któraś z tych kart już handluje — najpierw trzeba skończyć tamten handel.',
+  SAME_OPERATOR: 'Obie karty prowadzisz ty — do tego służy przekazanie w oknie „Wymiana".',
+  OFFER_STALE:
+    'Coś z pola wymiany zmieniło się na karcie (zużyte, zdjęte, wystrzelane) — popraw ofertę i zgódźcie się jeszcze raz.',
+  OWNER_CHANGED: 'Karta zmieniła właściciela w trakcie handlu — handel przerwany.',
+  NOT_YOURS: 'To nie twoja strona handlu.',
+};
+
+/** Polskie komunikaty odmowy przy handlu — wspólne kody z 38b idą przez `inventoryErrorText`. */
 export function tradeErrorText(code: string): string {
-  const animal = animalRefusalText(code);
-  if (animal) return animal;
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  switch (code) {
-    case 'TRADE_NOT_FOUND':
-      return 'Tego handlu już nie ma.';
-    case 'TRADE_NOT_OPEN':
-      return 'Ten handel nie jest otwarty — czeka na przyjęcie zaproszenia albo już się skończył.';
-    case 'TRADE_CHANGED':
-      return 'Pole wymiany zmieniło się przed twoją zgodą — sprawdź je jeszcze raz.';
-    case 'TRADE_EMPTY':
-      return 'Oba pola wymiany są puste — nie ma na co się zgadzać.';
-    case 'TRADE_BUSY':
-      return 'Wymiana właśnie się wykonuje.';
-    case 'TRADE_FAILED':
-      return 'Wymiana nie zapisała się — nic się nie zmieniło. Spróbujcie jeszcze raz.';
-    case 'CHARACTER_BUSY':
-      return 'Któraś z tych kart już handluje — najpierw trzeba skończyć tamten handel.';
-    case 'SAME_OPERATOR':
-      return 'Obie karty prowadzisz ty — do tego służy przekazanie w oknie „Wymiana".';
-    case 'OFFER_STALE':
-      return 'Coś z pola wymiany zmieniło się na karcie (zużyte, zdjęte, wystrzelane) — popraw ofertę i zgódźcie się jeszcze raz.';
-    case 'OWNER_CHANGED':
-      return 'Karta zmieniła właściciela w trakcie handlu — handel przerwany.';
-    case 'NOT_YOURS':
-      return 'To nie twoja strona handlu.';
-    default:
-      return inventoryErrorText(code);
-  }
+  return animalRefusalText(code) ?? refusalText(code, TRADE_REFUSALS) ?? inventoryErrorText(code);
 }
+
+const INVENTORY_REFUSALS: RefusalTable = {
+  ...common('CHARACTER_AWAITING_GM', 'NOT_ON_SCENE'),
+  CHARACTER_NOT_FOUND: 'Nie ma takiej karty w tej kampanii.',
+  TOKEN_NOT_FOUND: 'Nie ma takiej figury na scenie.',
+  NO_SHEET: 'Ta figura nie ma karty, więc nie ma czego przeszukać.',
+  NOT_YOURS: 'Z karty innego gracza przenosi wyłącznie MG.',
+  STILL_STANDING: 'Ta figura stoi na nogach — przeszukać da się dopiero leżącą albo martwą.',
+  OUT_OF_REACH: 'Za daleko — przedmiot podaje się na wyciągnięcie ręki.',
+  ITEM_NOT_FOUND: 'Tej pozycji już nie ma na karcie źródłowej.',
+  BAD_QTY: 'Zła ilość — nie da się przenieść więcej, niż jest.',
+  TOO_MANY_ROWS: 'Karta odbiorcy nie ma już miejsca na kolejne pozycje.',
+  NO_ITEMS: 'Nie wskazano, co przenieść.',
+  NOT_ENOUGH_EDDIES: 'Na karcie źródłowej nie ma tylu eurodolców.',
+  OFFER_NOT_FOUND: 'Nie znalazłem tej propozycji na czacie.',
+  OFFER_CLOSED: 'Ta propozycja jest już zamknięta.',
+  OFFER_NOT_YOURS: 'To nie jest twoja decyzja.',
+  // Etap 46b — pojemniki i stos.
+  NOT_A_CONTAINER: 'Ta figura nie jest pojemnikiem.',
+  CONTAINER_LOCKED: 'Pojemnik jest zamknięty — najpierw go otwórz.',
+  LOCK_TRIED:
+    'Ta postać już próbowała otworzyć ten zamek i się nie udało. Spróbować znowu pozwala MG.',
+  LOCK_SKILL: 'Tego zamka nie otworzysz tą Umiejętnością.',
+  LOCK_KEY_ONLY: 'Tego zamka nie da się otworzyć bez klucza.',
+  // Etap 80 — chrom wycięty w terenie.
+  IN_COMBAT: CPRED_FIELD_CUT_BLOCK_MESSAGES.IN_COMBAT,
+  ALREADY_TRIED: CPRED_FIELD_CUT_BLOCK_MESSAGES.ALREADY_TRIED,
+  HAS_OPTIONS: CPRED_FIELD_CUT_BLOCK_MESSAGES.HAS_OPTIONS,
+  ROW_NOT_FOUND: 'Tego wszczepu już nie ma w ciele.',
+  TOO_MANY_PILES: 'Na tej scenie leży już za dużo stosów i pojemników — pozbierajcie coś najpierw.',
+  BAD_REQUEST: 'Tego nie da się tak zrobić.',
+};
 
 /** Polskie komunikaty odmowy przy przenoszeniu przedmiotów (etap 38b). */
 export function inventoryErrorText(code: string): string {
-  const animal = animalRefusalText(code);
-  if (animal) return animal;
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  switch (code) {
-    case 'CHARACTER_NOT_FOUND':
-      return 'Nie ma takiej karty w tej kampanii.';
-    case 'TOKEN_NOT_FOUND':
-      return 'Nie ma takiej figury na scenie.';
-    case 'NO_SHEET':
-      return 'Ta figura nie ma karty, więc nie ma czego przeszukać.';
-    case 'NOT_YOURS':
-      return 'Z karty innego gracza przenosi wyłącznie MG.';
-    case 'STILL_STANDING':
-      return 'Ta figura stoi na nogach — przeszukać da się dopiero leżącą albo martwą.';
-    case 'NOT_ON_SCENE':
-      return 'Twoja figura nie stoi na tej scenie.';
-    case 'OUT_OF_REACH':
-      return 'Za daleko — przedmiot podaje się na wyciągnięcie ręki.';
-    case 'ITEM_NOT_FOUND':
-      return 'Tej pozycji już nie ma na karcie źródłowej.';
-    case 'BAD_QTY':
-      return 'Zła ilość — nie da się przenieść więcej, niż jest.';
-    case 'TOO_MANY_ROWS':
-      return 'Karta odbiorcy nie ma już miejsca na kolejne pozycje.';
-    case 'NO_ITEMS':
-      return 'Nie wskazano, co przenieść.';
-    case 'NOT_ENOUGH_EDDIES':
-      return 'Na karcie źródłowej nie ma tylu eurodolców.';
-    case 'OFFER_NOT_FOUND':
-      return 'Nie znalazłem tej propozycji na czacie.';
-    case 'OFFER_CLOSED':
-      return 'Ta propozycja jest już zamknięta.';
-    case 'OFFER_NOT_YOURS':
-      return 'To nie jest twoja decyzja.';
-    // Etap 46b — pojemniki i stos.
-    case 'NOT_A_CONTAINER':
-      return 'Ta figura nie jest pojemnikiem.';
-    case 'CONTAINER_LOCKED':
-      return 'Pojemnik jest zamknięty — najpierw go otwórz.';
-    case 'LOCK_TRIED':
-      return 'Ta postać już próbowała otworzyć ten zamek i się nie udało. Spróbować znowu pozwala MG.';
-    case 'LOCK_SKILL':
-      return 'Tego zamka nie otworzysz tą Umiejętnością.';
-    case 'LOCK_KEY_ONLY':
-      return 'Tego zamka nie da się otworzyć bez klucza.';
-    // Etap 80 — chrom wycięty w terenie.
-    case 'IN_COMBAT':
-    case 'ALREADY_TRIED':
-    case 'HAS_OPTIONS':
-      return CPRED_FIELD_CUT_BLOCK_MESSAGES[code];
-    case 'ROW_NOT_FOUND':
-      return 'Tego wszczepu już nie ma w ciele.';
-    case 'TOO_MANY_PILES':
-      return 'Na tej scenie leży już za dużo stosów i pojemników — pozbierajcie coś najpierw.';
-    case 'BAD_REQUEST':
-      return 'Tego nie da się tak zrobić.';
-    default:
-      return `Błąd przenoszenia: ${code}`;
-  }
+  return (
+    animalRefusalText(code) ?? refusalText(code, INVENTORY_REFUSALS) ?? `Błąd przenoszenia: ${code}`
+  );
 }

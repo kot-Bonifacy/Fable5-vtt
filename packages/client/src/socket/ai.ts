@@ -13,48 +13,46 @@ import { aiUnavailableMessage } from '../ai-status.js';
 import { useAiStore } from '../stores/aiStore.js';
 import { useKnowledgeStore } from '../stores/knowledgeStore.js';
 import { useRulesStore } from '../stores/rulesStore.js';
-import { emitSceneAck, socket } from './connection.js';
-import { CHARACTER_AWAITING_GM_TEXT } from './refusal-texts.js';
+import { emitSceneAck, fetchInto, socket } from './connection.js';
+import type { RefusalTable } from './refusal-texts.js';
+import { common, refusalText } from './refusal-texts.js';
 
 /** Model, asystent zasad i baza wiedzy kampanii. */
 
+const AI_REFUSALS: RefusalTable = {
+  ...common('CHARACTER_AWAITING_GM'),
+  AI_UNREACHABLE: 'Brak połączenia z AI Gateway. Reszta VTT działa normalnie.',
+  AI_EMPTY_PROMPT: 'Wpisz treść pytania.',
+  AI_PROMPT_TOO_LONG: 'Pytanie jest za długie.',
+};
+
 /** Polish messages for AI failures — the gateway is optional by design. */
 export function aiErrorText(code: string, detail?: string): string {
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  switch (code) {
-    case 'AI_UNAVAILABLE':
-      return aiUnavailableMessage(
-        'Model jest niedostępny — sprawdź, czy AI Gateway i llama-server działają.',
-        detail,
-      );
-    case 'AI_UNREACHABLE':
-      return 'Brak połączenia z AI Gateway. Reszta VTT działa normalnie.';
-    case 'AI_EMPTY_PROMPT':
-      return 'Wpisz treść pytania.';
-    case 'AI_PROMPT_TOO_LONG':
-      return 'Pytanie jest za długie.';
-    default:
-      return detail ? `Błąd AI: ${detail}` : `Błąd AI: ${code}`;
+  if (code === 'AI_UNAVAILABLE') {
+    return aiUnavailableMessage(
+      'Model jest niedostępny — sprawdź, czy AI Gateway i llama-server działają.',
+      detail,
+    );
   }
+  return refusalText(code, AI_REFUSALS) ?? `Błąd AI: ${detail || code}`;
 }
+
+const RULES_REFUSALS: RefusalTable = {
+  ...common('CHARACTER_AWAITING_GM'),
+  RULES_EMPTY_QUESTION: 'Wpisz pytanie o zasady.',
+  RULES_QUESTION_TOO_LONG: 'Pytanie jest za długie — zapytaj o jedną rzecz naraz.',
+};
 
 /** Polish messages for rules-assistant failures (stage 19a). */
 export function rulesErrorText(code: string, detail?: string): string {
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  switch (code) {
-    case 'RULES_EMPTY_QUESTION':
-      return 'Wpisz pytanie o zasady.';
-    case 'RULES_QUESTION_TOO_LONG':
-      return 'Pytanie jest za długie — zapytaj o jedną rzecz naraz.';
-    case 'RAG_UNAVAILABLE':
-      // Powód z gatewaya („podręcznik nie jest jeszcze zaindeksowany", „indeks
-      // zbudowano innym modelem") mówi MG, co zrobić — kod sam w sobie nie mówi nic.
-      return detail
-        ? `Przeszukanie podręcznika nieudane: ${detail}`
-        : 'Podręcznik nie jest zaindeksowany — kliknij „Zaindeksuj podręcznik".';
-    default:
-      return aiErrorText(code, detail);
+  if (code === 'RAG_UNAVAILABLE') {
+    // Powód z gatewaya („podręcznik nie jest jeszcze zaindeksowany", „indeks
+    // zbudowano innym modelem") mówi MG, co zrobić — kod sam w sobie nie mówi nic.
+    return detail
+      ? `Przeszukanie podręcznika nieudane: ${detail}`
+      : 'Podręcznik nie jest zaindeksowany — kliknij „Zaindeksuj podręcznik".';
   }
+  return refusalText(code, RULES_REFUSALS) ?? aiErrorText(code, detail);
 }
 
 /**
@@ -78,15 +76,8 @@ export function askAi(payload: AiAskPayload): void {
 
 /** Forces an immediate gateway health check (GM). */
 export function refreshAiStatus(): Promise<AiStatus | null> {
-  return new Promise((resolve) => {
-    if (!socket) {
-      resolve(null);
-      return;
-    }
-    socket.emit('ai:refresh', (ack: SocketAck<AiStatus>) => {
-      if (ack.ok && ack.data) useAiStore.getState().setStatus(ack.data);
-      resolve(ack.ok ? (ack.data ?? null) : null);
-    });
+  return fetchInto<AiStatus>('ai:refresh', (data) => {
+    useAiStore.getState().setStatus(data);
   });
 }
 
@@ -110,44 +101,22 @@ export function askRules(payload: RulesAskPayload): void {
 
 /** Stan indeksu podręcznika (MG). Odpytywane też w pętli podczas indeksowania. */
 export function fetchRulesStatus(): Promise<RulesIndexStatus | null> {
-  return new Promise((resolve) => {
-    if (!socket) {
-      resolve(null);
-      return;
-    }
-    socket.emit('rules:status', (ack: SocketAck<RulesIndexStatus>) => {
-      if (ack.ok && ack.data) useRulesStore.getState().setStatus(ack.data);
-      resolve(ack.ok ? (ack.data ?? null) : null);
-    });
+  return fetchInto<RulesIndexStatus>('rules:status', (data) => {
+    useRulesStore.getState().setStatus(data);
   });
 }
 
 /** Uruchamia indeksowanie podręcznika po stronie gatewaya (MG). */
 export function indexRulebook(): Promise<RulesIndexStatus | null> {
-  return new Promise((resolve) => {
-    if (!socket) {
-      resolve(null);
-      return;
-    }
-    socket.emit('rules:index', (ack: SocketAck<RulesIndexStatus>) => {
-      if (ack.ok && ack.data) useRulesStore.getState().setStatus(ack.data);
-      resolve(ack.ok ? (ack.data ?? null) : null);
-    });
+  return fetchInto<RulesIndexStatus>('rules:index', (data) => {
+    useRulesStore.getState().setStatus(data);
   });
 }
 
 /** Baza wiedzy kampanii (MG). Wołane przy wejściu w zakładkę, nie w `state:sync`. */
 export function fetchKnowledge(): Promise<KnowledgeSyncPayload | null> {
-  return new Promise((resolve) => {
-    if (!socket) {
-      resolve(null);
-      return;
-    }
-    socket.emit('knowledge:list', (ack: SocketAck<KnowledgeSyncPayload>) => {
-      if (ack.ok && ack.data)
-        useKnowledgeStore.getState().replaceAll(ack.data.entries, ack.data.index);
-      resolve(ack.ok ? (ack.data ?? null) : null);
-    });
+  return fetchInto<KnowledgeSyncPayload>('knowledge:list', (data) => {
+    useKnowledgeStore.getState().replaceAll(data.entries, data.index);
   });
 }
 

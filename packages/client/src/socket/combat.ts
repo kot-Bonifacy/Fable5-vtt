@@ -22,7 +22,8 @@ import { noteAck, notifyRefusal } from '../notices.js';
 import { useCombatStore } from '../stores/combatStore.js';
 import { COMBAT_PENDING_NOTE } from '../walk-halt.js';
 import { emitSceneAck, socket } from './connection.js';
-import { CHARACTER_AWAITING_GM_TEXT } from './refusal-texts.js';
+import type { RefusalTable } from './refusal-texts.js';
+import { common, refusalText } from './refusal-texts.js';
 
 /** Kolejka walki, budżet tury, zapasy i Konfrontacja. */
 
@@ -249,132 +250,85 @@ export function sendReputationRecognise(characterId: string, targetTokenId: stri
   });
 }
 
+const FACEDOWN_REFUSALS: RefusalTable = {
+  ...common('CHARACTER_AWAITING_GM', 'ATTACKER_NOT_ON_SCENE'),
+  ALREADY_ANSWERED: 'Ta Konfrontacja została już zakwestionowana.',
+  NOT_THE_DEFENDER: 'Tylko druga strona Konfrontacji może się postawić.',
+};
+
 export function facedownAckErrorText(code: string): string {
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  const known =
-    CPRED_FACEDOWN_PROBLEM_MESSAGES[code as keyof typeof CPRED_FACEDOWN_PROBLEM_MESSAGES];
-  if (known) return known;
-  switch (code) {
-    case 'ALREADY_ANSWERED':
-      return 'Ta Konfrontacja została już zakwestionowana.';
-    case 'NOT_THE_DEFENDER':
-      return 'Tylko druga strona Konfrontacji może się postawić.';
-    case 'ATTACKER_NOT_ON_SCENE':
-      return 'Ta postać nie ma tokenu na tej scenie.';
-    default:
-      return combatErrorText(code);
-  }
+  return (
+    refusalText(code, CPRED_FACEDOWN_PROBLEM_MESSAGES, FACEDOWN_REFUSALS) ?? combatErrorText(code)
+  );
 }
 
+const GRAPPLE_REFUSALS: RefusalTable = {
+  ...common('CHARACTER_AWAITING_GM'),
+  NOT_AN_OPPOSED_TEST: 'Ten wpis nie jest testem spornym.',
+  ALREADY_ANSWERED: 'Ten test został już zakwestionowany.',
+  TOKEN_HAS_NO_HP: 'Ten cel nie ma punktów wytrzymałości.',
+};
+
 export function grappleAckErrorText(code: string): string {
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  const known = CPRED_GRAPPLE_PROBLEM_MESSAGES[code as keyof typeof CPRED_GRAPPLE_PROBLEM_MESSAGES];
-  if (known) return known;
-  switch (code) {
-    case 'NOT_AN_OPPOSED_TEST':
-      return 'Ten wpis nie jest testem spornym.';
-    case 'ALREADY_ANSWERED':
-      return 'Ten test został już zakwestionowany.';
-    case 'TOKEN_HAS_NO_HP':
-      return 'Ten cel nie ma punktów wytrzymałości.';
-    default:
-      return combatErrorText(code);
-  }
+  return (
+    refusalText(code, CPRED_GRAPPLE_PROBLEM_MESSAGES, GRAPPLE_REFUSALS) ?? combatErrorText(code)
+  );
 }
+
+const COMBAT_REFUSALS: RefusalTable = {
+  ...common('CHARACTER_AWAITING_GM', 'DODGE_BLOCKED', 'BACKUP_CANNOT_DODGE'),
+  NOT_A_TARGET: 'To pojemnik, a nie przeciwnik — nie walczy i nie da się go pochwycić.',
+  COMBAT_NOT_FOUND: 'Nie ma trwającej walki na tej scenie.',
+  TURN_MOVED_ON:
+    'Kolejka poszła już dalej — poczekaj, aż opadną kości, i spójrz, czyja teraz tura.',
+  // Etap 72c: runda pościgu stoi na Wyścigu.
+  RACE_PENDING: 'Runda czeka na Wyścig — rzuć za gracza albo pomiń go; cofnąć się nie ma do czego.',
+  COMBATANT_NOT_FOUND: 'Nie znaleziono uczestnika walki — odśwież stronę.',
+  INITIATIVE_ALREADY_ROLLED:
+    'Inicjatywę rzuca się raz na całą walkę. Przerzut może zarządzić tylko MG.',
+  COMBATANT_HAS_NO_FIGURE:
+    'Ten uczestnik nie ma figury na mapie — Czarny LOD działa tylko w Sieci.',
+  TOKEN_NOT_FOUND: 'Nie znaleziono tokenu — odśwież stronę.',
+  TOO_MANY_COMBATANTS: 'Za dużo uczestników walki.',
+  FORBIDDEN: 'To nie jest twoja tura.',
+  SCENE_NOT_FOUND: 'Scena zniknęła — odśwież stronę.',
+  // Budget refusals (stage 14b) — the same wording the GM's card shows.
+  NOT_YOUR_TURN: 'To nie jest twoja tura.',
+  NO_ACTION_LEFT: 'Nie masz już Akcji w tej turze.',
+  NO_MOVE_LEFT: 'Nie masz już Akcji Ruchu w tej turze.',
+  ROF_EXCEEDED: 'Ta broń nie zmieści się w rozpoczętej Akcji Ataku (LA).',
+  AIM_NEEDS_FULL_ACTION: 'Celowanie zabiera całą Akcję — nie po rozpoczętym ataku.',
+  RUN_NEEDS_MOVE: 'Bieg wymaga wcześniejszego wykonania Akcji Ruchu w tej turze.',
+  RUN_BLOCKED: 'Kierowca nie biegnie — Ruch daje mu pojazd.',
+  HOLD_NEEDS_DECLARATION: 'Wstrzymanie Akcji wymaga opisu wyzwalacza albo wartości w kolejce.',
+  HOLD_NEEDS_INITIATIVE: 'Wstrzymując Akcję, podaj wartość inicjatywy, przy której wchodzisz.',
+  HOLD_NOT_LOWER: 'Wstrzymanie obniża inicjatywę — podaj wartość niższą niż Twoja.',
+  NOTHING_HELD: 'Ten uczestnik nie ma wstrzymanej Akcji.',
+  USE_HOLD_EVENT: 'Wstrzymanie Akcji deklaruje się osobnym przyciskiem.',
+  // Stage 14c: the metres (or the status) that stopped the drag are on the
+  // refusal card; the tracker only needs to say that it was stopped.
+  MOVE_REFUSED: 'Ruch odrzucony — szczegóły na karcie odmowy.',
+  [GM_OVER_BUDGET]: 'Poza zasadami — zdecyduj na pasku nad mapą.',
+  OVERSPEND_EXPIRED: 'To pytanie już wygasło — wykonaj akcję jeszcze raz.',
+  // Etap 45: „Ruch graczy: Stop” w górnym pasku MG.
+  MOVE_LOCKED: PLAYER_MOVE_STOP_NOTE,
+  MOVE_PACE: PLAYER_MOVE_PACE_NOTE,
+  COMBAT_PENDING: COMBAT_PENDING_NOTE,
+  // Stage 14d: the refusal already carries its own sentence on the card.
+  STATUS_BLOCKED: 'Stan tokenu nie pozwala na tę Akcję — szczegóły na karcie odmowy.',
+  NO_ABILITY: 'Ta postać nie ma tej Zdolności Specjalnej.',
+  BACKUP_LEVEL_TOO_HIGH: 'Można wezwać wyłącznie grupę o poziomie nie wyższym niż Zdolność.',
+  BACKUP_NOT_FOUND: 'Nie ma takiego wezwania w toku.',
+  UNKNOWN_BACKUP_TIER: 'Nie znam takiej kategorii Wsparcia.',
+  // Stage 14e: a Critical Injury took this turn's Action or Move Action away
+  // before it began. The wound's own sentence rides on the refusal card.
+  ACTION_BLOCKED: 'Rana krytyczna zabiera ci Akcję w tej turze — szczegóły na karcie odmowy.',
+  MOVE_BLOCKED: 'Rana krytyczna zabiera ci Akcję Ruchu w tej turze — szczegóły na karcie odmowy.',
+  // 17.10: Śmiertelnie Ranny najpierw rzuca Test Przeżywalności (s. 187).
+  DEATH_SAVE_PENDING: CPRED_DEATH_SAVE_PENDING_MESSAGE,
+};
 
 /** Polish messages for tracker rejections. */
 export function combatErrorText(code: string): string {
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  switch (code) {
-    case 'NOT_A_TARGET':
-      return 'To pojemnik, a nie przeciwnik — nie walczy i nie da się go pochwycić.';
-    case 'COMBAT_NOT_FOUND':
-      return 'Nie ma trwającej walki na tej scenie.';
-    case 'TURN_MOVED_ON':
-      return 'Kolejka poszła już dalej — poczekaj, aż opadną kości, i spójrz, czyja teraz tura.';
-    // Etap 72c: runda pościgu stoi na Wyścigu.
-    case 'RACE_PENDING':
-      return 'Runda czeka na Wyścig — rzuć za gracza albo pomiń go; cofnąć się nie ma do czego.';
-    case 'COMBATANT_NOT_FOUND':
-      return 'Nie znaleziono uczestnika walki — odśwież stronę.';
-    case 'INITIATIVE_ALREADY_ROLLED':
-      return 'Inicjatywę rzuca się raz na całą walkę. Przerzut może zarządzić tylko MG.';
-    case 'COMBATANT_HAS_NO_FIGURE':
-      return 'Ten uczestnik nie ma figury na mapie — Czarny LOD działa tylko w Sieci.';
-    case 'TOKEN_NOT_FOUND':
-      return 'Nie znaleziono tokenu — odśwież stronę.';
-    case 'TOO_MANY_COMBATANTS':
-      return 'Za dużo uczestników walki.';
-    case 'FORBIDDEN':
-      return 'To nie jest twoja tura.';
-    case 'SCENE_NOT_FOUND':
-      return 'Scena zniknęła — odśwież stronę.';
-    // Budget refusals (stage 14b) — the same wording the GM's card shows.
-    case 'NOT_YOUR_TURN':
-      return 'To nie jest twoja tura.';
-    case 'NO_ACTION_LEFT':
-      return 'Nie masz już Akcji w tej turze.';
-    case 'NO_MOVE_LEFT':
-      return 'Nie masz już Akcji Ruchu w tej turze.';
-    case 'ROF_EXCEEDED':
-      return 'Ta broń nie zmieści się w rozpoczętej Akcji Ataku (LA).';
-    case 'AIM_NEEDS_FULL_ACTION':
-      return 'Celowanie zabiera całą Akcję — nie po rozpoczętym ataku.';
-    case 'RUN_NEEDS_MOVE':
-      return 'Bieg wymaga wcześniejszego wykonania Akcji Ruchu w tej turze.';
-    case 'RUN_BLOCKED':
-      return 'Kierowca nie biegnie — Ruch daje mu pojazd.';
-    case 'HOLD_NEEDS_DECLARATION':
-      return 'Wstrzymanie Akcji wymaga opisu wyzwalacza albo wartości w kolejce.';
-    case 'HOLD_NEEDS_INITIATIVE':
-      return 'Wstrzymując Akcję, podaj wartość inicjatywy, przy której wchodzisz.';
-    case 'HOLD_NOT_LOWER':
-      return 'Wstrzymanie obniża inicjatywę — podaj wartość niższą niż Twoja.';
-    case 'NOTHING_HELD':
-      return 'Ten uczestnik nie ma wstrzymanej Akcji.';
-    case 'USE_HOLD_EVENT':
-      return 'Wstrzymanie Akcji deklaruje się osobnym przyciskiem.';
-    // Stage 14c: the metres (or the status) that stopped the drag are on the
-    // refusal card; the tracker only needs to say that it was stopped.
-    case 'MOVE_REFUSED':
-      return 'Ruch odrzucony — szczegóły na karcie odmowy.';
-    case GM_OVER_BUDGET:
-      return 'Poza zasadami — zdecyduj na pasku nad mapą.';
-    case 'OVERSPEND_EXPIRED':
-      return 'To pytanie już wygasło — wykonaj akcję jeszcze raz.';
-    // Etap 45: „Ruch graczy: Stop” w górnym pasku MG.
-    case 'MOVE_LOCKED':
-      return PLAYER_MOVE_STOP_NOTE;
-    case 'MOVE_PACE':
-      return PLAYER_MOVE_PACE_NOTE;
-    case 'COMBAT_PENDING':
-      return COMBAT_PENDING_NOTE;
-    // Stage 14d: the refusal already carries its own sentence on the card.
-    case 'STATUS_BLOCKED':
-      return 'Stan tokenu nie pozwala na tę Akcję — szczegóły na karcie odmowy.';
-    case 'DODGE_BLOCKED':
-      return 'W tym stanie nie można Unikać.';
-    // Stage 30c: „Funkcjonariusze Wsparcia nie mogą Unikać pocisków" (s. 158).
-    case 'BACKUP_CANNOT_DODGE':
-      return 'Funkcjonariusze Wsparcia nie mogą Unikać pocisków.';
-    case 'NO_ABILITY':
-      return 'Ta postać nie ma tej Zdolności Specjalnej.';
-    case 'BACKUP_LEVEL_TOO_HIGH':
-      return 'Można wezwać wyłącznie grupę o poziomie nie wyższym niż Zdolność.';
-    case 'BACKUP_NOT_FOUND':
-      return 'Nie ma takiego wezwania w toku.';
-    case 'UNKNOWN_BACKUP_TIER':
-      return 'Nie znam takiej kategorii Wsparcia.';
-    // Stage 14e: a Critical Injury took this turn's Action or Move Action away
-    // before it began. The wound's own sentence rides on the refusal card.
-    case 'ACTION_BLOCKED':
-      return 'Rana krytyczna zabiera ci Akcję w tej turze — szczegóły na karcie odmowy.';
-    case 'MOVE_BLOCKED':
-      return 'Rana krytyczna zabiera ci Akcję Ruchu w tej turze — szczegóły na karcie odmowy.';
-    // 17.10: Śmiertelnie Ranny najpierw rzuca Test Przeżywalności (s. 187).
-    case 'DEATH_SAVE_PENDING':
-      return CPRED_DEATH_SAVE_PENDING_MESSAGE;
-    default:
-      return `Błąd walki: ${code}`;
-  }
+  return refusalText(code, COMBAT_REFUSALS) ?? `Błąd walki: ${code}`;
 }

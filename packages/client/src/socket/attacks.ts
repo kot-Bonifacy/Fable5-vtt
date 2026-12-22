@@ -34,35 +34,30 @@ import { offerCoverChoice, offerShieldChoice, offerWindowChoice } from '../attac
 import { noteAck, notifyRefusal } from '../notices.js';
 import { combatErrorText } from './combat.js';
 import { socket } from './connection.js';
-import { CHARACTER_AWAITING_GM_TEXT } from './refusal-texts.js';
+import type { RefusalTable } from './refusal-texts.js';
+import { common, refusalText } from './refusal-texts.js';
 
 /** Atak z mapy, broń, unik i rozliczenie obrażeń. */
 
+const DAMAGE_REFUSALS: RefusalTable = {
+  ...common('CHARACTER_AWAITING_GM'),
+  MESSAGE_NOT_FOUND: 'Nie znalazłem tego rzutu na czacie.',
+  NOT_A_DAMAGE_ROLL: 'Ten wpis nie jest rzutem na obrażenia.',
+  TOKEN_NOT_FOUND: 'Nie ma takiego tokenu na scenie.',
+  TOKEN_HAS_NO_HP: 'Ten token nie ma PW — powiąż go z kartą albo ustaw PW w menu tokenu.',
+  // Rana nadana figurze bez karty potrzebuje profilu, bo w nim mieszka (31.08).
+  TOKEN_HAS_NO_PROFILE:
+    'Ta figura nie ma profilu bojowego — nie ma gdzie zapisać rany. Uzupełnij profil w „Edytuj…”.',
+  ALREADY_UNDONE: 'To rozliczenie zostało już cofnięte.',
+  // #26 — jedna karta obrażeń trafia jeden cel raz; „Cofnij” zdejmuje blokadę.
+  DAMAGE_ALREADY_APPLIED:
+    'Te obrażenia już trafiły ten cel — żeby rozliczyć je od nowa, najpierw „Cofnij”.',
+  FORBIDDEN: 'Obrażenia rozlicza MG.',
+};
+
 /** Polish hints for the damage rejections (GM-only actions, stage 15). */
 export function damageAckErrorText(code: string): string {
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  switch (code) {
-    case 'MESSAGE_NOT_FOUND':
-      return 'Nie znalazłem tego rzutu na czacie.';
-    case 'NOT_A_DAMAGE_ROLL':
-      return 'Ten wpis nie jest rzutem na obrażenia.';
-    case 'TOKEN_NOT_FOUND':
-      return 'Nie ma takiego tokenu na scenie.';
-    case 'TOKEN_HAS_NO_HP':
-      return 'Ten token nie ma PW — powiąż go z kartą albo ustaw PW w menu tokenu.';
-    // Rana nadana figurze bez karty potrzebuje profilu, bo w nim mieszka (31.08).
-    case 'TOKEN_HAS_NO_PROFILE':
-      return 'Ta figura nie ma profilu bojowego — nie ma gdzie zapisać rany. Uzupełnij profil w „Edytuj…”.';
-    case 'ALREADY_UNDONE':
-      return 'To rozliczenie zostało już cofnięte.';
-    // #26 — jedna karta obrażeń trafia jeden cel raz; „Cofnij” zdejmuje blokadę.
-    case 'DAMAGE_ALREADY_APPLIED':
-      return 'Te obrażenia już trafiły ten cel — żeby rozliczyć je od nowa, najpierw „Cofnij”.';
-    case 'FORBIDDEN':
-      return 'Obrażenia rozlicza MG.';
-    default:
-      return `Błąd rozliczenia obrażeń: ${code}`;
-  }
+  return refusalText(code, DAMAGE_REFUSALS) ?? `Błąd rozliczenia obrażeń: ${code}`;
 }
 
 /** GM applies a rolled damage total to a token (server recomputes everything). */
@@ -109,115 +104,79 @@ export function assignCriticalInjury(payload: CharacterInjuryPayload): void {
  * (do 17.10 notka mówiła „Błąd ataku: ROF_EXCEEDED”).
  */
 function noteAttackAck(ack: SocketAck<unknown>): void {
-  noteAck('attack', ack, (code) =>
-    code in CPRED_TURN_PROBLEM_MESSAGES
-      ? CPRED_TURN_PROBLEM_MESSAGES[code as keyof typeof CPRED_TURN_PROBLEM_MESSAGES]
-      : attackAckErrorText(code),
+  noteAck(
+    'attack',
+    ack,
+    (code) => refusalText(code, CPRED_TURN_PROBLEM_MESSAGES) ?? attackAckErrorText(code),
   );
 }
 
+const ATTACK_REFUSALS: RefusalTable = {
+  ...common(
+    'CHARACTER_AWAITING_GM',
+    'ATTACKER_NOT_ON_SCENE',
+    'BACKUP_CANNOT_DODGE',
+    'DODGE_BLOCKED',
+  ),
+  TOKEN_NOT_FOUND: 'Nie ma takiego celu na scenie.',
+  NOT_A_TARGET: 'To pojemnik, a nie cel — w skrzynię się nie strzela.',
+  ATTACKER_NOT_LINKED: 'Ten token nie należy do tej postaci.',
+  ATTACKER_ON_OTHER_SCENE: 'Atakujący stoi na innej scenie.',
+  CHARACTER_NOT_FOUND: 'Nie możesz atakować tą postacią.',
+  NOT_THE_TARGET: 'O uniku decyduje tylko cel ataku albo MG.',
+  ALREADY_EVADED: 'Ten atak został już zakwestionowany unikiem.',
+  DAMAGE_ALREADY_ROLLED: 'Obrażenia za to trafienie już padły — na unik jest za późno.',
+  NOT_AN_ATTACK: 'Ten wpis nie jest atakiem.',
+  WEAPON_HAS_NO_MAGAZINE: 'Ta broń nie ma magazynka do przeładowania.',
+  // Rządek „Wzrok” (29.11.2026).
+  VISION_MODE_UNAVAILABLE:
+    'Nie masz czym tak patrzeć — ten tryb wymaga wszczepu w cyberoku, założonych gogli albo broni z celownikiem tego trybu w rękach.',
+  // Etap 41. Od 29.10 pada już tylko przy broni dwuręcznej i tarczy w ręce.
+  HANDS_FULL: 'Tarcza zajmuje ci rękę — odłóż ją, zanim dobędziesz broni dwuręcznej.',
+  // Etap 79g2 (G2): cyberręka wyłączona EMP — dłoń zajęta jak tarczą.
+  ARM_EMP_OFF: CPRED_EMP_ARM_REFUSAL,
+  // Stage 31 — the four ways an attachment can be refused. The engine's own
+  // messages are reused so the greyed-out button and the refusal say the same
+  // sentence, which is the umowa the ammunition codes already follow.
+  UNKNOWN_ATTACHMENT: CPRED_ATTACHMENT_PROBLEM_MESSAGES.UNKNOWN_ATTACHMENT,
+  ATTACHMENT_DOES_NOT_FIT: CPRED_ATTACHMENT_PROBLEM_MESSAGES.ATTACHMENT_DOES_NOT_FIT,
+  ATTACHMENT_NO_SLOTS: CPRED_ATTACHMENT_PROBLEM_MESSAGES.ATTACHMENT_NO_SLOTS,
+  ATTACHMENT_ALREADY_FITTED: CPRED_ATTACHMENT_PROBLEM_MESSAGES.ATTACHMENT_ALREADY_FITTED,
+  ATTACHMENT_GROUP_TAKEN: CPRED_ATTACHMENT_PROBLEM_MESSAGES.ATTACHMENT_GROUP_TAKEN,
+  ATTACHMENT_BUILT_IN: CPRED_ATTACHMENT_PROBLEM_MESSAGES.ATTACHMENT_BUILT_IN,
+  ATTACHMENT_FIXED: CPRED_ATTACHMENT_PROBLEM_MESSAGES.ATTACHMENT_FIXED,
+  // Etap 48c: dodatek jest towarem — montuje się go z Wyposażenia.
+  ATTACHMENT_NOT_IN_GEAR:
+    'Tego dodatku nie masz w Wyposażeniu — kup go, weź od kogoś albo poproś MG.',
+  UNKNOWN_AMMO: 'Nie ma takiego naboju w kompendium.',
+  // Etap 46c: przeładowanie i rzut biorą z zapasu w ekwipunku.
+  NO_AMMO: 'Nie masz amunicji do tej broni — kup ją, weź od kogoś albo zmień rodzaj naboju.',
+  AMMO_MISMATCH: 'Ten nabój nie pasuje do tej broni.',
+  EXOTIC_AMMO_ONLY:
+    'Broń egzotyczna strzela tylko zwykłą amunicją — inny rodzaj wpuści do niej Technik (Ulepszanie).',
+  TOKEN_HAS_NO_PROFILE:
+    'Ten token nie ma profilu bojowego — uzupełnij go w „Edytuj…” w menu tokenu.',
+  SHIELD_CANNOT_DODGE: CPRED_GRAPPLE_PROBLEM_MESSAGES.SHIELD_CANNOT_DODGE,
+  // Etap 65d1: auto jako cel.
+  OWN_VEHICLE: 'Nie ostrzeliwujesz auta, w którym siedzisz.',
+  VEHICLE_NOT_FOUND: 'Tego auta nie ma już na drodze.',
+  NO_BULLETPROOF_GLASS: 'To auto nie ma szyb kuloodpornych — strzelaj w pasażera albo w kadłub.',
+  // Etap 65d2: broń pokładowa.
+  MOUNT_DRIVER_ONLY: 'Z broni pokładowej strzela kierowca tego auta.',
+  MOUNT_AUTOFIRE_ONLY: 'Pokładowy karabin maszynowy strzela tylko Ogniem ciągłym.',
+  MOUNT_FRONT_ONLY: 'Ta broń pokładowa razi tylko cele przed pojazdem.',
+};
+
 /** Polish hints for attack rejections (stage 16). */
 export function attackAckErrorText(code: string): string {
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  const known =
-    CPRED_ATTACK_PROBLEM_MESSAGES[code as keyof typeof CPRED_ATTACK_PROBLEM_MESSAGES] ??
-    // Etap 70b: strzał przejętą figurą odmawia też zdaniami węzła kontrolnego
-    // („węzeł był już aktywowany”, „nie ma Wartości bojowej”).
-    NET_DEVICE_MESSAGES[code as keyof typeof NET_DEVICE_MESSAGES];
-  if (known) return known;
-  switch (code) {
-    // Etap 82: starcie „Przed walką” czeka na MG — drużyna stoi, także z bronią.
-    case 'COMBAT_PENDING':
-      return combatErrorText(code);
-    case 'TOKEN_NOT_FOUND':
-      return 'Nie ma takiego celu na scenie.';
-    case 'NOT_A_TARGET':
-      return 'To pojemnik, a nie cel — w skrzynię się nie strzela.';
-    case 'ATTACKER_NOT_ON_SCENE':
-      return 'Ta postać nie ma tokenu na tej scenie.';
-    case 'ATTACKER_NOT_LINKED':
-      return 'Ten token nie należy do tej postaci.';
-    case 'ATTACKER_ON_OTHER_SCENE':
-      return 'Atakujący stoi na innej scenie.';
-    case 'CHARACTER_NOT_FOUND':
-      return 'Nie możesz atakować tą postacią.';
-    case 'NOT_THE_TARGET':
-      return 'O uniku decyduje tylko cel ataku albo MG.';
-    case 'ALREADY_EVADED':
-      return 'Ten atak został już zakwestionowany unikiem.';
-    case 'DAMAGE_ALREADY_ROLLED':
-      return 'Obrażenia za to trafienie już padły — na unik jest za późno.';
-    case 'NOT_AN_ATTACK':
-      return 'Ten wpis nie jest atakiem.';
-    case 'WEAPON_HAS_NO_MAGAZINE':
-      return 'Ta broń nie ma magazynka do przeładowania.';
-    // Rządek „Wzrok” (29.11.2026).
-    case 'VISION_MODE_UNAVAILABLE':
-      return 'Nie masz czym tak patrzeć — ten tryb wymaga wszczepu w cyberoku, założonych gogli albo broni z celownikiem tego trybu w rękach.';
-    // Etap 41. Od 29.10 pada już tylko przy broni dwuręcznej i tarczy w ręce.
-    case 'HANDS_FULL':
-      return 'Tarcza zajmuje ci rękę — odłóż ją, zanim dobędziesz broni dwuręcznej.';
-    // Etap 79g2 (G2): cyberręka wyłączona EMP — dłoń zajęta jak tarczą.
-    case 'ARM_EMP_OFF':
-      return CPRED_EMP_ARM_REFUSAL;
-    // Stage 31 — the four ways an attachment can be refused. The engine's own
-    // messages are reused so the greyed-out button and the refusal say the same
-    // sentence, which is the umowa the ammunition codes already follow.
-    case 'UNKNOWN_ATTACHMENT':
-      return CPRED_ATTACHMENT_PROBLEM_MESSAGES.UNKNOWN_ATTACHMENT;
-    case 'ATTACHMENT_DOES_NOT_FIT':
-      return CPRED_ATTACHMENT_PROBLEM_MESSAGES.ATTACHMENT_DOES_NOT_FIT;
-    case 'ATTACHMENT_NO_SLOTS':
-      return CPRED_ATTACHMENT_PROBLEM_MESSAGES.ATTACHMENT_NO_SLOTS;
-    case 'ATTACHMENT_ALREADY_FITTED':
-      return CPRED_ATTACHMENT_PROBLEM_MESSAGES.ATTACHMENT_ALREADY_FITTED;
-    case 'ATTACHMENT_GROUP_TAKEN':
-      return CPRED_ATTACHMENT_PROBLEM_MESSAGES.ATTACHMENT_GROUP_TAKEN;
-    case 'ATTACHMENT_BUILT_IN':
-      return CPRED_ATTACHMENT_PROBLEM_MESSAGES.ATTACHMENT_BUILT_IN;
-    case 'ATTACHMENT_FIXED':
-      return CPRED_ATTACHMENT_PROBLEM_MESSAGES.ATTACHMENT_FIXED;
-    // Etap 48c: dodatek jest towarem — montuje się go z Wyposażenia.
-    case 'ATTACHMENT_NOT_IN_GEAR':
-      return 'Tego dodatku nie masz w Wyposażeniu — kup go, weź od kogoś albo poproś MG.';
-    case 'UNKNOWN_AMMO':
-      return 'Nie ma takiego naboju w kompendium.';
-    // Etap 46c: przeładowanie i rzut biorą z zapasu w ekwipunku.
-    case 'NO_AMMO':
-      return 'Nie masz amunicji do tej broni — kup ją, weź od kogoś albo zmień rodzaj naboju.';
-    case 'AMMO_MISMATCH':
-      return 'Ten nabój nie pasuje do tej broni.';
-    case 'EXOTIC_AMMO_ONLY':
-      return 'Broń egzotyczna strzela tylko zwykłą amunicją — inny rodzaj wpuści do niej Technik (Ulepszanie).';
-    case 'TOKEN_HAS_NO_PROFILE':
-      return 'Ten token nie ma profilu bojowego — uzupełnij go w „Edytuj…” w menu tokenu.';
-    // Trzy powody, dla których Unik nie dochodzi do skutku. Wszystkie jadą
-    // `attack:evade`, czyli tędy — a nie przez ogólne `ackErrorText`, gdzie
-    // dwa z tych zdań już stały. Bez nich kubek wracał z „Błąd ataku:
-    // BACKUP_CANNOT_DODGE" (znalezione przy oględzinach 30c).
-    case 'BACKUP_CANNOT_DODGE':
-      return 'Funkcjonariusze Wsparcia nie mogą Unikać pocisków.';
-    case 'SHIELD_CANNOT_DODGE':
-      return CPRED_GRAPPLE_PROBLEM_MESSAGES.SHIELD_CANNOT_DODGE;
-    case 'DODGE_BLOCKED':
-      return 'W tym stanie nie można Unikać.';
-    // Etap 65d1: auto jako cel.
-    case 'OWN_VEHICLE':
-      return 'Nie ostrzeliwujesz auta, w którym siedzisz.';
-    case 'VEHICLE_NOT_FOUND':
-      return 'Tego auta nie ma już na drodze.';
-    case 'NO_BULLETPROOF_GLASS':
-      return 'To auto nie ma szyb kuloodpornych — strzelaj w pasażera albo w kadłub.';
-    // Etap 65d2: broń pokładowa.
-    case 'MOUNT_DRIVER_ONLY':
-      return 'Z broni pokładowej strzela kierowca tego auta.';
-    case 'MOUNT_AUTOFIRE_ONLY':
-      return 'Pokładowy karabin maszynowy strzela tylko Ogniem ciągłym.';
-    case 'MOUNT_FRONT_ONLY':
-      return 'Ta broń pokładowa razi tylko cele przed pojazdem.';
-    default:
-      return `Błąd ataku: ${code}`;
-  }
+  // Etap 82: starcie „Przed walką” czeka na MG — drużyna stoi, także z bronią.
+  if (code === 'COMBAT_PENDING') return combatErrorText(code);
+  // Etap 70b: strzał przejętą figurą odmawia też zdaniami węzła kontrolnego
+  // („węzeł był już aktywowany”, „nie ma Wartości bojowej”).
+  return (
+    refusalText(code, CPRED_ATTACK_PROBLEM_MESSAGES, NET_DEVICE_MESSAGES, ATTACK_REFUSALS) ??
+    `Błąd ataku: ${code}`
+  );
 }
 
 /**

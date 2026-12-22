@@ -33,9 +33,15 @@ function emitMusicAck<T = undefined>(event: string, payload: unknown): Promise<S
 }
 export const controlMusic = (command: MusicCommand) => emitMusicAck('music:control', command);
 
-/* ------------------------------------------------------------------ */
-/* Kopie zapasowe i pliki wymiany (etap 33)                            */
-/* ------------------------------------------------------------------ */
+/* ----- Kopie zapasowe i pliki wymiany (etap 33) ----- */
+
+/** Zakładka „Kopie” słucha, kiedy serwer odłożył (albo zrotował) kopię kampanii (57b). */
+export const campaignCopyListeners = new Set<() => void>();
+
+export function subscribeCampaignCopies(listener: () => void): () => void {
+  campaignCopyListeners.add(listener);
+  return () => campaignCopyListeners.delete(listener);
+}
 
 /**
  * Pobranie pliku wymiany.
@@ -46,14 +52,6 @@ export const controlMusic = (command: MusicCommand) => emitMusicAck('music:contr
  * klient i serwer są tego samego pochodzenia (proxy Vite w dev, Caddy w prod),
  * dokładnie jak `/uploads/...`.
  */
-/** Zakładka „Kopie” słucha, kiedy serwer odłożył (albo zrotował) kopię kampanii (57b). */
-export const campaignCopyListeners = new Set<() => void>();
-
-export function subscribeCampaignCopies(listener: () => void): () => void {
-  campaignCopyListeners.add(listener);
-  return () => campaignCopyListeners.delete(listener);
-}
-
 export function downloadArchive(path: string): void {
   const link = document.createElement('a');
   link.href = path;

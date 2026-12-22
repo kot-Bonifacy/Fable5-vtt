@@ -3,7 +3,6 @@
   "files": {
     "client/src/map/MapRenderer.ts": 9617,
     "client/src/components/CharacterSheet.tsx": 6321,
-    "client/src/socket.ts": 6110,
     "client/src/components/CharacterCreator.tsx": 3555,
     "server/src/realtime/attacks.ts": 3349,
     "shared/src/systems/cpred/character.ts": 3303,
@@ -39,6 +38,7 @@
     "client/src/components/MapTools.tsx": 1337,
     "client/src/map/ChaseLayer.ts": 1329,
     "client/src/hud.ts": 1321,
+    "client/src/socket.ts": 1297,
     "shared/src/systems/cpred/scene-template.ts": 1275,
     "server/src/realtime/merchant.ts": 1271,
     "shared/src/chase.ts": 1255,

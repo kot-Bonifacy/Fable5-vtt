@@ -11,7 +11,8 @@ import type {
 import { animalRefusalText } from '../animal-errors.js';
 import { rollAckErrorText } from './checks.js';
 import { emitSceneAck } from './connection.js';
-import { CHARACTER_AWAITING_GM_TEXT, COMBAT_LOCKED_TEXT } from './refusal-texts.js';
+import type { RefusalTable } from './refusal-texts.js';
+import { common, refusalText } from './refusal-texts.js';
 
 /** Płatna naprawa i leczenie u NPC-a. */
 
@@ -27,32 +28,22 @@ export const repairShopOffer = (payload: RepairShopOfferPayload) =>
 export const repairShopRepair = (payload: RepairShopRepairPayload) =>
   emitSceneAck<RepairShopRepairResult>('repairshop:repair', payload);
 
+const REPAIR_SHOP_REFUSALS: RefusalTable = {
+  ...common('COMBAT_LOCKED', 'CHARACTER_AWAITING_GM'),
+  REPAIR_SHOP_CLOSED: 'Ta osoba teraz nie przyjmuje napraw.',
+  REPAIR_SHOP_NOT_ON_SCENE: 'Klient musi być na tej samej scenie co technik.',
+  REPAIR_SHOP_OUT_OF_REACH: 'Za daleko — podejdź do technika, na wyciągnięcie ręki.',
+  REPAIR_SHOP_BUSY: 'To zlecenie właśnie trwa — poczekaj na wynik.',
+  QUOTE_CHANGED: 'Rachunek zmienił się, zanim zapłaciłeś — sprawdź nową cenę i zapłać jeszcze raz.',
+  NOT_ENOUGH_EDDIES: 'Za mało eurodolców — technik nie naprawia na kredyt.',
+  NOTHING_SELECTED: 'Zaznacz co najmniej jedną rzecz do naprawy.',
+  UNKNOWN_REPAIR_ITEM: 'Tej rzeczy już nie ma w ofercie — otwórz okno jeszcze raz.',
+  CHARACTER_NOT_FOUND: 'Nie ma tu takiej postaci.',
+  TOKEN_NOT_FOUND: 'Nie ma tu takiej postaci.',
+};
+
 export function repairShopErrorText(code: string): string {
-  if (code === 'COMBAT_LOCKED') return COMBAT_LOCKED_TEXT;
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  switch (code) {
-    case 'REPAIR_SHOP_CLOSED':
-      return 'Ta osoba teraz nie przyjmuje napraw.';
-    case 'REPAIR_SHOP_NOT_ON_SCENE':
-      return 'Klient musi być na tej samej scenie co technik.';
-    case 'REPAIR_SHOP_OUT_OF_REACH':
-      return 'Za daleko — podejdź do technika, na wyciągnięcie ręki.';
-    case 'REPAIR_SHOP_BUSY':
-      return 'To zlecenie właśnie trwa — poczekaj na wynik.';
-    case 'QUOTE_CHANGED':
-      return 'Rachunek zmienił się, zanim zapłaciłeś — sprawdź nową cenę i zapłać jeszcze raz.';
-    case 'NOT_ENOUGH_EDDIES':
-      return 'Za mało eurodolców — technik nie naprawia na kredyt.';
-    case 'NOTHING_SELECTED':
-      return 'Zaznacz co najmniej jedną rzecz do naprawy.';
-    case 'UNKNOWN_REPAIR_ITEM':
-      return 'Tej rzeczy już nie ma w ofercie — otwórz okno jeszcze raz.';
-    case 'CHARACTER_NOT_FOUND':
-    case 'TOKEN_NOT_FOUND':
-      return 'Nie ma tu takiej postaci.';
-    default:
-      return rollAckErrorText(code);
-  }
+  return refusalText(code, REPAIR_SHOP_REFUSALS) ?? rollAckErrorText(code);
 }
 
 /* ------------------------------------------------------------------ *
@@ -67,32 +58,20 @@ export const clinicOffer = (payload: ClinicOfferPayload) =>
 export const clinicTreat = (payload: ClinicTreatPayload) =>
   emitSceneAck<ClinicTreatResult>('clinic:treat', payload);
 
+const CLINIC_REFUSALS: RefusalTable = {
+  ...common('COMBAT_LOCKED', 'CHARACTER_AWAITING_GM'),
+  CLINIC_CLOSED: 'Ta osoba teraz nie przyjmuje pacjentów.',
+  CLINIC_NOT_ON_SCENE: 'Pacjent musi być na tej samej scenie co lekarz.',
+  CLINIC_OUT_OF_REACH: 'Za daleko — pacjent musi stać przy lekarzu, na wyciągnięcie ręki.',
+  CLINIC_BUSY: 'Ta wizyta właśnie trwa — poczekaj na wynik.',
+  QUOTE_CHANGED: 'Rachunek zmienił się, zanim zapłaciłeś — sprawdź nową cenę i zapłać jeszcze raz.',
+  NOT_ENOUGH_EDDIES: 'Za mało eurodolców — lekarz nie leczy na kredyt.',
+  NOTHING_SELECTED: 'Zaznacz co najmniej jeden zabieg albo nocleg.',
+  UNKNOWN_CLINIC_ITEM: 'Tego zabiegu już nie ma w ofercie — otwórz okno jeszcze raz.',
+  CHARACTER_NOT_FOUND: 'Nie ma tu takiej postaci.',
+  TOKEN_NOT_FOUND: 'Nie ma tu takiej postaci.',
+};
+
 export function clinicErrorText(code: string): string {
-  const animal = animalRefusalText(code);
-  if (animal) return animal;
-  if (code === 'COMBAT_LOCKED') return COMBAT_LOCKED_TEXT;
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  switch (code) {
-    case 'CLINIC_CLOSED':
-      return 'Ta osoba teraz nie przyjmuje pacjentów.';
-    case 'CLINIC_NOT_ON_SCENE':
-      return 'Pacjent musi być na tej samej scenie co lekarz.';
-    case 'CLINIC_OUT_OF_REACH':
-      return 'Za daleko — pacjent musi stać przy lekarzu, na wyciągnięcie ręki.';
-    case 'CLINIC_BUSY':
-      return 'Ta wizyta właśnie trwa — poczekaj na wynik.';
-    case 'QUOTE_CHANGED':
-      return 'Rachunek zmienił się, zanim zapłaciłeś — sprawdź nową cenę i zapłać jeszcze raz.';
-    case 'NOT_ENOUGH_EDDIES':
-      return 'Za mało eurodolców — lekarz nie leczy na kredyt.';
-    case 'NOTHING_SELECTED':
-      return 'Zaznacz co najmniej jeden zabieg albo nocleg.';
-    case 'UNKNOWN_CLINIC_ITEM':
-      return 'Tego zabiegu już nie ma w ofercie — otwórz okno jeszcze raz.';
-    case 'CHARACTER_NOT_FOUND':
-    case 'TOKEN_NOT_FOUND':
-      return 'Nie ma tu takiej postaci.';
-    default:
-      return rollAckErrorText(code);
-  }
+  return animalRefusalText(code) ?? refusalText(code, CLINIC_REFUSALS) ?? rollAckErrorText(code);
 }

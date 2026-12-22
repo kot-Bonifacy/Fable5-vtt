@@ -14,6 +14,8 @@ import { animalRefusalText } from '../animal-errors.js';
 import { flushCharacterSave } from './characters.js';
 import { emitEconomy } from './connection.js';
 import { vehicleBuyErrorText } from './vehicle-trade.js';
+import type { RefusalTable } from './refusal-texts.js';
+import { common, refusalText } from './refusal-texts.js';
 
 /** Zwierzę gracza: zakup, głos, charakter, pamięć, tryb i rozkazy. */
 
@@ -27,16 +29,14 @@ export function buyAnimal(payload: AnimalBuyPayload): Promise<SocketAck<AnimalBu
   return emitEconomy('animal:buy', payload);
 }
 
+const ANIMAL_BUY_REFUSALS: RefusalTable = {
+  NOT_IN_RANGE: 'Ten handlarz nie sprzedaje tego zwierzęcia.',
+  QUOTE_CHANGED: 'Cena zmieniła się, zanim zapłaciłeś — sprawdź nową i kup jeszcze raz.',
+};
+
 /** Odmowy `animal:buy` — jak zakup auta, plus imię i limit psów. */
 export function animalBuyErrorText(code: string | undefined): string {
-  switch (code) {
-    case 'NOT_IN_RANGE':
-      return 'Ten handlarz nie sprzedaje tego zwierzęcia.';
-    case 'QUOTE_CHANGED':
-      return 'Cena zmieniła się, zanim zapłaciłeś — sprawdź nową i kup jeszcze raz.';
-    default:
-      return vehicleBuyErrorText(code);
-  }
+  return refusalText(code, ANIMAL_BUY_REFUSALS) ?? vehicleBuyErrorText(code);
 }
 
 /**
@@ -74,19 +74,18 @@ export function animalTurn(payload: AnimalTurnPayload): Promise<SocketAck> {
   return emitEconomy('animal:turn', payload);
 }
 
+const ANIMAL_REFUSALS: RefusalTable = {
+  ...common('OFFLINE', 'NOT_CONNECTED'),
+  SESSION_NOT_RUNNING: 'Pies działa tylko przy stole, gdy trwa sesja.',
+  CHARACTER_NOT_FOUND: 'Nie ma takiego psa w tej kampanii.',
+  FORBIDDEN: 'Charakter psa zmienia MG.',
+};
+
 /** Odmowy głosu, charakteru, trybu i rozkazów psa. */
 export function animalErrorText(code: string | undefined): string {
-  switch (code) {
-    case 'SESSION_NOT_RUNNING':
-      return 'Pies działa tylko przy stole, gdy trwa sesja.';
-    case 'CHARACTER_NOT_FOUND':
-      return 'Nie ma takiego psa w tej kampanii.';
-    case 'FORBIDDEN':
-      return 'Charakter psa zmienia MG.';
-    case 'OFFLINE':
-    case 'NOT_CONNECTED':
-      return 'Brak połączenia z serwerem.';
-    default:
-      return animalRefusalText(code) ?? 'Pies nie posłuchał — spróbuj jeszcze raz.';
-  }
+  return (
+    refusalText(code, ANIMAL_REFUSALS) ??
+    animalRefusalText(code) ??
+    'Pies nie posłuchał — spróbuj jeszcze raz.'
+  );
 }

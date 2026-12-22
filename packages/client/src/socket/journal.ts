@@ -10,7 +10,6 @@ import type {
   JournalUpsertPayload,
   RelationSetPayload,
   RelationSyncPayload,
-  SocketAck,
 } from '@vtt/shared';
 import { ROLE_GM, screamsheetErrorText } from '@vtt/shared';
 import { aiUnavailableMessage } from '../ai-status.js';
@@ -19,8 +18,9 @@ import { useHandoutStore } from '../stores/handoutStore.js';
 import { useJournalStore } from '../stores/journalStore.js';
 import { useRelationStore } from '../stores/relationStore.js';
 import { useScreamsheetStore } from '../stores/screamsheetStore.js';
-import { emitSceneAck, socket } from './connection.js';
-import { CHARACTER_AWAITING_GM_TEXT } from './refusal-texts.js';
+import { emitSceneAck, fetchInto, socket } from './connection.js';
+import type { RefusalTable } from './refusal-texts.js';
+import { common, refusalText } from './refusal-texts.js';
 
 /** Dziennik, handouty, screamsheety i relacje. */
 
@@ -31,24 +31,15 @@ import { CHARACTER_AWAITING_GM_TEXT } from './refusal-texts.js';
  * narzędzi MG. Kształt rozstrzyga rola konta, tak jak przy rozgłoszeniach.
  */
 export function fetchJournal(): Promise<JournalSyncPayload | JournalPlayerSyncPayload | null> {
-  return new Promise((resolve) => {
-    if (!socket) {
-      resolve(null);
-      return;
+  const isGm = useAuthStore.getState().user?.role === ROLE_GM;
+  return fetchInto<JournalSyncPayload | JournalPlayerSyncPayload>('journal:list', (data) => {
+    const store = useJournalStore.getState();
+    if (isGm) {
+      const full = data as JournalSyncPayload;
+      store.replaceAll(full.entries, full.index, full.pendingLines, full.handouts);
+    } else {
+      store.replaceShared((data as JournalPlayerSyncPayload).entries);
     }
-    const isGm = useAuthStore.getState().user?.role === ROLE_GM;
-    socket.emit('journal:list', (ack: SocketAck<JournalSyncPayload | JournalPlayerSyncPayload>) => {
-      if (ack.ok && ack.data) {
-        const store = useJournalStore.getState();
-        if (isGm) {
-          const data = ack.data as JournalSyncPayload;
-          store.replaceAll(data.entries, data.index, data.pendingLines, data.handouts);
-        } else {
-          store.replaceShared((ack.data as JournalPlayerSyncPayload).entries);
-        }
-      }
-      resolve(ack.ok ? (ack.data ?? null) : null);
-    });
   });
 }
 
@@ -64,17 +55,8 @@ export const reindexJournal = () => emitSceneAck<JournalIndexStatus>('journal:re
  * u gracza lista bywa pusta przez całą sesję, a u MG rośnie między sesjami.
  */
 export function fetchHandouts(): Promise<HandoutSyncPayload | null> {
-  return new Promise((resolve) => {
-    if (!socket) {
-      resolve(null);
-      return;
-    }
-    socket.emit('handout:list', (ack: SocketAck<HandoutSyncPayload>) => {
-      if (ack.ok && ack.data) {
-        useHandoutStore.getState().replaceAll(ack.data.handouts, ack.data.recipients);
-      }
-      resolve(ack.ok ? (ack.data ?? null) : null);
-    });
+  return fetchInto<HandoutSyncPayload>('handout:list', (data) => {
+    useHandoutStore.getState().replaceAll(data.handouts, data.recipients);
   });
 }
 
@@ -117,40 +99,35 @@ export const summarizeSession = (hint: string) =>
 
 export const cancelSummary = () => socket?.emit('journal:cancel');
 
+const JOURNAL_REFUSALS: RefusalTable = {
+  ...common('CHARACTER_AWAITING_GM'),
+  ENTRY_NOT_FOUND: 'Tego wpisu już nie ma.',
+  UNKNOWN_HANDOUT: 'Któryś z przypiętych materiałów nie należy do tej kampanii.',
+  JOURNAL_EMPTY_LOG:
+    'Nie ma czego streścić — od ostatniego wpisu dziennika nikt nic nie powiedział na czacie.',
+};
+
 /** Po polsku, z następnym krokiem — kody odmowy widzi tylko MG. */
 export function journalErrorText(code: string, detail?: string): string {
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
   if (code.startsWith('INVALID_ENTRY:')) {
     return code.slice('INVALID_ENTRY:'.length) || 'Nieprawidłowe dane wpisu.';
   }
-  switch (code) {
-    case 'ENTRY_NOT_FOUND':
-      return 'Tego wpisu już nie ma.';
-    case 'UNKNOWN_HANDOUT':
-      return 'Któryś z przypiętych materiałów nie należy do tej kampanii.';
-    case 'JOURNAL_EMPTY_LOG':
-      return 'Nie ma czego streścić — od ostatniego wpisu dziennika nikt nic nie powiedział na czacie.';
-    case 'AI_UNAVAILABLE':
-      return aiUnavailableMessage(
-        'Brak połączenia z AI Gateway — streszczanie wymaga modelu.',
-        detail,
-      );
-    default:
-      return detail ? `Streszczanie nie poszło: ${detail}` : 'Streszczanie nie poszło.';
+  if (code === 'AI_UNAVAILABLE') {
+    return aiUnavailableMessage(
+      'Brak połączenia z AI Gateway — streszczanie wymaga modelu.',
+      detail,
+    );
   }
+  return (
+    refusalText(code, JOURNAL_REFUSALS) ??
+    (detail ? `Streszczanie nie poszło: ${detail}` : 'Streszczanie nie poszło.')
+  );
 }
 
 /** Relacje NPC↔postacie (MG). */
 export function fetchRelations(): Promise<RelationSyncPayload | null> {
-  return new Promise((resolve) => {
-    if (!socket) {
-      resolve(null);
-      return;
-    }
-    socket.emit('relation:list', (ack: SocketAck<RelationSyncPayload>) => {
-      if (ack.ok && ack.data) useRelationStore.getState().replaceAll(ack.data.relations);
-      resolve(ack.ok ? (ack.data ?? null) : null);
-    });
+  return fetchInto<RelationSyncPayload>('relation:list', (data) => {
+    useRelationStore.getState().replaceAll(data.relations);
   });
 }
 

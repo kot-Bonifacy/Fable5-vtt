@@ -95,6 +95,35 @@ export function emitTableAck<T = undefined>(
   });
 }
 
+/** Wysyłka z odpowiedzią od razu, bez kolejki kości — ustawienia MG i kompendium. */
+export function emitDirect<T>(event: string, payload: unknown): Promise<SocketAck<T>> {
+  return new Promise((resolve) => {
+    if (!socket) {
+      resolve({ ok: false, error: 'OFFLINE' });
+      return;
+    }
+    socket.emit(event, payload, (ack: SocketAck<T>) => resolve(ack));
+  });
+}
+
+/**
+ * Pobranie listy albo stanu do magazynu — woła je zakładka przy otwarciu.
+ * Oddaje pobrane dane; `null` przy odmowie i bez gniazda.
+ */
+export function fetchInto<T>(event: string, store: (data: T) => void): Promise<T | null> {
+  return new Promise((resolve) => {
+    if (!socket) {
+      resolve(null);
+      return;
+    }
+    socket.emit(event, (ack: SocketAck<T>) => {
+      if (ack.ok && ack.data) store(ack.data);
+      resolve(ack.ok ? (ack.data ?? null) : null);
+    });
+  });
+}
+
+/** Portfel, awanse i pojazdy: odpowiedź czeka za kośćmi, brak gniazda to `OFFLINE`. */
 export function emitEconomy<T>(event: string, payload: unknown): Promise<SocketAck<T>> {
   return new Promise((resolve) => {
     if (!socket) {

@@ -12,8 +12,9 @@ import { CPRED_FLEET_PROBLEMS, CPRED_ROLES_PROBLEMS, CPRED_SPECIALTY_PROBLEMS } 
 import { animalRefusalText } from '../animal-errors.js';
 import { useCharacterStore } from '../stores/characterStore.js';
 import { usePortraitStore } from '../stores/portraitStore.js';
-import { emitSceneAck, socket } from './connection.js';
-import { CHARACTER_AWAITING_GM_TEXT, COMBAT_LOCKED_TEXT } from './refusal-texts.js';
+import { emitDirect, emitSceneAck, socket } from './connection.js';
+import type { RefusalTable } from './refusal-texts.js';
+import { common, refusalText } from './refusal-texts.js';
 
 /** Karta postaci: zakładanie, autozapis, decyzje MG i portrety. */
 
@@ -65,6 +66,27 @@ export const saveCombatAwareness = (
     ...(tokenId ? { tokenId } : {}),
   });
 
+const CHARACTER_SAVE_REFUSALS: RefusalTable = {
+  ...common('COMBAT_LOCKED', 'CHARACTER_AWAITING_GM', 'BODY_SLOT_MISMATCH'),
+  OFFLINE: 'Brak połączenia z serwerem — zmiana nie została zapisana.',
+  FORBIDDEN: 'Tego pola nie zmienia się z karty — zmienia je własna Akcja albo MG.',
+  INVALID_NAME: 'Imię musi mieć od 1 do 64 znaków.',
+  INVALID_DATA: 'Serwer nie przyjął tych danych karty — popraw ostatnią zmianę.',
+  // Etap 46c (decyzja MG z 09.10): na karcie z zapasem naboi ręką tylko ubywa.
+  AMMO_LOCKED: 'Naboi przybywa z zakupu, wymiany, łupu albo od MG — ręką możesz je tylko odjąć.',
+  // Etap 48c (decyzje MG z 10.10): rzeczy z mechaniką nie przybywają z ręki.
+  ITEM_LOCKED:
+    'Przedmioty i ich liczby przychodzą z zakupu, wymiany, łupu albo od MG — na karcie piszesz uwagi, wyrzucasz i zużywasz.',
+  // 29.11.2026: pancerz zakłada i zdejmuje „Załóż” / „Zdejmij” (w walce Akcja).
+  ARMOR_WEAR_VIA_EVENT:
+    'Pancerz zakładasz i zdejmujesz przyciskami „Załóż” / „Zdejmij” — w walce każdy kosztuje Akcję.',
+  // Etap 48a (decyzja MG z 10.10): kwaterunek od Korporacji wg Pracy Zespołowej.
+  HOUSING_LOCKED:
+    'To zakwaterowanie daje Korporacja od odpowiedniej rangi Pracy Zespołowej — ustawia je MG.',
+  CHARACTER_NOT_FOUND: 'Nie ma takiej postaci w tej kampanii — odśwież stronę.',
+  BAD_REQUEST: 'Serwer nie zrozumiał tej zmiany — odśwież stronę.',
+};
+
 /**
  * Why a sheet patch was refused, in one sentence for the card's issue strip.
  *
@@ -75,50 +97,17 @@ export const saveCombatAwareness = (
  * be two different sentences.
  */
 export function characterSaveErrorText(code: string): string {
-  const animal = animalRefusalText(code);
-  if (animal) return animal;
-  if (code === 'COMBAT_LOCKED') return COMBAT_LOCKED_TEXT;
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  if (code in CPRED_ROLES_PROBLEMS) {
-    return CPRED_ROLES_PROBLEMS[code as keyof typeof CPRED_ROLES_PROBLEMS];
-  }
-  if (code in CPRED_SPECIALTY_PROBLEMS) {
-    return CPRED_SPECIALTY_PROBLEMS[code as keyof typeof CPRED_SPECIALTY_PROBLEMS];
-  }
-  if (code in CPRED_FLEET_PROBLEMS) {
-    return CPRED_FLEET_PROBLEMS[code as keyof typeof CPRED_FLEET_PROBLEMS];
-  }
-  switch (code) {
-    case 'OFFLINE':
-      return 'Brak połączenia z serwerem — zmiana nie została zapisana.';
-    case 'FORBIDDEN':
-      return 'Tego pola nie zmienia się z karty — zmienia je własna Akcja albo MG.';
-    case 'INVALID_NAME':
-      return 'Imię musi mieć od 1 do 64 znaków.';
-    case 'INVALID_DATA':
-      return 'Serwer nie przyjął tych danych karty — popraw ostatnią zmianę.';
-    // Etap 46c (decyzja MG z 09.10): na karcie z zapasem naboi ręką tylko ubywa.
-    case 'AMMO_LOCKED':
-      return 'Naboi przybywa z zakupu, wymiany, łupu albo od MG — ręką możesz je tylko odjąć.';
-    // Etap 48c (decyzje MG z 10.10): rzeczy z mechaniką nie przybywają z ręki.
-    case 'ITEM_LOCKED':
-      return 'Przedmioty i ich liczby przychodzą z zakupu, wymiany, łupu albo od MG — na karcie piszesz uwagi, wyrzucasz i zużywasz.';
-    // Etap 76a: miejsce na sylwetce musi pasować do wszczepu.
-    case 'BODY_SLOT_MISMATCH':
-      return 'Ten wszczep nie pasuje do tego miejsca na ciele — np. wszczep do ręki nie wejdzie w nogę.';
-    // 29.11.2026: pancerz zakłada i zdejmuje „Załóż” / „Zdejmij” (w walce Akcja).
-    case 'ARMOR_WEAR_VIA_EVENT':
-      return 'Pancerz zakładasz i zdejmujesz przyciskami „Załóż” / „Zdejmij” — w walce każdy kosztuje Akcję.';
-    // Etap 48a (decyzja MG z 10.10): kwaterunek od Korporacji wg Pracy Zespołowej.
-    case 'HOUSING_LOCKED':
-      return 'To zakwaterowanie daje Korporacja od odpowiedniej rangi Pracy Zespołowej — ustawia je MG.';
-    case 'CHARACTER_NOT_FOUND':
-      return 'Nie ma takiej postaci w tej kampanii — odśwież stronę.';
-    case 'BAD_REQUEST':
-      return 'Serwer nie zrozumiał tej zmiany — odśwież stronę.';
-    default:
-      return `Serwer odmówił zapisu (${code}).`;
-  }
+  return (
+    animalRefusalText(code) ??
+    refusalText(
+      code,
+      CHARACTER_SAVE_REFUSALS,
+      CPRED_ROLES_PROBLEMS,
+      CPRED_SPECIALTY_PROBLEMS,
+      CPRED_FLEET_PROBLEMS,
+    ) ??
+    `Serwer odmówił zapisu (${code}).`
+  );
 }
 
 interface CharacterSaveBuffer {
@@ -237,16 +226,10 @@ export function setPortraitCrop(
   /** Kadr banera (25.09): pominięty — bez zmian, `null` — „jak żeton”. */
   bannerCrop?: PortraitCrop | null,
 ): Promise<SocketAck<PortraitAssetView>> {
-  return new Promise((resolve) => {
-    if (!socket) {
-      resolve({ ok: false, error: 'OFFLINE' });
-      return;
-    }
-    socket.emit(
-      'portrait:crop',
-      { assetId, crop, ...(bannerCrop !== undefined ? { bannerCrop } : {}) },
-      (ack: SocketAck<PortraitAssetView>) => resolve(ack),
-    );
+  return emitDirect('portrait:crop', {
+    assetId,
+    crop,
+    ...(bannerCrop !== undefined ? { bannerCrop } : {}),
   });
 }
 
@@ -260,7 +243,6 @@ export function applyPortraitBroadcast(broadcast: PortraitCropBroadcast): void {
   else if (broadcast.removedId) store.applyRemove(broadcast.removedId);
 }
 
-/** MG: przenosi portret między pulą graczy a portretami NPC (23.09). */
 /**
  * „Poproś MG o portret" (#68) — gracz, któremu pula nie zostawiła wolnej
  * twarzy. `PORTRAIT_AVAILABLE`: w międzyczasie coś się zwolniło.
@@ -269,17 +251,10 @@ export function requestPortrait(): Promise<SocketAck<PortraitWantedRow[]>> {
   return emitSceneAck<PortraitWantedRow[]>('portrait:want', undefined);
 }
 
+/** MG: przenosi portret między pulą graczy a portretami NPC (23.09). */
 export function setPortraitGmOnly(
   assetId: string,
   gmOnly: boolean,
 ): Promise<SocketAck<PortraitAssetView>> {
-  return new Promise((resolve) => {
-    if (!socket) {
-      resolve({ ok: false, error: 'OFFLINE' });
-      return;
-    }
-    socket.emit('portrait:visibility', { assetId, gmOnly }, (ack: SocketAck<PortraitAssetView>) =>
-      resolve(ack),
-    );
-  });
+  return emitDirect('portrait:visibility', { assetId, gmOnly });
 }

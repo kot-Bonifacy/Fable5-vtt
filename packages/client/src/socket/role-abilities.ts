@@ -1,11 +1,4 @@
-import type {
-  CharacterView,
-  CpredCombatAwarenessProblem,
-  CpredHaggleMoneyProblem,
-  CpredHaggleProblem,
-  CpredTeamProblem,
-  RollGesture,
-} from '@vtt/shared';
+import type { CharacterView, RollGesture } from '@vtt/shared';
 import {
   CPRED_COMBAT_AWARENESS_PROBLEMS,
   CPRED_FANS_PROBLEMS,
@@ -19,7 +12,8 @@ import { noteAck } from '../notices.js';
 import { combatErrorText } from './combat.js';
 import { emitSceneAck } from './connection.js';
 import { merchantErrorText } from './exchange.js';
-import { CHARACTER_AWAITING_GM_TEXT, COMBAT_LOCKED_TEXT } from './refusal-texts.js';
+import type { RefusalTable } from './refusal-texts.js';
+import { common, refusalText } from './refusal-texts.js';
 
 /** Zdolności Specjalne Ról: Wsparcie, zespół Korpo, targowanie Fixera, fani i publikacje. */
 
@@ -105,22 +99,18 @@ export async function changeTeamLoyalty(
   noteAck('action', ack, teamErrorText);
 }
 
+const TEAM_REFUSALS: RefusalTable = {
+  ...common('CHARACTER_AWAITING_GM'),
+  TEAM_MEMBER_NOT_FOUND: 'Tej osoby nie ma w zespole.',
+  INVALID_NAME: 'Pracownik potrzebuje imienia.',
+  // #75 — jedyna odmowa FORBIDDEN zespołu to Lojalność, którą prowadzi MG;
+  // `combatErrorText` powiedziałby o turze.
+  FORBIDDEN: 'Lojalność zespołu prowadzi MG.',
+};
+
 /** Polskie zdania dla odmów zespołu — te same, którymi silnik wyszarza guziki. */
 export function teamErrorText(code: string): string {
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  if (code in CPRED_TEAM_PROBLEMS) return CPRED_TEAM_PROBLEMS[code as CpredTeamProblem];
-  switch (code) {
-    case 'TEAM_MEMBER_NOT_FOUND':
-      return 'Tej osoby nie ma w zespole.';
-    case 'INVALID_NAME':
-      return 'Pracownik potrzebuje imienia.';
-    // #75 — jedyna odmowa FORBIDDEN zespołu to Lojalność, którą prowadzi MG;
-    // `combatErrorText` powiedziałby o turze.
-    case 'FORBIDDEN':
-      return 'Lojalność zespołu prowadzi MG.';
-    default:
-      return combatErrorText(code);
-  }
+  return refusalText(code, TEAM_REFUSALS, CPRED_TEAM_PROBLEMS) ?? combatErrorText(code);
 }
 
 /**
@@ -205,40 +195,42 @@ export async function removePublication(
   return noteAck('check', ack, roleRecordErrorText);
 }
 
+const ROLE_RECORD_REFUSALS: RefusalTable = {
+  ...common('CHARACTER_AWAITING_GM'),
+  FORBIDDEN: 'To rozstrzyga MG.',
+};
+
 export function roleRecordErrorText(code: string): string {
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  if (code in CPRED_FANS_PROBLEMS) {
-    return CPRED_FANS_PROBLEMS[code as keyof typeof CPRED_FANS_PROBLEMS];
-  }
-  if (code in CPRED_PUBLICATION_PROBLEMS) {
-    return CPRED_PUBLICATION_PROBLEMS[code as keyof typeof CPRED_PUBLICATION_PROBLEMS];
-  }
-  if (code === 'FORBIDDEN') return 'To rozstrzyga MG.';
-  return `Błąd: ${code}`;
+  return (
+    refusalText(code, ROLE_RECORD_REFUSALS, CPRED_FANS_PROBLEMS, CPRED_PUBLICATION_PROBLEMS) ??
+    `Błąd: ${code}`
+  );
 }
+
+const HAGGLE_REFUSALS: RefusalTable = common('COMBAT_LOCKED', 'CHARACTER_AWAITING_GM');
 
 /** Polskie zdania dla odmów Targowania się i Taboru — te same, co w silniku. */
 export function haggleErrorText(code: string): string {
-  if (code === 'COMBAT_LOCKED') return COMBAT_LOCKED_TEXT;
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  if (code in CPRED_HAGGLE_PROBLEMS) return CPRED_HAGGLE_PROBLEMS[code as CpredHaggleProblem];
-  if (code in CPRED_HAGGLE_MONEY_PROBLEMS) {
-    return CPRED_HAGGLE_MONEY_PROBLEMS[code as CpredHaggleMoneyProblem];
-  }
-  if (code in CPRED_FLEET_PROBLEMS) {
-    return CPRED_FLEET_PROBLEMS[code as keyof typeof CPRED_FLEET_PROBLEMS];
-  }
+  const known = refusalText(
+    code,
+    HAGGLE_REFUSALS,
+    CPRED_HAGGLE_PROBLEMS,
+    CPRED_HAGGLE_MONEY_PROBLEMS,
+    CPRED_FLEET_PROBLEMS,
+  );
+  if (known) return known;
   if (code.startsWith('MERCHANT_') || code === 'OUT_OF_REACH' || code === 'NOT_ENOUGH_EDDIES') {
     return merchantErrorText(code);
   }
   return combatErrorText(code);
 }
 
+const COMBAT_AWARENESS_REFUSALS: RefusalTable = common('CHARACTER_AWAITING_GM');
+
 /** Polish sentences for the refusals `character:combat-awareness` can return. */
 export function combatAwarenessErrorText(code: string): string {
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  if (code in CPRED_COMBAT_AWARENESS_PROBLEMS) {
-    return CPRED_COMBAT_AWARENESS_PROBLEMS[code as CpredCombatAwarenessProblem];
-  }
-  return combatErrorText(code);
+  return (
+    refusalText(code, COMBAT_AWARENESS_REFUSALS, CPRED_COMBAT_AWARENESS_PROBLEMS) ??
+    combatErrorText(code)
+  );
 }

@@ -16,7 +16,8 @@ import { animalRefusalText } from '../animal-errors.js';
 import { useBotStore } from '../stores/botStore.js';
 import { aiErrorText } from './ai.js';
 import { emitSceneAck, socket } from './connection.js';
-import { CHARACTER_AWAITING_GM_TEXT } from './refusal-texts.js';
+import type { RefusalTable } from './refusal-texts.js';
+import { common, refusalText } from './refusal-texts.js';
 
 /** Boty: edytor, wypowiedzi, propozycje i tury. */
 
@@ -84,31 +85,22 @@ export function botActionTraceText(trace: BotActionTraceBroadcast): string {
   }
 }
 
+const BOT_REFUSALS: RefusalTable = {
+  ...common('CHARACTER_AWAITING_GM'),
+  BOT_NOT_FOUND: 'Nie znaleziono bota — odśwież stronę.',
+  BOT_EMPTY_MESSAGE: 'Wpisz treść wypowiedzi.',
+  BOT_MESSAGE_TOO_LONG: 'Wypowiedź jest za długa.',
+  BOT_EMPTY_CORRECTION: 'Wpisz treść korekty.',
+  BOT_CORRECTION_TOO_LONG: 'Korekta jest za długa.',
+  INVALID_NAME: 'Imię bota musi mieć od 1 do 48 znaków.',
+  NAME_TAKEN: 'To imię nosi już gracz albo inny bot — przy stole imiona muszą być unikalne.',
+  INVALID_DATA: 'Nieprawidłowe dane profilu.',
+  FORBIDDEN: 'Boty może edytować tylko MG.',
+};
+
 /** Polish messages for bot-editor failures (stage 10). */
 export function botErrorText(code: string, detail?: string): string {
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  switch (code) {
-    case 'BOT_NOT_FOUND':
-      return 'Nie znaleziono bota — odśwież stronę.';
-    case 'BOT_EMPTY_MESSAGE':
-      return 'Wpisz treść wypowiedzi.';
-    case 'BOT_MESSAGE_TOO_LONG':
-      return 'Wypowiedź jest za długa.';
-    case 'BOT_EMPTY_CORRECTION':
-      return 'Wpisz treść korekty.';
-    case 'BOT_CORRECTION_TOO_LONG':
-      return 'Korekta jest za długa.';
-    case 'INVALID_NAME':
-      return 'Imię bota musi mieć od 1 do 48 znaków.';
-    case 'NAME_TAKEN':
-      return 'To imię nosi już gracz albo inny bot — przy stole imiona muszą być unikalne.';
-    case 'INVALID_DATA':
-      return 'Nieprawidłowe dane profilu.';
-    case 'FORBIDDEN':
-      return 'Boty może edytować tylko MG.';
-    default:
-      return animalRefusalText(code) ?? aiErrorText(code, detail);
-  }
+  return refusalText(code, BOT_REFUSALS) ?? animalRefusalText(code) ?? aiErrorText(code, detail);
 }
 
 /** Podgląd promptu bota z doklejonymi fragmentami (edytor botów, zakładka „Prompt"). */

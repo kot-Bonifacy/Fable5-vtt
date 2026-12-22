@@ -22,10 +22,9 @@ import type {
   NetRunSlidePayload,
   NetScanPayload,
   RollGesture,
-  SocketAck,
 } from '@vtt/shared';
 import { useNetStore } from '../stores/netStore.js';
-import { emitSceneAck, socket } from './connection.js';
+import { emitSceneAck, fetchInto } from './connection.js';
 
 /** Sieć: Architektury, punkty dostępu, run i urządzenia przejęte przez węzły. */
 
@@ -42,15 +41,8 @@ export const operateNetDevice = (payload: NetRunDevicePayload) =>
  * nie w `state:sync` — u gracza ta lista nie istnieje w ogóle.
  */
 export function fetchNetArchitectures(): Promise<NetArchitectureListPayload | null> {
-  return new Promise((resolve) => {
-    if (!socket) {
-      resolve(null);
-      return;
-    }
-    socket.emit('net:list', (ack: SocketAck<NetArchitectureListPayload>) => {
-      if (ack.ok && ack.data) useNetStore.getState().replaceAll(ack.data.architectures);
-      resolve(ack.ok ? (ack.data ?? null) : null);
-    });
+  return fetchInto<NetArchitectureListPayload>('net:list', (data) => {
+    useNetStore.getState().replaceAll(data.architectures);
   });
 }
 
@@ -131,8 +123,6 @@ export const iceTakesTurn = (payload: NetIceActPayload) =>
 
 export const clearNetGlue = (runId: string) => emitSceneAck('netrun:glue', { runId });
 export const resetNetHacks = (runId: string) => emitSceneAck('netrun:hacks:reset', { runId });
-
-/* ── węzły kontrolne (etap 26d) ── */
 
 /* ── Demony (etap 26e) ── */
 

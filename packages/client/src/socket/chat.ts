@@ -18,49 +18,33 @@ import { animalRefusalText } from '../animal-errors.js';
 import { rollPresentation } from '../roll-presentation.js';
 import { oldestMessageId, useChatStore } from '../stores/chatStore.js';
 import { RATE_LIMITED_TEXT, emitSceneAck, socket } from './connection.js';
-import { CHARACTER_AWAITING_GM_TEXT } from './refusal-texts.js';
 import { randomTableErrorText } from './tables.js';
+import type { RefusalTable } from './refusal-texts.js';
+import { common, refusalText } from './refusal-texts.js';
+
+const CHAT_REFUSALS: RefusalTable = {
+  ...common('CHARACTER_AWAITING_GM'),
+  RATE_LIMITED: RATE_LIMITED_TEXT,
+  UNKNOWN_COMMAND: `Nieznana komenda. ${CHAT_COMMANDS_HELP}`,
+  WHISPER_MISSING_TARGET: 'Podaj adresata szeptu: /w <imię> <treść>',
+  WHISPER_MISSING_TEXT: 'Podaj treść szeptu: /w <imię> <treść>',
+  TARGET_NOT_FOUND: 'Nie znaleziono odbiorcy o tym imieniu.',
+  TARGET_IS_SELF: 'Nie możesz szeptać do samego siebie.',
+  SESSION_NOT_RUNNING: 'Między sesjami czat służy do rozmowy — rzuty i tabele wrócą przy stole.',
+  MESSAGE_TOO_LONG: 'Wiadomość jest za długa (limit 2000 znaków).',
+  ROLL_MISSING_NOTATION: 'Podaj formułę rzutu: /r 1d10+5',
+  ROLL_BAD_NOTATION: 'Nieprawidłowa formuła rzutu (przykłady: 1d10+5, 2d6+3).',
+  AS_BOT_MISSING_TARGET: 'Podaj imię bota albo NPC-a ze sceny: /jako <imię> <treść>',
+  AS_BOT_MISSING_TEXT: 'Podaj treść wypowiedzi: /jako <imię> <treść>',
+  BOT_NOT_FOUND: 'Nie ma bota ani NPC-a na tej scenie o tym imieniu.',
+  FORBIDDEN: 'Tylko MG może mówić w imieniu NPC-a.',
+  NO_CAMPAIGN: 'Brak aktywnej kampanii — czat jest niedostępny.',
+};
 
 /** Czat: wpisywanie, komendy, historia i ich odmowy. */
 
 export function chatErrorText(code: string): string {
-  const animal = animalRefusalText(code);
-  if (animal) return animal;
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  switch (code) {
-    case 'RATE_LIMITED':
-      return RATE_LIMITED_TEXT;
-    case 'UNKNOWN_COMMAND':
-      return `Nieznana komenda. ${CHAT_COMMANDS_HELP}`;
-    case 'WHISPER_MISSING_TARGET':
-      return 'Podaj adresata szeptu: /w <imię> <treść>';
-    case 'WHISPER_MISSING_TEXT':
-      return 'Podaj treść szeptu: /w <imię> <treść>';
-    case 'TARGET_NOT_FOUND':
-      return 'Nie znaleziono odbiorcy o tym imieniu.';
-    case 'TARGET_IS_SELF':
-      return 'Nie możesz szeptać do samego siebie.';
-    case 'SESSION_NOT_RUNNING':
-      return 'Między sesjami czat służy do rozmowy — rzuty i tabele wrócą przy stole.';
-    case 'MESSAGE_TOO_LONG':
-      return 'Wiadomość jest za długa (limit 2000 znaków).';
-    case 'ROLL_MISSING_NOTATION':
-      return 'Podaj formułę rzutu: /r 1d10+5';
-    case 'ROLL_BAD_NOTATION':
-      return 'Nieprawidłowa formuła rzutu (przykłady: 1d10+5, 2d6+3).';
-    case 'AS_BOT_MISSING_TARGET':
-      return 'Podaj imię bota albo NPC-a ze sceny: /jako <imię> <treść>';
-    case 'AS_BOT_MISSING_TEXT':
-      return 'Podaj treść wypowiedzi: /jako <imię> <treść>';
-    case 'BOT_NOT_FOUND':
-      return 'Nie ma bota ani NPC-a na tej scenie o tym imieniu.';
-    case 'FORBIDDEN':
-      return 'Tylko MG może mówić w imieniu NPC-a.';
-    case 'NO_CAMPAIGN':
-      return 'Brak aktywnej kampanii — czat jest niedostępny.';
-    default:
-      return `Błąd czatu: ${code}`;
-  }
+  return animalRefusalText(code) ?? refusalText(code, CHAT_REFUSALS) ?? `Błąd czatu: ${code}`;
 }
 
 /** Local hints for roll-notation mistakes — matches the server's validation. */

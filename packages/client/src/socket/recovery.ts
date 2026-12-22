@@ -26,7 +26,8 @@ import { noteAck } from '../notices.js';
 import { characterSaved, flushCharacterSave } from './characters.js';
 import { combatErrorText } from './combat.js';
 import { emitSceneAck, socket } from './connection.js';
-import { CHARACTER_AWAITING_GM_TEXT, COMBAT_LOCKED_TEXT } from './refusal-texts.js';
+import type { RefusalTable } from './refusal-texts.js';
+import { common, refusalText } from './refusal-texts.js';
 
 /** Zdrowie i ciało: efekty czasowe, pancerz, farmaceutyki, schowek, kriopompa, dopalacz. */
 
@@ -35,7 +36,7 @@ import { CHARACTER_AWAITING_GM_TEXT, COMBAT_LOCKED_TEXT } from './refusal-texts.
  *
  * Jedna funkcja na obie czynności, bo jedno jest zdarzenie: żądanie z `effectId`
  * zdejmuje, żądanie z `stat` nakłada. Odmowa idzie notatką na czat, jak przy
- * nadaniu rany wyżej — MG rzadko patrzy wtedy na kartę, a zawsze na feed.
+ * nadaniu rany (`assignCriticalInjury`) — MG rzadko patrzy wtedy na kartę, a zawsze na feed.
  */
 export function setStatEffect(payload: CharacterStatEffectPayload): void {
   socket?.emit('character:stat-effect', payload, (ack: SocketAck) => {
@@ -43,28 +44,19 @@ export function setStatEffect(payload: CharacterStatEffectPayload): void {
   });
 }
 
+const STAT_EFFECT_REFUSALS: RefusalTable = {
+  ...common('CHARACTER_AWAITING_GM', 'OFFLINE'),
+  EFFECT_NOT_FOUND: 'Tego efektu nie ma już na karcie.',
+  UNKNOWN_STAT: 'Nie znam takiej Cechy.',
+  BAD_VALUE: `Zmiana Cechy musi być liczbą różną od zera, najwyżej o ${CPRED_STAT_EFFECT_VALUE_MAX}.`,
+  BAD_DURATION: 'Czas trwania musi być dodatni i krótszy niż doba.',
+  TOO_MANY_EFFECTS: 'Ta karta niesie już komplet efektów czasowych.',
+  CHARACTER_NOT_FOUND: 'Nie znalazłem tej karty w kampanii.',
+  FORBIDDEN: 'Efekty czasowe nakłada wyłącznie MG.',
+};
+
 export function statEffectAckErrorText(code: string | undefined): string {
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  switch (code) {
-    case 'EFFECT_NOT_FOUND':
-      return 'Tego efektu nie ma już na karcie.';
-    case 'UNKNOWN_STAT':
-      return 'Nie znam takiej Cechy.';
-    case 'BAD_VALUE':
-      return `Zmiana Cechy musi być liczbą różną od zera, najwyżej o ${CPRED_STAT_EFFECT_VALUE_MAX}.`;
-    case 'BAD_DURATION':
-      return 'Czas trwania musi być dodatni i krótszy niż doba.';
-    case 'TOO_MANY_EFFECTS':
-      return 'Ta karta niesie już komplet efektów czasowych.';
-    case 'CHARACTER_NOT_FOUND':
-      return 'Nie znalazłem tej karty w kampanii.';
-    case 'FORBIDDEN':
-      return 'Efekty czasowe nakłada wyłącznie MG.';
-    case 'OFFLINE':
-      return 'Brak połączenia z serwerem.';
-    default:
-      return 'Nie udało się zmienić efektów czasowych.';
-  }
+  return refusalText(code, STAT_EFFECT_REFUSALS) ?? 'Nie udało się zmienić efektów czasowych.';
 }
 
 /**
@@ -92,23 +84,20 @@ export async function swapChromeShield(
 ): Promise<void> {
   const payload: ArmorShieldSwapPayload = { characterId, armorRowId, shieldRowId };
   const ack = await emitSceneAck<CharacterView>('armor:shield-swap', payload);
-  noteAck('character', ack, (code) =>
-    code in CPRED_CHROME_SHIELD_SWAP_MESSAGES
-      ? CPRED_CHROME_SHIELD_SWAP_MESSAGES[code as keyof typeof CPRED_CHROME_SHIELD_SWAP_MESSAGES]
-      : code === 'COMBAT_LOCKED'
-        ? COMBAT_LOCKED_TEXT
-        : `Serwer odmówił (${code}).`,
+  noteAck(
+    'character',
+    ack,
+    (code) =>
+      refusalText(code, CPRED_CHROME_SHIELD_SWAP_MESSAGES, common('COMBAT_LOCKED')) ??
+      `Serwer odmówił (${code}).`,
   );
 }
 
 export function armorWearErrorText(code: string): string {
-  if (code in CPRED_ARMOR_WEAR_MESSAGES) {
-    return CPRED_ARMOR_WEAR_MESSAGES[code as keyof typeof CPRED_ARMOR_WEAR_MESSAGES];
-  }
-  if (code in CPRED_TURN_PROBLEM_MESSAGES) {
-    return CPRED_TURN_PROBLEM_MESSAGES[code as keyof typeof CPRED_TURN_PROBLEM_MESSAGES];
-  }
-  return fieldRepairErrorText(code);
+  return (
+    refusalText(code, CPRED_ARMOR_WEAR_MESSAGES, CPRED_TURN_PROBLEM_MESSAGES) ??
+    fieldRepairErrorText(code)
+  );
 }
 
 /** Koniec prowizorki — starte OB wraca na wiersz. Nie kosztuje nic. */
@@ -121,27 +110,22 @@ export async function endFieldRepair(characterId: string, armorRowId: string): P
   noteAck('character', ack, fieldRepairErrorText);
 }
 
+const FIELD_REPAIR_REFUSALS: RefusalTable = {
+  ...common('CHARACTER_AWAITING_GM'),
+  UNKNOWN_ARMOR: 'Nie ma takiej sztuki pancerza na karcie.',
+  NO_REPAIR_SPECIALTY: 'Prowizorkę robi Technik z co najmniej 1 punktem w Specjalizacji Naprawa.',
+  ARMOR_INTACT: 'Ta sztuka ma pełne OB — nie ma czego prowizorycznie naprawiać.',
+  ALREADY_PATCHED: 'Ta sztuka jest już na prowizorce.',
+  PATCH_SPENT:
+    'Prowizorka tej sztuki już raz puściła — kolejna dopiero po pełnej naprawie (s. 147).',
+  FIELD_REPAIR_NEEDS_ROLL:
+    'Prowizorkę zakłada Test — kliknij „Prowizorka” na karcie i rzuć kubkiem.',
+  NOT_PATCHED: 'Ta sztuka nie jest na prowizorce.',
+};
+
 /** Polskie zdania dla odmów, którymi kończy się `character:field-repair`. */
 export function fieldRepairErrorText(code: string): string {
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  switch (code) {
-    case 'UNKNOWN_ARMOR':
-      return 'Nie ma takiej sztuki pancerza na karcie.';
-    case 'NO_REPAIR_SPECIALTY':
-      return 'Prowizorkę robi Technik z co najmniej 1 punktem w Specjalizacji Naprawa.';
-    case 'ARMOR_INTACT':
-      return 'Ta sztuka ma pełne OB — nie ma czego prowizorycznie naprawiać.';
-    case 'ALREADY_PATCHED':
-      return 'Ta sztuka jest już na prowizorce.';
-    case 'PATCH_SPENT':
-      return 'Prowizorka tej sztuki już raz puściła — kolejna dopiero po pełnej naprawie (s. 147).';
-    case 'FIELD_REPAIR_NEEDS_ROLL':
-      return 'Prowizorkę zakłada Test — kliknij „Prowizorka” na karcie i rzuć kubkiem.';
-    case 'NOT_PATCHED':
-      return 'Ta sztuka nie jest na prowizorce.';
-    default:
-      return combatErrorText(code);
-  }
+  return refusalText(code, FIELD_REPAIR_REFUSALS) ?? combatErrorText(code);
 }
 
 /**
@@ -248,10 +232,8 @@ export async function sendStash(payload: CharacterStashPayload): Promise<boolean
 }
 
 export function stashErrorText(code: string | undefined): string {
-  if (code !== undefined && code in CPRED_STASH_ERROR_MESSAGES) {
-    return CPRED_STASH_ERROR_MESSAGES[code as keyof typeof CPRED_STASH_ERROR_MESSAGES];
-  }
-  return code === undefined ? 'Serwer nie przyjął tej czynności.' : combatErrorText(code);
+  if (code === undefined) return 'Serwer nie przyjął tej czynności.';
+  return refusalText(code, CPRED_STASH_ERROR_MESSAGES) ?? combatErrorText(code);
 }
 
 /** Ręka MG na chemii karty (etap 59b/59c): dawka, trucizna, terapia, uzależnienie. */
@@ -261,43 +243,32 @@ export function setChems(payload: CharacterChemsPayload): void {
   });
 }
 
+const RECOVERY_REFUSALS: RefusalTable = {
+  ...common('CHARACTER_AWAITING_GM'),
+  UNKNOWN_PHARMA: 'Nie znam takiego farmaceutyku.',
+  NO_PHARMA_POINT: CPRED_PHARMA_PICK_PROBLEMS.NO_PHARMA_POINT,
+  ALREADY_PICKED: CPRED_PHARMA_PICK_PROBLEMS.ALREADY_PICKED,
+  NOT_PICKED: CPRED_PHARMA_PICK_PROBLEMS.NOT_PICKED,
+  PHARMA_NOT_UNLOCKED:
+    'Ten Medyk nie ma jeszcze dostępu do tego środka — brakuje punktów w Farmaceutykach.',
+  NO_MEDTECH_SKILL:
+    'Wytwarzanie wymaga Umiejętności Technologia Medyczna na poziomie co najmniej 1.',
+  NOT_ENOUGH_EDDIES: 'Za mało eurodolców na surowce (200 ed za partię).',
+  NOT_A_CONSUMABLE: 'Ten wiersz ekwipunku nie jest dawką, którą da się podać.',
+  NOT_A_TOXIN: 'Ten wiersz nie jest fiolką trucizny ani biotoksyny.',
+  NOT_A_LIGHT_BLADE: 'Fiolkę rozsmarowuje się wyłącznie na lekkiej broni białej (1k6).',
+  UNKNOWN_WEAPON: 'Tej broni nie ma już na karcie.',
+  NO_DOSES_LEFT: 'Nie ma już ani jednej dawki.',
+  NOT_A_MEDIC: 'Postać niebędąca Medykiem nie potrafi poprawnie podawać farmaceutyków (s. 150).',
+  DOSE_OUT_OF_REACH: 'Za daleko — zastrzyk wymaga zasięgu ramienia (2 m).',
+  NO_AIRHYPO: 'Do zastrzyku siłą potrzebna jest Strzykawka bezigłowa w ekwipunku.',
+  HOSTILE_DOSE_TARGET:
+    'Siłą podaje się komuś innemu, kto stoi na mapie — wybierz go w polu „Komu”.',
+};
+
 /** Polskie zdania dla odmów z trzech zdarzeń powrotu do zdrowia. */
 export function recoveryErrorText(code: string): string {
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  switch (code) {
-    case 'UNKNOWN_PHARMA':
-      return 'Nie znam takiego farmaceutyku.';
-    case 'NO_PHARMA_POINT':
-    case 'ALREADY_PICKED':
-    case 'NOT_PICKED':
-      return CPRED_PHARMA_PICK_PROBLEMS[code];
-    case 'PHARMA_NOT_UNLOCKED':
-      return 'Ten Medyk nie ma jeszcze dostępu do tego środka — brakuje punktów w Farmaceutykach.';
-    case 'NO_MEDTECH_SKILL':
-      return 'Wytwarzanie wymaga Umiejętności Technologia Medyczna na poziomie co najmniej 1.';
-    case 'NOT_ENOUGH_EDDIES':
-      return 'Za mało eurodolców na surowce (200 ed za partię).';
-    case 'NOT_A_CONSUMABLE':
-      return 'Ten wiersz ekwipunku nie jest dawką, którą da się podać.';
-    case 'NOT_A_TOXIN':
-      return 'Ten wiersz nie jest fiolką trucizny ani biotoksyny.';
-    case 'NOT_A_LIGHT_BLADE':
-      return 'Fiolkę rozsmarowuje się wyłącznie na lekkiej broni białej (1k6).';
-    case 'UNKNOWN_WEAPON':
-      return 'Tej broni nie ma już na karcie.';
-    case 'NO_DOSES_LEFT':
-      return 'Nie ma już ani jednej dawki.';
-    case 'NOT_A_MEDIC':
-      return 'Postać niebędąca Medykiem nie potrafi poprawnie podawać farmaceutyków (s. 150).';
-    case 'DOSE_OUT_OF_REACH':
-      return 'Za daleko — zastrzyk wymaga zasięgu ramienia (2 m).';
-    case 'NO_AIRHYPO':
-      return 'Do zastrzyku siłą potrzebna jest Strzykawka bezigłowa w ekwipunku.';
-    case 'HOSTILE_DOSE_TARGET':
-      return 'Siłą podaje się komuś innemu, kto stoi na mapie — wybierz go w polu „Komu”.';
-    default:
-      return combatErrorText(code);
-  }
+  return refusalText(code, RECOVERY_REFUSALS) ?? combatErrorText(code);
 }
 
 /**
@@ -323,27 +294,22 @@ export async function sendSandevistan(payload: CharacterSandevistanPayload): Pro
 }
 
 export function sandevistanErrorText(code: string | undefined): string {
-  if (code !== undefined && code in CPRED_SANDEVISTAN_PROBLEM_MESSAGES) {
-    return CPRED_SANDEVISTAN_PROBLEM_MESSAGES[
-      code as keyof typeof CPRED_SANDEVISTAN_PROBLEM_MESSAGES
-    ];
-  }
-  return code === undefined ? 'Serwer nie przyjął tej czynności.' : combatErrorText(code);
+  if (code === undefined) return 'Serwer nie przyjął tej czynności.';
+  return refusalText(code, CPRED_SANDEVISTAN_PROBLEM_MESSAGES) ?? combatErrorText(code);
 }
+
+const CRYO_REFUSALS: RefusalTable = {
+  ...common('COMBAT_LOCKED'),
+  DOSE_OUT_OF_REACH: 'Za daleko — pacjenta trzeba mieć w zasięgu ramienia.',
+  NOT_ENOUGH_EDDIES: 'Za mało eurodolarów na płyn do kriopompy.',
+  TOO_MANY_ROWS: 'Wyposażenie jest pełne — zrób miejsce na kriopompę.',
+};
 
 export function cryoErrorText(code: string | undefined): string {
   if (code === undefined) return 'Serwer nie przyjął tej czynności.';
-  if (code in CPRED_CRYO_PROBLEMS)
-    return CPRED_CRYO_PROBLEMS[code as keyof typeof CPRED_CRYO_PROBLEMS];
+  const known = refusalText(code, CPRED_CRYO_PROBLEMS, CRYO_REFUSALS);
+  if (known) return known;
   switch (code) {
-    case 'DOSE_OUT_OF_REACH':
-      return 'Za daleko — pacjenta trzeba mieć w zasięgu ramienia.';
-    case 'NOT_ENOUGH_EDDIES':
-      return 'Za mało eurodolarów na płyn do kriopompy.';
-    case 'TOO_MANY_ROWS':
-      return 'Wyposażenie jest pełne — zrób miejsce na kriopompę.';
-    case 'COMBAT_LOCKED':
-      return COMBAT_LOCKED_TEXT;
     case 'NO_ACTION_LEFT':
     case 'NOT_YOUR_TURN':
     case 'STATUS_BLOCKED':

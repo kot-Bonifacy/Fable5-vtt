@@ -31,7 +31,8 @@ import type {
 import { showLocalPing } from '../map-ping.js';
 import { useAuthStore } from '../stores/authStore.js';
 import { emitSceneAck, socket } from './connection.js';
-import { CHARACTER_AWAITING_GM_TEXT } from './refusal-texts.js';
+import type { RefusalTable } from './refusal-texts.js';
+import { common, refusalText } from './refusal-texts.js';
 
 /** To, co leży na mapie: linijka, pingi, mgła, notatki, rysunki, ściany, osłony, strefy, światła. */
 
@@ -231,27 +232,19 @@ export const fireZone = (zoneId: number, tokenId?: string) =>
 export const disarmZone = (zoneId: number, characterId: string) =>
   emitSceneAck<DefenseZoneDisarmResult>('zone:disarm', { zoneId, characterId });
 
+const ZONE_DISARM_REFUSALS: RefusalTable = {
+  ...common('CHARACTER_AWAITING_GM', 'NOT_ON_SCENE'),
+  ZONE_NOT_FOUND: 'Tej strefy już nie ma — odśwież stronę.',
+  OUT_OF_REACH: 'Za daleko — podejdź do krawędzi strefy (na jedną kratkę).',
+  ZONE_NO_DISARM: 'Tego systemu nie rozbroisz ręką — wyłącza go węzeł w Sieci albo zniszczenie.',
+  DISARM_IN_COMBAT: 'Rozbrajanie trwa minuty — w trakcie walki nie ma na nie czasu.',
+  DISARM_TRIED: 'Ta postać już próbowała i się nie udało. Spróbować znowu pozwala MG.',
+  CHARACTER_NOT_FOUND: 'Nie ma takiej karty w tej kampanii.',
+};
+
 /** Polskie odmowy `zone:disarm` (58b). */
 export function zoneDisarmErrorText(code: string): string {
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  switch (code) {
-    case 'ZONE_NOT_FOUND':
-      return 'Tej strefy już nie ma — odśwież stronę.';
-    case 'NOT_ON_SCENE':
-      return 'Twoja figura nie stoi na tej scenie.';
-    case 'OUT_OF_REACH':
-      return 'Za daleko — podejdź do krawędzi strefy (na jedną kratkę).';
-    case 'ZONE_NO_DISARM':
-      return 'Tego systemu nie rozbroisz ręką — wyłącza go węzeł w Sieci albo zniszczenie.';
-    case 'DISARM_IN_COMBAT':
-      return 'Rozbrajanie trwa minuty — w trakcie walki nie ma na nie czasu.';
-    case 'DISARM_TRIED':
-      return 'Ta postać już próbowała i się nie udało. Spróbować znowu pozwala MG.';
-    case 'CHARACTER_NOT_FOUND':
-      return 'Nie ma takiej karty w tej kampanii.';
-    default:
-      return `Nie udało się: ${code}`;
-  }
+  return refusalText(code, ZONE_DISARM_REFUSALS) ?? `Nie udało się: ${code}`;
 }
 
 /* Lights and darkness (stage 18b). GM-only except `toggleTokenLight`, which the

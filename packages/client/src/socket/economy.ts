@@ -12,8 +12,9 @@ import type {
 import { clampShopTier, shopTierRefusalText } from '@vtt/shared';
 import { animalRefusalText } from '../animal-errors.js';
 import { flushCharacterSave } from './characters.js';
-import { emitEconomy, socket } from './connection.js';
-import { CHARACTER_AWAITING_GM_TEXT, COMBAT_LOCKED_TEXT } from './refusal-texts.js';
+import { emitDirect, emitEconomy } from './connection.js';
+import type { RefusalTable } from './refusal-texts.js';
+import { common, refusalText } from './refusal-texts.js';
 
 /** Portfel, zakupy z Kompendium i poziom sklepu. */
 
@@ -25,7 +26,6 @@ import { CHARACTER_AWAITING_GM_TEXT, COMBAT_LOCKED_TEXT } from './refusal-texts.
  * see is a purchase they think went through.
  * ------------------------------------------------------------------ */
 
-/** Polish text for a refusal of any of the `economy:*` events. */
 /**
  * „SHOP_TIER_LOCKED:3:1" — the item's own level and the campaign's, in one
  * code. Both numbers travel because „nie wolno" alone sends the player to ask
@@ -39,40 +39,33 @@ export function shopTierErrorText(code: string | undefined): string | null {
   return `Poza zasięgiem sklepu. ${shopTierRefusalText(wanted, open)}`;
 }
 
+const ECONOMY_REFUSALS: RefusalTable = {
+  ...common(
+    'COMBAT_LOCKED',
+    'CHARACTER_AWAITING_GM',
+    'AMMO_CALIBRE_REQUIRED',
+    'AMMO_MISMATCH',
+    'ENTRY_NOT_FOUND',
+    'CHARACTER_NOT_FOUND',
+    'OFFLINE',
+    'NOT_CONNECTED',
+  ),
+  NOT_ENOUGH_EDDIES: 'Za mało eurodolców.',
+  NO_PRICE: 'Ten wpis nie ma ceny — uzupełnij ją w kompendium albo podaj własną.',
+  NOT_PURCHASABLE: 'Tego wpisu nie kupuje się w ten sposób.',
+  TOO_MANY_ROWS: 'Ta lista na karcie jest pełna.',
+  FORBIDDEN: 'Tylko MG może to zrobić.',
+  BAD_REQUEST: 'Nieprawidłowa kwota.',
+};
+
+/** Polish text for a refusal of any of the `economy:*` events. */
 export function economyErrorText(code: string | undefined): string {
-  const animal = animalRefusalText(code);
-  if (animal) return animal;
-  if (code === 'COMBAT_LOCKED') return COMBAT_LOCKED_TEXT;
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  const locked = shopTierErrorText(code);
-  if (locked) return locked;
-  switch (code) {
-    case 'NOT_ENOUGH_EDDIES':
-      return 'Za mało eurodolców.';
-    case 'NO_PRICE':
-      return 'Ten wpis nie ma ceny — uzupełnij ją w kompendium albo podaj własną.';
-    case 'NOT_PURCHASABLE':
-      return 'Tego wpisu nie kupuje się w ten sposób.';
-    case 'AMMO_CALIBRE_REQUIRED':
-      return 'Wybierz kaliber — amunicję kupuje się do konkretnej broni.';
-    case 'AMMO_MISMATCH':
-      return 'Ten nabój nie pasuje do wybranego kalibru.';
-    case 'ENTRY_NOT_FOUND':
-      return 'Nie znalazłem tego wpisu w kompendium.';
-    case 'TOO_MANY_ROWS':
-      return 'Ta lista na karcie jest pełna.';
-    case 'CHARACTER_NOT_FOUND':
-      return 'Nie ma takiej postaci w tej kampanii.';
-    case 'FORBIDDEN':
-      return 'Tylko MG może to zrobić.';
-    case 'BAD_REQUEST':
-      return 'Nieprawidłowa kwota.';
-    case 'OFFLINE':
-    case 'NOT_CONNECTED':
-      return 'Brak połączenia z serwerem.';
-    default:
-      return 'Nie udało się wykonać operacji na eurodolcach.';
-  }
+  return (
+    shopTierErrorText(code) ??
+    animalRefusalText(code) ??
+    refusalText(code, ECONOMY_REFUSALS) ??
+    'Nie udało się wykonać operacji na eurodolcach.'
+  );
 }
 
 /** Buys one catalogue entry: the price leaves the wallet, the row lands. */
@@ -114,39 +107,19 @@ export function fetchLedger(characterId: string): Promise<SocketAck<EconomyHisto
 
 /** GM: creates or updates one of the campaign's own compendium entries. */
 export function saveCompendiumEntry(entry: unknown): Promise<SocketAck<CompendiumEntry>> {
-  return new Promise((resolve) => {
-    if (!socket) {
-      resolve({ ok: false, error: 'OFFLINE' });
-      return;
-    }
-    socket.emit('compendium:upsert', { entry }, (ack: SocketAck<CompendiumEntry>) => resolve(ack));
-  });
+  return emitDirect('compendium:upsert', { entry });
 }
 
 /** GM: moves the campaign's shop tier (stage 25c); everyone hears about it. */
 export function setShopTier(tier: number): Promise<SocketAck<{ tier: number }>> {
-  return new Promise((resolve) => {
-    if (!socket) {
-      resolve({ ok: false, error: 'OFFLINE' });
-      return;
-    }
-    socket.emit('shop:tier', { tier }, (ack: SocketAck<{ tier: number }>) => resolve(ack));
-  });
+  return emitDirect('shop:tier', { tier });
 }
 
 /** GM: „Zakupy z katalogu: wszędzie / tylko u handlarzy” (etap 46a). */
 export function setCatalogShopping(
   mode: CatalogShopping,
 ): Promise<SocketAck<CatalogShoppingPayload>> {
-  return new Promise((resolve) => {
-    if (!socket) {
-      resolve({ ok: false, error: 'OFFLINE' });
-      return;
-    }
-    socket.emit('campaign:catalog-shopping', { mode }, (ack: SocketAck<CatalogShoppingPayload>) =>
-      resolve(ack),
-    );
-  });
+  return emitDirect('campaign:catalog-shopping', { mode });
 }
 
 /** GM: one entry's availability in this campaign; `null` = back to automatic. */
@@ -154,26 +127,10 @@ export function setShopEntryTier(
   entryId: string,
   tier: number | null,
 ): Promise<SocketAck<{ entryId: string; tier: number | null }>> {
-  return new Promise((resolve) => {
-    if (!socket) {
-      resolve({ ok: false, error: 'OFFLINE' });
-      return;
-    }
-    socket.emit(
-      'shop:entry-tier',
-      { entryId, tier },
-      (ack: SocketAck<{ entryId: string; tier: number | null }>) => resolve(ack),
-    );
-  });
+  return emitDirect('shop:entry-tier', { entryId, tier });
 }
 
 /** GM: removes one of the campaign's own entries (imported data is read-only). */
 export function deleteCompendiumEntry(id: string): Promise<SocketAck> {
-  return new Promise((resolve) => {
-    if (!socket) {
-      resolve({ ok: false, error: 'OFFLINE' });
-      return;
-    }
-    socket.emit('compendium:delete', { id }, (ack: SocketAck) => resolve(ack));
-  });
+  return emitDirect('compendium:delete', { id });
 }

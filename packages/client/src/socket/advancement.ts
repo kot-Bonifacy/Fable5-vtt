@@ -1,5 +1,4 @@
 import type {
-  AdvancementUndoProblem,
   CharacterAdvancePayload,
   CharacterRoleChangePayload,
   CharacterView,
@@ -8,8 +7,6 @@ import type {
   CharacterXpAwardedPush,
   CharacterXpHistoryResult,
   CharacterXpUndoPayload,
-  CpredAdvanceProblem,
-  CpredRoleChangeProblem,
   SocketAck,
 } from '@vtt/shared';
 import {
@@ -24,7 +21,8 @@ import { useNoticeStore } from '../stores/noticeStore.js';
 import { flushCharacterSave } from './characters.js';
 import { combatErrorText } from './combat.js';
 import { emitEconomy } from './connection.js';
-import { CHARACTER_AWAITING_GM_TEXT, COMBAT_LOCKED_TEXT } from './refusal-texts.js';
+import type { RefusalTable } from './refusal-texts.js';
+import { common, refusalText } from './refusal-texts.js';
 
 /** Punkty Doświadczenia, awanse i zmiana Roli. */
 
@@ -99,20 +97,18 @@ export function undoAdvancement(
   return emitEconomy('character:xp-undo', payload);
 }
 
+const ADVANCE_REFUSALS: RefusalTable = {
+  ...common('COMBAT_LOCKED', 'CHARACTER_AWAITING_GM'),
+  ENTRY_NOT_FOUND: 'Tego wpisu nie ma już w rejestrze.',
+};
+
 /** Polskie zdania dla odmów, które potrafi zwrócić `character:advance`. */
 export function advanceErrorText(code: string): string {
-  const animal = animalRefusalText(code);
-  if (animal) return animal;
-  if (code === 'COMBAT_LOCKED') return COMBAT_LOCKED_TEXT;
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  if (code === 'ENTRY_NOT_FOUND') return 'Tego wpisu nie ma już w rejestrze.';
-  if (code in CPRED_ADVANCE_PROBLEMS) {
-    return CPRED_ADVANCE_PROBLEMS[code as CpredAdvanceProblem];
-  }
-  if (code in ADVANCEMENT_UNDO_PROBLEMS) {
-    return ADVANCEMENT_UNDO_PROBLEMS[code as AdvancementUndoProblem];
-  }
-  return combatErrorText(code);
+  return (
+    animalRefusalText(code) ??
+    refusalText(code, ADVANCE_REFUSALS, CPRED_ADVANCE_PROBLEMS, ADVANCEMENT_UNDO_PROBLEMS) ??
+    combatErrorText(code)
+  );
 }
 
 /**
@@ -128,14 +124,13 @@ export function changeCharacterRole(
   return emitEconomy('character:role-change', payload);
 }
 
+const ROLE_CHANGE_REFUSALS: RefusalTable = common('COMBAT_LOCKED', 'CHARACTER_AWAITING_GM');
+
 /** Polskie zdania dla odmów, które potrafi zwrócić `character:role-change`. */
 export function roleChangeErrorText(code: string): string {
-  const animal = animalRefusalText(code);
-  if (animal) return animal;
-  if (code === 'COMBAT_LOCKED') return COMBAT_LOCKED_TEXT;
-  if (code === 'CHARACTER_AWAITING_GM') return CHARACTER_AWAITING_GM_TEXT;
-  if (code in CPRED_ROLE_CHANGE_PROBLEMS) {
-    return CPRED_ROLE_CHANGE_PROBLEMS[code as CpredRoleChangeProblem];
-  }
-  return combatErrorText(code);
+  return (
+    animalRefusalText(code) ??
+    refusalText(code, ROLE_CHANGE_REFUSALS, CPRED_ROLE_CHANGE_PROBLEMS) ??
+    combatErrorText(code)
+  );
 }
