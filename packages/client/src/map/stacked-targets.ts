@@ -8,7 +8,7 @@
  * sam klik mógłby wskazać; gdy więcej niż jedną figurę, mapa pyta o wybór.
  *
  * Czysta i bez Pixi, żeby dało się ją przetestować; regułę „w kogo ten klik
- * może celować” podaje wołający (`MapRenderer.aimTargetFor`).
+ * może celować” podaje wołający (`AimGesture.aimTargetFor`).
  */
 
 export interface StackedFigure {

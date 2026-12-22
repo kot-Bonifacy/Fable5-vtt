@@ -197,6 +197,27 @@ export class MarchGesture {
 
   constructor(private readonly map: MapBoard) {}
 
+  /** Figura znika z mapy — marsz urywa się bez lądowania. */
+  forget(node: TokenNode): void {
+    if (this.march?.node === node) this.finishMarch(null, false);
+  }
+
+  /**
+   * A march belongs to one scene. It is dropped without a final frame: the
+   * token it refers to is about to be destroyed, and the server's own position
+   * is the one that survives a scene switch.
+   */
+  clear(): void {
+    this.finishMarch(null, false);
+    this.clearTrail();
+  }
+
+  private clearTrail(): void {
+    this.trail = null;
+    this.trailGraphics.clear();
+    this.fadingPrints.hide();
+  }
+
   /** Is a token walking a planned route right now? */
   isMarching(): boolean {
     return this.march !== null;
@@ -247,9 +268,7 @@ export class MarchGesture {
     if (!trail) return;
     trail.life -= this.map.app.ticker.deltaMS;
     if (trail.life <= 0) {
-      this.trail = null;
-      this.trailGraphics.clear();
-      this.fadingPrints.hide();
+      this.clearTrail();
       return;
     }
     this.drawTrail();
@@ -347,17 +366,11 @@ export class MarchGesture {
     };
     // The corners were an instruction for *this* walk; the next click starts
     // from the automatic route again.
-    this.map.walkPreview.walkWaypoints = [];
-    this.map.walkPreview.walkTarget = null;
-    this.map.walkPreview.walkHover = null;
-    this.map.walkPreview.walkGraphics.clear();
-    this.map.walkPreview.routePrints.hide();
+    this.map.walkPreview.dropRoute();
     // Jeden ślad na mapie naraz: poświata po poprzednim marszu tej samej figury
     // dogasałaby obok świeżego, a dwie równoległe ścieżki czyta się jak dwie
     // figury, nie jak jedną, która przystanęła.
-    this.trail = null;
-    this.trailGraphics.clear();
-    this.fadingPrints.hide();
+    this.clearTrail();
     this.map.walkPreview.setWalkCursor('');
     this.map.events.onWalkStateChange?.(node.tokenId, previewed);
   }

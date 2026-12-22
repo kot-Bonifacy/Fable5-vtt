@@ -107,6 +107,18 @@ export class TokenDragGesture {
 
   constructor(private readonly map: MapBoard) {}
 
+  /** Figura znika z mapy — chwyt puszcza ją bez zapisu. */
+  forget(node: TokenNode): void {
+    if (this.drag?.node === node) this.endDrag(false);
+    if (this.cloneDrag?.node === node) this.onCloneEnd();
+  }
+
+  /** Zmiana sceny: chwyt puszcza to, co trzyma. */
+  clear(): void {
+    if (this.drag) this.endDrag(false);
+    if (this.cloneDrag) this.onCloneEnd();
+  }
+
   /** Metres of the drag in progress, or null when nothing is being dragged. */
   private draggedMetres(): number | null {
     const drag = this.drag;
@@ -227,18 +239,11 @@ export class TokenDragGesture {
   wireInteraction(node: TokenNode): void {
     // Pixi has no dblclick: count two quick clicks on the same token.
     let lastClickAt = 0;
-    // Kursor zszedł z figury (także z płótna) — `T` nie ma już kogo wskazać.
-    node.on('pointerout', () => {
-      if (this.map.aim.hoveredTokenId === node.tokenId) this.map.aim.hoveredTokenId = null;
-    });
+    node.on('pointerout', () => this.map.aim.hoverEnded(node.tokenId));
     node.on('pointerdown', (event: FederatedPointerEvent) => {
       if (event.button === 2) {
-        const rect = this.map.app.canvas.getBoundingClientRect();
-        this.map.events.onTokenMenu?.(
-          node.tokenId,
-          rect.left + event.global.x,
-          rect.top + event.global.y,
-        );
+        const client = this.map.toClient(event.global);
+        this.map.events.onTokenMenu?.(node.tokenId, client.x, client.y);
         return;
       }
       if (event.button !== 0) return;
@@ -287,7 +292,7 @@ export class TokenDragGesture {
           moved: false,
           at: { x: node.x, y: node.y },
         };
-        this.map.viewport.plugins.pause('drag');
+        this.map.pausePan();
         this.map.app.stage.eventMode = 'static';
         this.map.app.stage.on('pointermove', this.onCloneMove);
         this.map.app.stage.on('pointerup', this.onCloneEnd);
@@ -364,7 +369,7 @@ export class TokenDragGesture {
               .map((other) => ({ node: other, dx: other.x - node.x, dy: other.y - node.y }))
           : null;
       // The viewport must not pan while a token is being dragged.
-      this.map.viewport.plugins.pause('drag');
+      this.map.pausePan();
       this.map.app.stage.eventMode = 'static';
       this.map.app.stage.on('pointermove', this.onDragMove);
       this.map.app.stage.on('pointerup', this.onDragEnd);
@@ -416,7 +421,7 @@ export class TokenDragGesture {
     this.map.app.stage.off('pointermove', this.onCloneMove);
     this.map.app.stage.off('pointerup', this.onCloneEnd);
     this.map.app.stage.off('pointerupoutside', this.onCloneEnd);
-    this.map.viewport?.plugins.resume('drag');
+    this.map.resumePan();
     this.map.dragGhost.clear();
     if (!clone) return;
     // Gest bez ruchu **nie klonuje**. Alt+klik w figurę bez uzbrojonej broni nie
@@ -430,7 +435,7 @@ export class TokenDragGesture {
     );
     // Ślad po geście schodzi razem z nim: `dragEndedAt` pilnuje, żeby puszczenie
     // przycisku nie zostało odczytane jako rozkaz marszu (patrz `clicked`).
-    this.map.pointer.dragEndedAt = performance.now();
+    this.map.pointer.dragEnded();
   };
 
   private readonly onDragMove = (event: FederatedPointerEvent): void => {
@@ -580,7 +585,7 @@ export class TokenDragGesture {
     this.map.app.stage.off('pointermove', this.onDragMove);
     this.map.app.stage.off('pointerup', this.onDragEnd);
     this.map.app.stage.off('pointerupoutside', this.onDragEnd);
-    this.map.viewport?.plugins.resume('drag');
+    this.map.resumePan();
     this.map.dragGhost.clear();
     this.drawMoveOverlay();
 
@@ -593,7 +598,7 @@ export class TokenDragGesture {
       return;
     }
     if (!drag.moved || drag.node.destroyed) return;
-    this.map.pointer.dragEndedAt = performance.now();
+    this.map.pointer.dragEnded();
     const snapScene = this.map.snapScene();
     const token = drag.node.token;
     const pos = snapScene

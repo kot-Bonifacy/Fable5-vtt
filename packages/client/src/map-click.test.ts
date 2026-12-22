@@ -22,22 +22,24 @@ const TOOLS = mapSource('map-tools');
 const AIM = mapSource('AimGesture');
 const DRAG = mapSource('TokenDragGesture');
 
-/** Nazwy narzędzi (`this.cover.armed` → `cover`) plus flagi bez `.armed`. */
+/** Nazwy narzędzi (`tools.cover.armed` → `cover`) plus flagi bez `.armed`. */
 function toolsIn(fragment: string): Set<string> {
   const names = new Set<string>();
-  for (const match of fragment.matchAll(/this\.(?:map\.tools\.)?(\w+)\.armed/g))
-    names.add(match[1] ?? '');
+  for (const match of fragment.matchAll(/(?:this|tools)\.(\w+)\.armed/g)) names.add(match[1] ?? '');
   for (const flag of ['rulerMode', 'notePlacing', 'spawnPlacing']) {
-    if (new RegExp(`this\\.(map\\.tools\\.)?${flag}\\b`).test(fragment)) names.add(flag);
+    if (new RegExp(`(this|tools)\\.${flag}\\b`).test(fragment)) names.add(flag);
   }
   return names;
 }
 
 describe('kolejność znaczeń kliknięcia w mapę (błąd #8)', () => {
-  const clicked = blockAfter(mapSource('MapRenderer'), "viewport.on('clicked', (event) => {");
+  const clicked = blockAfter(
+    POINTER,
+    'private onClick(pointer: FederatedPointerEvent, world: ScenePoint): void {',
+  );
   const pointerDown = blockAfter(
     POINTER,
-    "viewport.on('pointerdown', (event: FederatedPointerEvent)",
+    'private onDown(viewport: Viewport, event: FederatedPointerEvent): void {',
   );
 
   it('żadne narzędzie z pointerdown nie jest pominięte w strażnikach kliknięcia', () => {
@@ -53,11 +55,11 @@ describe('kolejność znaczeń kliknięcia w mapę (błąd #8)', () => {
   });
 
   it('strażnik kliknięcia wyprzedza celownik i marsz', () => {
-    const guard = clicked.indexOf('if (this.map.tools.toolSpentThisClick) return;');
+    const guard = clicked.indexOf('if (tools.toolSpentThisClick) return;');
     expect(guard, 'strażnik zniknął albo znów jest listą z ręki').toBeGreaterThan(0);
     // Kolejność jest całą treścią poprawki: kubek (`onMapClick`) i marsz
     // (`walkTo`) muszą być **za** strażnikiem, inaczej klik znów płaci dwa razy.
-    expect(clicked.indexOf('this.onMapClick?.(')).toBeGreaterThan(guard);
+    expect(clicked.indexOf('events.onMapClick?.(')).toBeGreaterThan(guard);
     expect(clicked.indexOf('this.map.walkOrder.walkTo(')).toBeGreaterThan(guard);
   });
 
@@ -67,7 +69,7 @@ describe('kolejność znaczeń kliknięcia w mapę (błąd #8)', () => {
     const button = clicked.indexOf('.button !== 0) return;');
     expect(button, 'strażnik przycisku zniknął').toBeGreaterThan(0);
     expect(clicked.indexOf('this.map.walkOrder.walkTo(')).toBeGreaterThan(button);
-    expect(clicked.indexOf('this.onMapClick?.(')).toBeGreaterThan(button);
+    expect(clicked.indexOf('events.onMapClick?.(')).toBeGreaterThan(button);
   });
 
   it('pozostałe strażniki pytają o narzędzia jednym getterem', () => {

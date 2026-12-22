@@ -16,7 +16,7 @@ export class PingLayer {
    * drzewo komponentów za rzecz, która już się stała (ta sama umowa, co przy
    * efektach walki z 27i).
    */
-  readonly pingLayer = new Container();
+  readonly layer = new Container();
   private readonly pings: { node: Container; ring: Graphics; x: number; y: number; at: number }[] =
     [];
 
@@ -48,7 +48,7 @@ export class PingLayer {
     label.anchor.set(0.5, 1);
     node.addChild(label);
     node.position.set(x, y);
-    this.pingLayer.addChild(node);
+    this.layer.addChild(node);
     this.pings.push({ node, ring, x, y, at: performance.now() });
   }
 

@@ -239,32 +239,26 @@ export class MapTools {
       canvas.style.cursor = 'pointer';
       return;
     }
-    canvas.style.cursor = this.targeting
-      ? 'crosshair'
-      : this.fogBrush.armed
-        ? 'crosshair'
-        : this.draw.armed
-          ? 'crosshair'
-          : this.wall.armed
-            ? 'crosshair'
-            : this.cover.armed
-              ? 'crosshair'
-              : this.zone.armed
-                ? 'crosshair'
-                : this.light.armed
-                  ? 'copy'
-                  : this.netPoint.armed
-                    ? 'copy'
-                    : this.notePlacing
-                      ? 'copy'
-                      : this.spawnPlacing
-                        ? 'copy'
-                        : this.rulerMode
-                          ? 'cell'
-                          : '';
+    canvas.style.cursor = this.toolCursor();
   }
 
-  // ─────────────── sceneria: zaznaczanie, obrys i dwuklik (27k) ───────────────
+  /** Kształt samego narzędzia: krzyżyk rysuje, „kopia” stawia, komórka mierzy. */
+  private toolCursor(): string {
+    if (
+      this.targeting ||
+      this.fogBrush.armed ||
+      this.draw.armed ||
+      this.wall.armed ||
+      this.cover.armed ||
+      this.zone.armed
+    ) {
+      return 'crosshair';
+    }
+    if (this.light.armed || this.netPoint.armed || this.notePlacing || this.spawnPlacing) {
+      return 'copy';
+    }
+    return this.rulerMode ? 'cell' : '';
+  }
 
   /**
    * Która warstwa jest uzbrojona — a więc co wolno pod nią złapać.
@@ -311,7 +305,7 @@ export class MapTools {
    */
   setCoverTool(settings: CoverSettings): void {
     this.cover = settings;
-    if (!settings.armed) this.map.sketch.cancelCoverRect();
+    if (!settings.armed) this.map.sketch.cancelExtent('cover');
     this.applyMapCursor();
   }
 
@@ -321,7 +315,7 @@ export class MapTools {
    */
   setZoneTool(settings: ZoneSettings): void {
     this.zone = settings;
-    if (!settings.armed) this.map.sketch.cancelZoneRect();
+    if (!settings.armed) this.map.sketch.cancelExtent('zone');
     this.applyMapCursor();
   }
 

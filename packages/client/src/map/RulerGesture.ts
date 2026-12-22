@@ -19,22 +19,44 @@ export interface RulerLine {
 
 /** Linijka: własny pomiar pod palcem i pomiary reszty stołu. */
 export class RulerGesture {
-  readonly rulerGraphics = new Graphics();
+  readonly graphics = new Graphics();
   /** Waypoints of the measurement in progress; the last one follows the pointer. */
-  rulerPoints: ScenePoint[] | null = null;
+  private points: ScenePoint[] | null = null;
   /** Labels drawn on the overlay layer — rebuilt on every redraw. */
-  private readonly overlayTexts: Text[] = [];
+  private readonly labels: Text[] = [];
   /** Last overlay input, so a zoom can redraw at the new screen scale. */
-  lastRulers: RulerLine[] = [];
+  private lines: RulerLine[] = [];
 
   constructor(private readonly map: MapBoard) {}
+
+  begin(point: ScenePoint): void {
+    // Two points from the start: the second one follows the pointer.
+    this.points = [point, { ...point }];
+    this.map.pausePan();
+    this.emitRuler();
+  }
+
+  move(point: ScenePoint): void {
+    if (!this.points) return;
+    this.points[this.points.length - 1] = point;
+    this.emitRuler();
+  }
+
+  release(): void {
+    if (this.points) this.finishRuler();
+  }
+
+  /** Bieżące pomiary w nowym zbliżeniu — podpisy mają rozmiar ekranowy. */
+  redraw(): void {
+    this.setRulers(this.lines);
+  }
 
   /**
    * Drops a waypoint at the pointer, turning the measurement into a polyline.
    * Called from the map component on Space, the way Foundry uses Ctrl.
    */
   addRulerWaypoint(): void {
-    const points = this.rulerPoints;
+    const points = this.points;
     if (!points || points.length >= 24) return;
     const last = points[points.length - 1]!;
     points.push({ ...last });
@@ -42,22 +64,22 @@ export class RulerGesture {
   }
 
   finishRuler(): void {
-    this.rulerPoints = null;
-    this.map.viewport?.plugins.resume('drag');
+    this.points = null;
+    this.map.resumePan();
     this.map.events.onRulerChange?.(null);
   }
 
-  emitRuler(): void {
-    if (this.rulerPoints) this.map.events.onRulerChange?.(this.rulerPoints.map((p) => ({ ...p })));
+  private emitRuler(): void {
+    if (this.points) this.map.events.onRulerChange?.(this.points.map((p) => ({ ...p })));
   }
 
   /** Redraws every measurement on the map — the local one plus the remote ones. */
   setRulers(lines: RulerLine[]): void {
     if (this.map.destroyed) return;
-    this.lastRulers = lines;
-    this.rulerGraphics.clear();
-    for (const text of this.overlayTexts) text.destroy();
-    this.overlayTexts.length = 0;
+    this.lines = lines;
+    this.graphics.clear();
+    for (const text of this.labels) text.destroy();
+    this.labels.length = 0;
     const scene = this.map.scene;
     if (!scene) return;
     const k = this.map.overlayScale();
@@ -65,11 +87,11 @@ export class RulerGesture {
     for (const line of lines) {
       if (line.points.length < 2) continue;
       const first = line.points[0]!;
-      this.rulerGraphics.moveTo(first.x, first.y);
-      for (const point of line.points.slice(1)) this.rulerGraphics.lineTo(point.x, point.y);
-      this.rulerGraphics.stroke({ color: line.color, width: 3 * k, alpha: 0.9 });
+      this.graphics.moveTo(first.x, first.y);
+      for (const point of line.points.slice(1)) this.graphics.lineTo(point.x, point.y);
+      this.graphics.stroke({ color: line.color, width: 3 * k, alpha: 0.9 });
       for (const point of line.points) {
-        this.rulerGraphics.circle(point.x, point.y, 5 * k).fill({ color: line.color, alpha: 0.9 });
+        this.graphics.circle(point.x, point.y, 5 * k).fill({ color: line.color, alpha: 0.9 });
       }
 
       const metres = polylineMetres(line.points, scene);
@@ -87,7 +109,7 @@ export class RulerGesture {
       label.scale.set(k);
       label.position.set(end.x + 12 * k, end.y - 28 * k);
       this.map.overlayLayer.addChild(label);
-      this.overlayTexts.push(label);
+      this.labels.push(label);
     }
   }
 }

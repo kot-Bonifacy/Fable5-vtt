@@ -85,12 +85,10 @@ describe('gest marszu w rendererze (etap 54)', () => {
   });
 
   it('prawy klik w puste zdejmuje najpierw cel marszu', () => {
-    const SOURCE = mapSource('MapPointer');
-    const rightClick = SOURCE.indexOf('if (event.button === 2 && !isTokenTarget(event.target)) {');
-    expect(rightClick).toBeGreaterThan(0);
-    const cancel = SOURCE.indexOf('this.map.walkPreview.cancelWalkTarget()', rightClick);
-    const dismiss = SOURCE.indexOf("this.map.selection.setSelection(null, 'dismiss')", rightClick);
-    expect(cancel).toBeGreaterThan(rightClick);
-    expect(cancel).toBeLessThan(dismiss);
+    const rightClick = blockAfter(mapSource('MapPointer'), 'private onRightClick(');
+    const cancel = rightClick.indexOf('walkPreview.cancelWalkTarget()');
+    const dismiss = rightClick.indexOf("selection.setSelection(null, 'dismiss')");
+    expect(cancel).toBeGreaterThan(0);
+    expect(dismiss).toBeGreaterThan(cancel);
   });
 });

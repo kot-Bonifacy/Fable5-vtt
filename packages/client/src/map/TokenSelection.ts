@@ -1,7 +1,10 @@
 import { Graphics } from 'pixi.js';
 import type { ScenePoint } from '@vtt/shared';
+import { type DragSpan, spanAt, spanRect } from './drag-span.js';
+import { DRAG_THRESHOLD_PX } from './gesture-limits.js';
 import type { MapBoard } from './map-board.js';
 import { reportsSelection, type SelectionChange } from './selection-change.js';
+import type { TokenNode } from './TokenNode.js';
 
 /**
  * Barwa zaznaczenia grupowego i ramki, którą się je bierze (etap 35).
@@ -31,9 +34,65 @@ export class TokenSelection {
   /** Figury zaznaczone grupowo — lustro `selectionStore.groupIds`. */
   groupTokenIds: string[] = [];
   /** Ciągnięta ramka w pikselach sceny; null, gdy nikt nie ciągnie. */
-  marquee: { start: ScenePoint; end: ScenePoint } | null = null;
+  private marquee: DragSpan | null = null;
 
   constructor(private readonly map: MapBoard) {}
+
+  /** Węzeł prowadzonej figury — może być już zniszczony, gdy zdejmuje się scenę. */
+  get node(): TokenNode | undefined {
+    return this.selectedTokenId ? this.map.tokenNodes.get(this.selectedTokenId) : undefined;
+  }
+
+  beginMarquee(point: ScenePoint): void {
+    this.marquee = spanAt(point);
+    this.map.pausePan();
+    this.drawGroupRings();
+  }
+
+  /** Róg ramki idzie za kursorem; `false`, gdy nikt jej nie ciągnie. */
+  moveMarquee(point: ScenePoint): boolean {
+    if (!this.marquee) return false;
+    this.marquee.end = point;
+    this.drawGroupRings();
+    return true;
+  }
+
+  /** Przycisk puszczony; `false`, gdy nikt nie ciągnął ramki. */
+  releaseMarquee(): boolean {
+    const marquee = this.marquee;
+    if (!marquee) return false;
+    const { width, height } = spanRect(marquee);
+    const dragged = width >= DRAG_THRESHOLD_PX || height >= DRAG_THRESHOLD_PX;
+    const picked = dragged ? this.tokensInMarquee(marquee) : null;
+    this.marquee = null;
+    this.map.resumePan();
+    this.drawGroupRings();
+    // Gest, który nie ruszył się z miejsca, **nie jest ramką** — to zwykły
+    // `Shift`+klik, czyli załamanie trasy marszu z 16e, i `clicked` zaraz
+    // je dołoży. Bez tego progu każde takie kliknięcie zdejmowałoby przy
+    // okazji zaznaczenie grupowe.
+    //
+    // Pusta ramka też coś znaczy: „nie ci" — zdejmuje zaznaczenie, zamiast
+    // zostawiać pod spodem poprzednie sześć figur.
+    if (picked !== null) this.map.events.onGroupSelect?.(picked);
+    return true;
+  }
+
+  /** Figura znika z mapy — wypada też z obu zaznaczeń. */
+  forget(tokenId: string): void {
+    if (this.selectedTokenId === tokenId) this.setSelection(null, 'gone');
+    // Inaczej operacja grupowa próbowałaby ruszyć nieistniejący żeton.
+    if (this.groupTokenIds.includes(tokenId)) {
+      this.groupTokenIds = this.groupTokenIds.filter((entry) => entry !== tokenId);
+    }
+  }
+
+  /** Zmiana sceny: obwódki wskazywałyby figury, których nie ma. */
+  clearGroup(): void {
+    this.groupTokenIds = [];
+    this.marquee = null;
+    this.drawGroupRings();
+  }
 
   /**
    * The token this viewer steers (stage 16e). Only ever a token they may move —
@@ -142,10 +201,7 @@ export class TokenSelection {
     }
     const marquee = this.marquee;
     if (!marquee) return;
-    const x = Math.min(marquee.start.x, marquee.end.x);
-    const y = Math.min(marquee.start.y, marquee.end.y);
-    const width = Math.abs(marquee.end.x - marquee.start.x);
-    const height = Math.abs(marquee.end.y - marquee.start.y);
+    const { x, y, width, height } = spanRect(marquee);
     this.groupGraphics
       .rect(x, y, width, height)
       .fill({ color: GROUP_RING_COLOR, alpha: 0.12 })
@@ -154,14 +210,12 @@ export class TokenSelection {
   }
 
   /** Figury, które stanęły w ramce — tylko te, którymi ten widz może sterować. */
-  tokensInMarquee(): string[] {
+  private tokensInMarquee(marquee: DragSpan): string[] {
     const scene = this.map.scene;
-    const marquee = this.marquee;
-    if (!scene || !marquee) return [];
-    const left = Math.min(marquee.start.x, marquee.end.x);
-    const right = Math.max(marquee.start.x, marquee.end.x);
-    const top = Math.min(marquee.start.y, marquee.end.y);
-    const bottom = Math.max(marquee.start.y, marquee.end.y);
+    if (!scene) return [];
+    const { x: left, y: top, width, height } = spanRect(marquee);
+    const right = left + width;
+    const bottom = top + height;
     const picked: string[] = [];
     for (const [id, node] of this.map.tokenNodes) {
       if (node.destroyed) continue;

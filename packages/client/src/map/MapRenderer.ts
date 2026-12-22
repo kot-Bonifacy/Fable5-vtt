@@ -1,11 +1,4 @@
-import {
-  Assets,
-  Cache,
-  type Container,
-  type FederatedPointerEvent,
-  Text,
-  type Texture,
-} from 'pixi.js';
+import { Assets, Cache, type Container, Text, type Texture, type Ticker } from 'pixi.js';
 import { Viewport } from 'pixi-viewport';
 import {
   type ChaseObstacleView,
@@ -28,7 +21,6 @@ import {
   type ThermalBlip,
   type ThermalTokenHeat,
   type TokenGlyph,
-  tokenHpShare,
   type TokenView,
   type WalkPassable,
   type WalkStep,
@@ -38,7 +30,6 @@ import type { ChaseGhost } from '../stores/chaseStore.js';
 import type { AreaPreview, JumpTargets } from './AreaGesture.js';
 import { PLAYER_VIEW_SQUARES_AROUND } from './camera.js';
 import { FOOTPRINT_GLYPH_URL } from './FootprintTrail.js';
-import { DRAG_CLICK_GRACE_MS } from './gesture-limits.js';
 import type { RenderGlow } from './GlowLayer.js';
 import type { LightMarker } from './LightMarkerLayer.js';
 import { MapBoard } from './map-board.js';
@@ -53,7 +44,6 @@ import type {
   ZoneSettings,
 } from './map-tools.js';
 import { MAX_ZOOM, MIN_ZOOM } from './MapCamera.js';
-import { isTokenTarget } from './MapPointer.js';
 import type { MarchLanding } from './march-landing.js';
 import type { AccessPointMarker } from './NetPointLayer.js';
 import { DESTROY_TREE, releasePooledGraphicsData } from './pixi-destroy.js';
@@ -61,7 +51,6 @@ import type { RangeRing } from './RangeLayer.js';
 import type { RulerLine } from './RulerGesture.js';
 import type { SelectionChange } from './selection-change.js';
 import type { ThermalGhost } from './thermal-ghosts.js';
-import { furnitureRadius } from './token-ring.js';
 import { TokenNode, type TokenNodeCtx } from './TokenNode.js';
 import type { MoveAllowance } from './WalkPlanner.js';
 
@@ -75,6 +64,14 @@ export type {
   SelectionChange,
 };
 
+/**
+ * Owns the Pixi Application and the scene display list. React only calls
+ * `init` / `setScene` / `destroy` — rendering never goes through React state,
+ * so chat re-renders cannot touch the canvas or the viewport transform.
+ *
+ * Od 92f to fasada dla `MapArea`: scena, figury i zegary są tutaj, warstwy
+ * (`*Layer.ts`) i gesty (`*Gesture.ts`) trzyma `MapBoard`.
+ */
 export class MapRenderer extends MapCallbacks {
   private readonly map = new MapBoard(this);
 
@@ -115,217 +112,17 @@ export class MapRenderer extends MapCallbacks {
       .pinch()
       .decelerate({ friction: 0.9 })
       .clampZoom({ minScale: MIN_ZOOM, maxScale: MAX_ZOOM });
-    viewport.addChild(this.map.backgroundLayer.sprite);
-    viewport.addChild(this.map.chase.road);
-    viewport.addChild(this.map.gridLayer.graphics);
-    // Public drawings are map content: they go under the tokens (a sketched
-    // route must not cover a portrait) and under the fog, which therefore
-    // conceals them exactly as it conceals the map they annotate.
-    viewport.addChild(this.map.drawingLayer.layer);
-    // Cover goes above the drawings and below the tokens: it is a thing in the
-    // world, and things in the world do not cover the people standing at them.
-    viewport.addChild(this.map.coverLayer.layer);
-    // Smoke goes with the covers and just above them: a cloud drifts over the
-    // car it was thrown at, and neither of them may hide the people standing
-    // there — which is why both sit below the token layer.
-    viewport.addChild(this.map.smokeLayer.layer);
-    // Defended zones (stage 26f) go with the covers and the smoke and for the
-    // same reason: the whole job of the layer is showing who is standing in one.
-    viewport.addChild(this.map.zoneLayer.layer);
-    // Auta na scenie pościgu (65b) — nad osłonami i strefami, pod figurami,
-    // które w nich siedzą. Klik rozstrzyga się ze współrzędnych, jak przy osłonie.
-    viewport.addChild(this.map.chase.layer);
-    // Range rings sit under the tokens so they never hide a portrait; the
-    // ruler sits above everything, because a measurement is meant to be read.
-    viewport.addChild(this.map.rangeLayer.layer);
-    // Net sockets (stage 26b) are **scenery**, so they go under the figures
-    // rather than over them like the lamp handles. Not a cosmetic choice: the
-    // usual thing to do with a terminal is to walk up to it, and a marker over
-    // the tokens would take the click, the drag and the context menu away from
-    // whoever is standing on it. Unlike a lamp, this layer is not GM-only —
-    // once a Scanner has found a socket, the player has to see where to stand.
-    viewport.addChild(this.map.netPointLayer.layer);
-    viewport.addChild(this.map.tokenLayer);
-    viewport.addChild(this.map.dragGhost);
-    viewport.addChild(this.map.fx.container);
-    // Light is above the tokens — a torch has to warm the figure carrying it —
-    // and below the cover, which is what stops a glow leaking round a corner.
-    viewport.addChild(this.map.glowLayer.layer);
-    // Fog hides the map and everything standing on it, so it sits above the
-    // tokens; the GM layer and the ruler stay readable on top of the fog.
-    viewport.addChild(this.map.fogLayer.layer);
-    // The player's field of view sits with the fog: both are the same kind of
-    // cover, and a scene never runs the two at once (one visibility mode).
-    viewport.addChild(this.map.visionLayer.layer);
-    viewport.addChild(this.map.netPointLayer.scannedLayer);
-    viewport.addChild(this.map.operatedLayer);
-    // Sygnatury termowizji (etap 75b) — nad zasłoną ciemności, jak znaczki
-    // drzwi: cały ich sens to plama w czerni.
-    viewport.addChild(this.map.thermal.over);
-    // Pik radaru (etap 79h1) — też nad zasłoną: ruch w czerni.
-    viewport.addChild(this.map.radar.over);
-    // The GM's own layer: drawings the players never receive, drawn over the
-    // fog so the GM can plan through it — the same treatment as note pins.
-    viewport.addChild(this.map.drawingLayer.gmLayer);
-    // Walls are GM-only and have to stay readable over everything, including
-    // the fog they usually accompany.
-    viewport.addChild(this.map.wallLayer.layer);
-    // Lamp markers keep the walls' treatment: GM-only and readable over the
-    // cover, because they are edited while looking at the finished darkness.
-    viewport.addChild(this.map.lightMarkerLayer.layer);
-    viewport.addChild(this.map.noteLayer.layer);
-    this.map.overlayLayer.addChild(this.map.ruler.rulerGraphics);
-    this.map.overlayLayer.addChild(this.map.tokenDrag.moveGraphics);
-    // Obrys zaznaczonej scenerii pod pierścieniem figury: jedno i drugie nigdy
-    // nie świeci naraz (zaznaczenia wykluczają się wzajemnie), ale kolejność
-    // ma znaczenie w chwili przełączenia.
-    this.map.overlayLayer.addChild(this.map.scenePick.sceneSelectGraphics);
-    // Obwódki grupy pod pierścieniem sterowanej figury: na tej jednej, która
-    // jest i prowadzona, i zaznaczona, biały pierścień ma być na wierzchu.
-    this.map.overlayLayer.addChild(this.map.selection.groupGraphics);
-    this.map.overlayLayer.addChild(this.map.facing.selectGraphics);
-    this.map.overlayLayer.addChild(this.map.aim.aimGraphics);
-    // Ping ma być widoczny nad wszystkim, po to się go wysyła. Czysto malarski,
-    // więc `eventMode = 'none'` — pułapka z 27i: pełnoekranowa warstwa bez tego
-    // staje między kursorem a figurami i psuje trafianie w żetony.
-    this.map.pings.pingLayer.eventMode = 'none';
-    this.map.overlayLayer.addChild(this.map.pings.pingLayer);
-    this.map.overlayLayer.addChild(this.map.bubbles.container);
-    // The shaded floor goes under the route and the trail: it is the ground,
-    // and everything the walk draws is a thing drawn on it.
-    this.map.overlayLayer.addChild(this.map.walkPreview.reachGraphics);
-    this.map.overlayLayer.addChild(this.map.marching.trailGraphics);
-    this.map.overlayLayer.addChild(this.map.walkPreview.walkGraphics);
-    // Ślad przebytej drogi **pod** trasą planowaną: plan jest tym, na co gracz
-    // właśnie patrzy, a ślad tym, co zostało po poprzednim ruchu.
-    this.map.overlayLayer.addChild(this.map.marching.fadingPrints.layer);
-    this.map.overlayLayer.addChild(this.map.prints.trailPrints.layer);
-    this.map.overlayLayer.addChild(this.map.walkPreview.routePrints.layer);
-    this.map.overlayLayer.addChild(this.map.area.blastGraphics);
-    this.map.overlayLayer.addChild(this.map.area.jumpGraphics);
-    this.map.overlayLayer.addChild(this.map.sketch.drawPreview);
-    viewport.addChild(this.map.overlayLayer);
-    // Layers that are pure covering: they draw over the map and must never be
-    // the thing a click lands on. Without this the darkness sheet a player has
-    // over the whole scene sits between the pointer and every token on it.
-    for (const layer of [
-      this.map.backgroundLayer.sprite,
-      this.map.gridLayer.graphics,
-      this.map.drawingLayer.layer,
-      this.map.drawingLayer.gmLayer,
-      // Cover is drawn, never clicked *in Pixi*: a click on a car is resolved
-      // from world coordinates by the caller, which holds the cover list. Left
-      // interactive it would sit between the pointer and the viewport and break
-      // the same hit test the covering layers broke before stage 16e.
-      this.map.coverLayer.layer,
-      this.map.smokeLayer.layer,
-      this.map.zoneLayer.layer,
-      this.map.rangeLayer.layer,
-      this.map.dragGhost,
-      this.map.glowLayer.layer,
-      this.map.fogLayer.layer,
-      this.map.visionLayer.layer,
-      this.map.overlayLayer,
-    ]) {
-      layer.eventMode = 'none';
-    }
+    this.map.mount(viewport);
     this.map.app.stage.addChild(viewport);
     this.map.viewport = viewport;
-    this.map.app.ticker.add(this.tickFlicker);
-    this.map.app.ticker.add(this.map.marching.tickMarch);
-    this.map.app.ticker.add(this.map.marching.tickTrail);
-    this.map.app.ticker.add(this.tickTurn);
-    this.map.app.ticker.add(this.tickRings);
-    this.map.app.ticker.add(this.tickThermal);
-    this.map.app.ticker.add(this.tickRadar);
-    this.map.app.ticker.add(this.tickFx);
-    this.map.app.ticker.add(this.map.pings.tickPing);
-    this.map.app.ticker.add(this.tickBubbles);
-    this.map.app.ticker.add(this.tickChase);
-    this.map.app.ticker.add(this.tickCovers);
+    for (const tick of this.tickers()) this.map.app.ticker.add(tick);
     // Kursor poza płótnem nie stoi nad żadną osłoną — bez tego osłona, z której
     // zjechało się prosto za krawędź mapy, wisiałaby do następnego ruchu nad nią.
     this.leaveCanvas = this.map.app.canvas;
     this.leaveCanvas.addEventListener('pointerleave', this.onCanvasLeave);
-    this.map.fx.shake = this.shakeFigure;
+    this.map.fx.shake = this.map.figureFx.shakeFigure;
 
-    /**
-     * What one left click on the map means — the whole order of precedence in
-     * one place (stage 16e), rather than a condition per feature scattered over
-     * the file. The same treatment the refusals of `door:toggle` got in 18d, and
-     * for the same reason: a click is one gesture with six possible meanings,
-     * and the only way to keep them straight is to write the order down.
-     *
-     *   placing a token → map tool (ruler, fog, drawing, walls, lights)
-     *   → armed crosshair (16b) → steered token walks → empty click
-     */
-    viewport.on('clicked', (event) => {
-      // Grot złapany i puszczony w miejscu (#36): to klik, nie obrót. Chwyt
-      // puszcza się tutaj, bo `trackWalkHover` przy trwającym obrocie nie
-      // planuje trasy — resztę sprząta `onRotateEnd`.
-      if (this.map.facing.rotating && !this.map.facing.rotating.moved)
-        this.map.facing.rotating = null;
-      // `pixi-viewport` woła `clicked` dla każdego przycisku. Prawy na figurze
-      // otwiera menu już na `pointerdown`, więc puszczenie ląduje na tle menu,
-      // a nie na figurze — i strażnik „klik w figurę” niżej go nie łapał:
-      // prowadzona figura szła marszem na pole tej, której menu MG otwierał
-      // (oględziny 50b). Klik w mapę to wyłącznie lewy przycisk.
-      if ((event.event as FederatedPointerEvent).button !== 0) return;
-      // The tools that finish their gesture on pointerdown have already spent
-      // this click; letting it through here would also drop a token in the
-      // middle of a floor plan or send a figure marching (see the getter).
-      if (this.map.tools.toolSpentThisClick) return;
-      // `pointerdown` zaznaczył obiekt na tej warstwie — ten klik jest zużyty
-      // (27k). Bez tego klik w istniejącą pinezkę zaznaczyłby ją i od razu wbił
-      // obok drugą, bo notatka stawia się dopiero tutaj.
-      if (this.map.pointer.layerPickSpent) return;
-      if (this.map.pointer.tokenActivateSpent) {
-        this.map.pointer.tokenActivateSpent = false;
-        return;
-      }
-      if (this.map.tools.notePlacing) {
-        this.onNotePlace?.(Math.round(event.world.x), Math.round(event.world.y));
-        return;
-      }
-      if (this.map.tools.spawnPlacing) {
-        this.onSpawnPlace?.(Math.round(event.world.x), Math.round(event.world.y));
-        return;
-      }
-      if (this.onMapClick?.(event.world.x, event.world.y)) return;
-      // A weapon in hand used to swallow this click; since stage 16f it does
-      // not — the ground under an armed figure still means „walk there", which
-      // is the difference between a crosshair and a modal targeting mode.
-      if (this.map.tools.rulerMode || this.map.tools.fogBrush.armed || this.map.tools.draw.armed)
-        return;
-      // A click that landed on a token has already been answered by the token
-      // itself — selecting it, opening its sheet, stopping a march.
-      if (isTokenTarget(event.event.target)) return;
-      // The release of a drag is not an order to walk (see `dragEndedAt`).
-      if (performance.now() - this.map.pointer.dragEndedAt < DRAG_CLICK_GRACE_MS) return;
-      const pointer = event.event as FederatedPointerEvent;
-      // Ping (etap 35) przed wszystkim, co klik w podłogę znaczył do tej pory.
-      // `Alt` był na pustym polu wolny: znaczy coś **na figurze** („to jest cel,
-      // nie moja następna figura", 16f), a tam ten klik i tak nie dochodzi.
-      // `Alt+Shift` u MG dokłada przyciągnięcie widoku; u gracza serwer zetnie
-      // je do zwykłego pingu, więc gest nie wywala się, tylko robi mniej.
-      if (pointer.altKey === true) {
-        this.onPing?.(
-          Math.round(event.world.x),
-          Math.round(event.world.y),
-          pointer.shiftKey === true,
-        );
-        return;
-      }
-      if (pointer.shiftKey === true) {
-        this.map.walkPreview.addWalkWaypoint(event.world.x, event.world.y);
-        return;
-      }
-      this.map.walkOrder.walkTo(event.world.x, event.world.y, {
-        screen: { x: pointer.clientX, y: pointer.clientY },
-      });
-    });
-
-    this.map.pointer.wireRuler(viewport);
+    this.map.pointer.wire(viewport);
     // Overlay labels are sized in screen pixels, so a zoom has to redraw them.
     viewport.on('zoomed', () => this.map.refreshOverlays());
     viewport.on('zoomed-end', () => this.map.refreshOverlays());
@@ -337,6 +134,24 @@ export class MapRenderer extends MapCallbacks {
       // w bok przy niezmienionym zoomie odsłoniłoby czerń za krawędzią mapy.
       this.map.camera.applyCameraBounds();
     });
+  }
+
+  /** Zegary mapy, w kolejności, w jakiej liczą klatkę. */
+  private tickers(): ((ticker: Ticker) => void)[] {
+    return [
+      this.tickFlicker,
+      this.map.marching.tickMarch,
+      this.map.marching.tickTrail,
+      this.map.figureFx.tickTurn,
+      this.map.figureFx.tickRings,
+      this.map.figureFx.tickThermal,
+      this.map.figureFx.tickRadar,
+      this.tickFx,
+      this.map.pings.tickPing,
+      this.map.figureFx.tickBubbles,
+      this.tickChase,
+      this.tickCovers,
+    ];
   }
 
   setScene(scene: SceneView | null): void {
@@ -387,13 +202,7 @@ export class MapRenderer extends MapCallbacks {
     this.map.netPointLayer.refreshScanned();
     if (sceneChanged) {
       this.clearTokens();
-      // Zaznaczenie obiektu należy do sceny — id ściany z poprzedniej mapy
-      // narysowałoby obrys w pustce (27k).
-      this.map.scenePick.sceneSelected = null;
-      this.map.scenePick.sceneHovered = null;
-      this.map.scenePick.lastScenePick = null;
-      this.map.scenePick.drawSceneSelectOutline();
-      this.onSceneSelect?.(null);
+      this.map.scenePick.clear();
       this.setSpawn(null);
       this.setDrawings([]);
       this.setWalls([], []);
@@ -441,13 +250,7 @@ export class MapRenderer extends MapCallbacks {
       if (node && !token.vehicleSeat) {
         shownBefore.set(token.id, { x: node.position.x, y: node.position.y });
       }
-      if (
-        !token.vehicleSeat &&
-        this.map.tokenDrag.drag?.node !== node &&
-        this.map.marching.march?.node !== node
-      ) {
-        loose.push(token);
-      }
+      if (!token.vehicleSeat && !this.map.movesByHand(node)) loose.push(token);
       if (!node) {
         node = new TokenNode(token);
         this.map.tokenNodes.set(token.id, node);
@@ -479,32 +282,16 @@ export class MapRenderer extends MapCallbacks {
       node.zIndex = movable && !ctx.isGm ? 1 : 0;
       // A figure in the middle of a march owns its own position, exactly as a
       // dragged one does: the store still holds where the server last saw it.
-      node.update(
-        token,
-        ctx,
-        this.map.tokenDrag.drag?.node === node || this.map.marching.march?.node === node,
-      );
+      node.update(token, ctx, this.map.movesByHand(node));
       const held = this.map.facing.heldFacings.get(token.id);
       if (held !== undefined) node.showFacing(held);
     }
     for (const [id, node] of this.map.tokenNodes) {
       if (!seen.has(id)) {
-        if (this.map.tokenDrag.drag?.node === node) this.map.tokenDrag.endDrag(false);
-        if (this.map.marching.march?.node === node) this.map.marching.finishMarch(null, false);
-        if (this.map.tokenDrag.cloneDrag?.node === node) this.map.tokenDrag.onCloneEnd();
-        if (this.map.selection.selectedTokenId === id)
-          this.map.selection.setSelection(null, 'gone');
-        // Figura, której już nie ma, wypada też z zaznaczenia grupowego —
-        // inaczej operacja grupowa próbowałaby ruszyć nieistniejący żeton.
-        if (this.map.selection.groupTokenIds.includes(id)) {
-          this.map.selection.groupTokenIds = this.map.selection.groupTokenIds.filter(
-            (entry) => entry !== id,
-          );
-        }
-        if (this.map.aim.aimTokenId === id) this.map.aim.clearAim();
-        if (this.map.aim.hoveredTokenId === id) this.map.aim.hoveredTokenId = null;
-        this.map.aim.remoteAimed.delete(id);
-        this.map.aim.targetTurned.delete(id);
+        this.map.tokenDrag.forget(node);
+        this.map.marching.forget(node);
+        this.map.selection.forget(id);
+        this.map.aim.forget(id);
         this.map.tokenNodes.delete(id);
         this.map.movableTokens.delete(id);
         this.map.facing.heldFacings.delete(id);
@@ -531,11 +318,6 @@ export class MapRenderer extends MapCallbacks {
     this.map.refreshFogPeepholes();
   }
 
-  /**
-   * Punkt sceny we współrzędnych okna przeglądarki (`clientX`/`clientY`) —
-   * albo `null`, gdy płótna jeszcze nie ma. Czyta to wyłącznie hak testów E2E
-   * (`e2e-hook.ts`): automat klika w płótno z kamery, a nie z pikseli zrzutu.
-   */
   /**
    * Liczniki sceny Pixi dla haka testów E2E (T7c: wyciek pamięci) — węzły drzewa,
    * napisy, tekstury na karcie graficznej z przybliżoną wagą (RGBA) i wpisy
@@ -579,6 +361,11 @@ export class MapRenderer extends MapCallbacks {
     };
   }
 
+  /**
+   * Punkt sceny we współrzędnych okna przeglądarki (`clientX`/`clientY`) —
+   * albo `null`, gdy płótna jeszcze nie ma. Czyta to wyłącznie hak testów E2E
+   * (`e2e-hook.ts`): automat klika w płótno z kamery, a nie z pikseli zrzutu.
+   */
   worldToClient(point: ScenePoint): ScenePoint | null {
     const viewport = this.map.viewport;
     if (!viewport || this.map.destroyed) return null;
@@ -645,16 +432,6 @@ export class MapRenderer extends MapCallbacks {
     return true;
   }
 
-  private readonly tickBubbles = (): void => {
-    if (this.map.destroyed || !this.map.bubbles.busy) return;
-    const scene = this.map.scene;
-    this.map.bubbles.tick(this.map.app.ticker.deltaMS, this.map.overlayScale(), (tokenId) => {
-      const node = this.map.tokenNodes.get(tokenId);
-      if (!node || node.destroyed || !scene) return null;
-      return { x: node.x, y: node.y, extent: node.token.size * scene.grid.sizePx };
-    });
-  };
-
   /** Środek figury w świecie sceny — strzał w trwały cel ładuje tam kubek (etap 50c). */
   tokenCentre(tokenId: string): ScenePoint | null {
     const node = this.map.tokenNodes.get(tokenId);
@@ -663,66 +440,6 @@ export class MapRenderer extends MapCallbacks {
     const half = (node.token.size * scene.grid.sizePx) / 2;
     return { x: node.x + half, y: node.y + half };
   }
-
-  /**
-   * The „it is this one's turn" heartbeat (stage 27j).
-   *
-   * A halo that merely sits there is one more ring on a figure that already has
-   * three; a halo that breathes is the only thing on the map that moves while
-   * nothing is happening, and the eye finds it without being told. Slow — one
-   * beat every two seconds — because the point is to be findable, not urgent.
-   */
-  private readonly tickTurn = (): void => {
-    const id = this.map.activeTokenId;
-    if (!id) return;
-    const node = this.map.tokenNodes.get(id);
-    if (!node || node.destroyed) return;
-    const phase = 0.5 + 0.5 * Math.sin((performance.now() / 1000) * Math.PI);
-    node.pulseTurn(Math.round(phase * 20) / 20);
-  };
-
-  /**
-   * Żywe obwódki figur (26.11, „Dynamic Token Rings” z Foundry) — jeden zegar
-   * na wszystkie, jak tętno tury. Ruch ograniczony w systemie zatrzymuje
-   * obrót, tętno i falę; pierścień zostaje z gradientem.
-   */
-  private readonly reducedMotion =
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-  private readonly tickRings = (): void => {
-    const now = performance.now();
-    for (const node of this.map.tokenNodes.values()) {
-      if (!node.destroyed && node.visible) node.animateRing(now, this.reducedMotion);
-    }
-  };
-
-  /** Termowizja (etap 75b): oddech plam i obwódki pod figurami, które idą. */
-  private readonly tickThermal = (): void => {
-    if (this.map.destroyed) return;
-    const gridPx = this.map.scene?.grid.sizePx ?? 100;
-    this.map.thermal.tick(performance.now(), this.reducedMotion, (tokenId) => {
-      const node = this.map.tokenNodes.get(tokenId);
-      if (!node || node.destroyed || !node.visible) return null;
-      const extent = node.token.size * gridPx;
-      // Za całą oprawą figury (obrączka PW, obwódka właściciela) — pod nią by zginęła.
-      const r = furnitureRadius(extent, tokenHpShare(node.token) !== null);
-      return { x: node.x + extent / 2, y: node.y + extent / 2, r };
-    });
-  };
-
-  /** Klatka pików radaru (etap 79h1): strzałka idzie za figurą i gaśnie. */
-  private readonly tickRadar = (): void => {
-    if (this.map.destroyed) return;
-    const gridPx = this.map.scene?.grid.sizePx ?? 100;
-    this.map.radar.setGrid(gridPx);
-    this.map.radar.tick(Date.now(), this.reducedMotion, (tokenId) => {
-      const node = this.map.tokenNodes.get(tokenId);
-      if (!node || node.destroyed || !node.visible) return null;
-      const extent = node.token.size * gridPx;
-      const r = furnitureRadius(extent, tokenHpShare(node.token) !== null);
-      return { x: node.x + extent / 2, y: node.y + extent / 2, r };
-    });
-  };
 
   /** Nowe piki radaru (etap 79h1, G10); stare gasną same. */
   addRadarPings(
@@ -849,7 +566,7 @@ export class MapRenderer extends MapCallbacks {
   /** Rozjaśnia i wygasza osłony gracza (10.12.2026); MG ma je zawsze. */
   private readonly tickCovers = (ticker: { deltaMS: number }): void => {
     if (this.map.destroyed) return;
-    this.map.coverLayer.tick(ticker.deltaMS, this.reducedMotion);
+    this.map.coverLayer.tick(ticker.deltaMS, this.map.figureFx.reducedMotion);
   };
 
   private readonly tickFlicker = (): void => {
@@ -923,80 +640,22 @@ export class MapRenderer extends MapCallbacks {
     this.map.fx.play(effects);
   }
 
-  /**
-   * Figures caught mid-flinch, by the point the hit named (17.10). Found once
-   * and remembered, so a figure that walks off during its shudder still gets
-   * put back straight instead of staying a few pixels askew.
-   */
-  private readonly flinching = new Map<string, TokenNode>();
-
-  /**
-   * `MapFxLayer.shake`: the hit carries a point, not a token id (a hidden
-   * figure's id must not reach a player), so the figure is the one centred
-   * there. `pivot`, not `position` — the march and the sync own the position,
-   * and a shudder written into it would fight them.
-   */
-  private readonly shakeFigure = (at: ScenePoint, dx: number, dy: number): void => {
-    const key = `${at.x}:${at.y}`;
-    let node = this.flinching.get(key);
-    if (!node || node.destroyed) {
-      node = undefined;
-      for (const candidate of this.map.tokenNodes.values()) {
-        const half = candidate.side / 2;
-        if (Math.abs(candidate.x + half - at.x) < 1 && Math.abs(candidate.y + half - at.y) < 1) {
-          node = candidate;
-          break;
-        }
-      }
-      if (!node) return;
-      this.flinching.set(key, node);
-    }
-    node.pivot.set(-dx, -dy);
-    if (dx === 0 && dy === 0) this.flinching.delete(key);
-  };
-
-  /**
-   * A selection and a march belong to one scene. Both are dropped without a
-   * final frame: the tokens they refer to are about to be destroyed, and the
-   * server's own positions are the ones that survive a scene switch.
-   */
-  private clearWalkState(): void {
-    this.map.marching.finishMarch(null, false);
-    this.map.aim.clearAim();
-    this.map.walkPreview.walkWaypoints = [];
-    this.map.walkPreview.walkTarget = null;
-    this.map.walkPreview.walkHover = null;
-    this.map.walkPreview.walkGraphics.clear();
-    this.map.walkPreview.routePrints.hide();
-    this.map.prints.trailPrints.hide();
-    this.map.facing.selectGraphics.clear();
-    this.map.aim.aimGraphics.clear();
-    this.map.walkPreview.reach = null;
-    this.map.walkPreview.reachGraphics.clear();
-    this.map.marching.trail = null;
-    this.map.marching.trailGraphics.clear();
-    this.map.marching.fadingPrints.hide();
-    this.map.facing.rotating = null;
-    this.map.walkPreview.setWalkCursor('');
-    this.map.selection.setSelection(null, 'scene');
-  }
-
+  /** Figury i wszystko, co ich dotyczyło, należą do sceny, którą właśnie zdjęto. */
   private clearTokens(): void {
-    if (this.map.tokenDrag.drag) this.map.tokenDrag.endDrag(false);
-    if (this.map.tokenDrag.cloneDrag) this.map.tokenDrag.onCloneEnd();
-    this.clearWalkState();
+    this.map.tokenDrag.clear();
+    this.map.marching.clear();
+    this.map.aim.clear();
+    this.map.walkPreview.clear();
+    this.map.prints.trailPrints.hide();
+    this.map.facing.clear();
+    this.map.selection.setSelection(null, 'scene');
     for (const node of this.map.tokenNodes.values()) node.destroy(DESTROY_TREE);
     this.map.tokenNodes.clear();
     this.map.movableTokens.clear();
     this.map.tokenLayer.removeChildren();
     this.map.operatedLayer.removeChildren();
     this.map.facing.heldFacings.clear();
-    // Zaznaczenie grupowe i pingi należą do sceny, którą właśnie zdjęto: obwódki
-    // wskazywałyby figury, których nie ma, a ping — miejsce na innej mapie.
-    this.map.selection.groupTokenIds = [];
-    this.map.tokenDrag.groupDrag = null;
-    this.map.selection.marquee = null;
-    this.map.selection.drawGroupRings();
+    this.map.selection.clearGroup();
     this.map.pings.clearPings();
   }
 
@@ -1022,11 +681,9 @@ export class MapRenderer extends MapCallbacks {
     if (this.map.aim.aimTurnedTokenId) this.onAimFacing?.(this.map.aim.aimTurnedTokenId, null);
     this.map.destroyed = true;
     this.map.backgroundLayer.destroy();
-    // Obserwator trzyma gospodarza, a ten trzyma płótno — rozłączany przed
-    // `app.destroy`, żeby ostatnia notatka o rozmiarze nie trafiła w martwy
+    // Przed `app.destroy`, żeby ostatnia notatka o rozmiarze nie trafiła w martwy
     // renderer (React w trybie ścisłym montuje mapę dwa razy pod rząd).
-    this.map.camera.hostResize?.disconnect();
-    this.map.camera.hostResize = null;
+    this.map.camera.destroy();
     // Własna referencja: getter `app.canvas` rzuca, gdy Pixi jeszcze nie wstało
     // (tryb ścisły Reacta odmontowuje mapę przed końcem `init`).
     this.leaveCanvas?.removeEventListener('pointerleave', this.onCanvasLeave);
@@ -1043,19 +700,13 @@ export class MapRenderer extends MapCallbacks {
       viewport.destroy(DESTROY_TREE);
       this.map.fogLayer.destroy();
       this.map.visionLayer.destroy();
-      this.map.app.ticker.remove(this.tickFlicker);
-      this.map.app.ticker.remove(this.map.marching.tickMarch);
-      this.map.app.ticker.remove(this.tickFx);
-      this.map.app.ticker.remove(this.tickBubbles);
+      for (const tick of this.tickers()) this.map.app.ticker.remove(tick);
       this.map.bubbles.destroy();
       // The layer owns sprites and text of its own; the viewport teardown above
       // reaches its container, but its item list still holds the references.
       this.map.fx.destroy();
-      this.map.app.ticker.remove(this.tickChase);
       this.map.chase.destroy();
-      this.map.app.ticker.remove(this.tickThermal);
       this.map.thermal.destroy();
-      this.map.app.ticker.remove(this.tickRadar);
       this.map.radar.destroy();
       this.map.app.destroy(true, DESTROY_TREE);
       this.map.tokenNodes.clear();
@@ -1213,10 +864,6 @@ export class MapRenderer extends MapCallbacks {
     this.map.area.setJumpTargets(targets);
   }
 
-  jumpCellAt(point: ScenePoint): number {
-    return this.map.area.jumpCellAt(point);
-  }
-
   dropAim(): void {
     this.map.aim.dropAim();
   }
@@ -1295,15 +942,11 @@ export class MapRenderer extends MapCallbacks {
   }
 
   cancelCoverRect(): boolean {
-    return this.map.sketch.cancelCoverRect();
+    return this.map.sketch.cancelExtent('cover');
   }
 
   setZoneTool(settings: ZoneSettings): void {
     this.map.tools.setZoneTool(settings);
-  }
-
-  cancelZoneRect(): boolean {
-    return this.map.sketch.cancelZoneRect();
   }
 
   setChaseBandEdit(on: boolean): void {

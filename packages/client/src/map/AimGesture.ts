@@ -55,6 +55,25 @@ export class AimGesture {
 
   constructor(private readonly map: MapBoard) {}
 
+  /** Figura znika z mapy — celownik i groty nie mogą na nią wskazywać. */
+  forget(tokenId: string): void {
+    if (this.aimTokenId === tokenId) this.clearAim();
+    this.hoverEnded(tokenId);
+    this.remoteAimed.delete(tokenId);
+    this.targetTurned.delete(tokenId);
+  }
+
+  /** Kursor zszedł z figury (także z płótna) — `T` nie ma już kogo wskazać. */
+  hoverEnded(tokenId: string): void {
+    if (this.hoveredTokenId === tokenId) this.hoveredTokenId = null;
+  }
+
+  /** Zmiana sceny: celownik schodzi razem z figurami. */
+  clear(): void {
+    this.clearAim();
+    this.aimGraphics.clear();
+  }
+
   /**
    * Does the steered figure have a weapon in hand right now (stage 16f)?
    *
@@ -122,9 +141,7 @@ export class AimGesture {
    * w figurę, więc wtedy nie ma o co pytać.
    */
   emitTokenTarget(node: TokenNode, altKey: boolean, globalX: number, globalY: number): void {
-    const rect = this.map.app.canvas.getBoundingClientRect();
-    const clientX = rect.left + globalX;
-    const clientY = rect.top + globalY;
+    const { x: clientX, y: clientY } = this.map.toClient({ x: globalX, y: globalY });
     const ids = this.stackedAimTargets(node, altKey, globalX, globalY);
     if (
       ids.length > 1 &&
@@ -260,15 +277,18 @@ export class AimGesture {
     if (!node || node.destroyed) return;
     if (facing === null) this.remoteAimed.delete(tokenId);
     else this.remoteAimed.add(tokenId);
-    if (
-      this.aimTurnedTokenId === tokenId ||
-      this.map.marching.march?.node === node ||
-      this.map.tokenDrag.drag?.node === node ||
-      this.map.facing.rotating?.tokenId === tokenId
-    )
-      return;
+    if (this.turnsByHand(node)) return;
     node.showFacing(facing ?? this.restFacingOf(node));
     this.map.facing.drawSelectionRing();
+  }
+
+  /** Grotem tej figury rządzi ten klient: celownik, marsz, przeciągnięcie albo gałka. */
+  private turnsByHand(node: TokenNode): boolean {
+    return (
+      this.aimTurnedTokenId === node.tokenId ||
+      this.map.movesByHand(node) ||
+      this.map.facing.rotating?.tokenId === node.tokenId
+    );
   }
 
   /** Figura pod kursorem albo null — `T` (etap 50c) pyta, kogo wskazać. */
@@ -327,12 +347,7 @@ export class AimGesture {
    * celownikowi, marszowi, przeciągnięciu, gałce i cudzemu grotowi.
    */
   applyTargetFacings(): void {
-    const busy = (node: TokenNode) =>
-      this.aimTurnedTokenId === node.tokenId ||
-      this.map.marching.march?.node === node ||
-      this.map.tokenDrag.drag?.node === node ||
-      this.map.facing.rotating?.tokenId === node.tokenId ||
-      this.remoteAimed.has(node.tokenId);
+    const busy = (node: TokenNode) => this.turnsByHand(node) || this.remoteAimed.has(node.tokenId);
     for (const tokenId of [...this.targetTurned]) {
       const node = this.map.tokenNodes.get(tokenId);
       if (node && !node.destroyed && this.standingTargetOf(node)) continue;
@@ -351,10 +366,7 @@ export class AimGesture {
   }
 
   private applyShooterAim(): void {
-    const scene = this.map.scene;
-    const shooter = this.map.selection.selectedTokenId
-      ? this.map.tokenNodes.get(this.map.selection.selectedTokenId)
-      : undefined;
+    const shooter = this.map.selection.node;
     const target = this.aimTokenId ? this.map.tokenNodes.get(this.aimTokenId) : undefined;
     const turned = this.aimTurnedTokenId
       ? this.map.tokenNodes.get(this.aimTurnedTokenId)
@@ -363,17 +375,13 @@ export class AimGesture {
       turned.showFacing(this.restFacingOf(turned));
     }
     this.aimTurnedTokenId = null;
-    if (!scene || !shooter || shooter.destroyed) return;
+    if (!this.map.scene || !shooter || shooter.destroyed) return;
     if (!target || target.destroyed || target === shooter) {
       if (turned === shooter && !this.map.marching.march)
         shooter.showFacing(this.restFacingOf(shooter));
       return;
     }
-    const half = (node: TokenNode) => (node.token.size * scene.grid.sizePx) / 2;
-    const facing = facingFromDelta(
-      target.x + half(target) - (shooter.x + half(shooter)),
-      target.y + half(target) - (shooter.y + half(shooter)),
-    );
+    const facing = this.facingBetween(shooter, target);
     if (facing === null) return;
     shooter.showFacing(facing);
     this.aimTurnedTokenId = shooter.tokenId;
@@ -391,9 +399,7 @@ export class AimGesture {
     this.aimGraphics.clear();
     // Trwały cel prowadzonej figury (etap 50c) pod celownikiem — gdy kursor
     // stoi na tym samym celu, oba rysunki się nakrywają i to jest w porządku.
-    const shooter = this.map.selection.selectedTokenId
-      ? this.map.tokenNodes.get(this.map.selection.selectedTokenId)
-      : undefined;
+    const shooter = this.map.selection.node;
     const standing = shooter && !shooter.destroyed ? this.standingTargetOf(shooter) : null;
     if (standing) this.strokeBrackets(standing, 2.25, TARGET_MARK_ALPHA);
     const node = this.aimTokenId ? this.map.tokenNodes.get(this.aimTokenId) : undefined;

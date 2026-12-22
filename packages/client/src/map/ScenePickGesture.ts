@@ -126,11 +126,8 @@ export class ScenePickGesture {
   /**
    * Klik na uzbrojonej warstwie: zaznacza, a przy drugim szybkim kliknięciu w
    * to samo — otwiera kartę.
-   *
-   * Zwraca `true`, gdy klik został zużyty. Wywołujący ma wtedy **nie** tworzyć
-   * niczego nowego, bo gest znaczył „ten obiekt", a nie „tutaj".
    */
-  takeScenePick(ref: SceneObjectRef): boolean {
+  takeScenePick(ref: SceneObjectRef): void {
     const now = performance.now();
     const previous = this.lastScenePick;
     this.lastScenePick = { ref, at: now };
@@ -139,11 +136,29 @@ export class ScenePickGesture {
       // Dwuklik nie zdejmuje zaznaczenia: karta otwiera się nad obiektem, który
       // nadal jest wybrany, więc `Delete` po jej zamknięciu robi to samo.
       this.map.events.onSceneActivate?.(ref);
-      return true;
+      return;
     }
     this.setSceneSelection(ref);
     this.map.events.onSceneSelect?.(ref);
-    return true;
+  }
+
+  /**
+   * Klik na uzbrojonej warstwie w istniejący obiekt zaznacza go; `false` — pod
+   * kursorem nic nie leży i klik należy do narzędzia.
+   */
+  takeOnArmedLayer(point: ScenePoint): boolean {
+    const hit = this.pickOnArmedLayer(point);
+    if (hit) this.takeScenePick(hit);
+    return hit !== null;
+  }
+
+  /** Zaznaczenie obiektu należy do sceny — id z poprzedniej mapy obrysowałoby pustkę (27k). */
+  clear(): void {
+    this.sceneSelected = null;
+    this.sceneHovered = null;
+    this.lastScenePick = null;
+    this.drawSceneSelectOutline();
+    this.map.events.onSceneSelect?.(null);
   }
 
   /**
@@ -168,7 +183,8 @@ export class ScenePickGesture {
     if (!pending) return false;
     const slop = TAP_SLOP_PX * this.map.overlayScale();
     if (at && Math.hypot(at.x - pending.at.x, at.y - pending.at.y) > slop) return false;
-    return this.takeScenePick(pending.ref);
+    this.takeScenePick(pending.ref);
+    return true;
   }
 
   /**
@@ -395,7 +411,7 @@ export class ScenePickGesture {
       current: found.shape,
       moveOnly: found.moveOnly,
     };
-    this.map.viewport?.plugins.pause('drag');
+    this.map.pausePan();
     return true;
   }
 
@@ -452,7 +468,7 @@ export class ScenePickGesture {
     const drag = this.sceneDrag;
     if (!drag) return;
     this.sceneDrag = null;
-    this.map.viewport?.plugins.resume('drag');
+    this.map.resumePan();
     this.drawSceneSelectOutline();
     this.map.tools.applyMapCursor();
     if (JSON.stringify(drag.base) === JSON.stringify(drag.current)) {

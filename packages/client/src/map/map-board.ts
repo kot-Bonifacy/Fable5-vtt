@@ -1,6 +1,6 @@
 import { Application, Container, Graphics } from 'pixi.js';
 import type { Viewport } from 'pixi-viewport';
-import type { SceneView, TokenSnapScene } from '@vtt/shared';
+import type { ScenePoint, SceneView, TokenSnapScene } from '@vtt/shared';
 import { AimGesture } from './AimGesture.js';
 import { AreaGesture } from './AreaGesture.js';
 import { BackgroundLayer } from './BackgroundLayer.js';
@@ -10,6 +10,7 @@ import { CoverLayer } from './CoverLayer.js';
 import { CreatureBubbles } from './CreatureBubbles.js';
 import { DrawingLayer } from './DrawingLayer.js';
 import { FacingGesture } from './FacingGesture.js';
+import { FigureFx } from './FigureFx.js';
 import { FogLayer } from './FogLayer.js';
 import { FootprintTrail } from './FootprintTrail.js';
 import { GlowLayer } from './GlowLayer.js';
@@ -43,7 +44,13 @@ import { WalkPreview } from './WalkPreview.js';
 import { WallLayer } from './WallLayer.js';
 import { ZoneLayer } from './ZoneLayer.js';
 
-/** Wspólny stan mapy i jej gesty. */
+/**
+ * Wspólny stan mapy i jej gesty (92f).
+ *
+ * Tu mieszka to, co czyta więcej niż jeden gest: scena, widz, figury i warstwy.
+ * Stan samego gestu — trasa, cel, prostokąt pod palcem — ma jednego właściciela,
+ * klasę tego gestu, a reszta pyta o niego przez `map.<gest>`.
+ */
 export class MapBoard {
   readonly app = new Application();
   viewport: Viewport | null = null;
@@ -58,9 +65,9 @@ export class MapBoard {
   readonly backgroundLayer = new BackgroundLayer((load) => this.events.onBackgroundLoad?.(load));
   readonly gridLayer = new GridLayer(this.view);
   readonly drawingLayer = new DrawingLayer();
-  readonly coverLayer = new CoverLayer(this.view, () => this.sketch.coverGestureRect());
+  readonly coverLayer = new CoverLayer(this.view, () => this.sketch.extentRect('cover'));
   readonly smokeLayer = new SmokeLayer(this.view);
-  readonly zoneLayer = new ZoneLayer(this.view, () => this.sketch.zoneGestureRect());
+  readonly zoneLayer = new ZoneLayer(this.view, () => this.sketch.extentRect('zone'));
   readonly rangeLayer = new RangeLayer(this.view);
   readonly netPointLayer = new NetPointLayer(
     this.view,
@@ -153,9 +160,155 @@ export class MapBoard {
   readonly chaseGrab = new ChaseGrabGesture(this);
   readonly camera = new MapCamera(this);
   readonly pings = new PingLayer(this);
+  readonly figureFx = new FigureFx(this);
   readonly pointer = new MapPointer(this);
 
   constructor(readonly events: MapCallbacks) {}
+
+  /**
+   * Stawia warstwy i nakładki gestów na widoku — **tu** jest ich kolejność
+   * i lista tych, które nie mogą łapać kliknięć.
+   */
+  mount(viewport: Viewport): void {
+    viewport.addChild(this.backgroundLayer.sprite);
+    viewport.addChild(this.chase.road);
+    viewport.addChild(this.gridLayer.graphics);
+    // Public drawings are map content: they go under the tokens (a sketched
+    // route must not cover a portrait) and under the fog, which therefore
+    // conceals them exactly as it conceals the map they annotate.
+    viewport.addChild(this.drawingLayer.layer);
+    // Cover goes above the drawings and below the tokens: it is a thing in the
+    // world, and things in the world do not cover the people standing at them.
+    viewport.addChild(this.coverLayer.layer);
+    // Smoke goes with the covers and just above them: a cloud drifts over the
+    // car it was thrown at, and neither of them may hide the people standing
+    // there — which is why both sit below the token layer.
+    viewport.addChild(this.smokeLayer.layer);
+    // Defended zones (stage 26f) go with the covers and the smoke and for the
+    // same reason: the whole job of the layer is showing who is standing in one.
+    viewport.addChild(this.zoneLayer.layer);
+    // Auta na scenie pościgu (65b) — nad osłonami i strefami, pod figurami,
+    // które w nich siedzą. Klik rozstrzyga się ze współrzędnych, jak przy osłonie.
+    viewport.addChild(this.chase.layer);
+    // Range rings sit under the tokens so they never hide a portrait; the
+    // ruler sits above everything, because a measurement is meant to be read.
+    viewport.addChild(this.rangeLayer.layer);
+    // Net sockets (stage 26b) are **scenery**, so they go under the figures
+    // rather than over them like the lamp handles. Not a cosmetic choice: the
+    // usual thing to do with a terminal is to walk up to it, and a marker over
+    // the tokens would take the click, the drag and the context menu away from
+    // whoever is standing on it. Unlike a lamp, this layer is not GM-only —
+    // once a Scanner has found a socket, the player has to see where to stand.
+    viewport.addChild(this.netPointLayer.layer);
+    viewport.addChild(this.tokenLayer);
+    viewport.addChild(this.dragGhost);
+    viewport.addChild(this.fx.container);
+    // Light is above the tokens — a torch has to warm the figure carrying it —
+    // and below the cover, which is what stops a glow leaking round a corner.
+    viewport.addChild(this.glowLayer.layer);
+    // Fog hides the map and everything standing on it, so it sits above the
+    // tokens; the GM layer and the ruler stay readable on top of the fog.
+    viewport.addChild(this.fogLayer.layer);
+    // The player's field of view sits with the fog: both are the same kind of
+    // cover, and a scene never runs the two at once (one visibility mode).
+    viewport.addChild(this.visionLayer.layer);
+    viewport.addChild(this.netPointLayer.scannedLayer);
+    viewport.addChild(this.operatedLayer);
+    // Sygnatury termowizji (etap 75b) — nad zasłoną ciemności, jak znaczki
+    // drzwi: cały ich sens to plama w czerni.
+    viewport.addChild(this.thermal.over);
+    // Pik radaru (etap 79h1) — też nad zasłoną: ruch w czerni.
+    viewport.addChild(this.radar.over);
+    // The GM's own layer: drawings the players never receive, drawn over the
+    // fog so the GM can plan through it — the same treatment as note pins.
+    viewport.addChild(this.drawingLayer.gmLayer);
+    // Walls are GM-only and have to stay readable over everything, including
+    // the fog they usually accompany.
+    viewport.addChild(this.wallLayer.layer);
+    // Lamp markers keep the walls' treatment: GM-only and readable over the
+    // cover, because they are edited while looking at the finished darkness.
+    viewport.addChild(this.lightMarkerLayer.layer);
+    viewport.addChild(this.noteLayer.layer);
+    this.overlayLayer.addChild(this.ruler.graphics);
+    this.overlayLayer.addChild(this.tokenDrag.moveGraphics);
+    // Obrys zaznaczonej scenerii pod pierścieniem figury: jedno i drugie nigdy
+    // nie świeci naraz (zaznaczenia wykluczają się wzajemnie), ale kolejność
+    // ma znaczenie w chwili przełączenia.
+    this.overlayLayer.addChild(this.scenePick.sceneSelectGraphics);
+    // Obwódki grupy pod pierścieniem sterowanej figury: na tej jednej, która
+    // jest i prowadzona, i zaznaczona, biały pierścień ma być na wierzchu.
+    this.overlayLayer.addChild(this.selection.groupGraphics);
+    this.overlayLayer.addChild(this.facing.selectGraphics);
+    this.overlayLayer.addChild(this.aim.aimGraphics);
+    // Ping ma być widoczny nad wszystkim, po to się go wysyła. Czysto malarski,
+    // więc `eventMode = 'none'` — pułapka z 27i: pełnoekranowa warstwa bez tego
+    // staje między kursorem a figurami i psuje trafianie w żetony.
+    this.pings.layer.eventMode = 'none';
+    this.overlayLayer.addChild(this.pings.layer);
+    this.overlayLayer.addChild(this.bubbles.container);
+    // The shaded floor goes under the route and the trail: it is the ground,
+    // and everything the walk draws is a thing drawn on it.
+    this.overlayLayer.addChild(this.walkPreview.reachGraphics);
+    this.overlayLayer.addChild(this.marching.trailGraphics);
+    this.overlayLayer.addChild(this.walkPreview.walkGraphics);
+    // Ślad przebytej drogi **pod** trasą planowaną: plan jest tym, na co gracz
+    // właśnie patrzy, a ślad tym, co zostało po poprzednim ruchu.
+    this.overlayLayer.addChild(this.marching.fadingPrints.layer);
+    this.overlayLayer.addChild(this.prints.trailPrints.layer);
+    this.overlayLayer.addChild(this.walkPreview.routePrints.layer);
+    this.overlayLayer.addChild(this.area.blastGraphics);
+    this.overlayLayer.addChild(this.area.jumpGraphics);
+    this.overlayLayer.addChild(this.sketch.drawPreview);
+    viewport.addChild(this.overlayLayer);
+    // Layers that are pure covering: they draw over the map and must never be
+    // the thing a click lands on. Without this the darkness sheet a player has
+    // over the whole scene sits between the pointer and every token on it.
+    for (const layer of [
+      this.backgroundLayer.sprite,
+      this.gridLayer.graphics,
+      this.drawingLayer.layer,
+      this.drawingLayer.gmLayer,
+      // Cover is drawn, never clicked *in Pixi*: a click on a car is resolved
+      // from world coordinates by the caller, which holds the cover list. Left
+      // interactive it would sit between the pointer and the viewport and break
+      // the same hit test the covering layers broke before stage 16e.
+      this.coverLayer.layer,
+      this.smokeLayer.layer,
+      this.zoneLayer.layer,
+      this.rangeLayer.layer,
+      this.dragGhost,
+      this.glowLayer.layer,
+      this.fogLayer.layer,
+      this.visionLayer.layer,
+      this.overlayLayer,
+    ]) {
+      layer.eventMode = 'none';
+    }
+  }
+
+  /** Lewy przycisk należy do gestu — mapa pod nim nie jedzie. */
+  pausePan(): void {
+    this.viewport?.plugins.pause('drag');
+  }
+
+  /** Każde wyjście z gestu oddaje mapie lewy przycisk. */
+  resumePan(): void {
+    this.viewport?.plugins.resume('drag');
+  }
+
+  /** Punkt płótna we współrzędnych okna przeglądarki — dla menu i okienek przy kursorze. */
+  toClient(global: ScenePoint): ScenePoint {
+    const rect = this.app.canvas.getBoundingClientRect();
+    return { x: rect.left + global.x, y: rect.top + global.y };
+  }
+
+  /**
+   * Figurę prowadzi teraz ręka albo marsz: sama wie, gdzie stoi, a magazyn
+   * trzyma jeszcze miejsce, w którym ostatnio widział ją serwer.
+   */
+  movesByHand(node: TokenNode | undefined): boolean {
+    return this.tokenDrag.drag?.node === node || this.marching.march?.node === node;
+  }
 
   /**
    * World units per screen pixel. Overlay text and line widths are multiplied
@@ -179,7 +332,7 @@ export class MapBoard {
     if (this.destroyed) return;
     // Obwódka kontrastowej siatki ma grubość w pikselach ekranu (12.09).
     if (this.gridLayer.contrast && this.scene) this.gridLayer.draw(this.scene);
-    this.ruler.setRulers(this.ruler.lastRulers);
+    this.ruler.redraw();
     this.tokenDrag.drawMoveOverlay();
     this.facing.drawSelectionRing();
     this.selection.drawGroupRings();

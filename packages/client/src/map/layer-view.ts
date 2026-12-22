@@ -3,7 +3,7 @@ import type { SceneView } from '@vtt/shared';
 
 /**
  * Co warstwa mapy wie o widoku (etap 92e). Funkcje, a nie wartości: scena, rola
- * i zbliżenie zmieniają się w `MapRenderer`, a warstwa ma czytać stan bieżący.
+ * i zbliżenie zmieniają się w `MapBoard`, a warstwa ma czytać stan bieżący.
  */
 export interface LayerView {
   scene(): SceneView | null;

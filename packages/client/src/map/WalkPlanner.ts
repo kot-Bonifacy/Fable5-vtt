@@ -160,9 +160,7 @@ export class WalkPlanner {
   planWalkRoute(goal: ScenePoint): WalkPlan | null {
     const scene = this.map.scene;
     const isPassable = this.walkPassable;
-    const node = this.map.selection.selectedTokenId
-      ? this.map.tokenNodes.get(this.map.selection.selectedTokenId)
-      : undefined;
+    const node = this.map.selection.node;
     if (!scene || !isPassable || !node || node.destroyed) return null;
     const cell = scene.grid.sizePx;
     const perPixel = metresPerPixel(scene);

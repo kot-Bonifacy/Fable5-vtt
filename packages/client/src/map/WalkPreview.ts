@@ -96,6 +96,23 @@ export class WalkPreview {
 
   constructor(private readonly map: MapBoard) {}
 
+  /** Zmiana sceny: cel, punkty trasy i zasięg należą do figury, której już nie ma. */
+  clear(): void {
+    this.dropRoute();
+    this.reach = null;
+    this.reachGraphics.clear();
+    this.setWalkCursor('');
+  }
+
+  /** Zdejmuje trasę z mapy razem z celem i punktami, które ją prowadziły. */
+  dropRoute(): void {
+    this.walkWaypoints = [];
+    this.walkTarget = null;
+    this.walkHover = null;
+    this.walkGraphics.clear();
+    this.routePrints.hide();
+  }
+
   /**
    * Hands in what counts as walkable ground (stage 16e).
    *
@@ -193,9 +210,7 @@ export class WalkPreview {
     // Wskazany cel trzyma podgląd na sobie, póki ręka nie wskaże innego (etap 52).
     if (this.walkTarget) point = this.walkTarget;
     const scene = this.map.scene;
-    const node = this.map.selection.selectedTokenId
-      ? this.map.tokenNodes.get(this.map.selection.selectedTokenId)
-      : undefined;
+    const node = this.map.selection.node;
     const blocked =
       this.map.marching.march !== null ||
       this.map.tokenDrag.drag !== null ||
@@ -304,9 +319,7 @@ export class WalkPreview {
       this.routePrints.hide();
       const hover = this.walkHover;
       const scene = this.map.scene;
-      const node = this.map.selection.selectedTokenId
-        ? this.map.tokenNodes.get(this.map.selection.selectedTokenId)
-        : undefined;
+      const node = this.map.selection.node;
       if (!hover || !scene || !node || node.destroyed || this.map.marching.march) return;
       if (hover.points.length < 2) return;
       // Etap 54: trasa liczona dla kliku bez podglądu nie trafia na mapę.
@@ -386,9 +399,7 @@ export class WalkPreview {
    */
   updateReach(): void {
     const scene = this.map.scene;
-    const node = this.map.selection.selectedTokenId
-      ? this.map.tokenNodes.get(this.map.selection.selectedTokenId)
-      : undefined;
+    const node = this.map.selection.node;
     const budget = this.map.planner.walkBudget();
     const isPassable = this.map.planner.walkPassable;
     const cell = scene?.grid.sizePx ?? 0;
@@ -472,9 +483,7 @@ export class WalkPreview {
     this.reachGraphics.clear();
     const scene = this.map.scene;
     const reach = this.reach;
-    const node = this.map.selection.selectedTokenId
-      ? this.map.tokenNodes.get(this.map.selection.selectedTokenId)
-      : undefined;
+    const node = this.map.selection.node;
     if (!scene || !reach || !node || node.destroyed) return;
     const cell = scene.grid.sizePx;
     const size = node.token.size;

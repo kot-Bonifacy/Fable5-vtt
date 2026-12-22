@@ -55,6 +55,12 @@ export class MapCamera {
 
   constructor(private readonly map: MapBoard) {}
 
+  /** Obserwator trzyma gospodarza, a ten trzyma płótno — rozłączany przed `app.destroy`. */
+  destroy(): void {
+    this.hostResize?.disconnect();
+    this.hostResize = null;
+  }
+
   /**
    * Płótno nadąża za gospodarzem, nie tylko za oknem (zlecenie MG, 12.09).
    *

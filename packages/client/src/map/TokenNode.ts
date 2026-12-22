@@ -127,7 +127,7 @@ const TURN_RING_COLOR = 0xfacc15;
 const TURN_RING_WIDTH = 5;
 
 // The third ring — „this is the figure my clicks steer" (stage 16e) — is drawn
-// by `MapRenderer` on the overlay layer, not here. Everything in this file is
+// by the map gestures on the overlay layer, not here. Everything in this file is
 // sized in *world* pixels, and a table is usually looking at a 4096 px map at
 // about a fifth of scale: a ring three world pixels wide lands on half a screen
 // pixel. The owner ring survives that because it is a solid circle of colour;
@@ -318,11 +318,11 @@ function ringColor(token: TokenView, ctx: TokenNodeCtx): number {
  * Visual representation of one token: circle-masked image (or placeholder
  * disc with an initial), owner-colored ring, HP arc around it, name below,
  * status icon badges and — since stage 27j — a base, a shadow, a condition and
- * a nose saying which way it is turned. Interaction is wired by MapRenderer.
+ * a nose saying which way it is turned. Interaction is wired by `TokenDragGesture`.
  */
 export class TokenNode extends Container {
   readonly tokenId: string;
-  /** Last applied token data — used by drag logic in MapRenderer. */
+  /** Last applied token data — used by the map gestures. */
   token: TokenView;
 
   /** Shadow and base go *under* everything, in that order. */
@@ -424,7 +424,7 @@ export class TokenNode extends Container {
     this.image.mask = this.imageMask;
     // Grot wystaje poza oprawę na pole sąsiada (#25, 27.09) — jako dziecko
     // żetonu łapał klik w środek sąsiedniej figury i zaznaczał tę, która na nią
-    // patrzy. Obrót chwyta `grabFacingKnob` w MapRenderer, z nakładki
+    // patrzy. Obrót chwyta `FacingGesture.grabFacingKnob`, z nakładki
     // zaznaczenia, więc sam rysunek grotu kliknięć nie potrzebuje.
     this.nose.eventMode = 'none';
     // Aureola tury to wypełniony krążek szerszy od oprawy (#36, 29.09): w turze
@@ -697,14 +697,14 @@ export class TokenNode extends Container {
   /**
    * Which way the figure is looking right now, or null when nobody has said.
    *
-   * Read by `MapRenderer` to place the rotation knob, so the knob sits where the
+   * Read by `FacingGesture` to place the rotation knob, so the knob sits where the
    * nose is even mid-drag, when the server's answer is a frame behind.
    */
   get facing(): number | null {
     return this.shownFacing;
   }
 
-  /** Bok figury w pikselach świata — `MapRenderer` szuka po nim figury pod trafieniem. */
+  /** Bok figury w pikselach świata — `FigureFx` szuka po nim figury pod trafieniem. */
   get side(): number {
     return this.extentPx;
   }
@@ -712,7 +712,7 @@ export class TokenNode extends Container {
   /**
    * Dokąd sięga oprawa tej figury, licząc od jej środka (12.09).
    *
-   * Czyta to `MapRenderer`, bo obrączka zaznaczenia i uchwyt obrotu rysują się
+   * Czytają to gesty mapy, bo obrączka zaznaczenia i uchwyt obrotu rysują się
    * na warstwie nakładki, a nie tutaj — i muszą wiedzieć, że od 12.09 brzegiem
    * figury bywa obrączka PW, a nie obwódka właściciela. Bez tego biały przerywany
    * okrąg siadałby graczowi **na pasku życia** przy każdym przybliżeniu: jego
@@ -727,7 +727,7 @@ export class TokenNode extends Container {
    * Kolor obwódki właściciela: zielona — moja figura, błękitna — cudza gracza,
    * czerwona — NPC.
    *
-   * Czyta go `MapRenderer`, odkąd „tą figurą sterują moje kliknięcia" mówi
+   * Czyta go `FacingGesture`, odkąd „tą figurą sterują moje kliknięcia" mówi
    * **pogrubiona własna obwódka**, a nie osobny biały okrąg (zlecenie MG,
    * 12.09): nakładka musi znać kolor, który ma pogrubić.
    */

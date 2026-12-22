@@ -6,7 +6,7 @@ import { CPRED_MELEE_REACH_M, type Rect } from '@vtt/shared';
  * „🤝 Wymiana…”, „🩺 Leczenie…”, „🛠 Rozbrój”, „Podaj”, pacjent
  * Ustabilizowania) jest czynna także z daleka: postać sama podchodzi na
  * wyciągnięcie ręki i dopiero wtedy robi to, po co szła. Szczegóły, kto idzie
- * i co w turze walki: `MapRenderer.approachThen`.
+ * i co w turze walki: `WalkOrder.approachThen`.
  *
  * Zasięg ręki to `CPRED_MELEE_REACH_M` — ta sama liczba, którą mierzy serwer
  * (`OUT_OF_REACH`, `CLINIC_OUT_OF_REACH`, …). Rdzeń mapy jej nie zna, więc

@@ -37,6 +37,12 @@ export class FacingGesture {
 
   constructor(private readonly map: MapBoard) {}
 
+  /** Zmiana sceny: nie ma czego obracać ani obwodzić. */
+  clear(): void {
+    this.rotating = null;
+    this.selectGraphics.clear();
+  }
+
   /**
    * Draws the selection ring around the steered figure, in screen-constant
    * weight. Dashed, so it cannot be mistaken for the solid owner ring under it
@@ -46,9 +52,7 @@ export class FacingGesture {
   drawSelectionRing(): void {
     this.selectGraphics.clear();
     const scene = this.map.scene;
-    const node = this.map.selection.selectedTokenId
-      ? this.map.tokenNodes.get(this.map.selection.selectedTokenId)
-      : undefined;
+    const node = this.map.selection.node;
     if (!scene || !node || node.destroyed) return;
     const half = (node.token.size * scene.grid.sizePx) / 2;
     const k = this.map.overlayScale();
@@ -107,9 +111,7 @@ export class FacingGesture {
    */
   private facingKnob(): (ScenePoint & { centre: ScenePoint; reach: number }) | null {
     const scene = this.map.scene;
-    const node = this.map.selection.selectedTokenId
-      ? this.map.tokenNodes.get(this.map.selection.selectedTokenId)
-      : undefined;
+    const node = this.map.selection.node;
     if (!scene || !node || node.destroyed) return null;
     if (this.map.movableTokens.get(node.tokenId) === false) return null;
     // Kamerę przejętą w Sieci obracają „W lewo” / „W prawo” z belki, nie uchwyt.
@@ -142,9 +144,7 @@ export class FacingGesture {
     under: TokenNode | null = null,
   ): boolean {
     const knob = this.facingKnob();
-    const node = this.map.selection.selectedTokenId
-      ? this.map.tokenNodes.get(this.map.selection.selectedTokenId)
-      : undefined;
+    const node = this.map.selection.node;
     if (!knob || !node) return false;
     if (Math.hypot(point.x - knob.x, point.y - knob.y) > knob.reach) return false;
     this.rotating = {
@@ -154,7 +154,7 @@ export class FacingGesture {
       moved: false,
       under,
     };
-    this.map.viewport?.plugins.pause('drag');
+    this.map.pausePan();
     this.map.app.stage.eventMode = 'static';
     this.map.app.stage.on('pointermove', this.onRotateMove);
     this.map.app.stage.on('pointerup', this.onRotateEnd);
@@ -222,7 +222,7 @@ export class FacingGesture {
     this.map.app.stage.off('pointermove', this.onRotateMove);
     this.map.app.stage.off('pointerup', this.onRotateEnd);
     this.map.app.stage.off('pointerupoutside', this.onRotateEnd);
-    this.map.viewport?.plugins.resume('drag');
+    this.map.resumePan();
     this.drawSelectionRing();
     this.map.walkPreview.drawWalkPreview();
     // Chwyt bez ruchu nie był obrotem, tylko kliknięciem w pole pod grotem
@@ -239,7 +239,7 @@ export class FacingGesture {
     // The release of a turn is not an order to walk — the same guard a token
     // drag needs, and for the same reason: `pixi-viewport` still calls a short
     // gesture a click on the map underneath it.
-    this.map.pointer.dragEndedAt = performance.now();
+    this.map.pointer.dragEnded();
     this.map.events.onTokenFacing?.(rotating.tokenId, rotating.facing);
   };
 }

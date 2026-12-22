@@ -1,10 +1,17 @@
-import { chaseIsHorizontal, chaseRoadCells, chaseRoadWithEdge, type ScenePoint } from '@vtt/shared';
+import {
+  chaseIsHorizontal,
+  chaseRoadCells,
+  chaseRoadWithEdge,
+  type ScenePoint,
+  type SceneVehicleView,
+} from '@vtt/shared';
+import { DRAG_THRESHOLD_PX } from './gesture-limits.js';
 import type { MapBoard } from './map-board.js';
 
 /** Auto i krawędź pasa jezdni chwycone na scenie pościgu. */
 export class ChaseGrabGesture {
   /** Auto ciągnięte przez MG (65b): skąd chwycone i czy już ruszyło. */
-  vehicleGrab: {
+  private vehicleGrab: {
     id: string;
     start: ScenePoint;
     offset: ScenePoint;
@@ -13,8 +20,8 @@ export class ChaseGrabGesture {
     limitPx: number | null;
   } | null = null;
   /** Uchwyty pasa jezdni u MG (kreator pościgu, 03.11) i krawędź w ręku. */
-  chaseBandEdit = false;
-  bandGrab: { edge: 'from' | 'to' } | null = null;
+  private chaseBandEdit = false;
+  private bandGrab: 'from' | 'to' | null = null;
 
   constructor(private readonly map: MapBoard) {}
 
@@ -29,13 +36,105 @@ export class ChaseGrabGesture {
     this.chaseBandEdit = next;
     if (!next && this.bandGrab) {
       this.bandGrab = null;
-      this.map.viewport?.plugins.resume('drag');
+      this.map.resumePan();
     }
     this.map.chase.setBandEdit(next);
   }
 
+  /**
+   * Krawędź pasa jezdni (kreator pościgu, 03.11) — tylko przy otwartej
+   * zakładce „Pościg” albo kroku „Droga”, więc nie zabiera klików autom w grze.
+   */
+  grabBandEdge(point: ScenePoint): boolean {
+    const edge = this.chaseBandEdit ? this.bandEdgeAt(point) : null;
+    if (!edge) return false;
+    this.bandGrab = edge;
+    this.map.pausePan();
+    return true;
+  }
+
+  private bandEdgeAt(point: ScenePoint): 'from' | 'to' | null {
+    return this.map.chase.bandHandleAt(point, this.map.scenePick.handleTolerance() * 1.4);
+  }
+
+  /**
+   * Auto na scenie pościgu (65b): MG chwyta je i przeciąga po drodze. Figura
+   * siedząca w aucie bierze klik sama (jej menu, zaznaczenie, przeciąganie
+   * do innego fotela), a gest bez ruchu zostaje kliknięciem (`onMapClick`;
+   * menu auta jest od 21.11 tylko pod prawym przyciskiem).
+   * Od 65c także kierowca swoje auto — z limitem budżetu tury w walce.
+   */
+  grabVehicle(point: ScenePoint): boolean {
+    const vehicle = this.map.chase.pick(point);
+    if (!vehicle) return false;
+    const limitPx = this.dragLimitOf(vehicle);
+    if (limitPx === false) return false;
+    this.vehicleGrab = {
+      id: vehicle.id,
+      start: point,
+      offset: { x: vehicle.x - point.x, y: vehicle.y - point.y },
+      moved: false,
+      limitPx,
+    };
+    this.map.pausePan();
+    return true;
+  }
+
+  /** `null` z reguły znaczy „bez limitu”, więc brak reguły to osobne `false`. */
+  private dragLimitOf(vehicle: SceneVehicleView): number | null | false {
+    if (this.map.viewerIsGm) return null;
+    const rule = this.map.events.vehicleDragRule;
+    return rule ? rule(vehicle) : false;
+  }
+
+  /** Kursor idzie z autem albo krawędzią; `false`, gdy nic nie jest chwycone. */
+  move(point: ScenePoint): boolean {
+    if (this.bandGrab) {
+      this.dragBandEdge(this.bandGrab, point);
+      return true;
+    }
+    const grab = this.vehicleGrab;
+    if (!grab) return false;
+    const at = { x: point.x + grab.offset.x, y: point.y + grab.offset.y };
+    if (!grab.moved) {
+      const travelled = Math.hypot(point.x - grab.start.x, point.y - grab.start.y);
+      if (travelled < DRAG_THRESHOLD_PX * this.map.overlayScale()) return true;
+      grab.moved = true;
+      this.map.chase.beginDrag(grab.id, at, grab.limitPx);
+    }
+    this.map.chase.dragTo(at);
+    return true;
+  }
+
+  /** Przycisk puszczony; `false`, gdy nic nie było chwycone. */
+  release(): boolean {
+    if (this.bandGrab) {
+      this.bandGrab = null;
+      this.map.resumePan();
+      const road = this.map.chase.bandRoad();
+      if (road) this.map.events.onRoadBandChange?.(road);
+      this.spendClick();
+      return true;
+    }
+    const grab = this.vehicleGrab;
+    if (!grab) return false;
+    this.vehicleGrab = null;
+    this.map.resumePan();
+    if (!grab.moved) return true;
+    const centre = this.map.chase.commitDrag();
+    if (centre) this.map.events.onVehicleMove?.(grab.id, centre.x, centre.y);
+    this.spendClick();
+    return true;
+  }
+
+  /** Puszczenie przeciągnięcia nie jest rozkazem marszu ani klikiem w auto. */
+  private spendClick(): void {
+    this.map.pointer.dragEnded();
+    this.map.pointer.layerPickSpent = true;
+  }
+
   /** Krawędź pasa idzie za kursorem — przyciągnięta do linii siatki. */
-  dragBandEdge(edge: 'from' | 'to', point: ScenePoint): void {
+  private dragBandEdge(edge: 'from' | 'to', point: ScenePoint): void {
     const scene = this.map.scene;
     const road = this.map.chase.bandRoad();
     if (!scene || !road) return;
@@ -64,7 +163,7 @@ export class ChaseGrabGesture {
       this.map.chase.setBandHover(null);
       return;
     }
-    const edge = this.map.chase.bandHandleAt(point, this.map.scenePick.handleTolerance() * 1.4);
+    const edge = this.bandEdgeAt(point);
     this.map.chase.setBandHover(edge);
     const canvas = this.map.app.canvas as HTMLCanvasElement | undefined;
     const scene = this.map.scene;

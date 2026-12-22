@@ -21,14 +21,6 @@ import {
 } from './walk-click.js';
 import type { WalkPlan } from './WalkPlanner.js';
 
-/**
- * Owns the Pixi Application and the scene display list. React only calls
- * `init` / `setScene` / `destroy` — rendering never goes through React state,
- * so chat re-renders cannot touch the canvas or the viewport transform.
- *
- * Layer order (stage 04): background → grid. Later stages append containers:
- * drawings → tokens → lighting → fog → UI overlay.
- */
 const APPROACH_NO_ROUTE_NOTE = 'Postać nie widzi drogi do celu.';
 const APPROACH_SHORT_NOTE = 'Postać nie doszła na wyciągnięcie ręki.';
 /** Klik w otwór z daleka bez zaznaczonej postaci (20.12.2026, decyzja MG). */
@@ -79,9 +71,7 @@ export class WalkOrder {
       return;
     }
     if (this.walkPending) return;
-    const node = this.map.selection.selectedTokenId
-      ? this.map.tokenNodes.get(this.map.selection.selectedTokenId)
-      : undefined;
+    const node = this.map.selection.node;
     const scene = this.map.scene;
     if (!node || node.destroyed || !scene) return;
     const goal = { x: worldX, y: worldY };
