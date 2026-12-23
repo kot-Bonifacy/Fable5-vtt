@@ -38,7 +38,8 @@ import type { Scene, Token } from '../generated/prisma/client.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { campaignEntry } from './compendium.js';
 import { createMixedRng } from './dice-rng.js';
-import { emitTokensById, toTokenView } from './tokens.js';
+import { toTokenView } from './token-rows.js';
+import { emitTokensById } from './tokens/emit.js';
 import { toSceneView } from './scenes.js';
 import { hasLineOfFire, loadVisionContext } from './vision.js';
 import {

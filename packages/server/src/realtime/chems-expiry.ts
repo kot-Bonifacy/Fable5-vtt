@@ -42,7 +42,7 @@ import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { INCLUDE_CHAT_NAMES, deliverChatMessageTo, toChatMessageView } from './chat-io.js';
 import { createMixedRng } from './dice-rng.js';
 import type { RealtimeDeps } from './registry.js';
-import { emitTokensOfCharacter } from './tokens.js';
+import { emitTokensOfCharacter } from './tokens/emit.js';
 
 /** „Odporność na tortury/narkotyki” — id z rejestru Umiejętności. */
 export const RESIST_DRUGS_SKILL_ID = 'resist-torture-drugs';

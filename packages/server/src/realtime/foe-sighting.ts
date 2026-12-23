@@ -41,11 +41,11 @@ import {
   concealedFrom,
   concealmentFor,
   controllerIds,
-  emitTokenMoveFrame,
-  emitTokenUpsert,
   loadLinkedSheets,
   toSnapScene,
-} from './tokens.js';
+} from './token-rows.js';
+import { emitTokenUpsert } from './tokens/emit.js';
+import { emitTokenMoveFrame } from './tokens/move-frame.js';
 import { endWalk, walksOnScene } from './walks.js';
 import { noticeFromDark } from './dark-watch.js';
 import { foesAwareOfParty, runSneakSpotting } from './sneak.js';

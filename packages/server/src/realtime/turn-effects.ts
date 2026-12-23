@@ -49,12 +49,8 @@ import { performCharacterRoll } from './character-rolls.js';
 import { campaignGmUser } from './campaign-gm.js';
 import { botActorUser } from './bot-runtime.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
-import {
-  emitTokenUpsert,
-  emitTokensById,
-  emitTokensOfCharacter,
-  requireCampaignToken,
-} from './tokens.js';
+import { requireCampaignToken } from './token-rows.js';
+import { emitTokenUpsert, emitTokensById, emitTokensOfCharacter } from './tokens/emit.js';
 import { chaseTurnEnd, pointerAfterDrift, startChaseRound } from './chase-drive.js';
 import { startChaseRace } from './chase-race.js';
 import { askChasePlan } from './chase-plan.js';

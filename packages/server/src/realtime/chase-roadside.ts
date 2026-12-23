@@ -6,7 +6,7 @@ import { logGmAction } from './combat-log.js';
 import { clearGrapplesOf } from './grapple-state.js';
 import type { RealtimeDeps } from './registry.js';
 import { emitSmoke } from './smoke.js';
-import { emitSceneTokensToPlayers, emitTokensById } from './tokens.js';
+import { emitSceneTokensToPlayers, emitTokensById } from './tokens/emit.js';
 
 /**
  * Co stoi na jezdni pościgu, a nie w aucie, zostaje w tyle (28.11.2026,

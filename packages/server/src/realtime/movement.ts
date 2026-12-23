@@ -37,7 +37,7 @@ import { fetchSceneWalls } from './walls-io.js';
 import { fetchSceneCovers } from './covers-io.js';
 import { fetchFogState } from './fog-io.js';
 import { chargePace, checkPace } from './pace.js';
-import { fetchSceneTokensFor } from './tokens.js';
+import { fetchSceneTokensFor } from './token-rows.js';
 import { endSneak } from './sneak.js';
 
 /**

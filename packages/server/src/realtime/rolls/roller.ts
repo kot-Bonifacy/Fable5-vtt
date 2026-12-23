@@ -19,7 +19,8 @@ import { emitCharacterUpsert, refuseAwaitingGm, toCharacterView } from '../chara
 import type { ChatFigureRef } from '../chat-figure.js';
 import type { RealtimeDeps } from '../registry.js';
 import { RealtimeError } from '../registry.js';
-import { emitTokensOfCharacter, requireCampaignToken } from '../tokens.js';
+import { requireCampaignToken } from '../token-rows.js';
+import { emitTokensOfCharacter } from '../tokens/emit.js';
 
 /**
  * Kto rzuca (etap 92i): karta albo figura statysty, prawo do niej i pula

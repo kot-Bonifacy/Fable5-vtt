@@ -97,7 +97,7 @@ import { applyBalance, nextRowId } from './economy.js';
 import { getActiveScene } from './scenes.js';
 import { campaignShopTierOverrides } from './shop.js';
 import { gmRoom } from './state.js';
-import { createCharacterToken } from './tokens.js';
+import { createCharacterToken } from './tokens/spawn.js';
 
 /**
  * The character creator (stage 25a).

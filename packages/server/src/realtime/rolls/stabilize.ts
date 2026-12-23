@@ -24,12 +24,8 @@ import type { RealtimeDeps } from '../registry.js';
 import { RealtimeError } from '../registry.js';
 import { toSceneView } from '../scenes.js';
 import { activeRoundOfScene } from '../timed-effects.js';
-import {
-  emitTokensById,
-  emitTokensOfCharacter,
-  requireCampaignToken,
-  toTokenView,
-} from '../tokens.js';
+import { requireCampaignToken, toTokenView } from '../token-rows.js';
+import { emitTokensById, emitTokensOfCharacter } from '../tokens/emit.js';
 import { animalWasHealed } from '../animal-hooks.js';
 import { emitMapFx, fxCentre } from '../fx.js';
 import { healerOf } from './roller.js';

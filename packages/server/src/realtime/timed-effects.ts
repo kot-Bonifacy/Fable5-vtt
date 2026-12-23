@@ -25,7 +25,8 @@ import {
 } from './chat-io.js';
 import { statusName } from '../statuses.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
-import { emitTokensById, emitTokensOfCharacter, requireCampaignToken } from './tokens.js';
+import { requireCampaignToken } from './token-rows.js';
+import { emitTokensById, emitTokensOfCharacter } from './tokens/emit.js';
 import { expireStatEffectsOfCharacter } from './stat-effects.js';
 
 /**

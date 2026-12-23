@@ -42,11 +42,11 @@ import { chatFigure } from './chat-figure.js';
 import { buildCompendiumSync } from './compendium.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { INCLUDE_CHAT_NAMES, broadcastRedactedChatMessage, toChatMessageView } from './chat-io.js';
-import { emitCombatOfScene } from './combat.js';
+import { emitCombatOfScene } from './combat-view.js';
 import { createMixedRng } from './dice-rng.js';
 import { statusName } from '../statuses.js';
 import { RealtimeError, type RealtimeDeps } from './registry.js';
-import { emitTokensById, emitTokensOfCharacter } from './tokens.js';
+import { emitTokensById, emitTokensOfCharacter } from './tokens/emit.js';
 import { oweCarryToToken } from './turn-effects.js';
 import { activeRoundOfScene } from './timed-effects.js';
 

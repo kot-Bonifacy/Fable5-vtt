@@ -115,7 +115,7 @@ import {
   watchMerchant,
 } from './merchant-watch.js';
 import { campaignMemberSockets, campaignRoom } from './state.js';
-import { emitTokensOfCharacter } from './tokens.js';
+import { emitTokensOfCharacter } from './tokens/emit.js';
 import { withCampaignLock } from './campaign-lock.js';
 
 // Stary adres: treść stoi w osobnych plikach (etap 92i).

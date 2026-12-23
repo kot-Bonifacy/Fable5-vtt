@@ -16,7 +16,7 @@ import { containerTokenIds } from './token-rows.js';
 import { encounterCanStart, haltPartyMarches } from './foe-sighting.js';
 import { netSilencedOnScene } from './net-control.js';
 import { gmRoom } from './state.js';
-import { emitTokenUpsert } from './tokens.js';
+import { emitTokenUpsert } from './tokens/emit.js';
 
 /**
  * Atak poza walką zakłada starcie (etap 82, decyzja MG z 10.12).

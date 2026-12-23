@@ -30,7 +30,8 @@ import {
   searchableBody,
   tokensOf,
 } from './inventory.js';
-import { emitTokensOfCharacter, requireCampaignToken } from './tokens.js';
+import { requireCampaignToken } from './token-rows.js';
+import { emitTokensOfCharacter } from './tokens/emit.js';
 import { shopCatalogFor } from './merchant.js';
 
 /**

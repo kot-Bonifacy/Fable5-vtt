@@ -18,7 +18,7 @@ import type { CombatRow, CombatantRow } from '../combat.js';
 import { emitCombatOfScene, findCombatantForToken } from '../combat.js';
 import type { RealtimeDeps } from '../registry.js';
 import { RealtimeError } from '../registry.js';
-import { emitTokensById, emitTokensOfCharacter } from '../tokens.js';
+import { emitTokensById, emitTokensOfCharacter } from '../tokens/emit.js';
 import { rollingCharacter, type RollKind } from './kind.js';
 
 /** Test Przeżywalności (s. 187): kiedy się należy i co zostawia po sobie (etap 92i). */

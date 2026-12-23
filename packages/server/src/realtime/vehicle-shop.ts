@@ -35,7 +35,7 @@ import { applyBalance, postEconomyCard, requireWallet } from './economy.js';
 import { campaignCatalogShopping, requireVehicleCounter, withCampaignLock } from './merchant.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { campaignShopTier, campaignShopTierOverrides, requireUnlockedTier } from './shop.js';
-import { emitTokensOfCharacter } from './tokens.js';
+import { emitTokensOfCharacter } from './tokens/emit.js';
 import { emitVehicleUpsert } from './vehicles.js';
 
 /**

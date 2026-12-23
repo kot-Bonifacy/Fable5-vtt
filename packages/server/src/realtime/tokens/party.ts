@@ -1,6 +1,6 @@
 import type { Scene } from '../../generated/prisma/client.js';
 import { toLinkedSheet } from '../../sheets.js';
-import { emitCombatOfScene } from '../combat.js';
+import { emitCombatOfScene } from '../combat-view.js';
 import { forgetPace } from '../pace.js';
 import type { RealtimeDeps } from '../registry.js';
 import { releaseTokenTargets } from '../target.js';

@@ -34,7 +34,7 @@ import { findCombatantForToken, readTokenStatuses, type CombatRow } from './comb
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { getActiveScene } from './scenes.js';
 import { currentTargetOf } from './target.js';
-import { fetchSceneTokensFor } from './tokens.js';
+import { fetchSceneTokensFor } from './token-rows.js';
 
 /**
  * Rozkazy dla psa i przełącznik trybu (etap 83d).

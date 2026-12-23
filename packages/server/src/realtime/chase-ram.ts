@@ -38,7 +38,7 @@ import {
   readDrivers,
   type PlacedVehicle,
 } from './chase.js';
-import { emitTokensById } from './tokens.js';
+import { emitTokensById } from './tokens/emit.js';
 import { findCombatantForToken } from './combat.js';
 import { logSpentAction } from './combat-log.js';
 import { rollServerSkillTest } from './rolls/situation.js';

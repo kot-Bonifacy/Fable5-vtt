@@ -38,7 +38,8 @@ import {
 } from '@vtt/shared';
 import { SHEET_STATIST_WEAPON_ROW_ID, readSheetMoveBudget } from '../sheets.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
-import { emitTokenUpsert, requireCampaignToken } from './tokens.js';
+import { requireCampaignToken } from './token-rows.js';
+import { emitTokenUpsert } from './tokens/emit.js';
 import {
   architectureOf,
   controlsRun,

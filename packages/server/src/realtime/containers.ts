@@ -62,15 +62,9 @@ import {
 } from './inventory.js';
 import { requireCampaignScene } from './scenes.js';
 import { containerTokenIds } from './token-rows.js';
-import {
-  concealedFrom,
-  concealmentFor,
-  emitTokenUpsert,
-  emitTokensOfCharacter,
-  removeCardWithFigures,
-  requireCampaignToken,
-  toSnapScene,
-} from './tokens.js';
+import { concealedFrom, concealmentFor, requireCampaignToken, toSnapScene } from './token-rows.js';
+import { emitTokenUpsert, emitTokensOfCharacter } from './tokens/emit.js';
+import { removeCardWithFigures } from './tokens/remove.js';
 
 /**
  * Pojemniki na scenie (etap 46b, wzór: Item Piles z Foundry VTT).

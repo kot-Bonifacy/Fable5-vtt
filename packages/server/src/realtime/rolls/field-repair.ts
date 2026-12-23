@@ -12,7 +12,7 @@ import { campaignEntry } from '../compendium.js';
 import type { RealtimeDeps } from '../registry.js';
 import { RealtimeError } from '../registry.js';
 import { effectClockForCharacter } from '../stat-effects.js';
-import { emitTokensOfCharacter } from '../tokens.js';
+import { emitTokensOfCharacter } from '../tokens/emit.js';
 import { characterFigure, requireTurnSpend } from '../combat-actions.js';
 import { rollingCharacter, type RollAsk, type RollKind } from './kind.js';
 

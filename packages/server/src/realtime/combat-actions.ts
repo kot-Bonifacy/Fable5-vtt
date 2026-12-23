@@ -71,7 +71,8 @@ import {
 import { INCLUDE_CHAT_NAMES, deliverChatMessageTo, toChatMessageView } from './chat-io.js';
 import type { SheetTurnSpend } from '../sheets.js';
 import { actionEntry, logRefusedAction, logSpentAction, turnRefusalMessage } from './combat-log.js';
-import { emitTokenUpsert, requireCampaignToken } from './tokens.js';
+import { requireCampaignToken } from './token-rows.js';
+import { emitTokenUpsert } from './tokens/emit.js';
 import { clearSceneHeatAndEmit } from './heat.js';
 import { clearGrapplesOf } from './grapple-state.js';
 import { advanceTurn, runTurnEnd, runTurnStart } from './turn-effects.js';

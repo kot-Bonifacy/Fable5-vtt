@@ -62,7 +62,8 @@ import { refuseAnimalCard } from './animal-guard.js';
 import { requireCampaignScene } from './scenes.js';
 import { campaignRoom, gmRoom } from './state.js';
 import { nudgeChaseCoast, provideChaseEmitter } from './chase-crew.js';
-import { emitTokensById, requireCampaignToken, toSnapScene } from './tokens.js';
+import { requireCampaignToken, toSnapScene } from './token-rows.js';
+import { emitTokensById } from './tokens/emit.js';
 import { requireTurnSpend } from './combat-actions.js';
 import { autopilotPlan, intentViewOf, playerVehicleView } from './chase-autopilot.js';
 import {

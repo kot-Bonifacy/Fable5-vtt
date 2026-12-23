@@ -76,7 +76,7 @@ import {
   netGrantSignature,
   type NetDeviceGrant,
 } from './net-control.js';
-import { emitSceneTokensToPlayers, emitTokenUpsert } from './tokens.js';
+import { emitSceneTokensToPlayers, emitTokenUpsert } from './tokens/emit.js';
 import { operatedFiguresOf } from './netdevices.js';
 import { campaignGmUser } from './campaign-gm.js';
 import { toSessionUser } from '../auth/sessions.js';

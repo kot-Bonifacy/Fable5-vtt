@@ -90,7 +90,7 @@ import { createMixedRng } from './dice-rng.js';
 import { clearGrapplesOf } from './grapple-state.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { emitSceneView } from './scenes.js';
-import { emitSceneTokensToPlayers, emitTokensById } from './tokens.js';
+import { emitSceneTokensToPlayers, emitTokensById } from './tokens/emit.js';
 
 /**
  * Jazda w pościgu od etapu 72 (`docs/etapy/etap-72-poscig-kokpit.md`).

@@ -24,7 +24,7 @@ import { rollSecretPerception } from './rolls/situation.js';
 import type { RealtimeDeps } from './registry.js';
 import { toSceneView } from './scenes.js';
 import { fetchSightBlockers } from './walls-io.js';
-import { emitTokenUpsert } from './tokens.js';
+import { emitTokenUpsert } from './tokens/emit.js';
 import { controllerOf, systemHand } from './zone-effects.js';
 import { logGmZoneLine } from './zones.js';
 

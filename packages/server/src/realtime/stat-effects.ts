@@ -54,7 +54,7 @@ import { INCLUDE_CHAT_NAMES, broadcastChatMessage, toChatMessageView } from './c
 import { createMixedRng } from './dice-rng.js';
 import { campaignGameTime } from './gametime.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
-import { emitTokensOfCharacter } from './tokens.js';
+import { emitTokensOfCharacter } from './tokens/emit.js';
 import { settleExpiredChems } from './chems-expiry.js';
 
 /** Krótkie id wiersza — ta sama długość co `newRowId` u klienta. */

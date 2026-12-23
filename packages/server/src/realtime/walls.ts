@@ -26,7 +26,7 @@ import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { rememberDeletion, scalarRow } from './undo-buffer.js';
 import { requireCampaignScene } from './scenes.js';
 import { gmRoom } from './state.js';
-import { emitSceneTokensToPlayers } from './tokens.js';
+import { emitSceneTokensToPlayers } from './tokens/emit.js';
 import { emitBlockersToPlayers } from './blockers.js';
 import { fetchSceneWalls, toWallView } from './walls-io.js';
 import { adoptSceneDeviceLive, releaseSceneDevice } from './net-scene.js';

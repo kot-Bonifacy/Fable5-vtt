@@ -27,7 +27,7 @@ import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { requireOwnUploadUrl } from '../campaign-uploads.js';
 import { forgetScene } from './undo-buffer.js';
 import { placeOwedCreationTokens } from './creation.js';
-import { bringPartyToScene } from './tokens.js';
+import { bringPartyToScene } from './tokens/party.js';
 import { releaseTargetsOffScene } from './target.js';
 import { endCampaignSneaks } from './sneak.js';
 import { nudgeChaseCoast } from './chase-crew.js';

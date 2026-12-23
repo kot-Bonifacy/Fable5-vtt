@@ -10,7 +10,7 @@ import {
 import type { DogScene } from './animal-senses.js';
 import type { RealtimeDeps } from './registry.js';
 import { toSceneView } from './scenes.js';
-import { performTokenMove } from './tokens.js';
+import { performTokenMove } from './tokens/move.js';
 import { approveWalk, endWalk, isCurrentWalk } from './walks.js';
 
 /**

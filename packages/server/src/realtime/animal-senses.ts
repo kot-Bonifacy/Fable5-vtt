@@ -58,7 +58,7 @@ import { fetchSceneCovers } from './covers-io.js';
 import { fetchFogState } from './fog-io.js';
 import { RealtimeError, type RealtimeDeps } from './registry.js';
 import { toSceneView } from './scenes.js';
-import { fetchSceneTokensFor, toTokenView } from './tokens.js';
+import { fetchSceneTokensFor, toTokenView } from './token-rows.js';
 import {
   coverBetween,
   hasLineOfFire,

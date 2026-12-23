@@ -84,7 +84,7 @@ import { withCampaignLock } from './merchant.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { campaignShopTier, campaignShopTierOverrides, requireUnlockedTier } from './shop.js';
 import { requireTeamCard, teamCardsWhere } from './team-cards.js';
-import { emitTokensOfCharacter } from './tokens.js';
+import { emitTokensOfCharacter } from './tokens/emit.js';
 import { emitVehicleUpsert } from './vehicles.js';
 
 /**

@@ -7,7 +7,7 @@ import { alertCruisingVehicles } from '../chase-autopilot.js';
 import { emitMapFx } from '../fx.js';
 import { heatAfterShot } from '../heat.js';
 import { attackFromSneak, endSneak } from '../sneak.js';
-import { turnTokenToward } from '../tokens.js';
+import { turnTokenToward } from '../tokens/facing.js';
 import { settleAutoDamage } from './auto-damage.js';
 import { runAutoEvasions } from './evasion.js';
 import { attackMapFx } from './map-fx.js';

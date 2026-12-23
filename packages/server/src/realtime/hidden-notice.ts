@@ -10,7 +10,7 @@ import type { Scene, Token } from '../generated/prisma/client.js';
 import { chatFigure } from './chat-figure.js';
 import type { RealtimeDeps } from './registry.js';
 import { emitToCampaignUser } from './state.js';
-import { controllerIds } from './tokens.js';
+import { controllerIds } from './token-rows.js';
 import { controllerOf } from './zone-effects.js';
 import { campaignGmHand, spotHiddenZones, zonesNoticeDue } from './zones.js';
 import { hiddenFiguresNoticeDue, spotHiddenFigures } from './hidden-figures.js';

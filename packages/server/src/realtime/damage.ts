@@ -59,7 +59,7 @@ import { animalFightVoice, animalSeesHurt } from './animal-hooks.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { clearFacedownFear, restoreFacedownFear } from './facedown.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
-import { emitCombatOfScene } from './combat.js';
+import { emitCombatOfScene } from './combat-view.js';
 import { heatAfterWreck } from './heat.js';
 import { claimRoundOnce, releaseRoundOnce, roundOnceSpent } from './round-once.js';
 import { emitCovers } from './covers.js';
@@ -70,12 +70,8 @@ import {
   restoreStatusValues,
   type AppliedStatusEffect,
 } from './turn-effects.js';
-import {
-  emitTokensById,
-  emitTokensOfCharacter,
-  requireCampaignToken,
-  toTokenView,
-} from './tokens.js';
+import { requireCampaignToken, toTokenView } from './token-rows.js';
+import { emitTokensById, emitTokensOfCharacter } from './tokens/emit.js';
 import { toSceneView } from './scenes.js';
 import { barrierArmorBetween } from './walls-io.js';
 import { buildCompendiumSync } from './compendium.js';

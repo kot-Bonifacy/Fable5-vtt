@@ -20,7 +20,7 @@ import { backupDue, backupTierById, sheetQuickStats, type SheetQuickStats } from
 import { chatFigure, type ChatFigureRef } from './chat-figure.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { requireCampaignScene } from './scenes.js';
-import { createStatistToken, freeSpotsNear } from './tokens.js';
+import { createStatistToken, freeSpotsNear } from './tokens/spawn.js';
 import {
   emitCombatOfScene,
   loadCombat,

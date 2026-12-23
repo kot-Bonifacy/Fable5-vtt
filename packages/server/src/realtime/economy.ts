@@ -54,7 +54,7 @@ import { refuseAnimalCard } from './animal-guard.js';
 import { campaignShopTier, campaignShopTierOverrides, requireUnlockedTier } from './shop.js';
 import { campaignCatalogShopping } from './merchant.js';
 import { requireTeamCard, teamCardsWhere } from './team-cards.js';
-import { emitTokensOfCharacter } from './tokens.js';
+import { emitTokensOfCharacter } from './tokens/emit.js';
 import { nextRowId } from './row-id.js';
 
 // Stary adres: treść stoi w osobnym pliku (etap 92j).
