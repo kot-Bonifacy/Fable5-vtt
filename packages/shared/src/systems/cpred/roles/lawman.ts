@@ -1,4 +1,5 @@
 import type { CpredRegistry } from '../sheet/registry.js';
+import { wholePoints } from './ranks.js';
 
 // ────────────────── Wsparcie (Stróż Prawa, s. 158–159) ──────────────────
 
@@ -216,7 +217,7 @@ export function cpredBackupTier(id: string): CpredBackupTier | null {
  * state police.
  */
 export function cpredBackupTiersFor(rank: number): CpredBackupTier[] {
-  const value = Math.max(0, Math.round(rank));
+  const value = wholePoints(rank);
   return CPRED_BACKUP_TIERS.filter((tier) => tier.minLevel <= value);
 }
 
@@ -271,7 +272,7 @@ export function cpredBackupCall(
   callRoll: number,
   arrivalRoll: number,
 ): CpredBackupOutcome {
-  const ability = Math.max(0, Math.round(rank));
+  const ability = wholePoints(rank);
   const called = cpredBackupTierAt(level);
   const answered = called !== null && callRoll >= 1 && callRoll <= ability;
   if (!answered || called === null) {

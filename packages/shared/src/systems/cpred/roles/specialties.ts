@@ -1,4 +1,4 @@
-import { CPRED_ROLE_ABILITY_RANK_MAX } from './ranks.js';
+import { CPRED_ROLE_ABILITY_RANK_MAX, wholePoints } from './ranks.js';
 
 // ───────── Specjalizacje kupowane przy awansie (s. 147–151, etap 30b) ─────────
 
@@ -59,7 +59,7 @@ export const CPRED_SPECIALTY_PROBLEMS: Record<CpredSpecialtyProblem, string> = {
 
 /** Points the ability has handed out in total at this rank. */
 export function cpredSpecialtyPool(rules: CpredSpecialtyRules, rank: number): number {
-  return Math.max(0, Math.round(rank)) * rules.perRank;
+  return wholePoints(rank) * rules.perRank;
 }
 
 /**
@@ -71,15 +71,37 @@ export function cpredSpecialtyPool(rules: CpredSpecialtyRules, rank: number): nu
  * than silently accepting is the bargain stage 30a made with Precyzyjny atak 4.
  */
 export function cpredSpecialtyCap(definition: CpredSpecialtyDefinition, rank: number): number {
-  return Math.min(definition.max, Math.max(0, Math.round(rank)));
+  return Math.min(definition.max, wholePoints(rank));
 }
 
 /** Points spent in total — what the panel subtracts from the purse. */
 export function cpredSpecialtySpent(allocation: CpredSpecialtyAllocation): number {
   return Object.values(allocation).reduce<number>(
-    (total, points) => total + Math.max(0, Math.round(points ?? 0)),
+    (total, points) => total + wholePoints(points ?? 0),
     0,
   );
+}
+
+/** Points put into one Specialty; an absent key is zero. */
+export function pointsIn<Id extends string>(
+  allocation: CpredSpecialtyAllocation<Id>,
+  id: Id,
+): number {
+  return wholePoints(allocation[id] ?? 0);
+}
+
+/** The purse every panel of this kind opens with: rank, points spent and left. */
+export function purseOf(
+  rules: CpredSpecialtyRules,
+  allocation: CpredSpecialtyAllocation,
+  rank: number,
+): { rank: number; spent: number; left: number } {
+  const spent = cpredSpecialtySpent(allocation);
+  return {
+    rank: wholePoints(rank),
+    spent,
+    left: wholePoints(cpredSpecialtyPool(rules, rank) - spent),
+  };
 }
 
 /**

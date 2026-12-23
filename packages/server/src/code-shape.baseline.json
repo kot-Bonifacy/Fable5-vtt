@@ -121,7 +121,6 @@
     "client/src/components/SightingWindow.tsx#SightingWindow": 221,
     "server/src/routes/auth.ts#registerAuthRoutes": 217,
     "client/src/components/TokenGroupBar.tsx#TokenGroupBar": 216,
-    "shared/src/systems/cpred/creation/issues.ts#creationIssues": 213,
     "client/src/components/NetArchitectureEditor.tsx#EditorWindow": 211,
     "shared/src/systems/cpred/chromeclinic.ts#cpredChromeOffer": 211,
     "server/src/realtime/cryo.ts#handler": 209,

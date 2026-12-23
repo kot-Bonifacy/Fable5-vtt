@@ -17,6 +17,169 @@ import { creationRolledStats } from './stats.js';
 
 // ────────────────────────────── łatka szkicu ──────────────────────────────
 
+/** Z czym wpisuje się pole łaty; `next` to szkic budowany pole po polu. */
+interface DraftMerge {
+  current: CpredCreationDraft;
+  next: CpredCreationDraft;
+  data: CpredCreationData;
+  registry: CpredRegistry;
+  shop: CreationShopContext | undefined;
+}
+
+/** Wpisuje jedno pole łaty do `next`; `false` odrzuca całą łatę. */
+type DraftField = (value: unknown, merge: DraftMerge) => boolean;
+
+/** Pole pisze tylko serwer — łata, która je niesie, przepada. */
+const serverOnly: DraftField = () => false;
+/** Pole w łacie nic nie znaczy i nie przeszkadza. */
+const ignored: DraftField = () => true;
+
+/** Pole „tak / nie”. */
+function flag(key: 'placeToken' | 'skipPurchases'): DraftField {
+  return (value, { next }) => {
+    if (typeof value !== 'boolean') return false;
+    next[key] = value;
+    return true;
+  };
+}
+
+function mergeMethod(value: unknown, { current, next }: DraftMerge): boolean {
+  if (!isCreationMethod(value)) return false;
+  if (value !== current.method) {
+    // The GM chose the method with the consent (24.09); only `creation:terms`
+    // changes it, and it unfixes the draft for that one merge.
+    if (current.methodFixed) return false;
+    next.stats = {};
+    // The two methods shop with different money (500 vs 2550 ed), so a basket
+    // filled under one of them is not a bill the other agreed to.
+    next.purchases = {};
+    // Wyposażenie Roli gratis ma tylko Kompletny Pakiet (etap 47a), a pakiet
+    // Roli z wyborami „lub” — tylko Krawędziarz (etap 71g1).
+    next.kitChoice = null;
+    next.kitPicks = {};
+  }
+  next.method = value;
+  return true;
+}
+
+function mergeRole(value: unknown, { current, next, data, shop }: DraftMerge): boolean {
+  if (value !== null && typeof value !== 'string') return false;
+  if (value !== null && creationRole(data, value) === null) return false;
+  if (value !== current.roleId) {
+    next.stats = {};
+    // „Jakim rodzajem Solo jesteś?" means nothing on a Netrunner's sheet, so
+    // the Role's own Lifepath answers go with the Role. The general half —
+    // culture, family, enemies — is the character's and stays.
+    next.lifepath = clearRoleAnswers(next.lifepath);
+    // A Medyk's medbag is not a Solo's to buy at session zero (naprawa 3b).
+    if (shop) next.purchases = creationBasketForRole(next.purchases, value, shop);
+    // Strzelba Solo nie jest wyborem Medyka (etap 47a).
+    next.kitChoice = null;
+    next.kitPicks = {};
+  }
+  next.roleId = value;
+  return true;
+}
+
+function mergeKitChoice(value: unknown, { next, data }: DraftMerge): boolean {
+  if (value !== null) {
+    if (typeof value !== 'string' || next.method !== 'complete' || next.roleId === null) {
+      return false;
+    }
+    if (!(data.roleKits[next.roleId]?.choose ?? []).includes(value)) return false;
+  }
+  next.kitChoice = value;
+  return true;
+}
+
+/**
+ * Jedno pole szkicu — jeden sposób, w jaki łata je pisze (etap 92m). Pole bez
+ * wiersza nie skompiluje się. **Kolejność wierszy jest kolejnością pracy**:
+ * metoda i Rola kasują to, co unieważniają, więc stoją przed polami, które
+ * czytają się już przy nowej metodzie i Roli.
+ */
+const DRAFT_FIELDS: Record<keyof CpredCreationDraft, DraftField> = {
+  // The basket is the server's ledger, not a form field — see `purchases`.
+  purchases: serverOnly,
+  // The GM's terms (24.09) are written by the server alone.
+  skillPool: serverOnly,
+  methodFixed: serverOnly,
+  schemaVersion: ignored,
+  // Kości rzuca serwer (`creation:roll`); łata ich nie rusza.
+  statRolls: ignored,
+
+  step: (value, { next }) => {
+    if (!isCreationStep(value)) return false;
+    next.step = value;
+    return true;
+  },
+  method: mergeMethod,
+  roleId: mergeRole,
+  kitPicks: (value, { next, data }) => {
+    const picks = readKitPicks(value, next, data);
+    if (picks === null) return false;
+    next.kitPicks = picks;
+    return true;
+  },
+  kitChoice: mergeKitChoice,
+  statRankId: (value, { next, data }) => {
+    if (typeof value !== 'string' || !data.statRanks.some((rank) => rank.id === value)) {
+      return false;
+    }
+    next.statRankId = value;
+    return true;
+  },
+  stats: (value, { next, data }) => {
+    // Krawędziarz rolls; only Kompletny Pakiet writes its own numbers.
+    if (next.method !== 'complete') return false;
+    const stats = readStatPatch(value, data);
+    if (stats === null) return false;
+    next.stats = stats;
+    return true;
+  },
+  skills: (value, { next, data, registry }) => {
+    const skills = readSkillPatch(value, data, registry);
+    if (skills === null) return false;
+    next.skills = skills;
+    return true;
+  },
+  skillSpecialties: (value, { next, registry }) => {
+    const specialties = readSkillSpecialties(value, registry);
+    if (specialties === null) return false;
+    next.skillSpecialties = specialties;
+    return true;
+  },
+  lifepath: (value, { next }) => {
+    // Every Lifepath field is prose the player may rewrite („odpowiednio zmień
+    // wynik", s. 44), so the patch is cleaned rather than refused. What the
+    // *server* rolls comes in through `creation:lifepath-roll`, not through here.
+    next.lifepath = validateLifepath(value, []);
+    return true;
+  },
+  name: (value, { next }) => {
+    if (typeof value !== 'string') return false;
+    next.name = value.slice(0, CREATION_NAME_MAX_LENGTH);
+    return true;
+  },
+  portraitUrl: (value, { next }) => {
+    // Same rule as a sheet's portrait (stage 07): a local upload path or
+    // nothing at all — never a URL somebody else's server can serve.
+    const portraitUrl = sanitizeTokenImageUrl(value ?? null);
+    if (portraitUrl === undefined) return false;
+    next.portraitUrl = portraitUrl;
+    return true;
+  },
+  placeToken: flag('placeToken'),
+  skipPurchases: flag('skipPurchases'),
+  skillMinimaAuto: (value, { next }) => {
+    // An older draft accepts the balance once; switching it back off would
+    // only let a basic skill slip below the floor the finish refuses anyway.
+    if (value !== true) return false;
+    next.skillMinimaAuto = true;
+    return true;
+  },
+};
+
 /**
  * Merges a client patch into the stored draft.
  *
@@ -53,122 +216,9 @@ export function mergeCreationDraft(
     skillSpecialties: { ...current.skillSpecialties },
     purchases: { ...current.purchases },
   };
-
-  // The basket is the server's ledger, not a form field — see `purchases`.
-  if ('purchases' in patch) return null;
-  // The GM's terms (24.09) are written by the server alone.
-  if ('skillPool' in patch || 'methodFixed' in patch) return null;
-
-  if ('step' in patch) {
-    const step = patch.step;
-    if (!isCreationStep(step)) return null;
-    next.step = step;
-  }
-  if ('method' in patch) {
-    const method = patch.method;
-    if (!isCreationMethod(method)) return null;
-    // The GM chose the method with the consent (24.09); only `creation:terms`
-    // changes it, and it unfixes the draft for that one merge.
-    if (current.methodFixed && method !== current.method) return null;
-    if (method !== current.method) {
-      next.stats = {};
-      // The two methods shop with different money (500 vs 2550 ed), so a basket
-      // filled under one of them is not a bill the other agreed to.
-      next.purchases = {};
-      // Wyposażenie Roli gratis ma tylko Kompletny Pakiet (etap 47a), a pakiet
-      // Roli z wyborami „lub” — tylko Krawędziarz (etap 71g1).
-      next.kitChoice = null;
-      next.kitPicks = {};
-    }
-    next.method = method;
-  }
-  if ('roleId' in patch) {
-    const roleId = patch.roleId;
-    if (roleId !== null && typeof roleId !== 'string') return null;
-    if (roleId !== null && creationRole(data, roleId) === null) return null;
-    if (roleId !== current.roleId) {
-      next.stats = {};
-      // „Jakim rodzajem Solo jesteś?" means nothing on a Netrunner's sheet, so
-      // the Role's own Lifepath answers go with the Role. The general half —
-      // culture, family, enemies — is the character's and stays.
-      next.lifepath = clearRoleAnswers(next.lifepath);
-      // A Medyk's medbag is not a Solo's to buy at session zero (naprawa 3b).
-      if (shop) next.purchases = creationBasketForRole(next.purchases, roleId, shop);
-      // Strzelba Solo nie jest wyborem Medyka (etap 47a).
-      next.kitChoice = null;
-      next.kitPicks = {};
-    }
-    next.roleId = roleId;
-  }
-  if ('kitPicks' in patch) {
-    const picks = readKitPicks(patch.kitPicks, next, data);
-    if (picks === null) return null;
-    next.kitPicks = picks;
-  }
-  if ('kitChoice' in patch) {
-    const choice = patch.kitChoice;
-    if (choice !== null) {
-      if (typeof choice !== 'string' || next.method !== 'complete' || next.roleId === null) {
-        return null;
-      }
-      if (!(data.roleKits[next.roleId]?.choose ?? []).includes(choice)) return null;
-    }
-    next.kitChoice = choice ?? null;
-  }
-  if ('statRankId' in patch) {
-    const rankId = patch.statRankId;
-    if (typeof rankId !== 'string' || !data.statRanks.some((rank) => rank.id === rankId)) {
-      return null;
-    }
-    next.statRankId = rankId;
-  }
-  if ('stats' in patch) {
-    // Krawędziarz rolls; only Kompletny Pakiet writes its own numbers.
-    if (next.method !== 'complete') return null;
-    const stats = readStatPatch(patch.stats, data);
-    if (stats === null) return null;
-    next.stats = stats;
-  }
-  if ('skills' in patch) {
-    const skills = readSkillPatch(patch.skills, data, registry);
-    if (skills === null) return null;
-    next.skills = skills;
-  }
-  if ('skillSpecialties' in patch) {
-    const specialties = readSkillSpecialties(patch.skillSpecialties, registry);
-    if (specialties === null) return null;
-    next.skillSpecialties = specialties;
-  }
-  if ('lifepath' in patch) {
-    // Every Lifepath field is prose the player may rewrite („odpowiednio zmień
-    // wynik", s. 44), so the patch is cleaned rather than refused. What the
-    // *server* rolls comes in through `creation:lifepath-roll`, not through here.
-    next.lifepath = validateLifepath(patch.lifepath, []);
-  }
-  if ('name' in patch) {
-    if (typeof patch.name !== 'string') return null;
-    next.name = patch.name.slice(0, CREATION_NAME_MAX_LENGTH);
-  }
-  if ('portraitUrl' in patch) {
-    // Same rule as a sheet's portrait (stage 07): a local upload path or
-    // nothing at all — never a URL somebody else's server can serve.
-    const portraitUrl = sanitizeTokenImageUrl(patch.portraitUrl ?? null);
-    if (portraitUrl === undefined) return null;
-    next.portraitUrl = portraitUrl;
-  }
-  if ('placeToken' in patch) {
-    if (typeof patch.placeToken !== 'boolean') return null;
-    next.placeToken = patch.placeToken;
-  }
-  if ('skipPurchases' in patch) {
-    if (typeof patch.skipPurchases !== 'boolean') return null;
-    next.skipPurchases = patch.skipPurchases;
-  }
-  if ('skillMinimaAuto' in patch) {
-    // An older draft accepts the balance once; switching it back off would
-    // only let a basic skill slip below the floor the finish refuses anyway.
-    if (patch.skillMinimaAuto !== true) return null;
-    next.skillMinimaAuto = true;
+  const merge: DraftMerge = { current, next, data, registry, shop };
+  for (const key of Object.keys(DRAFT_FIELDS) as (keyof CpredCreationDraft)[]) {
+    if (key in patch && !DRAFT_FIELDS[key](patch[key], merge)) return null;
   }
 
   // A Krawędziarz's stats are a pure function of the Role and the dice, so a

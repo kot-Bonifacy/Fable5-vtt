@@ -1,11 +1,27 @@
 import type { CpredCharacterData } from '../sheet/data.js';
 import type { CpredRegistry } from '../sheet/registry.js';
-import { CPRED_ROLE_ABILITY_RANK_MAX, type CpredRoleSheet, cpredRoleAbilityRank } from './ranks.js';
+import {
+  CPRED_ROLE_ABILITY_RANK_MAX,
+  type CpredRoleSheet,
+  cpredRoleAbilityRank,
+  wholePoints,
+} from './ranks.js';
+import { pointsIn, readCpredSpecialties } from './specialties.js';
 
 /**
- * The Solo's Special Ability, matched by name for the reason described above.
- * The Solo's ability is Zmysł Walki (s. 31, s. 146).
+ * Stage 30a: **Zmysł Walki** (s. 146) is the only Special Ability that is spent
+ * rather than merely owned. A Solo has as many points as their rank and divides
+ * them between six combat abilities — out of combat, as a fight starts, or
+ * mid-fight for the price of an Action.
+ *
+ * Two of those six say „first in the Round", which is state of the *Round*, not
+ * of the sheet — it lives in `CpredTurnLedger` (`turn.ts`) next to the round
+ * stamps stage 14e already keeps. Everything else here is a pure function of
+ * the allocation, so the client's preview and the server's verdict agree
+ * without a context object travelling between them.
  */
+
+/** The Solo's ability is Zmysł Walki (s. 31, s. 146), matched by name like all of them. */
 export const CPRED_COMBAT_AWARENESS_ABILITY = 'Zmysł Walki';
 
 // ──────────────────────────── Zmysł Walki (s. 146) ────────────────────────────
@@ -131,15 +147,12 @@ export type CpredCombatAwareness = Partial<Record<CpredCombatAwarenessId, number
 
 /** Points spent in total — what the panel subtracts from the rank. */
 export function cpredCombatAwarenessSpent(allocation: CpredCombatAwareness): number {
-  return CPRED_COMBAT_AWARENESS_IDS.reduce(
-    (total, id) => total + Math.max(0, Math.round(allocation[id] ?? 0)),
-    0,
-  );
+  return CPRED_COMBAT_AWARENESS_IDS.reduce((total, id) => total + pointsIn(allocation, id), 0);
 }
 
 /** What one ability's points buy, given its ladder; 0 when nothing is spent. */
 export function cpredCombatAwarenessValue(id: CpredCombatAwarenessId, points: number): number {
-  const spent = Math.max(0, Math.round(points));
+  const spent = wholePoints(points);
   if (spent === 0) return 0;
   const { shape, costs } = cpredCombatAwarenessDefinition(id);
   if (shape === 'perPoint') return Math.min(spent, CPRED_ROLE_ABILITY_RANK_MAX);
@@ -193,20 +206,20 @@ export function cpredCombatAwarenessEffects(
   allocation: CpredCombatAwareness,
   rank: number,
 ): CpredCombatAwarenessEffects {
-  const pool = Math.max(0, Math.round(rank));
-  const points = (id: CpredCombatAwarenessId): number =>
-    Math.max(0, Math.round(allocation[id] ?? 0));
+  const pool = wholePoints(rank);
+  const worth = (id: CpredCombatAwarenessId): number =>
+    cpredCombatAwarenessValue(id, allocation[id] ?? 0);
   const spent = cpredCombatAwarenessSpent(allocation);
   return {
     rank: pool,
     spent,
     left: Math.max(0, pool - spent),
-    damageReduction: cpredCombatAwarenessValue('damageReduction', points('damageReduction')),
-    ignoresFumble: cpredCombatAwarenessValue('luckyEscape', points('luckyEscape')) > 0,
-    initiative: cpredCombatAwarenessValue('fastReflexes', points('fastReflexes')),
-    attack: cpredCombatAwarenessValue('preciseAttack', points('preciseAttack')),
-    weakSpot: cpredCombatAwarenessValue('weakSpot', points('weakSpot')),
-    perception: cpredCombatAwarenessValue('threatSense', points('threatSense')),
+    damageReduction: worth('damageReduction'),
+    ignoresFumble: worth('luckyEscape') > 0,
+    initiative: worth('fastReflexes'),
+    attack: worth('preciseAttack'),
+    weakSpot: worth('weakSpot'),
+    perception: worth('threatSense'),
   };
 }
 
@@ -263,7 +276,7 @@ export function cpredCombatAwarenessProblem(
       return 'BAD_STEP';
     }
   }
-  if (cpredCombatAwarenessSpent(allocation) > Math.max(0, Math.round(rank))) {
+  if (cpredCombatAwarenessSpent(allocation) > wholePoints(rank)) {
     return 'NOT_ENOUGH_POINTS';
   }
   return null;
@@ -278,16 +291,7 @@ export function cpredCombatAwarenessProblem(
  * the legal range, and a spend past the pool is caught when it is *changed*.
  */
 export function readCpredCombatAwareness(raw: unknown): CpredCombatAwareness {
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return {};
-  const input = raw as Record<string, unknown>;
-  const allocation: CpredCombatAwareness = {};
-  for (const id of CPRED_COMBAT_AWARENESS_IDS) {
-    const value = input[id];
-    if (!Number.isInteger(value)) continue;
-    const points = Math.min(Math.max(value as number, 0), CPRED_ROLE_ABILITY_RANK_MAX);
-    if (points > 0) allocation[id] = points;
-  }
-  return allocation;
+  return readCpredSpecialties(raw, CPRED_COMBAT_AWARENESS_IDS);
 }
 
 /**

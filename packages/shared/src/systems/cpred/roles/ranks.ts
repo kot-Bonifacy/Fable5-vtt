@@ -3,29 +3,35 @@ import type { CpredRegistry } from '../sheet/registry.js';
 
 /**
  * Zdolności Specjalne Ról (stage 30) — the thing that makes a Role more than a
- * word on the sheet.
+ * word on the sheet. One file per Role in this directory (stage 92m); this one
+ * holds what they all ask: which Roles a sheet carries and how far each got.
  *
  * The Netrunner's Interfejs has had its own machinery since stage 26a
- * (`netrun.ts`), and it set the shape this file follows: an ability is matched
- * by its **printed name**, never by a role id, because the ids come from
- * `roles.json`, a data file the group may rename or translate differently.
+ * (`netrun.ts`), and it set the shape this directory follows: an ability is
+ * matched by its **printed name**, never by a role id, because the ids come
+ * from `roles.json`, a data file the group may rename or translate differently.
  *
- * Stage 30a fills in the second of the ten: **Zmysł Walki** (s. 146), the only
- * Special Ability that is spent rather than merely owned. A Solo has as many
- * points as their rank and divides them between six combat abilities — out of
- * combat, as a fight starts, or mid-fight for the price of an Action.
- *
- * Stage 71g2 (G37): every rule this file states — comments and UI strings alike
- * — is a paraphrase with a page number, never the printed sentence. The repo is
- * public and the rulebook is not; names of abilities, items and Skills stay,
- * because they are what the table calls things.
- *
- * Two of those six say „first in the Round", which is state of the *Round*, not
- * of the sheet — it lives in `CpredTurnLedger` (`turn.ts`) next to the round
- * stamps stage 14e already keeps. Everything else here is a pure function of
- * the allocation, so the client's preview and the server's verdict agree
- * without a context object travelling between them.
+ * Stage 71g2 (G37): every rule these files state — comments and UI strings
+ * alike — is a paraphrase with a page number, never the printed sentence. The
+ * repo is public and the rulebook is not; names of abilities, items and Skills
+ * stay, because they are what the table calls things. `licensing.test.ts` reads
+ * the whole directory.
  */
+
+/** Highest number of points any one ability may hold — the Solo's own cap. */
+export const CPRED_ROLE_ABILITY_RANK_MAX = 10;
+
+/** A rank or a pile of points as the rules count it: whole and never negative. */
+export function wholePoints(value: number): number {
+  return Math.max(0, Math.round(value));
+}
+
+/** A stored rank or level, clamped to 1…10; 1 when it does not read as a number. */
+export function readAbilityLevel(raw: unknown): number {
+  return typeof raw === 'number' && Number.isFinite(raw)
+    ? Math.max(1, Math.min(CPRED_ROLE_ABILITY_RANK_MAX, Math.round(raw)))
+    : 1;
+}
 
 // ─────────────────────── Role i ich rangi (etap 29b) ───────────────────────
 
@@ -66,12 +72,11 @@ export const CPRED_MULTICLASS_MIN_RANK = 4;
  */
 export function cpredRoleRanks(data: CpredRoleSheet): CpredRoleRank[] {
   const rows: CpredRoleRank[] = [];
-  if (data.roleId)
-    rows.push({ roleId: data.roleId, rank: Math.max(0, Math.round(data.roleAbilityRank)) });
+  if (data.roleId) rows.push({ roleId: data.roleId, rank: wholePoints(data.roleAbilityRank) });
   const former: readonly CpredRoleRank[] = data.formerRoles ?? [];
   for (const entry of former) {
     if (rows.some((row) => row.roleId === entry.roleId)) continue;
-    rows.push({ roleId: entry.roleId, rank: Math.max(0, Math.round(entry.rank)) });
+    rows.push({ roleId: entry.roleId, rank: wholePoints(entry.rank) });
   }
   return rows;
 }
@@ -133,11 +138,7 @@ export function readCpredFormerRoles(raw: unknown): CpredRoleRank[] {
     const row = entry as Record<string, unknown>;
     if (typeof row.roleId !== 'string' || row.roleId.length === 0) continue;
     if (rows.some((kept) => kept.roleId === row.roleId)) continue;
-    const rank =
-      typeof row.rank === 'number' && Number.isFinite(row.rank)
-        ? Math.max(1, Math.min(CPRED_ROLE_ABILITY_RANK_MAX, Math.round(row.rank)))
-        : 1;
-    rows.push({ roleId: row.roleId, rank });
+    rows.push({ roleId: row.roleId, rank: readAbilityLevel(row.rank) });
   }
   return rows;
 }
@@ -177,6 +178,3 @@ export function cpredRolesProblem(
   }
   return null;
 }
-
-/** Highest number of points any one ability may hold — the Solo's own cap. */
-export const CPRED_ROLE_ABILITY_RANK_MAX = 10;

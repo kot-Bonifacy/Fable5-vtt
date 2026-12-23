@@ -1,16 +1,21 @@
 import type { CostCategory } from '../costbands.js';
 import type { CpredCharacterData } from '../sheet/data.js';
 import type { CpredRegistry } from '../sheet/registry.js';
-import { CPRED_ROLE_ABILITY_RANK_MAX, type CpredRoleSheet, cpredRoleAbilityRank } from './ranks.js';
+import {
+  CPRED_ROLE_ABILITY_RANK_MAX,
+  type CpredRoleSheet,
+  cpredRoleAbilityRank,
+  wholePoints,
+} from './ranks.js';
 import {
   type CpredSpecialtyAllocation,
   type CpredSpecialtyDefinition,
   type CpredSpecialtyProblem,
   type CpredSpecialtyRules,
-  cpredSpecialtyPool,
   cpredSpecialtyProblem,
-  cpredSpecialtySpent,
   readCpredSpecialties,
+  pointsIn,
+  purseOf,
 } from './specialties.js';
 
 // ─────────────────────── Twórca (Technik, s. 147–149) ───────────────────────
@@ -129,17 +134,12 @@ export function cpredFabricationEffects(
   allocation: CpredFabrication,
   rank: number,
 ): CpredFabricationEffects {
-  const pool = cpredSpecialtyPool(CPRED_FABRICATION_RULES, rank);
-  const points = (id: CpredFabricationId): number => Math.max(0, Math.round(allocation[id] ?? 0));
-  const spent = cpredSpecialtySpent(allocation);
   return {
-    rank: Math.max(0, Math.round(rank)),
-    spent,
-    left: Math.max(0, pool - spent),
-    repair: points('repair'),
-    upgrade: points('upgrade'),
-    fabricate: points('fabricate'),
-    invent: points('invent'),
+    ...purseOf(CPRED_FABRICATION_RULES, allocation, rank),
+    repair: pointsIn(allocation, 'repair'),
+    upgrade: pointsIn(allocation, 'upgrade'),
+    fabricate: pointsIn(allocation, 'fabricate'),
+    invent: pointsIn(allocation, 'invent'),
   };
 }
 
@@ -299,5 +299,5 @@ export function cpredItemUpgrade(id: string): CpredItemUpgradeDefinition | null 
 export const CPRED_FIELD_REPAIR_MINUTES_PER_LEVEL = 10;
 
 export function cpredFieldRepairMinutes(repairLevel: number): number {
-  return Math.max(0, Math.round(repairLevel)) * CPRED_FIELD_REPAIR_MINUTES_PER_LEVEL;
+  return wholePoints(repairLevel) * CPRED_FIELD_REPAIR_MINUTES_PER_LEVEL;
 }

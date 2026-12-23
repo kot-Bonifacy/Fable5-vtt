@@ -55,7 +55,7 @@ export function creationEdgerunnerKitOf(
 
 function kitLine(
   entry: CompendiumEntry,
-  item: Pick<CpredKitItem, 'qty' | 'weaponType'> = { qty: 1, weaponType: null },
+  item: CpredKitItem,
   weaponTypeById?: CompendiumRegistry['weaponTypeById'],
 ): CpredCreationKitLine {
   const price = entryPrice(entry);
@@ -97,6 +97,11 @@ function kitLines(
   });
 }
 
+/** Wpis z `CpredRoleKit` — zawsze jedna sztuka i nigdy amunicja z kalibrem. */
+function singleItem(id: string): CpredKitItem {
+  return { id, qty: 1, weaponType: null };
+}
+
 /** Lista „do wyboru” wyposażenia Roli — to, co katalog zna. */
 export function creationRoleKitChoices(
   draft: Pick<CpredCreationDraft, 'method' | 'roleId'>,
@@ -104,11 +109,7 @@ export function creationRoleKitChoices(
   lookup: (entryId: string) => CompendiumEntry | undefined,
 ): CpredCreationKitLine[] {
   const kit = creationRoleKitOf(draft, data);
-  if (!kit) return [];
-  return kit.choose
-    .map((id) => lookup(id))
-    .filter((entry): entry is CompendiumEntry => entry !== undefined)
-    .map((entry) => kitLine(entry));
+  return kit ? kitLines(kit.choose.map(singleItem), lookup) : [];
 }
 
 /** Jeden wybór „lub” pakietu Krawędziarza, jak go pokazuje kreator. */
@@ -181,10 +182,7 @@ export function creationRoleKit(
   if (!kit) return [];
   const ids = [...kit.entries];
   if (draft.kitChoice !== null && kit.choose.includes(draft.kitChoice)) ids.push(draft.kitChoice);
-  return ids
-    .map((id) => lookup(id))
-    .filter((entry): entry is CompendiumEntry => entry !== undefined)
-    .map((entry) => kitLine(entry));
+  return kitLines(ids.map(singleItem), lookup);
 }
 
 /** Id wpisów katalogu, które pakiet tej Roli może położyć — z wyborami „lub”. */

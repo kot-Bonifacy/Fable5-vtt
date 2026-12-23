@@ -6,10 +6,10 @@ import {
   type CpredSpecialtyDefinition,
   type CpredSpecialtyProblem,
   type CpredSpecialtyRules,
-  cpredSpecialtyPool,
   cpredSpecialtyProblem,
-  cpredSpecialtySpent,
   readCpredSpecialties,
+  pointsIn,
+  purseOf,
 } from './specialties.js';
 
 // ─────────────────────── Medycyna (Medyk, s. 149–151) ───────────────────────
@@ -117,16 +117,11 @@ export function cpredMedicineEffects(
   allocation: CpredMedicine,
   rank: number,
 ): CpredMedicineEffects {
-  const pool = cpredSpecialtyPool(CPRED_MEDICINE_RULES, rank);
-  const points = (id: CpredMedicineId): number => Math.max(0, Math.round(allocation[id] ?? 0));
-  const spent = cpredSpecialtySpent(allocation);
-  const surgery = points('surgery');
-  const pharma = points('pharma');
-  const cryo = points('cryo');
+  const surgery = pointsIn(allocation, 'surgery');
+  const pharma = pointsIn(allocation, 'pharma');
+  const cryo = pointsIn(allocation, 'cryo');
   return {
-    rank: Math.max(0, Math.round(rank)),
-    spent,
-    left: Math.max(0, pool - spent),
+    ...purseOf(CPRED_MEDICINE_RULES, allocation, rank),
     surgery,
     pharma,
     cryo,

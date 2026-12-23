@@ -15,7 +15,7 @@ import { type CpredCharacterData, createDefaultCharacterData } from '../sheet/da
 import { mergeCharacterData } from '../sheet/normalize.js';
 import type { CpredRegistry } from '../sheet/registry.js';
 import type { CpredArmorRow, CpredGearRow, CpredWeaponRow } from '../sheet/rows.js';
-import { purchasedSheetRow } from '../shopping.js';
+import { type PurchasedRow, purchasedSheetRow } from '../shopping.js';
 import {
   type CpredCreationPurchase,
   creationBasketEntry,
@@ -142,19 +142,20 @@ export function creationOutcome(
   );
   const weapons: CpredWeaponRow[] = [...base.weapons];
   const armor: CpredArmorRow[] = [...base.armor];
-  const gear: CpredGearRow[] = [...base.gear];
-  let gearWithAmmo: CpredGearRow[] = gear;
+  let gear: CpredGearRow[] = [...base.gear];
   let rows = 0;
-  // Etap 47a: wyposażenie Roli kładzie się przed koszykiem, tak jak w `creation:finish`.
-  const kit = creationRoleKit(draft, data, lookup, compendium.weaponTypeById);
-  for (const purchased of creationKitSheetRows(kit, lookup, compendium, () => {
+  const nextRowId = (): string => {
     rows += 1;
     return `creation-${rows}`;
-  })) {
+  };
+  const put = (purchased: PurchasedRow): void => {
     if (purchased.list === 'weapons') weapons.push(purchased.row);
     else if (purchased.list === 'armor') armor.push(purchased.row);
-    else gearWithAmmo = [...gearWithAmmo, purchased.row];
-  }
+    else gear = [...gear, purchased.row];
+  };
+  // Etap 47a: wyposażenie Roli kładzie się przed koszykiem, tak jak w `creation:finish`.
+  const kit = creationRoleKit(draft, data, lookup, compendium.weaponTypeById);
+  creationKitSheetRows(kit, lookup, compendium, nextRowId).forEach(put);
   for (const line of purchases) {
     const { entryId, weaponTypeId } = creationBasketEntry(line.entryId);
     const entry = lookup(entryId);
@@ -163,46 +164,26 @@ export function creationOutcome(
     // z pudełkiem tego samego rodzaju i kalibru.
     if (entry.category === 'ammo') {
       const type = weaponTypeId ? compendium.weaponTypeById.get(weaponTypeId) : undefined;
-      rows += 1;
-      const box = type
-        ? cpredPurchasedAmmoRow(toAmmoProfile(entry), type, line.qty, `creation-${rows}`)
-        : null;
-      if (box?.ammo) {
-        gearWithAmmo = cpredPutAmmo(gearWithAmmo, { ...box, ammo: box.ammo }, box.qty, () => {
-          rows += 1;
-          return `creation-${rows}`;
-        });
-      }
+      const rowId = nextRowId();
+      const box = type ? cpredPurchasedAmmoRow(toAmmoProfile(entry), type, line.qty, rowId) : null;
+      if (box?.ammo) gear = cpredPutAmmo(gear, { ...box, ammo: box.ammo }, box.qty, nextRowId);
       continue;
     }
     const resolved = entry.category === 'weapon' ? resolveWeapon(entry, compendium) : null;
     for (let copy = 0; copy < line.qty; copy += 1) {
-      rows += 1;
-      const purchased = purchasedSheetRow(entry, resolved, `creation-${rows}`, armor);
-      if (!purchased) continue;
-      if (purchased.list === 'weapons') weapons.push(purchased.row);
-      else if (purchased.list === 'armor') armor.push(purchased.row);
-      else gearWithAmmo = [...gearWithAmmo, purchased.row];
+      const purchased = purchasedSheetRow(entry, resolved, nextRowId(), armor);
+      if (purchased) put(purchased);
     }
   }
   // Etap 48b (decyzja MG z 10.10): dek z pakietu Roli albo z koszyka
   // podpina się sam, a Programy i Ulepszenia wchodzą do gniazd, ile wejdzie —
   // to samo `cpredFitDeckFromGear`, które woła `creation:finish`.
   const sheet = cpredFitDeckFromGear(
-    mergeCharacterData(base, { weapons, armor, gear: gearWithAmmo, eddies: budget - spent }),
+    mergeCharacterData(base, { weapons, armor, gear, eddies: budget - spent }),
     lookup,
-    () => {
-      rows += 1;
-      return `creation-${rows}`;
-    },
+    nextRowId,
   );
-  return {
-    sheet,
-    purchases,
-    kit,
-    budget,
-    spent,
-  };
+  return { sheet, purchases, kit, budget, spent };
 }
 
 /** One thing a new character still gets after the wizard — told as what comes next. */

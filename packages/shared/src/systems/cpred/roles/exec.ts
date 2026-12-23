@@ -1,6 +1,6 @@
 import { HOUSING_DEFINITIONS, HOUSING_OPTIONS, type HousingOption } from '../economy.js';
 import type { CpredRegistry } from '../sheet/registry.js';
-import { type CpredRoleSheet, cpredRoleAbilityRank } from './ranks.js';
+import { type CpredRoleSheet, cpredRoleAbilityRank, wholePoints } from './ranks.js';
 
 // ─────────────── Praca Zespołowa (Korpo, s. 153–157) ───────────────
 
@@ -16,7 +16,7 @@ export const CPRED_TEAM_MAX = CPRED_TEAM_SLOT_LEVELS.length;
 
 /** How many employees this rank is entitled to — 0 below level 3. */
 export function cpredTeamSlots(rank: number): number {
-  const value = Math.max(0, Math.round(rank));
+  const value = wholePoints(rank);
   return CPRED_TEAM_SLOT_LEVELS.filter((level) => value >= level).length;
 }
 
@@ -115,6 +115,6 @@ export function cpredHousingOffers(
 
 /** Perks this rank has already unlocked, lowest first. */
 export function cpredTeamworkPerks(rank: number): CpredTeamworkPerk[] {
-  const value = Math.max(0, Math.round(rank));
+  const value = wholePoints(rank);
   return CPRED_TEAMWORK_PERKS.filter((perk) => perk.level <= value);
 }

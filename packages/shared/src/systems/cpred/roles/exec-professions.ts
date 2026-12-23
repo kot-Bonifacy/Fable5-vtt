@@ -1,4 +1,5 @@
 import type { CompendiumEntry, ProgramEntry } from '../compendium.js';
+// The team's deck copies Programs with the very functions the sheet uses.
 import { netProgramProfileOf, netProgramSlots } from '../netrunning.js';
 import type { CpredCyberdeck, CpredNetInstallRow } from '../sheet/rows.js';
 

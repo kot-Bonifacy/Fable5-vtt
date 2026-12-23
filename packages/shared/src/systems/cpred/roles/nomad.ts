@@ -1,7 +1,12 @@
 import { CPRED_PRICE_SCALE_DURABLE } from '../pricing.js';
 import type { CpredCharacterData } from '../sheet/data.js';
 import type { CpredRegistry } from '../sheet/registry.js';
-import { CPRED_ROLE_ABILITY_RANK_MAX, type CpredRoleSheet, cpredRoleAbilityRank } from './ranks.js';
+import {
+  CPRED_ROLE_ABILITY_RANK_MAX,
+  type CpredRoleSheet,
+  cpredRoleAbilityRank,
+  readAbilityLevel,
+} from './ranks.js';
 import { type CpredAbilityTier, cpredAbilityTierAt } from './tiers.js';
 
 // ───────────────────────── Moto (Nomada, s. 161–163) ─────────────────────────
@@ -119,10 +124,7 @@ export function readCpredFleet(raw: unknown): CpredFleetRow[] {
     const kind = (CPRED_FLEET_KINDS as readonly unknown[]).includes(row.kind)
       ? (row.kind as CpredFleetKind)
       : 'vehicle';
-    const level =
-      typeof row.level === 'number' && Number.isFinite(row.level)
-        ? Math.max(1, Math.min(CPRED_ROLE_ABILITY_RANK_MAX, Math.round(row.level)))
-        : 1;
+    const level = readAbilityLevel(row.level);
     const ref = (value: unknown): string | undefined =>
       typeof value === 'string' && value.length > 0 && value.length <= 120 ? value : undefined;
     const compendiumId = kind === 'vehicle' ? ref(row.compendiumId) : undefined;
