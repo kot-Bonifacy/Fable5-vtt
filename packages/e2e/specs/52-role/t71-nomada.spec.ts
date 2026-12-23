@@ -272,7 +272,10 @@ test.describe.serial('@szybkie T71 Nomada — Moto', () => {
     });
     await car.getByRole('button', { name: /Rodzina montuje/ }).click();
     await expect.poll(eddies).toBe(2 * FAMILY_UPGRADE);
-    expect(systemOf(bought).upgrades.map((row) => row.upgradeId)).toContain('reinforced');
+    // Portfel i auto to dwa zapisy, więc na ulepszenie czeka się osobno.
+    await expect
+      .poll(() => systemOf(bought).upgrades.map((row) => row.upgradeId))
+      .toContain('reinforced');
     // Na Moto 10 cały Tabor jest przy Nomadzie — wymiany nie ma.
     expect(await emitAck(player, 'vehicle:fleet-use', { vehicleId: bought })).toEqual({
       ok: false,
