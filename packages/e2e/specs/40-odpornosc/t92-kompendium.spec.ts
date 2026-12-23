@@ -23,6 +23,7 @@ import { restoreCheckpoint, startInstance } from '../../instance/instance.ts';
  *   E2E_KOMPENDIUM=przed pnpm test:e2e t92-kompendium   # na starym kodzie
  *   pnpm test:e2e t92-kompendium                        # na nowym
  *
+ * `E2E_KOMPENDIUM_TYLKO=zgoda` — tylko sytuacje o takiej nazwie (wyrażenie regularne).
  * Bez zapisu „przed” test sam go robi. Zamierzona zmiana = nowy zapis. Zapis ma
  * treść podręcznika, więc zostaje w `.e2e/` (poza repo).
  */
@@ -92,6 +93,7 @@ test.describe.serial('Etap 92n: Kompendium bez zmian @odpornosc', () => {
         category: 'cyberware',
         installTarget: { characterId: kowal, spot: { window, kind }, nonce: 1 },
       },
+      coarse: true,
       controls: true,
     });
     return [
@@ -110,10 +112,24 @@ test.describe.serial('Etap 92n: Kompendium bez zmian @odpornosc', () => {
         name: 'u handlarzy',
         compendium: { ...target, catalogShopping: 'merchants' },
         sheets: rich,
+        coarse: true,
         controls: true,
       },
-      { name: 'poziom 5', compendium: { ...target, shopTier: 5 }, sheets: rich, controls: true },
-      { name: 'walka', compendium: target, sheets: rich, combat: true, controls: true },
+      {
+        name: 'poziom 5',
+        compendium: { ...target, shopTier: 5 },
+        sheets: rich,
+        coarse: true,
+        controls: true,
+      },
+      {
+        name: 'walka',
+        compendium: target,
+        sheets: rich,
+        combat: true,
+        coarse: true,
+        controls: true,
+      },
       {
         name: 'plecak',
         compendium: { ...target, shopTier: 5 },
@@ -122,13 +138,39 @@ test.describe.serial('Etap 92n: Kompendium bez zmian @odpornosc', () => {
         only: 'cyberware',
         controls: 'deep',
       },
-      { name: 'medyk pacjentem', compendium: { buyTargetId: lada }, sheets: rich, controls: true },
+      {
+        name: 'medyk pacjentem',
+        compendium: { buyTargetId: lada },
+        sheets: rich,
+        coarse: true,
+        controls: true,
+      },
       {
         name: 'goły',
         compendium: { buyTargetId: characterId('Czekający') },
         sheets: { [characterId('Czekający')]: { eddies: 900_000 } },
+        coarse: true,
         controls: true,
       },
+      {
+        name: 'zgoda',
+        compendium: target,
+        sheets: rich,
+        agrees: true,
+        coarse: true,
+        controls: true,
+      },
+      {
+        name: 'zgoda na montaż',
+        compendium: { ...target, shopTier: 5 },
+        sheets: rich,
+        chromeInPack: kowal,
+        only: 'cyberware',
+        agrees: true,
+        coarse: true,
+        controls: 'deep',
+      },
+      { name: 'rzadka', compendium: target, sheets: rich, odd: true, every: true },
       spot('armRight', 'option'),
       spot('armLeft', 'foundation'),
       spot('neural', 'chip'),
@@ -162,6 +204,7 @@ test.describe.serial('Etap 92n: Kompendium bez zmian @odpornosc', () => {
       what: 'karty' | 'listy' | 'edytor';
     }
     const all = situations();
+    const only = new RegExp(process.env.E2E_KOMPENDIUM_TYLKO ?? '');
     const jobs: Job[] = [false, true].flatMap((player) => {
       const split = (situation: CompendiumSituation, what: Job['what'], parts: number) =>
         Array.from({ length: parts }, (_, i): Job => ({
@@ -174,9 +217,9 @@ test.describe.serial('Etap 92n: Kompendium bez zmian @odpornosc', () => {
         ...(player ? [] : split(all[1]!, 'edytor', 11)),
         ...all.flatMap((one) => split(one, 'karty', one.controls === 'deep' ? 8 : 1)),
         ...all
-          .filter(({ name }) => /^(zwykła|poziom 5|u handlarzy|montaż)/.test(name))
+          .filter(({ name }) => /^(zwykła|rzadka|poziom 5|u handlarzy|montaż)/.test(name))
           .flatMap((one) => split(one, 'listy', 1)),
-      ];
+      ].filter(({ situation }) => only.test(situation.name));
     });
     const times = new Map<string, number>();
     const records = new Map<string, [number, CompendiumRecord][]>();

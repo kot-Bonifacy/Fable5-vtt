@@ -28,13 +28,19 @@ export interface CompendiumSituation {
   chromeInPack?: string;
   /** Walka, która trwa na serwerze; inaczej magazyn jej nie widzi. */
   combat?: boolean;
+  /** Serwer zgadza się na wszystko; inaczej odmawia. */
+  agrees?: boolean;
+  /** Rzadkie stany wpisów: dane niepełne, inteligentny nabój bez wymagań, auto w garażu. */
+  odd?: boolean;
   /** Każdy wpis; inaczej po jednym na kształt (kategoria i zestaw pól). */
   every?: boolean;
+  /** Grubszy dobór: kategoria, montaż, kończyna, podstawa — bez zestawu pól. */
+  coarse?: boolean;
   /** Tylko wpisy tej kategorii. */
   only?: string;
   /**
-   * Przyciski i pola, nie tylko sama karta: po jednym kroku na grubszym doborze
-   * wpisów albo (`deep`) z drugim krokiem — po wyborze postaci, kalibru, chirurga.
+   * Przyciski i pola, nie tylko sama karta: po jednym kroku albo (`deep`)
+   * z drugim — po wyborze postaci, kalibru, chirurga.
    */
   controls?: boolean | 'deep';
 }
@@ -116,7 +122,7 @@ export async function sweepCompendium(options: {
 
   // --- Sytuacja: magazyny ustawione raz, `before` to punkt powrotu. ---
   const untouched = new Map(
-    [...watched, 'combat'].map((name) => [name, { ...stores[name]!.getState() }]),
+    [...watched, 'combat', 'vehicle'].map((name) => [name, { ...stores[name]!.getState() }]),
   );
   const catalog = compendium
     .getState()
@@ -155,6 +161,34 @@ export async function sweepCompendium(options: {
     buyTargetId: '',
     ...situation.compendium,
   });
+  if (situation.odd) {
+    const entries = { ...compendium.getState().entries };
+    for (const [index, entry] of catalog.entries()) {
+      const { smart } = entry;
+      entries[entry.id] = {
+        ...entry,
+        ...(index % 2 ? { incomplete: true } : {}),
+        ...(smart ? { smart: { maxMiss: smart.maxMiss, bonus: smart.bonus } } : {}),
+      };
+    }
+    compendium.setState({ entries });
+    const owners = stores.character!.getState().order as string[];
+    stores.vehicle!.setState({
+      vehicles: Object.fromEntries(
+        catalog
+          .filter((entry: any) => entry.category === 'vehicle')
+          .map((entry: any, index: number) => [
+            `auto-${index}`,
+            {
+              id: `auto-${index}`,
+              name: entry.name,
+              ownerCharacterId: owners[index % 2],
+              system: { catalogId: entry.id },
+            },
+          ]),
+      ),
+    });
+  }
   await pause(100);
   const before = new Map(watched.map((name) => [name, { ...stores[name]!.getState() }]));
 
@@ -237,6 +271,7 @@ export async function sweepCompendium(options: {
   };
 
   scope.__held.on = true;
+  scope.__held.ok = situation.agrees === true;
   await reset();
 
   const shapes = new Set<string>();
@@ -245,12 +280,12 @@ export async function sweepCompendium(options: {
     if (situation.every || what === 'edytor') return true;
     const flags = [
       ...['category', 'install', 'limb', 'defenseKind', 'forSale', 'chip', 'foundation'],
-      ...(situation.controls === true ? [] : ['quality', 'type']),
+      ...(situation.coarse ? [] : ['quality', 'type']),
     ].map((key) => String(entry[key]));
     const keys = Object.keys(entry).filter(
       (key) => !['nameOriginal', 'descriptionOriginal', 'costCategory'].includes(key),
     );
-    const shape = [...flags, ...(situation.controls === true ? [] : keys.sort())].join();
+    const shape = [...flags, ...(situation.coarse ? [] : keys.sort())].join();
     if (shapes.has(shape)) return false;
     shapes.add(shape);
     return true;
@@ -380,6 +415,41 @@ export async function sweepCompendium(options: {
       }
       await reset();
     }
+    // Pustki, których nie robi sama fraza: filtry odsiały wszystko, baza bez wpisów.
+    const state = before.get('compendium');
+    const empty: [string, Record<string, unknown>][] = [
+      [
+        'cechy broni',
+        { category: 'weapon', weaponTraits: { hands: 2, reach: null, concealable: true } },
+      ],
+      [
+        'filtry chromu',
+        {
+          category: 'cyberware',
+          chromeFilter: { family: 'borgware', foundationsOnly: true, fitsOnly: true },
+        },
+      ],
+      ['brak wpisów', { category: 'weapon', order: [], entries: {} }],
+      [
+        'tylko poziom 5',
+        {
+          category: 'cyberware',
+          shopTierOverrides: Object.fromEntries(state.order.map((id: string) => [id, 5])),
+        },
+      ],
+    ];
+    for (const [name, patch] of empty) {
+      await reset();
+      compendium.setState(patch);
+      await pause(3);
+      record[`${situation.name} pusto: ${name}`] = card();
+      const action = panel().querySelector<HTMLElement>('.compendium-list .empty-state button');
+      if (action) {
+        await run(action, 'do');
+        record[`${situation.name} pusto: ${name} → przycisk`] = await step([]);
+      }
+    }
+    await reset();
     const tab = Array.from(panel().querySelectorAll<HTMLElement>('.compendium-category'));
     for (const at of [0, 0, 2, 2, 5]) {
       await run(tab[at]!, 'do');
@@ -504,6 +574,7 @@ export async function sweepCompendium(options: {
 
   for (const [name, state] of untouched) stores[name]!.setState(state);
   scope.__held.on = false;
+  scope.__held.ok = false;
   (window as any).setTimeout = later;
   window.requestAnimationFrame = nextFrame;
   return record;

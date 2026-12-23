@@ -3,7 +3,7 @@
 /**
  * Przejście po każdym guziku i polu karty (etap 92h) — **w przeglądarce**, bo
  * jedna zakładka ma ich ponad trzysta. Zdarzenia zmieniające stan gry nie
- * dochodzą do serwera: `holdSocket` odpowiada na nie odmową, więc karta sama
+ * dochodzą do serwera: `holdSocket` odpowiada na nie odmową (`__held.ok` — zgodą), więc karta sama
  * wraca do tego, co było, i każdy guzik startuje z tego samego miejsca.
  */
 
@@ -23,7 +23,12 @@ export const READS = [
 /** Wołane w `prepare` aktora: podmienia `WebSocket.send`, zanim klient się połączy. */
 export function holdSocket(reads: string[]): void {
   const scope = globalThis as any;
-  scope.__held = { on: false, log: [] as [string, unknown][], reading: new Set<string>() };
+  scope.__held = {
+    on: false,
+    ok: false,
+    log: [] as [string, unknown][],
+    reading: new Set<string>(),
+  };
   const send = WebSocket.prototype.send;
   WebSocket.prototype.send = function (this: WebSocket, data: any) {
     const match = typeof data === 'string' ? /^42(\d*)(\[.*)$/s.exec(data) : null;
@@ -45,9 +50,8 @@ export function holdSocket(reads: string[]): void {
     scope.__held.log.push([event, payload]);
     if (match[1]) {
       setTimeout(() => {
-        this.dispatchEvent(
-          new MessageEvent('message', { data: `43${match[1]}[{"ok":false,"error":"E2E_HELD"}]` }),
-        );
+        const answer = scope.__held.ok ? '{"ok":true}' : '{"ok":false,"error":"E2E_HELD"}';
+        this.dispatchEvent(new MessageEvent('message', { data: `43${match[1]}[${answer}]` }));
       }, 0);
     }
   };
