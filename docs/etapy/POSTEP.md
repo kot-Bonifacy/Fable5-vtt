@@ -44,8 +44,10 @@ w `MapBoard`; `MapRenderer.ts` ma 987 wierszy i jest fasadą). **92g ✅ 22.12**
 **92j ✅ 22.12** (atak krokami w `server/src/realtime/attacks/`, broń w `realtime/weapons/`).
 **92k ✅ 23.12** (figury w `realtime/tokens/`, karty w `realtime/characters/`; pełne E2E 963/963). **Rdzeń jest skończony
 i wdrożony 23.12** (decyzja MG przy bramce: najpierw wdrożenie). **92l ✅ 23.12** (`shared`: atak w `systems/cpred/attacks/`, karta w
-`systems/cpred/sheet/`). **92m ✅ 23.12** (`shared`: Role w `systems/cpred/roles/`, kreator w `systems/cpred/creation/`). 92l i 92m
-niewdrożone. **Następna: 92n** (`CompendiumEditor.tsx`, `CompendiumPanel.tsx`), potem kreator w kliencie, cykl serwera i zamknięcie. Czyste funkcje `shared` sprawdza porównanie z klonem starego kodu (pułapki `testy`). Przy dalszych częściach serwera zapis „przed”: `pnpm --filter @vtt/server trace przed` na czystym
+`systems/cpred/sheet/`). **92m ✅ 23.12** (`shared`: Role w `systems/cpred/roles/`, kreator w `systems/cpred/creation/`). **92n ✅ 23.12** (Kompendium
+w `client/src/components/compendium/`). 92l–92n niewdrożone. **Następna: 92o** (`CharacterCreator.tsx`, okno Medyka, `DiceCup.tsx`,
+`CombatHud.tsx`), potem cykl serwera i zamknięcie. Przy częściach klienta zapis „przed” robi test w przeglądarce, wzór: `t92-kompendium`
+i `t92-karta-postaci` (pułapki `testy`). Czyste funkcje `shared` sprawdza porównanie z klonem starego kodu (pułapki `testy`). Przy dalszych częściach serwera zapis „przed”: `pnpm --filter @vtt/server trace przed` na czystym
 `main` (11 minut; z klonu, wtedy w repo można już pracować), po podziale `trace po` (pułapki `testy`).
 **Strażnik `code-shape.test.ts` (suita serwera) czerwieni po dopisaniu choćby wiersza do pliku z listy wyjątków** — także przy
 nowych funkcjach między częściami; co wtedy: `pulapki-dev.md` → `testy`, wpis o `code-shape.test.ts`.
@@ -78,8 +80,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
   ~11,6 GB — na GPU nic nie dokładamy, przy E2E pilnuj wolnego RAM-u).
 - Sceny testowe i konta: `poligon.md`. „Korytarza 16e” nie kasuj (jedyna widoczność Dynamiczna).
   Zaproszenie `tester-dev` unieważnione — wchodzi się zaproszeniem aktywnej kampanii.
-- Największe pliki (`compendium.ts` w `shared`, `CharacterCreator.tsx`,
-  `CompendiumEditor.tsx`) czytaj fragmentami (`grep` + zakres); dzieli je etap 92.
+- Największe pliki (`compendium.ts` w `shared`, `CharacterCreator.tsx`) czytaj fragmentami (`grep` + zakres); dzieli je etap 92.
 - Nie proponuj makr (36) ani głosu (12, 21, 22). Safari i iPada nie testujemy.
 - „Gracz nie może chodzić” — najpierw znaczek „⚠” i przełącznik „Ruch graczy” w górnym pasku MG
   (każdy start sesji stawia Stop), potem mgła (`refuseWalkIntoFog`) i `Token.ownerId`.
@@ -116,7 +117,7 @@ a nie do tego pliku.
 | `mapa` | figury, ruch, narzędzia, ściany, światła, osłony, wzrok i optyka, urządzenia, sceny przykładowe i wzorce, pościg i auta | 137 | 34 |
 | `czat` | rodzaje wierszy, `visibleTo`, filtr, karty rzutu i ataku, avatary figur | 24 | 3 |
 | `serwer` | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, zgłoszenia, AI jednej sesji, klient gniazda | 35 | 21 |
-| `ui` | okna pływające, `z-index`, motyw, skróty, lewa belka, panel decyzji MG, kubek, Poradnik, panel administratora | 57 | 19 |
+| `ui` | okna pływające, `z-index`, motyw, skróty, lewa belka, panel decyzji MG, kubek, Poradnik, panel administratora, Kompendium | 58 | 19 |
 | `kosci` | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG | 31 | 3 |
 | `tura` | budżet Akcji i metrów, kolejka, inicjatywa, trasa i skok, skradanie i Percepcja, kierowca w turze | 52 | 9 |
 | `atak` | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, unik, ciemność, cyberbroń, auto jako cel | 76 | 10 |
@@ -130,11 +131,26 @@ a nie do tego pliku.
 | `dane` | `parse-manual.py`, kompendium poza repo, tabele z podręcznika | 10 | 12 |
 | `kopie` | `snapshot`, `archive`, paczki ZIP, kopie kampanii i cofnięcie, zgłoszenie karty gracza | 24 | 6 |
 | `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm` | 0 | 133 |
-| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 208 |
+| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 209 |
 
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 23.12 (czwarta) — etap 92n: Kompendium w kliencie
+
+**Zrobione (sam klient, bez migracji, bez zmian w działaniu poza #101, niewdrożone).** `CompendiumEditor.tsx` z 2447 i `CompendiumPanel.tsx`
+z 2117 wierszy to dziś same okna; reszta stoi w `client/src/components/compendium/`, a edytor MG ma plik na rodzaj wpisu. Szczegóły:
+`etap-92-refaktoryzacja.md` → „Wynik 92n”, umowa na górze `ui`.
+
+- Nowe pole wpisu w edytorze to jeden plik `editor/<rodzaj>.tsx`; nowa kategoria bez wiersza w `ENTRY_KINDS` nie skompiluje się.
+- Nowy test `40-odpornosc/t92-kompendium` porównał stary i nowy kod: 20 938 zapisów (karty, przyciski, listy, edytor), bez różnicy.
+- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`.
+- E2E bez `@llm` w trzech torach naraz (8 min): `46-wymiana`, zakupy i montaż chromu, sklepy — 257/257 za pierwszym razem.
+- Oględziny w Firefoksie (MG i gracz): wygląd bez zmian, własny wpis zapisany, zmieniony i skasowany, konsola czysta. Znaleziony przy
+  nich błąd #101 (pola amunicji w edytorze bez polskich znaków) naprawiony osobnym commitem.
+- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
+- **Następne: 92o** w nowym oknie kontekstu.
 
 ### Sesja 23.12 (trzecia) — etap 92m: Role i kreator w `shared`
 
@@ -151,17 +167,3 @@ to dziś same przekierowania; treść stoi w `systems/cpred/roles/` (plik na Rol
 - Bez osobnych oględzin: część nie dotyka klienta, a oba kreatory `t3a` przeszedł w Chromium i Firefoksie.
 - `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
 - **Następne: 92n** w nowym oknie kontekstu.
-
-### Sesja 23.12 (druga) — etap 92l: silnik ataku i karta w `shared`
-
-**Zrobione (sam `shared`, bez migracji i bez zmian w działaniu, niewdrożone).** `attacks.ts` z 1579 i `character.ts` z 3303 wierszy
-to dziś same przekierowania; treść stoi w `systems/cpred/attacks/` i `systems/cpred/sheet/`. Szczegóły: `etap-92-refaktoryzacja.md` →
-„Wynik 92l”, umowy na górze `atak` i `karta`.
-
-- `planCpredAttack` to ciąg nazwanych kroków, a łatę karty czyta tabela `SHEET_FIELDS`: pole bez czytnika nie skompiluje się.
-- Stary i nowy kod porównane na tych samych danych (110 tysięcy kart i łat, 94 tysiące ataków): bez różnicy. `trace` serwera zgodny.
-- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`.
-- E2E: trzy tory naraz bez modelu 232 zielone i 1 pominięty (14 min), potem `t5b` i `t6a` na żywym modelu 41/41 (6 min).
-- Bez oględzin: część nie dotyka klienta.
-- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
-- **Następne: 92m** w nowym oknie kontekstu.

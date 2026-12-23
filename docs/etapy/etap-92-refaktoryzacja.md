@@ -19,7 +19,7 @@ Cel: ten sam VTT, ale w plikach i funkcjach, które da się przeczytać i popraw
 | —     | **bramka MG 23.12: rdzeń wdrożony; dalszy ciąg zlecony tego dnia**  |        |
 | 92l   | `shared`: `attacks.ts`, `character.ts`                              | ✅     |
 | 92m   | `shared`: `roleability.ts`, `creation.ts`                           | ✅     |
-| 92n   | `CompendiumEditor.tsx`, `CompendiumPanel.tsx`                       | ⬜     |
+| 92n   | `CompendiumEditor.tsx`, `CompendiumPanel.tsx`                       | ✅     |
 | 92o   | `CharacterCreator.tsx`, okno Medyka, `DiceCup.tsx`, `CombatHud.tsx` | ⬜     |
 | 92p   | cykl 87 modułów serwera                                             | ⬜     |
 | 92q   | zamknięcie: pełne E2E, wydajność mapy, dokumenty (zawsze ostatnie)  | ⬜     |
@@ -418,9 +418,30 @@ w 92e i 92f, gdy rysowanie widzenia będzie rozkładane na części.
       następne: serwer zapisuje portfel, a zaraz po nim auto, i test czytał auto za wcześnie. Poprawiony (osobny commit `test`),
       potem dwa razy 10/10.
 
+## 92n — `CompendiumEditor.tsx`, `CompendiumPanel.tsx`
+
+- `EntryCard`, `toForm` / `fromForm` według rodzaju wpisu. **E2E:** `46-wymiana`, `54-cyborgizacje/t84`.
+
+### Wynik 92n (23.12)
+
+- [x] `CompendiumEditor.tsx` 2447 → 116 wierszy, `CompendiumPanel.tsx` 2117 → 160: same okna. Reszta stoi w 40 plikach
+      `components/compendium/` (największy `editor/net-defense.tsx` 380). Umowa na górze `ui`.
+- [x] Edytor ma plik na rodzaj wpisu: pola formularza, odczyt, zapis i kontrolki razem. Kategoria bez wiersza w `ENTRY_KINDS` nie
+      skompiluje się. Ok. 100 kopii „etykieta i pole” to dziś pięć kontrolek z `controls.tsx`.
+- [x] `EntryCard` (723 wiersze, 179 rozgałęzień) ma ok. 80 wierszy: trzy haki i małe kawałki w `card/`. Opis wpisu (490 wierszy)
+      dzieli się na statystyki rodzajów w `stats/`, a lista to `useCatalogList`, `CatalogRow` i `EmptyShelf`.
+- [x] Zniknął martwy kod: karta pytała gracza o chirurga, choć od 77b „Zainstaluj” ma tylko MG.
+- [x] Oba pliki i ich pięć funkcji zeszły z listy wyjątków strażnika. Przeniesienie sprawdzone skryptem: z treści nic nie zniknęło.
+- [x] Nowy `40-odpornosc/t92-kompendium`: 20 938 zapisów ze starego kodu (każda karta w osiemnastu sytuacjach, każdy przycisk, listy
+      i cały edytor, 805 wysłanych wpisów). Po przeniesieniu i po uproszczeniu bez różnicy. Pierwszy zapis nie miał zdań po udanym
+      montażu ani pustych list po filtrach — wyszło to z policzenia, których napisów kodu w nim nie ma.
+- [x] Znaleziony błąd #101 (pola amunicji w edytorze bez polskich znaków, od 16g) naprawiony osobnym commitem `fix`.
+- [x] E2E bez `@llm`, wszystko zielone za pierwszym razem: `46-wymiana`, `t84`, `99-sklep`, `99-sklep-info`, `t81`, `t76`, `t77*`,
+      `t79-katalog`, `t87` — 257/257 w trzech torach, 8 minut. Oględziny w Firefoksie: karta u MG i gracza, edytor, własny wpis
+      zapisany, zmieniony i skasowany.
+
 ## Dalszy ciąg — po bramce MG
 
-- **92n** Kompendium: `EntryCard`, `toForm` / `fromForm` według rodzaju wpisu. E2E: `46-wymiana`, `54-cyborgizacje/t84`.
 - **92o** Kreator, `ChromeClinicWindow`, `DiceCup`, `CombatHud`. E2E: `30-rozgrywka/t3a`, `54-cyborgizacje`, `99-kubek`.
 - **92p** Cykl serwera: próba z 21.12 — 60 przeciętych importów zostawia jeszcze cykl 25 modułów, więc wspólne funkcje
   schodzą do niższej warstwy, zamiast łatać import po imporcie. Pełne testy serwera. Pomiar z 23.12 (cykl 80): samo przepięcie

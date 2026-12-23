@@ -1,5 +1,19 @@
 # Dziennik sesji — archiwum
 
+### Sesja 23.12 (druga) — etap 92l: silnik ataku i karta w `shared`
+
+**Zrobione (sam `shared`, bez migracji i bez zmian w działaniu, niewdrożone).** `attacks.ts` z 1579 i `character.ts` z 3303 wierszy
+to dziś same przekierowania; treść stoi w `systems/cpred/attacks/` i `systems/cpred/sheet/`. Szczegóły: `etap-92-refaktoryzacja.md` →
+„Wynik 92l”, umowy na górze `atak` i `karta`.
+
+- `planCpredAttack` to ciąg nazwanych kroków, a łatę karty czyta tabela `SHEET_FIELDS`: pole bez czytnika nie skompiluje się.
+- Stary i nowy kod porównane na tych samych danych (110 tysięcy kart i łat, 94 tysiące ataków): bez różnicy. `trace` serwera zgodny.
+- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`.
+- E2E: trzy tory naraz bez modelu 232 zielone i 1 pominięty (14 min), potem `t5b` i `t6a` na żywym modelu 41/41 (6 min).
+- Bez oględzin: część nie dotyka klienta.
+- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
+- **Następne: 92m** w nowym oknie kontekstu.
+
 ### Sesja 23.12 — etap 92k: figury i karty na serwerze, koniec rdzenia
 
 **Zrobione (sam serwer, bez migracji i bez zmian w działaniu).** `tokens.ts` z 2400 do 45 wierszy, `characters.ts`

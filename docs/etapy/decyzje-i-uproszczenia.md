@@ -2142,7 +2142,7 @@ to jest ten akapit do przeczytania na nowo.
   montaż z plecaka tarczy nie zna (wszczep z łupu), półka Medyka ma własny poziom (rewizja 79z).
   Powód: wszczep przychodzi przy stole także z łupu, od znajomego
   ripperdoca albo w nagrodę za zlecenie, więc tarcza tempa zakupów nie ma czego tu pilnować. Gdyby
-  to zaczęło uwierać, warunek `locked && !isGm` z guzika „Kup" (`CompendiumPanel.tsx`) trzeba dopisać
+  to zaczęło uwierać, warunek `tierRefusal` z guzika „Kup" (`compendium/card/BuyButton.tsx`) trzeba dopisać
   **i** po stronie serwera w `character:cyberware` — sam klient byłby tylko zasłoną.
 
 - **Etap 23b — lista odbiorców przelewu odświeża się przy otwarciu „Kasy".** Postać utworzona,
