@@ -49,7 +49,7 @@ const CONSUMABLE_GEAR_BANDS: ReadonlySet<CostCategory> = new Set(['cheap', 'ever
 
 /**
  * Wpisy, którym mnożnik ich rodzaju daje cenę z innego świata — id z importera
- * (stabilne, jak id umiejętności w `roleability.ts`). Wyjątek jest mnożnikiem,
+ * (stabilne, jak id umiejętności w `roles/tech.ts`). Wyjątek jest mnożnikiem,
  * a nie kwotą, bo poziom sklepu czyta cenę podzieloną przez mnożnik.
  *
  *  - Komputer z tanich pasm: 150 ed byłoby dziesięć razy taniej od agenta.

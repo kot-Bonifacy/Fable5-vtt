@@ -8,7 +8,7 @@
  *
  * Moduł jest **osobny i pusty z zależności** świadomie: `character.ts` waliduje
  * `CpredGearRow.consumable` przeciwko tym id, a `character.ts` jest tym, co
- * `roleability.ts` importuje — trzymanie katalogu tam zrobiłoby cykl. Tu nie ma
+ * `roles/medtech.ts` importuje — trzymanie katalogu tam zrobiłoby cykl. Tu nie ma
  * nic poza stałymi, więc importować go może każdy.
  *
  * Proza z podręcznika **zostaje** obok skutku, a nie zamiast niego. Dwa z

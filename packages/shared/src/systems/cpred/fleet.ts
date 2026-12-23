@@ -5,7 +5,7 @@ import type { CpredVehicleStats } from './vehicles.js';
 
 /**
  * Tabor Rodziny po bramce 71 (etap 71c1, s. 161–164) — to, co etap 30d i 65a
- * zostawiły zdaniem w panelu Moto. Osobny moduł obok `roleability.ts` (umowa
+ * zostawiły zdaniem w panelu Moto. Osobny moduł obok `roles/nomad.ts` (umowa
  * etapu 71). Stan siedzi na **pojeździe** (`CpredVehicleStats`): które auto
  * jest w użyciu, które przyjedzie rano, które stoi u Rodziny w naprawie.
  */

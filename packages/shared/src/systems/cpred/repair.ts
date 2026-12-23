@@ -5,7 +5,7 @@ import { cpredIsChromePlatingRow } from './chromeplating.js';
 /**
  * Naprawa przedmiotów (s. 140) i Prowizorka Technika (s. 147) — etap 71c0.
  *
- * Moduł obok `roleability.ts`, nie w nim (umowa etapu 71: doróbki klasy A–B
+ * Moduł obok `roles/tech.ts`, nie w nim (umowa etapu 71: doróbki klasy A–B
  * idą do osobnych plików). Mieszka tu to, czego potrzebuje Prowizorka (PT
  * „typowej naprawy takiej rzeczy” i stan łaty na wierszu pancerza), a od
  * etapu 71c2 także zwykła naprawa pancerza i auta Testem oraz montaż

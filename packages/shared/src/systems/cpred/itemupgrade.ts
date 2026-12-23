@@ -17,7 +17,7 @@
  *    (`cpredUpgradedDeckSlots`) i UC wszczepu przy montażu
  *    (`cpredUpgradedHumanityLoss`).
  *
- * Czysta logika: nie importuje serwera ani klienta, a `roleability.ts` jej nie
+ * Czysta logika: nie importuje serwera ani klienta, a `roles/tech.ts` jej nie
  * importuje (lista dziesięciu skutków zostaje tam, gdzie była).
  */
 
