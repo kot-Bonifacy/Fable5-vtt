@@ -16,8 +16,8 @@ Cel: ten sam VTT, ale w plikach i funkcjach, które da się przeczytać i popraw
 | 92i   | serwer: `character-rolls.ts`                                        | ✅     |
 | 92j   | serwer: `attacks.ts`                                                | ✅     |
 | 92k   | serwer: `tokens.ts`, `characters.ts` — koniec rdzenia               | ✅     |
-| —     | **bramka MG 23.12: rdzeń wdrożony, dalszy ciąg na słowo MG**        |        |
-| 92l   | `shared`: `attacks.ts`, `character.ts`                              | ⬜     |
+| —     | **bramka MG 23.12: rdzeń wdrożony; dalszy ciąg zlecony tego dnia**  |        |
+| 92l   | `shared`: `attacks.ts`, `character.ts`                              | ✅     |
 | 92m   | `shared`: `roleability.ts`, `creation.ts`                           | ⬜     |
 | 92n   | `CompendiumEditor.tsx`, `CompendiumPanel.tsx`                       | ⬜     |
 | 92o   | `CharacterCreator.tsx`, okno Medyka, `DiceCup.tsx`, `CombatHud.tsx` | ⬜     |
@@ -370,9 +370,33 @@ w 92e i 92f, gdy rysowanie widzenia będzie rozkładane na części.
 - [x] Pełne E2E: wszystkie 963 testy punktu odniesienia zielone — 890 bez modelu w trzech torach (60 min), 72 na żywym silniku i jeden
       (`t72h`) po poprawce: czytał kolejkę walki, zanim doszła do MG. Osobny commit `test`, kod gry bez błędów.
 
+## 92l — `shared`: `attacks.ts`, `character.ts`
+
+- `planCpredAttack` (595 wierszy) i `collectCharacterDataPatch` (639) na nazwane kroki, oba pliki do katalogów. **E2E:** jak 92j,
+  a że każda łata karty idzie przez ten sam czytnik, także zestaw karty z 92h.
+
+### Wynik 92l (23.12)
+
+- [x] `attacks.ts` 1579 → 62 wierszy przekierowań, treść w 11 plikach `shared/systems/cpred/attacks/` (największy `types.ts` 498).
+      `planCpredAttack` ma ok. 80 wierszy: liczby z prośby → broń, która strzela → bramki → Celowanie → obrażenia → PT → rozbicie →
+      karta. Umowa na górze `atak`.
+- [x] `character.ts` 3303 → 115 wierszy przekierowań, treść w 19 plikach `shared/systems/cpred/sheet/` (największy `data.ts` 565, sam
+      typ karty). `collectCharacterDataPatch` to pętla po tabeli `SHEET_FIELDS`: jeden czytnik na pole karty, a pole bez czytnika nie
+      skompiluje się. Umowa na górze `karta`.
+- [x] Oba pliki i obie funkcje zeszły z listy wyjątków strażnika. Cyklu w `shared` dalej nie ma; 3185 eksportów pakietu bez zmian.
+- [x] Przeniesienie sprawdzone skryptem: z treści nic nie zniknęło. Upraszczanie w osobnym commicie, sprawdzone porównaniem starego
+      i nowego kodu na tych samych danych: 110 tysięcy kart i łat (w tym wszystkie 637 z `dev.db`) i 94 tysiące ataków, bez różnicy.
+      Padło każde pole karty i każda odmowa ataku poza `RANGED_WEAPON_IN_MELEE`, której kod nie wydaje nigdzie (martwy kod sprzed etapu,
+      zostawiony). Sposób: pułapki `testy`.
+- [x] `trace` serwera: 2259 zapisów zgodnych, 34 chwiejne, dwa „różne” od zegara (`rules`: czy MG zdążył zobaczyć model przed
+      odmową; `animal-peace`: ręka gracza przerywa marsz psa o klatkę wcześniej albo później). Oba powtórzone po sześć razy na starym
+      i nowym kodzie.
+- [x] E2E zielone za pierwszym razem: `t4a`, `t4b`, `53-wzrok`, `99-kolo`, `99-auto-unik-poscig`, `t79-k12*` 67 i 1 pominięty (bez
+      `@llm`); `48-poscig`, `99-pancerz`, `t83-pies-reka` 56; `52-role`, `t76`, `t84`, `t46c` 109 (bez `@llm`); na żywym modelu `t5b`
+      i `t6a` 41. Kroków `@llm` z `t4a` nie puszczano.
+
 ## Dalszy ciąg — po bramce MG
 
-- **92l** `shared`: `planCpredAttack` (595 wierszy) i `collectCharacterDataPatch` (639). E2E jak 92j.
 - **92m** `shared`: `roleability.ts` według Ról, `creation.ts` według kroków. Strażnik licencji — tabela wyżej. E2E:
   `52-role`, `30-rozgrywka/t3a`.
 - **92n** Kompendium: `EntryCard`, `toForm` / `fromForm` według rodzaju wpisu. E2E: `46-wymiana`, `54-cyborgizacje/t84`.

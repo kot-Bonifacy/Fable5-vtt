@@ -1,5 +1,25 @@
 # Dziennik sesji — archiwum
 
+### Sesja 22.12 (dziewiąta) — etap 92j: atak
+
+**Zrobione (sam serwer, bez migracji i bez zmian w działaniu, niewdrożone).** `attacks.ts` z 3346 do 198 wierszy: atak to ciąg
+kroków w `server/src/realtime/attacks/`, a przeładowanie, dobycie, usterka, tryb wzroku i dodatki stoją w `realtime/weapons/`.
+Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92j”, umowy na górze `atak` i `serwer`.
+
+- Zapis `trace` starego i nowego kodu zgodny. Trzy przebiegi pokazały razem pięć „różnych” testów, żaden z ataku; wszystkie
+  powtórzyły się na starym kodzie poza jednym pojedynczym (`animal-peace`, „w walce i »Przed walką«”: numer wiersza o jeden niżej).
+- Cykl importów serwera 80 modułów (było 86). Widok figury z planu 92k stoi już w `token-rows.ts`.
+- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`.
+- E2E bez modelu: `t4a` + `t4b` 33 i 1 pominięty (#20), `48-poscig` 45/46, `53-wzrok` + `99-kolo` + `99-auto-unik-poscig` + `t79-k12*`
+  34/34. Czerwony był `t72c-wyscig` (Firefox wywrócił się przy zamykaniu okna, trzy przebiegi naraz); sam zielony 4/4.
+- `t5b-brama` na atrapie gatewaya: 24 kroki zielone (wieżyczka ze strefy, przejęta wieżyczka, strzał przeciwpancerny).
+- **Kroki z żywym modelem dopuszczone tej samej nocy (22/23.12), silnik w osobnym oknie, jeden tor naraz:** `t5b` + `t6a` 41/41
+  (5.10, 6.2 — także zaległe z 92i), `t4a` 15/15. Kod ataku bez błędów. Czerwony był raz `t4a` 4.5, z winy testu: bot trafił w #20,
+  a kubek z obrażeniami przykrył MG „Następna tura”. Poprawione razem z 4.4, który bywał zielony na pusto (pułapka na górze `testy`).
+- Bez oględzin: część nie dotyka klienta.
+- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
+- **Następne: 92k** w nowym oknie kontekstu — ostatnia część rdzenia, po niej pełne E2E i bramka MG.
+
 ### Sesja 22.12 (ósma) — etap 92i: rzuty z karty
 
 **Zrobione (sam serwer, bez migracji i bez zmian w działaniu, niewdrożone).** `character-rolls.ts` z 1936 do 312 wierszy: jedna rama
