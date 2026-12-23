@@ -41,11 +41,11 @@ import {
   CPRED_LOYALTY_MIN,
   CPRED_STAT_MIN,
 } from '@vtt/shared';
-import type { PrismaClient } from '../db.js';
 import type { Character } from '../generated/prisma/client.js';
 import { chatFigure } from './chat-figure.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { emitCharacterUpsert, toCharacterView, refuseAwaitingGm } from './character-io.js';
+import { requireCampaignCharacter } from './character-rows.js';
 import { buildCompendiumSync } from './compendium.js';
 import {
   INCLUDE_CHAT_NAMES,
@@ -84,21 +84,6 @@ import { createCharacterToken } from './tokens.js';
 /** Row ids of the two things the package turns into real rows. */
 const TEAM_WEAPON_ROW = 'team-weapon';
 const TEAM_ARMOR_ROW = 'team-armor';
-
-async function requireCampaignCharacter(
-  prisma: PrismaClient,
-  campaignId: string,
-  characterId: unknown,
-): Promise<Character> {
-  if (typeof characterId !== 'string' || characterId.length === 0) {
-    throw new RealtimeError('BAD_REQUEST');
-  }
-  const character = await prisma.character.findUnique({ where: { id: characterId } });
-  if (!character || character.campaignId !== campaignId) {
-    throw new RealtimeError('CHARACTER_NOT_FOUND');
-  }
-  return character;
-}
 
 function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
   if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');

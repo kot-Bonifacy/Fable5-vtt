@@ -63,7 +63,8 @@ import {
 } from './chat-io.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { rememberDeletion, scalarRow } from './undo-buffer.js';
-import { emitCombatOfScene, loadCombat } from './combat.js';
+import { loadCombat, requireCampaignId } from './combat-rows.js';
+import { emitCombatOfScene } from './combat-view.js';
 import { requireCampaignScene, toSceneView } from './scenes.js';
 import { fetchSightBlockers } from './walls-io.js';
 import { toSnapScene } from './token-rows.js';
@@ -114,11 +115,6 @@ import {
  *  - **a hidden zone stays hidden by being absent**, and the Perception roll
  *    that reveals it happens here, on the server, once per character.
  */
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
-}
 
 /** Loads a zone row and proves it belongs to this campaign. */
 async function requireCampaignZone(deps: RealtimeDeps, campaignId: string, zoneId: unknown) {

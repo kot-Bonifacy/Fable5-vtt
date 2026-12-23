@@ -2,7 +2,6 @@ import type { CharacterCombatAwarenessPayload, CharacterView } from '@vtt/shared
 import {
   CPRED_ACTION_COMBAT_AWARENESS,
   CPRED_COMBAT_AWARENESS_ABILITY,
-  ROLE_GM,
   cpredCombatAwarenessProblem,
   cpredRoleAbilityRank,
   describeCombatAwareness,
@@ -10,12 +9,11 @@ import {
   parseCharacterData,
   readCpredCombatAwareness,
 } from '@vtt/shared';
-import { emitCharacterUpsert, refuseAwaitingGm, toCharacterView } from '../character-io.js';
-import { requireCampaignCharacter } from '../character-rows.js';
+import { requireRollableCharacter } from '../character-rows.js';
 import { characterFigure, requireTurnSpend } from '../combat-actions.js';
 import { requireCampaignId } from '../combat-rows.js';
-import { RealtimeError, defineEvent } from '../registry.js';
-import { emitTokensOfCharacter } from '../tokens.js';
+import { defineEvent, RealtimeError } from '../registry.js';
+import { saveCardSheet } from './save.js';
 
 /**
  * Rearranging a Solo's Zmysł Walki (stage 30a).
@@ -36,14 +34,7 @@ export const characterCombatAwarenessEvent = defineEvent<
   name: 'character:combat-awareness',
   handler: async ({ deps, socket, user, payload }) => {
     const campaignId = requireCampaignId(socket.data);
-    const character = await requireCampaignCharacter(
-      deps.ctx.prisma,
-      campaignId,
-      payload?.characterId,
-    );
-    const isGm = user.role === ROLE_GM;
-    if (!isGm && character.ownerId !== user.id) throw new RealtimeError('CHARACTER_NOT_FOUND');
-    refuseAwaitingGm(character, user);
+    const character = await requireRollableCharacter(deps, campaignId, user, payload?.characterId);
 
     const data = parseCharacterData(character.data, deps.ctx.cpred);
     const rank = cpredRoleAbilityRank(data, deps.ctx.cpred, CPRED_COMBAT_AWARENESS_ABILITY);
@@ -87,15 +78,13 @@ export const characterCombatAwarenessEvent = defineEvent<
       );
     }
 
-    const saved = await deps.ctx.prisma.character.update({
-      where: { id: character.id },
-      data: { data: JSON.stringify(mergeCharacterData(data, { combatAwareness: allocation })) },
-    });
-    const view = toCharacterView(saved, deps.ctx.cpred);
-    await emitCharacterUpsert(deps, campaignId, view);
     // Błyskawiczna reakcja moves initiative and Precyzyjny atak moves every
     // attack, so the bar and the tracker both read a sheet that just changed.
-    await emitTokensOfCharacter(deps, campaignId, saved);
-    return view;
+    return saveCardSheet(
+      deps,
+      campaignId,
+      character.id,
+      mergeCharacterData(data, { combatAwareness: allocation }),
+    );
   },
 });

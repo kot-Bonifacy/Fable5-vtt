@@ -6,13 +6,13 @@ import type {
   CpredCharacterData,
 } from '@vtt/shared';
 import {
-  ROLE_GM,
   characterDataIsCreature,
   cpredNpcSheet,
   createDefaultCharacterData,
   isContainerCard,
   mergeCharacterData,
   parseCharacterData,
+  ROLE_GM,
   sanitizeCharacterName,
   sanitizeNpcInput,
   sanitizeTokenImageUrl,
@@ -21,13 +21,14 @@ import { requireOwnUploadUrl } from '../campaign-uploads.js';
 import { dropAnimalBrain } from './animal-brain.js';
 import { emitCharacterDelete, emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { requireCampaignCharacter, requireValidOwner } from './character-rows.js';
+import { saveCardSheet } from './characters/save.js';
 import { requireCampaignId } from './combat-rows.js';
 import { campaignEntry } from './compendium.js';
 import { nextRowId } from './economy.js';
 import type { RealtimeDeps } from './registry.js';
-import { RealtimeError, defineEvent } from './registry.js';
+import { defineEvent, RealtimeError } from './registry.js';
 import { dropFromTeams } from './team.js';
-import { emitTokensOfCharacter, removeCharacterFigures } from './tokens.js';
+import { removeCharacterFigures } from './tokens.js';
 import { reseatCharacterVehicles } from './vehicles.js';
 
 // Stary adres: treść stoi w `characters/` (etap 92k).
@@ -63,14 +64,8 @@ export async function refreshLuckForSession(
   for (const row of rows) {
     const data = parseCharacterData(row.data, registry);
     if (isContainerCard(data) || data.luckCurrent >= data.stats.luck) continue;
-    const saved = await deps.ctx.prisma.character.update({
-      where: { id: row.id },
-      data: {
-        data: JSON.stringify(mergeCharacterData(data, { luckCurrent: data.stats.luck })),
-      },
-    });
-    await emitCharacterUpsert(deps, campaignId, toCharacterView(saved, registry));
-    await emitTokensOfCharacter(deps, campaignId, saved);
+    const full = mergeCharacterData(data, { luckCurrent: data.stats.luck });
+    await saveCardSheet(deps, campaignId, row.id, full);
     refreshed += 1;
   }
   return refreshed;

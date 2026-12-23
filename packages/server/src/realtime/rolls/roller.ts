@@ -15,40 +15,21 @@ import {
 } from '@vtt/shared';
 import type { Character, Token } from '../../generated/prisma/client.js';
 import { sheetForRoll } from '../../sheets.js';
-import { emitCharacterUpsert, refuseAwaitingGm, toCharacterView } from '../character-io.js';
+import { requireRollableCharacter } from '../character-rows.js';
+import { emitCharacterUpsert, toCharacterView } from '../character-io.js';
 import type { ChatFigureRef } from '../chat-figure.js';
 import type { RealtimeDeps } from '../registry.js';
 import { RealtimeError } from '../registry.js';
 import { requireCampaignToken } from '../token-rows.js';
 import { emitTokensOfCharacter } from '../tokens/emit.js';
 
+// Stary adres: treść stoi w liściu (etap 92k).
+export { requireRollableCharacter };
+
 /**
  * Kto rzuca (etap 92i): karta albo figura statysty, prawo do niej i pula
  * Szczęścia, z której płaci.
  */
-
-/** Rolling a character requires owning it (the GM may roll anything). */
-export async function requireRollableCharacter(
-  deps: RealtimeDeps,
-  campaignId: string,
-  user: SessionUser,
-  characterId: unknown,
-): Promise<Character> {
-  if (typeof characterId !== 'string' || characterId.length === 0) {
-    throw new RealtimeError('BAD_REQUEST');
-  }
-  const character = await deps.ctx.prisma.character.findUnique({ where: { id: characterId } });
-  // Unknown and foreign characters are indistinguishable to a player — the
-  // existence of someone else's sheet must not leak.
-  if (!character || character.campaignId !== campaignId) {
-    throw new RealtimeError('CHARACTER_NOT_FOUND');
-  }
-  if (user.role !== ROLE_GM && character.ownerId !== user.id) {
-    throw new RealtimeError('CHARACTER_NOT_FOUND');
-  }
-  refuseAwaitingGm(character, user);
-  return character;
-}
 
 /**
  * Takes declared Luck off a sheet's pool — the one write every Check that

@@ -9,11 +9,12 @@ import type {
 import {
   EMPTY_TOKEN_SIGHTINGS,
   ROLE_GM,
-  TOKEN_FEARED_MAX,
   sanitizeTokenPatch,
   snapTokenPosition,
+  TOKEN_FEARED_MAX,
 } from '@vtt/shared';
 import { requireOwnUploadUrl } from '../../campaign-uploads.js';
+import type { Character, Scene, Token, Prisma } from '../../generated/prisma/client.js';
 import type { LinkedSheet } from '../../sheets.js';
 import {
   sheetFromQuickStats,
@@ -29,7 +30,8 @@ import { requireCampaignId } from '../combat-rows.js';
 import { emitCombatOfScene } from '../combat.js';
 import { checkSighting } from '../foe-sighting.js';
 import { adoptSceneDeviceLive } from '../net-scene.js';
-import { RealtimeError, defineEvent } from '../registry.js';
+import type { RealtimeDeps } from '../registry.js';
+import { defineEvent, RealtimeError } from '../registry.js';
 import { gmRoom, sceneRoom } from '../state.js';
 import { requireCampaignToken, toSnapScene, toTokenView } from '../token-rows.js';
 import { emitVisionToPlayers } from '../vision.js';
@@ -59,51 +61,7 @@ export const tokenUpdateEvent = defineEvent<TokenUpdatePayload, TokenView>({
     const characterId = patch.characterId !== undefined ? patch.characterId : token.characterId;
     const character = await findLinkedCharacter(deps.ctx.prisma, campaignId, characterId);
 
-    const data: Record<string, unknown> = {};
-    if (patch.name !== undefined) data.name = patch.name;
-    if (patch.publicName !== undefined) data.publicName = patch.publicName;
-    if (patch.imageUrl !== undefined) {
-      requireOwnUploadUrl(patch.imageUrl, campaignId);
-      data.imageUrl = patch.imageUrl;
-    }
-    if (patch.glyph !== undefined) data.glyph = patch.glyph;
-    if (patch.ownerId !== undefined) data.ownerId = patch.ownerId;
-    if (patch.hidden !== undefined) data.hidden = patch.hidden;
-    if (patch.statuses !== undefined) data.statuses = JSON.stringify(patch.statuses);
-    if (patch.visionRange !== undefined) data.visionRange = patch.visionRange;
-    if (patch.facing !== undefined) data.facing = patch.facing;
-    if (patch.light !== undefined) {
-      // Null takes the lamp away by zeroing its reach: „carries nothing" and
-      // „carries a lamp of radius zero" must not be two states (see the schema).
-      data.lightBrightM = patch.light?.brightM ?? 0;
-      data.lightDimM = patch.light?.dimM ?? 0;
-      if (patch.light) {
-        data.lightColor = patch.light.color;
-        data.lightFlicker = patch.light.flicker;
-        data.lightOn = patch.light.on;
-      }
-    }
-    if (patch.characterId !== undefined) data.characterId = patch.characterId;
-    // Figura bez właściciela podpięta pod kartę gracza bierze jego rękę (etap 45):
-    // inaczej gracz patrzył jej oczami i widział ją jako swoją, a ruszyć jej nie
-    // mógł (`token:move` pyta `ownerId`). Jawny `ownerId` w łacie wygrywa.
-    if (
-      patch.characterId &&
-      character?.ownerId &&
-      patch.ownerId === undefined &&
-      token.ownerId === null
-    ) {
-      data.ownerId = character.ownerId;
-    }
-    if (patch.sharedVision !== undefined) data.sharedVision = patch.sharedVision;
-    if (patch.disposition !== undefined) data.disposition = patch.disposition;
-    if (patch.heat !== undefined) data.heat = patch.heat;
-    if (patch.spotDv !== undefined) data.spotDv = patch.spotDv;
-    // Ukrycie i odsłonięcie ręką MG zaczyna zauważanie od nowa (58d): figura
-    // schowana drugi raz to nowa kryjówka, a jawna nie potrzebuje listy.
-    if (patch.hidden !== undefined && patch.hidden !== token.hidden) {
-      data.sightings = EMPTY_TOKEN_SIGHTINGS;
-    }
+    const data = tokenColumns(patch, token, character, campaignId);
     // A linked token has no HP of its own: the value is written through to
     // the sheet (single source of truth) and echoed back to sheet viewers.
     let linked: LinkedSheet | null = character ? toLinkedSheet(character, deps.ctx.cpred) : null;
@@ -146,59 +104,131 @@ export const tokenUpdateEvent = defineEvent<TokenUpdatePayload, TokenView>({
       updated = await syncWoundStatuses(deps, updated, hp);
     }
 
-    if (!token.hidden && updated.hidden) {
-      // Vanish from players first, then refresh the GM's semi-transparent view.
-      emitTokenDelete(deps, campaignId, scene, updated.id, true);
-      deps.io.to(gmRoom(campaignId)).emit('token:upsert', {
-        token: toTokenView(updated, true, linked, scene),
-      } satisfies TokenUpsertBroadcast);
-      if (!scene.active) {
-        deps.io.to(sceneRoom(scene.id)).emit('token:upsert', {
-          token: toTokenView(updated, true, linked, scene),
-        } satisfies TokenUpsertBroadcast);
-      }
-    } else {
-      await emitTokenUpsert(deps, campaignId, scene, updated, linked);
-    }
-    // Growing a token re-snaps it, which moves its centre and can therefore
-    // push it across the fog boundary — reconcile the players' lists.
-    if (
-      (patch.size !== undefined && patch.size !== token.size) ||
-      // Ciepło (etap 75b) zmienia sygnatury termowizji, które jadą za listą figur.
-      (patch.heat !== undefined && patch.heat !== token.heat)
-    ) {
-      await emitSceneTokensToPlayers(deps, campaignId, scene);
-    }
-    // Kto patrzy tą figurą i komu ona znika z oczu (etap 45): „oczy drużyny",
-    // właściciel i karta zmieniają listy figur i wzrok wszystkich graczy.
-    if (
-      updated.sharedVision !== token.sharedVision ||
-      updated.ownerId !== token.ownerId ||
-      updated.characterId !== token.characterId
-    ) {
-      await emitSceneTokensToPlayers(deps, campaignId, scene);
-      await emitVisionToPlayers(deps, campaignId, scene);
-    }
-    // The tracker mirrors the token: a rename shows up in the initiative list,
-    // and hiding a token must pull its row from the players' tracker too.
-    if (patch.name !== undefined || patch.imageUrl !== undefined || patch.hidden !== undefined) {
-      await emitCombatOfScene(deps, campaignId, scene);
-    }
-    // Etap 56: wróg odsłonięty albo oznaczony drużynie na oczach zaczyna walkę.
-    if (
-      patch.disposition !== undefined ||
-      patch.hidden !== undefined ||
-      patch.statuses !== undefined
-    ) {
-      await checkSighting(deps, campaignId, scene);
-    }
-    // Ikona urządzenia nadana w trakcie runu dopina figurę do Sieci od razu (29.10).
-    if (updated.glyph !== token.glyph) {
-      await adoptSceneDeviceLive(deps, campaignId, scene.id, updated.glyph);
-    }
+    await showUpdatedToken({ deps, campaignId, scene, patch, token, updated, linked });
     return toTokenView(updated, true, linked, scene);
   },
 });
+
+/** Łata → kolumny żetonu; PW i rozmiar liczy wołający, bo piszą też gdzie indziej. */
+function tokenColumns(
+  patch: TokenPatch,
+  token: Token,
+  character: Character | null,
+  campaignId: string,
+): Prisma.TokenUncheckedUpdateInput {
+  const data: Prisma.TokenUncheckedUpdateInput = {};
+  if (patch.name !== undefined) data.name = patch.name;
+  if (patch.publicName !== undefined) data.publicName = patch.publicName;
+  if (patch.imageUrl !== undefined) {
+    requireOwnUploadUrl(patch.imageUrl, campaignId);
+    data.imageUrl = patch.imageUrl;
+  }
+  if (patch.glyph !== undefined) data.glyph = patch.glyph;
+  if (patch.ownerId !== undefined) data.ownerId = patch.ownerId;
+  if (patch.hidden !== undefined) data.hidden = patch.hidden;
+  if (patch.statuses !== undefined) data.statuses = JSON.stringify(patch.statuses);
+  if (patch.visionRange !== undefined) data.visionRange = patch.visionRange;
+  if (patch.facing !== undefined) data.facing = patch.facing;
+  if (patch.light !== undefined) {
+    // Null takes the lamp away by zeroing its reach: „carries nothing" and
+    // „carries a lamp of radius zero" must not be two states (see the schema).
+    data.lightBrightM = patch.light?.brightM ?? 0;
+    data.lightDimM = patch.light?.dimM ?? 0;
+    if (patch.light) {
+      data.lightColor = patch.light.color;
+      data.lightFlicker = patch.light.flicker;
+      data.lightOn = patch.light.on;
+    }
+  }
+  if (patch.characterId !== undefined) data.characterId = patch.characterId;
+  // Figura bez właściciela podpięta pod kartę gracza bierze jego rękę (etap 45):
+  // inaczej gracz patrzył jej oczami i widział ją jako swoją, a ruszyć jej nie
+  // mógł (`token:move` pyta `ownerId`). Jawny `ownerId` w łacie wygrywa.
+  if (
+    patch.characterId &&
+    character?.ownerId &&
+    patch.ownerId === undefined &&
+    token.ownerId === null
+  ) {
+    data.ownerId = character.ownerId;
+  }
+  if (patch.sharedVision !== undefined) data.sharedVision = patch.sharedVision;
+  if (patch.disposition !== undefined) data.disposition = patch.disposition;
+  if (patch.heat !== undefined) data.heat = patch.heat;
+  if (patch.spotDv !== undefined) data.spotDv = patch.spotDv;
+  // Ukrycie i odsłonięcie ręką MG zaczyna zauważanie od nowa (58d): figura
+  // schowana drugi raz to nowa kryjówka, a jawna nie potrzebuje listy.
+  if (patch.hidden !== undefined && patch.hidden !== token.hidden) {
+    data.sightings = EMPTY_TOKEN_SIGHTINGS;
+  }
+  return data;
+}
+
+interface TokenChange {
+  deps: RealtimeDeps;
+  campaignId: string;
+  scene: Scene;
+  patch: TokenPatch;
+  /** Figura sprzed zmiany. */
+  token: Token;
+  updated: Token;
+  linked: LinkedSheet | null;
+}
+
+/** Zmieniona figura u stołu, a za nią wszystko, na co ta zmiana wpływa. */
+async function showUpdatedToken(change: TokenChange): Promise<void> {
+  const { deps, campaignId, scene, patch, token, updated, linked } = change;
+  if (!token.hidden && updated.hidden) {
+    // Vanish from players first, then refresh the GM's semi-transparent view.
+    emitTokenDelete(deps, campaignId, scene, updated.id, true);
+    deps.io.to(gmRoom(campaignId)).emit('token:upsert', {
+      token: toTokenView(updated, true, linked, scene),
+    } satisfies TokenUpsertBroadcast);
+    if (!scene.active) {
+      deps.io.to(sceneRoom(scene.id)).emit('token:upsert', {
+        token: toTokenView(updated, true, linked, scene),
+      } satisfies TokenUpsertBroadcast);
+    }
+  } else {
+    await emitTokenUpsert(deps, campaignId, scene, updated, linked);
+  }
+  // Growing a token re-snaps it, which moves its centre and can therefore
+  // push it across the fog boundary — reconcile the players' lists.
+  if (
+    (patch.size !== undefined && patch.size !== token.size) ||
+    // Ciepło (etap 75b) zmienia sygnatury termowizji, które jadą za listą figur.
+    (patch.heat !== undefined && patch.heat !== token.heat)
+  ) {
+    await emitSceneTokensToPlayers(deps, campaignId, scene);
+  }
+  // Kto patrzy tą figurą i komu ona znika z oczu (etap 45): „oczy drużyny",
+  // właściciel i karta zmieniają listy figur i wzrok wszystkich graczy.
+  if (
+    updated.sharedVision !== token.sharedVision ||
+    updated.ownerId !== token.ownerId ||
+    updated.characterId !== token.characterId
+  ) {
+    await emitSceneTokensToPlayers(deps, campaignId, scene);
+    await emitVisionToPlayers(deps, campaignId, scene);
+  }
+  // The tracker mirrors the token: a rename shows up in the initiative list,
+  // and hiding a token must pull its row from the players' tracker too.
+  if (patch.name !== undefined || patch.imageUrl !== undefined || patch.hidden !== undefined) {
+    await emitCombatOfScene(deps, campaignId, scene);
+  }
+  // Etap 56: wróg odsłonięty albo oznaczony drużynie na oczach zaczyna walkę.
+  if (
+    patch.disposition !== undefined ||
+    patch.hidden !== undefined ||
+    patch.statuses !== undefined
+  ) {
+    await checkSighting(deps, campaignId, scene);
+  }
+  // Ikona urządzenia nadana w trakcie runu dopina figurę do Sieci od razu (29.10).
+  if (updated.glyph !== token.glyph) {
+    await adoptSceneDeviceLive(deps, campaignId, scene.id, updated.glyph);
+  }
+}
 
 /**
  * Szybkie statystyki figury z menu żetonu (etap 38a) — sześć pól, jedno

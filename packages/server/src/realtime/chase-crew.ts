@@ -3,14 +3,14 @@ import type { RealtimeDeps } from './registry.js';
 
 /**
  * Stan kierowcy w widoku aut (05.11.2026) — liść przeciw cyklowi importów
- * `tokens.ts` ↔ `chase.ts`.
+ * `tokens/emit.ts` ↔ `chase.ts`.
  *
  * Rama pościgu i menu auta liczą „kierowca prowadzi” ze stanów figury w fotelu
  * 0 (`driverCapable`). Stany zmienia wiele dróg — rany z karty
  * (`syncWoundStatuses`), obrażenia, ręka MG, efekty tury — i każda kończy się
  * `emitTokenUpsert`. Ten jeden punkt odświeża więc auta sceny, a `chase.ts`
- * podaje tu swoje `emitChase` przy ładowaniu modułu: `tokens.ts` nie może go
- * zaimportować wprost, bo `chase.ts` importuje `tokens.ts`.
+ * podaje tu swoje `emitChase` przy ładowaniu modułu: `tokens/emit.ts` nie może go
+ * zaimportować wprost, bo `chase.ts` importuje `tokens/emit.ts`.
  */
 
 type ChaseEmitter = (deps: RealtimeDeps, campaignId: string, sceneId: string) => Promise<void>;

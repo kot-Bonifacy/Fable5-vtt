@@ -2,7 +2,6 @@ import type { CharacterBackupCallPayload } from '@vtt/shared';
 import {
   CPRED_ACTION_BACKUP,
   CPRED_BACKUP_ABILITY,
-  ROLE_GM,
   cpredBackupCall,
   cpredBackupTier,
   cpredBackupTierAt,
@@ -12,15 +11,14 @@ import {
 } from '@vtt/shared';
 import type { Scene } from '../../generated/prisma/client.js';
 import { scheduleBackup } from '../backup.js';
-import { refuseAwaitingGm } from '../character-io.js';
-import { requireCampaignCharacter } from '../character-rows.js';
+import { requireRollableCharacter } from '../character-rows.js';
 import { chatFigure } from '../chat-figure.js';
-import { INCLUDE_CHAT_NAMES, deliverRollMessage, toChatMessageView } from '../chat-io.js';
+import { deliverRollMessage, INCLUDE_CHAT_NAMES, toChatMessageView } from '../chat-io.js';
 import { sanitizeGesture } from '../chat.js';
 import { characterFigure, requireTurnSpend } from '../combat-actions.js';
 import { requireCampaignId } from '../combat-rows.js';
 import { createMixedRng } from '../dice-rng.js';
-import { RealtimeError, defineEvent } from '../registry.js';
+import { defineEvent, RealtimeError } from '../registry.js';
 import { recordBackupCall } from '../role-records.js';
 
 /**
@@ -42,14 +40,7 @@ export const characterBackupCallEvent = defineEvent<
   name: 'character:backup-call',
   handler: async ({ deps, socket, user, payload }) => {
     const campaignId = requireCampaignId(socket.data);
-    const character = await requireCampaignCharacter(
-      deps.ctx.prisma,
-      campaignId,
-      payload?.characterId,
-    );
-    const isGm = user.role === ROLE_GM;
-    if (!isGm && character.ownerId !== user.id) throw new RealtimeError('CHARACTER_NOT_FOUND');
-    refuseAwaitingGm(character, user);
+    const character = await requireRollableCharacter(deps, campaignId, user, payload?.characterId);
 
     const data = parseCharacterData(character.data, deps.ctx.cpred);
     const rank = cpredRoleAbilityRank(data, deps.ctx.cpred, CPRED_BACKUP_ABILITY);

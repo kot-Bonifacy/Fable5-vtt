@@ -50,7 +50,7 @@ export async function playAnimalFigure(
 }
 
 /**
- * Krok właściciela psa poza walką (etap 83e): `tokens.ts` i `sneak.ts` mówią
+ * Krok właściciela psa poza walką (etap 83e): `tokens/move.ts` i `sneak.ts` mówią
  * „ta figura się ruszyła / przestała się skradać”, a `animal-roam.ts` decyduje,
  * czy jakiś pies za nią rusza. Błąd psa nigdy nie psuje ruchu człowieka.
  */

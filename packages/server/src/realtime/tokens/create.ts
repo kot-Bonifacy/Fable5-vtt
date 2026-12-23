@@ -1,7 +1,7 @@
 import type { TokenCreatePayload, TokenDuplicatePayload, TokenView } from '@vtt/shared';
 import {
-  ROLE_GM,
   nextTokenCopyName,
+  ROLE_GM,
   sanitizeTokenGlyph,
   sanitizeTokenHp,
   sanitizeTokenImageUrl,
@@ -19,7 +19,7 @@ import { requireCampaignId } from '../combat-rows.js';
 import { checkSighting } from '../foe-sighting.js';
 import { adoptSceneDeviceLive } from '../net-scene.js';
 import type { RealtimeDeps } from '../registry.js';
-import { RealtimeError, defineEvent } from '../registry.js';
+import { defineEvent, RealtimeError } from '../registry.js';
 import { requireCampaignScene } from '../scenes.js';
 import { requireCampaignToken, toSnapScene, toTokenView } from '../token-rows.js';
 import { emitTokenUpsert } from './emit.js';
@@ -134,15 +134,30 @@ async function createTemplateCopy(
     names.map((row) => row.name),
     1,
   );
-  const hpMax = toLinkedSheet(template, deps.ctx.cpred).hp.max;
+  return copyFigureCard(deps, campaignId, template, name, template.id);
+}
+
+/**
+ * Karta dla kopii figury MG: pełne PW (decyzja MG przy etapie 35), a reszta
+ * jedzie jak stała — łącznie z ranami, bo tak samo kopiował się profil
+ * bojowy do 38a.
+ */
+async function copyFigureCard(
+  deps: RealtimeDeps,
+  campaignId: string,
+  source: Character,
+  name: string,
+  templateId: string | null,
+): Promise<Character> {
+  const hpMax = toLinkedSheet(source, deps.ctx.cpred).hp.max;
   const copy = await deps.ctx.prisma.character.create({
     data: {
       campaignId,
       name,
       ownerId: null,
-      portraitUrl: template.portraitUrl,
-      templateId: template.id,
-      data: writeSheetHp(template, hpMax ?? 0, deps.ctx.cpred).data,
+      portraitUrl: source.portraitUrl,
+      templateId,
+      data: writeSheetHp(source, hpMax ?? 0, deps.ctx.cpred).data,
     },
   });
   await emitCharacterUpsert(deps, campaignId, toCharacterView(copy, deps.ctx.cpred));
@@ -225,26 +240,11 @@ export const tokenDuplicateEvent = defineEvent<TokenDuplicatePayload, TokenView>
      * jedne PW i strzał w jednego gangera kładłby drugiego. Karta **gracza** się
      * nie kopiuje — dwie figury Vex to nadal jedna Vex, i tak działa to od 35.
      */
+    // Etap 49a: kopia kopii należy do tego samego wzorca.
     const copiedCharacter =
       origin && origin.ownerId === null
-        ? await deps.ctx.prisma.character.create({
-            data: {
-              campaignId,
-              name,
-              ownerId: null,
-              portraitUrl: origin.portraitUrl,
-              // Etap 49a: kopia kopii należy do tego samego wzorca.
-              templateId: origin.templateId,
-              // Świeża figura (decyzja MG przy etapie 35): pełne PW. Reszta
-              // karty jedzie jak stała — łącznie z ranami, bo tak samo
-              // kopiował się profil bojowy do 38a.
-              data: writeSheetHp(origin, hpMax ?? 0, deps.ctx.cpred).data,
-            },
-          })
+        ? await copyFigureCard(deps, campaignId, origin, name, origin.templateId)
         : null;
-    if (copiedCharacter) {
-      await emitCharacterUpsert(deps, campaignId, toCharacterView(copiedCharacter, deps.ctx.cpred));
-    }
 
     const copy = await deps.ctx.prisma.token.create({
       data: {

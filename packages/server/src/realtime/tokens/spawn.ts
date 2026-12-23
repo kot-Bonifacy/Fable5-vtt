@@ -131,6 +131,14 @@ export async function freeSpotsNear(
   return found;
 }
 
+/** Broń statysty poza szybkim profilem — zawsze wpis Kompendium. */
+export interface StatistExtraWeapon {
+  name: string;
+  damage: string;
+  ammoMax: number;
+  compendiumId: string;
+}
+
 /**
  * Stawia na scenie figurę ostatystykowaną z góry — dziś woła to Wsparcie (30c).
  *
@@ -142,14 +150,6 @@ export async function freeSpotsNear(
  * czyni groźnym, siedzi teraz w `Character.data` razem z Wartością bojową
  * i wydrukowanymi PW (`statBlock`).
  */
-/** Broń statysty poza szybkim profilem — zawsze wpis Kompendium. */
-export interface StatistExtraWeapon {
-  name: string;
-  damage: string;
-  ammoMax: number;
-  compendiumId: string;
-}
-
 export async function createStatistToken(
   deps: RealtimeDeps,
   campaignId: string,

@@ -5,7 +5,6 @@ import type {
   CharacterView,
 } from '@vtt/shared';
 import {
-  ROLE_GM,
   cpredArmorWearActionId,
   cpredArmorWearChanges,
   cpredArmorWearProblem,
@@ -14,14 +13,14 @@ import {
   mergeCharacterData,
   parseCharacterData,
 } from '@vtt/shared';
-import { emitCharacterUpsert, refuseAwaitingGm, toCharacterView } from '../character-io.js';
-import { requireCampaignCharacter } from '../character-rows.js';
+import { toCharacterView } from '../character-io.js';
+import { requireRollableCharacter } from '../character-rows.js';
 import { characterFigure, requireTurnSpend } from '../combat-actions.js';
 import { refuseInCombat } from '../combat-lock.js';
 import { requireCampaignId } from '../combat-rows.js';
 import { findCombatantForToken } from '../combat.js';
-import { RealtimeError, defineEvent } from '../registry.js';
-import { emitTokensOfCharacter } from '../tokens.js';
+import { defineEvent, RealtimeError } from '../registry.js';
+import { saveCardSheet } from './save.js';
 
 /**
  * Pancerz na karcie: założenie, zdjęcie, tarcza w cyberręce i koniec łaty (etap 92k).
@@ -44,14 +43,7 @@ export const characterFieldRepairEvent = defineEvent<CharacterFieldRepairPayload
   name: 'character:field-repair',
   handler: async ({ deps, socket, user, payload }) => {
     const campaignId = requireCampaignId(socket.data);
-    const character = await requireCampaignCharacter(
-      deps.ctx.prisma,
-      campaignId,
-      payload?.characterId,
-    );
-    const isGm = user.role === ROLE_GM;
-    if (!isGm && character.ownerId !== user.id) throw new RealtimeError('CHARACTER_NOT_FOUND');
-    refuseAwaitingGm(character, user);
+    const character = await requireRollableCharacter(deps, campaignId, user, payload?.characterId);
     // Łatę zakłada Test (71c0) — ścieżka bez rzutu nie istnieje.
     if (payload?.undo !== true) throw new RealtimeError('FIELD_REPAIR_NEEDS_ROLL');
 
@@ -64,15 +56,8 @@ export const characterFieldRepairEvent = defineEvent<CharacterFieldRepairPayload
       entry.id === row.id ? cpredFieldRepairEnded(entry) : entry,
     );
 
-    const saved = await deps.ctx.prisma.character.update({
-      where: { id: character.id },
-      data: { data: JSON.stringify(mergeCharacterData(data, { armor })) },
-    });
-    const view = toCharacterView(saved, deps.ctx.cpred);
-    await emitCharacterUpsert(deps, campaignId, view);
     // The armour bar on the figure's card reads the sheet, so it has to hear.
-    await emitTokensOfCharacter(deps, campaignId, saved);
-    return view;
+    return saveCardSheet(deps, campaignId, character.id, mergeCharacterData(data, { armor }));
   },
 });
 
@@ -90,14 +75,7 @@ export const armorWearEvent = defineEvent<ArmorWearPayload, CharacterView>({
   name: 'armor:wear',
   handler: async ({ deps, socket, user, payload }) => {
     const campaignId = requireCampaignId(socket.data);
-    const character = await requireCampaignCharacter(
-      deps.ctx.prisma,
-      campaignId,
-      payload?.characterId,
-    );
-    const isGm = user.role === ROLE_GM;
-    if (!isGm && character.ownerId !== user.id) throw new RealtimeError('CHARACTER_NOT_FOUND');
-    refuseAwaitingGm(character, user);
+    const character = await requireRollableCharacter(deps, campaignId, user, payload?.characterId);
     const mode = payload?.mode;
     if (mode !== 'wear' && mode !== 'remove') throw new RealtimeError('BAD_REQUEST');
 
@@ -140,15 +118,8 @@ export const armorWearEvent = defineEvent<ArmorWearPayload, CharacterView>({
           : { ...entry, equipped: false }
         : entry,
     );
-    const saved = await deps.ctx.prisma.character.update({
-      where: { id: character.id },
-      data: { data: JSON.stringify(mergeCharacterData(data, { armor })) },
-    });
-    const view = toCharacterView(saved, deps.ctx.cpred);
-    await emitCharacterUpsert(deps, campaignId, view);
     // Pasek pancerza na karcie figury i kara do RUCH-u czytają kartę.
-    await emitTokensOfCharacter(deps, campaignId, saved);
-    return view;
+    return saveCardSheet(deps, campaignId, character.id, mergeCharacterData(data, { armor }));
   },
 });
 
@@ -162,14 +133,7 @@ export const armorShieldSwapEvent = defineEvent<ArmorShieldSwapPayload, Characte
   name: 'armor:shield-swap',
   handler: async ({ deps, socket, user, payload }) => {
     const campaignId = requireCampaignId(socket.data);
-    const character = await requireCampaignCharacter(
-      deps.ctx.prisma,
-      campaignId,
-      payload?.characterId,
-    );
-    const isGm = user.role === ROLE_GM;
-    if (!isGm && character.ownerId !== user.id) throw new RealtimeError('CHARACTER_NOT_FOUND');
-    refuseAwaitingGm(character, user);
+    const character = await requireRollableCharacter(deps, campaignId, user, payload?.characterId);
     await refuseInCombat(deps.ctx.prisma, campaignId, user);
     if (typeof payload?.armorRowId !== 'string' || typeof payload.shieldRowId !== 'string') {
       throw new RealtimeError('BAD_REQUEST');
@@ -177,13 +141,6 @@ export const armorShieldSwapEvent = defineEvent<ArmorShieldSwapPayload, Characte
     const data = parseCharacterData(character.data, deps.ctx.cpred);
     const swapped = cpredSwapChromeShield(data, payload.armorRowId, payload.shieldRowId);
     if (!swapped.ok) throw new RealtimeError(swapped.error);
-    const saved = await deps.ctx.prisma.character.update({
-      where: { id: character.id },
-      data: { data: JSON.stringify(mergeCharacterData(swapped.data, {})) },
-    });
-    const view = toCharacterView(saved, deps.ctx.cpred);
-    await emitCharacterUpsert(deps, campaignId, view);
-    await emitTokensOfCharacter(deps, campaignId, saved);
-    return view;
+    return saveCardSheet(deps, campaignId, character.id, mergeCharacterData(swapped.data, {}));
   },
 });

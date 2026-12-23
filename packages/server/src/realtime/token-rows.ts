@@ -51,7 +51,7 @@ import {
 /**
  * Wiersz figury i jego widok (etap 92j) — samo czytanie: kto figurą rządzi, co jest
  * przed graczem zasłonięte i co z figury do niego jedzie. Bez importów z reszty
- * stołu, więc sięga tu każdy moduł; zmiany figur i rozgłoszenia stoją w `tokens.ts`.
+ * stołu, więc sięga tu każdy moduł; zmiany figur i rozgłoszenia stoją w `tokens/`.
  */
 
 export function parseStatuses(raw: string): string[] {

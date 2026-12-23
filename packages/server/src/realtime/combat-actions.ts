@@ -45,7 +45,6 @@ import {
   applyTurnPointer,
   combatantOwnerId,
   dueHold,
-  emitCombatOfScene,
   emitReloadedFor,
   fireHeldAction,
   findCombatantForToken,
@@ -60,7 +59,6 @@ import {
   requireCombatant,
   spendTurnForCombatant,
   spendTurnForToken,
-  toCombatView,
   hasFigure,
   upcomingTurn,
   type CombatRow,
@@ -68,6 +66,7 @@ import {
   type FiguredCombatantRow,
   type TurnSpendOutcome,
 } from './combat.js';
+import { emitCombatOfScene, toCombatView } from './combat-view.js';
 import { INCLUDE_CHAT_NAMES, deliverChatMessageTo, toChatMessageView } from './chat-io.js';
 import type { SheetTurnSpend } from '../sheets.js';
 import { actionEntry, logRefusedAction, logSpentAction, turnRefusalMessage } from './combat-log.js';

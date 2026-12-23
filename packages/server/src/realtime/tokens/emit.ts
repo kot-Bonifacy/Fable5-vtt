@@ -113,15 +113,6 @@ export async function loadLinkedSheet(
 }
 
 /**
- * Emits a token upsert to everyone who may see the token.
- *
- * Active scene, visible token: a sequenced campaign-wide broadcast carries the
- * public view (no HP, no sheet link), then targeted no-seq emissions deliver
- * the private view to the GM, the token's owner and the linked character's
- * owner. Hidden tokens go to the GM room only; tokens on non-active scenes go
- * to that scene's viewers (GM previews).
- */
-/**
  * Etap 79g2 (G2): zdejmuje z karty stan „wyłączone EMP”, gdy żadna jej figura
  * nie nosi już statusu EMP. Karta bez stanu nie kosztuje nic poza jednym
  * zapytaniem z `contains` — ten sam wzór co `statuses: { contains }` niżej.
@@ -166,6 +157,15 @@ export async function releaseEmpOffOfCharacter(
   await emitTokensOfCharacter(deps, campaignId, saved);
 }
 
+/**
+ * Emits a token upsert to everyone who may see the token.
+ *
+ * Active scene, visible token: a sequenced campaign-wide broadcast carries the
+ * public view (no HP, no sheet link), then targeted no-seq emissions deliver
+ * the private view to the GM, the token's owner and the linked character's
+ * owner. Hidden tokens go to the GM room only; tokens on non-active scenes go
+ * to that scene's viewers (GM previews).
+ */
 export async function emitTokenUpsert(
   deps: RealtimeDeps,
   campaignId: string,

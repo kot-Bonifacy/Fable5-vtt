@@ -1,14 +1,14 @@
 import type { TokenWalkPayload } from '@vtt/shared';
-import { ROLE_GM, clampTokenPosition, sanitizeTokenPath, snapTokenPosition } from '@vtt/shared';
+import { clampTokenPosition, sanitizeTokenPath, snapTokenPosition } from '@vtt/shared';
 import { animalHandMoved } from '../animal-hooks.js';
 import { requireCampaignId } from '../combat-rows.js';
 import { refuseMoveBeforeSightedFight } from '../foe-sighting.js';
 import { validateTokenMove } from '../movement.js';
-import { operatedMoveFor } from '../netdevices.js';
 import { refuseMoveWhileJackedIn } from '../netrun-io.js';
-import { RealtimeError, defineEvent } from '../registry.js';
-import { requireCampaignToken, toSnapScene } from '../token-rows.js';
+import { defineEvent, RealtimeError } from '../registry.js';
+import { toSnapScene } from '../token-rows.js';
 import { approveWalk } from '../walks.js';
+import { requireFigureInHand } from './hand.js';
 
 /**
  * „Idę tędy” (etap 52) — trasa marszu gracza zgłoszona przed pierwszym krokiem.
@@ -25,21 +25,12 @@ export const tokenWalkEvent = defineEvent<TokenWalkPayload, { tokenId: string }>
   name: 'token:walk',
   handler: async ({ deps, socket, user, payload }) => {
     const campaignId = requireCampaignId(socket.data);
-    const { token, scene } = await requireCampaignToken(
-      deps.ctx.prisma,
+    const { token, scene, isGm, operated } = await requireFigureInHand(
+      deps,
       campaignId,
+      user,
       payload?.tokenId,
     );
-    const isGm = user.role === ROLE_GM;
-    // Etap 70c: dron przejęty w Sieci jeździ ręką netrunnera (`operatorOf`),
-    // choć `ownerId` się nie zmienia — także ukryty, bo operator go widzi.
-    const operated =
-      !isGm && token.ownerId !== user.id
-        ? await operatedMoveFor(deps, campaignId, user, token.id)
-        : null;
-    if (!isGm && token.hidden && !operated) throw new RealtimeError('TOKEN_NOT_FOUND');
-    if (!isGm && token.ownerId !== user.id && !operated) throw new RealtimeError('FORBIDDEN');
-    if (!isGm && scene.playerMove === 'stop') throw new RealtimeError('MOVE_LOCKED');
     // Etap 65b: figura w fotelu jedzie z autem, nie chodzi — także u MG
     // (04.11.2026: przypadkowy klik w jezdnię wyprowadzał NPC-a z fotela przez
     // barierę). Wysiadka zostaje przeciągnięciem ręką MG (`performTokenMove`).
