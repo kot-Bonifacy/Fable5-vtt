@@ -16,10 +16,10 @@ import {
   chaseGeometry,
   emitChase,
   placedOnScene,
-  provideChaseAfterEmit,
   sceneMotion,
   seatedOnScene,
 } from './chase.js';
+import { provideChaseAfterEmit } from './chase-crew.js';
 import { driftRoadside } from './chase-roadside.js';
 import { loadCombat } from './combat.js';
 import { logSpentAction } from './combat-log.js';

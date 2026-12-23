@@ -56,3 +56,23 @@ export async function refreshChaseForDriver(
   if (!emitter || !seatedDriverOnChase(scene, token)) return;
   await emitter(deps, campaignId, scene.id);
 }
+
+type ChaseAfterEmit = (deps: RealtimeDeps, campaignId: string, sceneId: string) => void;
+
+let afterEmit: ChaseAfterEmit | null = null;
+
+/**
+ * Hak po każdym rozesłaniu aut — planuje krok zostawania w tyle zatrzymanych
+ * aut poza walką (`chase-coast.ts`, 24.11), który importuje `chase.ts`.
+ */
+export function provideChaseAfterEmit(next: ChaseAfterEmit): void {
+  afterEmit = next;
+}
+
+/**
+ * Budzi krok zostawania w tyle bez rozsyłania aut — figura albo dym właśnie
+ * stanęły na jezdni (28.11.2026): krok bez niczego do przesunięcia sam gaśnie.
+ */
+export function nudgeChaseCoast(deps: RealtimeDeps, campaignId: string, sceneId: string): void {
+  afterEmit?.(deps, campaignId, sceneId);
+}

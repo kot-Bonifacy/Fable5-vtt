@@ -26,6 +26,7 @@ import { RealtimeError } from './registry.js';
 import { containerTokenIds } from './token-rows.js';
 import { offstageVehicleIds } from './chase-offstage.js';
 import { netSilencedOnScene } from './net-control.js';
+import { provideSightingCheck } from './sighting-hook.js';
 import { emitToCampaignUser, gmRoom } from './state.js';
 import { loadVisionContext, usesDarkness } from './vision.js';
 import {
@@ -552,3 +553,6 @@ export async function refuseMoveBeforeSightedFight(
 export const refuseActBeforeSightedFight = refuseMoveBeforeSightedFight;
 
 export const COMBAT_PENDING = 'COMBAT_PENDING';
+
+// Listy figur graczy pytają o wroga przez liść (92k).
+provideSightingCheck(checkSighting);

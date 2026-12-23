@@ -61,7 +61,7 @@ import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { refuseAnimalCard } from './animal-guard.js';
 import { requireCampaignScene } from './scenes.js';
 import { campaignRoom, gmRoom } from './state.js';
-import { provideChaseEmitter } from './chase-crew.js';
+import { nudgeChaseCoast, provideChaseEmitter } from './chase-crew.js';
 import { emitTokensById, requireCampaignToken, toSnapScene } from './tokens.js';
 import { requireTurnSpend } from './combat-actions.js';
 import { autopilotPlan, intentViewOf, playerVehicleView } from './chase-autopilot.js';
@@ -435,27 +435,7 @@ export async function emitChase(
       obstacles,
     } satisfies ChaseSyncBroadcast);
   }
-  afterEmit?.(deps, campaignId, sceneId);
-}
-
-type ChaseAfterEmit = (deps: RealtimeDeps, campaignId: string, sceneId: string) => void;
-
-let afterEmit: ChaseAfterEmit | null = null;
-
-/**
- * Hak po każdym rozesłaniu aut — planuje krok zostawania w tyle zatrzymanych
- * aut poza walką (`chase-coast.ts`, 24.11), który importuje ten plik.
- */
-export function provideChaseAfterEmit(next: ChaseAfterEmit): void {
-  afterEmit = next;
-}
-
-/**
- * Budzi krok zostawania w tyle bez rozsyłania aut — figura albo dym właśnie
- * stanęły na jezdni (28.11.2026): krok bez niczego do przesunięcia sam gaśnie.
- */
-export function nudgeChaseCoast(deps: RealtimeDeps, campaignId: string, sceneId: string): void {
-  afterEmit?.(deps, campaignId, sceneId);
+  nudgeChaseCoast(deps, campaignId, sceneId);
 }
 
 // Stan kierowcy z karty i obrażeń odświeża auta przez liść (05.11).

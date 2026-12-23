@@ -30,7 +30,8 @@ import { placeOwedCreationTokens } from './creation.js';
 import { bringPartyToScene } from './tokens.js';
 import { releaseTargetsOffScene } from './target.js';
 import { endCampaignSneaks } from './sneak.js';
-import { nudgeChaseCoast, settleChaseAfterSceneChange } from './chase.js';
+import { nudgeChaseCoast } from './chase-crew.js';
+import { settleChaseAfterSceneChange } from './chase.js';
 import { campaignRoom, gmRoom, sceneRoom } from './state.js';
 import { getActiveScene, getSceneById, requireCampaignScene, toSceneView } from './scene-rows.js';
 

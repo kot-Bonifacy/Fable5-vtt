@@ -1,11 +1,6 @@
-import {
-  chargeGmSeatDrop,
-  movingVehicleExitReason,
-  nudgeChaseCoast,
-  settleSeatAfterGmDrop,
-} from './chase.js';
+import { chargeGmSeatDrop, movingVehicleExitReason, settleSeatAfterGmDrop } from './chase.js';
 import { seatedOffstage } from './chase-offstage.js';
-import { refreshChaseForDriver } from './chase-crew.js';
+import { nudgeChaseCoast, refreshChaseForDriver } from './chase-crew.js';
 import { deferView } from './presentation.js';
 import type {
   ScenePoint,
@@ -93,6 +88,7 @@ import {
   refuseMoveBeforeSightedFight,
   sightedFightPending,
 } from './foe-sighting.js';
+import { sightAfterTokenLists } from './sighting-hook.js';
 import {
   emitDragVision,
   emitVisionToPlayers,
@@ -204,7 +200,7 @@ export async function emitSceneTokensToPlayers(
   }
   // Każda zmiana listy figur graczy (mgła, ściany, światła, lądowanie) może
   // pokazać drużynie wroga (etap 56).
-  await checkSighting(deps, campaignId, scene);
+  await sightAfterTokenLists(deps, campaignId, scene);
 }
 
 /**
