@@ -176,10 +176,13 @@ test.describe
       'w następnej rundzie bez Wyścigu',
     );
     await group.screenshot({ path: test.info().outputPath('mistrz-prostej-po.png') });
-    // Tura przeszła na gangera.
-    const combat = await mg.store<{ combat: CombatView | null }>('combat');
-    const ganger = combat.combat!.combatants.find((row) => row.tokenId === gangerId)!;
-    expect(combat.combat!.activeCombatantId).toBe(ganger.id);
+    // Tura przeszła na gangera — kolejka idzie do MG osobnym zdarzeniem, po autach.
+    await expect
+      .poll(async () => {
+        const { combat } = await mg.store<{ combat: CombatView | null }>('combat');
+        return combat?.combatants.find((row) => row.id === combat.activeCombatantId)?.tokenId;
+      })
+      .toBe(gangerId);
 
     // Runda 2: rzuca tylko ganger — sam w Wyścigu, więc Wyścigu nie ma i runda nie stoi.
     const round2 = dataOf<CombatView>(await emitAck(gm, 'combat:next', undefined));
