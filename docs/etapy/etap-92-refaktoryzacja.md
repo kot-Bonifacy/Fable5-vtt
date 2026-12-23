@@ -18,7 +18,7 @@ Cel: ten sam VTT, ale w plikach i funkcjach, które da się przeczytać i popraw
 | 92k   | serwer: `tokens.ts`, `characters.ts` — koniec rdzenia               | ✅     |
 | —     | **bramka MG 23.12: rdzeń wdrożony; dalszy ciąg zlecony tego dnia**  |        |
 | 92l   | `shared`: `attacks.ts`, `character.ts`                              | ✅     |
-| 92m   | `shared`: `roleability.ts`, `creation.ts`                           | ⬜     |
+| 92m   | `shared`: `roleability.ts`, `creation.ts`                           | ✅     |
 | 92n   | `CompendiumEditor.tsx`, `CompendiumPanel.tsx`                       | ⬜     |
 | 92o   | `CharacterCreator.tsx`, okno Medyka, `DiceCup.tsx`, `CombatHud.tsx` | ⬜     |
 | 92p   | cykl 87 modułów serwera                                             | ⬜     |
@@ -64,14 +64,14 @@ src/code-shape.test.ts`.
 
 Przeniesienie kodu wywraca je bez błędu w aplikacji. Zmienia się w nich ścieżkę, a nie sens.
 
-| źródło                                | testy (`packages/client/src/`, chyba że podano inaczej)                                                                                                                            | część    |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| gesty mapy (`client/src/map/`)        | `map-click`, `scene-edit`, `token-ring`, `walk-bands`, `walk-click`, `walk-trail` — od 92f przez `mapSource('NazwaPliku')`                                                         | 92e, 92f |
-| `MapArea.tsx` i `map-area/`           | `portrait-crop`, `scene-edit`, `shortcuts`                                                                                                                                         | 92g      |
-| `MapTools.tsx` i `map-tools/`         | `scene-edit`                                                                                                                                                                       | 92g      |
-| `CharacterSheet.tsx` i `sheet/`       | `check-request-dialogs`, `portrait-crop`, `role-chores`                                                                                                                            | 92h      |
-| `CharacterCreator.tsx`, `DiceCup.tsx` | `portrait-crop`, `tables-cup`                                                                                                                                                      | 92o      |
-| `roleability.ts`                      | `packages/server/src/licensing.test.ts` — strażnik cytatów z podręcznika; **po podziale lista `guarded` musi objąć każdy nowy plik**, inaczej strażnik milcząco przestaje pilnować | 92m      |
+| źródło                                | testy (`packages/client/src/`, chyba że podano inaczej)                                                                                      | część    |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| gesty mapy (`client/src/map/`)        | `map-click`, `scene-edit`, `token-ring`, `walk-bands`, `walk-click`, `walk-trail` — od 92f przez `mapSource('NazwaPliku')`                   | 92e, 92f |
+| `MapArea.tsx` i `map-area/`           | `portrait-crop`, `scene-edit`, `shortcuts`                                                                                                   | 92g      |
+| `MapTools.tsx` i `map-tools/`         | `scene-edit`                                                                                                                                 | 92g      |
+| `CharacterSheet.tsx` i `sheet/`       | `check-request-dialogs`, `portrait-crop`, `role-chores`                                                                                      | 92h      |
+| `CharacterCreator.tsx`, `DiceCup.tsx` | `portrait-crop`, `tables-cup`                                                                                                                | 92o      |
+| `roleability.ts` i `roles/`           | `packages/server/src/licensing.test.ts` — strażnik cytatów z podręcznika; od 92m czyta cały katalog `roles/`, więc nowy plik pilnuje się sam | 92m      |
 
 ### E2E szybciej: przebiegi równoległe
 
@@ -395,10 +395,31 @@ w 92e i 92f, gdy rysowanie widzenia będzie rozkładane na części.
       `@llm`); `48-poscig`, `99-pancerz`, `t83-pies-reka` 56; `52-role`, `t76`, `t84`, `t46c` 109 (bez `@llm`); na żywym modelu `t5b`
       i `t6a` 41. Kroków `@llm` z `t4a` nie puszczano.
 
+## 92m — `shared`: `roleability.ts`, `creation.ts`
+
+- `roleability.ts` według Ról, `creation.ts` według kroków. Strażnik licencji — tabela wyżej. **E2E:** `52-role`,
+  `30-rozgrywka/t3a`.
+
+### Wynik 92m (23.12)
+
+- [x] `roleability.ts` 3265 → 249 wierszy przekierowań, treść w 15 plikach `shared/systems/cpred/roles/` (największy `lawman.ts` 489):
+      plik na Rolę, a wspólne w `ranks.ts`, `tiers.ts`, `specialties.ts` i `purses.ts`. Umowa na górze `postac`.
+- [x] `creation.ts` 2325 → 101 wierszy przekierowań, treść w 12 plikach `shared/systems/cpred/creation/` (największy `issues.ts` 308).
+      Łata szkicu to tabela `DRAFT_FIELDS`: pole szkicu bez wiersza nie skompiluje się. `creationIssues` (213 wierszy)
+      i `creationChangeEffect` (145) to listy nazwanych kroków.
+- [x] Oba pliki i `creationIssues` zeszły z listy wyjątków strażnika. Cyklu w `shared` dalej nie ma; 3185 eksportów pakietu bez zmian.
+- [x] Strażnik cytatów czyta cały katalog `roles/`. Sprawdzony: zdanie z podręcznika wstawione na próbę w nowy plik czerwieni test.
+- [x] Przeniesienie sprawdzone skryptem: z treści nic nie zniknęło. Upraszczanie w osobnym commicie, stary i nowy kod porównane na tych
+      samych danych: 360 tysięcy wywołań (losowe szkice, łaty, koszyki i karty na prawdziwych danych i na próbce z repo), bez różnicy.
+      Pierwszy przebieg wyglądał na zielony, choć odczyt dawnych Ról i odmowy targów dostawały puste dane; wyszło to z licznika pokrycia.
+- [x] `trace` serwera: 2263 zapisy zgodne, 26 chwiejnych, 6 „różnych”. Pięć to znane wahania (`seq`, zegar marszu). Szósty dotyczy
+      kreatora: dwóch graczy bierze ten sam portret naraz i wygrywa raz jeden, raz drugi — na starym kodzie też (2 z 5 powtórek).
+- [x] E2E: `t3a` 17/17, `t7a-handel-kreator` 3/3, `52-role` 82 za pierwszym razem. Czerwony był `t71-nomada` NOM-11 i pociągnął dwa
+      następne: serwer zapisuje portfel, a zaraz po nim auto, i test czytał auto za wcześnie. Poprawiony (osobny commit `test`),
+      potem dwa razy 10/10.
+
 ## Dalszy ciąg — po bramce MG
 
-- **92m** `shared`: `roleability.ts` według Ról, `creation.ts` według kroków. Strażnik licencji — tabela wyżej. E2E:
-  `52-role`, `30-rozgrywka/t3a`.
 - **92n** Kompendium: `EntryCard`, `toForm` / `fromForm` według rodzaju wpisu. E2E: `46-wymiana`, `54-cyborgizacje/t84`.
 - **92o** Kreator, `ChromeClinicWindow`, `DiceCup`, `CombatHud`. E2E: `30-rozgrywka/t3a`, `54-cyborgizacje`, `99-kubek`.
 - **92p** Cykl serwera: próba z 21.12 — 60 przeciętych importów zostawia jeszcze cykl 25 modułów, więc wspólne funkcje

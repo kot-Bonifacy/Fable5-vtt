@@ -1,5 +1,24 @@
 # Dziennik sesji — archiwum
 
+### Sesja 23.12 — etap 92k: figury i karty na serwerze, koniec rdzenia
+
+**Zrobione (sam serwer, bez migracji i bez zmian w działaniu).** `tokens.ts` z 2400 do 45 wierszy, `characters.ts`
+z 1250 do 193: figury stoją w `server/src/realtime/tokens/`, karty w `realtime/characters/`. Ruch figury i `character:update` to ciągi
+nazwanych kroków. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92k”, umowy na górze `mapa`, `karta` i `serwer`.
+
+- Zapis `trace` starego i nowego kodu zgodny; sześć „różnych” testów powtórzonych na obu wersjach to chwiejność zapisu (pułapki `testy`).
+- Cykl importów serwera 80 modułów, jak przed częścią.
+- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`.
+- **Pełne E2E: wszystkie 963 testy zielone**, jak w punkcie odniesienia z 21.12. Bez modelu trzy tory naraz (60 min), z modelem trzy
+  przebiegi po kolei (20 min). Raz czerwony był `t72h-mistrz-prostej`, z winy testu (wyścig w odczycie kolejki) — poprawiony.
+- `animal-brain` i `animal-peace` czerwieniały w pełnej suicie co drugi raz, także na starym kodzie: limit testu (5 s) był krótszy niż
+  czekanie w nim (6 s). Limit podniesiony do 20 s.
+- Bez oględzin: część nie dotyka klienta.
+- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
+- **Wdrożone 23.12** na słowo MG: serwer zdrowy, liczby wierszy w bazie bez zmian, strona logowania w Firefoksie bez błędów w konsoli.
+  Przy stole i z botami na VPS niesprawdzone (gateway na PC był wyłączony).
+- **Następne:** nowe funkcje albo 92l–92q, na słowo MG.
+
 ### Sesja 22.12 (dziewiąta) — etap 92j: atak
 
 **Zrobione (sam serwer, bez migracji i bez zmian w działaniu, niewdrożone).** `attacks.ts` z 3346 do 198 wierszy: atak to ciąg

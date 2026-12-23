@@ -44,8 +44,8 @@ w `MapBoard`; `MapRenderer.ts` ma 987 wierszy i jest fasadą). **92g ✅ 22.12**
 **92j ✅ 22.12** (atak krokami w `server/src/realtime/attacks/`, broń w `realtime/weapons/`).
 **92k ✅ 23.12** (figury w `realtime/tokens/`, karty w `realtime/characters/`; pełne E2E 963/963). **Rdzeń jest skończony
 i wdrożony 23.12** (decyzja MG przy bramce: najpierw wdrożenie). **92l ✅ 23.12** (`shared`: atak w `systems/cpred/attacks/`, karta w
-`systems/cpred/sheet/`; niewdrożone). **Następna: 92m** (`roleability.ts`, `creation.ts` w `shared`), potem Kompendium, kreator, cykl
-serwera i zamknięcie. Czyste funkcje `shared` sprawdza porównanie z klonem starego kodu (pułapki `testy`). Przy dalszych częściach serwera zapis „przed”: `pnpm --filter @vtt/server trace przed` na czystym
+`systems/cpred/sheet/`). **92m ✅ 23.12** (`shared`: Role w `systems/cpred/roles/`, kreator w `systems/cpred/creation/`). 92l i 92m
+niewdrożone. **Następna: 92n** (`CompendiumEditor.tsx`, `CompendiumPanel.tsx`), potem kreator w kliencie, cykl serwera i zamknięcie. Czyste funkcje `shared` sprawdza porównanie z klonem starego kodu (pułapki `testy`). Przy dalszych częściach serwera zapis „przed”: `pnpm --filter @vtt/server trace przed` na czystym
 `main` (11 minut; z klonu, wtedy w repo można już pracować), po podziale `trace po` (pułapki `testy`).
 **Strażnik `code-shape.test.ts` (suita serwera) czerwieni po dopisaniu choćby wiersza do pliku z listy wyjątków** — także przy
 nowych funkcjach między częściami; co wtedy: `pulapki-dev.md` → `testy`, wpis o `code-shape.test.ts`.
@@ -78,7 +78,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
   ~11,6 GB — na GPU nic nie dokładamy, przy E2E pilnuj wolnego RAM-u).
 - Sceny testowe i konta: `poligon.md`. „Korytarza 16e” nie kasuj (jedyna widoczność Dynamiczna).
   Zaproszenie `tester-dev` unieważnione — wchodzi się zaproszeniem aktywnej kampanii.
-- Największe pliki (`roleability.ts` i `compendium.ts` w `shared`, `CharacterCreator.tsx`,
+- Największe pliki (`compendium.ts` w `shared`, `CharacterCreator.tsx`,
   `CompendiumEditor.tsx`) czytaj fragmentami (`grep` + zakres); dzieli je etap 92.
 - Nie proponuj makr (36) ani głosu (12, 21, 22). Safari i iPada nie testujemy.
 - „Gracz nie może chodzić” — najpierw znaczek „⚠” i przełącznik „Ruch graczy” w górnym pasku MG
@@ -122,7 +122,7 @@ a nie do tego pliku.
 | `atak` | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, unik, ciemność, cyberbroń, auto jako cel | 76 | 10 |
 | `statysta` | figura z kartą, `statBlock`, Wartość bojowa, `token:stat` | 20 | 3 |
 | `karta` | strony i zakładki, panele, `sheet.css`, walidacja list, plecak, autozapis | 18 | 13 |
-| `postac` | kreator, PD i awanse, Role, cyborgizacje i Medyk, ekonomia, pojazdy, praca Technika | 95 | 4 |
+| `postac` | kreator, PD i awanse, Role, cyborgizacje i Medyk, ekonomia, pojazdy, praca Technika | 97 | 4 |
 | `ekwipunek` | przekazanie, łup, handel i sklepy, targ, leczenie u NPC-a, narkotyki, warsztat, zwierzęta na ladzie | 63 | 3 |
 | `czas` | zegar świata, kalendarz, `statEffects`, leczenie po dobie, dawki i uzależnienia | 23 | 2 |
 | `siec` | Programy, LOD, demony, piętra, strefy bronione, Sieć ze sceny, przejęte urządzenia, automat obrony | 37 | 13 |
@@ -135,6 +135,22 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 23.12 (trzecia) — etap 92m: Role i kreator w `shared`
+
+**Zrobione (sam `shared`, bez migracji i bez zmian w działaniu, niewdrożone).** `roleability.ts` z 3265 i `creation.ts` z 2325 wierszy
+to dziś same przekierowania; treść stoi w `systems/cpred/roles/` (plik na Rolę) i `systems/cpred/creation/`. Szczegóły:
+`etap-92-refaktoryzacja.md` → „Wynik 92m”, dwie umowy na górze `postac`.
+
+- Pole szkicu kreatora to wiersz tabeli `DRAFT_FIELDS`: bez niego kod się nie skompiluje. Odczytu z bazy tabela nie pilnuje.
+- Strażnik cytatów z podręcznika czyta cały katalog `roles/`.
+- Stary i nowy kod porównane na tych samych danych (360 tysięcy wywołań): bez różnicy. `trace` serwera zgodny.
+- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`.
+- E2E w dwóch torach naraz (11 min): `t3a` 17/17, `t7a-handel-kreator` 3/3, `52-role` 82 i jeden czerwony, `t71-nomada` NOM-11 —
+  z winy testu (czytał auto przed drugim zapisem serwera). Poprawiony, plik puszczony ponownie dwa razy: 10/10.
+- Bez osobnych oględzin: część nie dotyka klienta, a oba kreatory `t3a` przeszedł w Chromium i Firefoksie.
+- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
+- **Następne: 92n** w nowym oknie kontekstu.
 
 ### Sesja 23.12 (druga) — etap 92l: silnik ataku i karta w `shared`
 
@@ -149,22 +165,3 @@ to dziś same przekierowania; treść stoi w `systems/cpred/attacks/` i `systems
 - Bez oględzin: część nie dotyka klienta.
 - `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
 - **Następne: 92m** w nowym oknie kontekstu.
-
-### Sesja 23.12 — etap 92k: figury i karty na serwerze, koniec rdzenia
-
-**Zrobione (sam serwer, bez migracji i bez zmian w działaniu).** `tokens.ts` z 2400 do 45 wierszy, `characters.ts`
-z 1250 do 193: figury stoją w `server/src/realtime/tokens/`, karty w `realtime/characters/`. Ruch figury i `character:update` to ciągi
-nazwanych kroków. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92k”, umowy na górze `mapa`, `karta` i `serwer`.
-
-- Zapis `trace` starego i nowego kodu zgodny; sześć „różnych” testów powtórzonych na obu wersjach to chwiejność zapisu (pułapki `testy`).
-- Cykl importów serwera 80 modułów, jak przed częścią.
-- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`.
-- **Pełne E2E: wszystkie 963 testy zielone**, jak w punkcie odniesienia z 21.12. Bez modelu trzy tory naraz (60 min), z modelem trzy
-  przebiegi po kolei (20 min). Raz czerwony był `t72h-mistrz-prostej`, z winy testu (wyścig w odczycie kolejki) — poprawiony.
-- `animal-brain` i `animal-peace` czerwieniały w pełnej suicie co drugi raz, także na starym kodzie: limit testu (5 s) był krótszy niż
-  czekanie w nim (6 s). Limit podniesiony do 20 s.
-- Bez oględzin: część nie dotyka klienta.
-- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
-- **Wdrożone 23.12** na słowo MG: serwer zdrowy, liczby wierszy w bazie bez zmian, strona logowania w Firefoksie bez błędów w konsoli.
-  Przy stole i z botami na VPS niesprawdzone (gateway na PC był wyłączony).
-- **Następne:** nowe funkcje albo 92l–92q, na słowo MG.
