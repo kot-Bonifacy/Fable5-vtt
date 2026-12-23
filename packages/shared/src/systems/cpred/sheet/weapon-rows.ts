@@ -1,6 +1,17 @@
+import { cpredIsBareHandsRow } from '../barehands.js';
+import { cpredIsChromeWeaponKey } from '../cyberweapons.js';
 import { isValidCompendiumId } from '../ids.js';
+import { isCpredScopeSight } from '../scopesight.js';
 import { ITEM_FIELD_MAX_LENGTH, WEAPON_AMMO_MAX, WEAPON_ATTACHMENTS_MAX } from './limits.js';
-import { isInteger, issue, validateText, type CpredValidationIssue } from './readers.js';
+import {
+  isInteger,
+  issue,
+  readStash,
+  validateRows,
+  validateText,
+  type CpredValidationIssue,
+  type SheetReading,
+} from './readers.js';
 import type { CpredWeaponRow } from './rows.js';
 
 /**
@@ -131,4 +142,66 @@ export function readWeaponAmmo(
   // A magazine can never hold more than it fits; an untracked weapon (max 0)
   // keeps its counter at zero instead of showing "3/0".
   return { ammoCurrent: Math.min(rawCurrent, rawMax), ammoMax: rawMax, ammoType };
+}
+
+/** Lista broni z łaty albo z bazy. */
+export function validateWeapons(
+  raw: unknown,
+  { issues }: SheetReading,
+): CpredWeaponRow[] | undefined {
+  // Etap 47b: stałe wiersze gołych rąk nie jadą łatą — dokłada je
+  // `normalizeCharacterData`, więc klient nie przemianuje ich ani nie usunie.
+  const weaponsInput = Array.isArray(raw)
+    ? (raw as unknown[]).filter(
+        (row) =>
+          !(
+            typeof row === 'object' &&
+            row !== null &&
+            typeof (row as { id?: unknown }).id === 'string' &&
+            cpredIsBareHandsRow((row as { id: string }).id)
+          ),
+      )
+    : raw;
+  return validateRows<CpredWeaponRow>(weaponsInput, 'weapons', issues, (base, row) => {
+    const damage = validateText(
+      row.damage ?? '',
+      'weapons',
+      'Obrażenia',
+      ITEM_FIELD_MAX_LENGTH,
+      issues,
+    );
+    const ammo = readWeaponAmmo(row, issues);
+    const rof = validateText(row.rof ?? '', 'weapons', 'LA', ITEM_FIELD_MAX_LENGTH, issues);
+    if (damage === undefined || ammo === undefined || rof === undefined) return undefined;
+    // Stage 16g: which *kind* of round is in the magazine, as a reference to
+    // the catalogue. Kept apart from `ammoType` on purpose — that one is the
+    // calibre printed on the sheet („Karabinowa"), and „Amunicja zapalająca do
+    // karabinu" is both at once.
+    const ammoId =
+      typeof row.ammoId === 'string' && isValidCompendiumId(row.ammoId) ? row.ammoId : undefined;
+    // Stage 31: what is bolted to the gun, and what the bolted-on weapon has
+    // left in it. Both are dropped whole when malformed rather than repaired
+    // — a half-read attachment list would silently free a slot somebody paid
+    // 500 ed for.
+    const attachmentIds = readAttachmentIds(row.attachmentIds, issues);
+    if (attachmentIds === undefined) return undefined;
+    const attachmentAmmo = readAttachmentAmmo(row.attachmentAmmo, issues);
+    if (attachmentAmmo === undefined) return undefined;
+    const attachmentAmmoId = readAttachmentAmmoId(row.attachmentAmmoId, issues);
+    if (attachmentAmmoId === undefined) return undefined;
+    return {
+      ...base,
+      damage,
+      ...ammo,
+      rof,
+      ...(ammoId ? { ammoId } : {}),
+      ...(attachmentIds.length > 0 ? { attachmentIds } : {}),
+      ...(Object.keys(attachmentAmmo).length > 0 ? { attachmentAmmo } : {}),
+      ...(Object.keys(attachmentAmmoId).length > 0 ? { attachmentAmmoId } : {}),
+      ...(row.jammed === true ? { jammed: true } : {}),
+      ...(isCpredScopeSight(row.sightOn) ? { sightOn: row.sightOn } : {}),
+      ...(cpredIsChromeWeaponKey(row.chromeWeapon) ? { chromeWeapon: row.chromeWeapon } : {}),
+      ...(readStash(row.stash) ? { stash: row.stash as string } : {}),
+    };
+  });
 }

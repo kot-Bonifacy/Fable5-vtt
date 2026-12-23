@@ -1,8 +1,8 @@
 /**
  * CP RED sheet data stored in the character's JSON column. `schemaVersion`
- * gates future migrations (stages 12/22 add fields). Validation lives here so
- * the server and the client reject the same inputs with the same Polish
- * messages.
+ * gates future migrations (stages 12/22 add fields). Validation (`fields.ts`)
+ * is shared so the server and the client reject the same inputs with the same
+ * Polish messages.
  *
  * Version 2 (stage 15) added armor locations with ablated SP, the list of
  * Critical Injuries and the Death Save counter. Older rows simply lack those
@@ -59,7 +59,6 @@ export const CPRED_ANTIBIOTIC_DAYS = 7;
 /** Etap 79d1 (B4): ile czipów karta pamięta — dużo więcej, niż mieści ciało. */
 export const CPRED_KNOWN_CHIPS_MAX = 64;
 
-/** Pamięć czipów z karty: napisy do 160 znaków, bez powtórzeń, z limitem. */
 /** Etap 80: ile prób wycięcia pamięta ciało — z zapasem na drużynę i jej NPC-e. */
 export const CPRED_HARVEST_TRIED_MAX = 32;
 

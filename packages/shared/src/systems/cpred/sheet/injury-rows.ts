@@ -16,11 +16,6 @@ import { isInteger, issue, validateText, type CpredValidationIssue } from './rea
 import type { CpredCriticalInjuryRow, CpredPatchedInjury, CpredTimedInjury } from './rows.js';
 
 /**
- * Critical Injuries carried by the sheet. Malformed rows are rejected rather
- * than dropped: they are written by the server after a damage roll, so a bad
- * one means a bug, not stale user input.
- */
-/**
  * The self-healing half of an injury row (stage 16h), or undefined when the
  * wound is an ordinary one.
  *
@@ -63,6 +58,11 @@ export function sanitizeCriticalInjuryRows(raw: unknown): CpredCriticalInjuryRow
   return rows;
 }
 
+/**
+ * Critical Injuries carried by the sheet. Malformed rows are rejected rather
+ * than dropped: they are written by the server after a damage roll, so a bad
+ * one means a bug, not stale user input.
+ */
 export function validateCriticalInjuries(
   raw: unknown,
   issues: CpredValidationIssue[],

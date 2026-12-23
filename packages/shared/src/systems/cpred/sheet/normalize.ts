@@ -120,6 +120,11 @@ export function mergeCharacterData(
   return normalizeCharacterData({ ...current, ...patch, schemaVersion: CPRED_SCHEMA_VERSION });
 }
 
+/**
+ * Parses the JSON column tolerantly: valid fields are kept, anything missing
+ * or malformed falls back to defaults. Old rows (or a future schema bump)
+ * never take the sheet down.
+ */
 export function parseCharacterData(raw: unknown, registry: CpredRegistry): CpredCharacterData {
   const defaults = createDefaultCharacterData();
   let parsed: unknown = raw;

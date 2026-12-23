@@ -51,7 +51,7 @@ export function autofireMultiplier(margin: number, max: number): number {
   return Math.max(1, Math.min(Math.round(margin), Math.round(max)));
 }
 
-type DvResult = { dv: number | null; source: CpredAttackMeta['dvSource'] };
+export type DvResult = { dv: number | null; source: CpredAttackMeta['dvSource'] };
 
 export function attackDv(
   mode: CpredAttackMode,

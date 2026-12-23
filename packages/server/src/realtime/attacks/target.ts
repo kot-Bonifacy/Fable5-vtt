@@ -1,4 +1,4 @@
-import type { CoverView, ScenePoint, planCpredAttack } from '@vtt/shared';
+import type { CoverView, CpredPlannedTarget, ScenePoint } from '@vtt/shared';
 import {
   ROLE_GM,
   distanceToCover,
@@ -154,7 +154,7 @@ export function aimLine(target: AttackTarget, attacker: Token, targetPoint: unkn
 }
 
 /** Cel tak, jak opisuje go planerowi serwer. */
-export async function plannerTarget(shot: Shot): Promise<Parameters<typeof planCpredAttack>[4]> {
+export async function plannerTarget(shot: Shot): Promise<CpredPlannedTarget> {
   const { target, attacker, metres, weapon } = shot;
   switch (target.kind) {
     case 'token': {

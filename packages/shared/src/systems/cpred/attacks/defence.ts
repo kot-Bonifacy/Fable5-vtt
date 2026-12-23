@@ -1,11 +1,9 @@
 import type { CpredAmmoCheck } from '../ammo.js';
-import {
-  cpredArmorStatPenalty,
-  type CpredCharacterData,
-  type CpredRegistry,
-} from '../character.js';
 import { cpredChromeSkillBonus, cpredSkillLevel } from '../chromestats.js';
 import { cpredChemSkillBonus } from '../drugs.js';
+import { cpredArmorStatPenalty } from '../sheet/armor-penalty.js';
+import type { CpredCharacterData } from '../sheet/data.js';
+import type { CpredRegistry } from '../sheet/registry.js';
 import { cpredEffectiveStats } from '../stateffects.js';
 import type { CpredStatId } from '../stats.js';
 import {

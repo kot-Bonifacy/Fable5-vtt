@@ -1,6 +1,7 @@
 import { isValidCompendiumId } from '../ids.js';
 import { cpredItemUpgrade } from '../roleability.js';
 import { ITEM_NAME_MAX_LENGTH, ITEM_NOTES_MAX_LENGTH, ITEM_ROWS_MAX } from './limits.js';
+import type { CpredRegistry } from './registry.js';
 import type { CpredItemRow } from './rows.js';
 
 /** One human-readable (Polish) validation problem, keyed for inline display. */
@@ -8,6 +9,12 @@ export interface CpredValidationIssue {
   /** Dot path of the offending field, e.g. "stats.int" or "weapons". */
   field: string;
   message: string;
+}
+
+/** Z czym czyta się pole karty: rejestr systemu i lista zdań o błędach. */
+export interface SheetReading {
+  registry: CpredRegistry;
+  issues: CpredValidationIssue[];
 }
 
 export function isInteger(value: unknown): value is number {
@@ -105,11 +112,6 @@ export function validateRows<T extends CpredItemRow>(
   return rows;
 }
 
-/**
- * Parses the JSON column tolerantly: valid fields are kept, anything missing
- * or malformed falls back to defaults. Old rows (or a future schema bump)
- * never take the sheet down.
- */
 /** Etap 79h2: id wiersza schowka — krótki napis; zły odpada po cichu, wiersz zostaje. */
 export function readStash(raw: unknown): boolean {
   return typeof raw === 'string' && raw.length > 0 && raw.length <= 64;

@@ -28,6 +28,8 @@ export {
 export {
   type CpredAttackRequest,
   type CpredAttackTarget,
+  type CpredPlannedTarget,
+  type CpredAttackWeapon,
   type CpredAttackProblem,
   type CpredAttackMeta,
   type CpredAttackPlan,

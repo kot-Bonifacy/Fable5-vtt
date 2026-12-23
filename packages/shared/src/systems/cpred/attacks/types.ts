@@ -1,13 +1,15 @@
 import type { VehicleWindowSide } from '../../../chase.js';
 import type { RollBreakdownEntry, RollFormula } from '../../../dice.js';
 import type { CpredAmmoProfile } from '../ammo.js';
-import { CPRED_SHIELD_TWO_HANDED_REFUSAL } from '../character.js';
+import type { CpredAttachmentProfile } from '../attachments.js';
 import { CPRED_EMP_ARM_REFUSAL, CPRED_EMP_OFF_REFUSAL } from '../chromeemp.js';
-import type { RangeDvTable } from '../compendium.js';
+import type { RangeDvTable, ResolvedWeapon } from '../compendium.js';
 import { CPRED_CHROME_HANDS_BUSY_REFUSAL } from '../cyberweapons.js';
 import type { CpredAimPoint, CpredHitLocation } from '../locations.js';
 import type { CpredSightUser } from '../nightsight.js';
 import { CPRED_SITUATIONAL_MODIFIER_LIMIT, type CpredWoundState } from '../rolls.js';
+import { CPRED_SHIELD_TWO_HANDED_REFUSAL, type CpredOutsideHands } from '../sheet/hands.js';
+import type { CpredWeaponRow } from '../sheet/rows.js';
 import type { CpredStatId } from '../stats.js';
 import {
   CPRED_HOLSTERED_REFUSAL,
@@ -119,6 +121,60 @@ export interface CpredAttackTarget {
    * PT 13, w stojące trafia zawsze.
    */
   vehicle?: { moving: boolean; window?: boolean; wheelsLeft?: number };
+}
+
+/** Cel w planerze: opis serwera i adres, pod który karta pośle obrażenia. */
+export interface CpredPlannedTarget extends CpredAttackTarget {
+  tokenId?: string;
+  coverId?: number;
+  vehicleId?: string;
+  window?: VehicleWindowSide;
+}
+
+/** Broń w planerze — wszystko, co wołający odczytał już z katalogu. */
+export interface CpredAttackWeapon {
+  row: CpredWeaponRow;
+  resolved: ResolvedWeapon | null;
+  /** Type id of the row's compendium entry, when it has one. */
+  typeId?: string | null;
+  /**
+   * The round in the magazine (stage 16g), already looked up in the catalogue
+   * by the caller — the planner is not allowed to go shopping, for the same
+   * reason it is handed the Grenade Launcher line rather than finding it.
+   */
+  ammo?: CpredAmmoProfile | null;
+  /**
+   * Trucizna rozsmarowana na ostrzu (etap 59b), już przebrana za nabój
+   * (`cpredCoatingAmmoProfile`) i już sprawdzona z zegarem przez wołającego.
+   * Wygrywa z `ammo` przy ciosie samą bronią i nie pyta o dopasowanie do
+   * magazynka — fiolka do żadnego nie pasuje i pasować nie musi.
+   */
+  coating?: CpredAmmoProfile | null;
+  /**
+   * Attachments bolted to this row, resolved from the catalogue (stage 31).
+   * The planner reads what they change; it never goes looking for them.
+   */
+  attachments?: readonly CpredAttachmentProfile[];
+  /**
+   * The weapon `request.attachmentId` names, resolved by the caller — the
+   * launcher's own range table, the bayonet's own damage. Required whenever
+   * the request names an attachment, and refused when it is missing: a shot
+   * with a weapon nobody resolved is a shot with no rules.
+   */
+  secondary?: ResolvedWeapon | null;
+  /**
+   * The round loaded in that bolted-on weapon (02.09), looked up by the caller
+   * for the same reason `ammo` is. Absent means the launcher is holding
+   * ordinary ammunition — which is what *every* underbarrel held until this
+   * field existed, and the reason smoke and gas could not be fired from one.
+   */
+  secondaryAmmo?: CpredAmmoProfile | null;
+  /**
+   * Granaty na karcie strzelca (29.10.2026) — z katalogu wołającego, jak
+   * `resolved`. Stoją poza limitem rąk, więc bez tego pola pierwszy na liście
+   * granat „trzymałby” w rękach miejsce broni domyślnej.
+   */
+  outsideHands?: CpredOutsideHands;
 }
 
 export type CpredAttackProblem =
