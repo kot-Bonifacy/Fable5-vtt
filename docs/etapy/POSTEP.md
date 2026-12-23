@@ -145,6 +145,8 @@ nazwanych kroków. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92k”,
 - Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`.
 - **Pełne E2E: wszystkie 963 testy zielone**, jak w punkcie odniesienia z 21.12. Bez modelu trzy tory naraz (60 min), z modelem trzy
   przebiegi po kolei (20 min). Raz czerwony był `t72h-mistrz-prostej`, z winy testu (wyścig w odczycie kolejki) — poprawiony.
+- `animal-brain` i `animal-peace` czerwieniały w pełnej suicie co drugi raz, także na starym kodzie: limit testu (5 s) był krótszy niż
+  czekanie w nim (6 s). Limit podniesiony do 20 s.
 - Bez oględzin: część nie dotyka klienta.
 - `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
 - **Następne: bramka MG** — czy robimy 92l–92q, czy wdrażamy rdzeń i wracamy do funkcji.
