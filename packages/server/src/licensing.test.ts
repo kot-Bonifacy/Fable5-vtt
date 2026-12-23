@@ -151,8 +151,16 @@ describe('licence guard', () => {
     // the guard exists for the machine the text is edited on.
     const manualDir = join(REPO_ROOT, 'data', 'private', 'rulebook', 'manual', 'CPRED-podrecznik');
     const faq = join(REPO_ROOT, 'data', 'private', 'rulebook', 'text', 'CPRED-FAQ_1.txt');
-    /** Files whose prose has been paraphrased; the follow-up adds the rest. */
-    const guarded = ['packages/shared/src/systems/cpred/roleability.ts'];
+    /**
+     * Files whose prose has been paraphrased; the follow-up adds the rest. The
+     * whole `roles/` directory (stage 92m), so a new Role file is guarded from
+     * its first line.
+     */
+    const rolesDir = 'packages/shared/src/systems/cpred/roles';
+    const guarded = [
+      'packages/shared/src/systems/cpred/roleability.ts',
+      ...readdirSync(join(REPO_ROOT, rolesDir)).map((name) => `${rolesDir}/${name}`),
+    ];
     /** Shortest shared run of words that counts as a quotation. */
     const RUN = 6;
     /**
