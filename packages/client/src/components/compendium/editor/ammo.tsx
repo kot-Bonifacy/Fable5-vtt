@@ -152,7 +152,7 @@ export function AmmoFields(edit: EditorFieldsProps) {
   return (
     <>
       <fieldset className="bot-field">
-        <legend title="Bron komorowa jeden z tych ksztaltow - inaczej naboj do niej nie pasuje.">
+        <legend title="Broń komoruje jeden z tych kształtów — inaczej nabój do niej nie pasuje.">
           Rodzaje naboju
         </legend>
         <CheckList
@@ -165,11 +165,11 @@ export function AmmoFields(edit: EditorFieldsProps) {
         <NumberField
           {...edit}
           name="ablationBonus"
-          label="Pancerz -"
+          label="Pancerz −"
           min={0}
           max={9}
           placeholder="0"
-          title="Ile punktow OB ponad zwykly 1 zdejmuje ten naboj (przeciwpancerny: 1)."
+          title="Ile punktów OB ponad zwykły 1 zdejmuje ten nabój (przeciwpancerny: 1)."
         />
         <NumberField
           {...edit}
@@ -178,7 +178,7 @@ export function AmmoFields(edit: EditorFieldsProps) {
           min={0}
           max={20}
           placeholder="0"
-          title="Obrazenia na koniec kazdej tury celu, gdy naboj przebije pancerz."
+          title="Obrażenia na koniec każdej Tury celu, gdy nabój przebije pancerz."
         />
       </div>
       <div className="bot-row-inline">
@@ -199,17 +199,17 @@ export function AmmoFields(edit: EditorFieldsProps) {
         <NumberField
           {...edit}
           name="ammoSpreadDv"
-          label="Stozek: PT"
+          label="Stożek: PT"
           min={0}
           max={30}
-          placeholder="-"
-          title="Wypelnij, jesli naboj obejmuje stozek zamiast jednego celu (srut)."
+          placeholder="—"
+          title="Wypełnij, jeśli nabój obejmuje stożek zamiast jednego celu (śrut)."
         />
-        <TextField {...edit} name="ammoSpreadDamage" label="Obrazenia" placeholder="3k6" />
+        <TextField {...edit} name="ammoSpreadDamage" label="Obrażenia" placeholder="3k6" />
         <NumberField
           {...edit}
           name="ammoSpreadRange"
-          label="Zasieg (m)"
+          label="Zasięg (m)"
           min={1}
           max={50}
           placeholder={String(CPRED_CONE_RANGE_M)}
@@ -223,8 +223,8 @@ export function AmmoFields(edit: EditorFieldsProps) {
           label="Dym: bok (m)"
           min={0}
           max={60}
-          placeholder="-"
-          title="Wypelnij, jesli naboj zasnuwa kwadrat dymu."
+          placeholder="—"
+          title="Wypełnij, jeśli nabój zasnuwa kwadrat dymu."
         />
         <NumberField
           {...edit}
@@ -240,13 +240,13 @@ export function AmmoFields(edit: EditorFieldsProps) {
           label="Poprawka: premia"
           min={0}
           max={20}
-          placeholder="-"
-          title="Wypelnij, jesli naboj proponuje drugi rzut po bliskim pudle."
+          placeholder="—"
+          title="Wypełnij, jeśli nabój proponuje drugi rzut po bliskim pudle."
         />
         <NumberField
           {...edit}
           name="ammoSmartMaxMiss"
-          label="Max chybienie"
+          label="Maks. chybienie"
           min={1}
           max={10}
           placeholder="4"
@@ -256,7 +256,7 @@ export function AmmoFields(edit: EditorFieldsProps) {
           name="ammoSmartRequires"
           label="Wymaga"
           placeholder="Celownik optyczny"
-          title="Ostrzezenie na karcie ataku; VTT tego nie sprawdza (etap 23)."
+          title="Ostrzeżenie na karcie ataku; VTT tego nie sprawdza."
         />
       </div>
     </>
@@ -275,29 +275,29 @@ function ForcedCheckFields(edit: EditorFieldsProps) {
   return (
     <>
       <CheckField {...edit} name="ammoNoDamage">
-        Nie zadaje obrazen
+        Nie zadaje obrażeń
       </CheckField>
       <div className="bot-row-inline">
         <TextField
           {...edit}
           name="ammoCheckSkillId"
-          label="Test: umiejetnosc"
+          label="Test: umiejętność"
           placeholder="resist-torture-drugs"
-          title="Identyfikator umiejetnosci z rejestru; puste = brak wymuszonego testu."
+          title="Identyfikator umiejętności z rejestru; puste = brak wymuszonego testu."
         />
         <TextField
           {...edit}
           name="ammoCheckSkillLabel"
           label="Nazwa"
-          placeholder="Odpornosc na tortury/narkotyki"
-          title="Uzywana, gdy kampania nie ma tej umiejetnosci w rejestrze."
+          placeholder="Odporność na tortury/narkotyki"
+          title="Używana, gdy kampania nie ma tej umiejętności w rejestrze."
         />
         <TextField
           {...edit}
           name="ammoCheckStatId"
           label="Cecha"
           placeholder="will"
-          title="Cecha, na ktorej odbywa sie test, gdy umiejetnosci brak (will, tech...)."
+          title="Cecha, na której odbywa się test, gdy umiejętności brak (will, tech…)."
         />
         <NumberField
           {...edit}
@@ -305,24 +305,24 @@ function ForcedCheckFields(edit: EditorFieldsProps) {
           label="PT"
           min={1}
           max={40}
-          placeholder="-"
-          title="Wypelnij, zeby naboj wymusil test na trafionych."
+          placeholder="—"
+          title="Wypełnij, żeby nabój wymusił test na trafionych."
         />
       </div>
       <div className="bot-row-inline">
         <TextField
           {...edit}
           name="ammoFailDamage"
-          label="Porazka: obrazenia"
+          label="Porażka: obrażenia"
           placeholder="3k6"
-          title="Obrazenia bezposrednie - pancerz ich nie zatrzymuje."
+          title="Obrażenia bezpośrednie — pancerz ich nie zatrzymuje."
         />
         <TextField
           {...edit}
           name="ammoFailStatuses"
           label="Statusy"
           placeholder="prone, unconscious"
-          title="Identyfikatory statusow po przecinku."
+          title="Identyfikatory statusów po przecinku."
         />
         <TextField
           {...edit}
@@ -338,11 +338,11 @@ function ForcedCheckFields(edit: EditorFieldsProps) {
           min={0}
           max={600}
           placeholder="60"
-          title="Jak dlugo trzymaja sie statusy i rany; puste = do odwolania."
+          title="Jak długo trzymają się statusy i rany; puste = do odwołania."
         />
       </div>
       <CheckField {...edit} name="ammoCheckBiological">
-        Dziala tylko na cele biologiczne
+        Działa tylko na cele biologiczne
       </CheckField>
     </>
   );
