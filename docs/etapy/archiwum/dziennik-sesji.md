@@ -1,5 +1,24 @@
 # Dziennik sesji — archiwum
 
+### Sesja 22.12 (ósma) — etap 92i: rzuty z karty
+
+**Zrobione (sam serwer, bez migracji i bez zmian w działaniu, niewdrożone).** `character-rolls.ts` z 1936 do 312 wierszy: jedna rama
+dla każdego rzutu, a rodzaje (obrażenia, Test Przeżywalności, Ustabilizowanie, Leczenie, Prowizorka, Role, wezwania) w osobnych plikach
+`server/src/realtime/rolls/`. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92i”, umowy na górze `kosci` i `serwer`.
+
+- Nowe `pnpm --filter @vtt/server trace`: cała suita serwera przy ustalonych kościach, zapis odpowiedzi, bazy i emisji po kolei.
+  Stary i nowy kod bez różnic poza 34 testami, które już na starym wychodzą za każdym razem inaczej (głosy psa, losowe nazwy).
+- Cykl importów serwera 86 modułów (było 87).
+- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`. Klient puszczony obok trzech innych suit miał trzy czerwone testy
+  animacji kości; sam zielony.
+- E2E: bez modelu `t4a` 13 + 1 pominięty (#20), `t4b` 20/20, `t6a` 13/13, `t8c-leczenie` + `99-kubek` + `99-klinika` 11/11,
+  `52-role` wszystkie 85 w dwóch przebiegach (pierwszy urwał się po 71 zielonych, bo zniknął jego proces; przyczyna nieznana).
+  `t4b` 4.9 raz czerwony przy trzech torach naraz (Iskra nie ruszyła po kliknięciu), w powtórce zielony. Kroki z modelem
+  (`t4a` 4.4, `t6a` 6.2) dopuszczone w nocy 22/23.12 — notatka 92j wyżej.
+- Bez oględzin: część nie dotyka klienta.
+- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
+- **Następne: 92j** w nowym oknie kontekstu.
+
 ### Sesja 22.12 (siódma) — etap 92h: karta postaci
 
 **Zrobione (sam klient, bez migracji i bez zmian w działaniu, niewdrożone).** `CharacterSheet.tsx` z 6321 do 290 wierszy: strony

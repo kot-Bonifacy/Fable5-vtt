@@ -42,9 +42,10 @@ w `MapBoard`; `MapRenderer.ts` ma 987 wierszy i jest fasadą). **92g ✅ 22.12**
 `client/src/components/map-area/`, pasek narzędzi w `map-tools/`). **92h ✅ 22.12** (karta postaci w `client/src/components/sheet/`).
 **92i ✅ 22.12** (rzuty z karty: jedna rama w `character-rolls.ts`, rodzaje w `server/src/realtime/rolls/`).
 **92j ✅ 22.12** (atak krokami w `server/src/realtime/attacks/`, broń w `realtime/weapons/`).
-**Następne: 92k** — serwer, `tokens.ts` i `characters.ts`, koniec rdzenia; po niej pełne E2E i bramka MG. Zapis „przed”:
-`pnpm --filter @vtt/server trace przed` na czystym `main` (11 minut; z klonu, wtedy w repo można już pracować), po podziale
-`trace po` (pułapki `testy`).
+**92k ✅ 23.12** (figury w `realtime/tokens/`, karty w `realtime/characters/`; pełne E2E 963/963). **Rdzeń jest skończony.
+Następne: bramka MG** — czy robimy dalszy ciąg 92l–92q (`shared`, Kompendium, kreator, cykl serwera). Nic z etapu 92 nie jest
+wdrożone; wdrożenie na słowo MG. Przy dalszych częściach serwera zapis „przed”: `pnpm --filter @vtt/server trace przed` na czystym
+`main` (11 minut; z klonu, wtedy w repo można już pracować), po podziale `trace po` (pułapki `testy`).
 **Strażnik `code-shape.test.ts` (suita serwera) czerwieni po dopisaniu choćby wiersza do pliku z listy wyjątków** — także przy
 nowych funkcjach między częściami; co wtedy: `pulapki-dev.md` → `testy`, wpis o `code-shape.test.ts`.
 
@@ -90,7 +91,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
 - Liczby testów — w notatce ostatniej sesji niżej (16.12: `shared` 3877, serwer 2135,
-  klient 619; 22.12: `shared` 3914, serwer 2168, klient 645; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
+  klient 619; 23.12: `shared` 3914, serwer 2168, klient 645; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
 
@@ -110,15 +111,15 @@ a nie do tego pliku.
 
 | obszar | co obejmuje | umów | pułapek |
 | --- | --- | --- | --- |
-| `mapa` | figury, ruch, narzędzia, ściany, światła, osłony, wzrok i optyka, urządzenia, sceny przykładowe i wzorce, pościg i auta | 136 | 34 |
+| `mapa` | figury, ruch, narzędzia, ściany, światła, osłony, wzrok i optyka, urządzenia, sceny przykładowe i wzorce, pościg i auta | 137 | 34 |
 | `czat` | rodzaje wierszy, `visibleTo`, filtr, karty rzutu i ataku, avatary figur | 24 | 3 |
-| `serwer` | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, zgłoszenia, AI jednej sesji, klient gniazda | 34 | 21 |
+| `serwer` | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, zgłoszenia, AI jednej sesji, klient gniazda | 35 | 21 |
 | `ui` | okna pływające, `z-index`, motyw, skróty, lewa belka, panel decyzji MG, kubek, Poradnik, panel administratora | 57 | 19 |
 | `kosci` | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG | 31 | 3 |
 | `tura` | budżet Akcji i metrów, kolejka, inicjatywa, trasa i skok, skradanie i Percepcja, kierowca w turze | 52 | 9 |
 | `atak` | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, unik, ciemność, cyberbroń, auto jako cel | 75 | 10 |
 | `statysta` | figura z kartą, `statBlock`, Wartość bojowa, `token:stat` | 20 | 3 |
-| `karta` | strony i zakładki, panele, `sheet.css`, walidacja list, plecak, autozapis | 16 | 13 |
+| `karta` | strony i zakładki, panele, `sheet.css`, walidacja list, plecak, autozapis | 17 | 13 |
 | `postac` | kreator, PD i awanse, Role, cyborgizacje i Medyk, ekonomia, pojazdy, praca Technika | 95 | 4 |
 | `ekwipunek` | przekazanie, łup, handel i sklepy, targ, leczenie u NPC-a, narkotyki, warsztat, zwierzęta na ladzie | 63 | 3 |
 | `czas` | zegar świata, kalendarz, `statEffects`, leczenie po dobie, dawki i uzależnienia | 23 | 2 |
@@ -132,6 +133,21 @@ a nie do tego pliku.
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 23.12 — etap 92k: figury i karty na serwerze, koniec rdzenia
+
+**Zrobione (sam serwer, bez migracji i bez zmian w działaniu, niewdrożone).** `tokens.ts` z 2400 do 45 wierszy, `characters.ts`
+z 1250 do 193: figury stoją w `server/src/realtime/tokens/`, karty w `realtime/characters/`. Ruch figury i `character:update` to ciągi
+nazwanych kroków. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92k”, umowy na górze `mapa`, `karta` i `serwer`.
+
+- Zapis `trace` starego i nowego kodu zgodny; sześć „różnych” testów powtórzonych na obu wersjach to chwiejność zapisu (pułapki `testy`).
+- Cykl importów serwera 80 modułów, jak przed częścią.
+- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`.
+- **Pełne E2E: wszystkie 963 testy zielone**, jak w punkcie odniesienia z 21.12. Bez modelu trzy tory naraz (60 min), z modelem trzy
+  przebiegi po kolei (20 min). Raz czerwony był `t72h-mistrz-prostej`, z winy testu (wyścig w odczycie kolejki) — poprawiony.
+- Bez oględzin: część nie dotyka klienta.
+- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
+- **Następne: bramka MG** — czy robimy 92l–92q, czy wdrażamy rdzeń i wracamy do funkcji.
 
 ### Sesja 22.12 (dziewiąta) — etap 92j: atak
 
@@ -152,22 +168,3 @@ Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92j”, umowy na górze `a
 - Bez oględzin: część nie dotyka klienta.
 - `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
 - **Następne: 92k** w nowym oknie kontekstu — ostatnia część rdzenia, po niej pełne E2E i bramka MG.
-
-### Sesja 22.12 (ósma) — etap 92i: rzuty z karty
-
-**Zrobione (sam serwer, bez migracji i bez zmian w działaniu, niewdrożone).** `character-rolls.ts` z 1936 do 312 wierszy: jedna rama
-dla każdego rzutu, a rodzaje (obrażenia, Test Przeżywalności, Ustabilizowanie, Leczenie, Prowizorka, Role, wezwania) w osobnych plikach
-`server/src/realtime/rolls/`. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92i”, umowy na górze `kosci` i `serwer`.
-
-- Nowe `pnpm --filter @vtt/server trace`: cała suita serwera przy ustalonych kościach, zapis odpowiedzi, bazy i emisji po kolei.
-  Stary i nowy kod bez różnic poza 34 testami, które już na starym wychodzą za każdym razem inaczej (głosy psa, losowe nazwy).
-- Cykl importów serwera 86 modułów (było 87).
-- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`. Klient puszczony obok trzech innych suit miał trzy czerwone testy
-  animacji kości; sam zielony.
-- E2E: bez modelu `t4a` 13 + 1 pominięty (#20), `t4b` 20/20, `t6a` 13/13, `t8c-leczenie` + `99-kubek` + `99-klinika` 11/11,
-  `52-role` wszystkie 85 w dwóch przebiegach (pierwszy urwał się po 71 zielonych, bo zniknął jego proces; przyczyna nieznana).
-  `t4b` 4.9 raz czerwony przy trzech torach naraz (Iskra nie ruszyła po kliknięciu), w powtórce zielony. Kroki z modelem
-  (`t4a` 4.4, `t6a` 6.2) dopuszczone w nocy 22/23.12 — notatka 92j wyżej.
-- Bez oględzin: część nie dotyka klienta.
-- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
-- **Następne: 92j** w nowym oknie kontekstu.

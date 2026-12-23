@@ -15,7 +15,7 @@ Cel: ten sam VTT, ale w plikach i funkcjach, które da się przeczytać i popraw
 | 92h   | `CharacterSheet.tsx`                                                | ✅     |
 | 92i   | serwer: `character-rolls.ts`                                        | ✅     |
 | 92j   | serwer: `attacks.ts`                                                | ✅     |
-| 92k   | serwer: `tokens.ts`, `characters.ts` — koniec rdzenia               | ⬜     |
+| 92k   | serwer: `tokens.ts`, `characters.ts` — koniec rdzenia               | ✅     |
 | —     | **bramka MG: czy robimy dalszy ciąg**                               |        |
 | 92l   | `shared`: `attacks.ts`, `character.ts`                              | ⬜     |
 | 92m   | `shared`: `roleability.ts`, `creation.ts`                           | ⬜     |
@@ -352,6 +352,24 @@ w 92e i 92f, gdy rysowanie widzenia będzie rozkładane na części.
   grup pól.
 - **E2E:** pełne (koniec rdzenia), ze szczególną uwagą na `35-bezpieczenstwo` — filtr widoczności siedzi w `tokens.ts`.
 
+### Wynik 92k (23.12)
+
+- [x] `tokens.ts` 2400 → 45 wierszy (same przekierowania), treść w 14 plikach `realtime/tokens/` (największy `emit.ts` 410).
+      `performTokenMove` (357 wierszy) to dziś kolejność w kilku wierszach: bramka → `march.ts` → `landing.ts` → klatka → to, co po
+      niej. Umowa na górze `mapa`.
+- [x] `characters.ts` 1250 → 193 wiersze, reszta w `realtime/characters/`. `character:update` (450 wierszy, 134 rozgałęzienia):
+      kolumny → łata arkusza → zapis → księga → skutki. 32 odmowy „tego pola łatą nie zmienisz” to dwie listy, `EVENT_FIELDS`
+      i `GM_FIELDS`; zgodność ze starym kodem sprawdzona skryptem. Umowa na górze `karta`.
+- [x] Oba pliki i ich funkcje zeszły z listy wyjątków strażnika. Poza planem z `combat.ts` (1296 → 1101) wyszła do
+      `combat-view.ts` kolejka w oczach widza, bo figury potrzebowały jej bez reszty walki.
+- [x] Cykl importów serwera dalej 80 modułów, mimo nowych plików: rozsyłanie figur (`tokens/emit.ts`) jest liściem dzięki dwóm hakom
+      (umowa na górze `serwer`).
+- [x] `trace`: 2258 zapisów zgodnych, 31 chwiejnych, 6 „różnych”. Pięć z nich różni się tak samo na starym kodzie albo tylko numerem
+      `seq`; szósty (`walk-approval`) puszczony po szesnaście razy na starym i nowym kodzie waha się
+      w tych samych testach i tak samo często: podgląd widzenia w marszu jest dławiony zegarem.
+- [x] Pełne E2E: wszystkie 963 testy punktu odniesienia zielone — 890 bez modelu w trzech torach (60 min), 72 na żywym silniku i jeden
+      (`t72h`) po poprawce: czytał kolejkę walki, zanim doszła do MG. Osobny commit `test`, kod gry bez błędów.
+
 ## Dalszy ciąg — po bramce MG
 
 - **92l** `shared`: `planCpredAttack` (595 wierszy) i `collectCharacterDataPatch` (639). E2E jak 92j.
@@ -360,7 +378,9 @@ w 92e i 92f, gdy rysowanie widzenia będzie rozkładane na części.
 - **92n** Kompendium: `EntryCard`, `toForm` / `fromForm` według rodzaju wpisu. E2E: `46-wymiana`, `54-cyborgizacje/t84`.
 - **92o** Kreator, `ChromeClinicWindow`, `DiceCup`, `CombatHud`. E2E: `30-rozgrywka/t3a`, `54-cyborgizacje`, `99-kubek`.
 - **92p** Cykl serwera: próba z 21.12 — 60 przeciętych importów zostawia jeszcze cykl 25 modułów, więc wspólne funkcje
-  schodzą do niższej warstwy, zamiast łatać import po imporcie. Pełne testy serwera.
+  schodzą do niższej warstwy, zamiast łatać import po imporcie. Pełne testy serwera. Pomiar z 23.12 (cykl 80): samo przepięcie
+  starych adresów na liście daje 73, a hak zamiast importu `animal-orders` w `rolls/called.ts` ok. 66. Przy okazji: 33 kopie
+  `requireCampaignId`, choć stoi w `combat-rows.ts`.
 - **92q** Zamknięcie: pełne E2E, `40-odpornosc/t7c-*` wobec punktu odniesienia z 92a, dokumenty, akapit do archiwum.
 
 ## Rozstrzygnięcia (do słowa MG)
