@@ -42,9 +42,9 @@ w `MapBoard`; `MapRenderer.ts` ma 987 wierszy i jest fasadą). **92g ✅ 22.12**
 `client/src/components/map-area/`, pasek narzędzi w `map-tools/`). **92h ✅ 22.12** (karta postaci w `client/src/components/sheet/`).
 **92i ✅ 22.12** (rzuty z karty: jedna rama w `character-rolls.ts`, rodzaje w `server/src/realtime/rolls/`).
 **92j ✅ 22.12** (atak krokami w `server/src/realtime/attacks/`, broń w `realtime/weapons/`).
-**92k ✅ 23.12** (figury w `realtime/tokens/`, karty w `realtime/characters/`; pełne E2E 963/963). **Rdzeń jest skończony.
-Następne: bramka MG** — czy robimy dalszy ciąg 92l–92q (`shared`, Kompendium, kreator, cykl serwera). Nic z etapu 92 nie jest
-wdrożone; wdrożenie na słowo MG. Przy dalszych częściach serwera zapis „przed”: `pnpm --filter @vtt/server trace przed` na czystym
+**92k ✅ 23.12** (figury w `realtime/tokens/`, karty w `realtime/characters/`; pełne E2E 963/963). **Rdzeń jest skończony
+i wdrożony 23.12** (decyzja MG przy bramce: najpierw wdrożenie). Dalszy ciąg 92l–92q (`shared`, Kompendium, kreator, cykl serwera)
+czeka na słowo MG. Przy dalszych częściach serwera zapis „przed”: `pnpm --filter @vtt/server trace przed` na czystym
 `main` (11 minut; z klonu, wtedy w repo można już pracować), po podziale `trace po` (pułapki `testy`).
 **Strażnik `code-shape.test.ts` (suita serwera) czerwieni po dopisaniu choćby wiersza do pliku z listy wyjątków** — także przy
 nowych funkcjach między częściami; co wtedy: `pulapki-dev.md` → `testy`, wpis o `code-shape.test.ts`.
@@ -60,9 +60,10 @@ nowych funkcjach między częściami; co wtedy: `pulapki-dev.md` → `testy`, wp
 - Pościg: cały nowy model jazdy i scena „Reklamacja” (72) — otwarte kryteria to balans i oględziny przy stole.
 - Sceny przykładowe: 66b, 66e–66j. **Wstawione wcześniej mają stare karty, sklepy i Sieć — MG klika „Resetuj”.**
 
-**Na VPS stoi kod z 21.12 (`efada447`, etapy do 91 włącznie; 122 migracje, ostatnia
-`20261221200000_campaign_ai_session`; poprzednio `086bc793`).** `data/private/cpred` na VPS zgodne
-z PC co do sumy. Stan bazy sprzed: `snapshot-2026-12-21-2141`. Sceny przykładowe wstawione wcześniej mają stare karty
+**Na VPS stoi kod z 23.12 (`9d91bfcb`, etapy do 92k włącznie; 122 migracje, ostatnia
+`20261221200000_campaign_ai_session`; poprzednio `efada447`).** `data/private/cpred` na VPS zgodne
+z PC co do sumy. Stan bazy sprzed: `snapshot-2026-12-23-1909` (`"linked": true`). Wycofanie bez ruszania bazy:
+`git checkout efada447` i `./deploy.sh --no-pull`. Sceny przykładowe wstawione wcześniej mają stare karty
 i sklepy — MG klika „Resetuj”. Boty po wdrożeniu niesprawdzone (gateway na PC był wyłączony). Przed kolejnym wdrożeniem porównaj `git log` na VPS z `main`
 i po `./deploy.sh` sprawdź `"linked": true` najnowszej kopii (lista na końcu `docs/DEPLOY.md`).
 Z etapu 28 zostało: test odtworzenia na VPS, fail2ban, unattended-upgrades, monitoring; potem T10 → T11.
@@ -136,7 +137,7 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
 ### Sesja 23.12 — etap 92k: figury i karty na serwerze, koniec rdzenia
 
-**Zrobione (sam serwer, bez migracji i bez zmian w działaniu, niewdrożone).** `tokens.ts` z 2400 do 45 wierszy, `characters.ts`
+**Zrobione (sam serwer, bez migracji i bez zmian w działaniu).** `tokens.ts` z 2400 do 45 wierszy, `characters.ts`
 z 1250 do 193: figury stoją w `server/src/realtime/tokens/`, karty w `realtime/characters/`. Ruch figury i `character:update` to ciągi
 nazwanych kroków. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92k”, umowy na górze `mapa`, `karta` i `serwer`.
 
@@ -149,7 +150,9 @@ nazwanych kroków. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92k”,
   czekanie w nim (6 s). Limit podniesiony do 20 s.
 - Bez oględzin: część nie dotyka klienta.
 - `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
-- **Następne: bramka MG** — czy robimy 92l–92q, czy wdrażamy rdzeń i wracamy do funkcji.
+- **Wdrożone 23.12** na słowo MG: serwer zdrowy, liczby wierszy w bazie bez zmian, strona logowania w Firefoksie bez błędów w konsoli.
+  Przy stole i z botami na VPS niesprawdzone (gateway na PC był wyłączony).
+- **Następne:** nowe funkcje albo 92l–92q, na słowo MG.
 
 ### Sesja 22.12 (dziewiąta) — etap 92j: atak
 

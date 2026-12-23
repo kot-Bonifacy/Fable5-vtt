@@ -16,7 +16,7 @@ Cel: ten sam VTT, ale w plikach i funkcjach, które da się przeczytać i popraw
 | 92i   | serwer: `character-rolls.ts`                                        | ✅     |
 | 92j   | serwer: `attacks.ts`                                                | ✅     |
 | 92k   | serwer: `tokens.ts`, `characters.ts` — koniec rdzenia               | ✅     |
-| —     | **bramka MG: czy robimy dalszy ciąg**                               |        |
+| —     | **bramka MG 23.12: rdzeń wdrożony, dalszy ciąg na słowo MG**        |        |
 | 92l   | `shared`: `attacks.ts`, `character.ts`                              | ⬜     |
 | 92m   | `shared`: `roleability.ts`, `creation.ts`                           | ⬜     |
 | 92n   | `CompendiumEditor.tsx`, `CompendiumPanel.tsx`                       | ⬜     |
