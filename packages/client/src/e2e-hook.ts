@@ -8,15 +8,19 @@ import { useBotStore } from './stores/botStore.js';
 import { useCharacterStore } from './stores/characterStore.js';
 import { useChatStore } from './stores/chatStore.js';
 import { useCheckStore } from './stores/checkStore.js';
+import { useChromeClinicStore } from './stores/chromeClinicStore.js';
 import { useNoticeStore } from './stores/noticeStore.js';
 import { useCombatStore } from './stores/combatStore.js';
 import { useCompendiumStore } from './stores/compendiumStore.js';
 import { useCoverStore } from './stores/coverStore.js';
+import { useCreationStore } from './stores/creationStore.js';
 import { useDrawingStore } from './stores/drawingStore.js';
 import { useExplorationStore } from './stores/explorationStore.js';
 import { useFogStore } from './stores/fogStore.js';
 import { useHandoutStore } from './stores/handoutStore.js';
+import { useGameTimeStore } from './stores/gameTimeStore.js';
 import { useHelpStore } from './stores/helpStore.js';
+import { useHudStore } from './stores/hudStore.js';
 import { useLightStore } from './stores/lightStore.js';
 import { useThermalStore } from './stores/thermalStore.js';
 import { useMusicStore } from './stores/musicStore.js';
@@ -27,6 +31,7 @@ import { useRollStore } from './stores/rollStore.js';
 import { useSceneStore } from './stores/sceneStore.js';
 import { useSelectionStore } from './stores/selectionStore.js';
 import { useSettingsStore } from './stores/settingsStore.js';
+import { useTargetStore } from './stores/targetStore.js';
 import { useTableStore } from './stores/tableStore.js';
 import { useTokenStore } from './stores/tokenStore.js';
 import { useVehicleStore } from './stores/vehicleStore.js';
@@ -95,6 +100,12 @@ export function installE2EHook(): void {
         check: useCheckStore,
         help: useHelpStore,
         portrait: usePortraitStore,
+        // Etap 92o: kreator, okno Medyka, lewa belka i jej cel.
+        creation: useCreationStore,
+        chromeClinic: useChromeClinicStore,
+        hud: useHudStore,
+        target: useTargetStore,
+        gameTime: useGameTimeStore,
         auth: useAuthStore,
         bot: useBotStore,
         character: useCharacterStore,

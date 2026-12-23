@@ -46,7 +46,13 @@ w `MapBoard`; `MapRenderer.ts` ma 987 wierszy i jest fasadą). **92g ✅ 22.12**
 i wdrożony 23.12** (decyzja MG przy bramce: najpierw wdrożenie). **92l ✅ 23.12** (`shared`: atak w `systems/cpred/attacks/`, karta w
 `systems/cpred/sheet/`). **92m ✅ 23.12** (`shared`: Role w `systems/cpred/roles/`, kreator w `systems/cpred/creation/`). **92n ✅ 23.12** (Kompendium
 w `client/src/components/compendium/`). 92l–92n niewdrożone. **Następna: 92o** (`CharacterCreator.tsx`, okno Medyka, `DiceCup.tsx`,
-`CombatHud.tsx`), potem cykl serwera i zamknięcie. Przy częściach klienta zapis „przed” robi test w przeglądarce, wzór: `t92-kompendium`
+`CombatHud.tsx`), potem cykl serwera i zamknięcie.
+**92o 🟨 zaczęta 23.12, kod okien jeszcze nieruszony**: jest tylko zapis „przed” `40-odpornosc/t92-okna` (`fixtures/okna-zapis.ts`,
+`okna-sytuacje.ts`), i to niedokończony. Belka i kubek nagrywają się (2649 zapisów), pełny przebieg z kreatorem i oknem Medyka padł
+dwa razy po ok. 6 minutach: przy drugim kroku (`deep`) lista kontrolek albo opcji bywa inna niż przy pierwszym. Po poprawce test nie
+przerywa, tylko wypisuje takie kroki jako „BRAK …” — tej poprawki jeszcze nie puszczono. Zacznij od `E2E_ODPORNOSC=1 E2E_OKNA=przed pnpm test:e2e t92-okna`
+na starym kodzie, usuń przyczynę każdego „BRAK”, puść drugi raz bez zmiennej (ma wyjść bez różnic), sprawdź, których napisów czterech
+plików w zapisie nie ma (`python .e2e/pokrycie.py CharacterCreator.tsx …`), i dopiero wtedy przenoś. Kokpit (`HudVehicle`) nie jest w zapisie: pilnuje go `48-poscig`. Przy częściach klienta zapis „przed” robi test w przeglądarce, wzór: `t92-kompendium`
 i `t92-karta-postaci` (pułapki `testy`). Czyste funkcje `shared` sprawdza porównanie z klonem starego kodu (pułapki `testy`). Przy dalszych częściach serwera zapis „przed”: `pnpm --filter @vtt/server trace przed` na czystym
 `main` (11 minut; z klonu, wtedy w repo można już pracować), po podziale `trace po` (pułapki `testy`).
 **Strażnik `code-shape.test.ts` (suita serwera) czerwieni po dopisaniu choćby wiersza do pliku z listy wyjątków** — także przy

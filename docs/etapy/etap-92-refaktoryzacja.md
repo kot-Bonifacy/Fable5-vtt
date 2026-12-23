@@ -20,7 +20,7 @@ Cel: ten sam VTT, ale w plikach i funkcjach, które da się przeczytać i popraw
 | 92l   | `shared`: `attacks.ts`, `character.ts`                              | ✅     |
 | 92m   | `shared`: `roleability.ts`, `creation.ts`                           | ✅     |
 | 92n   | `CompendiumEditor.tsx`, `CompendiumPanel.tsx`                       | ✅     |
-| 92o   | `CharacterCreator.tsx`, okno Medyka, `DiceCup.tsx`, `CombatHud.tsx` | ⬜     |
+| 92o   | `CharacterCreator.tsx`, okno Medyka, `DiceCup.tsx`, `CombatHud.tsx` | 🟨     |
 | 92p   | cykl 87 modułów serwera                                             | ⬜     |
 | 92q   | zamknięcie: pełne E2E, wydajność mapy, dokumenty (zawsze ostatnie)  | ⬜     |
 

@@ -5,6 +5,7 @@
  * jedna zakładka ma ich ponad trzysta. Zdarzenia zmieniające stan gry nie
  * dochodzą do serwera: `holdSocket` odpowiada na nie odmową (`__held.ok` — zgodą), więc karta sama
  * wraca do tego, co było, i każdy guzik startuje z tego samego miejsca.
+ * Zdarzenie z `__held.answers` dostaje odpowiedź stamtąd (etap 92o).
  */
 
 /** Zdarzenia, które tylko pobierają — idą na serwer, bez nich panele są puste. */
@@ -50,7 +51,12 @@ export function holdSocket(reads: string[]): void {
     scope.__held.log.push([event, payload]);
     if (match[1]) {
       setTimeout(() => {
-        const answer = scope.__held.ok ? '{"ok":true}' : '{"ok":false,"error":"E2E_HELD"}';
+        const own = scope.__held.answers?.[event];
+        const answer = own
+          ? JSON.stringify(own)
+          : scope.__held.ok
+            ? '{"ok":true}'
+            : '{"ok":false,"error":"E2E_HELD"}';
         this.dispatchEvent(new MessageEvent('message', { data: `43${match[1]}[${answer}]` }));
       }, 0);
     }
