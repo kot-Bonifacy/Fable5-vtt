@@ -1,27 +1,14 @@
-import type { FormEvent } from 'react';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import type { CompendiumCategory } from '@vtt/shared';
 import {
   COMPENDIUM_CATEGORIES,
-  COMPENDIUM_DESCRIPTION_MAX_LENGTH,
   COMPENDIUM_CATEGORY_LABELS,
-  COST_CATEGORIES,
-  COST_CATEGORY_LABELS,
   validateCompendiumEntry,
 } from '@vtt/shared';
 import { saveCompendiumEntry } from '../socket.js';
 import { useCompendiumStore } from '../stores/compendiumStore.js';
-import { AmmoFields } from './compendium/editor/AmmoFields.js';
-import { ArmorFields } from './compendium/editor/ArmorFields.js';
-import { CriticalInjuryFields } from './compendium/editor/CriticalInjuryFields.js';
-import { CyberwareFields } from './compendium/editor/CyberwareFields.js';
-import { GearFields } from './compendium/editor/GearFields.js';
-import { NetDefenseFields } from './compendium/editor/NetDefenseFields.js';
-import { ProgramFields } from './compendium/editor/ProgramFields.js';
-import { VehicleFields } from './compendium/editor/VehicleFields.js';
-import { VehicleUpgradeFields } from './compendium/editor/VehicleUpgradeFields.js';
-import { WeaponFields } from './compendium/editor/WeaponFields.js';
-import { fromForm, toForm } from './compendium/editor/form.js';
+import { BaseFields } from './compendium/editor/base.js';
+import { ENTRY_KINDS, fromForm, toForm } from './compendium/editor/form.js';
 
 /**
  * GM editor for the campaign's own compendium entries (stage 13).
@@ -64,6 +51,8 @@ export function CompendiumEditor() {
     close();
   }
 
+  const Fields = ENTRY_KINDS[form.category]?.Fields;
+
   return (
     <div className="dialog-backdrop" onClick={close}>
       <div className="dialog compendium-editor" onClick={(event) => event.stopPropagation()}>
@@ -85,74 +74,8 @@ export function CompendiumEditor() {
             </select>
           </label>
 
-          <label className="bot-field">
-            Nazwa
-            <input
-              value={form.name}
-              maxLength={80}
-              onChange={(event) => patch({ name: event.target.value })}
-            />
-          </label>
-
-          <label className="bot-field">
-            {form.category === 'criticalInjury' ? 'Efekt rany' : 'Opis'}
-            <textarea
-              value={form.description}
-              rows={2}
-              maxLength={COMPENDIUM_DESCRIPTION_MAX_LENGTH}
-              onChange={(event) => patch({ description: event.target.value })}
-            />
-          </label>
-
-          <div className="bot-row-inline" hidden={form.category === 'criticalInjury'}>
-            <label className="bot-field bot-field--inline">
-              Cena (ed)
-              <input
-                type="number"
-                min={0}
-                value={form.cost}
-                onChange={(event) => patch({ cost: event.target.value })}
-              />
-            </label>
-            <label className="bot-field bot-field--inline">
-              Próg cenowy
-              <select
-                value={form.costCategory}
-                onChange={(event) => patch({ costCategory: event.target.value })}
-              >
-                <option value="">—</option>
-                {COST_CATEGORIES.map((id) => (
-                  <option key={id} value={id}>
-                    {COST_CATEGORY_LABELS[id]}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          {form.category === 'weapon' ? <WeaponFields form={form} patch={patch} /> : null}
-
-          {form.category === 'ammo' ? <AmmoFields form={form} patch={patch} /> : null}
-
-          {form.category === 'armor' ? <ArmorFields form={form} patch={patch} /> : null}
-
-          {form.category === 'cyberware' ? <CyberwareFields form={form} patch={patch} /> : null}
-
-          {form.category === 'gear' ? <GearFields form={form} patch={patch} /> : null}
-
-          {form.category === 'program' ? <ProgramFields form={form} patch={patch} /> : null}
-
-          {form.category === 'netDefense' ? <NetDefenseFields form={form} patch={patch} /> : null}
-
-          {form.category === 'vehicle' ? <VehicleFields form={form} patch={patch} /> : null}
-
-          {form.category === 'vehicleUpgrade' ? (
-            <VehicleUpgradeFields form={form} patch={patch} />
-          ) : null}
-
-          {form.category === 'criticalInjury' ? (
-            <CriticalInjuryFields form={form} patch={patch} />
-          ) : null}
+          <BaseFields form={form} patch={patch} />
+          {Fields ? <Fields form={form} patch={patch} /> : null}
 
           {issues.length > 0 ? (
             <ul className="auth-error">

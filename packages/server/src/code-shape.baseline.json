@@ -74,7 +74,6 @@
     "client/src/components/NetRunWindow.tsx#NetRunWindowBody": 333,
     "client/src/components/PortraitCropEditor.tsx#PortraitCropEditorBody": 333,
     "client/src/components/MotoPanel.tsx#MotoPanel": 328,
-    "client/src/components/CompendiumPanel.tsx#CompendiumPanel": 323,
     "client/src/components/CharacterCreator.tsx#GearStep": 322,
     "client/src/components/VehiclePanel.tsx#VehicleEditor": 322,
     "server/src/archive.ts#insertScene": 318,
