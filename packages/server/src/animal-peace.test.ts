@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdirSync, mkdtempSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { io as ioClient, type Socket as ClientSocket } from 'socket.io-client';
 import type {
   AnimalBubblePush,
@@ -199,6 +199,10 @@ async function ok<T = undefined>(
 }
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+// Pies chodzi w prawdziwym czasie, a `until` czeka do 6 s — domyślne 5 s na test
+// kończyło się pod obciążeniem wcześniej niż ono.
+vi.setConfig({ testTimeout: 20_000 });
 
 async function until<T>(
   what: string,
