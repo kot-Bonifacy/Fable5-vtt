@@ -44,9 +44,9 @@ import { refuseAnimal, refuseAnimalCard } from './animal-guard.js';
 import { emitCharacterUpsert, toCharacterView, refuseAwaitingGm } from './character-io.js';
 import { emitRuns } from './netrun-io.js';
 import { refuseInCombat } from './combat-lock.js';
-import { emitTokensOfCharacter } from './tokens.js';
 import { campaignMemberSockets } from './state.js';
 import { deliverChatMessageTo, insertChatMessage } from './chat-io.js';
+import { emitTokensOfCharacter } from './tokens/emit.js';
 
 /**
  * Punkty Doświadczenia (stage 29a, s. 408–411).

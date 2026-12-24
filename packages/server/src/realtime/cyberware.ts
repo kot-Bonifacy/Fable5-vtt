@@ -75,15 +75,15 @@ import { chatFigure, type ChatFigureRef } from './chat-figure.js';
 import { requireRollableCharacter } from './rolls/roller.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { INCLUDE_CHAT_NAMES, deliverRollMessage, toChatMessageView } from './chat-io.js';
-import { sanitizeGesture } from './chat.js';
 import { createMixedRng } from './dice-rng.js';
 import { applyBalance } from './economy.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { refuseAnimal } from './animal-guard.js';
 import { characterFigure } from './character-figure.js';
 import { campaignInCombat, refuseInCombat } from './combat-lock.js';
-import { emitTokensOfCharacter } from './tokens.js';
+import { sanitizeGesture } from './gesture.js';
 import { shopCatalogFor } from './merchant.js';
+import { emitTokensOfCharacter } from './tokens/emit.js';
 import { requireTurnSpend } from './turn-spend.js';
 
 /**
@@ -216,9 +216,8 @@ export const characterCyberwareEvent = defineEvent<
 >({
   name: 'character:cyberware',
   handler: async ({ deps, socket, user, payload }) => {
-    const campaign = socket.data.campaign;
-    if (!campaign) throw new RealtimeError('NO_CAMPAIGN');
-    const character = await requireRollableCharacter(deps, campaign.id, user, payload?.characterId);
+    const campaignId = requireCampaignId(socket.data);
+    const character = await requireRollableCharacter(deps, campaignId, user, payload?.characterId);
     const data = parseCharacterData(character.data, deps.ctx.cpred);
     // Etap 83c1: także MG nie wszczepi psu chromu (zlecenie MG z 11.12).
     refuseAnimal(data, 'chrome');
@@ -236,14 +235,14 @@ export const characterCyberwareEvent = defineEvent<
     // odmowach, tuż przed skutkiem (`spendChipAction`).
     const playerChip = user.role !== ROLE_GM;
     if (!playerChip && (payload?.action === 'install' || payload?.action === 'remove')) {
-      await refuseInCombat(deps.ctx.prisma, campaign.id, user);
+      await refuseInCombat(deps.ctx.prisma, campaignId, user);
     }
     const spendChipAction = playerChip
       ? async (name: string) => {
-          if (!(await campaignInCombat(deps.ctx.prisma, campaign.id))) return;
+          if (!(await campaignInCombat(deps.ctx.prisma, campaignId))) return;
           const found = await characterFigure(
             deps,
-            campaign.id,
+            campaignId,
             character.id,
             undefined,
             socket.data.viewedSceneId,
@@ -251,7 +250,7 @@ export const characterCyberwareEvent = defineEvent<
           if (!found) return;
           await requireTurnSpend(
             deps,
-            campaign.id,
+            campaignId,
             found.scene,
             found.token.id,
             { kind: 'action', actionId: CPRED_ACTION_CHIP },
@@ -266,7 +265,7 @@ export const characterCyberwareEvent = defineEvent<
       case 'install':
         return installCyberware(
           deps,
-          campaign.id,
+          campaignId,
           user,
           character,
           data,
@@ -277,7 +276,7 @@ export const characterCyberwareEvent = defineEvent<
       case 'remove':
         return removeCyberware(
           deps,
-          campaign.id,
+          campaignId,
           user,
           character,
           data,
@@ -286,7 +285,7 @@ export const characterCyberwareEvent = defineEvent<
           spendChipAction,
         );
       case 'therapy':
-        return runTherapy(deps, campaign.id, user, character, data, payload, gesture);
+        return runTherapy(deps, campaignId, user, character, data, payload, gesture);
       default:
         throw new RealtimeError('BAD_REQUEST');
     }

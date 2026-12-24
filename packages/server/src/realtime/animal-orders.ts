@@ -30,9 +30,14 @@ import { animalOrdered, animalRoamingMode } from './animal-roam.js';
 import { isPackFigure } from './animal-senses.js';
 import { animalModeChanged } from './animal-turn.js';
 import { createCheckCall, emitCheckCallUpdate } from './checks.js';
-import { findCombatantForToken, readTokenStatuses, type CombatRow } from './combat.js';
+import { findCombatantForToken, readTokenStatuses, type CombatRow } from './combat-rows.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
-import { getActiveScene } from './scenes.js';
+import {
+  isAnimalOrderAddress,
+  provideCallSettler,
+  type AnimalOrderAddress,
+} from './rolls/call-settlers.js';
+import { getActiveScene } from './scene-rows.js';
 import { currentTargetOf } from './target.js';
 import { fetchSceneTokensFor } from './token-rows.js';
 
@@ -47,23 +52,6 @@ import { fetchSceneTokensFor } from './token-rows.js';
  *
  * Rozkaz żyje na karcie psa (`creature.order`), więc przeżywa restart serwera.
  */
-
-/** Adres rozkazu na zapisanym wezwaniu — nigdy z drutu. */
-export interface AnimalOrderAddress {
-  characterId: string;
-  command: CreatureCommandKind;
-  targetId?: string;
-}
-
-export function isAnimalOrderAddress(raw: unknown): raw is AnimalOrderAddress {
-  if (typeof raw !== 'object' || raw === null) return false;
-  const value = raw as Record<string, unknown>;
-  return (
-    typeof value.characterId === 'string' &&
-    isCreatureCommandKind(value.command) &&
-    (value.targetId === undefined || typeof value.targetId === 'string')
-  );
-}
 
 interface DogOnScene {
   token: Token;
@@ -193,7 +181,7 @@ async function giveCommand(
  * rundy (jeden Test na rundę), a gdy walka w międzyczasie się skończyła — pies
  * słucha, bo poza walką słucha zawsze.
  */
-export async function settleAnimalOrder(
+async function settleAnimalOrder(
   deps: RealtimeDeps,
   campaignId: string,
   address: AnimalOrderAddress,
@@ -325,3 +313,5 @@ export const animalModeEvent = defineEvent<AnimalModePayload>({
     await animalRoamingMode(deps, campaign.id, card.id, mode === 'auto');
   },
 });
+
+provideCallSettler('animalOrder', settleAnimalOrder);

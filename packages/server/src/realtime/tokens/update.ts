@@ -26,7 +26,7 @@ import {
 } from '../../sheets.js';
 import { emitCharacterUpsert, toCharacterView } from '../character-io.js';
 import { findLinkedCharacter, requireValidOwner } from '../character-rows.js';
-import { emitCombatOfScene } from '../combat.js';
+import { emitCombatOfScene } from '../combat-view.js';
 import { checkSighting } from '../foe-sighting.js';
 import { adoptSceneDeviceLive } from '../net-scene.js';
 import type { RealtimeDeps } from '../registry.js';

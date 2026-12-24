@@ -1,11 +1,11 @@
 import type { ScenePartySightPayload, SceneUpdateBroadcast, SceneView } from '@vtt/shared';
 import { ROLE_GM } from '@vtt/shared';
 import { RealtimeError, defineEvent, requireCampaignId } from './registry.js';
-import { requireCampaignScene, toSceneView } from './scenes.js';
 import { campaignRoom, sceneRoom } from './state.js';
-import { emitSceneTokensToPlayers } from './tokens.js';
 import { emitVisionToPlayers } from './vision.js';
 import { emitExploration } from './exploration.js';
+import { emitSceneTokensToPlayers } from './tokens/emit.js';
+import { requireCampaignScene, toSceneView } from './scene-rows.js';
 
 /**
  * „Gracze dzielą się widokiem” (30.10.2026, zlecenie MG) — przełącznik sceny

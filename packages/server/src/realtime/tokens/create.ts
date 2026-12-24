@@ -19,7 +19,7 @@ import { checkSighting } from '../foe-sighting.js';
 import { adoptSceneDeviceLive } from '../net-scene.js';
 import type { RealtimeDeps } from '../registry.js';
 import { defineEvent, RealtimeError, requireCampaignId } from '../registry.js';
-import { requireCampaignScene } from '../scenes.js';
+import { requireCampaignScene } from '../scene-rows.js';
 import { requireCampaignToken, toSnapScene, toTokenView } from '../token-rows.js';
 import { emitTokenUpsert } from './emit.js';
 import { syncSheetLight, syncWoundStatuses } from './sheet-marks.js';

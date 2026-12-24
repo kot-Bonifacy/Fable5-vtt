@@ -40,7 +40,6 @@ import { campaignEntry } from './compendium.js';
 import { createMixedRng } from './dice-rng.js';
 import { toTokenView } from './token-rows.js';
 import { emitTokensById } from './tokens/emit.js';
-import { toSceneView } from './scenes.js';
 import { hasLineOfFire, loadVisionContext } from './vision.js';
 import { postExchange, rollExchange, rollSide } from './netcombat.js';
 import { damageBrain, type FullRunState } from './netice.js';
@@ -54,6 +53,7 @@ import {
   netActionsForRun,
   saveRunState,
 } from './netrun-io.js';
+import { toSceneView } from './scene-rows.js';
 
 /**
  * Demony (etap 26e) — Architektura, która broni się sama.

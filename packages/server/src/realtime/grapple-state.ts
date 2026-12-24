@@ -1,7 +1,7 @@
 import type { CpredTimedEffect } from '@vtt/shared';
 import type { RealtimeDeps } from './registry.js';
 import { SHEET_GRAPPLED_STATUS_ID, writeSheetStatusTimer } from '../sheets.js';
-import { readTokenStatuses, type CombatRow, type CombatantRow } from './combat.js';
+import { readTokenStatuses, type CombatantRow, type CombatRow } from './combat-rows.js';
 import { emitTokensById } from './tokens/emit.js';
 
 /**

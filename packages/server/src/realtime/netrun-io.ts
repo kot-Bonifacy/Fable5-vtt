@@ -68,7 +68,6 @@ import {
   deliverChatMessageTo,
   toChatMessageView,
 } from './chat-io.js';
-import { toSceneView } from './scenes.js';
 import { emitVisionToPlayers, hasLineOfFire, loadVisionContext } from './vision.js';
 import {
   loadNetDeviceGrants,
@@ -80,6 +79,7 @@ import { emitSceneTokensToPlayers, emitTokenUpsert } from './tokens/emit.js';
 import { campaignGmUser } from './campaign-gm.js';
 import { toSessionUser } from '../auth/sessions.js';
 import { operatedFiguresOf } from './net-figures.js';
+import { toSceneView } from './scene-rows.js';
 
 /**
  * Reading side of the run (stage 26b), split out of the events for the reason

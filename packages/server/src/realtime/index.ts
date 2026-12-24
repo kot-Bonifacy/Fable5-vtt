@@ -32,18 +32,6 @@ import {
   sceneUpdateEvent,
   sceneViewEvent,
 } from './scenes.js';
-import {
-  tokenAssetDeleteEvent,
-  tokenCreateEvent,
-  tokenDeleteEvent,
-  tokenDuplicateEvent,
-  tokenFacingEvent,
-  tokenFearedEvent,
-  tokenMoveEvent,
-  tokenWalkEvent,
-  tokenStatEvent,
-  tokenUpdateEvent,
-} from './tokens.js';
 import { tokenJumpEvent, tokenJumpOptionsEvent } from './jump.js';
 import {
   combatAddEvent,
@@ -76,18 +64,7 @@ import {
 } from './facedown.js';
 import { tokenEffectEvent } from './turn-effects.js';
 import { effectExpireEvent } from './timed-effects.js';
-import {
-  characterBackupCallEvent,
-  characterCombatAwarenessEvent,
-  characterFieldRepairEvent,
-  armorWearEvent,
-  armorShieldSwapEvent,
-  characterCreateEvent,
-  characterDeleteEvent,
-  characterPlayReadyEvent,
-  characterGmHoldEvent,
-  characterUpdateEvent,
-} from './characters.js';
+import { characterCreateEvent, characterDeleteEvent } from './characters.js';
 import {
   creationBuyEvent,
   creationDiscardEvent,
@@ -294,6 +271,15 @@ import { botActEvent, botProposalResolveEvent } from './bot-actions.js';
 import { botPlayTurnEvent } from './bot-combat.js';
 import { aiAskEvent, aiRefreshEvent, broadcastAiStatus, sendAiStatus } from './ai.js';
 import { pushOwnerAiState } from './ai-access.js';
+import { characterUpdateEvent } from './characters/update.js';
+import { characterGmHoldEvent, characterPlayReadyEvent } from './characters/owner.js';
+import {
+  armorShieldSwapEvent,
+  armorWearEvent,
+  characterFieldRepairEvent,
+} from './characters/armor.js';
+import { characterCombatAwarenessEvent } from './characters/combat-awareness.js';
+import { characterBackupCallEvent } from './characters/backup-call.js';
 import { rulesAskEvent, rulesIndexEvent, rulesStatusEvent } from './rules.js';
 import {
   knowledgeDeleteEvent,
@@ -370,6 +356,12 @@ import {
 } from './containers.js';
 import { musicControlEvent, musicStateEvent } from './music.js';
 import { netSlideEvent } from './net-slide.js';
+import { tokenWalkEvent } from './tokens/walk.js';
+import { tokenMoveEvent } from './tokens/move.js';
+import { tokenFearedEvent, tokenStatEvent, tokenUpdateEvent } from './tokens/update.js';
+import { tokenFacingEvent } from './tokens/facing.js';
+import { tokenCreateEvent, tokenDuplicateEvent } from './tokens/create.js';
+import { tokenAssetDeleteEvent, tokenDeleteEvent } from './tokens/remove.js';
 
 declare module 'socket.io' {
   interface SocketData {

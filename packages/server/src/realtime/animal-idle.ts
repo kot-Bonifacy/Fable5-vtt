@@ -44,9 +44,9 @@ import {
 } from './animal-roam.js';
 import { besideFigure, isPackFigure, lookAround, type DogScene } from './animal-senses.js';
 import { logBotDecision } from './bot-runtime.js';
-import { loadCombat } from './combat.js';
+import { loadCombat } from './combat-rows.js';
 import type { RealtimeDeps } from './registry.js';
-import { toSceneView } from './scenes.js';
+import { toSceneView } from './scene-rows.js';
 import { sceneRoom } from './state.js';
 import { walksOnScene } from './walks.js';
 

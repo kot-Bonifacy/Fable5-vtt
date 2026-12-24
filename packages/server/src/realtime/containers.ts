@@ -59,7 +59,7 @@ import {
   tokensOf,
   type PlacedToken,
 } from './inventory.js';
-import { requireCampaignScene } from './scenes.js';
+import { requireCampaignScene } from './scene-rows.js';
 import { containerTokenIds } from './token-rows.js';
 import { concealedFrom, concealmentFor, requireCampaignToken, toSnapScene } from './token-rows.js';
 import { emitTokenUpsert, emitTokensOfCharacter } from './tokens/emit.js';

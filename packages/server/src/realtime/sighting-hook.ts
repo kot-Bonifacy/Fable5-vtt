@@ -16,8 +16,8 @@ export function provideSightingCheck(next: SightingCheck): void {
   check = next;
 }
 
-/** Listy figur graczy właśnie się zmieniły. */
-export async function sightAfterTokenLists(
+/** Zmieniło się to, co widać: listy figur graczy albo czyjeś skradanie (`sneak.ts`). */
+export async function recheckSighting(
   deps: RealtimeDeps,
   campaignId: string,
   scene: Scene,

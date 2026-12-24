@@ -23,13 +23,13 @@ import {
 import type { Scene, Wall } from '../generated/prisma/client.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { rememberDeletion, scalarRow } from './undo-buffer.js';
-import { requireCampaignScene } from './scenes.js';
 import { gmRoom } from './state.js';
 import { emitSceneTokensToPlayers } from './tokens/emit.js';
 import { emitBlockersToPlayers } from './blockers.js';
 import { fetchSceneWalls, toWallView } from './walls-io.js';
 import { adoptSceneDeviceLive, releaseSceneDevice } from './net-scene.js';
 import { keyHolderAtOpening } from './opening-keys.js';
+import { requireCampaignScene } from './scene-rows.js';
 import {
   emitVisionToPlayers,
   isWallInReach,

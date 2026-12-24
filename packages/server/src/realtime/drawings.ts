@@ -17,7 +17,7 @@ import {
 import type { PrismaClient } from '../db.js';
 import type { MapDrawing, Scene } from '../generated/prisma/client.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
-import { requireCampaignScene } from './scenes.js';
+import { requireCampaignScene } from './scene-rows.js';
 import { rememberDeletion, scalarRow } from './undo-buffer.js';
 import { campaignRoom, gmRoom, sceneRoom } from './state.js';
 

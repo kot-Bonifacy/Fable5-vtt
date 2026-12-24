@@ -20,11 +20,11 @@ import {
 import type { Scene } from '../generated/prisma/client.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { fetchFogState, paintsOverride, toFogRowData } from './fog-io.js';
-import { requireCampaignScene, toSceneView } from './scenes.js';
 import { campaignRoom, sceneRoom } from './state.js';
-import { emitSceneTokensToGm, emitSceneTokensToPlayers } from './tokens.js';
 import { emitVisionToPlayers, usesDarkness } from './vision.js';
 import { emitBlockersToPlayers } from './blockers.js';
+import { emitSceneTokensToGm, emitSceneTokensToPlayers } from './tokens/emit.js';
+import { requireCampaignScene, toSceneView } from './scene-rows.js';
 
 /**
  * Fog of war (stage 17) — core VTT, no game system involved.

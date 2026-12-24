@@ -35,15 +35,6 @@ import { broadcastSceneView } from './scene-emit.js';
 import { campaignRoom, gmRoom, sceneRoom } from './state.js';
 import { getActiveScene, requireCampaignScene, toSceneView } from './scene-rows.js';
 
-// Stary adres: treść stoi w osobnych plikach (etap 92i).
-export {
-  toSceneView,
-  chaseSettingsOf,
-  getActiveScene,
-  getSceneById,
-  requireCampaignScene,
-} from './scene-rows.js';
-
 function toSummary(scene: Scene): SceneSummary {
   return {
     id: scene.id,

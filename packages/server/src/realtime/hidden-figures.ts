@@ -23,7 +23,7 @@ import { createMixedRng } from './dice-rng.js';
 import type { HiddenSpot } from './hidden-notice.js';
 import { rollSecretPerception } from './rolls/situation.js';
 import type { RealtimeDeps } from './registry.js';
-import { toSceneView } from './scenes.js';
+import { toSceneView } from './scene-rows.js';
 import { fetchSightBlockers } from './walls-io.js';
 import { emitTokenUpsert } from './tokens/emit.js';
 import { logGmZoneLine } from './zone-log.js';

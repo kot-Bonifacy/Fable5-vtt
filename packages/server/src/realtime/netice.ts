@@ -31,11 +31,11 @@ import type { Scene, Token } from '../generated/prisma/client.js';
 import { applyForcedFailureToSheet } from '../sheets.js';
 import { chatFigure } from './chat-figure.js';
 import { applyStatEffect } from './stat-effects.js';
-import { campaignGameTime } from './gametime.js';
 import type { RealtimeDeps } from './registry.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { emitCombatOfScene } from './combat-view.js';
 import { INCLUDE_CHAT_NAMES, broadcastRedactedChatMessage, toChatMessageView } from './chat-io.js';
+import { campaignGameTime } from './game-clock.js';
 import {
   emitRuns,
   loadRunForToken,

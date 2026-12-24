@@ -1,5 +1,5 @@
 import type { CombatRow, CombatantRow } from './combat-rows.js';
-import { toCombatantView } from './combat.js';
+import { toCombatantView } from './combat-view.js';
 
 /**
  * Tura i siatka w liczbach, tak jak czyta je bot i pies (etap 92j).

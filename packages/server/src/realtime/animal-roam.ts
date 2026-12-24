@@ -48,10 +48,10 @@ import {
 } from './animal-senses.js';
 import { animalFrameMs, walkDogRoute } from './animal-walk.js';
 import { postAnimalVoice } from './animals.js';
-import { loadCombat, readTokenStatuses } from './combat.js';
+import { loadCombat, readTokenStatuses } from './combat-rows.js';
 import { checkSighting, outsideSighting, sightedFightPending } from './foe-sighting.js';
 import { RealtimeError, type RealtimeDeps } from './registry.js';
-import { getActiveScene, toSceneView } from './scenes.js';
+import { getActiveScene, toSceneView } from './scene-rows.js';
 import { gmRoom } from './state.js';
 import { walksOnScene } from './walks.js';
 

@@ -34,17 +34,7 @@ import {
 } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import type { Scene } from '../generated/prisma/client.js';
-import {
-  carryPassengers,
-  chaseBodyOf,
-  chaseGeometry,
-  driverCapable,
-  moveSceneVehicle,
-  requireChaseCampaignId,
-  requirePlaced,
-  requirePoint,
-  type PlacedVehicle,
-} from './chase.js';
+import { carryPassengers, moveSceneVehicle, requirePlaced, requirePoint } from './chase.js';
 import {
   driveWithContacts,
   driverOf,
@@ -56,20 +46,26 @@ import {
 } from './chase-drive.js';
 import { passObstacleAhead } from './chase-obstacles.js';
 import { emitChase, placedView } from './chase-view.js';
-import { chaseRoundOf, placedOnScene } from './chase-rows.js';
+import {
+  chaseRoundOf,
+  placedOnScene,
+  chaseBodyOf,
+  chaseGeometry,
+  driverCapable,
+  type PlacedVehicle,
+} from './chase-rows.js';
+import { renumberOrder, upcomingTurn } from './combat.js';
+import { logSpentAction } from './combat-log.js';
 import {
   findCombatantForToken,
   loadCombat,
   loadCombatById,
-  renumberOrder,
-  upcomingTurn,
   type CombatRow,
-} from './combat.js';
-import { logSpentAction } from './combat-log.js';
+} from './combat-rows.js';
 import { rollServerSkillTest } from './rolls/situation.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { emitSceneView } from './scene-emit.js';
-import { requireCampaignScene } from './scenes.js';
+import { requireCampaignScene } from './scene-rows.js';
 import { postServerRoll } from './server-roll.js';
 import { emitSceneTokensToPlayers, emitTokensById } from './tokens/emit.js';
 import { requireTurnSpend } from './turn-spend.js';
@@ -90,7 +86,7 @@ type PlacedWithScene = PlacedVehicle & { scene: Scene };
 export const chaseMoveEvent = defineEvent<ChaseMovePayload, SceneVehicleView>({
   name: 'chase:move',
   handler: async ({ deps, socket, user, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const placed = await requirePlaced(deps.ctx.prisma, campaignId, payload?.sceneVehicleId);
     const point = requirePoint(payload);
     const ram = payload?.ram === true;
@@ -152,7 +148,7 @@ async function leadQueue(
 export const vehicleEngineEvent = defineEvent<VehicleEnginePayload, SceneVehicleView>({
   name: 'vehicle:engine',
   handler: async ({ deps, socket, user, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const placed = await requirePlaced(deps.ctx.prisma, campaignId, payload?.sceneVehicleId);
     if (typeof payload?.on !== 'boolean') throw new RealtimeError('BAD_REQUEST');
     // Wraku nie da się uruchomić, „dopóki nie zostanie naprawiony” (s. 191).
@@ -197,7 +193,7 @@ export const vehicleEngineEvent = defineEvent<VehicleEnginePayload, SceneVehicle
 export const vehicleNitroEvent = defineEvent<VehicleNitroPayload, SceneVehicleView>({
   name: 'vehicle:nitro',
   handler: async ({ deps, socket, user, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const placed = await requirePlaced(deps.ctx.prisma, campaignId, payload?.sceneVehicleId);
     const driver =
       user.role === ROLE_GM
@@ -238,7 +234,7 @@ export const vehicleRefillEvent = defineEvent<VehicleRefillPayload, SceneVehicle
   name: 'vehicle:refill',
   role: ROLE_GM,
   handler: async ({ deps, socket, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const placed = await requirePlaced(deps.ctx.prisma, campaignId, payload?.sceneVehicleId);
     if (placed.nitroUsed !== 0 || placed.spikesUsed !== 0) {
       await deps.ctx.prisma.sceneVehicle.update({
@@ -270,7 +266,7 @@ export const chaseRestoreEvent = defineEvent<ChaseRestorePayload, SceneVehicleVi
   name: 'chase:restore',
   role: ROLE_GM,
   handler: async ({ deps, socket, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const prisma = deps.ctx.prisma;
     const placed = await requirePlaced(prisma, campaignId, payload?.sceneVehicleId);
     if (placed.status !== 'behind' && placed.status !== 'escaped') {
@@ -361,7 +357,7 @@ export const chaseSetSpeedEvent = defineEvent<ChaseSetSpeedPayload, SceneVehicle
   name: 'chase:set-speed',
   role: ROLE_GM,
   handler: async ({ deps, socket, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const prisma = deps.ctx.prisma;
     const placed = await requirePlaced(prisma, campaignId, payload?.sceneVehicleId);
     if (placed.scene.kind !== 'chase') throw new RealtimeError('NOT_A_CHASE');
@@ -394,7 +390,7 @@ export const chaseAnchorEvent = defineEvent<ChaseAnchorPayload, { ok: true }>({
   name: 'chase:anchor',
   role: ROLE_GM,
   handler: async ({ deps, socket, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const prisma = deps.ctx.prisma;
     const scene = await requireCampaignScene(prisma, campaignId, payload?.sceneId);
     if (scene.kind !== 'chase') throw new RealtimeError('NOT_A_CHASE');
@@ -421,7 +417,7 @@ export const chaseEscapeEvent = defineEvent<ChaseEscapePayload, SceneVehicleView
   name: 'chase:escape',
   role: ROLE_GM,
   handler: async ({ deps, socket, user, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const prisma = deps.ctx.prisma;
     const placed = await requirePlaced(prisma, campaignId, payload?.sceneVehicleId);
     if (placed.status !== 'racing') return placedView(prisma, placed.sceneId, placed.id);
@@ -435,7 +431,7 @@ export const vehicleControlEvent = defineEvent<VehicleControlPayload, SceneVehic
   name: 'vehicle:control',
   role: ROLE_GM,
   handler: async ({ deps, socket, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const placed = await requirePlaced(deps.ctx.prisma, campaignId, payload?.sceneVehicleId);
     await deps.ctx.prisma.sceneVehicle.update({
       where: { id: placed.id },
@@ -466,7 +462,7 @@ function requireManeuver(placed: PlacedWithScene, maneuverId: unknown) {
 export const vehicleManeuverEvent = defineEvent<VehicleManeuverPayload, SceneVehicleView>({
   name: 'vehicle:maneuver',
   handler: async ({ deps, socket, user, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const placed = await requirePlaced(deps.ctx.prisma, campaignId, payload?.sceneVehicleId);
     if (placed.scene.kind !== 'chase') throw new RealtimeError('NOT_A_CHASE');
     const maneuver = requireManeuver(placed, payload?.maneuverId);
@@ -548,7 +544,7 @@ export const vehicleManeuverCallEvent = defineEvent<VehicleManeuverCallPayload, 
   name: 'vehicle:maneuver-call',
   role: ROLE_GM,
   handler: async ({ deps, socket, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const placed = await requirePlaced(deps.ctx.prisma, campaignId, payload?.sceneVehicleId);
     await callManeuver(deps.ctx.prisma, placed, payload?.maneuverId);
     await emitChase(deps, campaignId, placed.sceneId);

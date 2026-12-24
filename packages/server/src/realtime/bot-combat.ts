@@ -60,20 +60,17 @@ import {
 import type { AiChatRequest } from '../ai/gateway.js';
 import type { BotProfile, Character, Scene, Token } from '../generated/prisma/client.js';
 import { statusName } from '../statuses.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { playAnimalFigure } from './animal-hooks.js';
-import { containerTokenIds } from './token-rows.js';
+import { containerTokenIds, requireCampaignToken, toTokenView } from './token-rows.js';
 import { performAttackRoll } from './attacks.js';
 import { performWeaponReload } from './weapons/reload.js';
 import { botActorUser, botFailureText, logBotDecision } from './bot-runtime.js';
 import { deliverChatMessageTo, insertChatMessage } from './chat-io.js';
 import { buildCompendiumSync } from './compendium.js';
 import { loadCombat, type CombatantRow } from './combat-rows.js';
-import { toCombatantView } from './combat.js';
-import { toSceneView } from './scenes.js';
 import { gmRoom } from './state.js';
 import { warmTokenIds } from './thermal.js';
-import { performTokenMove, requireCampaignToken, toTokenView } from './tokens.js';
 import {
   coverBetween,
   hasLineOfFire,
@@ -83,6 +80,9 @@ import {
   type SceneVisionContext,
 } from './vision.js';
 import { campaignAi } from './ai.js';
+import { performTokenMove } from './tokens/move.js';
+import { toSceneView } from './scene-rows.js';
+import { toCombatantView } from './combat-view.js';
 import { budgetOf, normalizeOffset, type TurnBudgetNumbers } from './turn-numbers.js';
 import { moveBudgetForCombatant } from './turn-spend.js';
 
@@ -1179,8 +1179,7 @@ export const botPlayTurnEvent = defineEvent<BotPlayTurnPayload, BotPlayTurnResul
   name: 'bot:play-turn',
   role: ROLE_GM,
   handler: async ({ deps, socket, payload }) => {
-    if (!socket.data.campaign) throw new RealtimeError('NO_CAMPAIGN');
-    const campaignId = socket.data.campaign.id;
+    const campaignId = requireCampaignId(socket.data);
     // Etap 83d: psa gra jego własny mózg, ręką właściciela.
     const { token } = await requireCampaignToken(deps.ctx.prisma, campaignId, payload?.tokenId);
     const bot = await botForToken(deps, campaignId, token);

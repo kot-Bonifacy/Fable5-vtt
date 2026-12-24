@@ -26,8 +26,6 @@ const FUNCTION_LINES_MAX = 200;
 type Sizes = Record<string, number>;
 
 interface Baseline {
-  /** Ile modułów serwera siedzi w cyklach; w `shared` i kliencie ma być zero. */
-  serverCycleModules: number;
   files: Sizes;
   functions: Sizes;
 }
@@ -251,20 +249,16 @@ describe('strażnik kształtu kodu — repo', () => {
     baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8')) as Baseline;
     if (!process.env.UPDATE_CODE_SHAPE) return;
     baseline = {
-      serverCycleModules: Math.min(server.cycles.flat().length, baseline.serverCycleModules),
       files: lowered(files, baseline.files),
       functions: lowered(functions, baseline.functions),
     };
     writeFileSync(BASELINE_PATH, `${JSON.stringify(baseline, null, 2)}\n`);
   }, 60_000);
 
-  it('`shared` i klient nie mają importów w kółko', () => {
+  it('`shared`, klient i serwer nie mają importów w kółko', () => {
     expect(shared.cycles).toEqual([]);
     expect(client.cycles).toEqual([]);
-  });
-
-  it('cykl serwera nie rośnie', () => {
-    expect(server.cycles.flat().length).toBeLessThanOrEqual(baseline.serverCycleModules);
+    expect(server.cycles).toEqual([]);
   });
 
   it(`plik ma do ${FILE_LINES_MAX} wierszy, wyjątki tylko maleją`, () => {

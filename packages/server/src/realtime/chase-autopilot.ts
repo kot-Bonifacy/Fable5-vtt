@@ -1,12 +1,13 @@
 import type { ChaseAutopilotPayload, ChaseIntentPayload, ChaseSettings } from '@vtt/shared';
 import { ROLE_GM, chaseIntentNeedsTarget, isChaseIntent } from '@vtt/shared';
 import type { Scene } from '../generated/prisma/client.js';
-import { chaseGeometry, requireChaseCampaignId, requirePlaced } from './chase.js';
+import { requirePlaced } from './chase.js';
 import { alongSq } from './chase-pilot.js';
+import { chaseGeometry } from './chase-rows.js';
 import { emitChase } from './chase-view.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { emitSceneView } from './scene-emit.js';
-import { requireCampaignScene } from './scenes.js';
+import { requireCampaignScene } from './scene-rows.js';
 
 /**
  * Autopilot aut NPC-ów w pościgu (etap 72e, decyzje MG z 15.11 i 20.11).
@@ -48,7 +49,7 @@ export const chaseIntentEvent = defineEvent<ChaseIntentPayload, { ok: true }>({
   name: 'chase:intent',
   role: ROLE_GM,
   handler: async ({ deps, socket, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const prisma = deps.ctx.prisma;
     const placed = await requirePlaced(prisma, campaignId, payload?.sceneVehicleId);
     if (placed.scene.kind !== 'chase') throw new RealtimeError('NOT_A_CHASE');
@@ -126,7 +127,7 @@ export const chaseAutopilotEvent = defineEvent<ChaseAutopilotPayload, { ok: true
   name: 'chase:autopilot',
   role: ROLE_GM,
   handler: async ({ deps, socket, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const prisma = deps.ctx.prisma;
     const scene = await requireCampaignScene(prisma, campaignId, payload?.sceneId);
     if (scene.kind !== 'chase') throw new RealtimeError('NOT_A_CHASE');

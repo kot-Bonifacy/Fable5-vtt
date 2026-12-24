@@ -21,7 +21,7 @@ import {
 } from '@vtt/shared';
 import { buildCompendiumSync } from '../compendium.js';
 import { RealtimeError, defineEvent, requireCampaignId } from '../registry.js';
-import { emitTokensOfCharacter } from '../tokens.js';
+import { emitTokensOfCharacter } from '../tokens/emit.js';
 import { requireCardWeapon } from './owner.js';
 import { saveWeaponRow } from './rows.js';
 

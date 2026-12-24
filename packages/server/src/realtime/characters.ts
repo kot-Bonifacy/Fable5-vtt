@@ -23,23 +23,12 @@ import { emitCharacterDelete, emitCharacterUpsert, toCharacterView } from './cha
 import { requireCampaignCharacter, requireValidOwner } from './character-rows.js';
 import { saveCardSheet } from './characters/save.js';
 import { campaignEntry } from './compendium.js';
-import { nextRowId } from './economy.js';
 import type { RealtimeDeps } from './registry.js';
 import { defineEvent, RealtimeError, requireCampaignId } from './registry.js';
+import { nextRowId } from './row-id.js';
 import { dropFromTeams } from './team.js';
-import { removeCharacterFigures } from './tokens.js';
+import { removeCharacterFigures } from './tokens/remove.js';
 import { reseatCharacterVehicles } from './vehicles.js';
-
-// Stary adres: treść stoi w `characters/` (etap 92k).
-export { characterGmHoldEvent, characterPlayReadyEvent } from './characters/owner.js';
-export { characterUpdateEvent } from './characters/update.js';
-export { characterCombatAwarenessEvent } from './characters/combat-awareness.js';
-export {
-  armorShieldSwapEvent,
-  armorWearEvent,
-  characterFieldRepairEvent,
-} from './characters/armor.js';
-export { characterBackupCallEvent } from './characters/backup-call.js';
 
 /**
  * Character event handlers. Delivery and view mapping live in

@@ -22,16 +22,16 @@ import {
 import type { PrismaClient } from '../db.js';
 import type { Scene } from '../generated/prisma/client.js';
 import { campaignGmUser } from './campaign-gm.js';
-import { chaseGeometry, requireChaseCampaignId, requirePlaced } from './chase.js';
+import { requirePlaced } from './chase.js';
 import { callManeuver, restoreToChase } from './chase-driving.js';
 import { spawnObstacleOnLane } from './chase-obstacles.js';
-import { placedOnScene } from './chase-rows.js';
+import { placedOnScene, chaseGeometry } from './chase-rows.js';
 import { emitChase, placedViews } from './chase-view.js';
 import { deliverToGms, readScenePlan, updateCard } from './chase-plan-cards.js';
 import { INCLUDE_CHAT_NAMES } from './chat-io.js';
-import { loadCombat } from './combat.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
-import { requireCampaignScene } from './scenes.js';
+import { loadCombat } from './combat-rows.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
+import { requireCampaignScene } from './scene-rows.js';
 
 /**
  * Plan rund pościgu (etap 72f3, decyzja MG 11 z 15.11 i z 21.11).
@@ -210,7 +210,7 @@ export const chasePlanEvent = defineEvent<ChasePlanPayload, { plan: ChasePlanEnt
   name: 'chase:plan',
   role: ROLE_GM,
   handler: async ({ deps, socket, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const prisma = deps.ctx.prisma;
     const scene = await requireCampaignScene(prisma, campaignId, payload?.sceneId);
     if (scene.kind !== 'chase') throw new RealtimeError('NOT_A_CHASE');
@@ -237,7 +237,7 @@ export const chasePlanAnswerEvent = defineEvent<ChasePlanAnswerPayload, void>({
   name: 'chase:plan-answer',
   role: ROLE_GM,
   handler: async ({ deps, socket, user, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     await answerChasePlan(deps, campaignId, user, payload?.messageId, payload?.answer);
   },
 });

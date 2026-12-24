@@ -21,10 +21,10 @@ import { askAnimal } from './animal-mind.js';
 import { isPackFigure } from './animal-senses.js';
 import { postAnimalVoice } from './animals.js';
 import { logBotDecision } from './bot-runtime.js';
-import { readTokenStatuses } from './combat.js';
+import { readTokenStatuses } from './combat-rows.js';
 import type { RealtimeDeps } from './registry.js';
-import { toSceneView } from './scenes.js';
-import { toTokenView } from './tokens.js';
+import { toSceneView } from './scene-rows.js';
+import { toTokenView } from './token-rows.js';
 
 /**
  * Pies słyszy huk (etap 88a, decyzja MG z 20.12.2026): strzał z broni palnej

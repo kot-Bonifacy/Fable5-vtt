@@ -9,7 +9,7 @@ import {
 } from '@vtt/shared';
 import type { DogScene } from './animal-senses.js';
 import type { RealtimeDeps } from './registry.js';
-import { toSceneView } from './scenes.js';
+import { toSceneView } from './scene-rows.js';
 import { performTokenMove } from './tokens/move.js';
 import { approveWalk, endWalk, isCurrentWalk } from './walks.js';
 

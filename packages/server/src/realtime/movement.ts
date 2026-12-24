@@ -23,8 +23,8 @@ import {
   turnDistanceRefusal,
 } from '../sheets.js';
 import { RealtimeError, type RealtimeDeps } from './registry.js';
-import { findCombatantForToken, findGrapple, type CombatantRow } from './combat.js';
 import { actionEntry, logRefusedAction, logSpentAction, turnRefusalMessage } from './combat-log.js';
+import { findCombatantForToken, findGrapple, type CombatantRow } from './combat-rows.js';
 import { emitReloaded } from './combat-view.js';
 import { toLightScene } from './lights-io.js';
 import { fetchSceneWalls } from './walls-io.js';

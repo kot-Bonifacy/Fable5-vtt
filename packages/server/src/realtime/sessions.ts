@@ -18,7 +18,7 @@ import { campaignRunBy, getUserActiveCampaign, toCampaignSummary } from '../rout
 import { defineEvent, RealtimeError, type RealtimeDeps } from './registry.js';
 import { campaignMemberSockets, campaignRoom, gmRoom, lobbyRoom } from './state.js';
 import { broadcastPresence } from './presence.js';
-import { joinInitialScene, switchViewedScene, toSceneView } from './scenes.js';
+import { joinInitialScene, switchViewedScene } from './scenes.js';
 import { sendStateSync } from './sync.js';
 import { releaseSocketAim } from './aim.js';
 import { campaignGmUser } from './campaign-gm.js';
@@ -26,6 +26,7 @@ import { broadcastChatMessage, deliverChatMessageTo, insertChatMessage } from '.
 import { refreshLuckForSession } from './characters.js';
 import { recordSessionEnd, recordSessionPlayer, recordSessionStart } from '../session-log.js';
 import { notifyAdmins } from './admin-room.js';
+import { toSceneView } from './scene-rows.js';
 import { endCampaignSneaks } from './sneak.js';
 import { closeTeamsForSession } from './team.js';
 

@@ -12,7 +12,7 @@ import { requireCampaignCharacter, requireValidOwner } from '../character-rows.j
 import { placeApprovedCreationToken } from '../creation.js';
 import type { RealtimeDeps } from '../registry.js';
 import { RealtimeError, defineEvent, requireCampaignId } from '../registry.js';
-import { emitTokensOfCharacter, moveCharacterTokensToOwner } from '../tokens.js';
+import { emitTokensOfCharacter, moveCharacterTokensToOwner } from '../tokens/emit.js';
 import { reseatCharacterVehicles } from '../vehicles.js';
 
 /**

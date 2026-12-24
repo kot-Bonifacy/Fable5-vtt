@@ -48,22 +48,13 @@ import {
 } from './registry.js';
 import {
   applyTurnPointer,
-  combatantOwnerId,
   dueHold,
   fireHeldAction,
-  findCombatantForToken,
-  loadCombatById,
-  loadCombat,
   turnOpeningForCombatant,
   renumberOrder,
-  readTokenStatuses,
   rollNpcInitiative,
   requireCombatant,
-  hasFigure,
   upcomingTurn,
-  type CombatRow,
-  type CombatantRow,
-  type FiguredCombatantRow,
 } from './combat.js';
 import { emitCombatOfScene, toCombatView, emitReloadedFor } from './combat-view.js';
 import { INCLUDE_CHAT_NAMES, deliverChatMessageTo, toChatMessageView } from './chat-io.js';
@@ -72,7 +63,6 @@ import { emitTokenUpsert } from './tokens/emit.js';
 import { clearSceneHeatAndEmit } from './heat.js';
 import { clearGrapplesOf } from './grapple-state.js';
 import { withPresentation } from './presentation.js';
-import { requireCampaignScene } from './scenes.js';
 import { releaseSceneTargets } from './target.js';
 import { calmFoe, calmVisibleFoes } from './foe-sighting.js';
 import { endSneak } from './sneak.js';
@@ -84,7 +74,19 @@ import { chaseRacePaused, resetChaseCombat } from './chase-offstage.js';
 import { cancelChaseRace, provideRaceResume, skipChaseRace } from './chase-race.js';
 import { provideStraightHandOff } from './chase-handoff.js';
 import { cancelChasePlanCards } from './chase-plan-cards.js';
+import {
+  combatantOwnerId,
+  findCombatantForToken,
+  hasFigure,
+  loadCombat,
+  loadCombatById,
+  readTokenStatuses,
+  type CombatantRow,
+  type CombatRow,
+  type FiguredCombatantRow,
+} from './combat-rows.js';
 import { emitSceneView } from './scene-emit.js';
+import { requireCampaignScene } from './scene-rows.js';
 import { advanceTurn, runTurnEnd, runTurnStart } from './turn-advance.js';
 import {
   CLEARED_HOLD,

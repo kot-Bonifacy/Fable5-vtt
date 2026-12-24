@@ -8,8 +8,8 @@ import {
   writeSheetStatusData,
   type SheetTurnCarry,
 } from '../sheets.js';
+import { readTokenStatuses } from './combat-rows.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
-import { readTokenStatuses } from './combat.js';
 import { requireCampaignToken } from './token-rows.js';
 import { emitTokenUpsert, emitTokensById } from './tokens/emit.js';
 

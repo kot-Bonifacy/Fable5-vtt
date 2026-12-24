@@ -19,7 +19,7 @@ import { requireFigureSheet, resolveStatistToken } from '../attacks/shooter.js';
 import { buildCompendiumSync } from '../compendium.js';
 import { emitMapFx, fxCentre } from '../fx.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from '../registry.js';
-import { emitTokensById } from '../tokens.js';
+import { emitTokensById } from '../tokens/emit.js';
 import { requireTurnSpend } from '../turn-spend.js';
 import { requireCardWeapon, spendCharacterAction, type CardWeapon } from './owner.js';
 import { ammoLookup, resolveWeaponRow, saveWeaponRow } from './rows.js';

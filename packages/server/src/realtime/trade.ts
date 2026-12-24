@@ -59,7 +59,8 @@ import {
 import { deferView } from './presentation.js';
 import { campaignMemberSockets } from './state.js';
 import { isTeamCard } from './team-cards.js';
-import { emitTokensOfCharacter, requireCampaignToken } from './tokens.js';
+import { requireCampaignToken } from './token-rows.js';
+import { emitTokensOfCharacter } from './tokens/emit.js';
 
 /**
  * Handel (etap 38c) — dwie strony, dwa pola wymiany, dwie zgody.

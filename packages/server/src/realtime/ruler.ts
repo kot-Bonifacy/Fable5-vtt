@@ -6,7 +6,7 @@ import type {
 } from '@vtt/shared';
 import { ROLE_GM, sanitizeRulerPoints } from '@vtt/shared';
 import { RealtimeError, defineEvent, requireCampaignId } from './registry.js';
-import { requireCampaignScene } from './scenes.js';
+import { requireCampaignScene } from './scene-rows.js';
 import { sceneRoom } from './state.js';
 
 /**

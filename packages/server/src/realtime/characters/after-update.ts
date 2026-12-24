@@ -7,7 +7,7 @@ import { emitCharacterUpsert, toCharacterView } from '../character-io.js';
 import { emitRuns } from '../netrun-io.js';
 import { emitToCampaignUser } from '../state.js';
 import { syncTeamMemberName } from '../team.js';
-import { emitTokensOfCharacter } from '../tokens.js';
+import { emitTokensOfCharacter } from '../tokens/emit.js';
 import { emitVehicleGone, reseatCharacterVehicles } from '../vehicles.js';
 import { followNewOwner } from './owner.js';
 import type { CardUpdate, PreparedFleet } from './patch-sheet.js';

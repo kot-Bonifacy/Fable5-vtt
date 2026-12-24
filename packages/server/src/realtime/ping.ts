@@ -1,7 +1,7 @@
 import type { MapPingBroadcast, MapPingPayload } from '@vtt/shared';
 import { ROLE_GM, sanitizePingPoint } from '@vtt/shared';
 import { RealtimeError, defineEvent, requireCampaignId } from './registry.js';
-import { requireCampaignScene } from './scenes.js';
+import { requireCampaignScene } from './scene-rows.js';
 import { sceneRoom } from './state.js';
 
 /**

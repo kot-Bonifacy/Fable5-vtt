@@ -57,9 +57,6 @@ import { requireTeamCard, teamCardsWhere } from './team-cards.js';
 import { emitTokensOfCharacter } from './tokens/emit.js';
 import { nextRowId } from './row-id.js';
 
-// Stary adres: treść stoi w osobnym pliku (etap 92j).
-export { nextRowId } from './row-id.js';
-
 /**
  * Eddies (stage 23b).
  *

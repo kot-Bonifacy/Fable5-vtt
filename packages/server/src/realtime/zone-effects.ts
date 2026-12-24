@@ -37,12 +37,12 @@ import { applyDamageToFigure, logDamage } from './damage.js';
 import { emitMapFx } from './fx.js';
 import { createMixedRng } from './dice-rng.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
+import { emitCombatOfScene } from './combat-view.js';
 import { fireDevice } from './netdevices.js';
 import type { RealtimeDeps } from './registry.js';
 import { emitTokensById } from './tokens/emit.js';
 import { oweCarryToToken } from './turn-effects.js';
 import { activeRoundOfScene } from './timed-effects.js';
-import { emitCombatOfScene } from './combat.js';
 import { controllerOf } from './token-rows.js';
 import {
   emitZones,

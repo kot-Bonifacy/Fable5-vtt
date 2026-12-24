@@ -29,16 +29,17 @@ import { campaignGmUser } from './campaign-gm.js';
 import { refuseAwaitingGm } from './character-io.js';
 import { rollSecretPerception } from './rolls/situation.js';
 import { insertCheckRequest, sneakTokenIdOf } from './checks.js';
-import { findCombatantForToken, readTokenStatuses } from './combat.js';
+import { findCombatantForToken, readTokenStatuses } from './combat-rows.js';
 import { containerTokenIds } from './token-rows.js';
-import { checkSighting, type LivePosition } from './foe-sighting.js';
+import type { LivePosition } from './foe-sighting.js';
+import { recheckSighting } from './sighting-hook.js';
 import { netSilencedOnScene } from './net-control.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
-import { toSceneView } from './scenes.js';
 import { emitToCampaignUser, gmRoom } from './state.js';
 import { requireCampaignToken, toTokenView } from './token-rows.js';
 import { emitTokenUpsert } from './tokens/emit.js';
 import { placeOf } from './dark-watch.js';
+import { toSceneView } from './scene-rows.js';
 import { warmTokenIds } from './thermal.js';
 import { requireTurnSpend, spendTurnForCombatant } from './turn-spend.js';
 import { figureObserves, loadVisionContext, tokenSightFor } from './vision.js';
@@ -216,7 +217,7 @@ export async function settleSneakTest(
     data: { sneak: writeTokenSneak({ dv: total, modifier, tried: [] }) },
   });
   await emitTokenUpsert(deps, campaignId, scene, updated);
-  await checkSighting(deps, campaignId, scene);
+  await recheckSighting(deps, campaignId, scene);
 }
 
 export const sneakStopEvent = defineEvent<SneakStopPayload, void>({
@@ -260,7 +261,7 @@ export async function endSneak(
     } satisfies SneakEndedBroadcast);
   }
   // Oczy figury liczą się od teraz w walce z zauważenia jak oczy każdego.
-  if (options.recheck !== false) await checkSighting(deps, campaignId, scene);
+  if (options.recheck !== false) await recheckSighting(deps, campaignId, scene);
   // Etap 83e: pies czekał, aż pan skończy się skradać — teraz go dogania.
   await animalOwnerMoved(deps, campaignId, scene, updated, true);
 }

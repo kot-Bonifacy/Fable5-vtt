@@ -16,11 +16,6 @@ import {
   rollFormula,
 } from '@vtt/shared';
 import { RealtimeError, type RealtimeDeps } from '../registry.js';
-import {
-  isAnimalOrderAddress,
-  settleAnimalOrder,
-  type AnimalOrderAddress,
-} from '../animal-orders.js';
 import { settleChaseRaceRoll } from '../chase-race.js';
 import { emitCheckCallUpdate, resolveAnsweredCall } from '../checks.js';
 import { settleLockTest } from '../containers.js';
@@ -28,7 +23,7 @@ import { isFieldCutAddress, settleFieldCut, type FieldCutAddress } from '../fiel
 import { settleOpeningLockTest } from '../opening-locks.js';
 import { revealSighting } from '../sighting.js';
 import { requireSneakStart, settleSneakTest } from '../sneak.js';
-import { settleDisarmTest } from '../zones.js';
+import { callSettler, isAnimalOrderAddress, type AnimalOrderAddress } from './call-settlers.js';
 import { rollSourceName } from './roller.js';
 import type { ActiveRoll, AnsweredCall } from './kind.js';
 
@@ -227,7 +222,7 @@ export async function settleCalledRoll(
     await settleFieldCut(deps, campaignId, user, call.fieldCut, entry.characterId, success);
   }
   if (call.animalOrder) {
-    await settleAnimalOrder(deps, campaignId, call.animalOrder, success);
+    await callSettler('animalOrder')(deps, campaignId, call.animalOrder, success);
   }
   if (call.lockWallId !== undefined) {
     await settleOpeningLockTest(deps, campaignId, call.lockWallId, entry.characterId, success);
@@ -243,7 +238,7 @@ export async function settleCalledRoll(
   }
   // PT rozbrajania też z wezwania, bo od niego liczy się porażka o 5+.
   if (call.disarm && entry.dv !== undefined) {
-    await settleDisarmTest(deps, campaignId, {
+    await callSettler('disarm')(deps, campaignId, {
       ...call.disarm,
       characterId: entry.characterId,
       success,

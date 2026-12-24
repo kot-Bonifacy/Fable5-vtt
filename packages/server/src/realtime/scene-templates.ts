@@ -64,19 +64,20 @@ import { loadSceneTemplate, loadSceneTemplates, sceneTemplatesRoot } from '../sc
 import { vehicleBodyColumns, vehicleCatalog } from '../vehicles.js';
 import { emitCharacterDelete, emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { npcSheetFrom } from './characters.js';
-import { chaseBodyOf, chaseGeometry } from './chase.js';
 import { chaseKeepGapSq } from './chase-autopilot.js';
+import { chaseBodyOf, chaseGeometry } from './chase-rows.js';
 import { campaignEntry } from './compendium.js';
-import { nextRowId } from './economy.js';
 import { emitMerchantShops } from './merchant.js';
 import { emitList as emitNetList } from './netrunning.js';
 import { refreshNetCameraSight } from './netrun-io.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
-import { emitSceneList, requireCampaignScene, switchViewedScene, toSceneView } from './scenes.js';
+import { requireCampaignScene, toSceneView } from './scene-rows.js';
+import { nextRowId } from './row-id.js';
+import { emitSceneList, switchViewedScene } from './scenes.js';
 import { endCampaignSneaks } from './sneak.js';
 import { sceneRoom } from './state.js';
 import { releaseTargetsOffScene } from './target.js';
-import { createCharacterToken } from './tokens.js';
+import { createCharacterToken } from './tokens/spawn.js';
 import { forgetScene } from './undo-buffer.js';
 import { emitVehicleGone, emitVehicleUpsert } from './vehicles.js';
 

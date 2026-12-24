@@ -55,7 +55,7 @@ import { createMixedRng } from './dice-rng.js';
 import { requireOwnCharacter } from './inventory.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { effectClockForCharacter } from './stat-effects.js';
-import { emitTokensOfCharacter } from './tokens.js';
+import { emitTokensOfCharacter } from './tokens/emit.js';
 import { requireTurnSpend } from './turn-spend.js';
 
 /** Krótkie id wiersza — ta sama długość co `newRowId` u klienta. */

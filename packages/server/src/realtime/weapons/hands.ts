@@ -25,7 +25,7 @@ import { isNpcSheet } from '../../sheets.js';
 import { emitCharacterUpsert, toCharacterView } from '../character-io.js';
 import { RealtimeError, defineEvent, requireCampaignId } from '../registry.js';
 import { requireRollableCharacter } from '../rolls/roller.js';
-import { emitTokensOfCharacter } from '../tokens.js';
+import { emitTokensOfCharacter } from '../tokens/emit.js';
 import { requireCardWeapon, spendCharacterAction } from './owner.js';
 import { outsideHandsOf, resolveWeaponRow, saveWeaponRow } from './rows.js';
 

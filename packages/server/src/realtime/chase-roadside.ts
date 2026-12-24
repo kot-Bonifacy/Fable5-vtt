@@ -1,8 +1,8 @@
 import { chaseRoadsideStep, type CombatActionLogEntry, type SessionUser } from '@vtt/shared';
 import type { Scene } from '../generated/prisma/client.js';
-import { chaseGeometry } from './chase.js';
-import type { CombatRow } from './combat.js';
+import { chaseGeometry } from './chase-rows.js';
 import { logGmAction } from './combat-log.js';
+import type { CombatRow } from './combat-rows.js';
 import { clearGrapplesOf } from './grapple-state.js';
 import type { RealtimeDeps } from './registry.js';
 import { emitSmoke } from './smoke.js';

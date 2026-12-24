@@ -20,7 +20,7 @@ import { fetchFogState } from '../fog-io.js';
 import { seizedGrantOf } from '../net-control.js';
 import { deferView } from '../presentation.js';
 import type { RealtimeDeps } from '../registry.js';
-import { sightAfterTokenLists } from '../sighting-hook.js';
+import { recheckSighting } from '../sighting-hook.js';
 import { campaignRoom, emitToCampaignUser, gmRoom, sceneRoom } from '../state.js';
 import { emitThermalTo, emitThermalToPlayers, thermalViewFor } from '../thermal.js';
 import {
@@ -78,7 +78,7 @@ export async function emitSceneTokensToPlayers(
   }
   // Każda zmiana listy figur graczy (mgła, ściany, światła, lądowanie) może
   // pokazać drużynie wroga (etap 56).
-  await sightAfterTokenLists(deps, campaignId, scene);
+  await recheckSighting(deps, campaignId, scene);
 }
 
 /**

@@ -13,12 +13,12 @@ import {
   parseCharacterData,
 } from '@vtt/shared';
 import type { Character } from '../generated/prisma/client.js';
+import { withCampaignLock } from './campaign-lock.js';
 import { characterFigure } from './character-figure.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { requireRollableCharacter } from './rolls/roller.js';
-import { findCombatantForToken } from './combat.js';
 import { campaignInCombat } from './combat-lock.js';
-import { withCampaignLock } from './merchant.js';
+import { findCombatantForToken } from './combat-rows.js';
 import { postRecoveryCard } from './recovery.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { effectClockForCharacter } from './stat-effects.js';

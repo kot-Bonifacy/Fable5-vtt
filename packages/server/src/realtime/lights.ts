@@ -29,18 +29,17 @@ import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from
 import { fetchSceneLights, toLightScene, toLightView } from './lights-io.js';
 import { rememberDeletion, scalarRow } from './undo-buffer.js';
 import { fetchSceneWalls } from './walls-io.js';
-import { requireCampaignScene, toSceneView } from './scenes.js';
 import { campaignRoom, gmRoom, sceneRoom } from './state.js';
 import { writeSheetLight } from '../sheets.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
+import { requireCampaignToken, toTokenView } from './token-rows.js';
+import { requireCampaignScene, toSceneView } from './scene-rows.js';
 import {
   emitSceneTokensToGm,
   emitSceneTokensToPlayers,
-  emitTokenUpsert,
   emitTokensOfCharacter,
-  requireCampaignToken,
-  toTokenView,
-} from './tokens.js';
+  emitTokenUpsert,
+} from './tokens/emit.js';
 import { emitVisionToPlayers, usesDarkness, usesDynamicVision } from './vision.js';
 
 /**

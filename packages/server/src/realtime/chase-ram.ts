@@ -26,9 +26,8 @@ import type { PrismaClient } from '../db.js';
 import type { ChaseObstacle as ObstacleRow, Scene, Token } from '../generated/prisma/client.js';
 import { buildCompendiumSync } from './compendium.js';
 import { createMixedRng } from './dice-rng.js';
-import { carryPassengers, chaseBodyOf, chaseGeometry, exitPosition } from './chase.js';
+import { carryPassengers, exitPosition } from './chase.js';
 import { emitTokensById } from './tokens/emit.js';
-import { findCombatantForToken } from './combat.js';
 import { logSpentAction } from './combat-log.js';
 import { rollServerSkillTest } from './rolls/situation.js';
 import { applyDamageRollTo, giveCriticalInjury } from './damage.js';
@@ -37,10 +36,11 @@ import type { RealtimeDeps } from './registry.js';
 import { alertCruisingVehicles } from './chase-autopilot.js';
 import { addTokenStatus } from './grapple-state.js';
 import { SHEET_PRONE_STATUS_ID } from '../sheets.js';
-import { placedOnScene, readDrivers } from './chase-rows.js';
+import { placedOnScene, readDrivers, chaseBodyOf, chaseGeometry } from './chase-rows.js';
 import { emitChase } from './chase-view.js';
 import { postServerRoll } from './server-roll.js';
 import { chaseObstaclesFor, type ChaseObstacle, type Placed } from './chase-pilot.js';
+import { findCombatantForToken } from './combat-rows.js';
 
 /**
  * Taranowanie na scenie pościgu (etap 65d2, s. 192; Pług bojowy s. 164).

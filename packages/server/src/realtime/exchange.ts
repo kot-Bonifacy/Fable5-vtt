@@ -34,8 +34,8 @@ import {
 import { merchantsOfCampaign, shopCatalogFor, type ShopCatalog } from './merchant.js';
 import { fieldCutViewsFor, isHarvestBody, sceneInCombat } from './field-harvest.js';
 import { netDevicesOfToken } from './net-control.js';
-import { concealedFrom, concealmentFor, requireCampaignToken } from './tokens.js';
 import { teamCardsWhere } from './team-cards.js';
+import { concealedFrom, concealmentFor, requireCampaignToken } from './token-rows.js';
 
 /**
  * `exchange:counterparts` (etap 46a) — z kim mogę teraz coś wymienić.

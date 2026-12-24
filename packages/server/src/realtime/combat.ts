@@ -42,7 +42,6 @@ import { containerTokenIds } from './token-rows.js';
 import { offstageVehicleIds, resetChaseCombat } from './chase-offstage.js';
 import { refreshChaseOnTurn } from './chase-crew.js';
 import { cancelChasePlanCards } from './chase-plan-cards.js';
-import { requireCampaignScene } from './scenes.js';
 import { INCLUDE_CHAT_NAMES, deliverRollMessage, toChatMessageView } from './chat-io.js';
 import { sanitizeGesture } from './gesture.js';
 import type { CombatRow, CombatantRow } from './combat-rows.js';
@@ -62,34 +61,8 @@ import {
   readTokenStatuses,
 } from './combat-rows.js';
 import { emitSceneView } from './scene-emit.js';
+import { requireCampaignScene } from './scene-rows.js';
 import { CLEARED_HOLD, moveBudgetForCombatant } from './turn-spend.js';
-
-// Stary adres: treść stoi w osobnych plikach (etap 92i).
-export {
-  type CombatantRow,
-  type FiguredCombatantRow,
-  hasFigure,
-  combatantName,
-  combatantTableName,
-  type CombatRow,
-  combatantOwnerId,
-  readTokenStatuses,
-  type GrapplePair,
-  findGrapple,
-  grappleStateForToken,
-  loadCombat,
-  loadCombatById,
-  findCombatantForToken,
-} from './combat-rows.js';
-
-// Stary adres: treść stoi w `combat-view.ts` (etap 92k).
-export {
-  emitCombatOfScene,
-  fetchCombatFor,
-  readCombatSighting,
-  toCombatView,
-  toCombatantView,
-} from './combat-view.js';
 
 /**
  * The initiative tracker (stage 14).

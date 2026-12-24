@@ -19,11 +19,13 @@ import {
 import { backupDue, backupTierById, sheetQuickStats, type SheetQuickStats } from '../sheets.js';
 import { chatFigure, type ChatFigureRef } from './chat-figure.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
-import { requireCampaignScene } from './scenes.js';
 import { createStatistToken, freeSpotsNear } from './tokens/spawn.js';
-import { emitCombatOfScene, loadCombat, rollFlatInitiative, type CombatRow } from './combat.js';
+import { rollFlatInitiative } from './combat.js';
 import { buildCompendiumSync } from './compendium.js';
 import { INCLUDE_CHAT_NAMES, broadcastChatMessage, toChatMessageView } from './chat-io.js';
+import { loadCombat, type CombatRow } from './combat-rows.js';
+import { emitCombatOfScene } from './combat-view.js';
+import { requireCampaignScene } from './scene-rows.js';
 
 /**
  * Wsparcie on the map (stage 30c) — „Dzięki tej zdolności Stróż Prawa może

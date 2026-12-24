@@ -10,7 +10,7 @@ import { ROLE_GM, sanitizeNoteIcon, sanitizeNoteText, sanitizeNotePatch } from '
 import type { PrismaClient } from '../db.js';
 import type { MapNote } from '../generated/prisma/client.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
-import { requireCampaignScene } from './scenes.js';
+import { requireCampaignScene } from './scene-rows.js';
 import { gmRoom } from './state.js';
 import { rememberDeletion, scalarRow } from './undo-buffer.js';
 

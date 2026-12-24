@@ -2,9 +2,9 @@ import { deferView } from './presentation.js';
 import type { ScenePoint, SmokeClearPayload, SmokeSyncBroadcast, SmokeView } from '@vtt/shared';
 import { ROLE_GM, SMOKE_SIDE_M_MAX, smokeAt, snapToSquareCentre } from '@vtt/shared';
 import { nudgeChaseCoast } from './chase-crew.js';
-import { toSceneView } from './scenes.js';
 import type { Scene } from '../generated/prisma/client.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
+import { toSceneView } from './scene-rows.js';
 import { fetchSceneSmoke, toSmokeView } from './smoke-io.js';
 import { campaignRoom, sceneRoom } from './state.js';
 

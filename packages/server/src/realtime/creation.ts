@@ -100,8 +100,9 @@ import { INCLUDE_CHAT_NAMES, deliverRollMessage, toChatMessageView } from './cha
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { campaignEntry } from './compendium.js';
 import { payCreationToken } from './creation-tokens.js';
-import { applyBalance, nextRowId } from './economy.js';
-import { getActiveScene } from './scenes.js';
+import { applyBalance } from './economy.js';
+import { getActiveScene } from './scene-rows.js';
+import { nextRowId } from './row-id.js';
 import { campaignShopTierOverrides } from './shop.js';
 import { gmRoom } from './state.js';
 import { createCharacterToken } from './tokens/spawn.js';

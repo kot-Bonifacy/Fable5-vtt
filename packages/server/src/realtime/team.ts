@@ -57,8 +57,8 @@ import {
 import { campaignGmUser } from './campaign-gm.js';
 import { createMixedRng } from './dice-rng.js';
 import { applyBalance } from './economy.js';
-import { getActiveScene } from './scenes.js';
-import { createCharacterToken } from './tokens.js';
+import { getActiveScene } from './scene-rows.js';
+import { createCharacterToken } from './tokens/spawn.js';
 
 /**
  * Praca Zespołowa (stage 30c) — the Korpo's team (s. 153–157).

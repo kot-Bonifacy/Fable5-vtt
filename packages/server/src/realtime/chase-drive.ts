@@ -52,39 +52,36 @@ import {
 } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import type { Scene, Token } from '../generated/prisma/client.js';
-import {
-  carryPassengers,
-  chaseBodyOf,
-  chaseGeometry,
-  driverCapable,
-  moveSceneVehicle,
-  requireChaseCampaignId,
-  requirePlaced,
-  seatedOnScene,
-  vehicleMotion,
-  type PlacedVehicle,
-} from './chase.js';
+import { carryPassengers, moveSceneVehicle, requirePlaced } from './chase.js';
 import { crossSpikes, driftObstaclesRound } from './chase-obstacles.js';
 import { driftRoadside } from './chase-roadside.js';
 import { handTurnOn } from './chase-handoff.js';
 import { autopilotPlan, obstacleBoxId } from './chase-pilot.js';
 import { firstChaseContact, pushVehicleBehind, resolveRam } from './chase-ram.js';
 import { emitChase, placedView } from './chase-view.js';
-import { chaseRoundOf, obstaclePendingFor, placedOnScene } from './chase-rows.js';
 import {
-  applyTurnPointer,
-  emitCombatOfScene,
+  chaseRoundOf,
+  obstaclePendingFor,
+  placedOnScene,
+  chaseBodyOf,
+  chaseGeometry,
+  driverCapable,
+  seatedOnScene,
+  vehicleMotion,
+  type PlacedVehicle,
+} from './chase-rows.js';
+import { applyTurnPointer } from './combat.js';
+import { logSpentAction } from './combat-log.js';
+import {
   findCombatantForToken,
   loadCombat,
-  toCombatView,
-  type CombatRow,
   type CombatantRow,
-} from './combat.js';
-import { logSpentAction } from './combat-log.js';
-import { emitReloadedFor } from './combat-view.js';
+  type CombatRow,
+} from './combat-rows.js';
+import { emitReloadedFor, emitCombatOfScene, toCombatView } from './combat-view.js';
 import { createMixedRng } from './dice-rng.js';
 import { clearGrapplesOf } from './grapple-state.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { emitSceneView } from './scene-emit.js';
 import { emitSceneTokensToPlayers, emitTokensById } from './tokens/emit.js';
 import { requireTurnSpend, spendTurnForCombatant } from './turn-spend.js';
@@ -534,7 +531,7 @@ export const vehicleStraightEvent = defineEvent<
 >({
   name: 'vehicle:straight',
   handler: async ({ deps, socket, user, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const prisma = deps.ctx.prisma;
     const { placed, round, found } = await requireDrivingTurn(
       prisma,
@@ -639,7 +636,7 @@ async function requireDrivingTurn(
 export const vehicleDriveEvent = defineEvent<VehicleDrivePayload, VehicleDriveResult>({
   name: 'vehicle:drive',
   handler: async ({ deps, socket, user, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const prisma = deps.ctx.prisma;
     const pedal = readPedal(payload?.pedal);
     const laneDelta = readLaneDelta(payload?.laneDelta);

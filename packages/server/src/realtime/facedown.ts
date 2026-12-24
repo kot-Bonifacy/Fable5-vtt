@@ -34,12 +34,10 @@ import {
 } from '../sheets.js';
 import { chatFigure } from './chat-figure.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
-import { loadCombat, readTokenStatuses } from './combat.js';
 import { requireRollableCharacter, spendCharacterLuck } from './rolls/roller.js';
 import { requireCampaignToken, toTokenView } from './token-rows.js';
 import { emitTokensById } from './tokens/emit.js';
 import { fetchFogState } from './fog-io.js';
-import { toSceneView } from './scenes.js';
 import {
   INCLUDE_CHAT_NAMES,
   broadcastRedactedChatMessage,
@@ -47,9 +45,10 @@ import {
   inPlaceDice,
   toChatMessageView,
 } from './chat-io.js';
+import { findGrapple, loadCombat, readTokenStatuses } from './combat-rows.js';
 import { createMixedRng } from './dice-rng.js';
 import { sanitizeGesture } from './gesture.js';
-import { findGrapple } from './combat.js';
+import { toSceneView } from './scene-rows.js';
 
 /**
  * Konfrontacja (stage 23c) — „pojedynek spojrzeń i siły woli" (s. 194).

@@ -2,7 +2,6 @@ import type { DrawingUpsertBroadcast, SceneObjectKind, SceneUndoResult } from '@
 import { ROLE_GM, sceneObjectCountLabel } from '@vtt/shared';
 import type { Scene } from '../generated/prisma/client.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
-import { requireCampaignScene } from './scenes.js';
 import { takeLastDeletion, type UndoEntry } from './undo-buffer.js';
 import { afterWallChange } from './walls.js';
 import { emitCovers } from './covers.js';
@@ -11,6 +10,7 @@ import { afterLightChange } from './lights.js';
 import { emitAccessPoints } from './netrun-io.js';
 import { emitNoteUpsert, toNoteView } from './notes.js';
 import { emitDrawingEvent, toDrawingView } from './drawings.js';
+import { requireCampaignScene } from './scene-rows.js';
 
 /**
  * `Ctrl+Z` po usunięciu obiektu ze sceny (etap 27k).

@@ -18,17 +18,18 @@ import {
   tokenTableName,
 } from '@vtt/shared';
 import type { Character } from '../generated/prisma/client.js';
+import { withCampaignLock } from './campaign-lock.js';
 import { emitCharacterUpsert, refuseAwaitingGm, toCharacterView } from './character-io.js';
-import { readTokenStatuses } from './combat.js';
 import { refuseInCombat } from './combat-lock.js';
+import { readTokenStatuses } from './combat-rows.js';
 import { campaignEntry } from './compendium.js';
-import { applyBalance, nextRowId, requireWallet } from './economy.js';
+import { applyBalance, requireWallet } from './economy.js';
 import { removeTokenStatus } from './grapple-state.js';
-import { withCampaignLock } from './merchant.js';
 import { postRecoveryCard, resolveDoseTarget } from './recovery.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { nextRowId } from './row-id.js';
 import { effectClockForCharacter } from './stat-effects.js';
-import { emitTokensById } from './tokens.js';
+import { emitTokensById } from './tokens/emit.js';
 import { requireTurnSpend } from './turn-spend.js';
 
 /**

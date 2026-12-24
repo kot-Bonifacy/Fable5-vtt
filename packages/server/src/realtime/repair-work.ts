@@ -74,14 +74,15 @@ import {
 } from '@vtt/shared';
 import type { Character, Vehicle } from '../generated/prisma/client.js';
 import { vehicleSeatColumns } from '../vehicles.js';
+import { withCampaignLock } from './campaign-lock.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { INCLUDE_CHAT_NAMES, broadcastRedactedChatMessage, toChatMessageView } from './chat-io.js';
 import { refuseInCombat } from './combat-lock.js';
 import { buildCompendiumSync, campaignEntry } from './compendium.js';
-import { applyBalance, nextRowId } from './economy.js';
+import { applyBalance } from './economy.js';
 import { moveGameClock } from './gametime.js';
-import { withCampaignLock } from './merchant.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { nextRowId } from './row-id.js';
 import { campaignShopTier, campaignShopTierOverrides, requireUnlockedTier } from './shop.js';
 import { requireTeamCard, teamCardsWhere } from './team-cards.js';
 import { emitTokensOfCharacter } from './tokens/emit.js';

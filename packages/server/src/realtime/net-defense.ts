@@ -7,8 +7,8 @@ import type {
 import { ROLE_GM, netDefenseAutoStep, readNetRuntime } from '@vtt/shared';
 import type { Scene } from '../generated/prisma/client.js';
 import { systemHand } from './campaign-gm.js';
+import type { CombatantRow } from './combat-rows.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
-import type { CombatantRow } from './combat.js';
 import { emitCombatOfScene } from './combat-view.js';
 import { loadRun, requireRun, roundOfScene } from './net-run.js';
 import { flushPresentation } from './presentation.js';

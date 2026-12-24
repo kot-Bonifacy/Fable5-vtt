@@ -44,22 +44,22 @@ import {
 } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import type { ChaseObstacle, Scene, Token } from '../generated/prisma/client.js';
+import { requirePlaced } from './chase.js';
+import { firstChaseContact, pushVehicleBehind, resolveRam, rollRamDamage } from './chase-ram.js';
 import {
+  placedOnScene,
+  readDrivers,
   chaseBodyOf,
   chaseGeometry,
   driverCapable,
-  requireChaseCampaignId,
-  requirePlaced,
   type PlacedVehicle,
-} from './chase.js';
-import { firstChaseContact, pushVehicleBehind, resolveRam, rollRamDamage } from './chase-ram.js';
-import { placedOnScene, readDrivers } from './chase-rows.js';
+} from './chase-rows.js';
 import { emitChase, placedView, toObstacleView } from './chase-view.js';
-import { findCombatantForToken, loadCombat } from './combat.js';
 import { logSpentAction } from './combat-log.js';
+import { findCombatantForToken, loadCombat } from './combat-rows.js';
 import { rollServerSkillTest } from './rolls/situation.js';
-import { requireCampaignScene } from './scenes.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
+import { requireCampaignScene } from './scene-rows.js';
 import { requireTurnSpend } from './turn-spend.js';
 import { postServerRoll } from './server-roll.js';
 
@@ -154,7 +154,7 @@ export const chaseObstacleSpawnEvent = defineEvent<ChaseObstacleSpawnPayload, Ch
   name: 'chase:obstacle-spawn',
   role: ROLE_GM,
   handler: async ({ deps, socket, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const scene = await requireCampaignScene(deps.ctx.prisma, campaignId, payload?.sceneId);
     return spawnObstacleOnLane(deps, campaignId, scene, payload);
   },
@@ -233,7 +233,7 @@ export const chaseObstacleRemoveEvent = defineEvent<ChaseObstacleRemovePayload, 
   name: 'chase:obstacle-remove',
   role: ROLE_GM,
   handler: async ({ deps, socket, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const row = await requireObstacle(deps.ctx.prisma, campaignId, payload?.obstacleId);
     await deps.ctx.prisma.chaseObstacle.delete({ where: { id: row.id } });
     await emitChase(deps, campaignId, row.sceneId);
@@ -389,7 +389,7 @@ async function stopBefore(deps: RealtimeDeps, placed: Placed): Promise<void> {
 export const chaseObstacleAnswerEvent = defineEvent<ChaseObstacleAnswerPayload, SceneVehicleView>({
   name: 'chase:obstacle-answer',
   handler: async ({ deps, socket, user, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const prisma = deps.ctx.prisma;
     const obstacle = await requireObstacle(prisma, campaignId, payload?.obstacleId);
     const choice = readObstacleChoice(payload?.choice);
@@ -431,7 +431,7 @@ export const chaseObstacleAnswerEvent = defineEvent<ChaseObstacleAnswerPayload, 
 export const vehicleSpikesEvent = defineEvent<VehicleNitroPayload, SceneVehicleView>({
   name: 'vehicle:spikes',
   handler: async ({ deps, socket, user, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const prisma = deps.ctx.prisma;
     const placed = await requirePlaced(prisma, campaignId, payload?.sceneVehicleId);
     if (placed.scene.kind !== 'chase') throw new RealtimeError('NOT_A_CHASE');
@@ -582,7 +582,7 @@ export async function crossSpikes(
 export const chaseVehicleAnswerEvent = defineEvent<ChaseVehicleAnswerPayload, SceneVehicleView>({
   name: 'chase:vehicle-answer',
   handler: async ({ deps, socket, user, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const prisma = deps.ctx.prisma;
     const stalled = await requirePlaced(prisma, campaignId, payload?.sceneVehicleId);
     const choice = readObstacleChoice(payload?.choice);

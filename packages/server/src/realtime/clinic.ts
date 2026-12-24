@@ -32,8 +32,8 @@ import { applyBalance, ledgerLine, postEconomyCard } from './economy.js';
 import { performRestDay } from './recovery.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { performCharacterRoll } from './rolls/perform.js';
-import { toSceneView } from './scenes.js';
-import { requireCampaignToken, toTokenView } from './tokens.js';
+import { toSceneView } from './scene-rows.js';
+import { requireCampaignToken, toTokenView } from './token-rows.js';
 
 /**
  * Płatne leczenie u lekarza-NPC-a (etap 66h2, s. 225; zasady w

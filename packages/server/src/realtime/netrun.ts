@@ -77,11 +77,8 @@ import { refuseAnimal } from './animal-guard.js';
 import { spendCharacterLuck } from './rolls/roller.js';
 import { luckRows, luckOf, requireLuck } from './roll-luck.js';
 import { rememberDeletion, scalarRow } from './undo-buffer.js';
-import { emitTokensById, requireCampaignToken } from './tokens.js';
-import { requireCampaignScene, toSceneView } from './scenes.js';
 import { sheetSituationModifiers } from '../sheets.js';
 import { createMixedRng } from './dice-rng.js';
-import { sanitizeGesture } from './chat.js';
 import { sceneNetArchitecture } from './net-scene.js';
 import { INCLUDE_CHAT_NAMES, deliverRollMessage, toChatMessageView } from './chat-io.js';
 import {
@@ -114,7 +111,11 @@ import { netrunnerControlDv, releaseDemonHold, spawnDemons } from './netdemons.j
 import { answerNetDefense } from './net-defense.js';
 import { raiseTracesAlarm } from './net-encounter.js';
 import { refuseMoveBeforeSightedFight } from './foe-sighting.js';
+import { sanitizeGesture } from './gesture.js';
 import { roundOfScene } from './net-run.js';
+import { requireCampaignScene, toSceneView } from './scene-rows.js';
+import { requireCampaignToken } from './token-rows.js';
+import { emitTokensById } from './tokens/emit.js';
 import { requireTurnSpend } from './turn-spend.js';
 
 /**

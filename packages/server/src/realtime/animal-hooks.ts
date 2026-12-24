@@ -1,6 +1,6 @@
 import type { BotPlayTurnResult, DamageLogEntry, ScenePoint } from '@vtt/shared';
 import type { Character, Scene, Token } from '../generated/prisma/client.js';
-import type { CombatRow, FiguredCombatantRow } from './combat.js';
+import type { CombatRow, FiguredCombatantRow } from './combat-rows.js';
 import type { LivePosition } from './foe-sighting.js';
 import { RealtimeError, type RealtimeDeps } from './registry.js';
 

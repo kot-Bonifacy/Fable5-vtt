@@ -47,10 +47,10 @@ import { logBotDecision } from './bot-runtime.js';
 import { endTurnFor } from './combat-actions.js';
 import {
   loadCombat,
-  type CombatRow,
   type CombatantRow,
+  type CombatRow,
   type FiguredCombatantRow,
-} from './combat.js';
+} from './combat-rows.js';
 import { deferView } from './presentation.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { campaignRoom, gmRoom } from './state.js';

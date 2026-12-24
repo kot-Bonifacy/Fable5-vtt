@@ -31,9 +31,8 @@ import {
 } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import type { Scene, SceneVehicle, Token, Vehicle } from '../generated/prisma/client.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { refuseAnimalCard } from './animal-guard.js';
-import { requireCampaignScene } from './scenes.js';
 import { provideChaseEmitter } from './chase-crew.js';
 import { requireCampaignToken, toSnapScene } from './token-rows.js';
 import { emitTokensById } from './tokens/emit.js';
@@ -48,23 +47,10 @@ import {
 } from './chase-rows.js';
 import { requireTurnSpend } from './turn-spend.js';
 import { emitChase, placedView, placedViews, visibleToPlayers } from './chase-view.js';
+import { requireCampaignScene } from './scene-rows.js';
 
 // Stary adres: treść stoi w osobnym pliku (etap 92j).
-export {
-  chaseBodyOf,
-  driverCapable,
-  vehicleMotion,
-  seatedOnScene,
-  chaseGeometry,
-  type PlacedVehicle,
-  type VehicleMotion,
-  type SeatedToken,
-} from './chase-rows.js';
-
-export function requireChaseCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
-}
+export { chaseBodyOf } from './chase-rows.js';
 
 /** Auto jedzie: silnik pracuje, droga jedzie i auto nie jest wrakiem (65d2). */
 export function vehicleMoving(
@@ -385,7 +371,7 @@ export const chasePlaceEvent = defineEvent<ChasePlacePayload, SceneVehicleView>(
   name: 'chase:place',
   role: ROLE_GM,
   handler: async ({ deps, socket, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const scene = await requireCampaignScene(deps.ctx.prisma, campaignId, payload?.sceneId);
     if (scene.kind !== 'chase') throw new RealtimeError('NOT_A_CHASE');
     const point = requirePoint(payload);
@@ -433,7 +419,7 @@ export const chaseRemoveEvent = defineEvent<ChaseRemovePayload, void>({
   name: 'chase:remove',
   role: ROLE_GM,
   handler: async ({ deps, socket, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const placed = await requirePlaced(deps.ctx.prisma, campaignId, payload?.sceneVehicleId);
     const passengers = await deps.ctx.prisma.token.findMany({
       where: { sceneVehicleId: placed.id },
@@ -524,7 +510,7 @@ function seatActionId(token: Pick<Token, 'sceneVehicleId'>, sceneVehicleId: stri
 export const vehicleSeatEvent = defineEvent<VehicleSeatPayload, void>({
   name: 'vehicle:seat',
   handler: async ({ deps, socket, user, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const { token, scene } = await requireCampaignToken(
       deps.ctx.prisma,
       campaignId,
@@ -659,7 +645,7 @@ export function exitPosition(
 export const vehicleExitEvent = defineEvent<VehicleExitPayload, void>({
   name: 'vehicle:exit',
   handler: async ({ deps, socket, user, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const { token, scene } = await requireCampaignToken(
       deps.ctx.prisma,
       campaignId,
@@ -726,7 +712,7 @@ export async function isBotFigure(
 export const vehicleAllowDriverEvent = defineEvent<VehicleAllowDriverPayload, SceneVehicleView>({
   name: 'vehicle:allow-driver',
   handler: async ({ deps, socket, user, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const placed = await requirePlaced(deps.ctx.prisma, campaignId, payload?.sceneVehicleId);
     if (user.role !== ROLE_GM && (await ownerUserOf(deps.ctx.prisma, placed.vehicle)) !== user.id) {
       throw new RealtimeError('FORBIDDEN');

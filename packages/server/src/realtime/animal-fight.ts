@@ -1,6 +1,7 @@
 import type { CpredAttackMeta, DamageLogEntry, RollResult } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
-import { readCombatSighting, type CombatRow } from './combat.js';
+import type { CombatRow } from './combat-rows.js';
+import { readCombatSighting } from './combat-view.js';
 
 /** Jeden atak tej walki: kto i w kogo (wybuch — w kilku naraz). */
 export interface FightAttack {

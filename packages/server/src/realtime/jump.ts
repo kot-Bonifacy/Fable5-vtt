@@ -30,27 +30,27 @@ import {
   sheetMovementBlock,
   turnDistanceRefusal,
 } from '../sheets.js';
+import { actionEntry, logSpentAction, turnRefusalMessage } from './combat-log.js';
 import {
   findCombatantForToken,
   readTokenStatuses,
-  type CombatRow,
   type CombatantRow,
-} from './combat.js';
-import { actionEntry, logSpentAction, turnRefusalMessage } from './combat-log.js';
+  type CombatRow,
+} from './combat-rows.js';
 import { emitReloaded } from './combat-view.js';
 import { fetchSceneCovers } from './covers-io.js';
 import { fetchFogState } from './fog-io.js';
 import { MOVE_BLOCKED_BY_FIGURE, MOVE_BLOCKED_BY_TERRAIN, MOVE_INTO_FOG } from './movement.js';
 import { chargePace, paceCapFor, paceOwedNow } from './pace.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
+import { COMBAT_PENDING, sightedFightPending } from './foe-sighting.js';
+import { performTokenMove } from './tokens/move.js';
 import {
   concealmentFor,
   fetchSceneTokensFor,
-  performTokenMove,
   requireCampaignToken,
   toSnapScene,
-} from './tokens.js';
-import { COMBAT_PENDING, sightedFightPending } from './foe-sighting.js';
+} from './token-rows.js';
 import { spendTurnForCombatant } from './turn-spend.js';
 import { isPointObservable, usesDynamicVision } from './vision.js';
 import { endWalk } from './walks.js';

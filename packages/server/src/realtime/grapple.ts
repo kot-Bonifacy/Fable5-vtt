@@ -54,30 +54,15 @@ import {
 } from '../sheets.js';
 import { chatFigure } from './chat-figure.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
-import { isContainerToken } from './token-rows.js';
+import { isContainerToken, requireCampaignToken, toTokenView } from './token-rows.js';
 import { bringAttackIntoFight } from './attack-encounter.js';
 import { refuseActBeforeSightedFight } from './foe-sighting.js';
-import {
-  findGrapple,
-  loadCombat,
-  readTokenStatuses,
-  type CombatRow,
-  type CombatantRow,
-  type FiguredCombatantRow,
-} from './combat.js';
 import { myCombatant, requireFigure } from './combat-actions.js';
 import { addTokenStatus, beginGrapple, endGrapple } from './grapple-state.js';
 import { requireRollableCharacter, spendCharacterLuck } from './rolls/roller.js';
 import { isBodyBlocked } from './walls-io.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
-import {
-  emitTokensById,
-  emitTokensOfCharacter,
-  requireCampaignToken,
-  toTokenView,
-} from './tokens.js';
 import { fetchFogState } from './fog-io.js';
-import { toSceneView } from './scenes.js';
 import {
   INCLUDE_CHAT_NAMES,
   broadcastRedactedChatMessage,
@@ -86,10 +71,20 @@ import {
   toChatMessageView,
 } from './chat-io.js';
 import { createMixedRng } from './dice-rng.js';
-import { sanitizeGesture } from './chat.js';
 import { logSpentAction, actionEntry } from './combat-log.js';
+import {
+  findGrapple,
+  loadCombat,
+  readTokenStatuses,
+  type CombatantRow,
+  type CombatRow,
+  type FiguredCombatantRow,
+} from './combat-rows.js';
 import { requireTurnSpend } from './turn-spend.js';
 import { emitReloaded, emitReloadedFor } from './combat-view.js';
+import { sanitizeGesture } from './gesture.js';
+import { toSceneView } from './scene-rows.js';
+import { emitTokensById, emitTokensOfCharacter } from './tokens/emit.js';
 
 /**
  * Grappling (stage 14d) — „Pochwycenie", and everything a Hold makes possible.

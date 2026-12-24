@@ -24,7 +24,7 @@ import { requireOwnCharacter } from './inventory.js';
 import { shopCatalogFor } from './merchant.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { effectClockForCharacter } from './stat-effects.js';
-import { emitTokensOfCharacter } from './tokens.js';
+import { emitTokensOfCharacter } from './tokens/emit.js';
 import { requireTurnSpend } from './turn-spend.js';
 
 /**

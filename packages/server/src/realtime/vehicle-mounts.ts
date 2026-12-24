@@ -23,17 +23,12 @@ import {
 } from '@vtt/shared';
 import type { Token } from '../generated/prisma/client.js';
 import { buildCompendiumSync } from './compendium.js';
-import {
-  chaseBodyOf,
-  chaseGeometry,
-  requireChaseCampaignId,
-  requirePlaced,
-  vehicleMoving,
-} from './chase.js';
+import { requirePlaced, vehicleMoving } from './chase.js';
 import { driverOf, requireOwnDriver } from './chase-drive.js';
+import { chaseBodyOf, chaseGeometry } from './chase-rows.js';
 import { placedView } from './chase-view.js';
-import { findCombatantForToken } from './combat.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { findCombatantForToken } from './combat-rows.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { requireTurnSpend } from './turn-spend.js';
 import { emitVehicleUpsert } from './vehicles.js';
 
@@ -190,7 +185,7 @@ export async function saveMountedAmmo(
 export const vehicleMountReloadEvent = defineEvent<VehicleMountReloadPayload, SceneVehicleView>({
   name: 'vehicle:mount-reload',
   handler: async ({ deps, socket, user, payload }) => {
-    const campaignId = requireChaseCampaignId(socket.data);
+    const campaignId = requireCampaignId(socket.data);
     const placed = await requirePlaced(deps.ctx.prisma, campaignId, payload?.sceneVehicleId);
     const stats = readCpredVehicle(placed.vehicle.system);
     const info =

@@ -52,10 +52,10 @@ import type { DefenseZone as ZoneRow, Scene, Token } from '../generated/prisma/c
 import { SHEET_SLOWED_STATUS_ID, writeSheetStatusData } from '../sheets.js';
 import { buildCompendiumSync } from './compendium.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
+import { provideCallSettler, type DisarmTestResult } from './rolls/call-settlers.js';
 import { rememberDeletion, scalarRow } from './undo-buffer.js';
 import { loadCombat } from './combat-rows.js';
 import { emitCombatOfScene } from './combat-view.js';
-import { requireCampaignScene, toSceneView } from './scenes.js';
 import { fetchSightBlockers } from './walls-io.js';
 import { toSnapScene, controllerOf } from './token-rows.js';
 import { emitTokenUpsert, emitTokensById } from './tokens/emit.js';
@@ -68,6 +68,7 @@ import { campaignInCombat } from './combat-lock.js';
 import { netSilencedTokenIds } from './net-control.js';
 import { advanceGameTime } from './gametime.js';
 import { requireOwnCharacter, tokensOf } from './inventory.js';
+import { requireCampaignScene, toSceneView } from './scene-rows.js';
 import { emplacementDown, fireZone, type ZoneProfile } from './zone-effects.js';
 import { logGmZoneLine, logZoneLine } from './zone-log.js';
 import {
@@ -635,17 +636,10 @@ async function openDisarmCall(
  * Gracz nie dostaje `armed` (etap 51): o wyniku mówi mu tylko karta rzutu.
  * MG dostaje wiersz `gmaction` z nazwą strefy i werdyktem.
  */
-export async function settleDisarmTest(
+async function settleDisarmTest(
   deps: RealtimeDeps,
   campaignId: string,
-  input: {
-    zoneId: number;
-    tokenId: string;
-    characterId: string;
-    success: boolean;
-    total: number;
-    dv: number;
-  },
+  input: DisarmTestResult,
 ): Promise<void> {
   const row = await deps.ctx.prisma.defenseZone.findUnique({
     where: { id: input.zoneId },
@@ -732,6 +726,8 @@ export async function settleDisarmTest(
 
   if (minutes > 0) await advanceGameTime(deps, campaignId, minutes);
 }
+
+provideCallSettler('disarm', settleDisarmTest);
 
 // ─────────────────────────── hak ruchu i hak tury ───────────────────────────
 

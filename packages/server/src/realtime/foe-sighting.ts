@@ -25,18 +25,13 @@ import type { RealtimeDeps } from './registry.js';
 import { RealtimeError } from './registry.js';
 import { containerTokenIds } from './token-rows.js';
 import { offstageVehicleIds } from './chase-offstage.js';
-import { emitReloaded } from './combat-view.js';
+import { loadCombat, readTokenStatuses } from './combat-rows.js';
+import { emitReloaded, readCombatSighting } from './combat-view.js';
 import { netSilencedOnScene } from './net-control.js';
 import { provideSightingCheck } from './sighting-hook.js';
 import { emitToCampaignUser, gmRoom } from './state.js';
 import { loadVisionContext, usesDarkness } from './vision.js';
-import {
-  foundEncounter,
-  loadCombat,
-  readCombatSighting,
-  readTokenStatuses,
-  rollJoinedInitiative,
-} from './combat.js';
+import { foundEncounter, rollJoinedInitiative } from './combat.js';
 import {
   concealedFrom,
   concealmentFor,

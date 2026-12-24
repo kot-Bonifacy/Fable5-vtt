@@ -51,7 +51,6 @@ import { requireCampaignToken, toTokenView } from './token-rows.js';
 import { emitTokensOfCharacter } from './tokens/emit.js';
 import { refuseAnimalCard } from './animal-guard.js';
 import { characterFigure } from './character-figure.js';
-import { toSceneView } from './scenes.js';
 import { requireTeamCard } from './team-cards.js';
 import { campaignInCombat } from './combat-lock.js';
 import {
@@ -62,6 +61,7 @@ import {
 } from './chat-io.js';
 import { requireTurnSpend } from './turn-spend.js';
 import { sweepEmptyPile } from './container-pile.js';
+import { toSceneView } from './scene-rows.js';
 
 /**
  * Przedmioty między kartami (etap 38b) — przekazanie, łup i przeszukanie.

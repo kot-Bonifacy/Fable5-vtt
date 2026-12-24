@@ -52,10 +52,11 @@ import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from
 import { spendCharacterLuck } from './rolls/roller.js';
 import { luckRows, luckOf, requireLuck } from './roll-luck.js';
 import { emitTokensById } from './tokens/emit.js';
-import { emitCombatOfScene, loadCombat } from './combat.js';
 import { createMixedRng } from './dice-rng.js';
 import { sanitizeGesture } from './gesture.js';
 import { INCLUDE_CHAT_NAMES, deliverChatMessageTo, toChatMessageView } from './chat-io.js';
+import { loadCombat } from './combat-rows.js';
+import { emitCombatOfScene } from './combat-view.js';
 import { campaignEntry } from './compendium.js';
 import { deckRowsOf, emitRuns, logNetLine, netActionsForRun, saveRunState } from './netrun-io.js';
 import { applyIceEffect, emergencyJackOut, type FullRunState } from './netice.js';

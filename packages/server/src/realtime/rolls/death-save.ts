@@ -14,8 +14,8 @@ import {
   turnOwesDeathSave,
 } from '../../sheets.js';
 import { emitCharacterUpsert, toCharacterView } from '../character-io.js';
-import type { CombatRow, CombatantRow } from '../combat.js';
-import { emitCombatOfScene, findCombatantForToken } from '../combat.js';
+import { emitCombatOfScene } from '../combat-view.js';
+import { findCombatantForToken, type CombatantRow, type CombatRow } from '../combat-rows.js';
 import type { RealtimeDeps } from '../registry.js';
 import { RealtimeError } from '../registry.js';
 import { emitTokensById, emitTokensOfCharacter } from '../tokens/emit.js';

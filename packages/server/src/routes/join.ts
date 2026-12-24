@@ -8,7 +8,7 @@ import { invitationState, playerNameTaken } from '../invitations.js';
 import { refuseRateLimited, setSessionCookie, toCampaignSummary } from './helpers.js';
 import type { RealtimeDeps } from '../realtime/registry.js';
 import { emitCharacterUpsert, toCharacterView } from '../realtime/character-io.js';
-import { moveCharacterTokensToOwner } from '../realtime/tokens.js';
+import { moveCharacterTokensToOwner } from '../realtime/tokens/emit.js';
 
 type LoadedInvitation = Invitation & { campaign: Campaign };
 

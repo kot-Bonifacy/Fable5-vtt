@@ -41,10 +41,10 @@ import { runBotAction } from './bot-actions.js';
 import { collectBotKnowledge, type BotKnowledgeResult } from './knowledge.js';
 import { relationForSpeaker, speakingCharacter } from './relations.js';
 import { emitJournalPending } from './journal.js';
-import { getSceneById } from './scenes.js';
 import { campaignRoom, gmRoom } from './state.js';
 import { campaignAi } from './ai.js';
 import { deferView } from './presentation.js';
+import { getSceneById } from './scene-rows.js';
 
 /**
  * Bots as participants of the session chat (stage 11).

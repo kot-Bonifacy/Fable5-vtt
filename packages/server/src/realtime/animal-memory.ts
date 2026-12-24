@@ -20,9 +20,9 @@ import { damageAttacker, fightWounders } from './animal-fight.js';
 import { provideAnimalHealed, provideAnimalHurt } from './animal-hooks.js';
 import { isPackFigure } from './animal-senses.js';
 import { emitBotUpsert, toBotView } from './bots.js';
-import { loadCombat } from './combat.js';
+import { loadCombat } from './combat-rows.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
-import { toTokenView } from './tokens.js';
+import { toTokenView } from './token-rows.js';
 
 /**
  * Pamięć osób psa (etap 88b, decyzje MG z 20.12.2026).

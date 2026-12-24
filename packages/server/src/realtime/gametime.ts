@@ -47,9 +47,6 @@ import { INCLUDE_CHAT_NAMES, broadcastChatMessage, toChatMessageView } from './c
 import { sweepStatEffects } from './stat-effects.js';
 import { campaignGameTime } from './game-clock.js';
 
-// Stary adres: treść stoi w osobnych plikach (etap 92i).
-export { campaignGameTime } from './game-clock.js';
-
 /** Rozgłasza nowy stan zegara całemu pokojowi kampanii. */
 export function broadcastGameTime(
   deps: RealtimeDeps,

@@ -69,13 +69,6 @@ import { chatFigure, type ChatFigureRef } from './chat-figure.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { applyBalance } from './economy.js';
 import { emitCharacterUpsert, toCharacterView, refuseAwaitingGm } from './character-io.js';
-import {
-  emitTokensById,
-  emitTokensOfCharacter,
-  requireCampaignToken,
-  toTokenView,
-} from './tokens.js';
-import { toSceneView } from './scenes.js';
 import { removeTokenStatus } from './grapple-state.js';
 import {
   INCLUDE_CHAT_NAMES,
@@ -83,12 +76,10 @@ import {
   deliverRollMessage,
   toChatMessageView,
 } from './chat-io.js';
-import { sanitizeGesture } from './chat.js';
 import { createMixedRng } from './dice-rng.js';
 import { spendCharacterLuck } from './rolls/roller.js';
 import { luckOf, luckRows, requireLuck } from './roll-luck.js';
 import { applyWoundSuspension, effectClockForCharacter } from './stat-effects.js';
-import { readTokenStatuses } from './combat.js';
 import {
   applyDrugDose,
   cleanseDrugs,
@@ -97,6 +88,11 @@ import {
   postPrivateRecoveryCard,
 } from './chems.js';
 import { sheetDodgeBlock, sheetForRoll } from '../sheets.js';
+import { readTokenStatuses } from './combat-rows.js';
+import { sanitizeGesture } from './gesture.js';
+import { toSceneView } from './scene-rows.js';
+import { requireCampaignToken, toTokenView } from './token-rows.js';
+import { emitTokensById, emitTokensOfCharacter } from './tokens/emit.js';
 import { requireTurnSpend } from './turn-spend.js';
 
 /** Umiejętność ataku strzykawką — „Atak bronią białą" (s. 150). */

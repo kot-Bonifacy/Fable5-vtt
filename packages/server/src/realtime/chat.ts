@@ -44,9 +44,6 @@ import { campaignRoom, lobbyRoom } from './state.js';
 import type { PrismaClient } from '../db.js';
 import { sanitizeGesture } from './gesture.js';
 
-// Stary adres: treść stoi w osobnym pliku (etap 92j).
-export { sanitizeGesture } from './gesture.js';
-
 /**
  * Scene a line belongs to: the one this socket is looking at. Players always
  * follow the active scene, and a GM previewing another scene is working there,

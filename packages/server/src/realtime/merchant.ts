@@ -94,7 +94,6 @@ import { sheetIsContainer } from '../sheets.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { fetchCustomEntries } from './compendium.js';
 import { applyBalance } from './economy.js';
-import { campaignGameTime } from './gametime.js';
 import { campaignShopTierOverrides } from './shop.js';
 import {
   conditionsOf,
@@ -115,9 +114,7 @@ import {
 import { campaignMemberSockets, campaignRoom } from './state.js';
 import { emitTokensOfCharacter } from './tokens/emit.js';
 import { withCampaignLock } from './campaign-lock.js';
-
-// Stary adres: treść stoi w osobnych plikach (etap 92i).
-export { withCampaignLock } from './campaign-lock.js';
+import { campaignGameTime } from './game-clock.js';
 
 /**
  * Handlarze (etap 46a, wzór: *Merchant* z Item Piles).

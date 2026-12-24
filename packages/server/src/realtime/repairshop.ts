@@ -37,8 +37,8 @@ import { campaignEntry } from './compendium.js';
 import { applyBalance, ledgerLine, postEconomyCard } from './economy.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { performCharacterRoll } from './rolls/perform.js';
-import { toSceneView } from './scenes.js';
-import { requireCampaignToken, toTokenView } from './tokens.js';
+import { toSceneView } from './scene-rows.js';
+import { requireCampaignToken, toTokenView } from './token-rows.js';
 
 /**
  * Płatna naprawa u technika-NPC-a (29.11.2026; zasady i decyzje MG
