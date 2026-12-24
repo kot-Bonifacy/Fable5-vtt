@@ -103,7 +103,10 @@ test.describe.serial('@szybkie T71 Technik — Ulepszanie wg podręcznika', () =
     card = await openSheet(bartek, TECH.card);
     if ((await shop().getAttribute('open')) === null) await shop().locator('summary').click();
     await shop().getByRole('button', { name: 'Odśwież listę' }).click();
-    await expect(shop().getByRole('button', { name: 'Odśwież listę' })).toBeEnabled();
+    // Odpowiedź czeka za kośćmi poprzedniego rzutu, a te potrafią leżeć ponad 10 s.
+    await expect(shop().getByRole('button', { name: 'Odśwież listę' })).toBeEnabled({
+      timeout: 30_000,
+    });
   }
 
   /** Wybór sposobu z listy, „Ulepsz”, kubek — i karta rzutu. */
