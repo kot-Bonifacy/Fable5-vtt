@@ -29,6 +29,8 @@ export interface WindowSituation {
   script?: WindowAction[];
   /** Każdy guzik i pole; `deep` — także to, co po nim doszło. */
   controls?: boolean | 'deep';
+  /** Ta sytuacja zamyka okno; w każdej innej brak okna to błąd zapisu. */
+  closed?: boolean;
   /** Czego nie ruszać (selektor CSS). */
   skip?: string;
 }
@@ -76,6 +78,10 @@ export async function sweepWindow(options: {
   window.requestAnimationFrame = (draw) => later(() => draw(performance.now()), 400);
   const random = Math.random;
   const pause = (ms: number) => new Promise((r) => later(r, ms));
+  const scrollIntoView = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = function (this: Element, how) {
+    scrollIntoView.call(this, typeof how === 'object' ? { ...how, behavior: 'instant' } : how);
+  };
   // Wskaźnik z automatu nie istnieje, więc nie ma czego przechwycić.
   Element.prototype.setPointerCapture = () => undefined;
 
@@ -90,13 +96,22 @@ export async function sweepWindow(options: {
     const lines: string[] = [];
     const walk = (node: Node, depth: number): void => {
       if (node.nodeType === Node.TEXT_NODE) {
-        if (node.textContent) lines.push(`${' '.repeat(depth)}${node.textContent}`);
+        // Sąsiednie teksty to jeden wiersz: czy JSX skleja je sam, czy React, nie widać.
+        if (!node.textContent || node.previousSibling?.nodeType === Node.TEXT_NODE) return;
+        let text = '';
+        for (let one: Node | null = node; one?.nodeType === Node.TEXT_NODE; one = one.nextSibling)
+          text += one.textContent;
+        lines.push(`${' '.repeat(depth)}${text}`);
         return;
       }
       if (!(node instanceof Element)) return;
       const attributes = Array.from(node.attributes)
         .map(
-          (entry) => `${entry.name}=${JSON.stringify(entry.value.replace(/z-index: 4\d\d/, ''))}`,
+          (entry) =>
+            `${entry.name}=${JSON.stringify(
+              // `useId` daje inny numer przy każdym otwarciu tego samego okna.
+              entry.value.replace(/z-index: 4\d\d/, '').replace(/_r_\w+_|«r\w+»|:r\w+:/g, 'react'),
+            )}`,
         )
         .sort();
       if (node instanceof HTMLInputElement) {
@@ -130,6 +145,8 @@ export async function sweepWindow(options: {
   };
 
   // --- Magazyny ---
+  // Powiadomienia poprzedniej sytuacji zależą od tego, które okno co dostało.
+  stores.notice!.setState({ notices: [] });
   const untouched = new Map(touched.map((name) => [name, { ...stores[name]!.getState() }]));
   const isPlain = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' &&
@@ -166,10 +183,59 @@ export async function sweepWindow(options: {
     }
     return changed;
   };
+  // Okno jest gotowe, gdy doszły wszystkie odpowiedzi, a DOM stoi: stałe
+  // milisekundy pod obciążeniem zapisywały okno w połowie rysowania.
+  let mutations = 0;
+  let lastChange = '';
+  const watcher = new MutationObserver(([first]) => {
+    mutations += 1;
+    const { target, type, attributeName } = first!;
+    lastChange = `${type} ${attributeName ?? ''} ${(target as Element).className ?? target.textContent}`;
+  });
+  watcher.observe(document.getElementById('root')!, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
+  });
+  const fetches = { now: 0 };
+  const realFetch = window.fetch;
+  window.fetch = async (...rest) => {
+    // Tekstury i modele kości lecą obok i okna nie zmieniają.
+    if (!String(rest[0]).includes('/api/')) return realFetch(...rest);
+    fetches.now += 1;
+    try {
+      return await realFetch(...rest);
+    } finally {
+      // Treść odpowiedzi klient czyta już po tej obietnicy.
+      later(() => (fetches.now -= 1), 10);
+    }
+  };
+  /** Kolejka zadań Reacta: to samo `MessageChannel`, więc nasza wiadomość idzie po jego. */
+  const afterReact = () =>
+    new Promise<void>((done) => {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = () => done();
+      channel.port2.postMessage(0);
+    });
   const settle = async () => {
-    await pause(4);
-    for (let i = 0; i < 100 && scope.__held.reading.size > 0; i += 1) await pause(5);
-    await pause(3);
+    const { __held: held } = scope;
+    let still = 0;
+    let waits = false;
+    // Zapytanie do serwera bywa wolne; DOM, który sam się rusza, nie ustanie nigdy.
+    let restless = 0;
+    for (let i = 0; i < 1_500 && restless < 120 && still < 2; i += 1) {
+      const seen = mutations;
+      await pause(3);
+      await afterReact();
+      waits = held.reading.size > 0 || held.answering > 0 || fetches.now > 0;
+      still = !waits && seen === mutations ? still + 1 : 0;
+      if (!waits && still === 0) restless += 1;
+    }
+    if (still < 2) {
+      const why = [held.reading.size, held.answering, fetches.now, lastChange].join(', ');
+      record[`BRAK ${situation.name}: nie ustało (${why})`] = [];
+    }
   };
 
   // --- Kontrolki ---
@@ -180,11 +246,13 @@ export async function sweepWindow(options: {
       one.tagName === 'BUTTON' ? (one.textContent ?? '').trim().slice(0, 40) : '',
       one.tagName === 'BUTTON' ? '' : (one.closest('label')?.textContent ?? '').trim().slice(0, 30),
     ].join('|');
-  const controls = (): HTMLElement[] =>
+  /** `all` — także te, których skrypt guzików nie rusza (`skip`). */
+  const controls = (all = false): HTMLElement[] =>
     Array.from(
       root()?.querySelectorAll<HTMLElement>('button, input, select, [role="spinbutton"]') ?? [],
     ).filter(
-      (one) => !one.matches(':disabled') && !(situation.skip && one.matches(situation.skip)),
+      (one) =>
+        !one.matches(':disabled') && (all || !(situation.skip && one.matches(situation.skip))),
     );
   const variantsOf = (one: HTMLElement): string[] => {
     if (one instanceof HTMLSelectElement) {
@@ -260,19 +328,25 @@ export async function sweepWindow(options: {
       scope.__held.answers = { ...scope.__held.answers, ...action.answers };
     } else if ('wait' in action) await pause(action.wait);
     else if ('type' in action) {
-      const field = controls().find((one) => nameOf(one).includes(action.type));
+      const field = controls(true).find((one) => nameOf(one).includes(action.type));
       if (!field) return missed(action.type);
       field.focus();
       setValue(field, action.text, 'input');
       if (action.leave) field.blur();
     } else {
-      const button = controls().find((one) => nameOf(one).includes(action.click));
+      const button = controls(true).find((one) => nameOf(one).includes(action.click));
       if (!button) return missed(action.click);
       button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     }
     await settle();
   };
   const mount = async (log = false) => {
+    if (situation.window === 'kreator') {
+      // Zmiany odłożone za odmówionym zapisem leżą w module, nie w magazynie —
+      // wypłynęłyby przy „Utwórz postać” w zupełnie innej sytuacji.
+      scope.__held.answers = {};
+      await stores.creation!.getState().reload();
+    }
     scope.__held.answers = situation.answers ?? {};
     (document.activeElement as HTMLElement | null)?.blur?.();
     for (const [name, state] of untouched) stores[name]!.setState(state);
@@ -283,9 +357,15 @@ export async function sweepWindow(options: {
     await pause(1);
     apply(situation.stores ?? {});
     await settle();
+    // Wyjątek w rysowaniu zdejmuje całe drzewo Reacta — reszta zapisów byłaby pusta.
+    if (!document.getElementById('root')?.childElementCount)
+      throw new Error(`Aplikacja padła przy: ${situation.window} ${situation.name}`);
     // Punkt odniesienia skutków: magazyny po otwarciu, z tym, co okno samo wzięło do ręki.
     let was = dump();
-    if (log) record[situation.name] = was;
+    if (log) {
+      record[situation.name] = was;
+      if (!root() !== Boolean(situation.closed)) missed('okno');
+    }
     for (const [index, action] of (situation.script ?? []).entries()) {
       before = new Map(touched.map((name) => [name, { ...stores[name]!.getState() }]));
       scope.__held.log.length = 0;
@@ -302,6 +382,15 @@ export async function sweepWindow(options: {
     before = new Map(touched.map((name) => [name, { ...stores[name]!.getState() }]));
     scope.__held.log.length = 0;
   };
+  /** Otwarcie, po którym okno stoi dokładnie tak, jak za pierwszym razem. */
+  const remount = async (base: string[], what: string) => {
+    await mount();
+    for (let i = 0; i < 40; i += 1) {
+      if (!diff(base, dump())) return;
+      await pause(10);
+    }
+    missed(`${what}: inny start`);
+  };
   const step = (base: string[]) => ({
     sent: plain(scope.__held.log),
     okno: diff(base, dump()),
@@ -311,19 +400,22 @@ export async function sweepWindow(options: {
   /** Dymki belki: po najechaniu na każdy guzik. */
   const tips = async (): Promise<Record<string, string>> => {
     const said: Record<string, string> = {};
+    // Otwarty formularz wjeżdża w widok klatkę później, a przewinięcie zamyka dymek.
+    if (situation.script) await pause(500);
     const over = (one: Element, type: string) =>
       one.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'mouse' }));
     for (const [index, one] of Array.from(root()?.querySelectorAll('button') ?? []).entries()) {
       over(one, 'pointerover');
-      await pause(3);
-      const tip = document.querySelector('.hud-tip');
+      const shown = () => document.querySelector('.hud-tip');
+      for (let i = 0; i < 25 && !shown(); i += 1) await pause(4);
+      const tip = shown();
       if (tip) {
         said[`${index} ${nameOf(one)}`] = Array.from(tip.querySelectorAll('*'))
           .map((part_) => `${part_.className}: ${part_.textContent}`)
           .join(' | ');
       }
       over(one, 'pointerout');
-      await pause(1);
+      for (let i = 0; i < 25 && shown(); i += 1) await pause(4);
     }
     return said;
   };
@@ -342,7 +434,7 @@ export async function sweepWindow(options: {
     );
     for (const [number, { at, name, variant }] of steps.entries()) {
       if (number % part[1] !== part[0]) continue;
-      await mount();
+      await remount(base, `${at} ${name} ${variant}`);
       const seen = controls().map(nameOf);
       const label = `${situation.name} → ${at} ${name} ${variant}`;
       const target = controls()[at];
@@ -361,7 +453,7 @@ export async function sweepWindow(options: {
         counts.set(one.name, left - 1);
         if (left > 0) continue;
         for (const second of one.variants) {
-          await mount();
+          await remount(base, `${at} ${name} ${variant} drugi raz`);
           const again = controls()[at];
           if (!again || nameOf(again) !== name) {
             missed(`${name} drugi raz`);
@@ -377,6 +469,9 @@ export async function sweepWindow(options: {
     }
   }
 
+  watcher.disconnect();
+  Element.prototype.scrollIntoView = scrollIntoView;
+  window.fetch = realFetch;
   scope.__held.on = false;
   scope.__held.answers = {};
   (document.activeElement as HTMLElement | null)?.blur?.();
@@ -403,7 +498,16 @@ export async function sweepCup(situations: CupSituation[]): Promise<WindowRecord
     { getState(): any; setState(state: any): void }
   >;
   const record: WindowRecord = {};
-  const touched = ['roll', 'chat', 'character', 'token', 'combat', 'creation', 'settings'];
+  const touched = [
+    'roll',
+    'chat',
+    'character',
+    'token',
+    'combat',
+    'creation',
+    'settings',
+    'notice',
+  ];
   const untouched = new Map(touched.map((name) => [name, { ...stores[name]!.getState() }]));
   const pause = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
   const random = Math.random;
@@ -428,7 +532,14 @@ export async function sweepCup(situations: CupSituation[]): Promise<WindowRecord
   const cup = () => document.querySelector<HTMLElement>('.dice-cup');
   const menu = () => document.querySelector<HTMLElement>('.dice-cup-menu');
   const html = (one: HTMLElement | null) =>
-    one ? one.outerHTML.replace(/<svg.*?<\/svg>/s, '<svg/>') : null;
+    one
+      ? one.outerHTML
+          .replace(/<svg.*?<\/svg>/s, '<svg/>')
+          // Drgania gasną z zegarem, więc liczba zależy od chwili odczytu.
+          .replace(/ ?--rattle: [\w.]+;/, '')
+          .replace(/style=" /, 'style="')
+          .replace(/ style=""/, '')
+      : null;
   const isPlain = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' &&
     value !== null &&
@@ -479,20 +590,26 @@ export async function sweepCup(situations: CupSituation[]): Promise<WindowRecord
     target.dispatchEvent(
       new PointerEvent(type, { bubbles: true, cancelable: true, button, clientX: x, clientY: y }),
     );
+  // Klawisz trafia w stronę, jak prawdziwy: skróty mapy czytają `target.closest`.
   const press = (name: string) =>
-    window.dispatchEvent(
+    document.body.dispatchEvent(
       new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }),
     );
   /** Potrząśnięcie z zegarem w ręku: ta sama droga i czas dają ten sam gest i entropię. */
+  let current = '';
   const shake = async (stepPx: number, end: 'puść' | 'przerwij' | 'Escape', hold = 0) => {
     Math.random = () => 0.37;
     frozen = 1_000;
     pointer(cup()!, 'pointerdown', 300, 400);
+    // Nasłuch ruchu i puszczenia React podpina dopiero po tym zdarzeniu: bez
+    // przerwy co drugi rzut się nie odbywał, a kończył w następnej sytuacji.
+    await pause(4);
     const held = stores.roll!.getState().cupHeld as boolean;
     for (let i = 1; i <= 14; i += 1) {
       frozen += 16;
       pointer(window, 'pointermove', 300 + stepPx * i, 400 - Math.round((stepPx * i) / 3));
     }
+    await pause(4);
     const shaken = html(cup());
     frozen += hold;
     if (end === 'puść') pointer(window, 'pointerup', 300 + stepPx * 14, 400);
@@ -501,10 +618,24 @@ export async function sweepCup(situations: CupSituation[]): Promise<WindowRecord
     frozen = null;
     await pause(12);
     Math.random = random;
+    if (!held || cup()?.classList.contains('dice-cup--shaking'))
+      record[`BRAK ${current}: potrząśnięcie, ${end}`] = [];
     return { held, shaken };
   };
-  const heard = () => sounds.splice(0);
-  const taken = () => JSON.parse(JSON.stringify(scope.__held.log)) as unknown;
+  /** Dźwięki jednego rodzaju; dzwonek gra dopiero po wczytaniu próbki. */
+  const heard = (kind: 'dzwonek' | 'grzechot') =>
+    sounds.splice(0).filter((one) => one.startsWith(kind));
+  const quiet = async () => {
+    for (let last = -1; last !== sounds.length;) {
+      last = sounds.length;
+      await pause(40);
+    }
+  };
+  /** Bez doczytywania historii czatu — to panel obok, nie kubek. */
+  const taken = () =>
+    (JSON.parse(JSON.stringify(scope.__held.log)) as [string, unknown][]).filter(
+      ([event]) => event !== 'chat:history',
+    );
 
   scope.__held.on = true;
   scope.__held.answers = {};
@@ -512,9 +643,12 @@ export async function sweepCup(situations: CupSituation[]): Promise<WindowRecord
     const say = (what: string, value: unknown) => {
       record[`${situation.name} · ${what}`] = value;
     };
+    current = situation.name;
+    await quiet();
+    sounds.length = 0;
     await load(situation);
-    await pause(20);
-    say('wygląd', { kubek: html(cup()), dzwonek: heard() });
+    await quiet();
+    say('wygląd', { kubek: html(cup()), dzwonek: heard('dzwonek') });
     say('ładunek', rollState());
     if (!cup()) continue;
 
@@ -522,11 +656,11 @@ export async function sweepCup(situations: CupSituation[]): Promise<WindowRecord
     const speeds = [2, 9, 40] as const;
     for (const speed of speeds) {
       await load(situation);
-      heard();
+      sounds.length = 0;
       const { held, shaken } = await shake(speed, 'puść');
       const thrown = { held, shaken, sent: taken(), po: rollState(), draft: '' as string };
       thrown.draft = stores.chat!.getState().draft as string;
-      say(`rzut ${speed}`, { ...thrown, dźwięk: heard(), kubek: html(cup()) });
+      say(`rzut ${speed}`, { ...thrown, dźwięk: heard('grzechot'), kubek: html(cup()) });
     }
     await load(situation);
     await shake(9, 'puść', 400);
@@ -559,6 +693,9 @@ export async function sweepCup(situations: CupSituation[]): Promise<WindowRecord
       if (cup()) await shake(9, 'puść');
       say('rzut ze Szczęściem', { sent: taken(), po: rollState() });
     }
+    // Otwarte menu zasłania kubek i zjada pierwszy `Esc` następnego ładunku.
+    if (menu()) press('Escape');
+    await pause(4);
   }
 
   // Przestawianie: menu odblokowuje, chwyt przesuwa, `Esc` wraca, menu odstawia do rogu.
@@ -584,6 +721,7 @@ export async function sweepCup(situations: CupSituation[]): Promise<WindowRecord
   const drag = async (toX: number, toY: number, end: 'puść' | 'Escape') => {
     const box = cup()!.getBoundingClientRect();
     pointer(cup()!, 'pointerdown', box.left + 20, box.top + 20);
+    await pause(4);
     pointer(window, 'pointermove', box.left + 21, box.top + 21);
     await pause(2);
     const still = html(cup());

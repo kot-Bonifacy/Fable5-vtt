@@ -29,6 +29,8 @@ export function holdSocket(reads: string[]): void {
     ok: false,
     log: [] as [string, unknown][],
     reading: new Set<string>(),
+    /** Odpowiedzi testu, które jeszcze nie doszły do klienta. */
+    answering: 0,
   };
   const send = WebSocket.prototype.send;
   WebSocket.prototype.send = function (this: WebSocket, data: any) {
@@ -50,7 +52,9 @@ export function holdSocket(reads: string[]): void {
     }
     scope.__held.log.push([event, payload]);
     if (match[1]) {
+      scope.__held.answering += 1;
       setTimeout(() => {
+        scope.__held.answering -= 1;
         const own = scope.__held.answers?.[event];
         const answer = own
           ? JSON.stringify(own)

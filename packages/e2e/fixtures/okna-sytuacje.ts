@@ -37,6 +37,7 @@ import {
   type CpredCreationMethod,
   type CpredRegistry,
   type CyberwareEntry,
+  type NetRunView,
   type WeaponTypeDefinition,
 } from '../../shared/src/index.ts';
 import type { CupSituation, StorePatch, WindowSituation } from './okna-zapis.ts';
@@ -775,7 +776,7 @@ export function clinicSituations(world: World): WindowSituation[] {
   });
   add('za daleko', usual, { stores: base([medyk(), far]) });
   add('nie wszczepia', usual, { stores: base([medyk({ chromeClinic: false }), kowalToken]) });
-  add('Medyka nie ma', usual, { stores: base([kowalToken]) });
+  add('Medyka nie ma', usual, { stores: base([kowalToken]), closed: true });
   add('odmowa oferty', null);
   add('odmowa z powodem', null, {
     answers: { 'chrome:offer': { ok: false, error: 'CLINIC_CLOSED' } },
@@ -786,6 +787,36 @@ export function clinicSituations(world: World): WindowSituation[] {
     add(`walka, runda ${round}`, discount, {
       stores: base(people, {}, { combat: { combat: { __set: { ...fight, round } } } }),
     });
+  }
+  // Opcja parowana przy jednej podstawie: zdanie zależy od rodziny wszczepu.
+  const inPair = (match: (entry: CyberwareEntry) => boolean) => {
+    const item = naked.items.find((one) => {
+      const entry = chrome.find((it) => it.id === one.entryId);
+      return one.service === 'shelf' && entry && match(entry);
+    })!;
+    return { ...item, pairedWarning: true };
+  };
+  for (const [name, item] of [
+    ['Cyberoko', inPair((entry) => entry.type === 'cyberoptics')],
+    ['Cybernoga', inPair((entry) => entry.limb === 'leg')],
+    ['inny', inPair((entry) => entry.type === 'fashionware')],
+  ] as const) {
+    add(
+      `w parze: ${name}`,
+      { ...naked, items: [item] },
+      {
+        stores: base(people, { itemId: item.id, tab: 'shelf' }),
+      },
+    );
+  }
+  for (const tab of ['shelf', 'backpack']) {
+    add(
+      `nic do miejsca, ${tab}`,
+      { ...usual, items: [] },
+      {
+        stores: base(people, { tab, spot: { window: 'armRight', kind: 'option' } }),
+      },
+    );
   }
   add('szukanie na półce', full, {
     script: [
@@ -882,7 +913,7 @@ export function hudSituations(world: World): WindowSituation[] {
     stores: {
       ...tokens([foe]),
       selection: { dismissed: true },
-      character: { characters: { __set: {} } },
+      character: { characters: { __set: {} }, order: [] },
     },
   });
   add('podgląd', { stores: scene(seen('moja')), controls: true });
@@ -1121,6 +1152,30 @@ export function hudSituations(world: World): WindowSituation[] {
     }),
   });
   // Przejęte urządzenia: stany aktywacji, ruch, obrót, strzał.
+  // Run rysuje się obok w oknie „Sieć”, więc musi być cały.
+  const run: NetRunView = {
+    architectureId: 'arch',
+    position: { floorId: 'f1' } as never,
+    here: null,
+    exits: { up: null, down: [] },
+    trail: [],
+    netActionsMax: 3,
+    virus: null,
+    viruses: [],
+    combat: {
+      deck: [],
+      ice: [],
+      glue: null,
+      netActionDebt: 0,
+      slideMarks: 0,
+      slideRound: null,
+      brainArmour: 0,
+      slideTargets: [],
+    },
+    demons: [],
+    spentAbilities: [],
+    spentTries: 0,
+  };
   const device = (deviceKind: string, state: string, more: Record<string, unknown> = {}) => ({
     netRun: {
       runs: {
@@ -1134,7 +1189,7 @@ export function hudSituations(world: World): WindowSituation[] {
             accessPointName: 'Punkt',
             interfaceRank: 4,
             gmView: false,
-            run: { floors: [], position: { floor: 0 } },
+            run,
             operated: [
               {
                 tokenId: 'urzadzenie',

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Actor } from '../../fixtures/actors.ts';
@@ -32,15 +33,21 @@ import { restoreCheckpoint, startInstance } from '../../instance/instance.ts';
  *   E2E_OKNA=przed pnpm test:e2e t92-okna   # na starym kodzie
  *   pnpm test:e2e t92-okna                  # na nowym
  *
+ * `E2E_OKNA_SZYBKO=1` — same okna, bez guzików: minuta zamiast sześciu, na
+ * sprawdzenie nowych sytuacji (nie zapisuje i nie porównuje).
  * `E2E_OKNA_TYLKO=belka` — tylko sytuacje o takiej nazwie (wyrażenie regularne
  * na „okno nazwa”). Bez zapisu „przed” test sam go robi. Zapis ma treść
  * podręcznika, więc zostaje w `.e2e/` (poza repo).
  */
 
 const RECORD = process.env.E2E_OKNA === 'przed';
+const QUICK = process.env.E2E_OKNA_SZYBKO !== undefined;
 const DIR = join(MEASUREMENTS_DIR, 't92-okna');
 /** Ofertę Medyka podaje test, nie serwer. */
 const OWN_READS = READS.filter((event) => event !== 'chrome:offer');
+
+// Ślad z jedenastu okien waży ponad gigabajt i spowalnia przejście.
+test.use({ trace: 'off' });
 
 test.describe.serial('Etap 92o: okna bez zmian @odpornosc', () => {
   const gms: Actor[] = [];
@@ -121,6 +128,32 @@ test.describe.serial('Etap 92o: okna bez zmian @odpornosc', () => {
     return { ...seen, registry, ids, marek: userId('Marek'), gm } as World;
   }
 
+  /**
+   * Te same wiersze DOM stoją w tysiącach kroków, więc zapis trzyma skrót,
+   * a treść raz, w słowniku — bez tego kreator ważył 380 MB.
+   */
+  const lines: Record<string, string> = {};
+  function short(list: string[]): string[] {
+    return list.map((line) => {
+      const key = createHash('sha1').update(line).digest('hex').slice(0, 10);
+      lines[key] = line;
+      return key;
+    });
+  }
+  function compact(record: WindowRecord): WindowRecord {
+    return Object.fromEntries(
+      Object.entries(record).map(([key, value]) => {
+        if (Array.isArray(value)) {
+          const dom = value.every((line) => typeof line === 'string');
+          return [key, dom ? short(value) : value];
+        }
+        const okno = (value as { okno?: { now: string[] } | null } | null)?.okno;
+        if (!okno) return [key, value];
+        return [key, { ...(value as object), okno: { ...okno, now: short(okno.now) } }];
+      }),
+    );
+  }
+
   function check(name: string, now: WindowRecord): void {
     const file = join(DIR, `${name}.json`);
     if (RECORD || !existsSync(file)) {
@@ -135,8 +168,13 @@ test.describe.serial('Etap 92o: okna bez zmian @odpornosc', () => {
       (key) => JSON.stringify(old[key]) !== JSON.stringify(now[key]),
     );
     expect.soft(different, `${name}: różne`).toEqual([]);
+    const known = JSON.parse(readFileSync(join(DIR, 'wiersze.json'), 'utf8')) as typeof lines;
+    const full = (value: unknown): unknown =>
+      JSON.parse(JSON.stringify(value ?? null), (_, one: unknown) =>
+        typeof one === 'string' ? (lines[one] ?? known[one] ?? one) : one,
+      );
     for (const key of different.slice(0, 5))
-      expect.soft(now[key], `${name}: ${key}`).toEqual(old[key]);
+      expect.soft(full(now[key]), `${name}: ${key}`).toEqual(full(old[key]));
   }
 
   test('każda sytuacja, guzik, pole i rzut', async () => {
@@ -160,7 +198,9 @@ test.describe.serial('Etap 92o: okna bez zmian @odpornosc', () => {
         ...creatorSituations(world),
         ...clinicSituations(world),
         ...hudSituations(world),
-      ].filter((one) => only.test(`${one.window} ${one.name}`));
+      ]
+        .filter((one) => only.test(`${one.window} ${one.name}`))
+        .map((one) => (QUICK ? { ...one, controls: false } : one));
       for (const situation of windows) {
         const parts = situation.controls === 'deep' ? 8 : situation.controls ? 3 : 1;
         for (let i = 0; i < parts; i += 1) {
@@ -189,6 +229,7 @@ test.describe.serial('Etap 92o: okna bez zmian @odpornosc', () => {
     );
     const records = new Map<string, [number, WindowRecord][]>();
     const times = new Map<string, number>();
+    const crashes: string[] = [];
     const work = async (actor: Actor, player: boolean) => {
       for (;;) {
         const next = queue.findIndex((job) => job.player === player);
@@ -197,12 +238,23 @@ test.describe.serial('Etap 92o: okna bez zmian @odpornosc', () => {
         const from = Date.now();
         // Dźwięk kubka gra dopiero po prawdziwym kliknięciu.
         if (job.cup) await actor.page.mouse.click(800, 5);
-        const done = job.cup
-          ? await actor.page.evaluate(sweepCup, job.cup)
-          : await actor.page.evaluate(sweepWindow, job.window!);
+        const done = await (
+          job.cup
+            ? actor.page.evaluate(sweepCup, job.cup)
+            : actor.page.evaluate(sweepWindow, job.window!)
+        ).catch(async (error: Error) => {
+          // Okno po wyjątku jest martwe: wczytuje się od nowa, a awaria czeka na koniec.
+          crashes.push(`${error.message.split('\n')[0]} — ${actor.unexpectedErrors().at(-1)}`);
+          await actor.page.reload();
+          await actor.page.waitForFunction(
+            () => document.querySelector('.hud-rail') && window.__vttE2E?.stores.scene,
+          );
+          await actor.page.waitForTimeout(2_000);
+          return {};
+        });
         const label = job.cup ? job.name : `${job.name} ${job.window!.situation.name}`;
         times.set(label, (times.get(label) ?? 0) + Date.now() - from);
-        const tidied = JSON.parse(tidy(JSON.stringify(done))) as WindowRecord;
+        const tidied = compact(JSON.parse(tidy(JSON.stringify(done))) as WindowRecord);
         records.set(job.name, [...(records.get(job.name) ?? []), [job.order, tidied]]);
       }
     };
@@ -210,6 +262,10 @@ test.describe.serial('Etap 92o: okna bez zmian @odpornosc', () => {
       ...gms.map((one) => work(one, false)),
       ...players.map((one) => work(one, true)),
     ]);
+    expect.soft(crashes, 'żadna sytuacja nie wywraca aplikacji').toEqual([]);
+    const dictionary = join(DIR, 'wiersze.json');
+    if (!QUICK && (RECORD || !existsSync(dictionary)))
+      writeFileSync(dictionary, JSON.stringify(lines, null, 1));
     let count = 0;
     for (const [name, parts] of records) {
       const whole = Object.assign(
@@ -219,7 +275,7 @@ test.describe.serial('Etap 92o: okna bez zmian @odpornosc', () => {
       count += Object.keys(whole).length;
       const missed = Object.keys(whole).filter((key) => key.startsWith('BRAK '));
       expect.soft(missed, `${name}: każdy krok ma na czym się zrobić`).toEqual([]);
-      check(name, whole);
+      if (!QUICK) check(name, whole);
     }
     const slowest = [...times].sort((a, b) => b[1] - a[1]).slice(0, 12);
     console.log(`t92-okna: ${count} zapisów`, JSON.stringify(slowest));
