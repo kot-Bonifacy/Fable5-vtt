@@ -45,15 +45,10 @@ w `MapBoard`; `MapRenderer.ts` ma 987 wierszy i jest fasadą). **92g ✅ 22.12**
 **92k ✅ 23.12** (figury w `realtime/tokens/`, karty w `realtime/characters/`; pełne E2E 963/963). **Rdzeń jest skończony
 i wdrożony 23.12** (decyzja MG przy bramce: najpierw wdrożenie). **92l ✅ 23.12** (`shared`: atak w `systems/cpred/attacks/`, karta w
 `systems/cpred/sheet/`). **92m ✅ 23.12** (`shared`: Role w `systems/cpred/roles/`, kreator w `systems/cpred/creation/`). **92n ✅ 23.12** (Kompendium
-w `client/src/components/compendium/`). 92l–92n niewdrożone. **Następna: 92o** (`CharacterCreator.tsx`, okno Medyka, `DiceCup.tsx`,
-`CombatHud.tsx`), potem cykl serwera i zamknięcie.
-**92o 🟨 zaczęta 23.12, kod okien jeszcze nieruszony**: jest tylko zapis „przed” `40-odpornosc/t92-okna` (`fixtures/okna-zapis.ts`,
-`okna-sytuacje.ts`), i to niedokończony. Belka i kubek nagrywają się (2649 zapisów), pełny przebieg z kreatorem i oknem Medyka padł
-dwa razy po ok. 6 minutach: przy drugim kroku (`deep`) lista kontrolek albo opcji bywa inna niż przy pierwszym. Po poprawce test nie
-przerywa, tylko wypisuje takie kroki jako „BRAK …” — tej poprawki jeszcze nie puszczono. Zacznij od `E2E_ODPORNOSC=1 E2E_OKNA=przed pnpm test:e2e t92-okna`
-na starym kodzie, usuń przyczynę każdego „BRAK”, puść drugi raz bez zmiennej (ma wyjść bez różnic), sprawdź, których napisów czterech
-plików w zapisie nie ma (`python .e2e/pokrycie.py CharacterCreator.tsx …`), i dopiero wtedy przenoś. Kokpit (`HudVehicle`) nie jest w zapisie: pilnuje go `48-poscig`. Przy częściach klienta zapis „przed” robi test w przeglądarce, wzór: `t92-kompendium`
-i `t92-karta-postaci` (pułapki `testy`). Czyste funkcje `shared` sprawdza porównanie z klonem starego kodu (pułapki `testy`). Przy dalszych częściach serwera zapis „przed”: `pnpm --filter @vtt/server trace przed` na czystym
+w `client/src/components/compendium/`). **92o ✅ 24.12** (kreator, okno Medyka, lewa belka i kubek
+w `client/src/components/{creator,chrome-clinic,hud,cup}/`). 92l–92o niewdrożone. **Następna: 92p** (cykl importów serwera), potem 92q (zamknięcie).
+Przy częściach klienta zapis „przed” robi test w przeglądarce, wzór: `t92-okna`,
+`t92-kompendium` i `t92-karta-postaci` (pułapki `testy`). Czyste funkcje `shared` sprawdza porównanie z klonem starego kodu (pułapki `testy`). Przy dalszych częściach serwera zapis „przed”: `pnpm --filter @vtt/server trace przed` na czystym
 `main` (11 minut; z klonu, wtedy w repo można już pracować), po podziale `trace po` (pułapki `testy`).
 **Strażnik `code-shape.test.ts` (suita serwera) czerwieni po dopisaniu choćby wiersza do pliku z listy wyjątków** — także przy
 nowych funkcjach między częściami; co wtedy: `pulapki-dev.md` → `testy`, wpis o `code-shape.test.ts`.
@@ -86,7 +81,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
   ~11,6 GB — na GPU nic nie dokładamy, przy E2E pilnuj wolnego RAM-u).
 - Sceny testowe i konta: `poligon.md`. „Korytarza 16e” nie kasuj (jedyna widoczność Dynamiczna).
   Zaproszenie `tester-dev` unieważnione — wchodzi się zaproszeniem aktywnej kampanii.
-- Największe pliki (`compendium.ts` w `shared`, `CharacterCreator.tsx`) czytaj fragmentami (`grep` + zakres); dzieli je etap 92.
+- Największe pliki (`compendium.ts` w `shared`, serwerowe `sheets.ts`) czytaj fragmentami (`grep` + zakres); dzieli je etap 92.
 - Nie proponuj makr (36) ani głosu (12, 21, 22). Safari i iPada nie testujemy.
 - „Gracz nie może chodzić” — najpierw znaczek „⚠” i przełącznik „Ruch graczy” w górnym pasku MG
   (każdy start sesji stawia Stop), potem mgła (`refuseWalkIntoFog`) i `Token.ownerId`.
@@ -100,7 +95,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
   nie może pokazać `data/private/`, `uploads/`, `.env` ani baz.
 - **Nie puszczaj `pnpm format` na `POSTEP.md`, `POMYSLY.md` ani `00-przeglad.md`.**
 - Liczby testów — w notatce ostatniej sesji niżej (16.12: `shared` 3877, serwer 2135,
-  klient 619; 23.12: `shared` 3914, serwer 2168, klient 645; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
+  klient 619; 24.12: `shared` 3914, serwer 2168, klient 645; serwer spadł przy 77a, bo `surgery.test.ts` (#41) odszedł). Sumy w starszych notatkach są zaniżone, nie poprawiaj ich w dół.
 
 ## Zanim dotkniesz obszaru — co przeczytać
 
@@ -123,7 +118,7 @@ a nie do tego pliku.
 | `mapa` | figury, ruch, narzędzia, ściany, światła, osłony, wzrok i optyka, urządzenia, sceny przykładowe i wzorce, pościg i auta | 137 | 34 |
 | `czat` | rodzaje wierszy, `visibleTo`, filtr, karty rzutu i ataku, avatary figur | 24 | 3 |
 | `serwer` | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, zgłoszenia, AI jednej sesji, klient gniazda | 35 | 21 |
-| `ui` | okna pływające, `z-index`, motyw, skróty, lewa belka, panel decyzji MG, kubek, Poradnik, panel administratora, Kompendium | 58 | 19 |
+| `ui` | okna pływające, `z-index`, motyw, skróty, lewa belka, panel decyzji MG, kubek, Poradnik, panel administratora, Kompendium | 59 | 19 |
 | `kosci` | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG | 31 | 3 |
 | `tura` | budżet Akcji i metrów, kolejka, inicjatywa, trasa i skok, skradanie i Percepcja, kierowca w turze | 52 | 9 |
 | `atak` | broń i dodatki, amunicja, obrażenia, pancerz, rany krytyczne, unik, ciemność, cyberbroń, auto jako cel | 76 | 10 |
@@ -137,11 +132,27 @@ a nie do tego pliku.
 | `dane` | `parse-manual.py`, kompendium poza repo, tabele z podręcznika | 10 | 12 |
 | `kopie` | `snapshot`, `archive`, paczki ZIP, kopie kampanii i cofnięcie, zgłoszenie karty gracza | 24 | 6 |
 | `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm` | 0 | 133 |
-| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 209 |
+| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 211 |
 
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 24.12 — etap 92o: kreator, okno Medyka, lewa belka i kubek
+
+**Zrobione (sam klient, bez migracji i bez zmian w działaniu, niewdrożone).** Cztery pliki po 1046–3555 wierszy to dziś same okna
+(166–293), reszta stoi w `client/src/components/{creator,chrome-clinic,hud,cup}/`. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92o”,
+umowa na górze `ui`.
+
+- **Zapis „przed” z 23.12 był w 84% pusty** (atrapa Sieci wywracała aplikację), a co drugi rzut kubkiem się nie odbywał. Nagrywarka
+  naprawiona i sama to dziś zgłasza (dwa wpisy na górze pułapek `testy`). Zapis starego kodu zrobiony od nowa, z klonu.
+- Stary i nowy kod: ok. 21 tysięcy zapisów, bez różnicy w działaniu.
+- Testy: `shared` 3914, klient 645, serwer 2167 z 2168 — `repair-work` rzuca prawdziwą kością i czasem pudłuje, plik puszczony osobno
+  zielony (`zaleglosci.md`). ESLint, `tsc`.
+- E2E bez `@llm` w dwóch torach: 286/286 i 80/80. Oględziny w Firefoksie (MG i gracz), konsola czysta.
+- Dwa pełne `t92-okna` naraz zjadły całą pamięć PC — puszczaj po kolei.
+- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
+- **Następne: 92p** w nowym oknie kontekstu.
 
 ### Sesja 23.12 (czwarta) — etap 92n: Kompendium w kliencie
 
@@ -157,19 +168,3 @@ z 2117 wierszy to dziś same okna; reszta stoi w `client/src/components/compendi
   nich błąd #101 (pola amunicji w edytorze bez polskich znaków) naprawiony osobnym commitem.
 - `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
 - **Następne: 92o** w nowym oknie kontekstu.
-
-### Sesja 23.12 (trzecia) — etap 92m: Role i kreator w `shared`
-
-**Zrobione (sam `shared`, bez migracji i bez zmian w działaniu, niewdrożone).** `roleability.ts` z 3265 i `creation.ts` z 2325 wierszy
-to dziś same przekierowania; treść stoi w `systems/cpred/roles/` (plik na Rolę) i `systems/cpred/creation/`. Szczegóły:
-`etap-92-refaktoryzacja.md` → „Wynik 92m”, dwie umowy na górze `postac`.
-
-- Pole szkicu kreatora to wiersz tabeli `DRAFT_FIELDS`: bez niego kod się nie skompiluje. Odczytu z bazy tabela nie pilnuje.
-- Strażnik cytatów z podręcznika czyta cały katalog `roles/`.
-- Stary i nowy kod porównane na tych samych danych (360 tysięcy wywołań): bez różnicy. `trace` serwera zgodny.
-- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`.
-- E2E w dwóch torach naraz (11 min): `t3a` 17/17, `t7a-handel-kreator` 3/3, `52-role` 82 i jeden czerwony, `t71-nomada` NOM-11 —
-  z winy testu (czytał auto przed drugim zapisem serwera). Poprawiony, plik puszczony ponownie dwa razy: 10/10.
-- Bez osobnych oględzin: część nie dotyka klienta, a oba kreatory `t3a` przeszedł w Chromium i Firefoksie.
-- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
-- **Następne: 92n** w nowym oknie kontekstu.

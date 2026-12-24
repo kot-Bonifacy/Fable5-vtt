@@ -20,7 +20,7 @@ Cel: ten sam VTT, ale w plikach i funkcjach, które da się przeczytać i popraw
 | 92l   | `shared`: `attacks.ts`, `character.ts`                              | ✅     |
 | 92m   | `shared`: `roleability.ts`, `creation.ts`                           | ✅     |
 | 92n   | `CompendiumEditor.tsx`, `CompendiumPanel.tsx`                       | ✅     |
-| 92o   | `CharacterCreator.tsx`, okno Medyka, `DiceCup.tsx`, `CombatHud.tsx` | 🟨     |
+| 92o   | `CharacterCreator.tsx`, okno Medyka, `DiceCup.tsx`, `CombatHud.tsx` | ✅     |
 | 92p   | cykl 87 modułów serwera                                             | ⬜     |
 | 92q   | zamknięcie: pełne E2E, wydajność mapy, dokumenty (zawsze ostatnie)  | ⬜     |
 
@@ -70,7 +70,7 @@ Przeniesienie kodu wywraca je bez błędu w aplikacji. Zmienia się w nich ście
 | `MapArea.tsx` i `map-area/`           | `portrait-crop`, `scene-edit`, `shortcuts`                                                                                                   | 92g      |
 | `MapTools.tsx` i `map-tools/`         | `scene-edit`                                                                                                                                 | 92g      |
 | `CharacterSheet.tsx` i `sheet/`       | `check-request-dialogs`, `portrait-crop`, `role-chores`                                                                                      | 92h      |
-| `CharacterCreator.tsx`, `DiceCup.tsx` | `portrait-crop`, `tables-cup`                                                                                                                | 92o      |
+| `creator/DetailsStep.tsx`, `cup/use-cup-mode.ts` | `portrait-crop`, `tables-cup`                                                                                                                | 92o      |
 | `roleability.ts` i `roles/`           | `packages/server/src/licensing.test.ts` — strażnik cytatów z podręcznika; od 92m czyta cały katalog `roles/`, więc nowy plik pilnuje się sam | 92m      |
 
 ### E2E szybciej: przebiegi równoległe
@@ -440,9 +440,25 @@ w 92e i 92f, gdy rysowanie widzenia będzie rozkładane na części.
       `t79-katalog`, `t87` — 257/257 w trzech torach, 8 minut. Oględziny w Firefoksie: karta u MG i gracza, edytor, własny wpis
       zapisany, zmieniony i skasowany.
 
+## 92o — kreator, okno Medyka, kubek, lewa belka
+
+### Wynik 92o (24.12)
+
+- [x] Cztery pliki po 1046–3555 wierszy to dziś same okna: `CharacterCreator.tsx` 293, `CombatHud.tsx` 239, `ChromeClinicWindow.tsx` 207,
+      `DiceCup.tsx` 166. Reszta stoi w `components/creator/` (32 pliki), `hud/` (17), `chrome-clinic/` (10) i `cup/` (9), największy
+      `creator/GearShop.tsx` 319. Umowa na górze `ui`.
+- [x] Pliki i wszystkie ich funkcje zeszły z listy wyjątków strażnika (`ChromeClinicWindow` 906 wierszy, `DiceCup` 714, `CombatHud` 591,
+      `CreatorWindow` 362, `GearStep` 322). Przeniesienie sprawdzone skryptem: z treści nic nie zniknęło.
+- [x] Kubek: ładunek, wygląd i wysyłka to trzy osobne miejsca zamiast czterech drabinek w jednej funkcji. Okno Medyka: jeden hak ze stanem,
+      a lista, filtry i rachunek jako czyste funkcje. Kopie, które zniknęły: „− 4 +” Cech i Umiejętności, wartości pochodne, przyciski kubka.
+- [x] `40-odpornosc/t92-okna`: ok. 21 tysięcy zapisów, nowy kod bez różnicy w działaniu. Pierwsza wersja testu z 23.12 miała 84% okien pustych i co drugi rzut
+      kubkiem, który się nie odbył — naprawione, zanim posłużyła za dowód (pułapki `testy`).
+- [x] E2E bez `@llm`, wszystko zielone za pierwszym razem: `54-cyborgizacje` 286/286 (20 min) i obok z klonu `t3a`, `99-kubek`, `48-poscig`,
+      `99-auto-unik-poscig`, `99-kolo`, `99-klinika` 80/80 (14 min). Oględziny w Firefoksie: siedem kroków kreatora u MG, u gracza belka
+      z szufladą trybów, rzut kubkiem prawdziwą myszą z menu i okno Medyka w scenariuszu `t77`. Wygląd bez zmian, konsola czysta.
+
 ## Dalszy ciąg — po bramce MG
 
-- **92o** Kreator, `ChromeClinicWindow`, `DiceCup`, `CombatHud`. E2E: `30-rozgrywka/t3a`, `54-cyborgizacje`, `99-kubek`.
 - **92p** Cykl serwera: próba z 21.12 — 60 przeciętych importów zostawia jeszcze cykl 25 modułów, więc wspólne funkcje
   schodzą do niższej warstwy, zamiast łatać import po imporcie. Pełne testy serwera. Pomiar z 23.12 (cykl 80): samo przepięcie
   starych adresów na liście daje 73, a hak zamiast importu `animal-orders` w `rolls/called.ts` ok. 66. Przy okazji: 33 kopie

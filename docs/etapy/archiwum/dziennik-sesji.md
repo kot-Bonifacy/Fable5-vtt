@@ -1,5 +1,21 @@
 # Dziennik sesji — archiwum
 
+### Sesja 23.12 (trzecia) — etap 92m: Role i kreator w `shared`
+
+**Zrobione (sam `shared`, bez migracji i bez zmian w działaniu, niewdrożone).** `roleability.ts` z 3265 i `creation.ts` z 2325 wierszy
+to dziś same przekierowania; treść stoi w `systems/cpred/roles/` (plik na Rolę) i `systems/cpred/creation/`. Szczegóły:
+`etap-92-refaktoryzacja.md` → „Wynik 92m”, dwie umowy na górze `postac`.
+
+- Pole szkicu kreatora to wiersz tabeli `DRAFT_FIELDS`: bez niego kod się nie skompiluje. Odczytu z bazy tabela nie pilnuje.
+- Strażnik cytatów z podręcznika czyta cały katalog `roles/`.
+- Stary i nowy kod porównane na tych samych danych (360 tysięcy wywołań): bez różnicy. `trace` serwera zgodny.
+- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`.
+- E2E w dwóch torach naraz (11 min): `t3a` 17/17, `t7a-handel-kreator` 3/3, `52-role` 82 i jeden czerwony, `t71-nomada` NOM-11 —
+  z winy testu (czytał auto przed drugim zapisem serwera). Poprawiony, plik puszczony ponownie dwa razy: 10/10.
+- Bez osobnych oględzin: część nie dotyka klienta, a oba kreatory `t3a` przeszedł w Chromium i Firefoksie.
+- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
+- **Następne: 92n** w nowym oknie kontekstu.
+
 ### Sesja 23.12 (druga) — etap 92l: silnik ataku i karta w `shared`
 
 **Zrobione (sam `shared`, bez migracji i bez zmian w działaniu, niewdrożone).** `attacks.ts` z 1579 i `character.ts` z 3303 wierszy

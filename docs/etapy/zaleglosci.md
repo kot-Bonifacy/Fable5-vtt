@@ -6,6 +6,9 @@ w `POMYSLY.md` („Do sprawdzenia przy stole”), decyzje MG — w `decyzje-i-up
 
 ## Otwarte
 
+**24.12.2026 — `repair-work.test.ts` (serwer) czasem czerwieni się na „Zamontowane”.** Montaż Ulepszenia rzuca prawdziwą kością,
+a test zakłada udany Test Technika; zły rzut daje `success: false`. Sam test, nie gra. Naprawa jak przy `netdevices` niżej: wstrzyknięta kość.
+
 **22.12.2026 — `netdevices.test.ts` (serwer) raz na sto przebiegów czerwieni się 19 testami naraz.** Netrunner z rangą 10 hakuje
 węzeł PT 1 prawdziwą kością: „1” i dorzut „10” dają sumę 1, hak nie wychodzi (`NET_HACK_FAILED`), a reszta pliku stoi na przejętym
 węźle. Sam test, nie gra. Naprawa: wstrzyknięta kość albo ponowiony Test w `takeNode`.
