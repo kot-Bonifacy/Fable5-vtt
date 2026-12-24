@@ -15,8 +15,7 @@ import {
   cpredUnplugDeck,
   parseCharacterData,
 } from '@vtt/shared';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
-import { requireCampaignId } from './combat.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { campaignEntry } from './compendium.js';
 import { requireOwnCharacter } from './inventory.js';

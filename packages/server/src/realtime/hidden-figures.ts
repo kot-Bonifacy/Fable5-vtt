@@ -17,7 +17,7 @@ import {
   zoneWithinReachOfPath,
 } from '@vtt/shared';
 import type { Scene, Token } from '../generated/prisma/client.js';
-import { containerTokenIds } from './token-rows.js';
+import { containerTokenIds, controllerOf } from './token-rows.js';
 import { createMixedRng } from './dice-rng.js';
 import type { HiddenSpot } from './hidden-notice.js';
 import { rollSecretPerception } from './rolls/situation.js';
@@ -25,7 +25,7 @@ import type { RealtimeDeps } from './registry.js';
 import { toSceneView } from './scenes.js';
 import { fetchSightBlockers } from './walls-io.js';
 import { emitTokenUpsert } from './tokens/emit.js';
-import { controllerOf, systemHand } from './zone-effects.js';
+import { systemHand } from './zone-effects.js';
 import { logGmZoneLine } from './zones.js';
 
 /**

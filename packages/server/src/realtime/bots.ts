@@ -18,7 +18,7 @@ import {
 } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import type { BotProfile } from '../generated/prisma/client.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { requireOwnUploadUrl } from '../campaign-uploads.js';
 import { getRoster } from './chat-io.js';
 import { gmRoom } from './state.js';
@@ -66,11 +66,6 @@ export function emitBotUpsert(deps: RealtimeDeps, campaignId: string, bot: BotVi
 
 export function emitBotDelete(deps: RealtimeDeps, campaignId: string, botId: string): void {
   deps.io.to(gmRoom(campaignId)).emit('bot:delete', { botId } satisfies BotDeleteBroadcast);
-}
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
 }
 
 export async function requireCampaignBot(

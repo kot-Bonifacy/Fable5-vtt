@@ -32,7 +32,7 @@ import {
 } from '@vtt/shared';
 import type { RagDocumentInput } from '../ai/gateway.js';
 import type { PrismaClient } from '../db.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { requireCampaignBot } from './bots.js';
 import { gmRoom } from './state.js';
 import { campaignAi } from './ai.js';
@@ -164,11 +164,6 @@ async function markIndexed(
         }
       : { indexedDigest: null },
   });
-}
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
 }
 
 async function emitUpsert(

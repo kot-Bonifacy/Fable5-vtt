@@ -34,7 +34,7 @@ import {
 } from '../vehicles.js';
 import { refreshChaseScenes, refreshVehiclePlacement } from './chase.js';
 import { campaignEntry } from './compendium.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { emitToCampaignUser, gmRoom } from './state.js';
 
 /**
@@ -43,11 +43,6 @@ import { emitToCampaignUser, gmRoom } from './state.js';
  * każdy pojazd, gracz — pojazdy swoich kart. Każda wysyłka celowana, bez seq
  * pokoju (wzór kart z `character-io.ts`).
  */
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
-}
 
 export async function fetchVehiclesFor(
   prisma: PrismaClient,

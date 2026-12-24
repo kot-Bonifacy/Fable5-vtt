@@ -16,9 +16,8 @@ import { chatFigure } from '../chat-figure.js';
 import { deliverRollMessage, INCLUDE_CHAT_NAMES, toChatMessageView } from '../chat-io.js';
 import { sanitizeGesture } from '../chat.js';
 import { characterFigure, requireTurnSpend } from '../combat-actions.js';
-import { requireCampaignId } from '../combat-rows.js';
 import { createMixedRng } from '../dice-rng.js';
-import { defineEvent, RealtimeError } from '../registry.js';
+import { defineEvent, RealtimeError, requireCampaignId } from '../registry.js';
 import { recordBackupCall } from '../role-records.js';
 
 /**

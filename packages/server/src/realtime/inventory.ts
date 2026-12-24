@@ -44,8 +44,7 @@ import {
 } from '@vtt/shared';
 import type { Character, Scene, Token } from '../generated/prisma/client.js';
 import type { PrismaClient } from '../db.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
-import { requireCampaignId } from './combat.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { emitCharacterUpsert, toCharacterView, refuseAwaitingGm } from './character-io.js';
 import { applyBalance } from './economy.js';
 import { requireCampaignToken, toTokenView } from './token-rows.js';

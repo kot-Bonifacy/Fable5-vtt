@@ -1,7 +1,7 @@
 import type { DrawingUpsertBroadcast, SceneObjectKind, SceneUndoResult } from '@vtt/shared';
 import { ROLE_GM, sceneObjectCountLabel } from '@vtt/shared';
 import type { Scene } from '../generated/prisma/client.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { requireCampaignScene } from './scenes.js';
 import { takeLastDeletion, type UndoEntry } from './undo-buffer.js';
 import { afterWallChange } from './walls.js';
@@ -34,11 +34,6 @@ import { emitDrawingEvent, toDrawingView } from './drawings.js';
  * gniazda. Run kończy się nieodwracalnie, wraca samo gniazdo (zapisane w
  * `decyzje-i-uproszczenia.md`).
  */
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
-}
 
 /**
  * Czy ten wiersz wolno wstawić z powrotem pod dawnym kluczem obcym?

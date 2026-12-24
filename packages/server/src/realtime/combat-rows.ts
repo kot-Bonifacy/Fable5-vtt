@@ -157,11 +157,6 @@ export async function loadCombatById(prisma: PrismaClient, combatId: string): Pr
   return combat;
 }
 
-export function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
-}
-
 /** The participant a token is playing in the fight running on its scene. */
 export async function findCombatantForToken(
   prisma: PrismaClient,

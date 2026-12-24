@@ -34,10 +34,9 @@ import { campaignGmUser } from './campaign-gm.js';
 import { performCharacterRoll } from './character-rolls.js';
 import { requireRollableCharacter } from './rolls/roller.js';
 import { refuseInCombat } from './combat-lock.js';
-import { requireCampaignId } from './combat.js';
 import { campaignEntry } from './compendium.js';
 import { applyBalance, ledgerLine, postEconomyCard } from './economy.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { toSceneView } from './scenes.js';
 import { requireCampaignToken, toTokenView } from './tokens.js';
 

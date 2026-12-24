@@ -19,12 +19,11 @@ import { resolveTarget } from './attacks/target.js';
 import { judgeAttack } from './attacks/verdict.js';
 import { chatFigure } from './chat-figure.js';
 import { INCLUDE_CHAT_NAMES, deliverRollMessage, toChatMessageView } from './chat-io.js';
-import { requireCampaignId } from './combat-rows.js';
 import { createMixedRng } from './dice-rng.js';
 import { refuseActBeforeSightedFight } from './foe-sighting.js';
 import { sanitizeGesture } from './gesture.js';
 import { withPresentation } from './presentation.js';
-import { defineEvent, type RealtimeDeps } from './registry.js';
+import { defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { attackFromSneak } from './sneak.js';
 
 /**

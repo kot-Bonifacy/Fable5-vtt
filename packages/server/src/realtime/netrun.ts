@@ -72,7 +72,7 @@ import {
 } from '@vtt/shared';
 import type { Character, Token } from '../generated/prisma/client.js';
 import { chatFigure } from './chat-figure.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { refuseAnimal } from './animal-guard.js';
 import { spendCharacterLuck } from './rolls/roller.js';
 import { luckRows, luckOf, requireLuck } from './roll-luck.js';
@@ -147,11 +147,6 @@ const ACCESS_POINT_NOTES_MAX = 500;
 const VIRUS_DESCRIPTION_MAX = 500;
 const VIRUS_ACTIONS_MAX = 20;
 const ACCESS_POINTS_PER_SCENE_MAX = 24;
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
-}
 
 function text(raw: unknown, max: number): string {
   return typeof raw === 'string' ? raw.trim().slice(0, max) : '';

@@ -19,9 +19,8 @@ import {
   resolveWeapon,
   weaponMagazineWith,
 } from '@vtt/shared';
-import { requireCampaignId } from '../combat-rows.js';
 import { buildCompendiumSync } from '../compendium.js';
-import { RealtimeError, defineEvent } from '../registry.js';
+import { RealtimeError, defineEvent, requireCampaignId } from '../registry.js';
 import { emitTokensOfCharacter } from '../tokens.js';
 import { requireCardWeapon } from './owner.js';
 import { saveWeaponRow } from './rows.js';

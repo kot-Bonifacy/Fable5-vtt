@@ -37,7 +37,7 @@ import { offstageVehicleIds } from './chase-offstage.js';
 import { fetchFogState } from './fog-io.js';
 import { tokenLightOf } from './lights-io.js';
 import { operatedTokenIdsOf } from './net-control.js';
-import { RealtimeError } from './registry.js';
+import { RealtimeError, type RealtimeDeps } from './registry.js';
 import {
   isPointObservable,
   loadVisionContext,
@@ -483,4 +483,15 @@ export async function isContainerToken(
   token: Pick<Token, 'id' | 'characterId'>,
 ): Promise<boolean> {
   return (await containerTokenIds(prisma, [token])).has(token.id);
+}
+
+/** Kto prowadzi tę figurę: jej właściciel albo właściciel jej karty; bez obu — sam MG. */
+export async function controllerOf(deps: RealtimeDeps, token: Token): Promise<string | null> {
+  if (token.ownerId) return token.ownerId;
+  if (!token.characterId) return null;
+  const character = await deps.ctx.prisma.character.findUnique({
+    where: { id: token.characterId },
+    select: { ownerId: true },
+  });
+  return character?.ownerId ?? null;
 }

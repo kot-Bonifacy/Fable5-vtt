@@ -11,8 +11,7 @@ import {
 } from '@vtt/shared';
 import { requireRollableCharacter } from '../character-rows.js';
 import { characterFigure, requireTurnSpend } from '../combat-actions.js';
-import { requireCampaignId } from '../combat-rows.js';
-import { defineEvent, RealtimeError } from '../registry.js';
+import { defineEvent, RealtimeError, requireCampaignId } from '../registry.js';
 import { saveCardSheet } from './save.js';
 
 /**

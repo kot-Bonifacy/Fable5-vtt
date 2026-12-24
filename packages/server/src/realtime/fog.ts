@@ -18,7 +18,7 @@ import {
   sanitizeFogShape,
 } from '@vtt/shared';
 import type { Scene } from '../generated/prisma/client.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { fetchFogState, paintsOverride, toFogRowData } from './fog-io.js';
 import { requireCampaignScene, toSceneView } from './scenes.js';
 import { campaignRoom, sceneRoom } from './state.js';
@@ -80,11 +80,6 @@ async function afterFogChange(
   // player is told about at all (stage 42a). A dynamic scene already heard it
   // with its vision, and this returns there without a query.
   await emitBlockersToPlayers(deps, campaignId, scene);
-}
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
 }
 
 export const fogPaintEvent = defineEvent<FogPaintPayload, FogShapeView>({

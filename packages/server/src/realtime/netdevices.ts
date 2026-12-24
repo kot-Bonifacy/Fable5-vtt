@@ -37,7 +37,7 @@ import {
   tokenTableName,
 } from '@vtt/shared';
 import { SHEET_STATIST_WEAPON_ROW_ID, readSheetMoveBudget } from '../sheets.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { requireCampaignToken } from './token-rows.js';
 import { emitTokenUpsert } from './tokens/emit.js';
 import {
@@ -97,11 +97,6 @@ interface LoadedNode {
   state: FullRunState;
   floor: CpredNetFloor;
   device: CpredNetDevice;
-}
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
 }
 
 /**

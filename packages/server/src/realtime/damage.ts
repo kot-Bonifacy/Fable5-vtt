@@ -56,7 +56,7 @@ import { driverCapable } from './chase.js';
 import { postServerRoll } from './chase-ram.js';
 import { rollServerSkillTest } from './rolls/situation.js';
 import { animalFightVoice, animalSeesHurt } from './animal-hooks.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { clearFacedownFear, restoreFacedownFear } from './facedown.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { emitCombatOfScene } from './combat-view.js';
@@ -91,11 +91,6 @@ import { INCLUDE_CHAT_NAMES, broadcastRedactedChatMessage, toChatMessageView } f
  * Visibility: the log's absolute HP travel only to the GM and the target's
  * owner (`redactChatMessage`); everyone at the table sees the hit itself.
  */
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
-}
 
 function requireMessageId(value: unknown): number {
   if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {

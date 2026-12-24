@@ -23,7 +23,7 @@ import {
 } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import type { Scene } from '../generated/prisma/client.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { requireOwnUploadUrl } from '../campaign-uploads.js';
 import { forgetScene } from './undo-buffer.js';
 import { placeOwedCreationTokens } from './creation.js';
@@ -103,11 +103,6 @@ export async function emitSceneView(
 ): Promise<void> {
   const scene = await getSceneById(deps.ctx.prisma, sceneId);
   if (scene) broadcastSceneView(deps, campaignId, scene);
-}
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
 }
 
 /** Local and remote sockets share this shape — all we need to move viewers. */

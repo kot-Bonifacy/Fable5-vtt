@@ -53,7 +53,7 @@ import {
 } from '@vtt/shared';
 import type { Scene, Token } from '../generated/prisma/client.js';
 import { chatFigure, type ChatFigureRef } from './chat-figure.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { spendCharacterLuck } from './rolls/roller.js';
 import { luckRows, luckOf, requireLuck } from './roll-luck.js';
 import { requireCampaignToken } from './token-rows.js';
@@ -107,11 +107,6 @@ import { bringNetIntoFight, netDefensePausedOf, raiseTracesAlarm } from './net-e
  */
 
 // ─────────────────────────────── wspólne narzędzia ───────────────────────────────
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
-}
 
 export interface LoadedRun {
   row: NonNullable<Awaited<ReturnType<typeof loadRunRow>>>;

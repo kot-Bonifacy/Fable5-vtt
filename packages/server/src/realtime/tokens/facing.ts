@@ -8,9 +8,8 @@ import {
 } from '@vtt/shared';
 import type { Scene, Token } from '../../generated/prisma/client.js';
 import { readSheetSenses } from '../../sheets.js';
-import { requireCampaignId } from '../combat-rows.js';
 import type { RealtimeDeps } from '../registry.js';
-import { RealtimeError, defineEvent } from '../registry.js';
+import { RealtimeError, defineEvent, requireCampaignId } from '../registry.js';
 import {
   requireCampaignToken,
   requireTokenControl,

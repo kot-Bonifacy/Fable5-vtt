@@ -39,10 +39,9 @@ import {
 } from '@vtt/shared';
 import type { Character, Token } from '../generated/prisma/client.js';
 import type { PrismaClient } from '../db.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { refuseAnimalCard } from './animal-guard.js';
 import { sheetIsContainer } from '../sheets.js';
-import { requireCampaignId } from './combat.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { applyBalance } from './economy.js';
 import {

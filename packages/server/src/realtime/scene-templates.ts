@@ -71,7 +71,7 @@ import { nextRowId } from './economy.js';
 import { emitMerchantShops } from './merchant.js';
 import { emitList as emitNetList } from './netrunning.js';
 import { refreshNetCameraSight } from './netrun-io.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { emitSceneList, requireCampaignScene, switchViewedScene, toSceneView } from './scenes.js';
 import { endCampaignSneaks } from './sneak.js';
 import { sceneRoom } from './state.js';
@@ -88,11 +88,6 @@ import { emitVehicleGone, emitVehicleUpsert } from './vehicles.js';
  * zamkami otworów, strefami bronionymi i pojemnikami — więc dalej żyje jak
  * każda inna: edycja, paczka, kopia zapasowa, usunięcie.
  */
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
-}
 
 export const sceneTemplatesEvent = defineEvent<void, SceneTemplateSummary[]>({
   name: 'scene:templates',

@@ -57,6 +57,7 @@ import {
   RealtimeError,
   asksBeforeOverspend,
   defineEvent,
+  requireCampaignId,
   type RealtimeDeps,
 } from './registry.js';
 import { containerTokenIds } from './token-rows.js';
@@ -76,7 +77,6 @@ import {
   loadCombat,
   loadCombatById,
   readTokenStatuses,
-  requireCampaignId,
 } from './combat-rows.js';
 
 // Stary adres: treść stoi w osobnych plikach (etap 92i).
@@ -94,7 +94,6 @@ export {
   grappleStateForToken,
   loadCombat,
   loadCombatById,
-  requireCampaignId,
   findCombatantForToken,
 } from './combat-rows.js';
 

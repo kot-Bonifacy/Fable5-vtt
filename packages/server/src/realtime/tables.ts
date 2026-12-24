@@ -23,7 +23,7 @@ import {
 } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import { createMixedRng } from './dice-rng.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import {
   INCLUDE_CHAT_NAMES,
   broadcastChatMessage,
@@ -55,11 +55,6 @@ import { gmRoom } from './state.js';
  *     **dokłada** publiczny wiersz zamiast odsłaniać stary, bo wiersz raz
  *     zapisany jako `gmrolltable` nigdy nie wejdzie graczowi do historii.
  */
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
-}
 
 interface TableRowRecord {
   id: string;

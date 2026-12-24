@@ -1,6 +1,6 @@
 import type { MapPingBroadcast, MapPingPayload } from '@vtt/shared';
 import { ROLE_GM, sanitizePingPoint } from '@vtt/shared';
-import { RealtimeError, defineEvent } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId } from './registry.js';
 import { requireCampaignScene } from './scenes.js';
 import { sceneRoom } from './state.js';
 
@@ -17,11 +17,6 @@ import { sceneRoom } from './state.js';
  * jest jej następcą także w drugim sensie: **pinguje każdy**, nie tylko MG.
  * „Patrzcie na te drzwi" jest zdaniem gracza równie często, co prowadzącego.
  */
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
-}
 
 export const mapPingEvent = defineEvent<MapPingPayload, void>({
   name: 'map:ping',

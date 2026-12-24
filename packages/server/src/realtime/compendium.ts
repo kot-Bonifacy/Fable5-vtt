@@ -8,7 +8,7 @@ import type {
 } from '@vtt/shared';
 import { ROLE_GM, validateCompendiumEntry } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { campaignRoom } from './state.js';
 
 /**
@@ -81,11 +81,6 @@ export async function buildCompendiumSync(
     entries: [...byId.values()].sort((a, b) => collator.compare(a.name, b.name)),
     roleTools,
   };
-}
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
 }
 
 export const compendiumUpsertEvent = defineEvent<CompendiumUpsertPayload, CompendiumEntry>({

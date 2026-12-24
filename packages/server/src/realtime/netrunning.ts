@@ -24,7 +24,7 @@ import {
 } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import { createMixedRng } from './dice-rng.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { gmRoom } from './state.js';
 
 /**
@@ -49,11 +49,6 @@ interface ArchitectureRow {
   difficulty: string;
   data: string;
   updatedAt: Date;
-}
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
 }
 
 /**

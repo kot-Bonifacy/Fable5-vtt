@@ -1,9 +1,8 @@
 import type { AttackSmartPayload, RollGesture, RollResult } from '@vtt/shared';
 import { parseCharacterData, resolveCpredAttack, rollFormula } from '@vtt/shared';
-import { requireCampaignId } from '../combat-rows.js';
 import { createMixedRng } from '../dice-rng.js';
 import { sanitizeGesture } from '../gesture.js';
-import { RealtimeError, defineEvent } from '../registry.js';
+import { RealtimeError, defineEvent, requireCampaignId } from '../registry.js';
 import { requireRollableCharacter, spendCharacterLuck } from '../rolls/roller.js';
 import { requireRollCard, rewriteRollCard } from './card.js';
 import {

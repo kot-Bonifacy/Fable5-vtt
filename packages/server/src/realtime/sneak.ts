@@ -29,17 +29,12 @@ import { campaignGmUser } from './campaign-gm.js';
 import { refuseAwaitingGm } from './character-io.js';
 import { rollSecretPerception } from './rolls/situation.js';
 import { insertCheckRequest, sneakTokenIdOf } from './checks.js';
-import {
-  findCombatantForToken,
-  readTokenStatuses,
-  requireCampaignId,
-  spendTurnForCombatant,
-} from './combat.js';
+import { findCombatantForToken, readTokenStatuses, spendTurnForCombatant } from './combat.js';
 import { requireTurnSpend } from './combat-actions.js';
 import { containerTokenIds } from './token-rows.js';
 import { checkSighting, type LivePosition } from './foe-sighting.js';
 import { netSilencedOnScene } from './net-control.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { toSceneView } from './scenes.js';
 import { emitToCampaignUser, gmRoom } from './state.js';
 import { requireCampaignToken, toTokenView } from './token-rows.js';

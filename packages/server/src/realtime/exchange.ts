@@ -19,10 +19,9 @@ import {
   tokenTableName,
 } from '@vtt/shared';
 import type { Character } from '../generated/prisma/client.js';
-import { defineEvent } from './registry.js';
+import { defineEvent, requireCampaignId } from './registry.js';
 import { refuseAnimalCard } from './animal-guard.js';
 import { outsideHandsOf } from './weapons/rows.js';
-import { requireCampaignId } from './combat.js';
 import {
   closestMetres,
   metresBetweenPlaced,

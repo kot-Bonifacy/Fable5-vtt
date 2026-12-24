@@ -32,8 +32,7 @@ import {
   planCpredRoll,
 } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
-import { requireCampaignId } from './combat-rows.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import {
   INCLUDE_CHAT_NAMES,
   deliverChatMessageTo,

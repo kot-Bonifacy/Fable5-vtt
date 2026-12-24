@@ -43,7 +43,7 @@ import { fetchSceneCovers } from './covers-io.js';
 import { fetchFogState } from './fog-io.js';
 import { MOVE_BLOCKED_BY_FIGURE, MOVE_BLOCKED_BY_TERRAIN, MOVE_INTO_FOG } from './movement.js';
 import { chargePace, paceCapFor, paceOwedNow } from './pace.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import {
   concealmentFor,
   fetchSceneTokensFor,
@@ -382,9 +382,4 @@ async function chargeJump(
     // Samo „Skok” (MG, 19.10): koszt widać w budżecie tury, nie w czacie.
     actionEntry(outcome.combatant, CPRED_ACTION_JUMP, sheetActionName(CPRED_ACTION_JUMP), null),
   );
-}
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
 }

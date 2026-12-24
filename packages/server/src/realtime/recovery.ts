@@ -66,7 +66,7 @@ import {
 import type { CpredCharacterData } from '@vtt/shared';
 import type { Character, Scene, Token } from '../generated/prisma/client.js';
 import { chatFigure, type ChatFigureRef } from './chat-figure.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { applyBalance } from './economy.js';
 import { emitCharacterUpsert, toCharacterView, refuseAwaitingGm } from './character-io.js';
 import {
@@ -101,11 +101,6 @@ import { sheetDodgeBlock, sheetForRoll } from '../sheets.js';
 
 /** Umiejętność ataku strzykawką — „Atak bronią białą" (s. 150). */
 const MELEE_WEAPON_SKILL_ID = 'melee-weapon';
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
-}
 
 /**
  * Karta, którą wolno ruszać: właściciel albo MG.

@@ -22,7 +22,7 @@ import {
 } from '@vtt/shared';
 import type { Scene, Wall } from '../generated/prisma/client.js';
 import { keyHolderAtOpening } from './opening-locks.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { rememberDeletion, scalarRow } from './undo-buffer.js';
 import { requireCampaignScene } from './scenes.js';
 import { gmRoom } from './state.js';
@@ -77,11 +77,6 @@ export async function afterWallChange(
   }
   await emitVisionToPlayers(deps, campaignId, scene);
   await emitSceneTokensToPlayers(deps, campaignId, scene);
-}
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
 }
 
 export const wallCreateEvent = defineEvent<WallCreatePayload, WallView[]>({

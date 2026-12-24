@@ -29,10 +29,10 @@ import { readRaceState, type StoredRace, type StoredRaceState } from './chase-of
 import { rollServerSkillTest } from './rolls/situation.js';
 import { INCLUDE_CHAT_NAMES, broadcastRedactedChatMessage, toChatMessageView } from './chat-io.js';
 import { createCheckCall, emitCheckCallUpdate, requireCheckCall } from './checks.js';
-import { requireCampaignId, type CombatRow } from './combat.js';
+import type { CombatRow } from './combat.js';
 import { logSpentAction } from './combat-log.js';
 import { createMixedRng } from './dice-rng.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { emitSceneView } from './scenes.js';
 
 /**

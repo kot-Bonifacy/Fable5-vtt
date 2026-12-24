@@ -9,10 +9,9 @@ import type { Character } from '../../generated/prisma/client.js';
 import { syncAnimalBrain } from '../animal-brain.js';
 import { emitCharacterUpsert, toCharacterView } from '../character-io.js';
 import { requireCampaignCharacter, requireValidOwner } from '../character-rows.js';
-import { requireCampaignId } from '../combat-rows.js';
 import { placeApprovedCreationToken } from '../creation.js';
 import type { RealtimeDeps } from '../registry.js';
-import { RealtimeError, defineEvent } from '../registry.js';
+import { RealtimeError, defineEvent, requireCampaignId } from '../registry.js';
 import { emitTokensOfCharacter, moveCharacterTokensToOwner } from '../tokens.js';
 import { reseatCharacterVehicles } from '../vehicles.js';
 

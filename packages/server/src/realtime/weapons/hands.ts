@@ -23,8 +23,7 @@ import {
 } from '@vtt/shared';
 import { isNpcSheet } from '../../sheets.js';
 import { emitCharacterUpsert, toCharacterView } from '../character-io.js';
-import { requireCampaignId } from '../combat-rows.js';
-import { RealtimeError, defineEvent } from '../registry.js';
+import { RealtimeError, defineEvent, requireCampaignId } from '../registry.js';
 import { requireRollableCharacter } from '../rolls/roller.js';
 import { emitTokensOfCharacter } from '../tokens.js';
 import { requireCardWeapon, spendCharacterAction } from './owner.js';

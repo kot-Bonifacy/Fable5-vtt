@@ -18,9 +18,8 @@ import {
   resolveWeapon,
 } from '@vtt/shared';
 import type { Character, Scene, Token } from '../generated/prisma/client.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { outsideHandsOf } from './weapons/rows.js';
-import { requireCampaignId } from './combat-rows.js';
 import { requireCampaignToken, concealedFrom, concealmentFor } from './token-rows.js';
 import { sheetIsContainer, toLinkedSheet } from '../sheets.js';
 import { buildCompendiumSync } from './compendium.js';

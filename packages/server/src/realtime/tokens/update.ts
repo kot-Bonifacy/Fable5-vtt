@@ -26,12 +26,11 @@ import {
 } from '../../sheets.js';
 import { emitCharacterUpsert, toCharacterView } from '../character-io.js';
 import { findLinkedCharacter, requireValidOwner } from '../character-rows.js';
-import { requireCampaignId } from '../combat-rows.js';
 import { emitCombatOfScene } from '../combat.js';
 import { checkSighting } from '../foe-sighting.js';
 import { adoptSceneDeviceLive } from '../net-scene.js';
 import type { RealtimeDeps } from '../registry.js';
-import { defineEvent, RealtimeError } from '../registry.js';
+import { defineEvent, RealtimeError, requireCampaignId } from '../registry.js';
 import { gmRoom, sceneRoom } from '../state.js';
 import { requireCampaignToken, toSnapScene, toTokenView } from '../token-rows.js';
 import { emitVisionToPlayers } from '../vision.js';

@@ -22,7 +22,7 @@ import { chatFigure } from './chat-figure.js';
 import { hearAnimalCommand } from './animal-orders.js';
 import { createMixedRng } from './dice-rng.js';
 import { findRandomTableByName, rollTableToChat } from './tables.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import {
   broadcastChatMessage,
   deliverChatMessageTo,
@@ -46,11 +46,6 @@ import { sanitizeGesture } from './gesture.js';
 
 // Stary adres: treść stoi w osobnym pliku (etap 92j).
 export { sanitizeGesture } from './gesture.js';
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
-}
 
 /**
  * Scene a line belongs to: the one this socket is looking at. Players always

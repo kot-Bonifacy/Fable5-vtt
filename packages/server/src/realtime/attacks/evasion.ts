@@ -23,10 +23,10 @@ import {
 import type { Token } from '../../generated/prisma/client.js';
 import { sheetDodgeBlock, sheetForRoll } from '../../sheets.js';
 import { autoEvasionHandsOf, type AutoEvasionHand } from '../auto-evasion.js';
-import { grappleStateForToken, readTokenStatuses, requireCampaignId } from '../combat-rows.js';
+import { grappleStateForToken, readTokenStatuses } from '../combat-rows.js';
 import { createMixedRng } from '../dice-rng.js';
 import { sanitizeGesture } from '../gesture.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from '../registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from '../registry.js';
 import { requireRollableCharacter, spendCharacterLuck } from '../rolls/roller.js';
 import { evasionDefenderFor } from '../vehicle-targets.js';
 import { settleAutoDamage } from './auto-damage.js';

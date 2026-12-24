@@ -5,7 +5,7 @@ import type {
   RulerUpdatePayload,
 } from '@vtt/shared';
 import { ROLE_GM, sanitizeRulerPoints } from '@vtt/shared';
-import { RealtimeError, defineEvent } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId } from './registry.js';
 import { requireCampaignScene } from './scenes.js';
 import { sceneRoom } from './state.js';
 
@@ -21,11 +21,6 @@ import { sceneRoom } from './state.js';
  * because measuring the distance to a hidden token would draw a line straight
  * to it on the players' screens.
  */
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
-}
 
 export const rulerUpdateEvent = defineEvent<RulerUpdatePayload, void>({
   name: 'ruler:update',

@@ -9,7 +9,7 @@ import type {
 import { ROLE_GM, sanitizeNoteIcon, sanitizeNoteText, sanitizeNotePatch } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import type { MapNote } from '../generated/prisma/client.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { requireCampaignScene } from './scenes.js';
 import { gmRoom } from './state.js';
 import { rememberDeletion, scalarRow } from './undo-buffer.js';
@@ -48,11 +48,6 @@ export async function fetchSceneNotes(
     orderBy: { createdAt: 'asc' },
   });
   return rows.map(toNoteView);
-}
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
 }
 
 /** Loads a note and proves it belongs to this campaign. */

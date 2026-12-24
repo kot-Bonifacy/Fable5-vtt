@@ -25,7 +25,7 @@ import {
   sceneBoundsSegments,
 } from '@vtt/shared';
 import type { Scene } from '../generated/prisma/client.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { fetchSceneLights, toLightScene, toLightView } from './lights-io.js';
 import { rememberDeletion, scalarRow } from './undo-buffer.js';
 import { fetchSceneWalls } from './walls-io.js';
@@ -79,11 +79,6 @@ export async function afterLightChange(
   if (!usesDynamicVision(scene)) return;
   await emitVisionToPlayers(deps, campaignId, scene);
   await emitSceneTokensToPlayers(deps, campaignId, scene);
-}
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
 }
 
 /** Loads a light row and proves it belongs to this campaign. */

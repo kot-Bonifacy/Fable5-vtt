@@ -2,7 +2,6 @@ import type { SessionUser, TokenMovePayload } from '@vtt/shared';
 import { ROLE_GM } from '@vtt/shared';
 import { animalHandMoved, animalOwnerMoved } from '../animal-hooks.js';
 import { settleSeatAfterGmDrop } from '../chase.js';
-import { requireCampaignId } from '../combat-rows.js';
 import {
   checkSighting,
   COMBAT_PENDING,
@@ -13,7 +12,7 @@ import { emitNoticeHalt, showHiddenSpots } from '../hidden-notice.js';
 import { refuseMoveWhileJackedIn } from '../netrun-io.js';
 import { markRadarMoved } from '../radar.js';
 import type { RealtimeDeps } from '../registry.js';
-import { defineEvent, RealtimeError } from '../registry.js';
+import { defineEvent, RealtimeError, requireCampaignId } from '../registry.js';
 import { requireCampaignToken } from '../token-rows.js';
 import { emitSceneTokensToPlayers, emitTokenUpsert } from './emit.js';
 import { marchFacing } from './facing.js';

@@ -53,7 +53,7 @@ import {
   type SheetGrappleDamage,
 } from '../sheets.js';
 import { chatFigure } from './chat-figure.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { isContainerToken } from './token-rows.js';
 import { bringAttackIntoFight } from './attack-encounter.js';
 import { refuseActBeforeSightedFight } from './foe-sighting.js';
@@ -63,7 +63,6 @@ import {
   findGrapple,
   loadCombat,
   readTokenStatuses,
-  requireCampaignId,
   type CombatRow,
   type CombatantRow,
   type FiguredCombatantRow,

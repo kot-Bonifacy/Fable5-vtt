@@ -43,7 +43,7 @@ import {
 } from '@vtt/shared';
 import type { Character } from '../generated/prisma/client.js';
 import { chatFigure } from './chat-figure.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { emitCharacterUpsert, toCharacterView, refuseAwaitingGm } from './character-io.js';
 import { requireCampaignCharacter } from './character-rows.js';
 import { buildCompendiumSync } from './compendium.js';
@@ -84,11 +84,6 @@ import { createCharacterToken } from './tokens.js';
 /** Row ids of the two things the package turns into real rows. */
 const TEAM_WEAPON_ROW = 'team-weapon';
 const TEAM_ARMOR_ROW = 'team-armor';
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
-}
 
 /**
  * The employee's sheet, built from the package HR hands out.

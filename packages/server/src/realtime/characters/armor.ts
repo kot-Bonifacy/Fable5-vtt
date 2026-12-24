@@ -17,9 +17,8 @@ import { toCharacterView } from '../character-io.js';
 import { requireRollableCharacter } from '../character-rows.js';
 import { characterFigure, requireTurnSpend } from '../combat-actions.js';
 import { refuseInCombat } from '../combat-lock.js';
-import { requireCampaignId } from '../combat-rows.js';
 import { findCombatantForToken } from '../combat.js';
-import { defineEvent, RealtimeError } from '../registry.js';
+import { defineEvent, RealtimeError, requireCampaignId } from '../registry.js';
 import { saveCardSheet } from './save.js';
 
 /**

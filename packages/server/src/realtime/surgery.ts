@@ -6,9 +6,8 @@ import type {
 import { ROLE_GM, isSurgeryOpen, mayPatientAnswer, maySurgeonAnswer } from '@vtt/shared';
 import { INCLUDE_CHAT_NAMES, deliverChatMessageTo, toChatMessageView } from './chat-io.js';
 import { operateRequest } from './chrome-clinic.js';
-import { requireCampaignId } from './combat.js';
 import { refuseInCombat } from './combat-lock.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 
 /**
  * Karta zamówienia u Medyka gracza (etap 77, decyzja MG z 03.12.2026; do 03.12

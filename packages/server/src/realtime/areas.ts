@@ -27,7 +27,7 @@ import {
 } from '@vtt/shared';
 import type { Scene, Token } from '../generated/prisma/client.js';
 import { RealtimeError, type RealtimeDeps } from './registry.js';
-import { containerTokenIds, toTokenView } from './token-rows.js';
+import { containerTokenIds, toTokenView, controllerOf } from './token-rows.js';
 import { toSceneView } from './scene-rows.js';
 import { hasLineOfFire, type SceneVisionContext } from './vision.js';
 
@@ -253,21 +253,6 @@ function coverPoints(cover: CoverRect): ScenePoint[] {
     { x: cover.x + cover.width, y: cover.y + cover.height },
     coverCentre(cover),
   ];
-}
-
-/**
- * Who may read this row off the card: the token's owner, or the owner of the
- * sheet it is linked to. A figure with neither belongs to the GM alone, which
- * is exactly the case the redaction exists for.
- */
-async function controllerOf(deps: RealtimeDeps, token: Token): Promise<string | null> {
-  if (token.ownerId) return token.ownerId;
-  if (!token.characterId) return null;
-  const character = await deps.ctx.prisma.character.findUnique({
-    where: { id: token.characterId },
-    select: { ownerId: true },
-  });
-  return character?.ownerId ?? null;
 }
 
 /** Rectangle centre of a cover — good enough for „how far from the crater". */

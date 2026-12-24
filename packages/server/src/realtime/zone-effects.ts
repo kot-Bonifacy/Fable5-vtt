@@ -46,6 +46,7 @@ import { emitTokensById } from './tokens/emit.js';
 import { oweCarryToToken } from './turn-effects.js';
 import { activeRoundOfScene } from './timed-effects.js';
 import { emitCombatOfScene } from './combat.js';
+import { controllerOf } from './token-rows.js';
 import {
   emitZones,
   readZoneExempt,
@@ -551,17 +552,6 @@ async function tokenIsAwareOf(
   const ownerId = await controllerOf(deps, token);
   if (!ownerId) return true;
   return spotters.includes(ownerId);
-}
-
-/** Who controls this figure — its owner, or its sheet's owner. */
-export async function controllerOf(deps: RealtimeDeps, token: Token): Promise<string | null> {
-  if (token.ownerId) return token.ownerId;
-  if (!token.characterId) return null;
-  const character = await deps.ctx.prisma.character.findUnique({
-    where: { id: token.characterId },
-    select: { ownerId: true },
-  });
-  return character?.ownerId ?? null;
 }
 
 /**

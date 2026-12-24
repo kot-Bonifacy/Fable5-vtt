@@ -39,6 +39,12 @@ export class RealtimeError extends Error {
   }
 }
 
+/** Kampania tego gniazda; zdarzenie spoza kampanii kończy się odmową. */
+export function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
+  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
+  return socketData.campaign.id;
+}
+
 /**
  * Wydatek MG poza budżetem tury, zatrzymany do potwierdzenia (19.10.2026).
  * Rzuca go `applySpend` (`combat.ts`); rejestr zapamiętuje zdarzenie, które

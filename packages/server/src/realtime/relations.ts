@@ -8,7 +8,7 @@ import type {
 } from '@vtt/shared';
 import { ROLE_GM, characterDataIsCreature, clampRelation, sanitizeRelationNote } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
-import { RealtimeError, defineEvent } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId } from './registry.js';
 import { gmRoom } from './state.js';
 
 /**
@@ -73,11 +73,6 @@ export async function fetchBotRelations(
     include: INCLUDE_NAMES,
   });
   return rows.map(toView);
-}
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
 }
 
 /**

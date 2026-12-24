@@ -44,7 +44,6 @@ import { refuseAwaitingGm } from './character-io.js';
 import { requireRollableCharacter } from './rolls/roller.js';
 import { deliverChatMessageTo, insertChatMessage } from './chat-io.js';
 import { refuseInCombat } from './combat-lock.js';
-import { requireCampaignId } from './combat.js';
 import {
   medtechRollFor,
   builtInLookupOf,
@@ -66,7 +65,7 @@ import { searchableBody } from './inventory.js';
 import { findCampaignCharacter } from './inventory.js';
 
 import { shopCatalogFor, type ShopCatalog } from './merchant.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { refuseAnimal } from './animal-guard.js';
 import { toSceneView } from './scenes.js';
 import { requireCampaignToken, toTokenView } from './tokens.js';

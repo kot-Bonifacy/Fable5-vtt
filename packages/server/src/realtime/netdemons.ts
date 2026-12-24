@@ -35,7 +35,7 @@ import {
   tokenTableName,
 } from '@vtt/shared';
 import type { Scene, Token } from '../generated/prisma/client.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { campaignEntry } from './compendium.js';
 import { createMixedRng } from './dice-rng.js';
 import { toTokenView } from './token-rows.js';
@@ -85,11 +85,6 @@ import {
  *     netrunnera i to jest cała różnica — zasięg, PT, osłona, linia strzału,
  *     magazynek i karta obrażeń działają bez jednej linijki nowego kodu.
  */
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
-}
 
 // ─────────────────────────── stawianie Demonów ───────────────────────────
 

@@ -49,6 +49,7 @@ import { RealtimeError, type RealtimeDeps } from './registry.js';
 import { emitTokensById, emitTokensOfCharacter } from './tokens/emit.js';
 import { oweCarryToToken } from './turn-effects.js';
 import { activeRoundOfScene } from './timed-effects.js';
+import { controllerOf } from './token-rows.js';
 
 /**
  * Ammunition that hurts nobody directly (stage 16h).
@@ -206,17 +207,6 @@ async function sheetOf(
     where: { id: token.characterId },
   });
   return character ? parseCharacterData(character.data, registry) : null;
-}
-
-/** Who may read a row naming this figure — its owner, or its sheet's owner. */
-async function controllerOf(deps: RealtimeDeps, token: Token): Promise<string | null> {
-  if (token.ownerId) return token.ownerId;
-  if (!token.characterId) return null;
-  const character = await deps.ctx.prisma.character.findUnique({
-    where: { id: token.characterId },
-    select: { ownerId: true },
-  });
-  return character?.ownerId ?? null;
 }
 
 /**

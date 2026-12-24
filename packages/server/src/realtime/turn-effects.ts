@@ -32,14 +32,13 @@ import {
   type SheetPeriodicDamage,
   type SheetTurnCarry,
 } from '../sheets.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import {
   applyTurnPointer,
   combatantOwnerId,
   hasFigure,
   loadCombatById,
   readTokenStatuses,
-  requireCampaignId,
   type CombatRow,
   type CombatantRow,
   type FiguredCombatantRow,

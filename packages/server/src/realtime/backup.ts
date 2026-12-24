@@ -18,16 +18,10 @@ import {
 } from '@vtt/shared';
 import { backupDue, backupTierById, sheetQuickStats, type SheetQuickStats } from '../sheets.js';
 import { chatFigure, type ChatFigureRef } from './chat-figure.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { requireCampaignScene } from './scenes.js';
 import { createStatistToken, freeSpotsNear } from './tokens/spawn.js';
-import {
-  emitCombatOfScene,
-  loadCombat,
-  requireCampaignId,
-  rollFlatInitiative,
-  type CombatRow,
-} from './combat.js';
+import { emitCombatOfScene, loadCombat, rollFlatInitiative, type CombatRow } from './combat.js';
 import { buildCompendiumSync } from './compendium.js';
 import { INCLUDE_CHAT_NAMES, broadcastChatMessage, toChatMessageView } from './chat-io.js';
 

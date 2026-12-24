@@ -16,7 +16,7 @@ import {
 } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import type { MapDrawing, Scene } from '../generated/prisma/client.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { requireCampaignScene } from './scenes.js';
 import { rememberDeletion, scalarRow } from './undo-buffer.js';
 import { campaignRoom, gmRoom, sceneRoom } from './state.js';
@@ -91,11 +91,6 @@ export async function fetchSceneDrawings(
     include: { author: { select: { name: true } } },
   });
   return rows.map(toDrawingView).filter((drawing): drawing is DrawingView => drawing !== null);
-}
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
 }
 
 /**

@@ -54,7 +54,7 @@ import {
 } from '@vtt/shared';
 import type { AiChatRequest, RagDocumentInput } from '../ai/gateway.js';
 import type { PrismaClient } from '../db.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { fetchBotRelations } from './relations.js';
 import { broadcastChatMessage, insertChatMessage } from './chat-io.js';
 import { campaignMemberSockets, gmRoom } from './state.js';
@@ -355,11 +355,6 @@ async function markIndexed(
       ? { indexedDigest: journalDigest(entry), indexedAt: new Date() }
       : { indexedDigest: null },
   });
-}
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
 }
 
 /**

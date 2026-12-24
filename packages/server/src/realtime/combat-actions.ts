@@ -39,7 +39,13 @@ import {
   turnOwesDeathSave,
 } from '../sheets.js';
 import { chatFigure } from './chat-figure.js';
-import { RealtimeError, defineEvent, takeOverspendReplay, type RealtimeDeps } from './registry.js';
+import {
+  RealtimeError,
+  defineEvent,
+  takeOverspendReplay,
+  requireCampaignId,
+  type RealtimeDeps,
+} from './registry.js';
 import {
   CLEARED_HOLD,
   applyTurnPointer,
@@ -53,7 +59,6 @@ import {
   moveBudgetForCombatant,
   turnOpeningForCombatant,
   renumberOrder,
-  requireCampaignId,
   readTokenStatuses,
   rollNpcInitiative,
   requireCombatant,

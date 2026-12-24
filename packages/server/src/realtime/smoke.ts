@@ -4,7 +4,7 @@ import { ROLE_GM, SMOKE_SIDE_M_MAX, smokeAt, snapToSquareCentre } from '@vtt/sha
 import { nudgeChaseCoast } from './chase-crew.js';
 import { toSceneView } from './scenes.js';
 import type { Scene } from '../generated/prisma/client.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { fetchSceneSmoke, toSmokeView } from './smoke-io.js';
 import { campaignRoom, sceneRoom } from './state.js';
 
@@ -26,11 +26,6 @@ import { campaignRoom, sceneRoom } from './state.js';
  *    one. The cloud hangs until the GM says otherwise — deliberately unlike the
  *    minute-long effects of the same stage, which the rules *do* time.
  */
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
-}
 
 /** Pushes the whole cloud list of one scene — the covers' bargain exactly. */
 export async function emitSmoke(

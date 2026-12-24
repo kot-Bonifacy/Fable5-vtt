@@ -1,11 +1,10 @@
 import type { TokenWalkPayload } from '@vtt/shared';
 import { clampTokenPosition, sanitizeTokenPath, snapTokenPosition } from '@vtt/shared';
 import { animalHandMoved } from '../animal-hooks.js';
-import { requireCampaignId } from '../combat-rows.js';
 import { refuseMoveBeforeSightedFight } from '../foe-sighting.js';
 import { validateTokenMove } from '../movement.js';
 import { refuseMoveWhileJackedIn } from '../netrun-io.js';
-import { defineEvent, RealtimeError } from '../registry.js';
+import { defineEvent, RealtimeError, requireCampaignId } from '../registry.js';
 import { toSnapScene } from '../token-rows.js';
 import { approveWalk } from '../walks.js';
 import { requireFigureInHand } from './hand.js';

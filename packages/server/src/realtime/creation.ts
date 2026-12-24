@@ -85,7 +85,13 @@ import {
 } from '@vtt/shared';
 import type { Character, CharacterDraft, Prisma, Scene } from '../generated/prisma/client.js';
 import { stockedPortraitUrls, usedPortraitUrls } from '../portraits.js';
-import { RealtimeError, defineEvent, type RealtimeDeps, type RealtimeEvent } from './registry.js';
+import {
+  RealtimeError,
+  defineEvent,
+  requireCampaignId,
+  type RealtimeDeps,
+  type RealtimeEvent,
+} from './registry.js';
 import { refuseInCombat } from './combat-lock.js';
 import { requireOwnUploadUrl } from '../campaign-uploads.js';
 import { createMixedRng } from './dice-rng.js';
@@ -115,11 +121,6 @@ import { createCharacterToken } from './tokens/spawn.js';
  *    until `creation:finish`, which re-runs the full validation server-side and
  *    only then writes a `Character`.
  */
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
-}
 
 // Includes every creator operation and every socket of a campaign, including
 // the GM changing another user's rank. The app runs as one server process.

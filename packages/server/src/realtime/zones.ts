@@ -61,13 +61,13 @@ import {
   deliverChatMessageTo,
   toChatMessageView,
 } from './chat-io.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { rememberDeletion, scalarRow } from './undo-buffer.js';
-import { loadCombat, requireCampaignId } from './combat-rows.js';
+import { loadCombat } from './combat-rows.js';
 import { emitCombatOfScene } from './combat-view.js';
 import { requireCampaignScene, toSceneView } from './scenes.js';
 import { fetchSightBlockers } from './walls-io.js';
-import { toSnapScene } from './token-rows.js';
+import { toSnapScene, controllerOf } from './token-rows.js';
 import { emitTokenUpsert, emitTokensById } from './tokens/emit.js';
 import { adoptSceneDeviceLive, releaseSceneDevice } from './net-scene.js';
 import { createCheckCall, type CheckFrame } from './checks.js';
@@ -79,13 +79,7 @@ import { campaignInCombat } from './combat-lock.js';
 import { netSilencedTokenIds } from './net-control.js';
 import { advanceGameTime } from './gametime.js';
 import { requireOwnCharacter, tokensOf } from './inventory.js';
-import {
-  controllerOf,
-  emplacementDown,
-  fireZone,
-  systemHand,
-  type ZoneProfile,
-} from './zone-effects.js';
+import { emplacementDown, fireZone, systemHand, type ZoneProfile } from './zone-effects.js';
 import {
   emitZones,
   fetchSceneZones,

@@ -21,7 +21,7 @@ import {
 } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import type { Scene } from '../generated/prisma/client.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { requireCampaignScene, toSceneView } from './scene-rows.js';
 import { campaignRoom, sceneRoom } from './state.js';
 
@@ -368,11 +368,6 @@ export async function forgetExploration(
   await deps.ctx.prisma.playerExploration.deleteMany({ where: { sceneId: scene.id } });
   await persistExploration(deps.ctx.prisma, scene.id);
   await emitExploration(deps, campaignId, scene);
-}
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
 }
 
 /**

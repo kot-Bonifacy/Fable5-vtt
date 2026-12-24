@@ -33,8 +33,8 @@ import {
   writeSheetFearedTokens,
 } from '../sheets.js';
 import { chatFigure } from './chat-figure.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
-import { loadCombat, readTokenStatuses, requireCampaignId } from './combat.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
+import { loadCombat, readTokenStatuses } from './combat.js';
 import { requireRollableCharacter, spendCharacterLuck } from './rolls/roller.js';
 import { requireCampaignToken, toTokenView } from './token-rows.js';
 import { emitTokensById } from './tokens/emit.js';

@@ -19,7 +19,7 @@ import {
   sanitizeCoverRect,
 } from '@vtt/shared';
 import type { Scene } from '../generated/prisma/client.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { fetchSceneCovers, toCoverView } from './covers-io.js';
 import { requireCampaignScene } from './scene-rows.js';
 import { campaignRoom, gmRoom, sceneRoom } from './state.js';
@@ -37,11 +37,6 @@ import { rememberDeletion, scalarRow } from './undo-buffer.js';
  * Unlike walls and lights, the list goes to *everybody* — minus the covers the
  * GM hid, which a player's copy leaves out (see `covers-io.ts`).
  */
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
-}
 
 /**
  * Pushes the whole cover list of one scene to whoever is looking at it.

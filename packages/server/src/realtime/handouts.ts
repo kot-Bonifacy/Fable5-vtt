@@ -19,7 +19,7 @@ import {
   validateHandout,
 } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { requireOwnUploadUrl } from '../campaign-uploads.js';
 import { deliverChatMessageTo, insertChatMessage } from './chat-io.js';
 import { journalEntriesWithHandout, refreshJournalEntries } from './journal.js';
@@ -143,11 +143,6 @@ async function fetchRecipients(
   return members
     .map((member) => ({ userId: member.user.id, name: member.user.name }))
     .sort((a, b) => a.name.localeCompare(b.name, 'pl'));
-}
-
-function requireCampaignId(socketData: { campaign: { id: string } | null }): string {
-  if (!socketData.campaign) throw new RealtimeError('NO_CAMPAIGN');
-  return socketData.campaign.id;
 }
 
 async function requireHandout(
