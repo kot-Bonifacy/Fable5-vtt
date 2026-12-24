@@ -46,7 +46,8 @@ w `MapBoard`; `MapRenderer.ts` ma 987 wierszy i jest fasadą). **92g ✅ 22.12**
 i wdrożony 23.12** (decyzja MG przy bramce: najpierw wdrożenie). **92l ✅ 23.12** (`shared`: atak w `systems/cpred/attacks/`, karta w
 `systems/cpred/sheet/`). **92m ✅ 23.12** (`shared`: Role w `systems/cpred/roles/`, kreator w `systems/cpred/creation/`). **92n ✅ 23.12** (Kompendium
 w `client/src/components/compendium/`). **92o ✅ 24.12** (kreator, okno Medyka, lewa belka i kubek
-w `client/src/components/{creator,chrome-clinic,hud,cup}/`). 92l–92o niewdrożone. **Następna: 92p** (cykl importów serwera), potem 92q (zamknięcie).
+w `client/src/components/{creator,chrome-clinic,hud,cup}/`). **92p ✅ 24.12** (serwer bez
+importów w kółko). 92l–92p niewdrożone. **Następna: 92q** (zamknięcie: pełne E2E, wydajność mapy, dokumenty).
 Przy częściach klienta zapis „przed” robi test w przeglądarce, wzór: `t92-okna`,
 `t92-kompendium` i `t92-karta-postaci` (pułapki `testy`). Czyste funkcje `shared` sprawdza porównanie z klonem starego kodu (pułapki `testy`). Przy dalszych częściach serwera zapis „przed”: `pnpm --filter @vtt/server trace przed` na czystym
 `main` (11 minut; z klonu, wtedy w repo można już pracować), po podziale `trace po` (pułapki `testy`).
@@ -117,7 +118,7 @@ a nie do tego pliku.
 | --- | --- | --- | --- |
 | `mapa` | figury, ruch, narzędzia, ściany, światła, osłony, wzrok i optyka, urządzenia, sceny przykładowe i wzorce, pościg i auta | 137 | 34 |
 | `czat` | rodzaje wierszy, `visibleTo`, filtr, karty rzutu i ataku, avatary figur | 24 | 3 |
-| `serwer` | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, zgłoszenia, AI jednej sesji, klient gniazda | 35 | 21 |
+| `serwer` | Prisma i migracje, zdarzenia gniazda, zapisy karty, uploady, zgłoszenia, AI jednej sesji, klient gniazda | 36 | 21 |
 | `ui` | okna pływające, `z-index`, motyw, skróty, lewa belka, panel decyzji MG, kubek, Poradnik, panel administratora, Kompendium | 59 | 19 |
 | `kosci` | kubek, `rollFormula`, wezwania i prośby o Test, tabele losowe, PT od MG | 31 | 3 |
 | `tura` | budżet Akcji i metrów, kolejka, inicjatywa, trasa i skok, skradanie i Percepcja, kierowca w turze | 52 | 9 |
@@ -138,6 +139,23 @@ a nie do tego pliku.
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
+### Sesja 24.12 (druga) — etap 92p: serwer bez importów w kółko
+
+**Zrobione (sam serwer, bez migracji i bez zmian w działaniu, niewdrożone).** Importy w kółko łączyły 80 modułów serwera, dziś nie ma żadnego.
+Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92p”, umowa na górze `serwer`.
+
+- Strażnik `code-shape.test.ts` nie dopuszcza już cyklu także w serwerze: nowy import „w górę” od razu czerwieni suitę.
+- Prawdziwe wzajemne wywołania były trzy i zastąpiły je haki; resztę rozwiązało przeniesienie funkcji niżej, do 20 nowych plików.
+- Adres `realtime/tokens.ts` zniknął, zniknęły też przekierowania, których nikt nie brał.
+- `trace` starego i nowego kodu: 2266 zapisów zgodnych, 26 chwiejnych, trzy inne to wyścigi, które na starym kodzie też wychodzą różnie.
+- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`. `repair-work` dalej czasem pudłuje prawdziwą kością (`zaleglosci.md`).
+  Pod obciążeniem raz padły dwa testy animacji klienta z `socket-roll-presentation`, puszczone osobno zielone.
+- E2E bez `@llm` w dwóch torach: 273 zielone, 2 pominięte (chcą gatewaya). `t74`, `t90` i `t71-technik-ulepszanie` dopiero w powtórce;
+  w ostatnim test czekał na przycisk krócej, niż trwa animacja kości — poprawiony osobnym commitem.
+- Bez oględzin: część nie dotyka klienta.
+- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
+- **Następne: 92q** (zamknięcie etapu) w nowym oknie kontekstu.
+
 ### Sesja 24.12 — etap 92o: kreator, okno Medyka, lewa belka i kubek
 
 **Zrobione (sam klient, bez migracji i bez zmian w działaniu, niewdrożone).** Cztery pliki po 1046–3555 wierszy to dziś same okna
@@ -153,18 +171,3 @@ umowa na górze `ui`.
 - Dwa pełne `t92-okna` naraz zjadły całą pamięć PC — puszczaj po kolei.
 - `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
 - **Następne: 92p** w nowym oknie kontekstu.
-
-### Sesja 23.12 (czwarta) — etap 92n: Kompendium w kliencie
-
-**Zrobione (sam klient, bez migracji, bez zmian w działaniu poza #101, niewdrożone).** `CompendiumEditor.tsx` z 2447 i `CompendiumPanel.tsx`
-z 2117 wierszy to dziś same okna; reszta stoi w `client/src/components/compendium/`, a edytor MG ma plik na rodzaj wpisu. Szczegóły:
-`etap-92-refaktoryzacja.md` → „Wynik 92n”, umowa na górze `ui`.
-
-- Nowe pole wpisu w edytorze to jeden plik `editor/<rodzaj>.tsx`; nowa kategoria bez wiersza w `ENTRY_KINDS` nie skompiluje się.
-- Nowy test `40-odpornosc/t92-kompendium` porównał stary i nowy kod: 20 938 zapisów (karty, przyciski, listy, edytor), bez różnicy.
-- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`.
-- E2E bez `@llm` w trzech torach naraz (8 min): `46-wymiana`, zakupy i montaż chromu, sklepy — 257/257 za pierwszym razem.
-- Oględziny w Firefoksie (MG i gracz): wygląd bez zmian, własny wpis zapisany, zmieniony i skasowany, konsola czysta. Znaleziony przy
-  nich błąd #101 (pola amunicji w edytorze bez polskich znaków) naprawiony osobnym commitem.
-- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
-- **Następne: 92o** w nowym oknie kontekstu.

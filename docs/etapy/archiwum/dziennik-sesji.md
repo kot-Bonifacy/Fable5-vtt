@@ -1,5 +1,20 @@
 # Dziennik sesji — archiwum
 
+### Sesja 23.12 (czwarta) — etap 92n: Kompendium w kliencie
+
+**Zrobione (sam klient, bez migracji, bez zmian w działaniu poza #101, niewdrożone).** `CompendiumEditor.tsx` z 2447 i `CompendiumPanel.tsx`
+z 2117 wierszy to dziś same okna; reszta stoi w `client/src/components/compendium/`, a edytor MG ma plik na rodzaj wpisu. Szczegóły:
+`etap-92-refaktoryzacja.md` → „Wynik 92n”, umowa na górze `ui`.
+
+- Nowe pole wpisu w edytorze to jeden plik `editor/<rodzaj>.tsx`; nowa kategoria bez wiersza w `ENTRY_KINDS` nie skompiluje się.
+- Nowy test `40-odpornosc/t92-kompendium` porównał stary i nowy kod: 20 938 zapisów (karty, przyciski, listy, edytor), bez różnicy.
+- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`.
+- E2E bez `@llm` w trzech torach naraz (8 min): `46-wymiana`, zakupy i montaż chromu, sklepy — 257/257 za pierwszym razem.
+- Oględziny w Firefoksie (MG i gracz): wygląd bez zmian, własny wpis zapisany, zmieniony i skasowany, konsola czysta. Znaleziony przy
+  nich błąd #101 (pola amunicji w edytorze bez polskich znaków) naprawiony osobnym commitem.
+- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
+- **Następne: 92o** w nowym oknie kontekstu.
+
 ### Sesja 23.12 (trzecia) — etap 92m: Role i kreator w `shared`
 
 **Zrobione (sam `shared`, bez migracji i bez zmian w działaniu, niewdrożone).** `roleability.ts` z 3265 i `creation.ts` z 2325 wierszy

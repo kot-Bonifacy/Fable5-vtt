@@ -98,11 +98,7 @@ const workRoll: RollKind = {
     settleWork(roll.deps, roll.campaignId, roll.user, roll.plan, result, rollingCharacter(roll)),
 };
 
-/**
- * Czym różni się ten rodzaj rzutu. `switch`, a nie tabela przy wczytaniu: pliki
- * `rolls/` siedzą z tym w jednym cyklu importów, więc stałej z nich nie wolno
- * czytać, zanim serwer wstanie.
- */
+/** Czym różni się ten rodzaj rzutu. */
 function rollKindOf(kind: CpredRollKind): RollKind {
   switch (kind) {
     case 'damage':

@@ -21,7 +21,7 @@ Cel: ten sam VTT, ale w plikach i funkcjach, które da się przeczytać i popraw
 | 92m   | `shared`: `roleability.ts`, `creation.ts`                           | ✅     |
 | 92n   | `CompendiumEditor.tsx`, `CompendiumPanel.tsx`                       | ✅     |
 | 92o   | `CharacterCreator.tsx`, okno Medyka, `DiceCup.tsx`, `CombatHud.tsx` | ✅     |
-| 92p   | cykl 87 modułów serwera                                             | ⬜     |
+| 92p   | cykl 87 modułów serwera                                             | ✅     |
 | 92q   | zamknięcie: pełne E2E, wydajność mapy, dokumenty (zawsze ostatnie)  | ⬜     |
 
 ## Co jest nie tak (pomiar z 21.12, `e27a4bad`)
@@ -457,12 +457,31 @@ w 92e i 92f, gdy rysowanie widzenia będzie rozkładane na części.
       `99-auto-unik-poscig`, `99-kolo`, `99-klinika` 80/80 (14 min). Oględziny w Firefoksie: siedem kroków kreatora u MG, u gracza belka
       z szufladą trybów, rzut kubkiem prawdziwą myszą z menu i okno Medyka w scenariuszu `t77`. Wygląd bez zmian, konsola czysta.
 
+## 92p — serwer: importy w kółko
+
+- Próba z 21.12: 60 przeciętych importów zostawia jeszcze cykl 25 modułów, więc wspólne funkcje schodzą do niższej warstwy, zamiast
+  łatać import po imporcie. Pełne testy serwera. Przy okazji: 33 kopie `requireCampaignId`.
+
+### Wynik 92p (24.12)
+
+- [x] Cykl serwera 80 → 0 modułów. Strażnik nie dopuszcza już żadnego; sprawdzony na sztucznie dodanym imporcie. Umowa
+      z kolejnością warstw na górze `serwer`.
+- [x] Policzone na funkcjach, a nie na plikach: prawdziwe wzajemne wywołania były trzy (rozkaz psa i rozbrajanie strefy
+      w rzucie z wezwania, skradanie i zauważanie wroga). Zastąpiły je haki. Resztę cyklu robiło samo rozłożenie funkcji po plikach.
+- [x] 20 nowych plików, największe `turn-advance.ts` 521 (zmiana tury), `turn-spend.ts` 339 (Akcja i metry) i `chase-view.ts` 337
+      (auta w oczach widza). `chase.ts`, `combat.ts`, `combat-actions.ts` i `netcombat.ts` zeszły pod 1000 wierszy i z listy
+      wyjątków.
+- [x] Jedna `requireCampaignId` (było 35) i jedna `controllerOf` (były trzy). Każdy moduł importuje stamtąd, gdzie kod
+      stoi; przekierowania zostały tylko dla testów.
+- [x] Przeniesienie sprawdzone skryptem: z treści nic nie zniknęło, a testy serwera poza strażnikiem przeszły bez zmian w ich treści.
+- [x] `trace`: 2266 zapisów zgodnych, 26 chwiejnych, trzy inne: numer `seq` w `chems`, zalew czatu w `security` i trzy starty sesji
+      naraz w `sessions`. Każdy wychodzi różnie także na starym kodzie (kilkanaście powtórek obu wersji).
+- [x] E2E bez `@llm` w dwóch torach: `01-dym`, `47-siec`, `48-poscig`, `52-role`, `53-wzrok`, `t4a`, `t4b`, `t83-pies-reka`, `t87`, `t8c-leczenie` —
+      273 zielone, 2 pominięte (chcą gatewaya). W powtórce dopiero `t74` i `t90` (Firefox przerwał teksturę tła, potem restart instancji)
+      oraz `t71-technik-ulepszanie` (padł 2 z 8 razy: test czekał 10 s na przycisk stojący za kośćmi; ma teraz 30 s).
+
 ## Dalszy ciąg — po bramce MG
 
-- **92p** Cykl serwera: próba z 21.12 — 60 przeciętych importów zostawia jeszcze cykl 25 modułów, więc wspólne funkcje
-  schodzą do niższej warstwy, zamiast łatać import po imporcie. Pełne testy serwera. Pomiar z 23.12 (cykl 80): samo przepięcie
-  starych adresów na liście daje 73, a hak zamiast importu `animal-orders` w `rolls/called.ts` ok. 66. Przy okazji: 33 kopie
-  `requireCampaignId`, choć stoi w `combat-rows.ts`.
 - **92q** Zamknięcie: pełne E2E, `40-odpornosc/t7c-*` wobec punktu odniesienia z 92a, dokumenty, akapit do archiwum.
 
 ## Rozstrzygnięcia (do słowa MG)

@@ -12,7 +12,7 @@ import { RealtimeError, type RealtimeDeps } from '../registry.js';
  * wprost.
  */
 
-/** Rozkaz dla psa zapisany w wezwaniu (etap 83d). */
+/** Adres rozkazu na zapisanym wezwaniu (etap 83d) — nigdy z żądania klienta. */
 export interface AnimalOrderAddress {
   characterId: string;
   command: CreatureCommandKind;

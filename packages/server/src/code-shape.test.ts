@@ -255,9 +255,12 @@ describe('strażnik kształtu kodu — repo', () => {
     writeFileSync(BASELINE_PATH, `${JSON.stringify(baseline, null, 2)}\n`);
   }, 60_000);
 
-  it('`shared`, klient i serwer nie mają importów w kółko', () => {
+  it('`shared` i klient nie mają importów w kółko', () => {
     expect(shared.cycles).toEqual([]);
     expect(client.cycles).toEqual([]);
+  });
+
+  it('serwer nie ma importów w kółko', () => {
     expect(server.cycles).toEqual([]);
   });
 
