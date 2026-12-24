@@ -1,37 +1,35 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
+import type {
+  ChromeOfferResult,
+  CpredChromeItem,
+  CpredChromeService,
+  CyberwareBodySlot,
+  CyberwareType,
+} from '@vtt/shared';
 import {
-  CPRED_CHROME_SERVICES,
   CPRED_CHROME_SERVICE_LABELS,
+  CPRED_CHROME_SERVICES,
   CPRED_MELEE_REACH_M,
-  CYBERWARE_TYPE_LABELS,
-  HUMANITY_THERAPY_DEFINITIONS,
-  ROLE_GM,
   cpredChromeBill,
   cpredChromeSlotLabel,
   cpredCyberwareIcon,
+  CYBERWARE_TYPE_LABELS,
   cyberwareFitsSpot,
-  cyberwareHumanityMaxPenalty,
   cyberwarePlacedSlot,
   cyberwareSpotBodySlot,
+  HUMANITY_THERAPY_DEFINITIONS,
   isCyberwareBodySlot,
   metresForRules,
   reachMetresBetweenTokens,
-  type ChromeOfferResult,
-  type CompendiumEntry,
-  type CpredChromeItem,
-  type CpredChromeService,
-  type CyberwareBodySlot,
-  type CyberwareEntry,
-  type CyberwareType,
+  ROLE_GM,
 } from '@vtt/shared';
+import type { ChromeClinicSort } from '../chrome-clinic-ui.js';
 import {
   chromeClinicFocusItemId,
   chromeClinicSpotLabel,
   sortChromeShelfItems,
   visibleChromeClinicTabs,
-  type ChromeClinicSort,
 } from '../chrome-clinic-ui.js';
-import { slotsWord } from '../compendium-chrome-ui.js';
 import { noteAck } from '../notices.js';
 import { chromeErrorText, chromeOffer, chromeOperate } from '../socket.js';
 import { useAuthStore } from '../stores/authStore.js';
@@ -42,20 +40,26 @@ import { useCompendiumStore } from '../stores/compendiumStore.js';
 import { useHelpStore } from '../stores/helpStore.js';
 import { useSceneStore } from '../stores/sceneStore.js';
 import { useTokenStore } from '../stores/tokenStore.js';
-import { useWindowPlacement } from '../window-placement.js';
 import {
   CHROME_CLINIC_WINDOW_KEY,
   useWindowLayer,
   useWindowStackStore,
 } from '../stores/windowStackStore.js';
-import { firstSentence } from './CyberwareBody.js';
+import { useWindowPlacement } from '../window-placement.js';
 import { BuiltInPicker, defaultBuiltIn } from './BuiltInPicker.js';
 import { ChipSkillPicker, defaultChipSkill } from './ChipSkillPicker.js';
+import { firstSentence } from './CyberwareBody.js';
+import { HudIcon } from './HudIcon.js';
+import { WindowResizeGrip } from './WindowResizeGrip.js';
+import {
+  blockText,
+  cyberwareEntry,
+  slotsMetaLabel,
+  ucMetaLabel,
+} from './chrome-clinic/clinic-item.js';
 import { CounterHaggle } from './exchange/CounterHaggle.js';
 import { formatEd } from './exchange/items.js';
 import { openMerchantAtToken } from './exchange/open.js';
-import { HudIcon } from './HudIcon.js';
-import { WindowResizeGrip } from './WindowResizeGrip.js';
 
 /**
  * „🦾 Cyborgizacje…” — chrom u Medyka z Chirurgią stojącego obok (etap 77c,
@@ -98,45 +102,6 @@ const EMPTY_TABS: Record<CpredChromeService, string> = {
   harvest:
     'Przy Medyku nie leży ciało z chromem — NPC musi leżeć albo nie żyć na wyciągnięcie ręki Medyka.',
 };
-
-function blockText(item: CpredChromeItem, slot?: CyberwareBodySlot): string | null {
-  return item.blocked ? chromeErrorText(item.blocked, slot) : null;
-}
-
-function cyberwareEntry(
-  entries: Record<string, CompendiumEntry>,
-  id: string | undefined,
-): CyberwareEntry | undefined {
-  const entry = id ? entries[id] : undefined;
-  return entry?.category === 'cyberware' ? entry : undefined;
-}
-
-/** Zapis gniazd wybranej pozycji do paska szczegółów. */
-function slotsMetaLabel(item: CpredChromeItem): string | null {
-  if (item.slotsProvided !== undefined) {
-    return item.slotsProvided > 0
-      ? `daje ${item.slotsProvided} ${slotsWord(item.slotsProvided)}`
-      : 'bez gniazd opcji';
-  }
-  if (item.chip) return 'w Gnieździe czipów';
-  if (item.slotCost !== undefined) {
-    return item.slotCost === 0
-      ? 'bez gniazda'
-      : `zajmuje ${item.slotCost} ${slotsWord(item.slotCost)}`;
-  }
-  return null;
-}
-
-/** Zapis UC i kary do sufitu maks. Człowieczeństwa dla montażu. */
-function ucMetaLabel(entry: CyberwareEntry): string {
-  const penalty = cyberwareHumanityMaxPenalty(entry);
-  const dice = entry.humanityLoss
-    ? `${entry.humanityLoss}${entry.humanityLossHalved ? '/2' : ''}`
-    : null;
-  const cost =
-    dice ?? (entry.humanityLossFixed !== undefined ? String(entry.humanityLossFixed) : '0');
-  return penalty > 0 ? `UC ${cost} (maks. −${penalty})` : `UC ${cost}`;
-}
 
 export function ChromeClinicWindow() {
   const surgeonTokenId = useChromeClinicStore((s) => s.surgeonTokenId);

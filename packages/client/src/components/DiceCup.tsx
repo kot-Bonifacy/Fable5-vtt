@@ -1,22 +1,31 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CheckCallEntry, RollGesture, RollToss } from '@vtt/shared';
+import type { RollGesture } from '@vtt/shared';
 import {
   displayDiceNotation,
-  MAX_GESTURE_STRENGTH,
-  ROLE_GM,
-  checkCallTargetText,
-  cpredRollTakesLuck,
-  cpredSheetInitiative,
   formatRollNotation,
+  MAX_GESTURE_STRENGTH,
   parseChatInput,
+  ROLE_GM,
 } from '@vtt/shared';
-import { playFunRoll, sweepDice, warmDice } from '../dice3d.js';
-import { callRequest, isChaseRaceCall, planCall } from '../cup-calls.js';
+import { openDamageCallFor } from '../attack-damage-call.js';
+import { evasionCallKey, openEvasionCallsFor } from '../attack-evasion-call.js';
+import { callRequest, isChaseRaceCall } from '../cup-calls.js';
 import { useCupNotification } from '../cup-notification.js';
+import type { CupPoint } from '../cup-placement.js';
+import {
+  clampCupPosition,
+  cupLabelOnLeft,
+  cupPlacedStyle,
+  defaultCupPosition,
+  readCupViewport,
+  useCupPlacement,
+} from '../cup-placement.js';
+import { playFunRoll, sweepDice, warmDice } from '../dice3d.js';
+import { useBetweenSessions } from '../session-view.js';
 import {
   sendAttackEvade,
-  sendAttackSmart,
   sendAttackRoll,
+  sendAttackSmart,
   sendCharacterRoll,
   sendChatInput,
   sendFacedownAttempt,
@@ -25,318 +34,45 @@ import {
   sendGrappleResist,
   sendInitiativeRoll,
 } from '../socket.js';
-import { openCheckCallFor, useChatStore } from '../stores/chatStore.js';
 import { useAuthStore } from '../stores/authStore.js';
-import { useSettingsStore } from '../stores/settingsStore.js';
-import { rollCreationFromCup } from '../stores/creationStore.js';
-import {
-  useRollStore,
-  type PendingAttack,
-  type PendingCreation,
-  type PendingEvasion,
-  type PendingFacedown,
-  type PendingGrapple,
-  type PendingInitiative,
-  type PendingDirect,
-  type PendingRoll,
-} from '../stores/rollStore.js';
-import { useBetweenSessions } from '../session-view.js';
-import { openDamageCallFor } from '../attack-damage-call.js';
-import { evasionCallKey, openEvasionCallsFor, type EvasionCall } from '../attack-evasion-call.js';
 import { useCharacterStore } from '../stores/characterStore.js';
+import { openCheckCallFor, useChatStore } from '../stores/chatStore.js';
+import { rollCreationFromCup } from '../stores/creationStore.js';
+import { useRollStore } from '../stores/rollStore.js';
 import { useTokenStore } from '../stores/tokenStore.js';
-import {
-  clampCupPosition,
-  cupLabelOnLeft,
-  cupPlacedStyle,
-  defaultCupPosition,
-  readCupViewport,
-  useCupPlacement,
-  type CupPoint,
-} from '../cup-placement.js';
 import { DiceCupMenu } from './DiceCupMenu.js';
+import {
+  attackLabel,
+  callLabel,
+  directLabel,
+  initiativeCupModifier,
+  initiativeLabel,
+  sheetLabel,
+} from './cup/cup-labels.js';
+import { luckForThrow, luckOffReason, luckSheetOf, type CupMode } from './cup/cup-mode.js';
+import type { ShakeSample } from './cup/shake.js';
+import {
+  digestSamples,
+  playRattle,
+  strengthFromSpeed,
+  tailSpeed,
+  TOSS_WINDOW_MS,
+  tossFromRecent,
+} from './cup/shake.js';
 
 export { isChaseRaceCall, loadCallCup } from '../cup-calls.js';
-
-interface ShakeSample {
-  x: number;
-  y: number;
-  t: number;
-}
 
 /** Last real formula thrown — reused for fun rolls; CP RED check by default. */
 let lastFunNotation = '1d10';
 
-const RATTLE_SOUNDS = [3, 5, 7, 9, 11].map((n) => `/dice/sounds/dicehit/dicehit_metal${n}.mp3`);
 const RATTLE_MIN_GAP_MS = 90;
+
 const RATTLE_MIN_TRAVEL_PX = 45;
+
 const MAX_SAMPLES = 512;
-/** How far back into the shake the release direction looks. */
-const TOSS_WINDOW_MS = 120;
-/** Below this travel the release has no readable direction — random throw. */
-const TOSS_MIN_TRAVEL_PX = 8;
+
 /** Krótszy ruch odblokowanego kubka to drgnięcie ręki, nie przestawienie. */
 const CUP_MOVE_MIN_TRAVEL_PX = 4;
-
-/** Shake speed (px/ms) → toss strength 0–3. */
-function strengthFromSpeed(speed: number): number {
-  if (speed >= 1.5) return 3;
-  if (speed >= 0.8) return 2;
-  if (speed >= 0.3) return 1;
-  return 0;
-}
-
-/** SHA-256 digest of the shake samples (hex). Falls back to FNV-1a. */
-async function digestSamples(samples: ShakeSample[]): Promise<string> {
-  const data = new Float64Array(samples.length * 3);
-  samples.forEach((s, i) => {
-    data[i * 3] = s.x;
-    data[i * 3 + 1] = s.y;
-    data[i * 3 + 2] = s.t;
-  });
-  try {
-    const hash = await crypto.subtle.digest('SHA-256', data.buffer);
-    return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
-  } catch {
-    let h = 0x811c9dc5;
-    for (const byte of new Uint8Array(data.buffer)) {
-      h = Math.imul(h ^ byte, 0x01000193) >>> 0;
-    }
-    return h.toString(16);
-  }
-}
-
-/**
- * Release direction + point from the tail of the shake: the throw continues
- * the hand's last motion. A hand that is (nearly) still at release tips the
- * cup over in a random direction — the dice still pour out at the cursor.
- */
-function tossFromRecent(recent: ShakeSample[], now: number): RollToss | undefined {
-  const last = recent[recent.length - 1];
-  if (!last) return undefined;
-  const windowStart = now - TOSS_WINDOW_MS;
-  let start = last;
-  for (let i = recent.length - 2; i >= 0; i--) {
-    if (recent[i]!.t < windowStart) break;
-    start = recent[i]!;
-  }
-  const dx = last.x - start.x;
-  const dy = last.y - start.y;
-  const travel = Math.hypot(dx, dy);
-  const clamp01 = (n: number) => Math.min(Math.max(n, 0), 1);
-  const originX = clamp01(last.x / window.innerWidth);
-  const originY = clamp01(last.y / window.innerHeight);
-  if (travel < TOSS_MIN_TRAVEL_PX || last.t < windowStart) {
-    const angle = Math.random() * 2 * Math.PI;
-    return { dirX: Math.cos(angle), dirY: Math.sin(angle), originX, originY };
-  }
-  return { dirX: dx / travel, dirY: dy / travel, originX, originY };
-}
-
-/**
- * Shake speed (px/ms) over the tail of the gesture — what the hand was doing
- * AT the moment of release, not averaged over the whole shake. Idle time
- * counts as slowdown, so shaking hard, stopping and letting go throws gently.
- */
-function tailSpeed(recent: ShakeSample[], now: number): number {
-  const tail = recent.filter((s) => s.t >= now - TOSS_WINDOW_MS);
-  if (tail.length < 2) return 0;
-  let path = 0;
-  for (let i = 1; i < tail.length; i++) {
-    path += Math.hypot(tail[i]!.x - tail[i - 1]!.x, tail[i]!.y - tail[i - 1]!.y);
-  }
-  return path / (now - tail[0]!.t);
-}
-
-/**
- * `energy` (0–1) is how hard the hand is shaking; the user's one sound slider
- * (0–100 — the cup had its own until 24.09) scales the whole thing, and zero
- * silences it outright.
- */
-function playRattle(energy: number): void {
-  const setting = useSettingsStore.getState().soundVolume / 100;
-  if (setting <= 0) return;
-  const src = RATTLE_SOUNDS[Math.floor(Math.random() * RATTLE_SOUNDS.length)]!;
-  const audio = new Audio(src);
-  // Doubled 25.09 (MG: too quiet at the default slider of 50) — a hard shake now
-  // sits level with the „kubek gotowy" chime (0.36 at 50).
-  audio.volume = Math.min(0.25 + energy * 0.5, 1) * setting;
-  void audio.play().catch(() => undefined);
-}
-
-type CupMode =
-  | { kind: 'fun' }
-  | { kind: 'roll'; visibility: 'public' | 'gm'; notation: string }
-  /**
-   * `/tab <nazwa>` w polu czatu (etap 34). Stoi na **tym samym szczeblu, co
-   * `roll`** — na samym dole drabinki — więc nie odbiera pierwszeństwa ani
-   * załadowanemu rzutowi, ani wezwaniu; samo losowanie i tak wykonuje serwer.
-   */
-  | { kind: 'randtable'; tableName: string }
-  | { kind: 'sheet'; pending: PendingRoll }
-  | { kind: 'initiative'; pending: PendingInitiative }
-  | { kind: 'attack'; pending: PendingAttack }
-  | { kind: 'evasion'; pending: PendingEvasion }
-  | { kind: 'grapple'; pending: PendingGrapple }
-  | { kind: 'facedown'; pending: PendingFacedown }
-  | { kind: 'creation'; pending: PendingCreation }
-  /** Rzut z własnym zdarzeniem (`PendingDirect`): Sieć, targ, farmaceutyki. */
-  | { kind: 'direct'; pending: PendingDirect }
-  /**
-   * Wezwanie MG czekające na tego gracza (etap 32). Od 25.11 (MG) bez okna
-   * rzutu: chwyt od razu potrząsa, Szczęście nastawia się w menu kubka przed
-   * chwytem (jak przy ataku i Wyścigu), a suma stoi na etykiecie kubka.
-   * Modyfikator i widoczność i tak wybrał MG.
-   */
-  | { kind: 'call'; messageId: number; entry: CheckCallEntry }
-  /**
-   * Trafienie czeka na rzut obrażeń (14.10, MG) — po rzucie na trafienie
-   * i decyzji o Uniku kubek strzelca sam woła. Bez okna: obrażenia nie mają
-   * Szczęścia ani modyfikatora, więc chwyt od razu potrząsa kubkiem, a `Esc`
-   * odkłada wezwanie (wraca guzikiem „Na kubek" na karcie ataku).
-   */
-  | { kind: 'damage'; messageId: number; pending: PendingRoll }
-  /**
-   * Trafienie czeka na Unik obrońcy (17.10, MG) — kubek obrońcy woła sam,
-   * jak kubek strzelca przy obrażeniach. Chwyt od razu potrząsa (Unik nie ma
-   * okna), `Esc` odkłada tylko kubek: wezwanie nad nim (`EvasionPrompt`) stoi,
-   * dopóki serwer czeka.
-   */
-  | { kind: 'dodge'; call: EvasionCall };
-
-/**
- * Karta, której Szczęście ten rzut może wydać — albo null, gdy rzut go nie
- * przyjmuje (22.10.2026, decyzja MG: jeden licznik na kubku zamiast okna przed
- * każdym atakiem i Unikiem). Tylko Testy: obrażeń, Rzutu przeciw śmierci,
- * Rzetelności, inicjatywy i kreatora Szczęście nie dotyczy. Figura bez karty
- * puli nie ma.
- */
-function luckSheetOf(mode: CupMode): string | null {
-  switch (mode.kind) {
-    case 'sheet':
-      return mode.pending.characterId && cpredRollTakesLuck(mode.pending.request.kind)
-        ? mode.pending.characterId
-        : null;
-    case 'attack':
-      return mode.pending.characterId ?? null;
-    case 'evasion':
-    case 'grapple':
-    case 'facedown':
-    case 'direct':
-      return mode.pending.characterId;
-    case 'dodge':
-      return mode.call.pending.characterId;
-    case 'call':
-      return mode.entry.characterId;
-    default:
-      return null;
-  }
-}
-
-/** Czemu w menu kubka nie da się nastawić Szczęścia; null — można. */
-function luckOffReason(mode: CupMode, luckSheet: string | null, luckPool: number): string | null {
-  if (luckSheet) return luckPool > 0 ? null : 'Pula Szczęścia tej postaci jest pusta.';
-  if (mode.kind === 'fun') return 'Najpierw załaduj rzut.';
-  return 'Ten rzut nie przyjmuje Szczęścia.';
-}
-
-/** Ile Szczęścia z licznika kubka naprawdę leci z tym rzutem — nie więcej niż pula. */
-function luckForThrow(mode: CupMode): number {
-  const sheetId = luckSheetOf(mode);
-  if (!sheetId) return 0;
-  const pool = useCharacterStore.getState().characters[sheetId]?.data.luckCurrent ?? 0;
-  return Math.max(0, Math.min(useRollStore.getState().cupLuck, pool));
-}
-
-/**
- * Cup label for a loaded sheet check, e.g. `Percepcja (INT) +11`. The total
- * follows the cup's Luck counter, not what the dialog loaded.
- */
-function sheetLabel(pending: PendingRoll, luck: number): string {
-  const total = pending.modifierTotal - (pending.request.luckSpent ?? 0) + luck;
-  // Wezwanie MG (etap 32): na kubku ma stać, przeciw czemu lecą kości — próg
-  // jest połową tej decyzji, a gracz trzyma kubek nad stołem, nie kartę czatu.
-  if (pending.call) {
-    const sign = total < 0 ? '−' : '+';
-    const against =
-      pending.call.opponentBonus !== undefined
-        ? 'przeciwstawny'
-        : pending.call.dv !== undefined
-          ? `PT ${pending.call.dv}`
-          : '';
-    return `${pending.title} ${sign}${Math.abs(total)}${against ? ` · ${against}` : ''}`;
-  }
-  // Damage rolls and Death Saves carry no running modifier — their title
-  // already says everything („Zgrzyt-9 — obrażenia (Głowa)").
-  if (pending.kind === 'damage' || pending.kind === 'deathSave') return pending.title;
-  // Stabilizing names its target, not its modifier — the PT is the server's.
-  if (pending.kind === 'stabilize') return pending.title;
-  const sign = total < 0 ? '−' : '+';
-  return `${pending.title} ${sign}${Math.abs(total)}`;
-}
-
-/**
- * Napis ataku na kubku: „PT 20 · przez barierę · +13 (cel w półmroku −1)”. Broń,
- * cel i odległość stoją tylko w dymku (decyzja MG z 16.12) — gracz sam je przed
- * chwilą wybrał. Ciemność stoi z nazwy, bo zależy od miejsca celu i widać
- * ją tylko tutaj; resztę składników wypisuje karta rzutu.
- */
-function attackLabel(pending: PendingAttack, luck: number): string {
-  const total = pending.modifierTotal + luck;
-  const dark = pending.darkness
-    ? ` (${pending.darkness.label.toLowerCase()} −${Math.abs(pending.darkness.value)})`
-    : '';
-  return [...pending.terms, `${total < 0 ? '−' : '+'}${Math.abs(total)}${dark}`].join(' · ');
-}
-
-/** Napis rzutu z własnym zdarzeniem; z sumą, gdy wołający ją podał (nie Sieć). */
-function directLabel(pending: PendingDirect, luck: number): string {
-  if (pending.modifierTotal === undefined) return pending.title;
-  const total = pending.modifierTotal + luck;
-  return `${pending.title} ${total < 0 ? '−' : '+'}${Math.abs(total)}`;
-}
-
-/**
- * Etykieta czekającego wezwania, np. `Wezwanie: Percepcja (INT) +11 · PT 15`.
- * Suma z Szczęściem z licznika kubka — tak jak na kubku załadowanym z karty.
- */
-function callLabel(entry: CheckCallEntry, luck = 0): string {
-  // Wyścig nie ma progu — tylko słaby kierowca rzuca też na PT 10 (panowanie nad autem).
-  if (isChaseRaceCall(entry)) {
-    return `Wyścig: ${entry.rollLabel}${entry.dv !== undefined ? ` · PT ${entry.dv}` : ''}`;
-  }
-  const total = planCall(entry)?.modifierTotal;
-  const bonus =
-    total === undefined ? '' : ` ${total + luck < 0 ? '−' : '+'}${Math.abs(total + luck)}`;
-  return `Wezwanie: ${entry.rollLabel}${bonus} · ${checkCallTargetText(entry)}`;
-}
-
-/**
- * Modyfikator inicjatywy z karty figury — liczony przy każdym rysowaniu, bo
- * kubek ładuje się zaraz po dopisaniu do walki, często zanim karta dojdzie.
- * `null` = karta jeszcze w drodze (etykieta bez liczby, zamiast kłamliwego
- * „+0”); statysta bez karty rzuca z 0, tak jak liczy serwer.
- */
-function initiativeCupModifier(
-  pending: PendingInitiative,
-  tokens: ReturnType<typeof useTokenStore.getState>['tokens'],
-  characters: ReturnType<typeof useCharacterStore.getState>['characters'],
-  registry: ReturnType<typeof useCharacterStore.getState>['registry'],
-): number | null {
-  if (!pending.tokenId) return 0;
-  const token = tokens[pending.tokenId];
-  if (!token) return null;
-  if (!token.characterId) return 0;
-  const character = characters[token.characterId];
-  return character ? cpredSheetInitiative(character.data, registry).modifier : null;
-}
-
-/** Cup label for a loaded initiative roll, e.g. `Inicjatywa +8`. */
-function initiativeLabel(modifier: number | null): string {
-  if (modifier === null) return 'Inicjatywa';
-  const sign = modifier < 0 ? '−' : '+';
-  return `Inicjatywa ${sign}${Math.abs(modifier)}`;
-}
 
 /**
  * The dice cup: always available on the table. Grab it, shake, release to

@@ -155,7 +155,7 @@ describe('portret wybiera się raz, przy tworzeniu postaci (12.09)', () => {
 
   it('kadr na mapie jest dostępny z karty i z kreatora', () => {
     expect(SHEET).toContain('<PortraitCropButton portraitUrl={character.portraitUrl} />');
-    const creator = readFileSync(join(SRC, 'components', 'CharacterCreator.tsx'), 'utf8');
+    const creator = readFileSync(join(SRC, 'components', 'creator', 'DetailsStep.tsx'), 'utf8');
     expect(creator).toContain('<PortraitCropButton portraitUrl={draft.portraitUrl}');
   });
 });

@@ -1,7 +1,6 @@
 {
   "serverCycleModules": 80,
   "files": {
-    "client/src/components/CharacterCreator.tsx": 3555,
     "shared/src/systems/cpred/compendium.ts": 2676,
     "server/src/sheets.ts": 2529,
     "shared/src/systems/cpred/netrun.ts": 1828,
@@ -12,7 +11,6 @@
     "client/src/components/ChatPanel.tsx": 1606,
     "client/src/components/TokenContextMenu.tsx": 1601,
     "shared/src/systems/cpred/turn.ts": 1584,
-    "client/src/components/CombatHud.tsx": 1577,
     "shared/src/systems/cpred/netrunning.ts": 1521,
     "server/src/archive.ts": 1513,
     "server/src/realtime/vision.ts": 1497,
@@ -39,9 +37,8 @@
     "shared/src/scene-templates.ts": 1101,
     "shared/src/systems/cpred/chromeclinic.ts": 1098,
     "server/src/realtime/netrun-io.ts": 1070,
-    "client/src/components/DiceCup.tsx": 1062,
-    "client/src/components/ChromeClinicWindow.tsx": 1046,
     "shared/src/systems/cpred/netcombat.ts": 1040,
+    "client/src/components/ChromeClinicWindow.tsx": 1011,
     "server/src/realtime/combat-actions.ts": 1010,
     "client/src/attack-targeting.ts": 1001
   },
@@ -74,7 +71,7 @@
     "client/src/components/NetRunWindow.tsx#NetRunWindowBody": 333,
     "client/src/components/PortraitCropEditor.tsx#PortraitCropEditorBody": 333,
     "client/src/components/MotoPanel.tsx#MotoPanel": 328,
-    "client/src/components/CharacterCreator.tsx#GearStep": 322,
+    "client/src/components/creator/GearStep.tsx#GearStep": 322,
     "client/src/components/VehiclePanel.tsx#VehicleEditor": 322,
     "server/src/archive.ts#insertScene": 318,
     "server/src/routes/admin.ts#registerAdminRoutes": 316,
