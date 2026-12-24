@@ -53,12 +53,13 @@ import { heardBy } from './animal-heard.js';
 import { walkDogRoute } from './animal-walk.js';
 import { performAttackRoll } from './attacks.js';
 import { budgetOf, normalizeOffset } from './turn-numbers.js';
-import { moveBudgetForCombatant, type CombatRow, type CombatantRow } from './combat.js';
+import type { CombatRow, CombatantRow } from './combat.js';
 import { fetchSceneCovers } from './covers-io.js';
 import { fetchFogState } from './fog-io.js';
 import { RealtimeError, type RealtimeDeps } from './registry.js';
 import { toSceneView } from './scenes.js';
 import { fetchSceneTokensFor, toTokenView } from './token-rows.js';
+import { moveBudgetForCombatant } from './turn-spend.js';
 import {
   coverBetween,
   hasLineOfFire,

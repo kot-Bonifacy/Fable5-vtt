@@ -27,7 +27,6 @@ import type {
   CpredStatEffect,
   CpredWoundSuspension,
 } from '@vtt/shared';
-import { markDebtsOverdue } from './debts.js';
 import { remindRumourWeek } from './role-records.js';
 import {
   CPRED_HOUR_S,
@@ -56,6 +55,7 @@ import { campaignGameTime } from './gametime.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { emitTokensOfCharacter } from './tokens/emit.js';
 import { settleExpiredChems } from './chems-expiry.js';
+import { markDebtsOverdue } from './debt-overdue.js';
 
 /** Krótkie id wiersza — ta sama długość co `newRowId` u klienta. */
 function newEffectId(): string {

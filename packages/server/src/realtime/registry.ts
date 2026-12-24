@@ -47,7 +47,7 @@ export function requireCampaignId(socketData: { campaign: { id: string } | null 
 
 /**
  * Wydatek MG poza budżetem tury, zatrzymany do potwierdzenia (19.10.2026).
- * Rzuca go `applySpend` (`combat.ts`); rejestr zapamiętuje zdarzenie, które
+ * Rzuca go `applySpend` (`turn-spend.ts`); rejestr zapamiętuje zdarzenie, które
  * go wywołało, i pyta MG paskiem (`combat:overspend-ask`).
  */
 export class OverspendAsk extends RealtimeError {

@@ -34,11 +34,11 @@ import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { resolveBotCombatProposal } from './bot-combat.js';
 import { botActorUser, botFailureText, logBotDecision } from './bot-runtime.js';
 import { requireCampaignBot } from './bots.js';
-import { performCharacterRoll } from './character-rolls.js';
 import { INCLUDE_CHAT_NAMES, insertChatMessage, deliverChatMessageTo } from './chat-io.js';
 import { toChatMessageView } from './chat-io.js';
 import { gmRoom } from './state.js';
 import { campaignAi } from './ai.js';
+import { performCharacterRoll } from './rolls/perform.js';
 
 /**
  * Akcje botów w mechanice (etap 20a).

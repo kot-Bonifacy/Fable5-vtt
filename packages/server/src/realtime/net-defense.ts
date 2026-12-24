@@ -6,12 +6,13 @@ import type {
 } from '@vtt/shared';
 import { ROLE_GM, netDefenseAutoStep, readNetRuntime } from '@vtt/shared';
 import type { Scene } from '../generated/prisma/client.js';
+import { systemHand } from './campaign-gm.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import type { CombatantRow } from './combat.js';
 import { emitCombatOfScene } from './combat-view.js';
+import { loadRun, requireRun, roundOfScene } from './net-run.js';
 import { flushPresentation } from './presentation.js';
-import { systemHand } from './zone-effects.js';
-import { iceDetects, iceTakesTurn, loadRun, requireRun, roundOfScene } from './netcombat.js';
+import { iceDetects, iceTakesTurn } from './netcombat.js';
 import { demonDetects, demonTakesTurn } from './netdemons.js';
 import { emitRuns, updateRuntime } from './netrun-io.js';
 

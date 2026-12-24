@@ -1,6 +1,4 @@
 import type {
-  ChatMessageView,
-  CombatActionLogEntry,
   CompendiumEntry,
   DefenseZoneClearPayload,
   DefenseZoneCreatePayload,
@@ -17,7 +15,6 @@ import type {
 import {
   CHECK_CALL_DV_MAX,
   CHECK_CALL_DV_MIN,
-  CPRED_ACTION_NET,
   CPRED_MELEE_REACH_M,
   ROLE_GM,
   ZONE_EXEMPT_MAX,
@@ -53,14 +50,7 @@ import {
 import type { NetDefenseKind } from '@vtt/shared';
 import type { DefenseZone as ZoneRow, Scene, Token } from '../generated/prisma/client.js';
 import { SHEET_SLOWED_STATUS_ID, writeSheetStatusData } from '../sheets.js';
-import { chatFigure, type ChatFigureRef } from './chat-figure.js';
 import { buildCompendiumSync } from './compendium.js';
-import {
-  INCLUDE_CHAT_NAMES,
-  broadcastChatMessage,
-  deliverChatMessageTo,
-  toChatMessageView,
-} from './chat-io.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { rememberDeletion, scalarRow } from './undo-buffer.js';
 import { loadCombat } from './combat-rows.js';
@@ -71,15 +61,15 @@ import { toSnapScene, controllerOf } from './token-rows.js';
 import { emitTokenUpsert, emitTokensById } from './tokens/emit.js';
 import { adoptSceneDeviceLive, releaseSceneDevice } from './net-scene.js';
 import { createCheckCall, type CheckFrame } from './checks.js';
-import { campaignGmUser } from './campaign-gm.js';
-import { toSessionUser } from '../auth/sessions.js';
+import { campaignGmHand, systemHand } from './campaign-gm.js';
 import type { HiddenSpot } from './hidden-notice.js';
 import { rollSecretPerception } from './rolls/situation.js';
 import { campaignInCombat } from './combat-lock.js';
 import { netSilencedTokenIds } from './net-control.js';
 import { advanceGameTime } from './gametime.js';
 import { requireOwnCharacter, tokensOf } from './inventory.js';
-import { emplacementDown, fireZone, systemHand, type ZoneProfile } from './zone-effects.js';
+import { emplacementDown, fireZone, type ZoneProfile } from './zone-effects.js';
+import { logGmZoneLine, logZoneLine } from './zone-log.js';
 import {
   emitZones,
   fetchSceneZones,
@@ -1056,15 +1046,6 @@ async function trySpotZone(
   };
 }
 
-/** Konto MG kampanii, którym system pisze swoje wiersze — jak strzał strefy (#39). */
-export async function campaignGmHand(
-  deps: RealtimeDeps,
-  campaignId: string,
-): Promise<SessionUser | null> {
-  const gm = await campaignGmUser(deps.ctx.prisma, campaignId);
-  return gm ? toSessionUser(gm) : null;
-}
-
 /**
  * Is a Perception roll owed at this square (stage 58a)? Asked on every frame of
  * a player's march, so it is cheap first: a scene without a hidden zone answers
@@ -1276,65 +1257,4 @@ async function dropSceneZonesFromQueue(
     where: { zoneId: { in: zoneIds } },
   });
   if (removed.count > 0) await emitCombatOfScene(deps, campaignId, scene);
-}
-
-async function logZoneLine(
-  deps: RealtimeDeps,
-  campaignId: string,
-  user: SessionUser,
-  actorName: string,
-  actionName: string,
-  note?: string,
-): Promise<ChatMessageView> {
-  const entry: CombatActionLogEntry = {
-    combatantId: '',
-    actorName,
-    actionId: CPRED_ACTION_NET,
-    actionName,
-    ...(note ? { note } : {}),
-  };
-  const stored = await deps.ctx.prisma.chatMessage.create({
-    data: {
-      campaignId,
-      authorId: user.id,
-      kind: 'action',
-      text: actionName,
-      payload: JSON.stringify(entry),
-    },
-    include: INCLUDE_CHAT_NAMES,
-  });
-  const view = toChatMessageView(stored);
-  broadcastChatMessage(deps, campaignId, view);
-  return view;
-}
-
-/** `logZoneLine`, ale tylko dla MG (`gmaction`) — rzut ukryty z 58a, figura z 58d. */
-export async function logGmZoneLine(
-  deps: RealtimeDeps,
-  campaignId: string,
-  hand: SessionUser,
-  actorName: string,
-  figure: ChatFigureRef,
-  actionName: string,
-  note: string,
-): Promise<void> {
-  const entry: CombatActionLogEntry = {
-    combatantId: '',
-    actorName,
-    actionId: CPRED_ACTION_NET,
-    actionName,
-    note,
-  };
-  const stored = await deps.ctx.prisma.chatMessage.create({
-    data: {
-      campaignId,
-      authorId: hand.id,
-      kind: 'gmaction',
-      text: actionName,
-      payload: JSON.stringify(entry),
-      figure: await chatFigure(deps, figure),
-    },
-    include: INCLUDE_CHAT_NAMES,
-  });
-  await deliverChatMessageTo(deps, campaignId, toChatMessageView(stored), [], true);
 }

@@ -79,7 +79,6 @@ import { luckRows, luckOf, requireLuck } from './roll-luck.js';
 import { rememberDeletion, scalarRow } from './undo-buffer.js';
 import { emitTokensById, requireCampaignToken } from './tokens.js';
 import { requireCampaignScene, toSceneView } from './scenes.js';
-import { requireTurnSpend } from './combat-actions.js';
 import { sheetSituationModifiers } from '../sheets.js';
 import { createMixedRng } from './dice-rng.js';
 import { sanitizeGesture } from './chat.js';
@@ -110,17 +109,13 @@ import {
   toAccessPointView,
 } from './netrun-io.js';
 import { dropRunFromQueue, emergencyJackOut, type FullRunState } from './netice.js';
-import {
-  postExchange,
-  rollExchange,
-  roundOfScene,
-  spawnIceOnFloors,
-  spendNetAction,
-} from './netcombat.js';
+import { postExchange, rollExchange, spawnIceOnFloors, spendNetAction } from './netcombat.js';
 import { netrunnerControlDv, releaseDemonHold, spawnDemons } from './netdemons.js';
 import { answerNetDefense } from './net-defense.js';
 import { raiseTracesAlarm } from './net-encounter.js';
 import { refuseMoveBeforeSightedFight } from './foe-sighting.js';
+import { roundOfScene } from './net-run.js';
+import { requireTurnSpend } from './turn-spend.js';
 
 /**
  * The run (stage 26b) — jacking in, walking the shaft and the seven Interface

@@ -50,10 +50,9 @@ import { applyBalance } from './economy.js';
 import { requireCampaignToken, toTokenView } from './token-rows.js';
 import { emitTokensOfCharacter } from './tokens/emit.js';
 import { refuseAnimalCard } from './animal-guard.js';
+import { characterFigure } from './character-figure.js';
 import { toSceneView } from './scenes.js';
 import { requireTeamCard } from './team-cards.js';
-import { sweepEmptyPile } from './containers.js';
-import { characterFigure, requireTurnSpend } from './combat-actions.js';
 import { campaignInCombat } from './combat-lock.js';
 import {
   INCLUDE_CHAT_NAMES,
@@ -61,6 +60,8 @@ import {
   insertChatMessage,
   toChatMessageView,
 } from './chat-io.js';
+import { requireTurnSpend } from './turn-spend.js';
+import { sweepEmptyPile } from './container-pile.js';
 
 /**
  * Przedmioty między kartami (etap 38b) — przekazanie, łup i przeszukanie.

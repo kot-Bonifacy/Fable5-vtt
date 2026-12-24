@@ -1,9 +1,9 @@
 import type { CpredCharacterData, CpredWeaponRow, SessionUser } from '@vtt/shared';
 import { CPRED_ACTION_RELOAD, parseCharacterData } from '@vtt/shared';
 import type { Character } from '../../generated/prisma/client.js';
-import { requireTurnSpend } from '../combat-actions.js';
 import { RealtimeError, type RealtimeDeps } from '../registry.js';
 import { requireRollableCharacter } from '../rolls/roller.js';
+import { requireTurnSpend } from '../turn-spend.js';
 
 /**
  * Czyja to broń i kto płaci za czynność przy niej (etap 92j) — wspólne wejście

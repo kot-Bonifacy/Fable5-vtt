@@ -69,7 +69,7 @@ import { botActorUser, botFailureText, logBotDecision } from './bot-runtime.js';
 import { deliverChatMessageTo, insertChatMessage } from './chat-io.js';
 import { buildCompendiumSync } from './compendium.js';
 import { loadCombat, type CombatantRow } from './combat-rows.js';
-import { moveBudgetForCombatant, toCombatantView } from './combat.js';
+import { toCombatantView } from './combat.js';
 import { toSceneView } from './scenes.js';
 import { gmRoom } from './state.js';
 import { warmTokenIds } from './thermal.js';
@@ -84,6 +84,7 @@ import {
 } from './vision.js';
 import { campaignAi } from './ai.js';
 import { budgetOf, normalizeOffset, type TurnBudgetNumbers } from './turn-numbers.js';
+import { moveBudgetForCombatant } from './turn-spend.js';
 
 /**
  * Tura bota w walce (etap 20b).

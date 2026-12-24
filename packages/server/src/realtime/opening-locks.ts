@@ -3,7 +3,6 @@ import type {
   OpeningLockConfigPayload,
   OpeningPickPayload,
   OpeningPickResult,
-  SessionUser,
   WallKind,
   WallView,
 } from '@vtt/shared';
@@ -11,7 +10,6 @@ import {
   CHECK_CALL_DV_MAX,
   CHECK_CALL_DV_MIN,
   ROLE_GM,
-  cpredHasKey,
   cpredItemLists,
   cpredItemListsOverflow,
   cpredKeyRow,
@@ -20,21 +18,17 @@ import {
   cpredRowId,
   isCpredLockSkill,
   isOpening,
-  isWallWithinReach,
   mergeCharacterData,
   parseCharacterData,
-  readCpredLock,
-  tokenCentre,
 } from '@vtt/shared';
 import { randomBytes } from 'node:crypto';
-import type { Character, Scene } from '../generated/prisma/client.js';
+import type { Scene } from '../generated/prisma/client.js';
 import type { PrismaClient } from '../db.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { createCheckCall, type CheckFrame } from './checks.js';
 import { findCampaignCharacter, requireOwnCharacter } from './inventory.js';
+import { charactersAtOpening, holdsKey, openingLock } from './opening-keys.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
-import { toSceneView } from './scenes.js';
-import type { SceneVisionContext } from './vision.js';
 import { toWallView } from './walls-io.js';
 import { afterWallChange, requireCampaignOpening, requirePlayerOpening } from './walls.js';
 
@@ -69,63 +63,6 @@ const OPENING_NAMES: Partial<Record<WallKind, string>> = {
 
 function openingName(wall: Pick<WallView, 'kind'>): string {
   return OPENING_NAMES[wall.kind] ?? 'Drzwi';
-}
-
-/** Zamek otworu jako CP RED — brak zapisu to zamek domyślny. */
-export function openingLock(wall: Pick<WallView, 'lockRule'>): CpredLock {
-  return readCpredLock(wall.lockRule);
-}
-
-/**
- * Moje karty, których figura stoi przy tym otworze. Mierzy się środek figury
- * do odcinka, jak w `isWallInReach` — ta sama miara, którą przeszedł strażnik.
- */
-async function charactersAtOpening(
-  prisma: PrismaClient,
-  campaignId: string,
-  user: SessionUser,
-  scene: Scene,
-  wall: WallView,
-  context: SceneVisionContext,
-): Promise<Character[]> {
-  const cards = await prisma.character.findMany({
-    where: { campaignId, ownerId: user.id },
-    orderBy: { createdAt: 'asc' },
-  });
-  if (cards.length === 0) return [];
-  const tokens = await prisma.token.findMany({
-    where: { sceneId: scene.id, characterId: { in: cards.map((card) => card.id) } },
-    select: { characterId: true, x: true, y: true, size: true },
-  });
-  const view = toSceneView(scene);
-  const near = new Set(
-    tokens
-      .filter((token) => isWallWithinReach(wall, [tokenCentre(token, view)], context.reachPx))
-      .map((token) => token.characterId),
-  );
-  return cards.filter((card) => near.has(card.id));
-}
-
-function holdsKey(card: Character, deps: RealtimeDeps, lock: CpredLock): boolean {
-  return cpredHasKey(parseCharacterData(card.data, deps.ctx.cpred), lock.keyId);
-}
-
-/**
- * Czy któraś z moich postaci przy klamce ma klucz do tego zamka — pyta
- * `opening:toggle` w kroku 4, zanim powie „zamknięte na klucz”.
- */
-export async function keyHolderAtOpening(
-  deps: RealtimeDeps,
-  campaignId: string,
-  user: SessionUser,
-  scene: Scene,
-  wall: WallView,
-  context: SceneVisionContext,
-): Promise<boolean> {
-  const lock = openingLock(wall);
-  if (lock.keyId === null) return false;
-  const cards = await charactersAtOpening(deps.ctx.prisma, campaignId, user, scene, wall, context);
-  return cards.some((card) => holdsKey(card, deps, lock));
 }
 
 async function writeLock(

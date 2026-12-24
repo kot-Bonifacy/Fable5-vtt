@@ -75,7 +75,6 @@ import {
   mergeCharacterData,
   parseCharacterData,
   pruneMerchantRows,
-  readCatalogShopping,
   readCpredAssortmentPatch,
   readCpredMerchantAssortment,
   readMerchantRowOverlay,
@@ -1221,15 +1220,6 @@ export const catalogShoppingEvent = defineEvent<CatalogShoppingPayload, CatalogS
     return { mode };
   },
 });
-
-/** Przełącznik kampanii — `economy:buy` gracza pyta o niego przed portfelem. */
-export async function campaignCatalogShopping(prisma: PrismaClient, campaignId: string) {
-  const campaign = await prisma.campaign.findUnique({
-    where: { id: campaignId },
-    select: { catalogShopping: true },
-  });
-  return readCatalogShopping(campaign?.catalogShopping);
-}
 
 /** Sklep karty, jeśli ta karta jest handlarzem — dla `exchange:counterparts`. */
 export async function merchantsOfCampaign(

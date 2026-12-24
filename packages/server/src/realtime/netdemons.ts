@@ -42,16 +42,10 @@ import { toTokenView } from './token-rows.js';
 import { emitTokensById } from './tokens/emit.js';
 import { toSceneView } from './scenes.js';
 import { hasLineOfFire, loadVisionContext } from './vision.js';
-import {
-  postExchange,
-  requireRun,
-  rollExchange,
-  rollSide,
-  roundOfScene,
-  type LoadedRun,
-} from './netcombat.js';
+import { postExchange, rollExchange, rollSide } from './netcombat.js';
 import { damageBrain, type FullRunState } from './netice.js';
 import { bringNetIntoFight, netDefensePausedOf } from './net-encounter.js';
+import { requireRun, roundOfScene, type LoadedRun } from './net-run.js';
 import { deviceShotBlockedText, fireDevice, publicDeviceName } from './netdevices.js';
 import {
   emitRuns,

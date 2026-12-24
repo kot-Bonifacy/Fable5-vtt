@@ -1,7 +1,7 @@
 import type { SessionUser, TokenMovePayload } from '@vtt/shared';
 import { ROLE_GM } from '@vtt/shared';
 import type { Scene, Token } from '../../generated/prisma/client.js';
-import { type OperatedMove, operatedMoveFor } from '../netdevices.js';
+import { operatedMoveFor, type OperatedMove } from '../net-operated.js';
 import { type RealtimeDeps, RealtimeError } from '../registry.js';
 import { requireCampaignToken } from '../token-rows.js';
 import { emitTokenMoveFrame } from './move-frame.js';

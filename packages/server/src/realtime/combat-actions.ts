@@ -26,7 +26,7 @@ import {
   lateRoundOneTurn,
   previousTurn,
 } from '@vtt/shared';
-import type { Scene, Token } from '../generated/prisma/client.js';
+import type { Scene } from '../generated/prisma/client.js';
 import {
   SHEET_ON_FIRE_STATUS_ID,
   SHEET_PRONE_STATUS_ID,
@@ -47,41 +47,32 @@ import {
   type RealtimeDeps,
 } from './registry.js';
 import {
-  CLEARED_HOLD,
   applyTurnPointer,
   combatantOwnerId,
   dueHold,
-  emitReloadedFor,
   fireHeldAction,
   findCombatantForToken,
   loadCombatById,
   loadCombat,
-  moveBudgetForCombatant,
   turnOpeningForCombatant,
   renumberOrder,
   readTokenStatuses,
   rollNpcInitiative,
   requireCombatant,
-  spendTurnForCombatant,
-  spendTurnForToken,
   hasFigure,
   upcomingTurn,
   type CombatRow,
   type CombatantRow,
   type FiguredCombatantRow,
-  type TurnSpendOutcome,
 } from './combat.js';
-import { emitCombatOfScene, toCombatView } from './combat-view.js';
+import { emitCombatOfScene, toCombatView, emitReloadedFor } from './combat-view.js';
 import { INCLUDE_CHAT_NAMES, deliverChatMessageTo, toChatMessageView } from './chat-io.js';
-import type { SheetTurnSpend } from '../sheets.js';
-import { actionEntry, logRefusedAction, logSpentAction, turnRefusalMessage } from './combat-log.js';
-import { requireCampaignToken } from './token-rows.js';
+import { actionEntry, logSpentAction } from './combat-log.js';
 import { emitTokenUpsert } from './tokens/emit.js';
 import { clearSceneHeatAndEmit } from './heat.js';
 import { clearGrapplesOf } from './grapple-state.js';
-import { advanceTurn, runTurnEnd, runTurnStart } from './turn-effects.js';
 import { withPresentation } from './presentation.js';
-import { emitSceneView, requireCampaignScene } from './scenes.js';
+import { requireCampaignScene } from './scenes.js';
 import { releaseSceneTargets } from './target.js';
 import { calmFoe, calmVisibleFoes } from './foe-sighting.js';
 import { endSneak } from './sneak.js';
@@ -92,7 +83,15 @@ import { liftNetFoesToTop } from './net-encounter.js';
 import { chaseRacePaused, resetChaseCombat } from './chase-offstage.js';
 import { cancelChaseRace, provideRaceResume, skipChaseRace } from './chase-race.js';
 import { provideStraightHandOff } from './chase-handoff.js';
-import { cancelChasePlanCards } from './chase-plan.js';
+import { cancelChasePlanCards } from './chase-plan-cards.js';
+import { emitSceneView } from './scene-emit.js';
+import { advanceTurn, runTurnEnd, runTurnStart } from './turn-advance.js';
+import {
+  CLEARED_HOLD,
+  moveBudgetForCombatant,
+  settleSpend,
+  spendTurnForCombatant,
+} from './turn-spend.js';
 
 /**
  * The action economy (stage 14b).
@@ -121,125 +120,6 @@ function requireText(value: unknown, limit: number): string | null {
   if (trimmed.length === 0) return null;
   if (trimmed.length > limit) throw new RealtimeError('BAD_REQUEST');
   return trimmed;
-}
-
-/**
- * Books a spend on behalf of a token and turns a refusal into both a realtime
- * error (which the client shows inline) and the GM's card. Used by the paths
- * that predate the budget — attacks and reloading.
- *
- * A token that is not in a running fight passes straight through: the budget
- * only exists inside combat, and a scene without a tracker is still a scene.
- */
-export async function requireTurnSpend(
-  deps: RealtimeDeps,
-  campaignId: string,
-  scene: Scene,
-  tokenId: string,
-  spend: SheetTurnSpend,
-  user: SessionUser,
-  actionId: string,
-  options: { silent?: boolean; note?: string | null; actionName?: string } = {},
-): Promise<void> {
-  const outcome = await spendTurnForToken(deps, scene, tokenId, spend, user);
-  await settleSpend(
-    deps,
-    campaignId,
-    scene,
-    user,
-    outcome,
-    actionId,
-    options.note ?? null,
-    options,
-  );
-}
-
-/**
- * Figura, przez którą karta działa na stole (etap 71c0, #84).
- *
- * Zdolności wołane z karty postaci (Zmysł Walki, Prowizorka, Wsparcie) płacą
- * Akcję figurą w trwającej walce. Dotąd płaciły tylko wtedy, gdy klient sam
- * podał `tokenId` — panel karty go nie wysyłał, a podrobione zdarzenie bez
- * niego szło za darmo. Teraz serwer szuka sam: najpierw figura tej karty
- * grająca w walce od rundy 1, potem figura na scenie, którą gniazdo ogląda.
- * `tokenId` z ładunku dalej wskazuje figurę wprost (musi należeć do karty).
- *
- * `null` = karta nie stoi na żadnej scenie, którą da się wskazać — działa
- * „w fikcji”, bez Akcji (poza walką i tak nic nie kosztuje).
- */
-export async function characterFigure(
-  deps: RealtimeDeps,
-  campaignId: string,
-  characterId: string,
-  tokenId: unknown,
-  viewedSceneId: string | null | undefined,
-): Promise<{ token: Token; scene: Scene } | null> {
-  if (tokenId !== undefined) {
-    const found = await requireCampaignToken(deps.ctx.prisma, campaignId, tokenId);
-    if (found.token.characterId !== characterId) throw new RealtimeError('BAD_REQUEST');
-    return found;
-  }
-  const tokens = await deps.ctx.prisma.token.findMany({
-    where: { characterId, scene: { campaignId } },
-    include: { scene: true },
-    orderBy: { id: 'asc' },
-  });
-  const split = tokens.map(({ scene, ...token }) => ({ token: token as Token, scene }));
-  for (const candidate of split) {
-    if (await findCombatantForToken(deps.ctx.prisma, candidate.scene.id, candidate.token.id)) {
-      return candidate;
-    }
-  }
-  return split.find((candidate) => candidate.scene.id === viewedSceneId) ?? null;
-}
-
-/**
- * Common tail of every spend: emit the tracker, log what happened, and throw
- * when it was a refusal.
- *
- * `silent` suppresses the *public* line for paths that already announce
- * themselves — an attack posts its own roll card, and „Vex — Atak" underneath
- * it would just be noise. A refusal is never silent.
- */
-async function settleSpend(
-  deps: RealtimeDeps,
-  campaignId: string,
-  scene: Scene,
-  user: SessionUser,
-  outcome: TurnSpendOutcome,
-  actionId: string,
-  note: string | null,
-  options: { silent?: boolean; actionName?: string } = {},
-): Promise<CombatView | null> {
-  if (outcome.kind === 'not-in-combat') return null;
-  // `actionName` podmienia sam napis wiersza, gdy ta sama pozycja katalogu
-  // znaczy przy stole coś innego — zamiana broni płaci „Schowanie broni"
-  // (29.10.2026), ale czat ma mówić, co postać zrobiła.
-  const name = options.actionName ?? sheetActionName(actionId);
-
-  if (outcome.kind === 'refused') {
-    const entry: CombatActionLogEntry = {
-      ...actionEntry(outcome.combatant, actionId, name, note),
-      // A status refusal brings its own sentence („Nieprzytomny token nie
-      // wykonuje Akcji"); everything else is looked up by code.
-      refusal: {
-        code: outcome.error,
-        message: outcome.message ?? turnRefusalMessage(outcome.error),
-      },
-    };
-    await logRefusedAction(deps, campaignId, user, entry);
-    throw new RealtimeError(outcome.error);
-  }
-
-  const view = await emitReloadedFor(deps, campaignId, scene, outcome.combatant.combatId, user);
-  if (options.silent === true && !outcome.forced && !outcome.bypassed) return view;
-  const entry: CombatActionLogEntry = {
-    ...actionEntry(outcome.combatant, actionId, name, note),
-    ...(outcome.forced ? { overspent: true } : {}),
-    ...(outcome.bypassed ? { passed: true } : {}),
-  };
-  await logSpentAction(deps, campaignId, user, entry);
-  return view;
 }
 
 /**

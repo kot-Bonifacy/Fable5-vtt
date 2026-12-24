@@ -21,7 +21,6 @@ import {
   netSceneWallDeviceId,
 } from '@vtt/shared';
 import type { Scene, Wall } from '../generated/prisma/client.js';
-import { keyHolderAtOpening } from './opening-locks.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
 import { rememberDeletion, scalarRow } from './undo-buffer.js';
 import { requireCampaignScene } from './scenes.js';
@@ -30,6 +29,7 @@ import { emitSceneTokensToPlayers } from './tokens/emit.js';
 import { emitBlockersToPlayers } from './blockers.js';
 import { fetchSceneWalls, toWallView } from './walls-io.js';
 import { adoptSceneDeviceLive, releaseSceneDevice } from './net-scene.js';
+import { keyHolderAtOpening } from './opening-keys.js';
 import {
   emitVisionToPlayers,
   isWallInReach,

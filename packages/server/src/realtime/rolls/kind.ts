@@ -13,7 +13,7 @@ import type { RollSource } from './roller.js';
 
 /**
  * Rodzaj rzutu z karty (etap 92i). Wspólna rama — źródło, prośba, koszt, kości,
- * skutek, czat — stoi w `character-rolls.ts` i pyta rodzaj tylko o to, czym się
+ * skutek, czat — stoi w `rolls/perform.ts` i pyta rodzaj tylko o to, czym się
  * różni. Kroki idą w kolejności pól niżej; nowy rodzaj = nowy plik obok i wiersz
  * w `rollKindOf`.
  */

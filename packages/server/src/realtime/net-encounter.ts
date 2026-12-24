@@ -1,10 +1,10 @@
 import type { CombatSightingView } from '@vtt/shared';
 import { readNetRuntime } from '@vtt/shared';
 import type { Scene } from '../generated/prisma/client.js';
+import { emitReloaded } from './combat-view.js';
 import type { RealtimeDeps } from './registry.js';
 import {
   emitCombatOfScene,
-  emitReloaded,
   foundEncounter,
   loadCombat,
   readCombatSighting,
@@ -13,7 +13,7 @@ import {
   type CombatRow,
 } from './combat.js';
 import { encounterCanStart, haltPartyMarches } from './foe-sighting.js';
-import { loadRun } from './netcombat.js';
+import { loadRun } from './net-run.js';
 import { saveRunState } from './netrun-io.js';
 
 /**

@@ -20,6 +20,7 @@ import {
   findGrapple,
   loadCombat,
   readTokenStatuses,
+  loadCombatById,
 } from './combat-rows.js';
 import { deferView } from './presentation.js';
 import type { RealtimeDeps } from './registry.js';
@@ -218,4 +219,48 @@ export async function emitCombatOfScene(
 ): Promise<void> {
   const row = await loadCombat(deps.ctx.prisma, scene.id);
   emitCombat(deps, campaignId, scene, row ? toCombatView(row) : null);
+}
+
+/** Reloads a combat and broadcasts it — each room gets the view it may see. */
+export async function emitReloaded(
+  deps: RealtimeDeps,
+  campaignId: string,
+  scene: Scene,
+  combatId: string,
+): Promise<void> {
+  await emitReloadedFor(deps, campaignId, scene, combatId, null);
+}
+
+/**
+ * The same broadcast, plus the tracker as `viewer` may see it — the shape an
+ * ack carries back. The ack goes to one socket past the room filter, so the
+ * GM's full view (hidden participants, a clone's real name) must never ride on
+ * a player's answer (#19: „Kończę turę" leaked it).
+ */
+export async function emitReloadedFor(
+  deps: RealtimeDeps,
+  campaignId: string,
+  scene: Scene,
+  combatId: string,
+  viewer: SessionUser,
+): Promise<CombatView>;
+export async function emitReloadedFor(
+  deps: RealtimeDeps,
+  campaignId: string,
+  scene: Scene,
+  combatId: string,
+  viewer: SessionUser | null,
+): Promise<CombatView | null>;
+export async function emitReloadedFor(
+  deps: RealtimeDeps,
+  campaignId: string,
+  scene: Scene,
+  combatId: string,
+  viewer: SessionUser | null,
+): Promise<CombatView | null> {
+  const row = await loadCombatById(deps.ctx.prisma, combatId);
+  const view = toCombatView(row);
+  emitCombat(deps, campaignId, scene, view);
+  if (!viewer) return null;
+  return viewer.role === ROLE_GM ? view : filterCombatForPlayer(view);
 }

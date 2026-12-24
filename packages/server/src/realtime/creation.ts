@@ -83,7 +83,7 @@ import {
   creationShopVerdict,
   type CreationShopRules,
 } from '@vtt/shared';
-import type { Character, CharacterDraft, Prisma, Scene } from '../generated/prisma/client.js';
+import type { Character, CharacterDraft, Prisma } from '../generated/prisma/client.js';
 import { stockedPortraitUrls, usedPortraitUrls } from '../portraits.js';
 import {
   RealtimeError,
@@ -99,6 +99,7 @@ import { sanitizeGesture } from './gesture.js';
 import { INCLUDE_CHAT_NAMES, deliverRollMessage, toChatMessageView } from './chat-io.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { campaignEntry } from './compendium.js';
+import { payCreationToken } from './creation-tokens.js';
 import { applyBalance, nextRowId } from './economy.js';
 import { getActiveScene } from './scenes.js';
 import { campaignShopTierOverrides } from './shop.js';
@@ -1204,50 +1205,6 @@ export async function placeApprovedCreationToken(
   const scene = await getActiveScene(deps.ctx.prisma, campaignId);
   if (!scene) return;
   await payCreationToken(deps, campaignId, scene, character);
-}
-
-/**
- * Every figure still owed to a character let into play without an active
- * scene (#9), placed on the scene the GM has just activated. A character still
- * waiting for „Przyjmij do gry" is not owed yet — its figure walks on then.
- */
-export async function placeOwedCreationTokens(
-  deps: RealtimeDeps,
-  campaignId: string,
-  scene: Scene,
-): Promise<void> {
-  const owed = await deps.ctx.prisma.character.findMany({
-    where: {
-      campaignId,
-      playReady: true,
-      creationTokenDone: false,
-      creationDraftId: { not: null },
-    },
-    orderBy: { createdAt: 'asc' },
-  });
-  for (const character of owed) await payCreationToken(deps, campaignId, scene, character);
-}
-
-async function payCreationToken(
-  deps: RealtimeDeps,
-  campaignId: string,
-  scene: Scene,
-  character: Character,
-): Promise<void> {
-  // A figure that already stands somewhere (the GM placed it by hand before
-  // `token:create` started paying the debt) closes it without a second one.
-  if (await deps.ctx.prisma.token.findFirst({ where: { characterId: character.id } })) {
-    await deps.ctx.prisma.character.update({
-      where: { id: character.id },
-      data: { creationTokenDone: true },
-    });
-    return;
-  }
-  try {
-    await createCharacterToken(deps, campaignId, scene, character, true);
-  } catch (error) {
-    deps.log.error({ err: error, characterId: character.id }, 'approved token placement failed');
-  }
 }
 
 /**

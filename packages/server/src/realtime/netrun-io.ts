@@ -77,9 +77,9 @@ import {
   type NetDeviceGrant,
 } from './net-control.js';
 import { emitSceneTokensToPlayers, emitTokenUpsert } from './tokens/emit.js';
-import { operatedFiguresOf } from './netdevices.js';
 import { campaignGmUser } from './campaign-gm.js';
 import { toSessionUser } from '../auth/sessions.js';
+import { operatedFiguresOf } from './net-figures.js';
 
 /**
  * Reading side of the run (stage 26b), split out of the events for the reason

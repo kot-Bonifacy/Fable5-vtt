@@ -9,9 +9,10 @@ import {
   parseCharacterData,
   readCpredCombatAwareness,
 } from '@vtt/shared';
+import { characterFigure } from '../character-figure.js';
 import { requireRollableCharacter } from '../character-rows.js';
-import { characterFigure, requireTurnSpend } from '../combat-actions.js';
 import { defineEvent, RealtimeError, requireCampaignId } from '../registry.js';
+import { requireTurnSpend } from '../turn-spend.js';
 import { saveCardSheet } from './save.js';
 
 /**

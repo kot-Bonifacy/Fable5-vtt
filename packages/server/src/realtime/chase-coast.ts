@@ -10,17 +10,11 @@ import {
 } from '@vtt/shared';
 import { toSessionUser } from '../auth/sessions.js';
 import { campaignGmUser } from './campaign-gm.js';
-import {
-  carryPassengers,
-  chaseBodyOf,
-  chaseGeometry,
-  emitChase,
-  placedOnScene,
-  sceneMotion,
-  seatedOnScene,
-} from './chase.js';
+import { carryPassengers, chaseBodyOf, chaseGeometry, seatedOnScene } from './chase.js';
 import { provideChaseAfterEmit } from './chase-crew.js';
 import { driftRoadside } from './chase-roadside.js';
+import { placedOnScene } from './chase-rows.js';
+import { emitChase, sceneMotion } from './chase-view.js';
 import { loadCombat } from './combat.js';
 import { logSpentAction } from './combat-log.js';
 import type { RealtimeDeps } from './registry.js';

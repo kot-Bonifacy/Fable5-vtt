@@ -6,7 +6,7 @@ import type {
 } from '@vtt/shared';
 import type { Character, Scene } from '../../generated/prisma/client.js';
 import { grappleStateForToken } from '../combat-rows.js';
-import { operatedShotFor, type OperatedShot } from '../netdevices.js';
+import { operatedShotFor, type OperatedShot } from '../net-operated.js';
 import type { RealtimeDeps } from '../registry.js';
 import { requireRollableCharacter } from '../rolls/roller.js';
 import { requireMountedShotAllowed } from '../vehicle-mounts.js';

@@ -30,9 +30,10 @@ import { createVehicle, toVehicleView, vehicleSeatColumns } from '../vehicles.js
 import { emitCharacterUpsert, refuseAwaitingGm, toCharacterView } from './character-io.js';
 import { refuseInCombat } from './combat-lock.js';
 import { refuseAnimalCard } from './animal-guard.js';
+import { campaignCatalogShopping } from './catalog-shopping.js';
 import { campaignEntry } from './compendium.js';
 import { applyBalance, postEconomyCard, requireWallet } from './economy.js';
-import { campaignCatalogShopping, requireVehicleCounter, withCampaignLock } from './merchant.js';
+import { requireVehicleCounter, withCampaignLock } from './merchant.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { campaignShopTier, campaignShopTierOverrides, requireUnlockedTier } from './shop.js';
 import { emitTokensOfCharacter } from './tokens/emit.js';

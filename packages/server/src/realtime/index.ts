@@ -329,7 +329,6 @@ import {
   netIceDetectEvent,
   netIceTurnEvent,
   netProgramEvent,
-  netSlideEvent,
 } from './netcombat.js';
 import { netDeviceEvent, netDeviceSwitchEvent } from './netdevices.js';
 import { netDemonDetectEvent, netDemonTurnEvent } from './netdemons.js';
@@ -370,6 +369,7 @@ import {
   inventoryDropEvent,
 } from './containers.js';
 import { musicControlEvent, musicStateEvent } from './music.js';
+import { netSlideEvent } from './net-slide.js';
 
 declare module 'socket.io' {
   interface SocketData {

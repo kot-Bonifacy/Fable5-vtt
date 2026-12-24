@@ -48,28 +48,20 @@ import {
   chaseBodyOf,
   chaseGeometry,
   driverCapable,
-  emitChase,
-  placedOnScene,
-  placedView,
-  readDrivers,
   requireChaseCampaignId,
   requirePlaced,
-  toObstacleView,
   type PlacedVehicle,
 } from './chase.js';
-import {
-  firstChaseContact,
-  postServerRoll,
-  pushVehicleBehind,
-  resolveRam,
-  rollRamDamage,
-} from './chase-ram.js';
+import { firstChaseContact, pushVehicleBehind, resolveRam, rollRamDamage } from './chase-ram.js';
+import { placedOnScene, readDrivers } from './chase-rows.js';
+import { emitChase, placedView, toObstacleView } from './chase-view.js';
 import { findCombatantForToken, loadCombat } from './combat.js';
-import { requireTurnSpend } from './combat-actions.js';
 import { logSpentAction } from './combat-log.js';
 import { rollServerSkillTest } from './rolls/situation.js';
 import { requireCampaignScene } from './scenes.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { requireTurnSpend } from './turn-spend.js';
+import { postServerRoll } from './server-roll.js';
 
 /**
  * Przeszkody i ruch uliczny na scenie pościgu (etap 65e, s. 165 i 192).
@@ -578,24 +570,6 @@ export async function crossSpikes(
     await spikesHit(deps, campaignId, user, placed.scene, placed, row);
   }
   if (crossed.length > 0) await emitChase(deps, campaignId, placed.sceneId);
-}
-
-/** Czy przed tym autem czeka przeszkoda — kierowca-gracz najpierw odpowiada. */
-export async function obstaclePendingFor(
-  prisma: PrismaClient,
-  sceneVehicleId: string,
-): Promise<boolean> {
-  const row = await prisma.chaseObstacle.findFirst({
-    where: { blockingId: sceneVehicleId },
-    select: { id: true },
-  });
-  if (row !== null) return true;
-  // Stojące auto przed zderzakiem (przegląd 03.11) czeka tak samo.
-  const stalled = await prisma.sceneVehicle.findFirst({
-    where: { blockingId: sceneVehicleId },
-    select: { id: true },
-  });
-  return stalled !== null;
 }
 
 /**

@@ -50,13 +50,13 @@ import {
 import { chatFigure, type ChatFigureRef } from './chat-figure.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { INCLUDE_CHAT_NAMES, deliverChatMessageTo, toChatMessageView } from './chat-io.js';
-import { requireTurnSpend } from './combat-actions.js';
 import { buildCompendiumSync } from './compendium.js';
 import { createMixedRng } from './dice-rng.js';
 import { requireOwnCharacter } from './inventory.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { effectClockForCharacter } from './stat-effects.js';
 import { emitTokensOfCharacter } from './tokens.js';
+import { requireTurnSpend } from './turn-spend.js';
 
 /** Krótkie id wiersza — ta sama długość co `newRowId` u klienta. */
 function newChemId(): string {

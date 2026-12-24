@@ -16,11 +16,11 @@ import type { Character, Scene, Token } from '../../generated/prisma/client.js';
 import { SHEET_STATIST_WEAPON_ROW_ID } from '../../sheets.js';
 import { planStockReload } from '../ammo-stock.js';
 import { requireFigureSheet, resolveStatistToken } from '../attacks/shooter.js';
-import { requireTurnSpend } from '../combat-actions.js';
 import { buildCompendiumSync } from '../compendium.js';
 import { emitMapFx, fxCentre } from '../fx.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from '../registry.js';
 import { emitTokensById } from '../tokens.js';
+import { requireTurnSpend } from '../turn-spend.js';
 import { requireCardWeapon, spendCharacterAction, type CardWeapon } from './owner.js';
 import { ammoLookup, resolveWeaponRow, saveWeaponRow } from './rows.js';
 

@@ -26,12 +26,12 @@ import {
 import type { Character, Scene, Token } from '../generated/prisma/client.js';
 import { toSessionUser } from '../auth/sessions.js';
 import { campaignGmUser } from './campaign-gm.js';
-import { performCharacterRoll } from './character-rolls.js';
 import { requireRollableCharacter } from './rolls/roller.js';
 import { refuseInCombat } from './combat-lock.js';
 import { applyBalance, ledgerLine, postEconomyCard } from './economy.js';
 import { performRestDay } from './recovery.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
+import { performCharacterRoll } from './rolls/perform.js';
 import { toSceneView } from './scenes.js';
 import { requireCampaignToken, toTokenView } from './tokens.js';
 

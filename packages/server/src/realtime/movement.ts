@@ -23,15 +23,9 @@ import {
   turnDistanceRefusal,
 } from '../sheets.js';
 import { RealtimeError, type RealtimeDeps } from './registry.js';
-import {
-  emitReloaded,
-  findCombatantForToken,
-  findGrapple,
-  spendTurnForCombatant,
-  type CombatantRow,
-  type TurnSpendOutcome,
-} from './combat.js';
+import { findCombatantForToken, findGrapple, type CombatantRow } from './combat.js';
 import { actionEntry, logRefusedAction, logSpentAction, turnRefusalMessage } from './combat-log.js';
+import { emitReloaded } from './combat-view.js';
 import { toLightScene } from './lights-io.js';
 import { fetchSceneWalls } from './walls-io.js';
 import { fetchSceneCovers } from './covers-io.js';
@@ -39,6 +33,7 @@ import { fetchFogState } from './fog-io.js';
 import { chargePace, checkPace } from './pace.js';
 import { fetchSceneTokensFor } from './token-rows.js';
 import { endSneak } from './sneak.js';
+import { spendTurnForCombatant, type TurnSpendOutcome } from './turn-spend.js';
 
 /**
  * The one place a move is judged (stage 14c).
@@ -181,7 +176,7 @@ export interface MoveIntent {
   marched?: boolean;
   /**
    * Figura przejęta w Sieci (etap 70c, dron): metry płaci aktywacja urządzenia
-   * (`operatedMoveFor` w `netdevices.ts`), nie Tura figury ani pula Eksploracji
+   * (`operatedMoveFor` w `net-operated.ts`), nie Tura figury ani pula Eksploracji
    * — jej własna tura w kolejce jest pomijana.
    */
   operated?: OperatedMoveBudget;

@@ -80,10 +80,11 @@ import { createMixedRng } from './dice-rng.js';
 import { applyBalance } from './economy.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { refuseAnimal } from './animal-guard.js';
+import { characterFigure } from './character-figure.js';
 import { campaignInCombat, refuseInCombat } from './combat-lock.js';
-import { characterFigure, requireTurnSpend } from './combat-actions.js';
 import { emitTokensOfCharacter } from './tokens.js';
 import { shopCatalogFor } from './merchant.js';
+import { requireTurnSpend } from './turn-spend.js';
 
 /**
  * Chrome going in and coming out (stage 23a).

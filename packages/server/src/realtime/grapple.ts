@@ -58,8 +58,6 @@ import { isContainerToken } from './token-rows.js';
 import { bringAttackIntoFight } from './attack-encounter.js';
 import { refuseActBeforeSightedFight } from './foe-sighting.js';
 import {
-  emitReloaded,
-  emitReloadedFor,
   findGrapple,
   loadCombat,
   readTokenStatuses,
@@ -67,7 +65,7 @@ import {
   type CombatantRow,
   type FiguredCombatantRow,
 } from './combat.js';
-import { myCombatant, requireFigure, requireTurnSpend } from './combat-actions.js';
+import { myCombatant, requireFigure } from './combat-actions.js';
 import { addTokenStatus, beginGrapple, endGrapple } from './grapple-state.js';
 import { requireRollableCharacter, spendCharacterLuck } from './rolls/roller.js';
 import { isBodyBlocked } from './walls-io.js';
@@ -90,6 +88,8 @@ import {
 import { createMixedRng } from './dice-rng.js';
 import { sanitizeGesture } from './chat.js';
 import { logSpentAction, actionEntry } from './combat-log.js';
+import { requireTurnSpend } from './turn-spend.js';
+import { emitReloaded, emitReloadedFor } from './combat-view.js';
 
 /**
  * Grappling (stage 14d) — „Pochwycenie", and everything a Hold makes possible.

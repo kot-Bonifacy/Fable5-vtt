@@ -44,13 +44,13 @@ import { emitMerchantUpdate, takeAnimalFromCounter, withCampaignLock } from './m
 import { animalOwnerUser, requireOwnAnimal, syncAnimalBrain } from './animal-brain.js';
 import { provideAnimalFightVoice } from './animal-hooks.js';
 import { refuseAnimalCard } from './animal-guard.js';
+import { campaignGmHand } from './campaign-gm.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { getActiveScene } from './scenes.js';
 import { toTokenView } from './token-rows.js';
 import { emitTokensOfCharacter } from './tokens/emit.js';
 import { createCharacterToken } from './tokens/spawn.js';
 import { payAtCounter, requireExpectPrice } from './vehicle-shop.js';
-import { campaignGmHand } from './zones.js';
 
 /**
  * Pies na stole (etap 83c1, zlecenie MG z 11.12.2026): zakup, głos i charakter.

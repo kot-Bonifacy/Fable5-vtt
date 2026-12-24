@@ -1,4 +1,4 @@
-import type { CombatActionLogEntry, RollResult, ScenePoint, SessionUser } from '@vtt/shared';
+import type { CombatActionLogEntry, ScenePoint, SessionUser } from '@vtt/shared';
 import {
   CPRED_ACTION_NITRO,
   chaseFreeSpotPastVehicle,
@@ -21,34 +21,26 @@ import {
   readCpredVehicle,
   rollFormula,
   tokenTableName,
-  type ChaseObstacleBox,
 } from '@vtt/shared';
 import type { PrismaClient } from '../db.js';
 import type { ChaseObstacle as ObstacleRow, Scene, Token } from '../generated/prisma/client.js';
-import { chatFigure, type ChatFigureRef } from './chat-figure.js';
 import { buildCompendiumSync } from './compendium.js';
 import { createMixedRng } from './dice-rng.js';
-import {
-  carryPassengers,
-  chaseBodyOf,
-  chaseGeometry,
-  emitChase,
-  exitPosition,
-  placedOnScene,
-  readDrivers,
-  type PlacedVehicle,
-} from './chase.js';
+import { carryPassengers, chaseBodyOf, chaseGeometry, exitPosition } from './chase.js';
 import { emitTokensById } from './tokens/emit.js';
 import { findCombatantForToken } from './combat.js';
 import { logSpentAction } from './combat-log.js';
 import { rollServerSkillTest } from './rolls/situation.js';
-import { INCLUDE_CHAT_NAMES, deliverRollMessage, toChatMessageView } from './chat-io.js';
 import { applyDamageRollTo, giveCriticalInjury } from './damage.js';
 import { emitVehicleUpsert } from './vehicles.js';
 import type { RealtimeDeps } from './registry.js';
 import { alertCruisingVehicles } from './chase-autopilot.js';
 import { addTokenStatus } from './grapple-state.js';
 import { SHEET_PRONE_STATUS_ID } from '../sheets.js';
+import { placedOnScene, readDrivers } from './chase-rows.js';
+import { emitChase } from './chase-view.js';
+import { postServerRoll } from './server-roll.js';
+import { chaseObstaclesFor, type ChaseObstacle, type Placed } from './chase-pilot.js';
 
 /**
  * Taranowanie na scenie pościgu (etap 65d2, s. 192; Pług bojowy s. 164).
@@ -59,63 +51,6 @@ import { SHEET_PRONE_STATUS_ID } from '../sheets.js';
  * jawnie na czacie, obrażenia idą tą samą drogą co „Zastosuj” (z „Cofnij”),
  * a każdy uczestnik wypadku dostaje Ranę Krytyczną z kompendium ran.
  */
-
-type Placed = PlacedVehicle & { scene: Scene };
-
-/** Przeszkoda na drodze: auto z tej sceny, pieszy albo przeszkoda MG (65e). */
-export type ChaseObstacle =
-  | { kind: 'vehicle'; id: string; vehicle: PlacedVehicle }
-  | { kind: 'token'; id: string; token: Token }
-  | { kind: 'obstacle'; id: string; obstacle: ObstacleRow };
-
-/** Id pudełka przeszkody MG w geometrii zderzenia — obok id aut i `token:<id>`. */
-export function obstacleBoxId(obstacleId: string): string {
-  return `obstacle:${obstacleId}`;
-}
-
-/**
- * Co stoi na jezdni dla tego auta: inne auta w kadrze (także wraki — kadłub
- * dalej jest na drodze) i jawne figury spoza foteli, które mają kartę albo PW.
- */
-export async function chaseObstaclesFor(
-  prisma: PrismaClient,
-  placed: Placed,
-): Promise<{ boxes: ChaseObstacleBox[]; byId: Map<string, ChaseObstacle> }> {
-  const { settings } = chaseGeometry(placed.scene);
-  const grid = placed.scene.gridSizePx;
-  const boxes: ChaseObstacleBox[] = [];
-  const byId = new Map<string, ChaseObstacle>();
-  for (const other of await placedOnScene(prisma, placed.sceneId)) {
-    if (other.id === placed.id || other.status !== 'racing') continue;
-    const { hx, hy } = chaseBodyHalfExtents(chaseBodyOf(other.vehicle), settings.direction, grid);
-    boxes.push({ id: other.id, centre: { x: other.x, y: other.y }, hx, hy });
-    byId.set(other.id, { kind: 'vehicle', id: other.id, vehicle: other });
-  }
-  const walkers = await prisma.token.findMany({
-    where: { sceneId: placed.sceneId, sceneVehicleId: null, hidden: false },
-  });
-  for (const token of walkers) {
-    if (!token.characterId && token.hpMax === null) continue;
-    const half = (Math.max(1, token.size) * grid) / 2;
-    boxes.push({
-      id: `token:${token.id}`,
-      centre: { x: token.x + half, y: token.y + half },
-      hx: half,
-      hy: half,
-    });
-    byId.set(`token:${token.id}`, { kind: 'token', id: token.id, token });
-  }
-  // Przeszkody MG (65e) poza kolczatką — po niej się przejeżdża (`chaseSpikesCrossed`).
-  const obstacles = await prisma.chaseObstacle.findMany({ where: { sceneId: placed.sceneId } });
-  for (const obstacle of obstacles) {
-    if (obstacle.kind === 'spikes') continue;
-    const { hx, hy } = chaseBodyHalfExtents(obstacle, settings.direction, grid);
-    const id = obstacleBoxId(obstacle.id);
-    boxes.push({ id, centre: { x: obstacle.x, y: obstacle.y }, hx, hy });
-    byId.set(id, { kind: 'obstacle', id: obstacle.id, obstacle });
-  }
-  return { boxes, byId };
-}
 
 /** Pierwsza przeszkoda na drodze `from → to` (pominięte id — już staranowane). */
 export async function firstChaseContact(
@@ -152,35 +87,6 @@ export async function firstChaseContact(
     front: chaseHitsWithFront(settings.direction, from, to, contact),
     axis: contact.axis,
   };
-}
-
-/**
- * Karta rzutu serwera do stołu z kośćmi 3D — Test zwykłej jazdy, Manewr, Unik
- * pieszego przed taranowaniem i kości obrażeń wypadku.
- */
-export async function postServerRoll(
-  deps: RealtimeDeps,
-  campaignId: string,
-  user: SessionUser,
-  sceneId: string,
-  roll: RollResult,
-  /** Kto rzucał; kości wypadku nie mają figury. */
-  figure: ChatFigureRef = {},
-): Promise<number> {
-  const stored = await deps.ctx.prisma.chatMessage.create({
-    data: {
-      campaignId,
-      authorId: user.id,
-      kind: 'roll',
-      text: roll.title ?? '',
-      payload: JSON.stringify(roll),
-      figure: await chatFigure(deps, figure),
-      sceneId,
-    },
-    include: INCLUDE_CHAT_NAMES,
-  });
-  await deliverRollMessage(deps, campaignId, user.id, toChatMessageView(stored));
-  return stored.id;
 }
 
 /** Czy kierowca tego auta odpalił Nitro w tej turze (s. 164: „…był pod działaniem Nitro”). */

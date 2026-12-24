@@ -13,12 +13,13 @@ import {
   mergeCharacterData,
   parseCharacterData,
 } from '@vtt/shared';
+import { characterFigure } from '../character-figure.js';
 import { toCharacterView } from '../character-io.js';
 import { requireRollableCharacter } from '../character-rows.js';
-import { characterFigure, requireTurnSpend } from '../combat-actions.js';
 import { refuseInCombat } from '../combat-lock.js';
 import { findCombatantForToken } from '../combat.js';
 import { defineEvent, RealtimeError, requireCampaignId } from '../registry.js';
+import { requireTurnSpend } from '../turn-spend.js';
 import { saveCardSheet } from './save.js';
 
 /**

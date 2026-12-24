@@ -21,7 +21,6 @@ import type { Character } from '../generated/prisma/client.js';
 import { emitCharacterUpsert, refuseAwaitingGm, toCharacterView } from './character-io.js';
 import { readTokenStatuses } from './combat.js';
 import { refuseInCombat } from './combat-lock.js';
-import { requireTurnSpend } from './combat-actions.js';
 import { campaignEntry } from './compendium.js';
 import { applyBalance, nextRowId, requireWallet } from './economy.js';
 import { removeTokenStatus } from './grapple-state.js';
@@ -30,6 +29,7 @@ import { postRecoveryCard, resolveDoseTarget } from './recovery.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { effectClockForCharacter } from './stat-effects.js';
 import { emitTokensById } from './tokens.js';
+import { requireTurnSpend } from './turn-spend.js';
 
 /**
  * Kriopompa Medyka (etap 71d2, G19; s. 150, s. 353). Cztery czynności jednym

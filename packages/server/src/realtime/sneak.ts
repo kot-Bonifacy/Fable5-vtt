@@ -29,8 +29,7 @@ import { campaignGmUser } from './campaign-gm.js';
 import { refuseAwaitingGm } from './character-io.js';
 import { rollSecretPerception } from './rolls/situation.js';
 import { insertCheckRequest, sneakTokenIdOf } from './checks.js';
-import { findCombatantForToken, readTokenStatuses, spendTurnForCombatant } from './combat.js';
-import { requireTurnSpend } from './combat-actions.js';
+import { findCombatantForToken, readTokenStatuses } from './combat.js';
 import { containerTokenIds } from './token-rows.js';
 import { checkSighting, type LivePosition } from './foe-sighting.js';
 import { netSilencedOnScene } from './net-control.js';
@@ -41,8 +40,9 @@ import { requireCampaignToken, toTokenView } from './token-rows.js';
 import { emitTokenUpsert } from './tokens/emit.js';
 import { placeOf } from './dark-watch.js';
 import { warmTokenIds } from './thermal.js';
+import { requireTurnSpend, spendTurnForCombatant } from './turn-spend.js';
 import { figureObserves, loadVisionContext, tokenSightFor } from './vision.js';
-import { logGmZoneLine } from './zones.js';
+import { logGmZoneLine } from './zone-log.js';
 
 /**
  * Tryb skradania figury gracza (etap 61, zlecenie MG z 28.10).

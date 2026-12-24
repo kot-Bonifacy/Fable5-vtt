@@ -11,14 +11,15 @@ import {
 } from '@vtt/shared';
 import type { Scene } from '../../generated/prisma/client.js';
 import { scheduleBackup } from '../backup.js';
+import { characterFigure } from '../character-figure.js';
 import { requireRollableCharacter } from '../character-rows.js';
 import { chatFigure } from '../chat-figure.js';
 import { deliverRollMessage, INCLUDE_CHAT_NAMES, toChatMessageView } from '../chat-io.js';
 import { sanitizeGesture } from '../chat.js';
-import { characterFigure, requireTurnSpend } from '../combat-actions.js';
 import { createMixedRng } from '../dice-rng.js';
 import { defineEvent, RealtimeError, requireCampaignId } from '../registry.js';
 import { recordBackupCall } from '../role-records.js';
+import { requireTurnSpend } from '../turn-spend.js';
 
 /**
  * „Wezwanie Wsparcia" — the Lawman's radio (stage 30c, s. 158).

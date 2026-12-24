@@ -53,7 +53,6 @@ import {
 import { chatFigure } from './chat-figure.js';
 import { createMixedRng } from './dice-rng.js';
 import { driverCapable } from './chase.js';
-import { postServerRoll } from './chase-ram.js';
 import { rollServerSkillTest } from './rolls/situation.js';
 import { animalFightVoice, animalSeesHurt } from './animal-hooks.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
@@ -77,6 +76,7 @@ import { barrierArmorBetween } from './walls-io.js';
 import { buildCompendiumSync } from './compendium.js';
 import { emitMapFx, fxCentre } from './fx.js';
 import { INCLUDE_CHAT_NAMES, broadcastRedactedChatMessage, toChatMessageView } from './chat-io.js';
+import { postServerRoll } from './server-roll.js';
 
 /**
  * Applying damage (stage 15).

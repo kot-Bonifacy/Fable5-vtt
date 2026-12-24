@@ -21,7 +21,6 @@ import {
   CPRED_MELEE_REACH_M,
   ROLE_GM,
   createContainerSheet,
-  cpredContainerEmpty,
   cpredContainerOpening,
   cpredHasKey,
   cpredKeyRow,
@@ -46,6 +45,7 @@ import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from
 import { refuseAnimalCard } from './animal-guard.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { createCheckCall, type CheckFrame } from './checks.js';
+import { sweepEmptyPile } from './container-pile.js';
 import {
   entryLines,
   findCampaignCharacter,
@@ -63,7 +63,6 @@ import { requireCampaignScene } from './scenes.js';
 import { containerTokenIds } from './token-rows.js';
 import { concealedFrom, concealmentFor, requireCampaignToken, toSnapScene } from './token-rows.js';
 import { emitTokenUpsert, emitTokensOfCharacter } from './tokens/emit.js';
-import { removeCardWithFigures } from './tokens/remove.js';
 
 /**
  * Pojemniki na scenie (etap 46b, wzór: Item Piles z Foundry VTT).
@@ -158,26 +157,6 @@ async function writeContainer(
   await emitCharacterUpsert(deps, campaignId, toCharacterView(saved, deps.ctx.cpred));
   await emitTokensOfCharacter(deps, campaignId, saved);
   return saved;
-}
-
-/**
- * Pusty stos znika razem z kartą (Item Piles: „delete when empty”). Skrzynia,
- * bagażnik i schowek zostają — stawia je MG i to on je zabiera.
- *
- * Woła to każda droga, która coś z karty wyjmuje (łup, przekazanie MG, przyjęta
- * propozycja), bo z punktu widzenia stosu to ta sama czynność.
- */
-export async function sweepEmptyPile(
-  deps: RealtimeDeps,
-  campaignId: string,
-  characterId: string,
-): Promise<void> {
-  const card = await deps.ctx.prisma.character.findUnique({ where: { id: characterId } });
-  if (!card || card.campaignId !== campaignId || card.ownerId !== null) return;
-  if (!sheetIsContainer(card)) return;
-  const data = parseCharacterData(card.data, deps.ctx.cpred);
-  if (!data.container?.pile || !cpredContainerEmpty(data)) return;
-  await removeCardWithFigures(deps, campaignId, card.id);
 }
 
 /** Losowy uchwyt kluczy — nie id karty, bo tego gracz nie ma prawa poznać (#40). */

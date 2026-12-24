@@ -76,7 +76,6 @@ import {
   toTokenView,
 } from './tokens.js';
 import { toSceneView } from './scenes.js';
-import { requireTurnSpend } from './combat-actions.js';
 import { removeTokenStatus } from './grapple-state.js';
 import {
   INCLUDE_CHAT_NAMES,
@@ -98,6 +97,7 @@ import {
   postPrivateRecoveryCard,
 } from './chems.js';
 import { sheetDodgeBlock, sheetForRoll } from '../sheets.js';
+import { requireTurnSpend } from './turn-spend.js';
 
 /** Umiejętność ataku strzykawką — „Atak bronią białą" (s. 150). */
 const MELEE_WEAPON_SKILL_ID = 'melee-weapon';

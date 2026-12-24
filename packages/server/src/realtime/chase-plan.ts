@@ -10,7 +10,6 @@ import {
   cpredVehicleManeuver,
   cpredVehicleWrecked,
   mergeChasePlan,
-  parseChasePlan,
   readChasePlanEvents,
   readCpredVehicle,
   type ChasePlanAnswer,
@@ -23,17 +22,13 @@ import {
 import type { PrismaClient } from '../db.js';
 import type { Scene } from '../generated/prisma/client.js';
 import { campaignGmUser } from './campaign-gm.js';
-import {
-  chaseGeometry,
-  emitChase,
-  placedOnScene,
-  placedViews,
-  requireChaseCampaignId,
-  requirePlaced,
-} from './chase.js';
+import { chaseGeometry, requireChaseCampaignId, requirePlaced } from './chase.js';
 import { callManeuver, restoreToChase } from './chase-driving.js';
 import { spawnObstacleOnLane } from './chase-obstacles.js';
-import { INCLUDE_CHAT_NAMES, deliverChatMessageTo, toChatMessageView } from './chat-io.js';
+import { placedOnScene } from './chase-rows.js';
+import { emitChase, placedViews } from './chase-view.js';
+import { deliverToGms, readScenePlan, updateCard } from './chase-plan-cards.js';
+import { INCLUDE_CHAT_NAMES } from './chat-io.js';
 import { loadCombat } from './combat.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { requireCampaignScene } from './scenes.js';
@@ -53,10 +48,6 @@ import { requireCampaignScene } from './scenes.js';
  */
 
 // ───────────────────────── Stan ─────────────────────────
-
-export function readScenePlan(scene: Pick<Scene, 'chasePlan'>): ChasePlanEntry[] {
-  return parseChasePlan(scene.chasePlan);
-}
 
 async function savePlan(
   prisma: PrismaClient,
@@ -86,29 +77,6 @@ async function titleOf(prisma: PrismaClient, scene: Scene, entry: ChasePlanEntry
 }
 
 // ───────────────────────── Karta ─────────────────────────
-
-async function deliverToGms(
-  deps: RealtimeDeps,
-  campaignId: string,
-  stored: Parameters<typeof toChatMessageView>[0],
-  event: 'chat:message' | 'chat:update',
-): Promise<void> {
-  await deliverChatMessageTo(deps, campaignId, toChatMessageView(stored), [], true, event);
-}
-
-async function updateCard(
-  deps: RealtimeDeps,
-  campaignId: string,
-  messageId: number,
-  entry: ChasePlanLogEntry,
-): Promise<void> {
-  const stored = await deps.ctx.prisma.chatMessage.update({
-    where: { id: messageId },
-    data: { payload: JSON.stringify(entry) },
-    include: INCLUDE_CHAT_NAMES,
-  });
-  await deliverToGms(deps, campaignId, stored, 'chat:update');
-}
 
 /**
  * Początek rundy `round`: karta za każde zdarzenie planu, którego runda
@@ -158,28 +126,6 @@ export async function askChasePlan(
   }
   await savePlan(prisma, sceneId, plan);
   await emitChase(deps, campaignId, sceneId);
-}
-
-/**
- * Walka się skończyła albo zaczęła od nowa: otwarte karty planu gasną jako
- * przerwane. Stan planu zeruje potem `resetChaseCombat`.
- */
-export async function cancelChasePlanCards(
-  deps: RealtimeDeps,
-  campaignId: string,
-  sceneId: string,
-): Promise<void> {
-  const prisma = deps.ctx.prisma;
-  const scene = await prisma.scene.findUnique({ where: { id: sceneId } });
-  if (!scene || scene.kind !== 'chase') return;
-  for (const entry of readScenePlan(scene)) {
-    if (entry.status !== 'asked' || entry.messageId === null) continue;
-    const stored = await prisma.chatMessage.findUnique({ where: { id: entry.messageId } });
-    if (!stored || stored.kind !== 'chaseplan' || !stored.payload) continue;
-    const card = JSON.parse(stored.payload) as ChasePlanLogEntry;
-    if (card.status !== 'waiting') continue;
-    await updateCard(deps, campaignId, stored.id, { ...card, status: 'cancelled' });
-  }
 }
 
 // ───────────────────────── Wykonanie ─────────────────────────

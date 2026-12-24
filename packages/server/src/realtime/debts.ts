@@ -1,17 +1,8 @@
-import type { CharacterDebtPayload, CharacterView, CpredDebt } from '@vtt/shared';
-import {
-  ROLE_GM,
-  cpredDebtsFallingDue,
-  formatEddies,
-  mergeCharacterData,
-  parseCharacterData,
-} from '@vtt/shared';
-import type { Character } from '../generated/prisma/client.js';
-import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import type { CharacterDebtPayload, CharacterView } from '@vtt/shared';
+import { ROLE_GM, mergeCharacterData, parseCharacterData } from '@vtt/shared';
+import { RealtimeError, defineEvent } from './registry.js';
 import { emitCharacterUpsert, refuseAwaitingGm, toCharacterView } from './character-io.js';
 import { applyBalance } from './economy.js';
-import { campaignGmUser } from './campaign-gm.js';
-import { deliverChatMessageTo, insertChatMessage } from './chat-io.js';
 
 /**
  * Raty „pół teraz, pół za miesiąc” (etap 71e, G23; s. 161).
@@ -22,7 +13,7 @@ import { deliverChatMessageTo, insertChatMessage } from './chat-io.js';
  *  - **spłata** — właściciel karty albo MG, gotówką z karty (wpis w historii
  *    jak każdy zakup), także po terminie;
  *  - **umorzenie** — tylko MG (sprzedawca odpuścił, rata poszła w fabułę);
- *  - **termin** — przemiatanie zegara świata (`markDebtsOverdue`) oznacza ratę
+ *  - **termin** — przemiatanie zegara świata (`markDebtsOverdue`, `debt-overdue.ts`) oznacza ratę
  *    jako zaległą, zamyka targ na zawsze („Niespłacona rata zamyka ten targ
  *    u wszystkich na zawsze”) i zostawia MG przypomnienie. Pieniędzy samo nie
  *    pobiera: co dalej robi wierzyciel, rozstrzyga MG.
@@ -85,44 +76,3 @@ export const characterDebtEvent = defineEvent<CharacterDebtPayload, CharacterVie
     return toCharacterView(saved, deps.ctx.cpred);
   },
 });
-
-/**
- * Przemiatanie zegara świata: raty, którym minął termin. Oznacza je jako
- * zaległe, zamyka targ i pisze MG jeden wiersz na kartę — gracz widzi ratę
- * „po terminie” na swojej karcie, bez wiersza czatu.
- */
-export async function markDebtsOverdue(
-  deps: RealtimeDeps,
-  campaignId: string,
-  character: Character,
-  minutes: number | null,
-): Promise<Character> {
-  const data = parseCharacterData(character.data, deps.ctx.cpred);
-  const due = cpredDebtsFallingDue(data.debts, minutes);
-  if (due.length === 0) return character;
-  const debts: CpredDebt[] = data.debts.map((row) =>
-    due.includes(row) ? { ...row, overdue: true as const } : row,
-  );
-  const saved = await deps.ctx.prisma.character.update({
-    where: { id: character.id },
-    data: { data: JSON.stringify(mergeCharacterData(data, { debts, halfLaterClosed: true })) },
-  });
-  await emitCharacterUpsert(deps, campaignId, toCharacterView(saved, deps.ctx.cpred));
-
-  const gm = await campaignGmUser(deps.ctx.prisma, campaignId);
-  if (gm) {
-    const list = due
-      .map((row) => `${formatEddies(row.amount)} ed u: ${row.creditor || 'sprzedawca'}`)
-      .join('; ');
-    const message = await insertChatMessage(deps.ctx.prisma, {
-      campaignId,
-      authorId: gm.id,
-      kind: 'gmaction',
-      text:
-        `${character.name}: minął termin raty „pół teraz, pół za miesiąc” (${list}). ` +
-        'Targ zamknięty na zawsze; co zrobi wierzyciel — decyzja MG (Spłać / Umorz na karcie Fixera).',
-    });
-    await deliverChatMessageTo(deps, campaignId, message, [], true);
-  }
-  return saved;
-}

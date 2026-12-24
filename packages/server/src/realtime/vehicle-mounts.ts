@@ -26,15 +26,15 @@ import { buildCompendiumSync } from './compendium.js';
 import {
   chaseBodyOf,
   chaseGeometry,
-  placedView,
   requireChaseCampaignId,
   requirePlaced,
   vehicleMoving,
 } from './chase.js';
 import { driverOf, requireOwnDriver } from './chase-drive.js';
+import { placedView } from './chase-view.js';
 import { findCombatantForToken } from './combat.js';
-import { requireTurnSpend } from './combat-actions.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
+import { requireTurnSpend } from './turn-spend.js';
 import { emitVehicleUpsert } from './vehicles.js';
 
 /**

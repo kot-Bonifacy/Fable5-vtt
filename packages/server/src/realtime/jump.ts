@@ -31,14 +31,13 @@ import {
   turnDistanceRefusal,
 } from '../sheets.js';
 import {
-  emitReloaded,
   findCombatantForToken,
   readTokenStatuses,
-  spendTurnForCombatant,
   type CombatRow,
   type CombatantRow,
 } from './combat.js';
 import { actionEntry, logSpentAction, turnRefusalMessage } from './combat-log.js';
+import { emitReloaded } from './combat-view.js';
 import { fetchSceneCovers } from './covers-io.js';
 import { fetchFogState } from './fog-io.js';
 import { MOVE_BLOCKED_BY_FIGURE, MOVE_BLOCKED_BY_TERRAIN, MOVE_INTO_FOG } from './movement.js';
@@ -52,6 +51,7 @@ import {
   toSnapScene,
 } from './tokens.js';
 import { COMBAT_PENDING, sightedFightPending } from './foe-sighting.js';
+import { spendTurnForCombatant } from './turn-spend.js';
 import { isPointObservable, usesDynamicVision } from './vision.js';
 import { endWalk } from './walks.js';
 import { fetchSceneWalls } from './walls-io.js';

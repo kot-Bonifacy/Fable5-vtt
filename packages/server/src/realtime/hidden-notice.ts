@@ -7,11 +7,12 @@ import type {
 } from '@vtt/shared';
 import { tokenTableName } from '@vtt/shared';
 import type { Scene, Token } from '../generated/prisma/client.js';
+import { campaignGmHand } from './campaign-gm.js';
 import { chatFigure } from './chat-figure.js';
 import type { RealtimeDeps } from './registry.js';
 import { emitToCampaignUser } from './state.js';
 import { controllerIds, controllerOf } from './token-rows.js';
-import { campaignGmHand, spotHiddenZones, zonesNoticeDue } from './zones.js';
+import { spotHiddenZones, zonesNoticeDue } from './zones.js';
 import { hiddenFiguresNoticeDue, spotHiddenFigures } from './hidden-figures.js';
 import { INCLUDE_CHAT_NAMES, deliverChatMessageTo, toChatMessageView } from './chat-io.js';
 

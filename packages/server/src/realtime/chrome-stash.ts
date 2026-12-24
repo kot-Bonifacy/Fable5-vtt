@@ -15,9 +15,9 @@ import {
   parseCharacterData,
 } from '@vtt/shared';
 import type { Character } from '../generated/prisma/client.js';
+import { characterFigure } from './character-figure.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { postPrivateRecoveryCard } from './chems.js';
-import { characterFigure, requireTurnSpend } from './combat-actions.js';
 import { campaignInCombat } from './combat-lock.js';
 import { builtInLookupOf } from './cyberware.js';
 import { requireOwnCharacter } from './inventory.js';
@@ -25,6 +25,7 @@ import { shopCatalogFor } from './merchant.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { effectClockForCharacter } from './stat-effects.js';
 import { emitTokensOfCharacter } from './tokens.js';
+import { requireTurnSpend } from './turn-spend.js';
 
 /**
  * Schowek w ciele (etap 79h2, G13; zasady w `shared/systems/cpred/chromestash.ts`).

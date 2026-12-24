@@ -13,15 +13,16 @@ import {
   parseCharacterData,
 } from '@vtt/shared';
 import type { Character } from '../generated/prisma/client.js';
+import { characterFigure } from './character-figure.js';
 import { emitCharacterUpsert, toCharacterView } from './character-io.js';
 import { requireRollableCharacter } from './rolls/roller.js';
 import { findCombatantForToken } from './combat.js';
-import { characterFigure, requireTurnSpend } from './combat-actions.js';
 import { campaignInCombat } from './combat-lock.js';
 import { withCampaignLock } from './merchant.js';
 import { postRecoveryCard } from './recovery.js';
 import { RealtimeError, defineEvent, type RealtimeDeps } from './registry.js';
 import { effectClockForCharacter } from './stat-effects.js';
+import { requireTurnSpend } from './turn-spend.js';
 
 /**
  * Sandevistan (etap 79f, G5; s. 359). „Włącz” zapisuje na karcie stan

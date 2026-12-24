@@ -57,6 +57,7 @@ import {
 import { lookAround } from './animal-senses.js';
 import { normalizeOffset } from './turn-numbers.js';
 import { logBotDecision } from './bot-runtime.js';
+import { campaignGmHand } from './campaign-gm.js';
 import { rollServerSkillTest } from './rolls/situation.js';
 import { loadCombat, readTokenStatuses } from './combat.js';
 import { fetchSceneCovers } from './covers-io.js';
@@ -67,7 +68,7 @@ import type { RealtimeDeps } from './registry.js';
 import { toSceneView } from './scenes.js';
 import { toTokenView, turnTokenToward } from './tokens.js';
 import { fetchSceneWalls } from './walls-io.js';
-import { campaignGmHand, logGmZoneLine } from './zones.js';
+import { logGmZoneLine } from './zone-log.js';
 
 /**
  * Nos i oczy psa (etap 83e, decyzje MG z 11.12 i 12.12.2026) — wołane z kolejki

@@ -1,9 +1,9 @@
 import type { CpredAttackMeta, CpredGearRow, RollResult } from '@vtt/shared';
 import { CPRED_ACTION_ATTACK, mergeCharacterData } from '@vtt/shared';
 import { emitCharacterUpsert, toCharacterView } from '../character-io.js';
-import { requireTurnSpend } from '../combat-actions.js';
 import type { RealtimeDeps } from '../registry.js';
 import { emitTokensOfCharacter } from '../tokens/emit.js';
+import { requireTurnSpend } from '../turn-spend.js';
 import { saveMountedAmmo } from '../vehicle-mounts.js';
 import { saveWeaponRow } from '../weapons/rows.js';
 import type { PlannedShot } from './plan.js';

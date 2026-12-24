@@ -18,7 +18,6 @@ import {
 import type { Character, Token } from '../../generated/prisma/client.js';
 import { SHEET_UNCONSCIOUS_STATUS_ID, sheetExpiryRound } from '../../sheets.js';
 import { emitCharacterUpsert, toCharacterView } from '../character-io.js';
-import { requireTurnSpend } from '../combat-actions.js';
 import { addTokenStatus } from '../grapple-state.js';
 import type { RealtimeDeps } from '../registry.js';
 import { RealtimeError } from '../registry.js';
@@ -28,6 +27,7 @@ import { requireCampaignToken, toTokenView } from '../token-rows.js';
 import { emitTokensById, emitTokensOfCharacter } from '../tokens/emit.js';
 import { animalWasHealed } from '../animal-hooks.js';
 import { emitMapFx, fxCentre } from '../fx.js';
+import { requireTurnSpend } from '../turn-spend.js';
 import { healerOf } from './roller.js';
 import { rollingCharacter, type RollAsk, type RollKind } from './kind.js';
 

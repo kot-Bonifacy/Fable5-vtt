@@ -131,3 +131,60 @@ export function chaseGeometry(scene: Scene): {
     },
   };
 }
+
+/** Czy przed tym autem czeka przeszkoda — kierowca-gracz najpierw odpowiada. */
+export async function obstaclePendingFor(
+  prisma: PrismaClient,
+  sceneVehicleId: string,
+): Promise<boolean> {
+  const row = await prisma.chaseObstacle.findFirst({
+    where: { blockingId: sceneVehicleId },
+    select: { id: true },
+  });
+  if (row !== null) return true;
+  // Stojące auto przed zderzakiem (przegląd 03.11) czeka tak samo.
+  const stalled = await prisma.sceneVehicle.findFirst({
+    where: { blockingId: sceneVehicleId },
+    select: { id: true },
+  });
+  return stalled !== null;
+}
+
+export function readDrivers(raw: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((entry): entry is string => typeof entry === 'string')
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Runda walki, w której scena pościgu ostatnio zaczęła rundę modelu jazdy
+ * (etap 72, `startChaseRound`) — `null` poza walką. Siedzi w `chaseRace`, bo
+ * Wyścig (72c) i tak jest stanem rundy.
+ */
+export function chaseRoundOf(scene: Pick<Scene, 'chaseRace' | 'chasePursuitSpeed'>): number | null {
+  if (scene.chasePursuitSpeed === null || !scene.chaseRace) return null;
+  try {
+    const parsed: unknown = JSON.parse(scene.chaseRace);
+    const round =
+      typeof parsed === 'object' && parsed !== null ? (parsed as { round?: unknown }).round : null;
+    return typeof round === 'number' && Number.isInteger(round) ? round : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function placedOnScene(
+  prisma: PrismaClient,
+  sceneId: string,
+): Promise<PlacedVehicle[]> {
+  return prisma.sceneVehicle.findMany({
+    where: { sceneId },
+    include: { vehicle: true },
+    orderBy: { createdAt: 'asc' },
+  });
+}

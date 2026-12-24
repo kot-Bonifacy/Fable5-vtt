@@ -17,6 +17,7 @@ import {
   zoneWithinReachOfPath,
 } from '@vtt/shared';
 import type { Scene, Token } from '../generated/prisma/client.js';
+import { systemHand } from './campaign-gm.js';
 import { containerTokenIds, controllerOf } from './token-rows.js';
 import { createMixedRng } from './dice-rng.js';
 import type { HiddenSpot } from './hidden-notice.js';
@@ -25,8 +26,7 @@ import type { RealtimeDeps } from './registry.js';
 import { toSceneView } from './scenes.js';
 import { fetchSightBlockers } from './walls-io.js';
 import { emitTokenUpsert } from './tokens/emit.js';
-import { systemHand } from './zone-effects.js';
-import { logGmZoneLine } from './zones.js';
+import { logGmZoneLine } from './zone-log.js';
 
 /**
  * Ukryta figura przeciw Percepcji (etap 58d, decyzja MG 7 z 22.10).

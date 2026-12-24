@@ -1,8 +1,8 @@
 import type { CpredAttackMeta, RollResult } from '@vtt/shared';
 import { toSessionUser } from '../../auth/sessions.js';
-import { performCharacterRoll } from '../character-rolls.js';
 import { rewriteAttackCard } from '../damage.js';
 import { RealtimeError, type RealtimeDeps } from '../registry.js';
+import { performCharacterRoll } from '../rolls/perform.js';
 
 /**
  * Obrażenia za trafienie, których nie rzuca niczyj kubek (`attack.autoDamage`,

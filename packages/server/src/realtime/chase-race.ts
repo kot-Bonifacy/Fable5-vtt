@@ -24,8 +24,10 @@ import {
   type CpredRollRequest,
 } from '@vtt/shared';
 import type { Scene, Token } from '../generated/prisma/client.js';
-import { driverCapable, emitChase, placedOnScene } from './chase.js';
+import { driverCapable } from './chase.js';
 import { readRaceState, type StoredRace, type StoredRaceState } from './chase-offstage.js';
+import { placedOnScene } from './chase-rows.js';
+import { emitChase } from './chase-view.js';
 import { rollServerSkillTest } from './rolls/situation.js';
 import { INCLUDE_CHAT_NAMES, broadcastRedactedChatMessage, toChatMessageView } from './chat-io.js';
 import { createCheckCall, emitCheckCallUpdate, requireCheckCall } from './checks.js';
@@ -33,7 +35,7 @@ import type { CombatRow } from './combat.js';
 import { logSpentAction } from './combat-log.js';
 import { createMixedRng } from './dice-rng.js';
 import { RealtimeError, defineEvent, requireCampaignId, type RealtimeDeps } from './registry.js';
-import { emitSceneView } from './scenes.js';
+import { emitSceneView } from './scene-emit.js';
 
 /**
  * Wyścig — Test przeciwstawny Prowadzenia na początku każdej rundy pościgu

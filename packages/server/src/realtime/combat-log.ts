@@ -3,13 +3,13 @@ import { turnProblemMessage } from '../sheets.js';
 import { chatFigure, type ChatFigureRef } from './chat-figure.js';
 import type { RealtimeDeps } from './registry.js';
 import { combatantTableName, type CombatantRow } from './combat-rows.js';
-import type { TurnSpendProblem } from './combat.js';
 import {
   INCLUDE_CHAT_NAMES,
   broadcastChatMessage,
   deliverChatMessageTo,
   toChatMessageView,
 } from './chat-io.js';
+import type { TurnSpendProblem } from './turn-spend.js';
 
 /**
  * What a spent or refused turn looks like on chat (stages 14b–14c).

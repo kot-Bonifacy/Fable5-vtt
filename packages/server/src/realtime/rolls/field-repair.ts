@@ -7,13 +7,14 @@ import {
   mergeCharacterData,
   parseCharacterData,
 } from '@vtt/shared';
+import { characterFigure } from '../character-figure.js';
 import { emitCharacterUpsert, toCharacterView } from '../character-io.js';
 import { campaignEntry } from '../compendium.js';
 import type { RealtimeDeps } from '../registry.js';
 import { RealtimeError } from '../registry.js';
 import { effectClockForCharacter } from '../stat-effects.js';
 import { emitTokensOfCharacter } from '../tokens/emit.js';
-import { characterFigure, requireTurnSpend } from '../combat-actions.js';
+import { requireTurnSpend } from '../turn-spend.js';
 import { rollingCharacter, type RollAsk, type RollKind } from './kind.js';
 
 /** Prowizorka Technika (s. 147): łata na pancerzu (etap 92i). */
