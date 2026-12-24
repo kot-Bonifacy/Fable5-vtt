@@ -1,16 +1,6 @@
-import type {
-  CompendiumEntry,
-  CpredChromeItem,
-  CyberwareBodySlot,
-  CyberwareEntry,
-} from '@vtt/shared';
+import type { CompendiumEntry, CpredChromeItem, CyberwareEntry } from '@vtt/shared';
 import { cyberwareHumanityMaxPenalty } from '@vtt/shared';
 import { slotsWord } from '../../compendium-chrome-ui.js';
-import { chromeErrorText } from '../../socket.js';
-
-export function blockText(item: CpredChromeItem, slot?: CyberwareBodySlot): string | null {
-  return item.blocked ? chromeErrorText(item.blocked, slot) : null;
-}
 
 export function cyberwareEntry(
   entries: Record<string, CompendiumEntry>,

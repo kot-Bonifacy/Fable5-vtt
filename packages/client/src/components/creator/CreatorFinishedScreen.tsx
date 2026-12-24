@@ -10,6 +10,23 @@ export interface CreatorFinished {
   draft: CpredCreationDraft;
 }
 
+/** Gdzie stoi żeton — albo czemu go nie ma i kiedy stanie. */
+function tokenText(status: CreationFinishResult['tokenStatus'], playReady: boolean): string {
+  switch (status) {
+    case 'placed':
+      return 'Stoi na aktywnej scenie.';
+    case 'not-requested':
+      return 'Nie stawiano — tak wybrano w kroku „Opis”.';
+    case 'failed':
+      return 'Nie udało się potwierdzić postawienia.';
+    case 'awaiting-gm':
+      if (!playReady) return 'Stanie na aktywnej scenie, gdy MG przyjmie postać do gry.';
+      break;
+    case 'no-scene':
+  }
+  return 'Nie stoi: nie ma aktywnej sceny — stanie sam, gdy MG ją włączy.';
+}
+
 /**
  * The wizard's last screen (naprawa 3a). The sheet is already open beside it;
  * this says where the token went — with the retry when it did not — and what
@@ -67,19 +84,7 @@ export function CreatorFinishedScreen({
         <dl className="creator-facts">
           <div>
             <dt>Żeton</dt>
-            <dd>
-              {tokenStatus === 'placed'
-                ? 'Stoi na aktywnej scenie.'
-                : tokenStatus === 'awaiting-gm'
-                  ? playReady
-                    ? 'Nie stoi: nie ma aktywnej sceny — stanie sam, gdy MG ją włączy.'
-                    : 'Stanie na aktywnej scenie, gdy MG przyjmie postać do gry.'
-                  : tokenStatus === 'not-requested'
-                    ? 'Nie stawiano — tak wybrano w kroku „Opis”.'
-                    : tokenStatus === 'no-scene'
-                      ? 'Nie stoi: nie ma aktywnej sceny — stanie sam, gdy MG ją włączy.'
-                      : 'Nie udało się potwierdzić postawienia.'}
-            </dd>
+            <dd>{tokenText(tokenStatus, playReady)}</dd>
           </div>
           <div>
             <dt>Na karcie</dt>

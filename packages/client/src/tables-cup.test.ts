@@ -53,7 +53,7 @@ describe('tabele losowe a kubek (etap 34)', () => {
     // Tryb tabeli jest wybierany POD wezwaniem — inaczej odebrałby mu
     // pierwszeństwo. Kolejność w drabince czyta się z `openCheckCallFor`,
     // nie z deklaracji typu (ta jest tylko listą wariantów).
-    const cup = code('components/DiceCup.tsx');
+    const cup = code('components/cup/use-cup-mode.ts');
     expect(cup.indexOf('openCheckCallFor(items')).toBeLessThan(
       cup.indexOf("parsed.kind === 'rolltable'"),
     );

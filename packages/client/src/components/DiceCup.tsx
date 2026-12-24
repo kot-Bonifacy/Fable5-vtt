@@ -1,78 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { RollGesture } from '@vtt/shared';
-import {
-  displayDiceNotation,
-  formatRollNotation,
-  MAX_GESTURE_STRENGTH,
-  parseChatInput,
-  ROLE_GM,
-} from '@vtt/shared';
-import { openDamageCallFor } from '../attack-damage-call.js';
-import { evasionCallKey, openEvasionCallsFor } from '../attack-evasion-call.js';
-import { callRequest, isChaseRaceCall } from '../cup-calls.js';
+import { useEffect, useState } from 'react';
+import { isChaseRaceCall } from '../cup-calls.js';
 import { useCupNotification } from '../cup-notification.js';
-import type { CupPoint } from '../cup-placement.js';
-import {
-  clampCupPosition,
-  cupLabelOnLeft,
-  cupPlacedStyle,
-  defaultCupPosition,
-  readCupViewport,
-  useCupPlacement,
-} from '../cup-placement.js';
-import { playFunRoll, sweepDice, warmDice } from '../dice3d.js';
+import { cupLabelOnLeft, cupPlacedStyle } from '../cup-placement.js';
+import { warmDice } from '../dice3d.js';
 import { useBetweenSessions } from '../session-view.js';
-import {
-  sendAttackEvade,
-  sendAttackRoll,
-  sendAttackSmart,
-  sendCharacterRoll,
-  sendChatInput,
-  sendFacedownAttempt,
-  sendFacedownResist,
-  sendGrappleAttempt,
-  sendGrappleResist,
-  sendInitiativeRoll,
-} from '../socket.js';
-import { useAuthStore } from '../stores/authStore.js';
 import { useCharacterStore } from '../stores/characterStore.js';
-import { openCheckCallFor, useChatStore } from '../stores/chatStore.js';
-import { rollCreationFromCup } from '../stores/creationStore.js';
+import { useChatStore } from '../stores/chatStore.js';
 import { useRollStore } from '../stores/rollStore.js';
 import { useTokenStore } from '../stores/tokenStore.js';
+import { initiativeCupModifier } from './cup/cup-labels.js';
+import { luckOffReason, luckSheetOf } from './cup/cup-mode.js';
+import { cupNotificationKey, cupView } from './cup/cup-view.js';
+import { useCupEscape } from './cup/use-cup-escape.js';
+import { useCupMode } from './cup/use-cup-mode.js';
+import { useCupMove } from './cup/use-cup-move.js';
+import { useCupShake } from './cup/use-cup-shake.js';
 import { DiceCupMenu } from './DiceCupMenu.js';
-import {
-  attackLabel,
-  callLabel,
-  directLabel,
-  initiativeCupModifier,
-  initiativeLabel,
-  sheetLabel,
-} from './cup/cup-labels.js';
-import { luckForThrow, luckOffReason, luckSheetOf, type CupMode } from './cup/cup-mode.js';
-import type { ShakeSample } from './cup/shake.js';
-import {
-  digestSamples,
-  playRattle,
-  strengthFromSpeed,
-  tailSpeed,
-  TOSS_WINDOW_MS,
-  tossFromRecent,
-} from './cup/shake.js';
 
 export { isChaseRaceCall, loadCallCup } from '../cup-calls.js';
-
-/** Last real formula thrown — reused for fun rolls; CP RED check by default. */
-let lastFunNotation = '1d10';
-
-const RATTLE_MIN_GAP_MS = 90;
-
-const RATTLE_MIN_TRAVEL_PX = 45;
-
-const MAX_SAMPLES = 512;
-
-/** Krótszy ruch odblokowanego kubka to drgnięcie ręki, nie przestawienie. */
-const CUP_MOVE_MIN_TRAVEL_PX = 4;
 
 /**
  * The dice cup: always available on the table. Grab it, shake, release to
@@ -83,211 +28,32 @@ const CUP_MOVE_MIN_TRAVEL_PX = 4;
  * local toy roll with no game meaning.
  */
 export function DiceCup() {
-  const draft = useChatStore((s) => s.draft);
   const synced = useChatStore((s) => s.synced);
   const campaign = useChatStore((s) => s.campaign);
-  const pending = useRollStore((s) => s.pending);
-  const initiative = useRollStore((s) => s.initiative);
-  const attack = useRollStore((s) => s.attack);
-  const evasion = useRollStore((s) => s.evasion);
-  const grapple = useRollStore((s) => s.grapple);
-  const facedown = useRollStore((s) => s.facedown);
-  const creation = useRollStore((s) => s.creation);
-  const direct = useRollStore((s) => s.direct);
-  const items = useChatStore((s) => s.items);
-  const user = useAuthStore((s) => s.user);
-  const myUserId = user?.id ?? '';
   const characters = useCharacterStore((s) => s.characters);
   const registry = useCharacterStore((s) => s.registry);
   const tokens = useTokenStore((s) => s.tokens);
-  const skippedDamageCalls = useRollStore((s) => s.skippedDamageCalls);
-  const skippedEvasionCalls = useRollStore((s) => s.skippedEvasionCalls);
-  const isGm = useAuthStore((s) => s.user?.role === ROLE_GM);
   const cupLuck = useRollStore((s) => s.cupLuck);
-
-  const [shaking, setShaking] = useState(false);
-  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
-  const placement = useCupPlacement();
-  const { place } = placement;
-  const [unlocked, setUnlocked] = useState(false);
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-  const [moving, setMoving] = useState(false);
-  const [dragPoint, setDragPoint] = useState<CupPoint | null>(null);
-  /** Chwyt odblokowanego kubka: odsunięcie ręki od rogu kubka i punkt startu. */
-  const gripRef = useRef({ dx: 0, dy: 0, startX: 0, startY: 0, moved: false });
-  const cupRef = useRef<HTMLDivElement | null>(null);
-  const samplesRef = useRef<ShakeSample[]>([]);
-  /** Tail of the shake (uncapped, trimmed to the toss window) — throw direction. */
-  const recentRef = useRef<ShakeSample[]>([]);
-  const rattleRef = useRef({ lastAt: 0, travel: 0, lastX: 0, lastY: 0 });
-  /** 0–1 wobble amplitude fed by motion, decaying when the cursor stops. */
-  const energyRef = useRef(0);
-  const modeRef = useRef<CupMode>({ kind: 'fun' });
   const betweenSessions = useBetweenSessions();
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
 
-  const mode = useMemo<CupMode>(() => {
-    // A check loaded from a sheet wins over whatever sits in the chat draft.
-    if (pending) return { kind: 'sheet', pending };
-    if (initiative) {
-      // Etap 82: atak poza walką zakłada starcie i ładuje graczowi Inicjatywę
-      // w tej samej chwili, w której atak czeka na jego Unik albo na jego rzut
-      // obrażeń. Najpierw domyka się atak — Inicjatywa zostaje w kubku i wraca
-      // zaraz po nim.
-      const dodgeFirst = openEvasionCallsFor(items, user, characters, tokens).find(
-        (call) => !skippedEvasionCalls.has(evasionCallKey(call)),
-      );
-      if (dodgeFirst) return { kind: 'dodge', call: dodgeFirst };
-      const damageFirst = openDamageCallFor(items, user, characters, tokens, skippedDamageCalls);
-      if (damageFirst) {
-        return { kind: 'damage', messageId: damageFirst.messageId, pending: damageFirst.pending };
-      }
-      return { kind: 'initiative', pending: initiative };
-    }
-    if (attack) return { kind: 'attack', pending: attack };
-    if (evasion) return { kind: 'evasion', pending: evasion };
-    if (grapple) return { kind: 'grapple', pending: grapple };
-    if (facedown) return { kind: 'facedown', pending: facedown };
-    if (creation) return { kind: 'creation', pending: creation };
-    if (direct) return { kind: 'direct', pending: direct };
-    // Unik przed obrażeniami: póki obrońca nie zdecyduje, strzelec i tak nie
-    // rzuci, więc decyzja obrońcy wygrywa z każdym wezwaniem.
-    const dodge = openEvasionCallsFor(items, user, characters, tokens).find(
-      (call) => !skippedEvasionCalls.has(evasionCallKey(call)),
-    );
-    if (dodge) return { kind: 'dodge', call: dodge };
-    // Obrażenia za własne trafienie: walka trwa, więc wygrywają z wezwaniem MG,
-    // ale nie z rzutem już wziętym do ręki (ten sam szczebel co wezwanie).
-    const damage = openDamageCallFor(items, user, characters, tokens, skippedDamageCalls);
-    if (damage) return { kind: 'damage', messageId: damage.messageId, pending: damage.pending };
-    // Wezwanie wygrywa z formułą w polu czatu, ale przegrywa z każdym rzutem
-    // już wziętym do ręki: kto trzyma załadowany kubek, ten go najpierw rzuci.
-    const call = openCheckCallFor(items, myUserId);
-    if (call) return { kind: 'call', messageId: call.messageId, entry: call.entry };
-    const parsed = parseChatInput(draft);
-    if (parsed.kind === 'roll') {
-      return {
-        kind: 'roll',
-        visibility: parsed.visibility,
-        notation: formatRollNotation(parsed.formula),
-      };
-    }
-    // Tabela jest narzędziem MG, więc `/tab` u gracza zostawia kubek pusty —
-    // odmowę i tak wystawi serwer, ale kubek nie ma jej zapowiadać.
-    if (parsed.kind === 'rolltable' && isGm) {
-      return { kind: 'randtable', tableName: parsed.tableName };
-    }
-    return { kind: 'fun' };
-  }, [
-    draft,
-    pending,
-    initiative,
-    attack,
-    evasion,
-    grapple,
-    facedown,
-    creation,
-    direct,
-    items,
-    myUserId,
-    isGm,
-    user,
-    characters,
-    tokens,
-    skippedDamageCalls,
-    skippedEvasionCalls,
-  ]);
-  modeRef.current = mode;
+  const mode = useCupMode();
   const luckSheet = luckSheetOf(mode);
   const luckPool = luckSheet ? (characters[luckSheet]?.data.luckCurrent ?? 0) : 0;
   const luck = Math.min(cupLuck, luckPool);
-  // A dodge rings nothing (17.10, MG): the call and the loaded dodge stay
-  // silent — the prompt over the map is what asks for it.
-  const notificationKey =
-    mode.kind === 'call'
-      ? `call:${mode.messageId}`
-      : mode.kind === 'damage'
-        ? `call:damage:${mode.messageId}`
-        : mode.kind === 'dodge' || mode.kind === 'evasion'
-          ? null
-          : mode.kind === 'sheet' && mode.pending.call
-            ? `call:${mode.pending.call.messageId}`
-            : mode.kind === 'creation' && mode.pending.quiet
-              ? null
-              : mode.kind === 'direct'
-                ? `direct:${mode.pending.key}`
-                : 'pending' in mode
-                  ? `${mode.kind}:${JSON.stringify(mode.pending)}`
-                  : mode.kind === 'roll' || mode.kind === 'randtable'
-                    ? mode.kind
-                    : null;
-  // Wezwanie do Wyścigu woła głosem, jak początek własnej tury (MG 21.11) —
-  // okna rzutu nie ma, więc sam stuk kubka łatwo przegapić.
-  const notificationSample =
-    mode.kind === 'call' && isChaseRaceCall(mode.entry) ? 'turn' : 'cup-ready';
-  useCupNotification(
-    synced && campaign ? notificationKey : null,
-    campaign?.id ?? null,
-    notificationSample,
-  );
+  const atTable = synced && campaign !== null;
 
-  // Esc puts a loaded check back on the shelf (as long as we are not mid-shake).
-  const damageCallId = mode.kind === 'damage' ? mode.messageId : null;
-  useEffect(() => {
-    if (damageCallId === null || shaking) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') useRollStore.getState().skipDamageCall(damageCallId);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [damageCallId, shaking]);
-  const dodgeCallKey = mode.kind === 'dodge' ? evasionCallKey(mode.call) : null;
-  // Wezwanie do Uniku nie jest ładunkiem kubka, więc nie zeruje licznika samo:
-  // punkty nastawione pod jeden atak nie mają przejść na następny.
-  useEffect(() => {
-    useRollStore.getState().setCupLuck(0);
-  }, [dodgeCallKey]);
-  useEffect(() => {
-    if (dodgeCallKey === null || shaking) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') useRollStore.getState().skipEvasionCall(dodgeCallKey);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [dodgeCallKey, shaking]);
-  useEffect(() => {
-    if (
-      (!pending &&
-        !initiative &&
-        !attack &&
-        !evasion &&
-        !grapple &&
-        !facedown &&
-        !creation &&
-        !direct) ||
-      shaking ||
-      // Unik i obrażenia przed Inicjatywą (etap 82): Esc odkłada tylko je.
-      dodgeCallKey !== null ||
-      damageCallId !== null
-    )
-      return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') useRollStore.getState().clearCup();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [
-    pending,
-    initiative,
-    attack,
-    evasion,
-    grapple,
-    facedown,
-    creation,
-    direct,
-    shaking,
-    dodgeCallKey,
-    damageCallId,
-  ]);
+  useCupNotification(
+    atTable ? cupNotificationKey(mode) : null,
+    campaign?.id ?? null,
+    // Wezwanie do Wyścigu woła głosem, jak początek własnej tury (MG 21.11) —
+    // okna rzutu nie ma, więc sam stuk kubka łatwo przegapić.
+    mode.kind === 'call' && isChaseRaceCall(mode.entry) ? 'turn' : 'cup-ready',
+  );
+  const { shaking, pos, cupRef, startShake } = useCupShake(mode);
+  const move = useCupMove();
+  const { moving, placed, unlocked } = move;
+  useCupEscape(mode, shaking);
 
   // Mapa słucha tego samego ruchu wskaźnika co kubek (Pixi łapie go na całym
   // dokumencie), więc musi wiedzieć, że ręka jest zajęta — inaczej rysuje trasę
@@ -299,7 +65,6 @@ export function DiceCup() {
 
   // Kości wczytują się w wolnej chwili po wejściu do stołu (16.12), a nie przy
   // pierwszym rzucie, za którym czeka stan całej sceny.
-  const atTable = synced && campaign !== null;
   useEffect(() => {
     if (!atTable) return;
     const idle = window.requestIdleCallback(warmDice, { timeout: 5_000 });
@@ -308,410 +73,33 @@ export function DiceCup() {
 
   // Sesja zamknięta przy otwartym menu nie może go wskrzesić przy następnej.
   useEffect(() => {
-    if (!synced || !campaign || betweenSessions) setMenu(null);
-  }, [synced, campaign, betweenSessions]);
+    if (!atTable || betweenSessions) setMenu(null);
+  }, [atTable, betweenSessions]);
 
-  useEffect(() => {
-    if (!moving) return;
-    const stop = () => {
-      setMoving(false);
-      setDragPoint(null);
-    };
-    const pointAt = (e: PointerEvent): CupPoint =>
-      clampCupPosition(
-        { x: e.clientX - gripRef.current.dx, y: e.clientY - gripRef.current.dy },
-        readCupViewport(),
-      );
-    const onMove = (e: PointerEvent) => {
-      const grip = gripRef.current;
-      if (Math.hypot(e.clientX - grip.startX, e.clientY - grip.startY) >= CUP_MOVE_MIN_TRAVEL_PX) {
-        grip.moved = true;
-      }
-      if (grip.moved) setDragPoint(pointAt(e));
-    };
-    const onUp = (e: PointerEvent) => {
-      if (gripRef.current.moved) place(pointAt(e));
-      stop();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      // Odłożyć ma się przestawianie, nie załadowany rzut ani narzędzie mapy.
-      e.stopPropagation();
-      stop();
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', stop);
-    window.addEventListener('keydown', onKey, true);
-    return () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', stop);
-      window.removeEventListener('keydown', onKey, true);
-    };
-  }, [moving, place]);
-
-  useEffect(() => {
-    if (!shaking) return;
-
-    const onMove = (e: PointerEvent) => {
-      const now = performance.now();
-      const samples = samplesRef.current;
-      if (samples.length < MAX_SAMPLES) {
-        samples.push({ x: e.clientX, y: e.clientY, t: now });
-      }
-      const recent = recentRef.current;
-      const prev = recent[recent.length - 1];
-      recent.push({ x: e.clientX, y: e.clientY, t: now });
-      while (recent.length > 2 && now - recent[1]!.t >= TOSS_WINDOW_MS) recent.shift();
-      if (prev && now > prev.t) {
-        const v = Math.hypot(e.clientX - prev.x, e.clientY - prev.y) / (now - prev.t);
-        energyRef.current = Math.max(energyRef.current, Math.min(v / 1.5, 1));
-      }
-      setPos({ x: e.clientX, y: e.clientY });
-
-      const r = rattleRef.current;
-      r.travel += Math.hypot(e.clientX - r.lastX, e.clientY - r.lastY);
-      r.lastX = e.clientX;
-      r.lastY = e.clientY;
-      if (r.travel >= RATTLE_MIN_TRAVEL_PX && now - r.lastAt >= RATTLE_MIN_GAP_MS) {
-        playRattle(Math.min(r.travel / 200, 1));
-        r.lastAt = now;
-        r.travel = 0;
-      }
-    };
-
-    const throwDice = () => {
-      setShaking(false);
-      setPos(null);
-      const samples = samplesRef.current;
-      samplesRef.current = [];
-      const recent = recentRef.current;
-      recentRef.current = [];
-      const now = performance.now();
-      const strength = Math.min(strengthFromSpeed(tailSpeed(recent, now)), MAX_GESTURE_STRENGTH);
-      const toss = tossFromRecent(recent, now);
-
-      const current = modeRef.current;
-      const luck = luckForThrow(current);
-      if (current.kind === 'sheet' || current.kind === 'damage') {
-        const { pending: loaded } = current;
-        lastFunNotation = '1d10';
-        // Obrażenia rzucone przed Inicjatywą (etap 82) zostawiają ją w kubku.
-        const waiting = current.kind === 'damage' ? useRollStore.getState().initiative : null;
-        useRollStore.getState().clearCup();
-        if (waiting) useRollStore.getState().loadInitiativeCup(waiting);
-        void digestSamples(samples).then((entropy) => {
-          const gesture: RollGesture = { entropy, strength, toss };
-          sendCharacterRoll(
-            loaded.characterId,
-            current.kind === 'sheet' ? { ...loaded.request, luckSpent: luck } : loaded.request,
-            loaded.visibility,
-            gesture,
-            loaded.attackerTokenId,
-            loaded.call?.messageId,
-          );
-        });
-      } else if (current.kind === 'call') {
-        const { entry, messageId } = current;
-        lastFunNotation = '1d10';
-        useRollStore.getState().clearCup();
-        void digestSamples(samples).then((entropy) => {
-          sendCharacterRoll(
-            entry.characterId,
-            callRequest(entry, luck),
-            entry.visibility,
-            { entropy, strength, toss },
-            undefined,
-            messageId,
-          );
-        });
-      } else if (current.kind === 'initiative') {
-        const { pending: loaded } = current;
-        lastFunNotation = '1d10';
-        useRollStore.getState().clearCup();
-        void digestSamples(samples).then((entropy) => {
-          sendInitiativeRoll(loaded.combatantId, { entropy, strength, toss });
-        });
-      } else if (current.kind === 'attack') {
-        const { pending: loaded } = current;
-        lastFunNotation = '1d10';
-        useRollStore.getState().clearCup();
-        void digestSamples(samples).then((entropy) => {
-          sendAttackRoll(
-            loaded.characterId,
-            {
-              ...(loaded.targetTokenId ? { tokenId: loaded.targetTokenId } : {}),
-              ...(loaded.targetCoverId !== undefined ? { coverId: loaded.targetCoverId } : {}),
-              ...(loaded.targetPoint ? { point: loaded.targetPoint } : {}),
-              ...(loaded.targetVehicleId !== undefined
-                ? {
-                    vehicleId: loaded.targetVehicleId,
-                    ...(loaded.targetWindow ? { window: loaded.targetWindow } : {}),
-                  }
-                : {}),
-            },
-            luck > 0 ? { ...loaded.request, luckSpent: luck } : loaded.request,
-            loaded.attackerTokenId,
-            {
-              entropy,
-              strength,
-              toss,
-            },
-          );
-        });
-      } else if (current.kind === 'dodge') {
-        const { call } = current;
-        lastFunNotation = '1d10';
-        // Rzucony Unik nie woła drugi raz, zanim serwer przepisze kartę ataku.
-        useRollStore.getState().skipEvasionCall(evasionCallKey(call));
-        void digestSamples(samples).then((entropy) => {
-          sendAttackEvade(
-            call.messageId,
-            call.pending.characterId,
-            { entropy, strength, toss },
-            call.pending.tokenId,
-            luck,
-          );
-        });
-      } else if (current.kind === 'evasion') {
-        const { pending: loaded } = current;
-        lastFunNotation = '1d10';
-        useRollStore.getState().clearCup();
-        void digestSamples(samples).then((entropy) => {
-          // Stage 16h: the same gesture, the opposite side of the table. A
-          // smart round is corrected by whoever fired it, so it goes to its own
-          // event — which leaves the defender's dodge unspent.
-          if (loaded.kind === 'smart' && loaded.characterId) {
-            sendAttackSmart(
-              loaded.messageId,
-              loaded.characterId,
-              { entropy, strength, toss },
-              luck,
-            );
-            return;
-          }
-          sendAttackEvade(
-            loaded.messageId,
-            loaded.characterId,
-            { entropy, strength, toss },
-            loaded.tokenId,
-            luck,
-          );
-        });
-      } else if (current.kind === 'grapple') {
-        const { pending: loaded } = current;
-        lastFunNotation = '1d10';
-        useRollStore.getState().clearCup();
-        void digestSamples(samples).then((entropy) => {
-          const gesture: RollGesture = { entropy, strength, toss };
-          // The same roll either way — only the address differs (stage 14d).
-          if (loaded.resist) {
-            sendGrappleResist(loaded.resist.messageId, loaded.characterId, gesture, luck);
-          } else if (loaded.attempt) {
-            sendGrappleAttempt(
-              loaded.characterId,
-              loaded.attempt.targetTokenId,
-              loaded.attempt.intent,
-              loaded.attempt.attackerTokenId,
-              gesture,
-              luck,
-            );
-          }
-        });
-      } else if (current.kind === 'facedown') {
-        const { pending: loaded } = current;
-        lastFunNotation = '1d10';
-        useRollStore.getState().clearCup();
-        void digestSamples(samples).then((entropy) => {
-          const gesture: RollGesture = { entropy, strength, toss };
-          // One roll, two addresses (stage 23c) — the same shape the grapple
-          // slot above uses, and for the same reason.
-          if (loaded.resist) {
-            sendFacedownResist(loaded.resist.messageId, loaded.characterId, gesture, luck);
-          } else if (loaded.attempt) {
-            sendFacedownAttempt(
-              loaded.characterId,
-              loaded.attempt.targetTokenId,
-              loaded.attempt.challengerTokenId,
-              gesture,
-              luck,
-            );
-          }
-        });
-      } else if (current.kind === 'direct') {
-        const { pending: loaded } = current;
-        lastFunNotation = '1d10';
-        useRollStore.getState().clearCup();
-        void digestSamples(samples).then((entropy) => {
-          loaded.fire({ entropy, strength, toss }, luck);
-        });
-      } else if (current.kind === 'creation') {
-        const { pending: loaded } = current;
-        lastFunNotation = loaded.notation;
-        useRollStore.getState().clearCup();
-        void digestSamples(samples).then((entropy) => {
-          // The creator holds the draft, so it takes the answer — and loads
-          // the next stat or table when the throw came from „Weź kubek".
-          void rollCreationFromCup(loaded, { entropy, strength, toss });
-        });
-      } else if (current.kind === 'roll' || current.kind === 'randtable') {
-        if (current.kind === 'roll') lastFunNotation = current.notation;
-        void digestSamples(samples).then((entropy) => {
-          const gesture: RollGesture = { entropy, strength, toss };
-          sendChatInput(useChatStore.getState().draft, gesture);
-          useChatStore.getState().setDraft('');
-        });
-      } else {
-        void playFunRoll(lastFunNotation, strength, toss);
-      }
-    };
-
-    const onCancel = () => {
-      setShaking(false);
-      setPos(null);
-      samplesRef.current = [];
-      recentRef.current = [];
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCancel();
-    };
-
-    // Wobble amplitude follows the hand: impulses from pointer moves decay
-    // exponentially, so a stopped cursor means a still cup within ~0.5 s.
-    let raf = 0;
-    let lastFrame = performance.now();
-    const animateRattle = (t: number) => {
-      energyRef.current *= Math.exp(-(t - lastFrame) / 180);
-      lastFrame = t;
-      if (energyRef.current < 0.02) energyRef.current = 0;
-      cupRef.current?.style.setProperty('--rattle', (energyRef.current * 9).toFixed(2));
-      raf = requestAnimationFrame(animateRattle);
-    };
-    raf = requestAnimationFrame(animateRattle);
-
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', throwDice);
-    window.addEventListener('pointercancel', onCancel);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      cancelAnimationFrame(raf);
-      cupRef.current?.style.removeProperty('--rattle');
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', throwDice);
-      window.removeEventListener('pointercancel', onCancel);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [shaking]);
-
-  if (!synced || !campaign) return null;
+  if (!atTable) return null;
   // Między sesjami (44c) kubek jest tylko kubkiem kreatora — rzuty stołu i tak
   // odrzuci serwer, więc nie ma czego zapowiadać.
   if (betweenSessions && mode.kind !== 'creation') return null;
 
-  const placed = dragPoint ?? placement.position;
-
-  const startGrab = (e: React.PointerEvent) => {
-    // Prawy przycisk należy do menu kubka, środkowy do niczego.
-    if (e.button !== 0) return;
-    e.preventDefault();
-    // Odblokowany kubek tylko się przesuwa (decyzja MG z 10.11): rzut, także
-    // wezwany, czeka na zablokowanie.
-    if (unlocked) {
-      const from = placed ?? defaultCupPosition(placement.viewport);
-      gripRef.current = {
-        dx: e.clientX - from.x,
-        dy: e.clientY - from.y,
-        startX: e.clientX,
-        startY: e.clientY,
-        moved: false,
-      };
-      setMoving(true);
-      return;
-    }
-    // Grabbing the cup scoops any dice still tumbling back into it.
-    sweepDice();
-    samplesRef.current = [{ x: e.clientX, y: e.clientY, t: performance.now() }];
-    recentRef.current = [{ x: e.clientX, y: e.clientY, t: performance.now() }];
-    rattleRef.current = { lastAt: 0, travel: 0, lastX: e.clientX, lastY: e.clientY };
-    energyRef.current = 0;
-    setPos({ x: e.clientX, y: e.clientY });
-    setShaking(true);
-  };
-
-  const modeClass =
-    mode.kind === 'call'
-      ? ' dice-cup--call'
-      : mode.kind === 'dodge'
-        ? ' dice-cup--dodge'
-        : mode.kind === 'attack' || mode.kind === 'damage'
-          ? ' dice-cup--attack'
-          : mode.kind === 'creation'
-            ? ' dice-cup--creation'
-            : mode.kind === 'evasion' ||
-                mode.kind === 'grapple' ||
-                mode.kind === 'facedown' ||
-                mode.kind === 'direct'
-              ? ' dice-cup--sheet'
-              : mode.kind === 'initiative'
-                ? ' dice-cup--sheet'
-                : mode.kind === 'sheet'
-                  ? mode.pending.visibility === 'gm'
-                    ? ' dice-cup--gm'
-                    : ' dice-cup--sheet'
-                  : mode.kind === 'roll'
-                    ? mode.visibility === 'gm'
-                      ? ' dice-cup--gm'
-                      : ' dice-cup--hot'
-                    : mode.kind === 'randtable'
-                      ? ' dice-cup--gm'
-                      : '';
+  const view = cupView(
+    mode,
+    luck,
+    mode.kind === 'initiative'
+      ? initiativeCupModifier(mode.pending, tokens, characters, registry)
+      : null,
+  );
   const placeClass = `${placed ? ' dice-cup--moved' : ''}${
-    placed && !shaking && cupLabelOnLeft(placed, placement.viewport) ? ' dice-cup--label-left' : ''
+    placed && !shaking && cupLabelOnLeft(placed, move.viewport) ? ' dice-cup--label-left' : ''
   }${unlocked ? ' dice-cup--unlocked' : ''}`;
-  const modeTitle =
-    mode.kind === 'call'
-      ? isChaseRaceCall(mode.entry)
-        ? `Wyścig! Potrząśnij i rzuć: ${mode.entry.characterName} — ${mode.entry.rollLabel} · Szczęście w menu kubka (prawy przycisk)`
-        : `Wezwanie od ${mode.entry.calledByName}: ${mode.entry.characterName} — ${callLabel(mode.entry, luck)} · Potrząśnij i rzuć · Szczęście w menu kubka (prawy przycisk)`
-      : mode.kind === 'dodge'
-        ? `Atak na ${mode.call.defenderName}! Potrząśnij i rzuć ${
-            mode.call.area === 'blast' ? 'Odskok' : 'Unik'
-          } (ZW + Unik musi przebić ${mode.call.attackTotal}) · Esc odkłada kubek, obrażenia dalej czekają`
-        : mode.kind === 'damage'
-          ? `Trafienie! Potrząśnij i rzuć: ${mode.pending.characterName} — ${mode.pending.title} · Esc odkłada rzut`
-          : mode.kind === 'creation'
-            ? `Potrząśnij i rzuć: ${mode.pending.title} · Esc odkłada kubek`
-            : mode.kind === 'attack'
-              ? `Potrząśnij i strzel: ${mode.pending.title} · Esc odkłada atak`
-              : mode.kind === 'evasion'
-                ? `Potrząśnij i rzuć: ${mode.pending.title} · Esc odkłada rzut`
-                : mode.kind === 'grapple' || mode.kind === 'facedown'
-                  ? `Potrząśnij i rzuć: ${mode.pending.title} · Esc odkłada rzut`
-                  : mode.kind === 'direct'
-                    ? `Potrząśnij i rzuć: ${directLabel(mode.pending, luck)} · Esc odkłada rzut`
-                    : mode.kind === 'initiative'
-                      ? `Potrząśnij i rzuć inicjatywę: ${mode.pending.name} — ${initiativeLabel(
-                          initiativeCupModifier(mode.pending, tokens, characters, registry),
-                        )} · Esc odkłada rzut`
-                      : mode.kind === 'sheet'
-                        ? `Potrząśnij i rzuć: ${mode.pending.characterName} — ${sheetLabel(mode.pending, luck)}${
-                            mode.pending.visibility === 'gm' ? ' (do MG)' : ''
-                          } · Esc odkłada rzut`
-                        : mode.kind === 'roll'
-                          ? `Potrząśnij i rzuć: ${displayDiceNotation(mode.notation)}${mode.visibility === 'gm' ? ' (do MG)' : ''} — wynik liczy się w grze`
-                          : mode.kind === 'randtable'
-                            ? `Potrząśnij i losuj z tabeli: ${mode.tableName}`
-                            : 'Potrząśnij i rzuć na niby (wpisz /r <formuła>, by rzut się liczył)';
   const title = unlocked
     ? 'Kubek odblokowany: przeciągnij go lewym przyciskiem. Prawy przycisk: zablokuj, żeby znów rzucać.'
-    : `${modeTitle}${luck > 0 ? ` · Szczęście +${luck}` : ''} · prawy przycisk: Szczęście i przenoszenie`;
+    : `${view.title}${luck > 0 ? ` · Szczęście +${luck}` : ''} · prawy przycisk: Szczęście i przenoszenie`;
 
   return (
     <>
       <div
         ref={cupRef}
-        className={`dice-cup${modeClass}${placeClass}${shaking ? ' dice-cup--shaking' : ''}`}
+        className={`dice-cup${view.modeClass}${placeClass}${shaking ? ' dice-cup--shaking' : ''}`}
         style={
           shaking && pos
             ? {
@@ -722,11 +110,19 @@ export function DiceCup() {
                 transform: 'translate(-50%, -50%)',
               }
             : placed
-              ? cupPlacedStyle(placed, placement.viewport)
+              ? cupPlacedStyle(placed, move.viewport)
               : undefined
         }
         title={title}
-        onPointerDown={startGrab}
+        onPointerDown={(e) => {
+          // Prawy przycisk należy do menu kubka, środkowy do niczego.
+          if (e.button !== 0) return;
+          e.preventDefault();
+          // Odblokowany kubek tylko się przesuwa (decyzja MG z 10.11): rzut,
+          // także wezwany, czeka na zablokowanie.
+          if (unlocked) move.startMove(e);
+          else startShake(e);
+        }}
         onContextMenu={(e) => {
           e.preventDefault();
           if (!shaking && !moving) setMenu({ x: e.clientX, y: e.clientY });
@@ -748,35 +144,7 @@ export function DiceCup() {
           </svg>
           {luck > 0 && <span className="dice-cup-luck-badge">+{luck}</span>}
         </span>
-        {mode.kind === 'call' && (
-          <span className="dice-cup-label">{callLabel(mode.entry, luck)}</span>
-        )}
-        {mode.kind === 'roll' && (
-          <span className="dice-cup-label">{displayDiceNotation(mode.notation)}</span>
-        )}
-        {mode.kind === 'randtable' && <span className="dice-cup-label">🎲 {mode.tableName}</span>}
-        {mode.kind === 'damage' && <span className="dice-cup-label">{mode.pending.title}</span>}
-        {mode.kind === 'dodge' && (
-          <span className="dice-cup-label">{mode.call.pending.title}!</span>
-        )}
-        {mode.kind === 'attack' && (
-          <span className="dice-cup-label">{attackLabel(mode.pending, luck)}</span>
-        )}
-        {(mode.kind === 'evasion' || mode.kind === 'grapple' || mode.kind === 'facedown') && (
-          <span className="dice-cup-label">{mode.pending.title}</span>
-        )}
-        {mode.kind === 'direct' && (
-          <span className="dice-cup-label">{directLabel(mode.pending, luck)}</span>
-        )}
-        {mode.kind === 'creation' && <span className="dice-cup-label">{mode.pending.title}</span>}
-        {mode.kind === 'sheet' && (
-          <span className="dice-cup-label">{sheetLabel(mode.pending, luck)}</span>
-        )}
-        {mode.kind === 'initiative' && (
-          <span className="dice-cup-label">
-            {initiativeLabel(initiativeCupModifier(mode.pending, tokens, characters, registry))}
-          </span>
-        )}
+        {view.label !== null && <span className="dice-cup-label">{view.label}</span>}
       </div>
       {menu && (
         <DiceCupMenu
@@ -786,10 +154,10 @@ export function DiceCup() {
           luckPool={luckPool}
           luckOff={luckOffReason(mode, luckSheet, luckPool)}
           unlocked={unlocked}
-          moved={placement.position !== null}
+          moved={move.away}
           onLuck={(next) => useRollStore.getState().setCupLuck(next)}
-          onToggleLock={() => setUnlocked((value) => !value)}
-          onResetPlace={() => place(null)}
+          onToggleLock={move.toggleLock}
+          onResetPlace={move.resetPlace}
           onClose={() => setMenu(null)}
         />
       )}

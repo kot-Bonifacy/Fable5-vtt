@@ -14,7 +14,6 @@ import { useAuthStore } from '../../stores/authStore.js';
 import { useCharacterStore } from '../../stores/characterStore.js';
 import {
   clearCreationCup,
-  loadCreationCup,
   nextCreationCup,
   rollMissingStatsPlain,
   useCreationStore,
@@ -22,6 +21,8 @@ import {
 import { useRollStore } from '../../stores/rollStore.js';
 import { StatRow } from './StatRow.js';
 import { poolStateClass } from './pool-state.js';
+import { DerivedStats } from './DerivedStats.js';
+import { CupControls } from './CupControls.js';
 
 export function StatsStep({ draft }: { draft: CpredCreationDraft }) {
   const rankApproved = useCreationStore((s) => s.rankApproved);
@@ -29,7 +30,6 @@ export function StatsStep({ draft }: { draft: CpredCreationDraft }) {
   const isGm = user?.role === ROLE_GM;
   const registry = useCharacterStore((s) => s.registry);
   const patch = useCreationStore((s) => s.patch);
-  const busy = useCreationStore((s) => s.busy);
   const cup = useRollStore((s) => s.creation);
   const inCup = cup !== null;
   const data = creationDataOf(registry);
@@ -40,7 +40,6 @@ export function StatsStep({ draft }: { draft: CpredCreationDraft }) {
   // od początku; rzucane metody czekają na ostatni rzut.
   const statsSet =
     draft.method === 'complete' || CPRED_STAT_IDS.every((id) => draft.stats[id] !== undefined);
-  const derived = (value: number) => (statsSet ? value : '—');
   const pool = creationStatPool(data, draft);
   const spent = creationStatPointsSpent(draft);
   const unrolled = CPRED_STAT_IDS.filter((id) => draft.statRolls[id] === undefined).length;
@@ -69,30 +68,12 @@ export function StatsStep({ draft }: { draft: CpredCreationDraft }) {
       <div className="creator-stats-head" data-creation-field="stats">
         {draft.method === 'edgerunner' ? (
           <>
-            {/* One die per stat, through the cup (zlecenie MG z 17.09): shaking
-                it is what a player came here for, and the shake really seeds
-                the server's dice. „Weź kubek" walks the stats in order and
-                reloads after each throw. The GM keeps a plain button for the
-                stats still missing — five NPCs in an evening is not a ceremony. */}
-            <button
-              type="button"
-              className={`small-button ${inCup ? '' : 'small-button--primary'}`}
-              disabled={busy || (!inCup && next === null)}
-              onClick={() => (inCup ? clearCreationCup() : next && loadCreationCup(next))}
-            >
-              {inCup ? '↩ Odłóż kubek' : '🥤 Weź kubek'}
-            </button>
-            {isGm && unrolled > 0 && (
-              <button
-                type="button"
-                className="small-button"
-                disabled={busy}
-                onClick={() => void rollMissingStatsPlain()}
-                title="Skrót dla MG: rzuca brakujące Cechy naraz, bez kubka"
-              >
-                🎲 Rzuć brakujące
-              </button>
-            )}
+            <CupControls
+              next={next}
+              missing={unrolled}
+              plainTitle="Skrót dla MG: rzuca brakujące Cechy naraz, bez kubka"
+              onPlainRoll={() => void rollMissingStatsPlain()}
+            />
             <span className="creator-hint">
               {inCup
                 ? cup.chain
@@ -153,27 +134,7 @@ export function StatsStep({ draft }: { draft: CpredCreationDraft }) {
         </tbody>
       </table>
 
-      {/* #67 (T8b): przed rzutami i w ich połowie liczby liczyły się z Cech,
-          których jeszcze nie ma (PW 20 przed pierwszym rzutem) — kreska, jak
-          w podsumowaniu, dopóki wszystkie Cechy nie są ustalone. */}
-      <dl className="creator-derived">
-        <div>
-          <dt>Punkty Wytrzymałości</dt>
-          <dd>{derived(preview.hpMax)}</dd>
-        </div>
-        <div>
-          <dt>Poważnie Ranny</dt>
-          <dd>{derived(preview.seriousWound)}</dd>
-        </div>
-        <div>
-          <dt>Przeżywalność</dt>
-          <dd>{derived(preview.deathSave)}</dd>
-        </div>
-        <div>
-          <dt>Człowieczeństwo</dt>
-          <dd>{derived(preview.humanity)}</dd>
-        </div>
-      </dl>
+      <DerivedStats preview={preview} statsSet={statsSet} />
     </div>
   );
 }

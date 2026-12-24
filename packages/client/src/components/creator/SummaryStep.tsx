@@ -24,6 +24,7 @@ import { useSceneStore } from '../../stores/sceneStore.js';
 import { CreatorLeftOutside, CreatorRoleChores } from './AfterCreation.js';
 import { CreatorNoStockWarning } from './CreatorNoStockWarning.js';
 import { SummaryGear } from './SummaryGear.js';
+import { DerivedStats } from './DerivedStats.js';
 
 export function SummaryStep({
   draft,
@@ -70,7 +71,6 @@ export function SummaryStep({
   // Unset stats read as the minimum in `creationStats`; a „PW 20" computed from
   // them would look like a result, so the derived values wait for all ten.
   const statsSet = CPRED_STAT_IDS.every((id) => draft.stats[id] !== undefined);
-  const derived = (value: number) => (statsSet ? value : '—');
   // A player only ever sees the scene the table is on; the GM has the list.
   const activeScene = isGm
     ? (scenes.find((scene) => scene.active) ?? null)
@@ -145,28 +145,7 @@ export function SummaryStep({
             Wartości pochodne policzą się po ustaleniu wszystkich Cech.
           </p>
         )}
-        <dl className="creator-derived">
-          <div>
-            <dt>Punkty Wytrzymałości</dt>
-            <dd>{derived(preview.hpMax)}</dd>
-          </div>
-          <div>
-            <dt>Poważnie Ranny</dt>
-            <dd>{derived(preview.seriousWound)}</dd>
-          </div>
-          <div>
-            <dt>Przeżywalność</dt>
-            <dd>{derived(preview.deathSave)}</dd>
-          </div>
-          <div>
-            <dt>Człowieczeństwo</dt>
-            <dd>{derived(preview.humanity)}</dd>
-          </div>
-          <div>
-            <dt>Szczęście</dt>
-            <dd>{derived(sheet.luckCurrent)}</dd>
-          </div>
-        </dl>
+        <DerivedStats preview={preview} statsSet={statsSet} luck={sheet.luckCurrent} />
       </section>
 
       <SummarySkills sheet={sheet} data={data} />

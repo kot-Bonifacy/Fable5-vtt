@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useId, useState } from 'react';
 import type { CpredCreationDraft, CpredCreationSkillRow, CpredSkillDefinition } from '@vtt/shared';
 import {
   CPRED_STAT_LABELS,
@@ -10,6 +10,7 @@ import {
 import { useCharacterStore } from '../../stores/characterStore.js';
 import { useCreationStore } from '../../stores/creationStore.js';
 import { useDraftFieldText } from './draft-field.js';
+import { Stepper } from './Stepper.js';
 
 /**
  * Przykłady dziedzin wprost z opisów umiejętności w danych — to lista
@@ -67,16 +68,6 @@ export function SkillRow({
     }));
   }
 
-  // Naprawa 2b: the level is one keyboard stop — arrows step it the way the
-  // buttons do, and the buttons stay out of the Tab order (66 rows × 2).
-  function onLevelKey(event: KeyboardEvent<HTMLElement>) {
-    const up = event.key === 'ArrowUp' || event.key === 'ArrowRight' || event.key === '+';
-    const down = event.key === 'ArrowDown' || event.key === 'ArrowLeft' || event.key === '-';
-    if (!up && !down) return;
-    event.preventDefault();
-    if (up ? row.up !== null : row.down !== null) changeLevel(up ? 'up' : 'down');
-  }
-
   const upTitle =
     row.up === null
       ? `${skill.name}: najwyżej poziom ${row.max}`
@@ -112,43 +103,18 @@ export function SkillRow({
             </button>
           )}
         </span>
-        <span className="creator-skill-controls">
-          <button
-            type="button"
-            className="small-button"
-            tabIndex={-1}
-            title={downTitle}
-            aria-label={downTitle}
-            disabled={row.down === null}
-            onClick={() => changeLevel('down')}
-          >
-            −
-          </button>
-          <strong
-            className={`creator-skill-level${row.level === 0 ? ' creator-skill-level--zero' : ''}`}
-            role="spinbutton"
-            tabIndex={0}
-            aria-label={`${skill.name}: poziom`}
-            aria-valuenow={row.level}
-            aria-valuemin={row.basic ? row.min : 0}
-            aria-valuemax={row.max}
-            title={`${skill.name}: poziom ${row.level}. Strzałki ↑ ↓ zmieniają poziom.`}
-            onKeyDown={onLevelKey}
-          >
-            {row.level}
-          </strong>
-          <button
-            type="button"
-            className="small-button"
-            tabIndex={-1}
-            title={upTitle}
-            aria-label={upTitle}
-            disabled={row.up === null}
-            onClick={() => changeLevel('up')}
-          >
-            +
-          </button>
-        </span>
+        <Stepper
+          text={row.level}
+          zero={row.level === 0}
+          down={{ title: downTitle, possible: row.down !== null }}
+          up={{ title: upTitle, possible: row.up !== null }}
+          onStep={changeLevel}
+          aria-label={`${skill.name}: poziom`}
+          aria-valuenow={row.level}
+          aria-valuemin={row.basic ? row.min : 0}
+          aria-valuemax={row.max}
+          title={`${skill.name}: poziom ${row.level}. Strzałki ↑ ↓ zmieniają poziom.`}
+        />
         <span className="creator-skill-cost">{row.cost} pkt</span>
       </div>
       <div className="creator-skill-meta">

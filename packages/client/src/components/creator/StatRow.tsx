@@ -1,4 +1,4 @@
-import { useId, type KeyboardEvent } from 'react';
+import { useId } from 'react';
 import type { CpredCreationDraft, CpredStatId } from '@vtt/shared';
 import { CPRED_STAT_HINTS, CPRED_STAT_LABELS, creationDataOf, ROLE_GM } from '@vtt/shared';
 import { useAuthStore } from '../../stores/authStore.js';
@@ -10,6 +10,7 @@ import {
   useCreationStore,
 } from '../../stores/creationStore.js';
 import { useRollStore } from '../../stores/rollStore.js';
+import { Stepper } from './Stepper.js';
 
 export function StatRow({
   statId,
@@ -52,14 +53,6 @@ export function StatRow({
     });
   }
 
-  function onStatKey(event: KeyboardEvent<HTMLElement>) {
-    const up = event.key === 'ArrowUp' || event.key === 'ArrowRight' || event.key === '+';
-    const down = event.key === 'ArrowDown' || event.key === 'ArrowLeft' || event.key === '-';
-    if ((!up && !down) || locked) return;
-    event.preventDefault();
-    if (stepOf(value, up ? 'up' : 'down') !== null) changeStat(up ? 'up' : 'down');
-  }
-
   const up = stepOf(value, 'up');
   const down = stepOf(value, 'down');
   const upTitle =
@@ -82,47 +75,22 @@ export function StatRow({
       </th>
       <td className="creator-stat-value">
         {draft.method === 'complete' ? (
-          <span className="creator-skill-controls">
-            <button
-              type="button"
-              className="small-button"
-              tabIndex={-1}
-              title={downTitle}
-              aria-label={downTitle}
-              disabled={locked || down === null}
-              onClick={() => changeStat('down')}
-            >
-              −
-            </button>
-            <strong
-              className={`creator-skill-level${value === undefined ? ' creator-skill-level--zero' : ''}`}
-              role="spinbutton"
-              tabIndex={locked ? -1 : 0}
-              data-creation-field={`stats.${statId}`}
-              aria-label={`${label.name} (${label.abbr})`}
-              aria-describedby={hintId}
-              aria-valuenow={value}
-              aria-valuetext={value === undefined ? 'nieustalona' : undefined}
-              aria-valuemin={statMin}
-              aria-valuemax={statMax}
-              aria-disabled={locked || undefined}
-              title={`${label.name}: ${value ?? 'nieustalona'}. Strzałki ↑ ↓ zmieniają wartość.`}
-              onKeyDown={onStatKey}
-            >
-              {value ?? '—'}
-            </strong>
-            <button
-              type="button"
-              className="small-button"
-              tabIndex={-1}
-              title={upTitle}
-              aria-label={upTitle}
-              disabled={locked || up === null}
-              onClick={() => changeStat('up')}
-            >
-              +
-            </button>
-          </span>
+          <Stepper
+            text={value ?? '—'}
+            zero={value === undefined}
+            locked={locked}
+            down={{ title: downTitle, possible: down !== null }}
+            up={{ title: upTitle, possible: up !== null }}
+            onStep={changeStat}
+            data-creation-field={`stats.${statId}`}
+            aria-label={`${label.name} (${label.abbr})`}
+            aria-describedby={hintId}
+            aria-valuenow={value}
+            aria-valuetext={value === undefined ? 'nieustalona' : undefined}
+            aria-valuemin={statMin}
+            aria-valuemax={statMax}
+            title={`${label.name}: ${value ?? 'nieustalona'}. Strzałki ↑ ↓ zmieniają wartość.`}
+          />
         ) : (
           <strong>{value ?? '—'}</strong>
         )}

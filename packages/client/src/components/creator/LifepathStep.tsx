@@ -5,20 +5,13 @@ import {
   lifepathDataOf,
   lifepathRoleTables,
   lifepathUnanswered,
-  ROLE_GM,
 } from '@vtt/shared';
-import { useAuthStore } from '../../stores/authStore.js';
 import { useCharacterStore } from '../../stores/characterStore.js';
-import {
-  clearCreationCup,
-  loadCreationCup,
-  nextCreationCup,
-  rollLifepathTablesPlain,
-  useCreationStore,
-} from '../../stores/creationStore.js';
+import { nextCreationCup, rollLifepathTablesPlain } from '../../stores/creationStore.js';
 import { useRollStore } from '../../stores/rollStore.js';
 import { LifepathPeople } from './LifepathPeople.js';
 import { LifepathFieldRow } from './lifepath-fields.js';
+import { CupControls } from './CupControls.js';
 
 /**
  * The Lifepath step (stage 25b).
@@ -37,8 +30,6 @@ export function LifepathStep({ draft }: { draft: CpredCreationDraft }) {
   const data = useMemo(() => lifepathDataOf(registry), [registry]);
   const roleTables = useMemo(() => lifepathRoleTables(data, draft.roleId), [data, draft.roleId]);
   const roleName = registry.roles.find((entry) => entry.id === draft.roleId)?.name ?? '';
-  const isGm = useAuthStore((s) => s.user?.role === ROLE_GM);
-  const busy = useCreationStore((s) => s.busy);
   const cup = useRollStore((s) => s.creation);
   const inCup = cup !== null;
 
@@ -59,28 +50,12 @@ export function LifepathStep({ draft }: { draft: CpredCreationDraft }) {
   return (
     <div className="creator-step">
       <div className="creator-stats-head">
-        {/* One table per throw, through the cup (zlecenie MG z 17.09).
-            „Weź kubek" walks the unanswered tables in the order below; the GM
-            keeps a plain button for NPCs. */}
-        <button
-          type="button"
-          className={`small-button ${inCup ? '' : 'small-button--primary'}`}
-          disabled={busy || (!inCup && next === null)}
-          onClick={() => (inCup ? clearCreationCup() : next && loadCreationCup(next))}
-        >
-          {inCup ? '↩ Odłóż kubek' : '🥤 Weź kubek'}
-        </button>
-        {isGm && missing > 0 && (
-          <button
-            type="button"
-            className="small-button"
-            disabled={busy}
-            title="Skrót dla MG: rzuca wszystkie tabele bez odpowiedzi naraz, bez kubka"
-            onClick={() => void rollLifepathTablesPlain(unanswered.map((table) => table.id))}
-          >
-            🎲 Rzuć brakujące
-          </button>
-        )}
+        <CupControls
+          next={next}
+          missing={missing}
+          plainTitle="Skrót dla MG: rzuca wszystkie tabele bez odpowiedzi naraz, bez kubka"
+          onPlainRoll={() => void rollLifepathTablesPlain(unanswered.map((table) => table.id))}
+        />
         {/* #71 (T8b): pogrubiony licznik wyglądał jak wymóg, a wymagany jest
             tylko język — reszta Ścieżki to opowieść, nie warunek utworzenia. */}
         <span
