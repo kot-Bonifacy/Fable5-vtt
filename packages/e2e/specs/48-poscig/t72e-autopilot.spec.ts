@@ -159,10 +159,12 @@ test.describe.serial('@szybkie T72e autopilot: auta NPC-ów jadą same z zamiare
     });
     chaserDriver = await figure('Ścigacz', 4, { hp: { current: 30, max: 30 } });
     const runnerDriver = await figure('Kierowca', 6, { hp: { current: 30, max: 30 } });
+    // Gang siada pierwszy: gdy jedzie już auto Iskry, auto bez kierowcy zostaje w tyle
+    // co takt (`chase-coast.ts`, 1 s), a na zajętym komputerze takt mieści się w tej pętli.
     for (const [tokenId, sceneVehicleId] of [
-      [iskra, iskraCar.id],
       [chaserDriver, chaserCar.id],
       [runnerDriver, runnerCar.id],
+      [iskra, iskraCar.id],
     ] as const) {
       dataOf(await emitAck(gm, 'vehicle:seat', { tokenId, sceneVehicleId, seat: 0 }));
     }
