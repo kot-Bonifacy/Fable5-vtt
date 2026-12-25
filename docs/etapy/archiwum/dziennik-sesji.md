@@ -1,5 +1,21 @@
 # Dziennik sesji — archiwum
 
+### Sesja 24.12 — etap 92o: kreator, okno Medyka, lewa belka i kubek
+
+**Zrobione (sam klient, bez migracji i bez zmian w działaniu, niewdrożone).** Cztery pliki po 1046–3555 wierszy to dziś same okna
+(166–293), reszta stoi w `client/src/components/{creator,chrome-clinic,hud,cup}/`. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92o”,
+umowa na górze `ui`.
+
+- **Zapis „przed” z 23.12 był w 84% pusty** (atrapa Sieci wywracała aplikację), a co drugi rzut kubkiem się nie odbywał. Nagrywarka
+  naprawiona i sama to dziś zgłasza (dwa wpisy na górze pułapek `testy`). Zapis starego kodu zrobiony od nowa, z klonu.
+- Stary i nowy kod: ok. 21 tysięcy zapisów, bez różnicy w działaniu.
+- Testy: `shared` 3914, klient 645, serwer 2167 z 2168 — `repair-work` rzuca prawdziwą kością i czasem pudłuje, plik puszczony osobno
+  zielony (`zaleglosci.md`). ESLint, `tsc`.
+- E2E bez `@llm` w dwóch torach: 286/286 i 80/80. Oględziny w Firefoksie (MG i gracz), konsola czysta.
+- Dwa pełne `t92-okna` naraz zjadły całą pamięć PC — puszczaj po kolei.
+- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
+- **Następne: 92p** w nowym oknie kontekstu.
+
 ### Sesja 23.12 (czwarta) — etap 92n: Kompendium w kliencie
 
 **Zrobione (sam klient, bez migracji, bez zmian w działaniu poza #101, niewdrożone).** `CompendiumEditor.tsx` z 2447 i `CompendiumPanel.tsx`

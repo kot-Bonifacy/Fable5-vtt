@@ -558,7 +558,7 @@ Od 16g VTT czytało to jako klin 90°. MG: 90° to za dużo, a śrutem ma się d
   amunicji (`spread.coneRangeM`, w kompendium 25 dla śrutu zwykłego i zapalającego).
   **Miotacz ognia zostaje na 6 m**, bo MG mówił o strzelbie. Celować da się w figurę do 25 m.
 - **Jeden rzut ataku, PT liczone osobno dla każdego w stożku** (`cpredSpreadDvTable`,
-  `judgeCone` w `realtime/attacks.ts`). Do 6 m jest PT 13 z naboju, czyli podręcznik bez zmian,
+  `judgeCone` w `realtime/attacks/verdict.ts`). Do 6 m jest PT 13 z naboju, czyli podręcznik bez zmian,
   dalej obowiązuje tabela zasięgów broni (strzelba: 7–12 m PT 15, 13–25 m PT 20). Kogo rzut nie
   przebija, ten jest `spared: 'missed'`: bez obrażeń, bez Testu amunicji i bez Uniku. Karta pisze
   przy każdym jego PT. Werdykt „Trafienie” oznacza, że dostał ktokolwiek, a nie tylko figura,

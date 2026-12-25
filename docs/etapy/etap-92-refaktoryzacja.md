@@ -22,7 +22,7 @@ Cel: ten sam VTT, ale w plikach i funkcjach, które da się przeczytać i popraw
 | 92n   | `CompendiumEditor.tsx`, `CompendiumPanel.tsx`                       | ✅     |
 | 92o   | `CharacterCreator.tsx`, okno Medyka, `DiceCup.tsx`, `CombatHud.tsx` | ✅     |
 | 92p   | cykl 87 modułów serwera                                             | ✅     |
-| 92q   | zamknięcie: pełne E2E, wydajność mapy, dokumenty (zawsze ostatnie)  | ⬜     |
+| 92q   | zamknięcie: pełne E2E, wydajność mapy, dokumenty (zawsze ostatnie)  | ✅     |
 
 ## Co jest nie tak (pomiar z 21.12, `e27a4bad`)
 
@@ -480,9 +480,31 @@ w 92e i 92f, gdy rysowanie widzenia będzie rozkładane na części.
       273 zielone, 2 pominięte (chcą gatewaya). W powtórce dopiero `t74` i `t90` (Firefox przerwał teksturę tła, potem restart instancji)
       oraz `t71-technik-ulepszanie` (padł 2 z 8 razy: test czekał 10 s na przycisk stojący za kośćmi; ma teraz 30 s).
 
-## Dalszy ciąg — po bramce MG
+## 92q — zamknięcie
 
-- **92q** Zamknięcie: pełne E2E, `40-odpornosc/t7c-*` wobec punktu odniesienia z 92a, dokumenty, akapit do archiwum.
+- Pełne E2E, `40-odpornosc/t7c-mapa` wobec starego kodu, zapisy `t92-*` ze wszystkich części, dokumenty.
+
+### Wynik 92q (25.12)
+
+- [x] Całość od `przed-refaktorem`: plików ponad 1000 wierszy 58 → 35, największy 9617 → 2676 (`shared`, `compendium.ts`); funkcji
+      ponad 200 wierszy na liście wyjątków 104 → 72; importów w kółko 87 modułów serwera, 17 w `shared` i 18 w kliencie → 0.
+      Reszta listy to pliki, których plan nie obejmował; dzieli się je przy okazji zmian, strażnik nie pozwoli im rosnąć.
+- [x] Testy: `shared` 3914, serwer 2168, klient 645, `tsc`, ESLint.
+- [x] Pełne E2E: wszystkie 963 testy zielone, jak w punkcie odniesienia. Bez modelu trzy tory naraz (24.12, ok. 70 min na
+      komputerze zajętym też czym innym), z modelem trzy przebiegi po kolei (25.12, 121 testów, 20 min). Błędów gry brak.
+- [x] Czerwone po drodze były testy, nie gra; każdy sprawdzony i poprawiony osobnym commitem `test`:
+      `t3b` 3.14 (Firefox przerwał pobieranie tła, a to zdjęło też `t4a`–`t5a`), `t9b` (panel administratora pytał serwer w chwili
+      restartu), `t72e` (auto bez kierowcy zostawało w tyle, zanim gang wsiadł — z sekundą zwłoki stary kod robi to samo), `t86` (klik
+      zbierał plakat „Wczytywanie mapy”, a noktowizja czekała za kośćmi; stary kod padał tak samo często, 3 z 10 wobec 3 z 11).
+      `t8c-ui` padł raz przy trzech torach (WebGL kości w Firefoksie), sam zielony.
+- [x] Zapisy starego kodu wobec końcowego: `t92-drzewo` 33 kadry, `t92-gesty`, `t92-pasek` i `t92-karta` bez różnicy. `t92-kompendium`:
+      20 928 z 20 938 zgodnych, a 10 to jedna karta amunicji z polskimi znakami (#101). `t92-okna` nie był puszczany ponownie: od jego
+      zapisu z 24.12 klient się nie zmienił. Ten sam powód ma serwer: `trace` z 92p jest z końcowego kodu.
+- [x] Wydajność mapy: pierwszy pomiar pokazał w Firefoksie MG 131 zamiast 159 kl./s, ale komputer był zajęty. Powtórka: stary i nowy
+      kod na zmianę, po dwa przebiegi, MG i gracz w Firefoksie, Dynamiczna i mgła — w marszu stary 154–160, nowy 157–160 kl./s,
+      p95 wszędzie 6 ms. Chromium z pierwszego pomiaru jak w punkcie odniesienia (156–160). Gracz w Firefoksie miał 21.12 101 kl./s, a dziś
+      ma ok. 160 także na starym kodzie, więc tamten wynik nie zależał od kodu; przyczyny nie ustalono.
+- [x] Ok. 20 adresów w `umowy-kodu.md`, `pulapki-dev.md` i `decyzje-i-uproszczenia.md` wskazywało zły plik albo nazwę; poprawione.
 
 ## Rozstrzygnięcia (do słowa MG)
 

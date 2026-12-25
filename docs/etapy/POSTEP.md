@@ -21,38 +21,23 @@ w plikach obok — czytaj je **na żądanie, nigdy rutynowo**:
 
 | stan         | etapy                                                                                          |
 | ------------ | ---------------------------------------------------------------------------------------------- |
-| ⬜ otwarty   | **92** Refaktoryzacja kodu (🟨 w toku, `etap-92-refaktoryzacja.md`); **73** Parafraza zdań podręcznika w reszcie kodu (po 92; ~535 ciągów, plik do napisania); **66h3** stałe E2E leczenia (`49-leczenie/t66h-*`, macierz w `etap-66h-klinika-weterynaryjna.md`); **28** Wdrożenie na VPS (🟨 działa; zostały test odtworzenia na VPS, fail2ban, unattended-upgrades, monitoring); **43b**, **43c** (UI walki); T10 → T11. Zrobione, czekają na stół MG: **60**, **61**, **62**, **65**, **66** z 66b i 66e–66j, **67**, **68**, **69**, **70**, **72** |
-| ✅ ukończone | 01–11, 13–20b, 23a–27f, 27h–27l, 29a–30d, 31–35, 37–42c, 43a, 44a–44d, 45, 46a1, 46a2, 46c1, 46c2, 46b1, 46b2, 47a, 47b, 48a, 48b, 48c, 49a, 49b, 50a, 50b, 50c, 51, 52, 53, 54, 55, 56, 57 (57a–57c), 58 (58a–58d), 59 (59a–59c), 63 (63a–63b; 63c wycofane 29.10), 64 (64a–64c), 71 (71a–71h2), 74 (74a–74b), 75 (75a–75d), 76 (76a–76d), 77 (77a–77d), 78 (78a–78b), 79 (79a–79z), 80 (80a–80b), 81, 82, 83 (83a–83f), 84 (84a–84e), 85, 86, 87, 88 (88a–88c), 89, 90, 91 (ostatnie zamknięte: 91, 2026-12-21, wdrożony) |
+| ⬜ otwarty   | **73** Parafraza zdań podręcznika w reszcie kodu (~535 ciągów, plik do napisania); **66h3** stałe E2E leczenia (`49-leczenie/t66h-*`, macierz w `etap-66h-klinika-weterynaryjna.md`); **28** Wdrożenie na VPS (🟨 działa; zostały test odtworzenia na VPS, fail2ban, unattended-upgrades, monitoring); **43b**, **43c** (UI walki); T10 → T11. Zrobione, czekają na stół MG: **60**, **61**, **62**, **65**, **66** z 66b i 66e–66j, **67**, **68**, **69**, **70**, **72** |
+| ✅ ukończone | 01–11, 13–20b, 23a–27f, 27h–27l, 29a–30d, 31–35, 37–42c, 43a, 44a–44d, 45, 46a1, 46a2, 46c1, 46c2, 46b1, 46b2, 47a, 47b, 48a, 48b, 48c, 49a, 49b, 50a, 50b, 50c, 51, 52, 53, 54, 55, 56, 57 (57a–57c), 58 (58a–58d), 59 (59a–59c), 63 (63a–63b; 63c wycofane 29.10), 64 (64a–64c), 71 (71a–71h2), 74 (74a–74b), 75 (75a–75d), 76 (76a–76d), 77 (77a–77d), 78 (78a–78b), 79 (79a–79z), 80 (80a–80b), 81, 82, 83 (83a–83f), 84 (84a–84e), 85, 86, 87, 88 (88a–88c), 89, 90, 91, 92 (92a–92q) (ostatnie zamknięte: 92, 2026-12-25, wdrożony do 92k) |
 | ⛔ wycofane  | 12, 21, 22 (głos), 27g (wydajność), 36 (makra), 66c i 66d (wzorce pościgu skasowane 21.11, MG — zastąpiła je „Reklamacja” z 72g1); 27, 29, 30, 38 rozdzielone na etapy literowane |
 
 Pełna tabela z nazwami i datami: `archiwum/tabela-etapow.md`.
 
 ## Od czego zacząć
 
-**Etap 92 — refaktoryzacja kodu (zlecenie MG z 21.12) — 🟨 w toku.** Ten sam VTT w mniejszych plikach, 92a–92q, jedna
-część = jedna sesja; po 92k bramka MG, czy robimy resztę. **Zacznij od `etap-92-refaktoryzacja.md`**: tabela części, zasady,
-bramka testów, lista plików. Kopia sprzed etapu: `C:\AI\web\VTT-kopie\przed-refaktorem`, tag `przed-refaktorem`. Nowe funkcje
-MG zleca **między** częściami.
+**Etap 92 (refaktoryzacja) zamknięty 25.12.** Ten sam VTT w mniejszych plikach: kod mieszka w katalogach obszarów, a gdzie dopisać
+nową rzecz, mówi umowa na górze każdej sekcji `umowy-kodu.md`. **92l–92q niewdrożone** (na VPS stoi 92k), bez migracji.
+**Następne na słowo MG:** wdrożenie, potem etap 73 (parafraza zdań podręcznika; plik do napisania) albo nowe funkcje.
 
-Stan: **92a ✅ 21.12** (kopia, punkt odniesienia testów), **92b ✅ 22.12** (bez importów w kółko w `shared` i kliencie, strażnik
-kształtu kodu, martwy CSS), **92c ✅ 22.12** (wysyłanie i odmowy klienta w `client/src/socket/` po obszarach),
-**92d ✅ 22.12** (odbiór zdarzeń w `client/src/socket/receive/`; `socket.ts` ma 88 wierszy), **92e ✅ 22.12** (rysowanie
-w klasach warstw `client/src/map/*Layer.ts`), **92f ✅ 22.12** (gesty w klasach `client/src/map/*Gesture.ts`, wspólny stan
-w `MapBoard`; `MapRenderer.ts` ma 987 wierszy i jest fasadą). **92g ✅ 22.12** (`MapArea` z haków
-`client/src/components/map-area/`, pasek narzędzi w `map-tools/`). **92h ✅ 22.12** (karta postaci w `client/src/components/sheet/`).
-**92i ✅ 22.12** (rzuty z karty: jedna rama w `character-rolls.ts`, rodzaje w `server/src/realtime/rolls/`).
-**92j ✅ 22.12** (atak krokami w `server/src/realtime/attacks/`, broń w `realtime/weapons/`).
-**92k ✅ 23.12** (figury w `realtime/tokens/`, karty w `realtime/characters/`; pełne E2E 963/963). **Rdzeń jest skończony
-i wdrożony 23.12** (decyzja MG przy bramce: najpierw wdrożenie). **92l ✅ 23.12** (`shared`: atak w `systems/cpred/attacks/`, karta w
-`systems/cpred/sheet/`). **92m ✅ 23.12** (`shared`: Role w `systems/cpred/roles/`, kreator w `systems/cpred/creation/`). **92n ✅ 23.12** (Kompendium
-w `client/src/components/compendium/`). **92o ✅ 24.12** (kreator, okno Medyka, lewa belka i kubek
-w `client/src/components/{creator,chrome-clinic,hud,cup}/`). **92p ✅ 24.12** (serwer bez
-importów w kółko). 92l–92p niewdrożone. **Następna: 92q** (zamknięcie: pełne E2E, wydajność mapy, dokumenty).
-Przy częściach klienta zapis „przed” robi test w przeglądarce, wzór: `t92-okna`,
-`t92-kompendium` i `t92-karta-postaci` (pułapki `testy`). Czyste funkcje `shared` sprawdza porównanie z klonem starego kodu (pułapki `testy`). Przy dalszych częściach serwera zapis „przed”: `pnpm --filter @vtt/server trace przed` na czystym
-`main` (11 minut; z klonu, wtedy w repo można już pracować), po podziale `trace po` (pułapki `testy`).
-**Strażnik `code-shape.test.ts` (suita serwera) czerwieni po dopisaniu choćby wiersza do pliku z listy wyjątków** — także przy
-nowych funkcjach między częściami; co wtedy: `pulapki-dev.md` → `testy`, wpis o `code-shape.test.ts`.
+- **Strażnik `code-shape.test.ts` (suita serwera) czerwieni po dopisaniu choćby wiersza do pliku z listy wyjątków** (35 plików ponad
+  1000 wierszy) i przy każdym imporcie w kółko; co wtedy: `pulapki-dev.md` → `testy`, wpis o `code-shape.test.ts`.
+- Czy przenosiny niczego nie ruszyły, sprawdzają zapisy `40-odpornosc/t92-*` (klient), `pnpm --filter @vtt/server trace` (serwer)
+  i porównanie z klonem starego kodu (`shared`) — pułapki `testy`.
+- Kopia sprzed etapu: `C:\AI\web\VTT-kopie\przed-refaktorem`, tag `przed-refaktorem`. Wyniki części: `etap-92-refaktoryzacja.md`.
 
 **Czeka na stół MG** (wszystko wdrożone; opis w pliku etapu, pełny akapit w `archiwum/od-czego-zaczac.md` → „Stan na 21.12”):
 
@@ -82,7 +67,7 @@ Oględziny MG przy stole czekają przy etapach wymienionych w tabeli stanu wyże
   ~11,6 GB — na GPU nic nie dokładamy, przy E2E pilnuj wolnego RAM-u).
 - Sceny testowe i konta: `poligon.md`. „Korytarza 16e” nie kasuj (jedyna widoczność Dynamiczna).
   Zaproszenie `tester-dev` unieważnione — wchodzi się zaproszeniem aktywnej kampanii.
-- Największe pliki (`compendium.ts` w `shared`, serwerowe `sheets.ts`) czytaj fragmentami (`grep` + zakres); dzieli je etap 92.
+- Największe pliki (`compendium.ts` w `shared`, serwerowe `sheets.ts`) czytaj fragmentami (`grep` + zakres).
 - Nie proponuj makr (36) ani głosu (12, 21, 22). Safari i iPada nie testujemy.
 - „Gracz nie może chodzić” — najpierw znaczek „⚠” i przełącznik „Ruch graczy” w górnym pasku MG
   (każdy start sesji stawia Stop), potem mgła (`refuseWalkIntoFog`) i `Token.ownerId`.
@@ -133,11 +118,25 @@ a nie do tego pliku.
 | `dane` | `parse-manual.py`, kompendium poza repo, tabele z podręcznika | 10 | 12 |
 | `kopie` | `snapshot`, `archive`, paczki ZIP, kopie kampanii i cofnięcie, zgłoszenie karty gracza | 24 | 6 |
 | `ogledziny` | CDP i Playwright MCP, zrzuty, dwie sesje, `window.confirm` | 0 | 133 |
-| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 211 |
+| `testy` | vitest, E2E (także przebiegi równoległe), migotanie, strażnik kształtu kodu, środowisko dev | 0 | 213 |
 
 ## Notatki z dwóch ostatnich sesji
 
 Starsze — w całości w `archiwum/dziennik-sesji.md`.
+
+### Sesja 24–25.12 — etap 92q: zamknięcie refaktoryzacji
+
+**Zrobione (kod gry bez zmian; poprawki w testach E2E i dokumenty, niewdrożone).** Etap 92 jest skończony: plików ponad 1000 wierszy
+58 → 35, największy 9617 → 2676, importów w kółko nie ma. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92q”.
+
+- Pełne E2E: wszystkie 963 testy zielone, także na żywym modelu. Czerwone po drodze (`t3b`, `t9b`, `t72e`, `t86`) były z winy testów; pięć
+  commitów `test`, dwa nowe wpisy na górze pułapek `testy`.
+- Mapa: stary i nowy kod mierzone na zmianę w Firefoksie idą tak samo (ok. 160 kl./s w marszu).
+- Zapisy `t92-*` starego kodu zgodne z końcowym; jedyna różnica to polskie znaki w edytorze amunicji (#101).
+- Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`.
+- Bez oględzin: część nie dotyka wyglądu.
+- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
+- **Następne na słowo MG:** wdrożenie 92l–92q, potem etap 73 albo nowe funkcje.
 
 ### Sesja 24.12 (druga) — etap 92p: serwer bez importów w kółko
 
@@ -155,19 +154,3 @@ Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92p”, umowa na górze `s
 - Bez oględzin: część nie dotyka klienta.
 - `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
 - **Następne: 92q** (zamknięcie etapu) w nowym oknie kontekstu.
-
-### Sesja 24.12 — etap 92o: kreator, okno Medyka, lewa belka i kubek
-
-**Zrobione (sam klient, bez migracji i bez zmian w działaniu, niewdrożone).** Cztery pliki po 1046–3555 wierszy to dziś same okna
-(166–293), reszta stoi w `client/src/components/{creator,chrome-clinic,hud,cup}/`. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92o”,
-umowa na górze `ui`.
-
-- **Zapis „przed” z 23.12 był w 84% pusty** (atrapa Sieci wywracała aplikację), a co drugi rzut kubkiem się nie odbywał. Nagrywarka
-  naprawiona i sama to dziś zgłasza (dwa wpisy na górze pułapek `testy`). Zapis starego kodu zrobiony od nowa, z klonu.
-- Stary i nowy kod: ok. 21 tysięcy zapisów, bez różnicy w działaniu.
-- Testy: `shared` 3914, klient 645, serwer 2167 z 2168 — `repair-work` rzuca prawdziwą kością i czasem pudłuje, plik puszczony osobno
-  zielony (`zaleglosci.md`). ESLint, `tsc`.
-- E2E bez `@llm` w dwóch torach: 286/286 i 80/80. Oględziny w Firefoksie (MG i gracz), konsola czysta.
-- Dwa pełne `t92-okna` naraz zjadły całą pamięć PC — puszczaj po kolei.
-- `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
-- **Następne: 92p** w nowym oknie kontekstu.
