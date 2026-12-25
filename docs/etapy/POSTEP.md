@@ -22,7 +22,7 @@ w plikach obok — czytaj je **na żądanie, nigdy rutynowo**:
 | stan         | etapy                                                                                          |
 | ------------ | ---------------------------------------------------------------------------------------------- |
 | ⬜ otwarty   | **73** Parafraza zdań podręcznika w reszcie kodu (~535 ciągów, plik do napisania); **66h3** stałe E2E leczenia (`49-leczenie/t66h-*`, macierz w `etap-66h-klinika-weterynaryjna.md`); **28** Wdrożenie na VPS (🟨 działa; zostały test odtworzenia na VPS, fail2ban, unattended-upgrades, monitoring); **43b**, **43c** (UI walki); T10 → T11. Zrobione, czekają na stół MG: **60**, **61**, **62**, **65**, **66** z 66b i 66e–66j, **67**, **68**, **69**, **70**, **72** |
-| ✅ ukończone | 01–11, 13–20b, 23a–27f, 27h–27l, 29a–30d, 31–35, 37–42c, 43a, 44a–44d, 45, 46a1, 46a2, 46c1, 46c2, 46b1, 46b2, 47a, 47b, 48a, 48b, 48c, 49a, 49b, 50a, 50b, 50c, 51, 52, 53, 54, 55, 56, 57 (57a–57c), 58 (58a–58d), 59 (59a–59c), 63 (63a–63b; 63c wycofane 29.10), 64 (64a–64c), 71 (71a–71h2), 74 (74a–74b), 75 (75a–75d), 76 (76a–76d), 77 (77a–77d), 78 (78a–78b), 79 (79a–79z), 80 (80a–80b), 81, 82, 83 (83a–83f), 84 (84a–84e), 85, 86, 87, 88 (88a–88c), 89, 90, 91, 92 (92a–92q) (ostatnie zamknięte: 92, 2026-12-25, wdrożony do 92k) |
+| ✅ ukończone | 01–11, 13–20b, 23a–27f, 27h–27l, 29a–30d, 31–35, 37–42c, 43a, 44a–44d, 45, 46a1, 46a2, 46c1, 46c2, 46b1, 46b2, 47a, 47b, 48a, 48b, 48c, 49a, 49b, 50a, 50b, 50c, 51, 52, 53, 54, 55, 56, 57 (57a–57c), 58 (58a–58d), 59 (59a–59c), 63 (63a–63b; 63c wycofane 29.10), 64 (64a–64c), 71 (71a–71h2), 74 (74a–74b), 75 (75a–75d), 76 (76a–76d), 77 (77a–77d), 78 (78a–78b), 79 (79a–79z), 80 (80a–80b), 81, 82, 83 (83a–83f), 84 (84a–84e), 85, 86, 87, 88 (88a–88c), 89, 90, 91, 92 (92a–92q) (ostatnie zamknięte: 92, 2026-12-25, wdrożony) |
 | ⛔ wycofane  | 12, 21, 22 (głos), 27g (wydajność), 36 (makra), 66c i 66d (wzorce pościgu skasowane 21.11, MG — zastąpiła je „Reklamacja” z 72g1); 27, 29, 30, 38 rozdzielone na etapy literowane |
 
 Pełna tabela z nazwami i datami: `archiwum/tabela-etapow.md`.
@@ -30,8 +30,8 @@ Pełna tabela z nazwami i datami: `archiwum/tabela-etapow.md`.
 ## Od czego zacząć
 
 **Etap 92 (refaktoryzacja) zamknięty 25.12.** Ten sam VTT w mniejszych plikach: kod mieszka w katalogach obszarów, a gdzie dopisać
-nową rzecz, mówi umowa na górze każdej sekcji `umowy-kodu.md`. **92l–92q niewdrożone** (na VPS stoi 92k), bez migracji.
-**Następne na słowo MG:** wdrożenie, potem etap 73 (parafraza zdań podręcznika; plik do napisania) albo nowe funkcje.
+nową rzecz, mówi umowa na górze każdej sekcji `umowy-kodu.md`. **Całość wdrożona 25.12**, bez migracji.
+**Następne na słowo MG:** etap 73 (parafraza zdań podręcznika; plik do napisania) albo nowe funkcje.
 
 - **Strażnik `code-shape.test.ts` (suita serwera) czerwieni po dopisaniu choćby wiersza do pliku z listy wyjątków** (35 plików ponad
   1000 wierszy) i przy każdym imporcie w kółko; co wtedy: `pulapki-dev.md` → `testy`, wpis o `code-shape.test.ts`.
@@ -50,10 +50,10 @@ nową rzecz, mówi umowa na górze każdej sekcji `umowy-kodu.md`. **92l–92q n
 - Pościg: cały nowy model jazdy i scena „Reklamacja” (72) — otwarte kryteria to balans i oględziny przy stole.
 - Sceny przykładowe: 66b, 66e–66j. **Wstawione wcześniej mają stare karty, sklepy i Sieć — MG klika „Resetuj”.**
 
-**Na VPS stoi kod z 23.12 (`9d91bfcb`, etapy do 92k włącznie; 122 migracje, ostatnia
-`20261221200000_campaign_ai_session`; poprzednio `efada447`).** `data/private/cpred` na VPS zgodne
-z PC co do sumy. Stan bazy sprzed: `snapshot-2026-12-23-1909` (`"linked": true`). Wycofanie bez ruszania bazy:
-`git checkout efada447` i `./deploy.sh --no-pull`. Sceny przykładowe wstawione wcześniej mają stare karty
+**Na VPS stoi kod z 25.12 (`5bbe68d1`, etapy do 92 włącznie; 122 migracje, ostatnia
+`20261221200000_campaign_ai_session`; poprzednio `9d91bfcb`).** `data/private/cpred` na VPS zgodne
+z PC co do sumy. Stan bazy sprzed: `snapshot-2026-12-25-1438` (`"linked": true`). Wycofanie bez ruszania bazy:
+`git checkout 9d91bfcb` i `./deploy.sh --no-pull`. Sceny przykładowe wstawione wcześniej mają stare karty
 i sklepy — MG klika „Resetuj”. Boty po wdrożeniu niesprawdzone (gateway na PC był wyłączony). Przed kolejnym wdrożeniem porównaj `git log` na VPS z `main`
 i po `./deploy.sh` sprawdź `"linked": true` najnowszej kopii (lista na końcu `docs/DEPLOY.md`).
 Z etapu 28 zostało: test odtworzenia na VPS, fail2ban, unattended-upgrades, monitoring; potem T10 → T11.
@@ -126,7 +126,7 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
 
 ### Sesja 24–25.12 — etap 92q: zamknięcie refaktoryzacji
 
-**Zrobione (kod gry bez zmian; poprawki w testach E2E i dokumenty, niewdrożone).** Etap 92 jest skończony: plików ponad 1000 wierszy
+**Zrobione (kod gry bez zmian; poprawki w testach E2E i dokumenty).** Etap 92 jest skończony: plików ponad 1000 wierszy
 58 → 35, największy 9617 → 2676, importów w kółko nie ma. Szczegóły: `etap-92-refaktoryzacja.md` → „Wynik 92q”.
 
 - Pełne E2E: wszystkie 963 testy zielone, także na żywym modelu. Czerwone po drodze (`t3b`, `t9b`, `t72e`, `t86`) były z winy testów; pięć
@@ -136,7 +136,9 @@ Starsze — w całości w `archiwum/dziennik-sesji.md`.
 - Testy: `shared` 3914, serwer 2168, klient 645, ESLint, `tsc`.
 - Bez oględzin: część nie dotyka wyglądu.
 - `dev.db` dalej bez trzech migracji (notatka 92e w dzienniku).
-- **Następne na słowo MG:** wdrożenie 92l–92q, potem etap 73 albo nowe funkcje.
+- **Wdrożone 25.12** na słowo MG (92l–92q): serwer zdrowy, liczby wierszy w bazie bez zmian, log bez błędów, strona logowania w Firefoksie
+  wygląda dobrze. Przy stole i z botami na VPS niesprawdzone.
+- **Następne na słowo MG:** etap 73 albo nowe funkcje.
 
 ### Sesja 24.12 (druga) — etap 92p: serwer bez importów w kółko
 
