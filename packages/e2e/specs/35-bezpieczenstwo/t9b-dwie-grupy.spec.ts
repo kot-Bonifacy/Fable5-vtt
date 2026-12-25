@@ -86,9 +86,10 @@ type AuthStore = {
 const REFUSALS = /status of (400|401|403|404|409|410|429)/;
 /** Gniazdo zerwane przez restart serwera (Firefox i Chromium; pośrednik `vite preview` oddaje wtedy 500–503 na long-polling). */
 function socketDropped(text: string): boolean {
-  // Tapeta powitalna gracza bez sceny (`welcome-map`) przeładowuje się w tej samej chwili.
+  // Tapeta powitalna gracza bez sceny (`welcome-map`) przeładowuje się w tej samej chwili,
+  // a panel administratora dociąga dane co `REFRESH_MS` i trafia czasem w ten restart.
   return (
-    /\/socket\.io\/|\/uploads\/art\/welcome-map/.test(text) &&
+    /\/socket\.io\/|\/uploads\/art\/welcome-map|\/api\/admin\//.test(text) &&
     /can’t establish a connection|was interrupted|ERR_CONNECTION_REFUSED|WebSocket is closed|status of 50[0-3]/.test(
       text,
     )
