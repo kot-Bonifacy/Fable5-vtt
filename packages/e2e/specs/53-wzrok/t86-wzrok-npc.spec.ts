@@ -154,7 +154,8 @@ test.describe.serial('t86 wzrok NPC-ów w ciemności @szybkie', () => {
     // Noktowizja włączona, ale dron patrzy w drugą stronę.
     await face(0);
     await sight(mg, 'night').click();
-    await expect(current(mg)).toHaveAttribute('data-mode', 'night');
+    // Nowa karta drona czeka u MG za kośćmi Skradania, a te potrafią leżeć ponad 10 s.
+    await expect(current(mg)).toHaveAttribute('data-mode', 'night', { timeout: 30_000 });
     await mg.page.waitForTimeout(500);
     expect(perceptions()).toBe(0);
 
