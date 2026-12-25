@@ -22,8 +22,12 @@ export async function worldToClient(page: Page, point: WorldPoint): Promise<Worl
  * przewozi kamerę na figurę (`frameToken`, ~0,5 s): klik policzony w trakcie
  * przejazdu trafia obok — a od etapu 54 klik w podłoże przy zaznaczonej figurze
  * od razu ją rusza, więc chybiony klik w żeton to marsz w przypadkowe miejsce.
+ *
+ * Po zmianie sceny nad mapą stoi jeszcze plakat „Wczytywanie mapy” (`MapLoading`)
+ * i to on zebrałby klik, choć kamera już zna nową scenę.
  */
 export async function stillWorldToClient(page: Page, point: WorldPoint): Promise<WorldPoint> {
+  await page.locator('section[aria-label="Wczytywanie mapy"]').waitFor({ state: 'detached' });
   let last = await worldToClient(page, point);
   for (let attempt = 0; attempt < 25; attempt += 1) {
     await page.waitForTimeout(120);
