@@ -17,9 +17,14 @@ type Prepare = (context: BrowserContext) => Promise<unknown>;
 
 /**
  * Błędy konsoli, które nie są błędami (pułapki `ogledziny`, `testy.md` 6.4):
- * 401 z `/api/auth/me` przed zalogowaniem i brak `favicon.ico`.
+ * 401 z `/api/auth/me` przed zalogowaniem, brak `favicon.ico` i tło strony (logowanie,
+ * papier okien), którego pobieranie Firefox przerwał, bo karta poszła już dalej.
  */
-const KNOWN_CONSOLE_ERRORS = [/status of 401/, /favicon\.ico/];
+const KNOWN_CONSOLE_ERRORS = [
+  /status of 401/,
+  /favicon\.ico/,
+  /Image corrupt or truncated.*\/art\/(login-poster|chrome\/paper-\w+)\.webp/,
+];
 
 /**
  * Jeden człowiek przy stole: własna przeglądarka (silnik), własny kontekst
